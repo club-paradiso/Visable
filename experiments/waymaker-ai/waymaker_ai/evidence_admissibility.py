@@ -49,10 +49,20 @@ _PROCEDURE = {
     "reentry": r"재입국|re-?entry|tái\s+nhập\s+cảnh",
     "workplace": r"근무처|workplace|employer\s+change|nơi\s+làm\s+việc",
     "address": r"체류지|주소|이사|address|change\s+of\s+residence|địa\s+chỉ|chuyển\s+nhà",
-    "activity": r"시간제|아르바이트|체류자격\s*외|part-?time|làm\s+thêm",
+    # Mission 006: employment words name the activity procedure too, so a family-status holder asking to work
+    # ("F-3 … 취업해서 일할 수 있나요") is not fixed to the family procedure (DEV-20 010).
+    "activity": r"시간제|아르바이트|체류자격\s*외|part-?time|làm\s+thêm|취업|employment|\bwork\s+(?:at|for)\b|đi\s+làm|làm\s+việc\s+tại",
     "family": r"초청|가족|동반|invite|family|bảo\s+lãnh|gia\s+đình",
 }
 _PROCEDURE_RE = {k: re.compile(v, re.I) for k, v in _PROCEDURE.items()}
+# Mission 006: a code the question gives as a family member's ("E-7 비자 소지자의 배우자", "spouse of an E-7 holder",
+# "vợ của người có visa E-7") is not the user's own code. It is set aside only when another code remains.
+_CODE = r"([A-Z]-\d{1,2}(?:-\d{1,2})?)(?![0-9-])"
+_FAMILY_OF = (
+    re.compile(_CODE + r"(?:\s*(?:비자|자격|체류자격))?\s*(?:소지자|체류자|보유자|자격자)의\s*(?:배우자|자녀|부모|가족|동반)"),
+    re.compile(r"(?:spouse|child|parent|family\s+member|dependant|dependent)\s+of\s+(?:an?\s+|the\s+)?" + _CODE, re.I),
+    re.compile(r"(?:vợ/chồng|vợ|chồng|con|cha|mẹ)\s+của\s+(?:người\s+)?(?:có\s+|giữ\s+)?(?:visa\s+|thị\s+thực\s+)?" + _CODE, re.I),
+)
 # A personal determination needs a first-person reference AND a request for a decision.
 # Mission 005-T: "am I permitted / able" is a request for a decision like "am I allowed" (A05T-35).
 # Mission 005-W: "I" followed by "-<digit>" is a status code (I-5-1), not the pronoun.
@@ -80,9 +90,11 @@ ITEMS = {
               # Mission 005-I: an agency counts only as a place to go ("…청에", "기관에서"); bare 청 matched 신청.
               r"(?<!신)청(?:에|에서)|기관(?:에|에서)|사무소|출장소|공관|센터|창구|누리집|장소|신청처|office|embassy|consulate|"
               r"counter|cent(?:er|re)|\bmission\b|cơ\s+quan|văn\s+phòng|trung\s+tâm"),
-    "method": (r"온라인|방문|방법|how\s+(?:do|can)\s+(?:\S+\s+){1,6}?apply|online|in\s+person|bằng\s+cách|(?<!tư\s)cách\s+nào|phương\s+thức|trực\s+tuyến|trực\s+tiếp",
+    # Mission 006: "방문 창구에서/로" describes where the user is, not a request for the method (DEV-20 005).
+    "method": (r"온라인|방문(?!\s*창구(?:에서|로))|방법|how\s+(?:do|can)\s+(?:\S+\s+){1,6}?apply|online|in\s+person|bằng\s+cách|(?<!tư\s)cách\s+nào|phương\s+thức|trực\s+tuyến|trực\s+tiếp",
                r"온라인|방문|누리집|창구|online|visit|in\s+person|trực"),
-    "eligibility": (r"자격\s*요건|요건|조건|대상|eligib|requirement|điều\s+kiện|đối\s+tượng", r"요건|조건|대상|이상|이하|eligib|requirement|điều\s+kiện"),
+    # Mission 006: "…대상자입니다" introduces the user, it does not ask for eligibility (DEV-20 002).
+    "eligibility": (r"자격\s*요건|요건|조건|대상(?!자\s*(?:입|이고|이며|이라|로서|로\s))|eligib|requirement|điều\s+kiện|đối\s+tượng", r"요건|조건|대상|이상|이하|eligib|requirement|điều\s+kiện"),
 }
 ITEM_ASK = {k: re.compile(a, re.I) for k, (a, _) in ITEMS.items()}
 ITEM_COVER = {k: re.compile(c, re.I) for k, (_, c) in ITEMS.items()}
@@ -146,6 +158,10 @@ def question_context(question: str, intake: Optional[Mapping], registry: Optiona
     place_text = _nfc(context_question) if context_question is not None else text
     filled = {}
     codes = list(dict.fromkeys(_CODE_RE.findall(text)))
+    family = {m.group(1) for rx in _FAMILY_OF for m in rx.finditer(text)}
+    own = [c for c in codes if c not in family]
+    if own and len(own) < len(codes):
+        codes = own
     subs = [c for c in codes if c != parent_code(c)]
     # The most specific code the question names; two different sub-codes leave only their family.
     found = subs[0] if len(subs) == 1 else (parent_code(subs[0]) if subs else (codes[0] if codes else None))

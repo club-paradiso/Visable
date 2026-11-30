@@ -293,6 +293,17 @@ answers were incomplete, not critical: A05Z-16 gave only the "다만" touring fe
 did not see it) and A05Z-48 transliterated the office name. DEV-20 v2: **16/20**, the best so far; 004 passes for the
 first time since 005-S because the E-7-1 part's own-code retry added the contrast while the E-7-4 part kept
 숙련기능인력. See the [Mission 005-Z report](runs/mission005z/MISSION-005-Z-REPORT.ko.md).
+Mission 006 (frozen 2026-11-30, not yet run): the question is read more carefully (spec sections 2 and 4). A
+self-introduction ("…대상자입니다") does not ask for eligibility, "방문 창구에서/로" does not ask for the method, a family
+member's code ("E-7 비자 소지자의 배우자로", "spouse of an E-7 holder", "vợ của người có visa E-7") is not the user's code
+when another code remains, and employment words (취업, work at/for, đi làm, làm việc tại) name the activity procedure.
+Contract v18 unchanged. Replaying every recorded question (005-F to 005-Z suites and DEV-20 v2), admission changes
+only for DEV-20 002 (held → proceed), 005 (method no longer missing), 010 (F-3 instead of E-7; held → proceed) and
+016 (procedure filled as activity, nothing else). DEV-20 005's 005-X answer was given to the old input, so the 005-Y
+and 005-Z replays leave it out. Gate v22 = gate v21 with the Mission 006 manifest; thresholds unchanged. New locked
+suite (V-6 family, Z-7 as the family member's code): traps for each of the four readings paired with near cases
+that really ask; re-derived blind (81/81); all 13 review edits applied after checking them against the author's
+answers (81/81 through the deterministic pipeline) and 1,351 recorded real-model answers.
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is

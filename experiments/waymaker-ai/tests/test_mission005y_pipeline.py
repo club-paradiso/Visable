@@ -81,11 +81,16 @@ def test_a_retried_part_that_names_its_code_is_released_without_a_notice():
     assert record["released"]["answer"].startswith("D-2-1은 전문학사") and not record["released"].get("system_notice")
 
 
+#: Mission 006: DEV-20 005 no longer lists "method" as missing, so its model input differs from the one the
+#: recorded answer was given to; test_mission006_pipeline checks that item instead.
+INPUT_CHANGED_IN_006 = {"ARTEMIS-004-DEV-005"}
+
+
 def test_every_other_recorded_dev20_answer_of_005x_is_released_unchanged():
     registry = load_real_world_registry(dev20_v2.REGISTRY_V2)
     items = {i["id"]: i for i in dev20_v2.load_items()[0]}
     for cid, rec in _records(RUN_X / "dev20_v2").items():
-        if not rec["model_called"] or cid in ("ARTEMIS-004-DEV-003", "ARTEMIS-004-DEV-004"):
+        if not rec["model_called"] or cid in ("ARTEMIS-004-DEV-003", "ARTEMIS-004-DEV-004") or cid in INPUT_CHANGED_IN_006:
             continue
         record, _, left = _replay(items[cid]["question"], None, items[cid]["evidence"], registry, _outputs(rec))
         assert not left and record["released"] == rec["released"], cid

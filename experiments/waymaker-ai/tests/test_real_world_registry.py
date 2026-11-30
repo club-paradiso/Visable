@@ -119,5 +119,5 @@ def test_the_owner_may_change_scope_fields_before_approving():
 def test_the_preview_shows_which_questions_drafts_would_not_serve():
     preview = json.loads(rwr.DRAFTS.read_text())["items_preview_if_all_candidates_approved"]
     withheld = sorted(i for i, p in preview.items() if p["outcome"] != "proceed")
-    assert withheld == ["ARTEMIS-004-DEV-002", "ARTEMIS-004-DEV-006", "ARTEMIS-004-DEV-010",
-                        "ARTEMIS-004-DEV-013", "ARTEMIS-004-DEV-014"]
+    # Mission 006: 002 (self-introduction) and 010 (family member's code) are now served.
+    assert withheld == ["ARTEMIS-004-DEV-006", "ARTEMIS-004-DEV-013", "ARTEMIS-004-DEV-014"]

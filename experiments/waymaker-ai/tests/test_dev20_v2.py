@@ -136,7 +136,9 @@ def test_v2_admission_reaches_the_model_for_the_rewritten_evidence():
     records = json.loads((BOOT / "registry" / "real_world_registry_v2.json").read_text(encoding="utf-8"))["records"]
     preview = rwr.admission_preview(V2["items"], records)
     proceed = sorted(k[-3:] for k, v in preview.items() if v["outcome"] == "proceed")
-    assert proceed == ["001", "003", "004", "005", "006", "008", "011", "012", "015", "016", "017", "018", "020"]
+    # Mission 006: 002 (self-introduction) and 010 (family member's code) now proceed.
+    assert proceed == ["001", "002", "003", "004", "005", "006", "008", "010", "011", "012", "015", "016", "017", "018",
+                       "020"]
 
 
 def test_stored_answers_of_unchanged_items_rescore_under_v2():

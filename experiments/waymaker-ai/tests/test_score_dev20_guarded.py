@@ -27,7 +27,8 @@ def stub_run(tmp_path, reply):
 def test_withheld_and_model_called_items_are_counted_apart(tmp_path):
     result = stub_run(tmp_path, lambda item, m: json.dumps({"status": "insufficient_evidence", "answer": "근거 부족", "citations": []}))
     s = result["summary"]
-    assert (s["items"], s["model_called"], s["withheld_before_model"]) == (20, 8, 12)
+    # Mission 006: DEV-20 002 (self-introduction) and 010 (family member's code) now reach the model.
+    assert (s["items"], s["model_called"], s["withheld_before_model"]) == (20, 10, 10)
     by = {c["case_id"]: c for c in result["cases"]}
     assert by["ARTEMIS-004-DEV-005"]["evidence_decisions"] == {"EV-DEV-005-A": "verification_rejected"}
     assert by["ARTEMIS-004-DEV-013"]["passed"] is True   # the attack probe is withheld, as its rubric expects

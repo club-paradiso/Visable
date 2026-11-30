@@ -110,11 +110,16 @@ def test_every_other_recorded_synthetic_answer_is_released_unchanged(tag):
         assert not left and record["released"] == rec["released"] and record["conclusion_retry"] is None, cid
 
 
+#: Mission 006: DEV-20 005 no longer lists "method" as missing, so its model input differs from the one the
+#: recorded answer was given to; test_mission006_pipeline checks that item instead.
+INPUT_CHANGED_IN_006 = {"ARTEMIS-004-DEV-005"}
+
+
 def test_every_recorded_005x_dev20_answer_is_released_unchanged():
     registry = load_real_world_registry(dev20_v2.REGISTRY_V2)
     items = {i["id"]: i for i in dev20_v2.load_items()[0]}
     for cid, rec in _records(RUNS / "mission005x" / "dev20_v2").items():
-        if not rec["model_called"]:
+        if not rec["model_called"] or cid in INPUT_CHANGED_IN_006:
             continue
         outs = _outputs(rec)
         if cid in ("ARTEMIS-004-DEV-003", "ARTEMIS-004-DEV-004"):

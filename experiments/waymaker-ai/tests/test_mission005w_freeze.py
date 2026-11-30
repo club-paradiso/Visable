@@ -47,7 +47,8 @@ def test_thresholds_are_the_005v_thresholds_unchanged():
 CHANGED_AFTER_005W = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap/choice_coverage.py",
                       "artemis_bootstrap/trusted_evidence_spec.md", "artemis_bootstrap/dev20_v2.py",
                       "artemis_bootstrap/gemma4_runtime.py", "artemis_bootstrap/status_check.py",
-                      "waymaker_ai/inference_input.py", "waymaker_ai/response_contract.py"}
+                      "waymaker_ai/inference_input.py", "waymaker_ai/response_contract.py",
+                      "waymaker_ai/evidence_admissibility.py"}
 FREEZE_COMMIT_005W = "e4464b0c0eedc66cb4bfd2096c97925b107b2e03"
 
 

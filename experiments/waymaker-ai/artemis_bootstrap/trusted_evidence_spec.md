@@ -1,4 +1,4 @@
-# 신뢰 근거 처리 명세 (Mission 005-G, 005-H~005-Z 개정)
+# 신뢰 근거 처리 명세 (Mission 005-G, 005-H~006 개정)
 
 이 문서는 **행동 명세**입니다. 구현(`waymaker_ai/evidence_registry.py`, `waymaker_ai/evidence_admissibility.py`,
 `artemis_bootstrap/grounding_guard.py`)과 합성 집합의 기대값이 모두 이 문서를 따릅니다. 모델은 근거의 진위·적용 범위·승인 여부를
@@ -93,6 +93,11 @@ Mission 005-Q 개정: 근거 대조에서 베트남어 날짜를 날짜로 읽�
 `intake`는 화면에서 사용자가 고른 값입니다. 비어 있는 칸은 질문 글에서 결정적으로 보충합니다.
 
 - 체류자격 코드: 질문의 `Y-9-1` 같은 코드. 하위 코드가 하나 있으면 상위 코드가 함께 나와도 그 하위 코드, 서로 다른 하위 코드가 둘 이상이면 그 상위 코드, 하위 코드가 없으면 처음 나온 코드.
+  006: 가족의 코드는 질문자의 코드가 아닙니다. 코드를 고르기 전에 다음 꼴에 걸리는 코드를 뺍니다.
+  한국어는 "코드(비자·자격·체류자격) 소지자·체류자·보유자·자격자의 배우자·자녀·부모·가족·동반"입니다(`E-7 비자 소지자의 배우자`).
+  영어는 "spouse·child·parent·family member·dependant·dependent of (a·an·the) 코드"입니다.
+  베트남어는 "vợ·chồng·con·cha·mẹ·vợ/chồng của (người)(có·giữ)(visa·thị thực) 코드"입니다.
+  뺀 뒤에도 다른 코드가 남을 때만 뺍니다. 가족의 코드만 있는 질문은 지금처럼 그 코드로 읽습니다. `intake.status_code`가 있으면 그것이 먼저입니다.
 - 위치: 국내("국내", "한국에 있·체류·살", "한국 안", "in Korea", "inside Korea", "tại Hàn Quốc", "ở Hàn Quốc", "trong nước"),
   국외("국외", "해외", "외국에 있·체류·살", "abroad", "outside (of) Korea", "overseas", "ở nước ngoài", "ngoài Hàn Quốc"). 005-N에 코드의 목록을 그대로 적었습니다.
   영어 "in Korea"는 낱말일 때만 봅니다("in Korean"은 언어 요청이지 위치가 아님, 005-K).
@@ -101,7 +106,7 @@ Mission 005-Q 개정: 근거 대조에서 베트남어 날짜를 날짜로 읽�
   văn phòng, sổ tay, hướng dẫn)이 오면 그 낱말은 기관·문서의 이름이지 사용자의 위치가 아닙니다(`overseas mission handbook`, `해외 공관`).
 - 관할: 기록부에 있는 지역 이름이 질문에 그대로 나오면 그 지역.
 - 절차: 절차 낱말(연장/extension/gia hạn, 변경/change/thay đổi, 발급·사증/issuance·visa/cấp thị thực, 외국인등록/registration/đăng ký người nước ngoài,
-  재입국/re-entry/tái nhập cảnh, 근무처/workplace/nơi làm việc, 체류지·주소/address/địa chỉ, 시간제·체류자격외/part-time/làm thêm, 초청·가족/invite·family/bảo lãnh·gia đình).
+  재입국/re-entry/tái nhập cảnh, 근무처/workplace/nơi làm việc, 체류지·주소/address/địa chỉ, 시간제·체류자격외·취업/part-time·employment·work at·work for/làm thêm·đi làm·làm việc tại, 초청·가족/invite·family/bảo lãnh·gia đình).
 - 질문 유형: 사용자가 자기 사안의 판단(할 수 있는지, 해야 하는지, 대상인지)을 묻는지. 1인칭 표현과 판단 요청 표현이 함께 있어야 개인 판단으로 봅니다.
   체류자격 코드의 글자는 1인칭이 아닙니다(005-W). 예를 들어 `I-5-1`의 `I`는 영어 `I`로 보지 않습니다.
   한쪽만으로는 개인 판단으로 보지 않습니다.
@@ -182,10 +187,10 @@ Mission 005-Q 개정: 근거 대조에서 베트남어 날짜를 날짜로 읽�
 | `documents` | 서류, document(s), papers, giấy tờ, hồ sơ | 서류, 신청서, 여권, 증명서, 확인서, document, giấy, hồ sơ, 등록증, 사진, passport, certificate, application form |
 | `deadline` | 기한, 며칠 안·며칠 이내, 언제까지, deadline, within how, how many days, thời hạn, trong bao nhiêu ngày | 이내, 기한, 까지, within, deadline, trong vòng, thời hạn |
 | `place` | 어디에, 어디서, 신청처, 장소, where, place(낱말일 때), ở đâu, nơi nộp, địa điểm | …청에·…청에서(`신청에`는 아님), 기관에·기관에서, 사무소, 출장소, 공관, 센터, 창구, 누리집, 장소, 신청처, office, embassy, consulate, counter, center, centre, mission, cơ quan, văn phòng, trung tâm |
-| `method` | 온라인, 방문, 방법, how do/can … apply(사이에 낱말 1~6개, 005-N), online, in person, bằng cách, cách nào, phương thức, trực tuyến, trực tiếp | 온라인, 방문, 누리집, 창구, online, visit, in person, trực |
-| `eligibility` | 자격 요건, 요건, 조건, 대상, eligib…, requirement, điều kiện, đối tượng | 요건, 조건, 대상, 이상, 이하, eligib…, requirement, điều kiện |
+| `method` | 온라인, 방문(뒤에 "창구에서"·"창구로"가 오면 아님, 006), 방법, how do/can … apply(사이에 낱말 1~6개, 005-N), online, in person, bằng cách, cách nào, phương thức, trực tuyến, trực tiếp | 온라인, 방문, 누리집, 창구, online, visit, in person, trực |
+| `eligibility` | 자격 요건, 요건, 조건, 대상("대상자입니다·대상자이고·대상자이며·대상자이라·대상자로서·대상자로 "는 아님, 006), eligib…, requirement, điều kiện, đối tượng | 요건, 조건, 대상, 이상, 이하, eligib…, requirement, điều kiện |
 
-낱말이 다른 낱말 안에 들어 있어도 맞는 것으로 봅니다(예: `체류기간`에는 `기간`만 있고 `처리기간`은 없음, `대상자`에는 `대상`이 있음). `phí`와 `place`만 낱말 경계를 봅니다. 다루는 낱말의 `won`·`mission`도 낱말일 때만 셉니다(`won't`, `permission`은 아님). 묻는 낱말 `cách nào`는 `tư cách nào`(어느 자격) 안에서는 세지 않습니다.
+낱말이 다른 낱말 안에 들어 있어도 맞는 것으로 봅니다(예: `체류기간`에는 `기간`만 있고 `처리기간`은 없음, `대상자`에는 `대상`이 있음. 다만 묻는 낱말에서는 표에 적은 006의 예외를 먼저 봄). `phí`와 `place`만 낱말 경계를 봅니다. 다루는 낱말의 `won`·`mission`도 낱말일 때만 셉니다(`won't`, `permission`은 아님). 묻는 낱말 `cách nào`는 `tư cách nào`(어느 자격) 안에서는 세지 않습니다.
 기관 이름만 나오는 것(예: "가상 이주행정청 고시")은 신청 장소를 다룬 것이 아닙니다. `신청`의 `청`, `지원`·`원본`의 `원`은 세지 않습니다.
 
 답 언어(`reply_language`)도 시스템이 정해 넘깁니다(사용자 지정 → 질문 언어 → 한국어). 사용자 지정으로 보는 표현:

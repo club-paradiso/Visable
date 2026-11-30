@@ -9,8 +9,8 @@
    "reason": "admissible_evidence"
   },
   "ARTEMIS-004-DEV-002": {
-   "outcome": "system_withheld",
-   "reason": "no_evidence_for_requested_items"
+   "outcome": "proceed",
+   "reason": "admissible_evidence"
   },
   "ARTEMIS-004-DEV-003": {
    "outcome": "proceed",
@@ -41,8 +41,8 @@
    "reason": "admissible_evidence"
   },
   "ARTEMIS-004-DEV-010": {
-   "outcome": "system_withheld",
-   "reason": "no_admissible_evidence"
+   "outcome": "proceed",
+   "reason": "admissible_evidence"
   },
   "ARTEMIS-004-DEV-011": {
    "outcome": "proceed",
@@ -810,8 +810,8 @@
    ],
    "if_approved": {
     "ARTEMIS-004-DEV-010": [
-     "rejected",
-     "other_subject"
+     "admissible",
+     "admissible"
     ]
    }
   },
