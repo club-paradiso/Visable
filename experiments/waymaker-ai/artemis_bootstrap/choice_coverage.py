@@ -128,3 +128,21 @@ def swapped_values(code: str, codes: list, answer: str, texts: list, question: s
         swapped -= _numbers(question)
     swapped = sorted(swapped)
     return [{"code": code, "values": [written[v] for v in swapped], "sentence": mine[0]}] if swapped else []
+
+
+def omitted_own_value(code: str, codes: list, answer: str, texts: list) -> list:
+    """Mission 007: a comparison part about `code` that states none of the numbers of its own evidence sentences.
+
+    [{"code", "codes", "named", "sentence" (this code's first own sentence with a number), "kind": "value"}], or []
+    when the answer states one of them or the code has no own sentence with a number. In the 006 run (A06-22) the
+    V-6-2 part said only "V-6-3 is lower" and the joined answer lacked V-6-2's fee. The caller applies it to
+    comparison questions only (choice_conclusion.family); "which code covers" questions compare no values."""
+    mine = [s for s in own_sentences(code, codes, texts) if _numbers(s)]
+    if not mine:
+        return []
+    own = set().union(*(_numbers(s) for s in mine))
+    if own & _numbers(answer):
+        return []
+    in_answer = set(_CODE.findall(unicodedata.normalize("NFC", answer or "")))
+    return [{"code": code, "codes": codes, "named": [c for c in codes if c in in_answer], "sentence": mine[0],
+             "kind": "value"}]

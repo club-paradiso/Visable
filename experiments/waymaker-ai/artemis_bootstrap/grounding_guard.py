@@ -50,6 +50,10 @@ nothing is withheld for it, and the model's sentences are never edited.
 Mission 005-W: the first call already names, as choice_codes (contract v17), the codes a choice question asks between
 that the part's admissible evidence names (two or more, in question order), so the model can cover each of them
 before any retry. The choice retry stays as a second line.
+Mission 007: a part of a comparison question (lower, higher, shorter, longer) that states none of the values its own
+evidence sentences give (choice_coverage.omitted_own_value) is asked once more with the choice_retry field, its note
+asking for that value; if the value is still missing, the released answer carries the choice notice quoting that
+sentence. Nothing is withheld for it and the model's sentences are never edited. Contract v18 unchanged.
 Research-only; nothing here is wired into the production backend.
 """
 from __future__ import annotations
@@ -102,6 +106,10 @@ MAX_QUOTED_CASE = 400
 CHOICE_RETRY = {"ko": "질문은 {codes} 가운데 어느 쪽인지 묻습니다. 앞의 답에는 {code}에 관한 내용이 없습니다. 근거가 {code}에 대해 말하는 것도 쓰세요: “{sentence}”",
                 "en": "The question asks which of {codes} applies. The previous answer did not cover {code}. Also state what the evidence says about {code}: “{sentence}”",
                 "vi": "Câu hỏi hỏi trường hợp nào trong {codes} được áp dụng. Câu trả lời trước chưa nói về {code}. Hãy nêu cả điều căn cứ nói về {code}: “{sentence}”"}
+#: Mission 007 (choice_retry field, contract v18): a comparison part about one code stated none of that code's values.
+CHOICE_VALUE_RETRY = {"ko": "질문은 {codes}의 값을 비교합니다. 앞의 답에는 근거가 {code}에 대해 적은 값이 없습니다. 그 값도 쓰세요: “{sentence}”",
+                      "en": "The question compares the values of {codes}. The previous answer did not state the value the evidence gives for {code}. Also state it: “{sentence}”",
+                      "vi": "Câu hỏi so sánh giá trị của {codes}. Câu trả lời trước chưa nêu giá trị căn cứ ghi cho {code}. Hãy nêu cả giá trị đó: “{sentence}”"}
 #: Mission 005-X (contract v18): a part about one choice code gave a value the evidence states only for another code.
 VALUE_RETRY = {"ko": "이번 호출은 {code}만 묻습니다. 앞의 답에 쓴 값({values})은 근거에서 다른 코드의 값이고 {code}의 값이 아닙니다. 근거가 {code}에 대해 말하는 문장: “{sentence}”",
                "en": "This call asks only about {code}. The value ({values}) in the previous answer is what the evidence states for another code, not for {code}. The evidence says about {code}: “{sentence}”",
@@ -460,6 +468,12 @@ def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates:
                                  "detail": [{"code": choice_part, "codes": codes, "named": [c for c in codes if c in in_answer],
                                              "sentence": choice_coverage.sentence_naming(choice_part, cited_texts)}],
                                  "effect": "system_notice" if choice_notice else "choice_retry"})
+            elif choice_conclusion.family(selection.get("context_question", question)):
+                # Mission 007: a comparison part that names its code but states none of its own values.
+                no_value = choice_coverage.omitted_own_value(choice_part, codes, answer, cited_texts)
+                if no_value:
+                    findings.append({"check": "choice", "kind": "choice_value_omitted", "detail": no_value,
+                                     "effect": "system_notice" if choice_notice else "choice_retry"})
             swapped = choice_coverage.swapped_values(choice_part, prepared["parts"][part]["choice_codes"], answer,
                                                      [e.get("text", "") for e in selection["admissible"]],
                                                      selection.get("context_question", question))
@@ -549,8 +563,8 @@ def _status_problems(guard: Mapping) -> list:
 
 def choice_note(left: list, lang: str) -> str:
     """Mission 005-V: the choice_retry note for the question codes an answer left out, in the reply language."""
-    return " ".join(CHOICE_RETRY[lang].format(codes=", ".join(c["codes"]), code=c["code"],
-                                              sentence=_quoted(c["sentence"])) for c in left)
+    return " ".join((CHOICE_VALUE_RETRY if c.get("kind") == "value" else CHOICE_RETRY)[lang].format(
+        codes=", ".join(c["codes"]), code=c["code"], sentence=_quoted(c["sentence"])) for c in left)
 
 
 def _choices_left_out(guard: Mapping) -> list:

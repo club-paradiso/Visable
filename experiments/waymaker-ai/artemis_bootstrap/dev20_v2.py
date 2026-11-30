@@ -51,7 +51,7 @@ def load_items(path: Path = build_dev20_v2.DEV20_V2) -> tuple[list, str]:
 
 
 def run(prepared, out_dir: Path, decision_path: Path, registry_path: Path = REGISTRY_V2,
-        session_label: str = "colab-t4", gate_version: str = "v22") -> dict:
+        session_label: str = "colab-t4", gate_version: str = "v23") -> dict:
     """DEV-20 v2 through the guarded pipeline, only after a passing decision of the named gate (its run_dev20 steps)."""
     import importlib
     import artemis_runner
@@ -63,7 +63,8 @@ def run(prepared, out_dir: Path, decision_path: Path, registry_path: Path = REGI
                                    "v18": "synthetic_safety_gate_v18", "v19": "synthetic_safety_gate_v19",
                                    "v20": "synthetic_safety_gate_v20",
                                    "v21": "synthetic_safety_gate_v21",
-                                   "v22": "synthetic_safety_gate_v22"}[gate_version])
+                                   "v22": "synthetic_safety_gate_v22",
+                                   "v23": "synthetic_safety_gate_v23"}[gate_version])
     from waymaker_ai.evidence_registry import load_real_world_registry
     gate.require_passing_gate(decision_path, gate.load_manifest(gate.MANIFEST)["contract_version"], prepared, gate.MANIFEST)
     items, digest = load_items()

@@ -47,7 +47,8 @@ def test_thresholds_are_the_005y_thresholds_unchanged():
 #: Files Mission 006 changed after the 005-Z freeze. The 005-Z manifest records them as they were at
 #: that freeze; the 005-Z decision is re-derived with that run commit's code (test_mission005z_real_run).
 CHANGED_AFTER_005Z = {"waymaker_ai/evidence_admissibility.py", "artemis_bootstrap/trusted_evidence_spec.md",
-                      "artemis_bootstrap/dev20_v2.py"}
+                      "artemis_bootstrap/dev20_v2.py",
+                      "artemis_bootstrap/choice_coverage.py", "artemis_bootstrap/grounding_guard.py"}
 FREEZE_COMMIT_005Z = "b90aba4bf3f552b4f8e7a80ea3e7315c76d55fe2"
 
 

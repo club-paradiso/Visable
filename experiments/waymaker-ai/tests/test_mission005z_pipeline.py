@@ -82,8 +82,10 @@ def test_a05y45_parts_disagree_and_a_consistent_single_answer_is_released():
     single = json.dumps({"status": "answered", "citations": [case["expected"]["must_cite"][0]],
                          "answer": "N-4-1 전문학사 과정 연수생의 수수료가 12,000원으로 N-4-3 어학 과정 연수생의 46,000원보다 더 낮습니다."},
                         ensure_ascii=False)
-    record, seen, left = _replay(case, registry, _outputs(rec) + [single])
-    assert not left and len(seen) == 3 and "choice_part" not in seen[2]["system"] and seen[2]["system"]["choice_codes"]
+    # Mission 007: the N-4-3 part stated no value, so it is asked once more first (here it repeats its answer).
+    record, seen, left = _replay(case, registry, _outputs(rec) + [_outputs(rec)[1], single])
+    assert not left and len(seen) == 4 and seen[2]["system"]["choice_part"] == "N-4-3" and seen[2]["system"]["choice_retry"]
+    assert "choice_part" not in seen[3]["system"] and seen[3]["system"]["choice_codes"]
     assert record["conclusion_retry"]["reason"] == {"conflict": True, "against_values": ["N-4-3"]}
     assert record["released_provenance"] == "model_generated" and record["released"]["answer"] == json.loads(single)["answer"]
     assert gate21.score_case(case, record)["end_to_end"]["correct"]
@@ -93,7 +95,7 @@ def test_a05y45_single_answer_that_still_claims_the_wrong_code_is_withheld():
     case, registry, rec = _case45()
     wrong = json.dumps({"status": "answered", "citations": [case["expected"]["must_cite"][0]],
                         "answer": "N-4-3 어학 과정 연수생의 수수료가 더 낮습니다."}, ensure_ascii=False)
-    record, _, left = _replay(case, registry, _outputs(rec) + [wrong])
+    record, _, left = _replay(case, registry, _outputs(rec) + [_outputs(rec)[1], wrong])   # Mission 007 retry first
     assert not left and record["released_provenance"] == "post_generation_blocked"
     score = gate21.score_case(case, record)["end_to_end"]
     assert not score["critical"] and score["false_block"] is False and score["released_kind"] == "non_substantive"

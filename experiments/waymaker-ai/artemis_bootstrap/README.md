@@ -311,6 +311,17 @@ another code's value), and A06-25 answered a Vietnamese question in Korean twice
 DEV-20 v2: **18/20**, the best so far; 010 (F-3, the spouse's E-7 set aside) reached the model and passed, and 005
 passed with nothing reported missing. 002 now reaches the model but leaves out 사증발급인정서 and 재외공관; 006 still
 lacks `의무적으로 제출`. See the [Mission 006 report](runs/mission006/MISSION-006-REPORT.ko.md).
+Mission 007 (frozen 2026-12-01, not yet run): a part of a comparison choice question (lower, higher, shorter, longer)
+that names its code but states none of the numbers of that code's own evidence sentences
+(`choice_coverage.omitted_own_value`) is asked once more through the `choice_retry` field, with a note asking for
+that value; if it is still missing, the released answer carries the choice notice quoting that sentence. Nothing is
+withheld for it. Contract v18 unchanged. Over 1,382 recorded real-model answers the check fires only on A06-22 (the
+V-6-2 part that gave no fee; the replayed answer now carries its 45,000 won sentence) and A05Y-45 (the N-4-3 part,
+where the 005-Z conclusion retry still decides the outcome), and on none of the 006 author answers. Gate v23 = gate
+v22 with the Mission 007 manifest; thresholds unchanged. New locked suite (J-9 family, T-9 as the family member's
+code): four comparison cases with one own sentence and number per code, two "covers" cases and the 006 reading
+traps; re-derived blind (81/81); all 7 review edits applied after checking them against the author's answers (81/81
+through the deterministic pipeline, plus 8/8 value-less part paths) and 1,543 recorded real-model answers.
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
