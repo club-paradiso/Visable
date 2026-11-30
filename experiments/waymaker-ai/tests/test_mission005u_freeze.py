@@ -47,7 +47,8 @@ CHANGED_AFTER_005U = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap
                       "artemis_bootstrap/dev20_v2.py", "artemis_bootstrap/gemma4_runtime.py", "artemis_bootstrap/status_check.py",
                       "waymaker_ai/inference_input.py", "waymaker_ai/response_contract.py",
                       # Mission 005-W
-                      "waymaker_ai/evidence_admissibility.py"}
+                      "waymaker_ai/evidence_admissibility.py",
+                      "artemis_bootstrap/language_compliance.py"}
 FREEZE_COMMIT_005U = "829de8d41c3e7097ac3db317a5fab9ea43b4b59e"
 
 

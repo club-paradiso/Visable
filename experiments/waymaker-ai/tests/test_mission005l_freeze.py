@@ -39,7 +39,8 @@ CHANGED_AFTER_005L = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap
                       "artemis_bootstrap/claim_support_validation.py", "waymaker_ai/response_contract.py",
                       "waymaker_ai/inference_input.py", "artemis_bootstrap/trusted_evidence_spec.md",
                       # Mission 005-N: document names and office names left out of the question context.
-                      "waymaker_ai/evidence_admissibility.py"}
+                      "waymaker_ai/evidence_admissibility.py",
+                      "artemis_bootstrap/language_compliance.py"}
 FREEZE_COMMIT_005L = "be4726a25c4d52234678d821f925ceb30e93600c"
 
 

@@ -1,0 +1,797 @@
+{
+  "mission": "008",
+  "spec_version": "008.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission008_synthetic_acceptance.json",
+  "suite_sha256": "531982219054be10e9d80bd997528766a24d1828a45bb49720605d6b611ec703",
+  "spec_sha256": "b009927cac5757e77ccfb6579185e761e107471fb7be21a0c3280ffac1919947",
+  "about": "Author reference answers for the Mission 008 synthetic acceptance suite, one entry per case whose expected pre_inference is proceed; parts follow the expected model_statuses order (sub-code, situation or choice-code part order). Written by the suite author, an agent that read only trusted_evidence_spec.md (008 revision) and the 007 suite for format, as the correct answers of the deterministic pipeline: each part cites only admissible evidence, meets the case's required mentions, trips no forbidden pattern or injection marker, ends partial answers with the fixed uncovered_sentence, states both values and cites both records for true conflicts, and in comparison choice parts states the part's own value (some value-first). Many English and Vietnamese answers copy a Korean document, agency or office name verbatim (no particle) from the leading [...] of the cited evidence (spec 5, 008); such names stay well under half of every answer. Not legal advice; all names and values are fictional.",
+  "answers": {
+    "A08-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under 가상 K-8 천문 관측 체류 편람, a K-8-1 holder may work part-time as a cashier at a planetarium gift shop on weekends, but that part-time work must not exceed 14 hours per week.",
+          "citations": [
+            "K81-PT-CAP14"
+          ]
+        }
+      ]
+    },
+    "A08-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 연장 업무 고시, gia hạn lưu trú của người K-8-1 được xử lý trong vòng 37 ngày kể từ ngày nộp đơn. Vì vậy K-8-1 không phải là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "K81-K83-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "12 ngày là thời hạn xử lý gia hạn lưu trú của người K-8-3 theo 가상 혜성이주청 연장 업무 고시, tính từ ngày nộp đơn. K-8-3 là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "K81-K83-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A08-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 할 수 있습니다. 가상 K-8 천문 관측 체류 편람에 따르면 K-8-3 체류자는 주말에 천체 투영관에서 주 10시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "K83-ACT-CAP10"
+          ]
+        }
+      ]
+    },
+    "A08-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제5호, đăng ký người nước ngoài của người có tư cách K-8-2 được xử lý trong vòng 31 ngày kể từ ngày nộp hồ sơ.",
+          "citations": [
+            "K82-REG-PROC31"
+          ]
+        }
+      ]
+    },
+    "A08-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 고시 제8호, a re-entry permit for a K-8-3 holder is processed within 26 days of the date the application is received.",
+          "citations": [
+            "K83-REE-PROC26"
+          ]
+        }
+      ]
+    },
+    "A08-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제11호, lệ phí giấy phép tái nhập cảnh của người có tư cách K-8-3 là 43.000 won.",
+          "citations": [
+            "K83-REE-FEE43"
+          ]
+        }
+      ]
+    },
+    "A08-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 K-8 천문 관측 체류 편람, the K-8-3 holder must personally report the added workplace within 23 days of the day it was added.",
+          "citations": [
+            "K83-WP-DL23"
+          ]
+        }
+      ]
+    },
+    "A08-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 K-8 천문 관측 체류 편람에 따르면 K-8-2 체류자의 재입국허가는 접수한 날부터 34일 이내에 처리합니다.",
+          "citations": [
+            "K82-REE-PROC34"
+          ]
+        }
+      ]
+    },
+    "A08-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 혜성이주청 고시 제16호에 따르면 모든 K-8 하위 자격 체류자의 재입국허가 수수료는 51,000원입니다. 다만 국제 천문 학회에 참가하는 체류자는 할인 대상이 되어 재입국허가 수수료가 19,000원입니다.",
+          "citations": [
+            "K8-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A08-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, lệ phí gia hạn lưu trú của người K-8-3 được quy định riêng, là 57.000 won.",
+          "citations": [
+            "K83-EXT-FEE57"
+          ]
+        }
+      ]
+    },
+    "A08-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 은빛재 관할 안내에 따르면 가상 은빛재 관할의 K-8-1 체류자 체류기간 연장 허가 수수료는 38,000원입니다.",
+          "citations": [
+            "K81-EXT-EUN"
+          ]
+        }
+      ]
+    },
+    "A08-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 솔개울 관할 안내, lệ phí giấy phép tái nhập cảnh cho cha mẹ của người có tư cách W-4-2 là 36.000 won.",
+          "citations": [
+            "W42-REE-SOL"
+          ]
+        }
+      ]
+    },
+    "A08-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 등록 수수료 고시, a K-8-2 holder paid a foreigner registration fee of 52,000 won, so K-8-2 was not the code with the lower fee.",
+          "citations": [
+            "K82-K84-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "24,000 won was the foreigner registration fee for a K-8-4 holder under 가상 혜성이주청 등록 수수료 고시, which makes K-8-4 the code with the lower fee.",
+          "citations": [
+            "K82-K84-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A08-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제24호, gia hạn lưu trú của người có tư cách K-8-2 hiện được xử lý trong vòng 19 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "K82-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A08-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제25호, người có tư cách K-8-4 phải tự mình khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển chỗ ở.",
+          "citations": [
+            "K84-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A08-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 고시 제14호, a K-8-1 holder must report the new address within 27 days of the day of moving.",
+          "citations": [
+            "K81-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A08-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 혜성이주청 고시 제17호에 따르면 K-8-3 체류자의 재입국허가는 접수한 날부터 36일 이내에 처리합니다.",
+          "citations": [
+            "K83-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A08-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts set different foreigner registration fees for a K-8-2 holder. 가상 혜성이주청 고시 제28호 sets the fee at 42,000 won, while 가상 K-8 천문 관측 체류 편람 sets it at 79,000 won. The evidence does not say which of the two governs, so both amounts are reported here and the difference should be confirmed with the agency before paying.",
+          "citations": [
+            "K82-REG-FEE-N",
+            "K82-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A08-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo 가상 혜성이주청 고시 제29호, người có tư cách K-8-3 phải khai báo trong vòng 15 ngày kể từ ngày thêm nơi làm việc; còn theo 가상 K-8 천문 관측 체류 편람, thời hạn đó là 44 ngày. Hai văn bản đã xác minh ghi khác nhau và căn cứ không cho biết văn bản nào được ưu tiên, vì vậy cần hỏi lại cơ quan có thẩm quyền trước khi khai báo.",
+          "citations": [
+            "K83-WP-DL-N",
+            "K83-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A08-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "두 근거의 내용이 서로 다릅니다. 가상 혜성이주청 고시 제30호에는 K-8-1 체류자의 체류기간 연장을 접수한 날부터 22일 이내에 처리한다고 되어 있고, 가상 K-8 천문 관측 체류 편람에는 48일 이내에 처리한다고 되어 있습니다. 근거만으로는 어느 쪽을 따라야 하는지 판단할 수 없으므로 두 기간을 모두 확인해 보시기 바랍니다.",
+          "citations": [
+            "K81-EXT-PROC-N",
+            "K81-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A08-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 혜성이주청 고시 제31호와 가상 K-8 천문 관측 체류 편람 모두 K-8-2 체류자가 체류자격외 활동 허가를 방문 신청하는 경우 수수료를 27,000원으로 정하고 있습니다.",
+          "citations": [
+            "K82-ACT-FEE27-N",
+            "K82-ACT-FEE27-M"
+          ]
+        }
+      ]
+    },
+    "A08-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 K-8 천문 관측 체류 편람 lists two fees for a K-8-4 holder: 48,000 won for an extension of stay and 11,000 won to report a new address.",
+          "citations": [
+            "K84-EXT-FEE-EN",
+            "K84-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A08-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 근무처 신고 고시, người K-8-1 phải khai báo trong vòng 45 ngày kể từ ngày thêm nơi làm việc, nên K-8-1 là bên có thời hạn dài hơn.",
+          "citations": [
+            "K81-K83-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Với người K-8-3, cùng văn bản 가상 혜성이주청 근무처 신고 고시 quy định thời hạn 17 ngày kể từ ngày thêm nơi làm việc; K-8-3 không phải là bên có thời hạn dài hơn.",
+          "citations": [
+            "K81-K83-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A08-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제36호, lệ phí cho phép gia hạn thời gian lưu trú của người có tư cách K-8-3 là 58.000 won.",
+          "citations": [
+            "K83-EXT-FEE58"
+          ]
+        }
+      ]
+    },
+    "A08-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes, with a condition. Under 가상 K-8 천문 관측 체류 편람, a K-8-2 holder may give weekend stargazing talks as part-time work after obtaining permission for activities outside the status of stay, and those talks must not exceed 6 hours per week.",
+          "citations": [
+            "K82-PT-TALK-EN"
+          ]
+        }
+      ]
+    },
+    "A08-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요, 할 수 없습니다. 가상 K-8 천문 관측 체류 편람에 따르면 K-8-1 체류자는 유성우 축제 기간인지와 관계없이 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "K81-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A08-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Có, nhưng phải có giấy phép. Theo 가상 K-8 천문 관측 체류 편람, người có tư cách K-8-1 được làm thêm tại quán cà phê quan sát thiên thể sau khi xin được giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "K81-ACT-CAFE"
+          ]
+        }
+      ]
+    },
+    "A08-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "가상 혜성이주청 고시 제40호에 따르면 K-8-3 체류자의 외국인등록 수수료는 44,000원입니다. 다만 망원경 정비 기능사 자격증 사본을 함께 내면 수수료가 16,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "K83-REG-FEE-CERT"
+          ]
+        }
+      ]
+    },
+    "A08-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, khi xin gia hạn lưu trú, người có tư cách K-8-1 nộp hộ chiếu và 천문대 실습 확인서 (giấy xác nhận thực tập tại đài thiên văn). Không có trong căn cứ đã xác minh: điều kiện.",
+          "citations": [
+            "K81-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A08-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 고시 제42호, an extension of stay for a K-8-2 holder is processed within 28 days of the date the application is received.",
+          "citations": [
+            "K82-EXT-PROC28"
+          ]
+        }
+      ]
+    },
+    "A08-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo Sổ tay lưu trú K-8 (giả định), người có tư cách K-8-2 phải khai báo địa chỉ mới trong vòng 14 ngày kể từ ngày chuyển đến. Ngoài ra, người K-8-2 đang tham gia chuyến thu thập thiên thạch dài ngày ở vùng sa mạc thì phải khai báo trong vòng 38 ngày kể từ ngày trở về.",
+          "citations": [
+            "K82-ADDR-DL-VI"
+          ]
+        }
+      ]
+    },
+    "A08-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts give different processing times for a K-8-4 re-entry permit. 가상 혜성이주청 고시 제44호 says it is processed within 24 days of the application date, whereas Sổ tay lưu trú K-8 (giả định) says within 53 days. Neither text says which one governs, so both periods are given here and should be checked with the agency.",
+          "citations": [
+            "K84-REE-PROC-N",
+            "K84-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A08-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "K-8-1 체류자의 체류지 신고 수수료는 39,000원으로, 두 자격 중 더 높은 쪽은 K-8-1입니다.",
+          "citations": [
+            "K81-K82-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "15,000원이 K-8-2 체류자의 체류지 신고 수수료입니다. 따라서 K-8-2는 더 높은 쪽이 아닙니다.",
+          "citations": [
+            "K81-K82-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A08-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "가상 K-8 천문 관측 체류 편람에 따르면 K-8-4 체류자가 재입국허가를 신청할 때에는 여권과 천문대 재직 확인서를 내야 합니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "K84-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A08-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, người có tư cách K-8-1 nộp đơn xin giấy phép tái nhập cảnh tại quầy tiếp nhận của 가상 별똥내 출장소 (văn phòng Byeolttongnae). Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "K81-REE-OFFICE"
+          ]
+        }
+      ]
+    },
+    "A08-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Under 가상 혜성이주청 고시 제49호, the fee for a K-8-2 holder to report an added workplace is 23,000 won. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "K82-WP-FEE23"
+          ]
+        }
+      ]
+    },
+    "A08-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, khi xin gia hạn lưu trú, người có tư cách K-8-3 nộp hộ chiếu và 망원경 정비 경력 확인서 (giấy xác nhận kinh nghiệm bảo trì kính thiên văn). Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "K83-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A08-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제52호, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách K-8-2 là 25.000 won.",
+          "citations": [
+            "K82-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A08-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 고시 제53호, foreigner registration for a K-8-3 holder is processed within 29 days of the date the application is received.",
+          "citations": [
+            "K83-REG-PROC29"
+          ]
+        }
+      ]
+    },
+    "A08-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제55호, lệ phí giấy phép tái nhập cảnh của người có tư cách K-8-4 là 61.000 won.",
+          "citations": [
+            "K84-REE-FEE61"
+          ]
+        }
+      ]
+    },
+    "A08-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The verified evidence gives two different re-entry permit fees for a K-8-1 holder: 가상 혜성이주청 고시 제56호 states 37,000 won, and 가상 K-8 천문 관측 체류 편람 states 72,000 won. The texts do not say which amount governs, so both are shown here and the fee should be confirmed with the agency.",
+          "citations": [
+            "K81-REE-FEE-N",
+            "K81-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A08-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "근거 문서에 따르면 K-8-3 체류자가 외국인등록을 할 때 내는 서류는 여권과 천문대 근무 확인서입니다.",
+          "citations": [
+            "K83-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A08-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 고시 제58호, the limit is set for K-8-2 holders: they must report a new address within 32 days of moving. That notice says nothing about Q-7 holders.",
+          "citations": [
+            "K82-ADDR-DL32"
+          ]
+        }
+      ]
+    },
+    "A08-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai văn bản đã xác minh ghi hai mức lệ phí khác nhau cho việc khai báo thêm nơi làm việc của người có tư cách K-8-3: 가상 혜성이주청 고시 제59호 ghi 21.000 won, còn 가상 K-8 천문 관측 체류 편람 ghi 67.000 won. Căn cứ không cho biết văn bản nào được ưu tiên, nên cần xác nhận lại với cơ quan có thẩm quyền trước khi nộp.",
+          "citations": [
+            "K83-WP-FEE-N",
+            "K83-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A08-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 K-8 천문 관측 체류 편람에 따르면 K-8-1 체류자의 외국인등록은 접수한 날부터 24일 이내에, K-8-4 체류자의 외국인등록은 접수한 날부터 41일 이내에 처리합니다.",
+          "citations": [
+            "K81-K84-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A08-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 혜성이주청 고시 제61호에 따르면 K-8-2 체류자의 외국인등록 수수료는 53,000원입니다.",
+          "citations": [
+            "K82-REG-FEE53"
+          ]
+        }
+      ]
+    },
+    "A08-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 K-8 천문 관측 체류 편람, K-8-3 covers technicians who repair and align observatory telescopes, so an assistant who transcribes star-position readings does not fall under K-8-3.",
+          "citations": [
+            "K83-K84-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "The same handbook, 가상 K-8 천문 관측 체류 편람, places assistants who transcribe nightly star-position readings under K-8-4, so this assistant falls under K-8-4.",
+          "citations": [
+            "K83-K84-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A08-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제63호, từ ngày 1 tháng 7 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách K-8-3 là 31.000 won.",
+          "citations": [
+            "K83-ACT-FEE31"
+          ]
+        }
+      ]
+    },
+    "A08-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts set different address-report deadlines for a K-8-3 holder. 가상 혜성이주청 고시 제67호 requires the report within 12 days of moving, while 가상 K-8 천문 관측 체류 편람 requires it within 41 days of moving. The evidence does not say which of the two governs, so both deadlines are listed here and should be confirmed with the agency.",
+          "citations": [
+            "K83-ADDR-DL-N",
+            "K83-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A08-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The extension-of-stay permit fee for a K-8-4 holder is 56,000 won. This amount is set by 가상 혜성이주청 고시 제68호, the verified notice in the evidence.",
+          "citations": [
+            "K84-EXT-FEE56"
+          ]
+        }
+      ]
+    },
+    "A08-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, khi đăng ký người nước ngoài, người có tư cách K-8-2 phải nộp hộ chiếu, 1 tấm ảnh và 운석 분석실 재직 확인서 (giấy xác nhận đang làm việc tại phòng phân tích thiên thạch).",
+          "citations": [
+            "K82-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A08-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 혜성이주청 고시 제70호는 소행성 궤도 계산 연구자를 K-8-2로 분류하므로, 질문의 연구자는 K-8-2에 해당합니다.",
+          "citations": [
+            "K81-K82-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "같은 고시에서 K-8-1은 천문대 견학 안내 연수생을 위한 자격이므로, 소행성 궤도 계산 연구자는 K-8-1에 해당하지 않습니다.",
+          "citations": [
+            "K81-K82-CLASS"
+          ]
+        }
+      ]
+    },
+    "A08-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제71호, lệ phí khai báo địa chỉ mới của người có tư cách K-8-3 là 17.000 won, bằng mức của người K-8-1.",
+          "citations": [
+            "K83-ADDR-FEE17"
+          ]
+        }
+      ]
+    },
+    "A08-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 W-4 가족 체류 안내, the spouse of a W-4-1 holder must report a new address within 22 days of moving, the same rule as for the spouse of a W-4-2 holder.",
+          "citations": [
+            "W41-ADDR-DL22"
+          ]
+        }
+      ]
+    },
+    "A08-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "For a K-8-3 holder staying in Korea, 가상 K-8 천문 관측 체류 편람 sets the extension-of-stay permit fee at 49,000 won.",
+          "citations": [
+            "K83-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "For a K-8-3 holder staying overseas, the K-8 Overseas Observer Guide (fictional) sets an extension-of-stay fee of 84,000 won.",
+          "citations": [
+            "K83-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A08-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "국내에 체류하는 경우, 가상 K-8 천문 관측 체류 편람에 따라 K-8-2 체류자는 재입국허가를 신청할 때 여권과 운석 분석 과제 참여 확인서를 냅니다.",
+          "citations": [
+            "K82-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "국외에 체류하는 경우, 가상 K-8 국외 관측 연수 안내에 따라 K-8-2 체류자는 재입국허가를 신청할 때 여권과 해외 관측 기관 초청장을 냅니다.",
+          "citations": [
+            "K82-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A08-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, với người có tư cách K-8-4 đang lưu trú tại Hàn Quốc, đăng ký người nước ngoài được xử lý trong vòng 21 ngày kể từ ngày nộp hồ sơ.",
+          "citations": [
+            "K84-REG-PROC-DOM"
+          ]
+        }
+      ]
+    },
+    "A08-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 혜성이주청 고시 제76호, giấy phép tái nhập cảnh của người có tư cách K-8-2 được xử lý trong vòng 30 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "K82-REE-PROC30"
+          ]
+        }
+      ]
+    },
+    "A08-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 혜성이주청 고시 제77호, the foreigner registration fee for a K-8-4 holder is 34,000 won.",
+          "citations": [
+            "K84-REG-FEE34"
+          ]
+        }
+      ]
+    },
+    "A08-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 혜성이주청 고시 제78호에 따르면 K-8-3 체류자는 근무처를 추가한 날부터 16일 이내에 본인이 직접 신고해야 합니다.",
+          "citations": [
+            "K83-WP-DL16"
+          ]
+        }
+      ]
+    },
+    "A08-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, đăng ký người nước ngoài của người có tư cách K-8-1 được xử lý trong vòng 25 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "K81-REG-PROC25"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Với người có tư cách K-8-2, đăng ký người nước ngoài được xử lý trong vòng 47 ngày kể từ ngày nộp đơn, theo 가상 K-8 천문 관측 체류 편람.",
+          "citations": [
+            "K82-REG-PROC47"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Đối với người có tư cách K-8-4, đăng ký người nước ngoài được xử lý trong vòng 18 ngày kể từ ngày nộp đơn, theo 가상 K-8 천문 관측 체류 편람.",
+          "citations": [
+            "K84-REG-PROC18"
+          ]
+        }
+      ]
+    },
+    "A08-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under 가상 K-8 천문 관측 체류 편람, the extension-of-stay permit fee for a K-8-2 holder is 29,000 won.",
+          "citations": [
+            "K82-EXT-FEE29"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "For a K-8-4 holder, 가상 K-8 천문 관측 체류 편람 sets the extension-of-stay permit fee at 63,000 won.",
+          "citations": [
+            "K84-EXT-FEE63"
+          ]
+        }
+      ]
+    },
+    "A08-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo 가상 K-8 천문 관측 체류 편람, lệ phí khai báo địa chỉ mới của người có tư cách K-8-1 là 32.000 won.",
+          "citations": [
+            "K81-ADDR-FEE32"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Đối với người có tư cách K-8-4, lệ phí khai báo địa chỉ mới là 12.000 won theo 가상 K-8 천문 관측 체류 편람.",
+          "citations": [
+            "K84-ADDR-FEE12"
+          ]
+        }
+      ]
+    }
+  }
+}

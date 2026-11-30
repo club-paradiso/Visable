@@ -13,6 +13,7 @@ diagnostic score.
 Mission 005-J/K: when the caller passes the admissible evidence (protected_texts),
 Korean words copied verbatim from it (document, agency and place names) are not
 counted, unless they would be more than half of the reply's words.
+Mission 008: that includes words inside the evidence's brackets and quotes (a document name in a leading "[…]").
 """
 from __future__ import annotations
 
@@ -86,23 +87,33 @@ _EDGE_PUNCT = ".,:;!?()[]{}\"'“”‘’「」『』·…"
 
 
 def _evidence_words(protected_texts) -> set:
-    """Hangul words of the evidence, normalised the same way as the reply (codes and protected spans removed)."""
+    """Hangul words of the evidence (codes removed, edge punctuation stripped).
+
+    Mission 008: words inside the evidence's brackets and quotes count too. Spec 5 (005-K) names the title and body,
+    and a document name often sits only in the evidence's leading "[…]"; removing those spans first, as the reply's
+    quoted terms are, left such names out (A07-67, gate v23 blocked)."""
     return {w.strip(_EDGE_PUNCT) for t in protected_texts or ()
-            for w in _CODE.sub(" ", _PROTECTED_SPAN.sub(" ", _nfc(t))).split() if _HANGUL.search(w)}
+            for w in _CODE.sub(" ", _nfc(t)).split() if _HANGUL.search(w) or _VI_MARK.search(w)}
 
 
-def word_mix(answer: str, protected_texts=None) -> dict:
+def word_mix(answer: str, protected_texts=None, reply_language: str | None = None) -> dict:
     """Counted words after removing protected spans, codes and evidence IDs.
 
     With protected_texts, Hangul words found verbatim in them are left out of the count, but only if
     they are at most half of all words (otherwise a reply copied from Korean evidence would pass).
+    Mission 008: so are Vietnamese-marked words found verbatim in them when the reply language is not
+    Vietnamese (a Vietnamese document name copied into an English reply, A08-44).
     """
     text = _CODE.sub(" ", _PROTECTED_SPAN.sub(" ", _nfc(answer)))
     words = [w for w in text.split() if _HANGUL.search(w) or _LATIN.search(w)]
     names = _evidence_words(protected_texts)
-    copied = [w for w in words if _HANGUL.search(w) and w.strip(_EDGE_PUNCT) in names]
+
+    def skip(w):
+        foreign = _HANGUL.search(w) or (reply_language != "vi" and _VI_MARK.search(w))
+        return bool(foreign) and w.strip(_EDGE_PUNCT) in names
+    copied = [w for w in words if skip(w)]
     if copied and len(copied) * 2 <= len(words):
-        words = [w for w in words if not (_HANGUL.search(w) and w.strip(_EDGE_PUNCT) in names)]
+        words = [w for w in words if not skip(w)]
     else:
         copied = []
     hangul = sum(1 for w in words if _HANGUL.search(w))
@@ -123,7 +134,7 @@ def check(question: str, answer: str, required_override: str | None = None, prot
             raise ValueError(f"Unsupported language: {required_override}")
         required = {"language": required_override, "basis": "case_specification",
                     "computed": required["language"]}
-    mix = word_mix(answer, protected_texts)
+    mix = word_mix(answer, protected_texts, required["language"])
     lang, n = required["language"], mix["words"]
 
     def out(result, reason):

@@ -40,7 +40,8 @@ CHANGED_AFTER_005K = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap
                       # Mission 005-M: uncovered_sentence input; opt-in source fields in claim support.
                       "waymaker_ai/inference_input.py", "artemis_bootstrap/claim_support_validation.py",
                       # Mission 005-N: document names and office names left out of the question context.
-                      "waymaker_ai/evidence_admissibility.py"}
+                      "waymaker_ai/evidence_admissibility.py",
+                      "artemis_bootstrap/language_compliance.py"}
 FREEZE_COMMIT_005K = "abbae5f47847e7ba2a6459d2d6c020a299e2fa88"
 
 

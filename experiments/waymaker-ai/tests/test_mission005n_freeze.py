@@ -39,7 +39,8 @@ CHANGED_AFTER_005N = {"artemis_bootstrap/trusted_evidence_spec.md", "artemis_boo
                       "artemis_bootstrap/gemma4_runtime.py", "waymaker_ai/response_contract.py", "waymaker_ai/inference_input.py",
                       "artemis_bootstrap/claim_support_validation.py",
                       # Mission 005-T
-                      "waymaker_ai/evidence_admissibility.py"}
+                      "waymaker_ai/evidence_admissibility.py",
+                      "artemis_bootstrap/language_compliance.py"}
 FREEZE_COMMIT_005N = "b74210c5cc06b059323efe3d27e7ea381f9669b0"
 
 

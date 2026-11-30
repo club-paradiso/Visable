@@ -329,6 +329,15 @@ collects the evidence's Korean words after removing bracketed spans, and these n
 leading "[…]", so they were counted. The scoring was not changed after the run; DEV-20 v2 did not run. All four
 comparison questions gave both values on the first call, so the own-value check never fired on the real model. The
 one end-to-end miss is A07-48 (office name translated). See the [Mission 007 report](runs/mission007/MISSION-007-REPORT.ko.md).
+Mission 008 (frozen 2026-12-01, not yet run): the reply-language check now treats Korean words inside the evidence's
+brackets and quotes as evidence names, as spec 5 (005-K) already said (the 007 code collected them after removing
+those spans, so A07-67's copied document names were counted), and, when the reply language is not Vietnamese,
+also Vietnamese-marked words copied verbatim from the evidence (an English reply quoting a Vietnamese document name,
+A08-44). The half rule covers both. Contract v18 unchanged. Against the 007 check, over 1,620 recorded real-model
+answers only A07-67 changes (unresolved → pass). Gate v24 = gate v23 with the Mission 008 manifest; thresholds
+unchanged. New locked suite (K-8 family): 45 English/Vietnamese author answers copy a bracketed Korean name; re-derived
+blind (81/81); both review edits applied after checking them against the author's answers (81/81) and 1,620
+recorded real-model answers. The Vietnamese-name rule was added after the review to settle its ambiguity on A08-44.
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is

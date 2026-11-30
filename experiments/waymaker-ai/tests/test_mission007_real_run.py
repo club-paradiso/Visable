@@ -109,8 +109,10 @@ def test_a07_67_counted_the_evidence_document_names_because_they_sit_only_in_bra
     case = {c["id"]: c for c in json.loads((BOOT / "validation" / "mission007_synthetic_acceptance.json").read_text())["cases"]}["A07-67"]
     texts = [e["text"] for e in case["evidence"]]
     assert all(t.startswith("[") for t in texts)
+    # With the 007 code the names were not recognised (re-scored above with that commit); Mission 008 recognises them.
     mix = language_compliance.word_mix(answer, texts)
-    assert mix["evidence_words_skipped"] == 0 and mix["hangul"] == 9          # the names were not recognised
+    assert mix["evidence_words_skipped"] == 9 and mix["hangul"] == 0
+    assert language_compliance.check(case["question"], answer, "en", protected_texts=texts)["result"] == "pass"
 
 
 def test_every_comparison_part_gave_its_value_first_so_the_own_value_check_never_fired():

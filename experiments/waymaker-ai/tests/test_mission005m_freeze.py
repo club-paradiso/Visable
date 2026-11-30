@@ -38,7 +38,8 @@ def test_thresholds_are_the_005l_thresholds_unchanged():
 CHANGED_AFTER_005M = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap/gemma4_runtime.py",
                       "artemis_bootstrap/claim_support_validation.py", "waymaker_ai/response_contract.py",
                       "waymaker_ai/evidence_admissibility.py", "artemis_bootstrap/trusted_evidence_spec.md",
-                      "waymaker_ai/inference_input.py"}
+                      "waymaker_ai/inference_input.py",
+                      "artemis_bootstrap/language_compliance.py"}
 FREEZE_COMMIT_005M = "824e0912b268f87f10db5f0beccabda8b8253889"
 
 

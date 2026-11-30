@@ -44,7 +44,8 @@ CHANGED_AFTER_005Q = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap
                       # Mission 005-S
                       "artemis_bootstrap/claim_support_validation.py",
                       # Mission 005-T
-                      "waymaker_ai/evidence_admissibility.py"}
+                      "waymaker_ai/evidence_admissibility.py",
+                      "artemis_bootstrap/language_compliance.py"}
 FREEZE_COMMIT_005Q = "541cee6257c39cddb7b1bc85e6c58ed0be59b9e2"
 
 
