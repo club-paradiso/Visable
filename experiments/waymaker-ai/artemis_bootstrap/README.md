@@ -311,7 +311,7 @@ another code's value), and A06-25 answered a Vietnamese question in Korean twice
 DEV-20 v2: **18/20**, the best so far; 010 (F-3, the spouse's E-7 set aside) reached the model and passed, and 005
 passed with nothing reported missing. 002 now reaches the model but leaves out 사증발급인정서 and 재외공관; 006 still
 lacks `의무적으로 제출`. See the [Mission 006 report](runs/mission006/MISSION-006-REPORT.ko.md).
-Mission 007 (frozen 2026-12-01, not yet run): a part of a comparison choice question (lower, higher, shorter, longer)
+Mission 007 (frozen 2026-12-01, run 2026-12-01): a part of a comparison choice question (lower, higher, shorter, longer)
 that names its code but states none of the numbers of that code's own evidence sentences
 (`choice_coverage.omitted_own_value`) is asked once more through the `choice_retry` field, with a note asking for
 that value; if it is still missing, the released answer carries the choice notice quoting that sentence. Nothing is
@@ -322,6 +322,13 @@ v22 with the Mission 007 manifest; thresholds unchanged. New locked suite (J-9 f
 code): four comparison cases with one own sentence and number per code, two "covers" cases and the 006 reading
 traps; re-derived blind (81/81); all 7 review edits applied after checking them against the author's answers (81/81
 through the deterministic pipeline, plus 8/8 value-less part paths) and 1,543 recorded real-model answers.
+Free T4 run (commit 7ac6e9c): gate v23 **blocked**, not failed: raw 58/63 with no critical, end to end 80/81 (the best
+so far) with no critical release, but A07-67's raw language result was unresolved (1/3 in explicit_language_request,
+0 allowed). The English conflict answer copied the two Korean document names from the evidence; the 005-K check
+collects the evidence's Korean words after removing bracketed spans, and these names sit only in the evidence's
+leading "[…]", so they were counted. The scoring was not changed after the run; DEV-20 v2 did not run. All four
+comparison questions gave both values on the first call, so the own-value check never fired on the real model. The
+one end-to-end miss is A07-48 (office name translated). See the [Mission 007 report](runs/mission007/MISSION-007-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
