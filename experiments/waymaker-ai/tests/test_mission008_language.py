@@ -87,7 +87,8 @@ def test_over_every_recorded_answer_only_a07_67_changes(tmp_path):
                 if before != after:
                     changed.append((run, rec["case_id"], before, after))
     assert total >= 1600
-    assert changed == [("mission007", "A07-67", "unresolved", "pass")]
+    # The 008 run added A08-67, the same shape, which passes with the 008 check (test_mission008_real_run).
+    assert changed == [("mission007", "A07-67", "unresolved", "pass"), ("mission008", "A08-67", "unresolved", "pass")]
 
 
 def test_a_vietnamese_document_name_copied_into_an_english_reply_is_an_evidence_name():

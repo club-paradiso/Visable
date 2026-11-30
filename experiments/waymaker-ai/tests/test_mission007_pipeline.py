@@ -131,7 +131,8 @@ def test_over_every_recorded_answer_the_check_fires_only_where_a_part_gave_no_va
             if _fires(*args, _outputs(rec)):
                 fired.add((run, rec["case_id"]))
     assert total >= 1300
-    assert fired == {("mission005y", "A05Y-45"), ("mission006", "A06-22")}
+    # The 008 run added A08-45, the first real answer the check fired on (test_mission008_real_run).
+    assert fired == {("mission005y", "A05Y-45"), ("mission006", "A06-22"), ("mission008", "A08-45")}
 
 
 @pytest.mark.parametrize("mission", ["006", "007"])

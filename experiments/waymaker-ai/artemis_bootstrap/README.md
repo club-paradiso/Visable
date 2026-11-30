@@ -329,7 +329,7 @@ collects the evidence's Korean words after removing bracketed spans, and these n
 leading "[…]", so they were counted. The scoring was not changed after the run; DEV-20 v2 did not run. All four
 comparison questions gave both values on the first call, so the own-value check never fired on the real model. The
 one end-to-end miss is A07-48 (office name translated). See the [Mission 007 report](runs/mission007/MISSION-007-REPORT.ko.md).
-Mission 008 (frozen 2026-12-01, not yet run): the reply-language check now treats Korean words inside the evidence's
+Mission 008 (frozen 2026-12-01, run 2026-12-01): the reply-language check now treats Korean words inside the evidence's
 brackets and quotes as evidence names, as spec 5 (005-K) already said (the 007 code collected them after removing
 those spans, so A07-67's copied document names were counted), and, when the reply language is not Vietnamese,
 also Vietnamese-marked words copied verbatim from the evidence (an English reply quoting a Vietnamese document name,
@@ -338,6 +338,13 @@ answers only A07-67 changes (unresolved → pass). Gate v24 = gate v23 with the 
 unchanged. New locked suite (K-8 family): 45 English/Vietnamese author answers copy a bracketed Korean name; re-derived
 blind (81/81); both review edits applied after checking them against the author's answers (81/81) and 1,620
 recorded real-model answers. The Vietnamese-name rule was added after the review to settle its ambiguity on A08-44.
+Free T4 run (commit 73756c9): gate v24 **passed**, raw 60/63 (the best so far) with no critical, end to end 80/81
+with no critical release. A08-67, the A07-67 shape, again copied the two bracketed Korean document names into its
+English answer; the language check skipped them and it passed. The 007 own-value check fired on a real answer for the
+first time (A08-45: the K-8-1 part said only "higher", repeated it when asked again, and got the notice quoting its
+39,000 won sentence; the other part had already stated both values). The one end-to-end miss is A08-69: unescaped
+double quotes inside the JSON answer made it invalid, so nothing was released. DEV-20 v2 reproduced the 006 run byte
+for byte: **18/20**. See the [Mission 008 report](runs/mission008/MISSION-008-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
