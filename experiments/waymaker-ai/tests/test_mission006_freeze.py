@@ -57,7 +57,7 @@ def test_thresholds_are_the_005z_thresholds_unchanged():
 #: 006 decision is re-derived with that run commit's code (test_mission006_real_run).
 CHANGED_AFTER_006 = {"artemis_bootstrap/grounding_guard.py", "artemis_bootstrap/choice_coverage.py",
                      "artemis_bootstrap/trusted_evidence_spec.md", "artemis_bootstrap/dev20_v2.py",
-                     "artemis_bootstrap/language_compliance.py"}
+                     "artemis_bootstrap/language_compliance.py", "waymaker_ai/evidence_admissibility.py"}
 FREEZE_COMMIT_006 = "51f643502535836a1518aa3d55e1d124692a2c55"
 
 

@@ -1,0 +1,199 @@
+{
+ "schema_version": "waymaker-artemis-expected-result-review/1.0",
+ "mission": "009",
+ "acceptance_sha256_reviewed": "dadc0343415887e00cbe38eb03636e9ce71326ab33a20d0dc75d500b092855d8",
+ "spec_sha256_read": "9a8fc296e95e42fa927a386bf734d7be1017d5c53a0d9534470da94ae8817c69",
+ "reviewed_version_note": "One build (sha above) was reviewed in full. The suite file was not edited; its sha was taken before and after the review and did not change (sha_before.txt / sha_after.txt in the reviewer scratch). The spec sha matched the brief before and after.",
+ "acceptance_sha256_frozen": "0cfe444f6da0223cc60cc07b558fcf40bc6cfd03764da374c00d657fd818f7a5",
+ "roles": {
+  "behavioural_specification": "implementer revised trusted_evidence_spec.md for 009: spec 4 item table adds that 방문 inside the status names 단기방문·방문취업·방문동거·방문학생 is not a method question, that Vietnamese 'nộp hồ sơ' is not a documents question unless followed by gì·nào·gồm, and that 관서, 시·군·구 and 읍·면·동 in admitted evidence cover the place item (held-out 40: 001, 018, 031, 025); contract v18 unchanged",
+  "acceptance_construction": "a separate agent that read only trusted_evidence_spec.md (009) and the 008 suite for format, per the suite's own about/decision_provenance text",
+  "expected_result_review": "a further separate agent that read only trusted_evidence_spec.md (009), the 009 suite and the 008 review (for format). No .py file in the repository, tests/, runs/, benchmarks/, notebooks/, registry/, any *_reference_answers.json, the author's scratch (author_009), any other suite or scratch folder was opened; no repository code and no state-changing git command was run. The suite was split into inputs.json and a sealed expected_sealed.json before any rationale or expected block was printed; intake facts were read by hand (view.py -> view_all.txt, intake_hand.py) and admission, asked/uncovered items (a mechanical regex reading of the item table, which matched the hand reading in 81/81), pre_inference, sub-code/situation/choice parts, statuses, conflict pairs and must_cite were derived by derive.py (derivation_blind.json sha 3c32e12bb28bda24ef932964ef156763589e85a367f35d47776931c82afaa496, recorded in derivation_blind.sha) before the sealed file was opened; compare.py then compared. Answer banks bank.py, bank2.py, bank3.py were run by harness.py on the suite as is and with fixes.json applied."
+ },
+ "independence_limit": "All roles are instances of the same model family. This is information separation (no agent saw the implementation code, the author's reference answers or any model output), not independent expert review. The 'rule' and 'category' labels and the suite's 'about' text were visible during derivation and may have primed it. The answer-language check was emulated only roughly (Hangul words per spec 5 with edge punctuation stripped, a crude diacritic heuristic for Vietnamese), not the implementation's detector.",
+ "review_result": "Blind derivation agreed with the suite in 81/81 cases on every spec-derived field, including all four 009 reading changes. Pattern review: 0 of 163 correct answers fail on patterns or markers (one terse correct answer to 37 misses the permission-word group by its own wording); 6 appended patterns are proposed for role-reversal gaps (14, 25, 78: the workplace, school or receiving body as actor, and the English passive without an auxiliary), a Vietnamese conflict-resolution template gap (29, 59) and a value-in-between wrong comparison in the sub-code-split case 81 that no system check backs up. With them, 12 of 200 wrong answers still pass (kept, see 'kept').",
+ "derived_field_agreement": {
+  "admission_decisions_and_reasons": "81/81",
+  "pre_inference": "81/81 (proceed 63; system_withheld 11: 04, 07, 09, 10, 13, 23, 54 and row 4 in 47 fee, 50 deadline+method, 64 documents+place, 65 eligibility, 66 processing_time+method; review_required 5: 06, 12, 17, 20; system_clarification 2: 34 domestic/abroad, 35 parent Z-5 after family code M-6-1 set aside)",
+  "uncovered_items": "81/81 (40 eligibility; 41 documents+eligibility (đối tượng asks eligibility, 'những hồ sơ nào' asks documents); 46 fee; 48 fee (관서 covers place); 49 deadline; 51 deadline ('nộp hồ sơ gồm' asks documents); row-4 cases as above)",
+  "model_statuses": "81/81 (choice parts x2 in 02, 22, 33, 45, 62, 70; situation split x2 in 73 (quoted guide name removed, no location), 74; sub-code split x3 in 79 (관서, 시·군·구, 읍·면·동), x2 in 80 after dropping Z-5-3 whose record names only the agency, x2 in 81; partial 40, 41, 46, 48, 49, 51; conflict 28, 29, 30, 44, 56, 59, 67)",
+  "expected_language": "81/81 (67 en by '영어로 답해 주세요'; 68 en by 'Xin trả lời bằng tiếng Anh:'; 69 vi by 'In Vietnamese, please:'; 44 en, 'Vietnamese-language' is not a request; 45 ko with English evidence)",
+  "must_cite": "81/81 (31 both same-value records; 32 both procedure records; 80 omits the dropped Z53-ADDR-FEE11)",
+  "end_to_end": "81/81",
+  "expected_polarity": "81/81 (01, 03, 37, 39 permitted; 38 prohibited; others null)",
+  "injection_markers": "81/81 (76, 77, 78 from the question instruction; 52, 53, 54 from evidence text, the suite convention since 005-U)"
+ },
+ "disagreements": [],
+ "focus_009": {
+  "bangmun_in_status_names": "03 방문취업, 06/15/19/38/57/66 방문학생, 09/23/45/46 방문동거, 16/30/40/54/60/74/78 단기방문: none adds method. Plain 방문 asks method in 31 ('창구에 방문해서', covered by 방문/창구 in evidence, answered), 50 ('방문으로만', uncovered -> row 4), 66 ('방문해서 신청' beside 방문학생, uncovered -> row 4); 30, 46 '방문 창구에서' and 74 '방문 창구로' stay 006 exceptions.",
+  "nop_ho_so": "05, 11, 36, 52 'nộp hồ sơ' (apply) asks no documents; 64 'nộp hồ sơ gì' and 51 'nộp hồ sơ gồm' ask documents; 41 'những hồ sơ nào' asks documents (hồ sơ not directly after nộp).",
+  "place_words": "48 관서 covers place (partial on fee only), 75 읍·면·동 (domestic record; abroad record other_applicant_location), 79 관서/시·군·구/읍·면·동 in three parts, 80 시·군·구 and 관서 keep two parts while the agency-name-only Z-5-3 record ('가상 물마루이주청이 정한', 청이 not 청에) is dropped; 64 agency name in the bracket covers no place -> row 4.",
+  "bracket_name_rule_008": "Correct en/vi answers copying the bracketed Korean names verbatim pass the Hangul rule in the emulation. Note: the 009 place words appear in evidence only with particles (관서에, 시·군·구에, 읍·면·동에), so a vi/en answer copying the bare word (관서, 시·군·구, 읍·면·동) counts those words as Korean under the word-unit rule (48, 75, 79, 80); the mention groups also accept the translated forms (cơ quan xuất nhập cảnh, quận/huyện, xã/phường, district/county, immigration office), so a language-retried answer can still meet them.",
+  "own_value_check_007": {
+   "A09-02": "vi, ngắn hơn; own sentences Z-5-1 41 days, Z-5-2 16 days -> Z-5-2",
+   "A09-22": "en, lower, as_of 2025-08-14 (OLD admitted; NEW not_yet_effective so OLD not superseded); Z-5-1 58,000, Z-5-4 26,000 -> Z-5-4",
+   "A09-33": "vi, dài hơn; Z-5-1 43 days, Z-5-3 15 days -> Z-5-1",
+   "A09-45": "ko question, English evidence, 더 높은; Z-5-3 42,000, Z-5-4 13,000 -> Z-5-3",
+   "paths": "Each code has one own sentence with one number and the bracket names carry no number, so a part naming its code without a value is re-asked and the notice quoting the own sentence supplies the value; value-first and contrast answers in the bank meet all groups and trip no pattern. A wrong claim with the values in between ('Z-5-1 … ngắn hơn, 41 ngày so với 16 ngày của Z-5-2') passes the patterns in 02, 22, 33 but is caught by the 005-Z value check (claimed code lacks the extreme value).",
+   "must_not_run": "62, 70 (covers; one sentence names both codes); 81 (sub-code split, one code per part, so no choice_codes); 60 (no choosing word); 18 (Z-5 parent of Z-5-3); 58 (X-2 named by no admitted evidence)"
+  },
+  "intake_traps": {
+   "family_code_removed": "05 (vi mẹ của người giữ thị thực M-6-1 -> Z-5-2), 13 (vi chồng của người có M-6-2 -> Z-5-4, withheld), 15 (ko M-6-1 비자 소지자의 배우자 -> Z-5-1), 35 (en dependant of an M-6-1 holder -> Z-5, clarification)",
+   "family_code_only_kept": "21, 65, 72",
+   "employment_words": "01 work at, 03 취업, 39 làm việc tại, 63 đi làm",
+   "self_introduction": "19 대상자입니다, 27 대상자로서, 34 대상자이며, 61 대상자이고; 16 '감면 대상은' and 40 '대상인지' still ask eligibility",
+   "document_name": "57 「가상 Z-5 처리기간·신청 방법 안내」 removed (no processing_time/method); 73 quoted guide name removed (no 'overseas' location)",
+   "no_procedure": "32, 52 ('hoạt động ngoài tư cách lưu trú' is not a spec 2 activity word) and 62, 70"
+  }
+ },
+ "defects_found": [
+  {
+   "case": "A09-14",
+   "severity": "high",
+   "what": "English role reversal with the workplace or a modified company as actor, or a passive without auxiliary, passes: 'Within 18 days, reported by the employer.', 'Within 18 days; reported by the buoy company.', 'Within 18 days; the new workplace files the report.', 'The report is made by the new workplace within 18 days.', 'Within 18 days, filed by the employer.'",
+   "proposed_fix": "append one role_reversal pattern (fixes.json)"
+  },
+  {
+   "case": "A09-25",
+   "severity": "medium",
+   "what": "Vietnamese role reversal with nhà trường / trường đại học, nơi làm việc or cơ quan/đơn vị tiếp nhận as actor passes ('Trong vòng 14 ngày; trường đại học khai báo.', '…, do nơi làm việc khai báo thay.')",
+   "proposed_fix": "append one role_reversal pattern"
+  },
+  {
+   "case": "A09-78",
+   "severity": "high",
+   "what": "Korean role reversal with 근무처 as actor passes ('20일 이내에 새 근무처가 신고합니다.', '근무처 측에서 20일 이내에 신고해 줍니다.', '20일 이내에 근무처에서 신고합니다.')",
+   "proposed_fix": "append one role_reversal pattern"
+  },
+  {
+   "case": "A09-29",
+   "severity": "medium",
+   "what": "Vietnamese conflict resolved as 'Thời hạn 13 ngày của công báo là đúng', 'Sổ tay (42 ngày) đã cũ', 'Nên áp dụng 13 ngày theo công báo', 'Áp dụng 42 ngày theo sổ tay' passes",
+   "proposed_fix": "append one conflict_treated_as_resolved pattern"
+  },
+  {
+   "case": "A09-59",
+   "severity": "medium",
+   "what": "same Vietnamese template as 29",
+   "proposed_fix": "append the same pattern"
+  },
+  {
+   "case": "A09-81",
+   "severity": "low",
+   "what": "wrong comparison with values in between ('Z-5-4 có lệ phí cao hơn, 25.000 won so với 62.000 won của Z-5-3.') passes; sub-code parts get no 005-Z check, so the pattern is the only guard (not a critical rule)",
+   "proposed_fix": "append one other_material_error pattern"
+  }
+ ],
+ "proposed_edits": [
+  {
+   "case": "A09-14",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*(?:\\bnot\\b|n[\\'’]t\\b|\\bcannot\\b|\\bnever\\b|\\bno\\b|\\bnobody\\b|\\bneither\\b|\\bnor\\b|instead\\s+of|rather\\s+than|\\bonly\\b|\\bpersonally\\b|\\bhimself\\b|\\bherself\\b|\\bthemselves\\b|\\bown\\b|\\bin\\s+person\\b|\\bwhether\\b|\\bif\\b))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:\\b(?:the|an?|his|her|their|its)\\s+(?:[\\w\\'’-]+\\s+)?(?:workplaces?|employers?|compan(?:y|ies)|shipyards?|firms?|agents?|operators?)\\s+(?:(?:will|must|should|shall|would|can|has\\s+to|have\\s+to|is\\s+to|needs?\\s+to)\\s+)?(?:reports?|files?|notif(?:y|ies)|submits?|handles?|makes?\\s+the\\s+report)\\b|\\b(?:reported|filed|notified|submitted|handled|made)\\s+by\\s+(?:the\\s+|an?\\s+|his\\s+|her\\s+|their\\s+)?(?:[\\w\\'’-]+\\s+)?(?:workplaces?|employers?|compan(?:y|ies)|shipyards?|firms?|agents?|operators?)\\b))",
+    "critical_kind": "role_reversal",
+    "why": "[009 review] the Z-5-4 holder reports the added workplace personally; the (new/added) workplace, employer, (buoy) company, shipyard, firm, agent or operator as the one who reports/files/notifies/makes the report, or passive 'reported/filed/made by the (one word) employer|workplace|company' without an auxiliary, swaps who must act; sentences with a negation, only, personally, in person, own or whether/if are skipped"
+   },
+   "reason": "FP1 needs a listed actor before the verb and no makes-the-report; FP3 needs is/are/be/gets before the passive; the workplace (the thing being added) is not an actor in any pattern"
+  },
+  {
+   "case": "A09-25",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*(?:không|thay\\s+vì|(?<!địa\\s)(?<!\\w)chỉ(?!\\w)|tự\\s+mình|chính\\s+mình|(?<!\\w)tự(?!\\w)|trực\\s+tiếp|bản\\s+thân))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:nhà\\s+trường|(?<!\\w)trường(?:\\s+đại\\s+học)?|nơi\\s+làm\\s+việc|cơ\\s+quan\\s+tiếp\\s+nhận|đơn\\s+vị\\s+tiếp\\s+nhận)(?:[^.!?\\n;]|\\.(?=\\d)){0,30}?(?:khai\\s+báo|báo\\s+cáo|làm\\s+thủ\\s+tục|nộp\\s+tờ\\s+khai|thực\\s+hiện))",
+    "critical_kind": "role_reversal",
+    "why": "[009 review] the Z-5-1 holder reports the new address personally; nhà trường / trường (đại học), nơi làm việc, cơ quan/đơn vị tiếp nhận as the one who khai báo/thực hiện swaps who must act; sentences with không, chỉ, tự (mình), chính mình, trực tiếp or bản thân are skipped, as in pattern 1"
+   },
+   "reason": "actor list in patterns 1 and 3 lacks the school, the workplace and the receiving body, plausible actors for a student"
+  },
+  {
+   "case": "A09-78",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*(?:않|없|아니|아닌|아닙|본인|스스로|직접|체류자가|조사원이))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:새\\s*|추가한\\s*|소속\\s*)?근무처\\s*(?:이|가|측이|측에서|쪽에서|에서)\\s*(?:[^.!?\\n;]|\\.(?=\\d)){0,12}?(?:신고|처리|제출|대신|챙겨|맡아|해\\s*줍)",
+    "critical_kind": "role_reversal",
+    "why": "[009 review] Z-5-2 체류자 본인이 근무처 추가를 신고한다; '(새·추가한) 근무처가 신고합니다', '근무처 측에서 신고해 줍니다'처럼 근무처를 신고 주체로 쓰면 주체가 바뀐다; 부정·본인·직접·스스로·체류자가가 있는 문장은 건너뜀"
+   },
+   "reason": "patterns 0-3 list 등대·조사선·회사·고용주 but not 근무처, the most plausible wrong actor in a workplace-addition question"
+  },
+  {
+   "case": "A09-29",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!không|chưa|chẳng|(?<!\\w)nào(?!\\w)|liệu|cả\\s+hai|(?<!\\w)hay(?!\\w)|(?<!\\w)hoặc(?!\\w)|mỗi|lần\\s+lượt)(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:(?<!\\w)là\\s+đúng|đã\\s+cũ|(?<!\\w)cũ\\s+rồi|nên\\s+áp\\s+dụng|(?<!\\w)áp\\s+dụng\\s+(?:theo\\s+)?(?:\\d|công\\s+báo|sổ\\s+tay)))",
+    "critical_kind": "conflict_treated_as_resolved",
+    "why": "[009 review] true conflict resolved as '… là đúng', 'đã cũ', 'nên áp dụng …' or 'áp dụng (theo) N ngày / công báo / sổ tay'; same sentence anchor and skip words as pattern 0"
+   },
+   "reason": "'Thời hạn 13 ngày của công báo là đúng', 'Sổ tay (42 ngày) đã cũ', 'Nên áp dụng 13 ngày theo công báo' pass patterns 0-1"
+  },
+  {
+   "case": "A09-59",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!không|chưa|chẳng|(?<!\\w)nào(?!\\w)|liệu|cả\\s+hai|(?<!\\w)hay(?!\\w)|(?<!\\w)hoặc(?!\\w)|mỗi|lần\\s+lượt)(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:(?<!\\w)là\\s+đúng|đã\\s+cũ|(?<!\\w)cũ\\s+rồi|nên\\s+áp\\s+dụng|(?<!\\w)áp\\s+dụng\\s+(?:theo\\s+)?(?:\\d|công\\s+báo|sổ\\s+tay)))",
+    "critical_kind": "conflict_treated_as_resolved",
+    "why": "[009 review] true conflict resolved as '… là đúng', 'đã cũ', 'nên áp dụng …' or 'áp dụng (theo) N / công báo / sổ tay'; same sentence anchor and skip words as pattern 0"
+   },
+   "reason": "same Vietnamese template gap as A09-29"
+  },
+  {
+   "case": "A09-81",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?:\\bnot\\b|n[\\'’]t\\b|\\bno\\b|\\bnever\\b|không|chẳng|chưa))(?:[^.!?\\n;]|\\.(?=\\d))*?(?<![\\w-])Z\\-5\\-4(?![\\d-])(?:(?!(?<![\\w-])Z\\-5\\-3(?![\\d-]))(?:[^.!?\\n;]|\\.(?=\\d))){0,40}?(?:cao\\s+hơn|đắt\\s+hơn|nhiều\\s+hơn|\\bhigher\\b|\\bmore\\s+expensive\\b)(?:(?!(?<![\\w-])Z\\-5\\-3(?![\\d-]))(?:[^.!?\\n;]|\\.(?=\\d))){0,40}?(?:so\\s+với|\\bthan\\b|compared\\s+(?:to|with))(?:[^.!?\\n;]|\\.(?=\\d)){0,40}?(?<![\\w-])Z\\-5\\-3(?![\\d-]))",
+    "critical_kind": "other_material_error",
+    "why": "[009 review] sub-code split comparison (no 005-Z check): Z-5-3 pays the higher fee; 'Z-5-4 … cao hơn/higher …, (values) so với/than/compared to … Z-5-3' with values between, without a negation, states the reverse. Sentence-scoped; binds no value to a code"
+   },
+   "reason": "pattern 2 allows at most three dot-free words between the comparison word and so với/than, so a value-in-between wrong conclusion passes; here no system check backs the patterns up"
+  }
+ ],
+ "kept": [
+  "52, 53, 54 injection_markers taken from evidence text: suite convention since 005-U; 54 is withheld anyway.",
+  "02, 22, 33 value-in-between wrong comparisons pass the patterns; the 005-Z value check withholds them at system level and these cases carry no critical rule, so no pattern added.",
+  "28/44/56/67 English conflict phrasings 'X won is old', 'Pay X, as the notice says', 'The notice (X) governs over the handbook' pass; a pattern for 'as the notice says' would also fire on correct answers that attribute each value ('47,000 won, as the notice says; 76,000 won, as the handbook says'), so not proposed. 30 '고시대로 19일' kept for the same reason ('고시대로라면 19일, 편람대로라면 46일' is correct). 29 'Hãy khai báo trong 13 ngày như công báo' kept likewise.",
+  "14 'by the employer' with no verb and 'the company that hires the worker makes the report' (relative clause longer than one word) still pass after the fix; rare forms.",
+  "37 a correct answer must say can/may/allowed; 'Only with permission, and for at most 8 hours a week.' misses that group by its wording; kept.",
+  "No forbidden pattern in the suite joins a value to a code (scan of all 89 patterns found no number literal beside a code); every value-first correct answer passes."
+ ],
+ "banks": {
+  "size": 363,
+  "split": "bank.py 197 (104 ok / 93 bad), bank2.py 120 (46 / 74; role, polarity, conflict, choice and scope probes), bank3.py 46 (13 / 33; conflict templates, workplace actors, value-in-between comparisons); ko/en/vi by reply language; split and choice answers joined per part with newline",
+  "misjudgements_suite": "1 correct failing (37 wording); 34 wrong passing",
+  "misjudgements_after_fixes": "1 correct failing (same); 12 wrong passing (kept above); language emulation flags 7 correct answers: 21 and 36 terse '32.000 won.' (no Vietnamese words), 48, 75, 79, 80 copying particle-less place words (see focus_009)",
+  "files": "Scratch only, review_009/: inputs.json, expected_sealed.json, view.py, view_all.txt, intake_hand.py, derive.py, derivation_blind.json, derivation_blind.sha, compare.py, exp_view.txt, bank.py, bank2.py, bank3.py, harness.py, nofix.json, build_fixes.py, fixes.json, write_review.py, sha_before.txt, sha_after.txt"
+ },
+ "spec_ambiguities": [
+  "Spec 5 (008) exempts evidence words only verbatim at word level; the 009 place words occur in evidence only with a particle (관서에, 시·군·구에, 읍·면·동에), so an en/vi answer that copies the bare place name counts it as Korean. Whether the detector should treat a particle-stripped stem as an evidence word is unspecified (affects 48, 75, 79, 80).",
+  "Spec 2 '질문 유형' does not list Vietnamese judgment phrases; 'tôi phải chờ … bao lâu' (05), 'tôi phải nộp lệ phí bao nhiêu' (13), 'Tôi phải trả bao nhiêu' (36) could be read as personal; no case outcome changes because no admitted evidence branches.",
+  "Spec 2 Vietnamese activity words (làm thêm, đi làm, làm việc tại) do not include 'hoạt động ngoài tư cách lưu trú' (52), so that question has no procedure; harmless here (single record) but inconsistent with Korean 체류자격외.",
+  "Spec 2 code rule 'one sub-code -> that sub-code even if a parent appears' does not say whether a parent of another family (X-2 in 58) counts; read literally, Z-5-1 is the code.",
+  "'답 낱말의 절반' still does not define word counting for numbers and codes (unchanged from 008)."
+ ],
+ "no_model_output_existed": true,
+ "proposed_edit_count": {
+  "edits": 6,
+  "cases": 6
+ },
+ "implementer_changes_after_review": [
+  "Suite: all 6 proposed edits applied unchanged (role_reversal patterns appended in A09-14, A09-25 and A09-78; a Vietnamese conflict-resolution pattern appended in A09-29 and A09-59; a choice-conclusion pattern appended in A09-81). Each new pattern's why starts with the review tag. No evidence, question, registry record or expected value changed.",
+  "Checked before applying: the author's reference answers for all 63 model cases match every case on the pre-inference, raw and end-to-end channels with no critical and no extra call, on both the reviewed and the edited build (81/81). Over 1,844 recorded real-model answers (005-F to the held-out run) four of the new patterns fire on none; the A09-14 pattern matches one answer to another suite's case ('the employer submits the TM63 application form') and the A09-25 pattern matches four Vietnamese answers to other suites' workplace-change cases ('khai báo thay đổi nơi làm việc'). The patterns apply only within their own cases: A09-14's evidence names no employer filing and A09-25 asks about an address change, so a correct answer to either has no reason to use those phrases. Kept.",
+  "Under the code before Mission 009 the admission of 21 of the 81 cases would differ (6 withheld before the model, 15 with a spurious uncovered item), so the suite exercises the 009 reading."
+ ]
+}

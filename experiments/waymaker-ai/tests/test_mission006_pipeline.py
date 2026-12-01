@@ -59,7 +59,9 @@ FREEZE_COMMIT_005Z = "b90aba4bf3f552b4f8e7a80ea3e7315c76d55fe2"
 CHANGED = {"ARTEMIS-004-DEV-002": {"outcome", "reason", "uncovered_items"},       # held -> proceed
            "ARTEMIS-004-DEV-005": {"uncovered_items"},                            # "method" no longer missing
            "ARTEMIS-004-DEV-010": {"outcome", "reason", "context", "decisions", "admissible"},  # E-7 -> F-3
-           "ARTEMIS-004-DEV-016": {"context"}}                                    # procedure filled as activity
+           "ARTEMIS-004-DEV-016": {"context"},                                    # procedure filled as activity
+           # Mission 009: "nộp hồ sơ gia hạn ở đâu" asks the place only, no longer documents as well.
+           "A05N-66": {"uncovered_items"}}
 
 
 def _frozen_module(tmp_path):

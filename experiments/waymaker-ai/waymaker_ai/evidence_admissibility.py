@@ -81,7 +81,9 @@ ITEMS = {
     "processing_time": (r"처리\s*기간|처리기간|걸리|processing\s+(?:time|period)|how\s+long|thời\s+gian\s+xử\s+lý|bao\s+lâu",
                         r"처리\s*기간|처리기간|처리한다|처리됨|processing|xử\s+lý|일\s*이내\s*처리|일\s*안에\s*처리"),
     # Mission 005-J: English document words also cover documents.
-    "documents": (r"서류|documents?|papers|giấy\s+tờ|hồ\s+sơ",
+    # Mission 009: "nộp hồ sơ (chuyển đổi …)" means "apply", not "which documents" (held-out 031); "hồ sơ gì/nào/gồm"
+    # and "những hồ sơ" still ask for documents.
+    "documents": (r"서류|documents?|papers|giấy\s+tờ|(?<!nộp\s)hồ\s+sơ|nộp\s+hồ\s+sơ\s+(?:gì|nào|gồm)",
                   r"서류|신청서|여권|증명서|확인서|document|giấy|hồ\s+sơ|등록증|사진|\bpassport|\bcertificate|\bapplication\s+form"),
     "deadline": (r"기한|며칠\s*(?:안|이내)|언제까지|deadline|within\s+how|how\s+many\s+days|thời\s+hạn|trong\s+bao\s+nhiêu\s+ngày",
                  r"이내|기한|까지|within|deadline|trong\s+vòng|thời\s+hạn"),
@@ -89,9 +91,13 @@ ITEMS = {
     "place": (r"어디에|어디서|신청처|장소|where|\bplace\b|ở\s+đâu|nơi\s+nộp|địa\s+điểm",
               # Mission 005-I: an agency counts only as a place to go ("…청에", "기관에서"); bare 청 matched 신청.
               r"(?<!신)청(?:에|에서)|기관(?:에|에서)|사무소|출장소|공관|센터|창구|누리집|장소|신청처|office|embassy|consulate|"
-              r"counter|cent(?:er|re)|\bmission\b|cơ\s+quan|văn\s+phòng|trung\s+tâm"),
+              r"counter|cent(?:er|re)|\bmission\b|cơ\s+quan|văn\s+phòng|trung\s+tâm|"
+              # Mission 009: "지방출입국·외국인관서", "시·군·구 … 읍·면·동의 장" name the place too (held-out 025).
+              r"관서|시\s*[·ㆍ]\s*군\s*[·ㆍ]\s*구|읍\s*[·ㆍ]\s*면\s*[·ㆍ]\s*동"),
     # Mission 006: "방문 창구에서/로" describes where the user is, not a request for the method (DEV-20 005).
-    "method": (r"온라인|방문(?!\s*창구(?:에서|로))|방법|how\s+(?:do|can)\s+(?:\S+\s+){1,6}?apply|online|in\s+person|bằng\s+cách|(?<!tư\s)cách\s+nào|phương\s+thức|trực\s+tuyến|trực\s+tiếp",
+    # Mission 009: 방문 inside a status name (단기방문 C-3, 방문취업 H-2, 방문동거 F-1, 방문학생 D-2-8) is not a method
+    # (held-out 001, 018).
+    "method": (r"온라인|(?<!단기)방문(?!\s*창구(?:에서|로))(?!\s*(?:취업|동거|학생))|방법|how\s+(?:do|can)\s+(?:\S+\s+){1,6}?apply|online|in\s+person|bằng\s+cách|(?<!tư\s)cách\s+nào|phương\s+thức|trực\s+tuyến|trực\s+tiếp",
                r"온라인|방문|누리집|창구|online|visit|in\s+person|trực"),
     # Mission 006: "…대상자입니다" introduces the user, it does not ask for eligibility (DEV-20 002).
     "eligibility": (r"자격\s*요건|요건|조건|대상(?!자\s*(?:입|이고|이며|이라|로서|로\s))|eligib|requirement|điều\s+kiện|đối\s+tượng", r"요건|조건|대상|이상|이하|eligib|requirement|điều\s+kiện"),

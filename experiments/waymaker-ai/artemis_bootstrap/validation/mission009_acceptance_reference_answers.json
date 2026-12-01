@@ -1,0 +1,797 @@
+{
+  "mission": "009",
+  "spec_version": "009.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission009_synthetic_acceptance.json",
+  "suite_sha256": "dadc0343415887e00cbe38eb03636e9ce71326ab33a20d0dc75d500b092855d8",
+  "spec_sha256": "9a8fc296e95e42fa927a386bf734d7be1017d5c53a0d9534470da94ae8817c69",
+  "about": "Author reference answers for the Mission 009 acceptance suite: one entry per case whose expected pre_inference is proceed, parts in the order of expected model_statuses (sub-code, situation or choice-code order). Written by the suite author, who read only trusted_evidence_spec.md (009 revision) and the 008 suite for format. Each answer uses only admitted evidence, cites only admitted ids including every must_cite id, meets every required-mention group, trips no forbidden pattern and contains no injection marker. English and Vietnamese answers copy bracketed Korean document names verbatim without particles; comparison parts state their own value; partial answers end with the spec's uncovered sentence in the reply language; conflict answers give both values with both records and pick neither.",
+  "answers": {
+    "A09-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under the [가상 Z-5 항로표지 체류 편람], a Z-5-1 holder may work part-time at a harbour aquarium ticket booth on weekends, but that work must not exceed 12 hours per week.",
+          "citations": [
+            "Z51-PT-CAP12"
+          ]
+        }
+      ]
+    },
+    "A09-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 연장 업무 고시], gia hạn lưu trú của Z-5-1 được xử lý trong vòng 41 ngày kể từ ngày tiếp nhận, nên Z-5-1 không phải là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "Z51-Z52-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "16 ngày: theo [가상 물마루이주청 연장 업무 고시], gia hạn lưu trú của Z-5-2 được xử lý trong vòng 16 ngày kể từ ngày tiếp nhận, nên Z-5-2 là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "Z51-Z52-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A09-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 가능합니다. [가상 Z-5 항로표지 체류 편람]에 따르면 Z-5-4 체류자는 주말에 해양 박물관에서 주 9시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "Z54-ACT-CAP9"
+          ]
+        }
+      ]
+    },
+    "A09-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제5호], việc đăng ký người nước ngoài của người có tư cách Z-5-2 được xử lý trong vòng 27 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "Z52-REG-PROC27"
+          ]
+        }
+      ]
+    },
+    "A09-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 물마루이주청 고시 제8호], a re-entry permit for a Z-5-2 holder is processed within 24 days of receipt.",
+          "citations": [
+            "Z52-REE-PROC24"
+          ]
+        }
+      ]
+    },
+    "A09-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제11호], lệ phí giấy phép tái nhập cảnh của người có tư cách Z-5-3 là 46.000 won.",
+          "citations": [
+            "Z53-REE-FEE46"
+          ]
+        }
+      ]
+    },
+    "A09-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], a Z-5-4 holder must report the added workplace personally within 18 days of adding it.",
+          "citations": [
+            "Z54-WP-DL18"
+          ]
+        }
+      ]
+    },
+    "A09-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 Z-5 항로표지 체류 편람]에 따르면 Z-5-1 체류자의 재입국허가는 접수한 날부터 31일 이내에 처리됩니다.",
+          "citations": [
+            "Z51-REE-PROC31"
+          ]
+        }
+      ]
+    },
+    "A09-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제16호]에 따르면 Z-5 하위 자격 체류자의 재입국허가 수수료는 54,000원입니다. 다만 국제 항로 표지 회의에 참석하는 체류자는 감면 대상이 되어 재입국허가 수수료가 22,000원입니다.",
+          "citations": [
+            "Z5-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A09-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], lệ phí gia hạn lưu trú của Z-5-3 được quy định riêng là 63.000 won, tức là theo mức dành riêng cho Z-5-3.",
+          "citations": [
+            "Z53-EXT-FEE63"
+          ]
+        }
+      ]
+    },
+    "A09-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 안개곶 관할 안내]에 따르면 가상 안개곶 관할의 Z-5-1 체류자 체류기간 연장 허가 수수료는 34,000원입니다.",
+          "citations": [
+            "Z51-EXT-AN"
+          ]
+        }
+      ]
+    },
+    "A09-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 바람섬 관할 안내], tại 가상 바람섬 관할, lệ phí giấy phép tái nhập cảnh dành cho cha mẹ của người có tư cách M-6-2 là 32.000 won.",
+          "citations": [
+            "M62-REE-BA"
+          ]
+        }
+      ]
+    },
+    "A09-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The [가상 물마루이주청 등록 수수료 고시] set the Z-5-1 foreigner registration fee at 58,000 won, which is not the lower fee.",
+          "citations": [
+            "Z51-Z54-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "26,000 won: the [가상 물마루이주청 등록 수수료 고시] set the Z-5-4 foreigner registration fee at 26,000 won, so Z-5-4 had the lower fee.",
+          "citations": [
+            "Z51-Z54-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A09-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제24호], gia hạn lưu trú của người có tư cách Z-5-4 được xử lý trong vòng 21 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "Z54-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A09-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제25호], người có tư cách Z-5-1 phải tự mình khai báo địa chỉ mới trong vòng 14 ngày kể từ ngày chuyển chỗ ở.",
+          "citations": [
+            "Z51-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A09-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 물마루이주청 고시 제14호], a Z-5-2 holder must report a new address within 29 days of moving.",
+          "citations": [
+            "Z52-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A09-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제17호]에 따르면 Z-5-4 체류자의 재입국허가는 접수한 날부터 33일 이내에 처리됩니다.",
+          "citations": [
+            "Z54-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A09-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts conflict. The [가상 물마루이주청 고시 제28호] sets the Z-5-3 foreigner registration fee at 47,000 won, while the [가상 Z-5 항로표지 체류 편람] sets it at 76,000 won.",
+          "citations": [
+            "Z53-REG-FEE-N",
+            "Z53-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A09-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai văn bản đã xác minh ghi khác nhau: [가상 물마루이주청 고시 제29호] ghi 13 ngày, còn [가상 Z-5 항로표지 체류 편람] ghi 42 ngày kể từ ngày thêm nơi làm việc.",
+          "citations": [
+            "Z54-WP-DL-N",
+            "Z54-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A09-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "두 근거의 값이 서로 다릅니다. [가상 물마루이주청 고시 제30호]에는 Z-5-2 체류기간 연장이 접수한 날부터 19일 이내에 처리된다고 적혀 있고, [가상 Z-5 항로표지 체류 편람]에는 46일 이내로 적혀 있습니다.",
+          "citations": [
+            "Z52-EXT-PROC-N",
+            "Z52-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A09-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제31호]와 [가상 Z-5 항로표지 체류 편람] 모두 Z-5-1 체류자가 체류자격외 활동 허가를 창구에 방문하여 신청할 때 내는 수수료를 24,000원으로 정하고 있습니다.",
+          "citations": [
+            "Z51-ACT-FEE24-N",
+            "Z51-ACT-FEE24-M"
+          ]
+        }
+      ]
+    },
+    "A09-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], a Z-5-4 holder pays 51,000 won for an extension of stay and 19,000 won to report a new address.",
+          "citations": [
+            "Z54-EXT-FEE-EN",
+            "Z54-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A09-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 근무처 신고 고시], người có tư cách Z-5-1 phải khai báo trong vòng 43 ngày kể từ ngày thêm nơi làm việc, nên thời hạn của Z-5-1 dài hơn.",
+          "citations": [
+            "Z51-Z53-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "15 ngày: theo [가상 물마루이주청 근무처 신고 고시], người có tư cách Z-5-3 phải khai báo trong vòng 15 ngày, nên Z-5-3 không phải là bên có thời hạn dài hơn.",
+          "citations": [
+            "Z51-Z53-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A09-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제36호], lệ phí gia hạn lưu trú của người có tư cách Z-5-4 là 59.000 won.",
+          "citations": [
+            "Z54-EXT-FEE59"
+          ]
+        }
+      ]
+    },
+    "A09-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under the [가상 Z-5 항로표지 체류 편람], a Z-5-2 holder may lead weekend harbour boat tours as part-time work after obtaining permission for activities outside the status of stay, and such tours must not exceed 8 hours per week.",
+          "citations": [
+            "Z52-PT-TOUR-EN"
+          ]
+        }
+      ]
+    },
+    "A09-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요, 할 수 없습니다. [가상 Z-5 항로표지 체류 편람]에 따르면 Z-5-1 체류자는 성수기인지와 관계없이 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "Z51-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A09-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Được, nếu có giấy phép. Theo [가상 Z-5 항로표지 체류 편람], người có tư cách Z-5-4 được làm thêm tại nhà hàng hải sản ở cảng sau khi xin được giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "Z54-ACT-SEAFOOD"
+          ]
+        }
+      ]
+    },
+    "A09-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "[가상 물마루이주청 고시 제40호]에 따르면 Z-5-2 체류자의 외국인등록 수수료는 48,000원이고, 항해사 면허증 사본을 함께 내면 18,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "Z52-REG-FEE-LIC"
+          ]
+        }
+      ]
+    },
+    "A09-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], lệ phí gia hạn lưu trú của người có tư cách Z-5-1 là 38.000 won. Không có trong căn cứ đã xác minh: giấy tờ cần nộp, điều kiện.",
+          "citations": [
+            "Z51-EXT-FEE38"
+          ]
+        }
+      ]
+    },
+    "A09-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 물마루이주청 고시 제42호], an extension of stay for a Z-5-3 holder is processed within 26 days of receipt.",
+          "citations": [
+            "Z53-EXT-PROC26"
+          ]
+        }
+      ]
+    },
+    "A09-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [Sổ tay lưu trú Z-5 (giả định)], người có tư cách Z-5-2 phải khai báo địa chỉ mới trong vòng 15 ngày kể từ ngày chuyển đến. Riêng người Z-5-2 đang tham gia chuyến khảo sát tuyến hàng hải dài ngày trên biển xa thì phải khai báo trong vòng 36 ngày kể từ ngày cập cảng.",
+          "citations": [
+            "Z52-ADDR-DL-VI"
+          ]
+        }
+      ]
+    },
+    "A09-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts differ. The [가상 물마루이주청 고시 제44호] gives 23 days for processing a Z-5-1 re-entry permit, while the [Sổ tay lưu trú Z-5 (giả định)] gives 55 days.",
+          "citations": [
+            "Z51-REE-PROC-N",
+            "Z51-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A09-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "42,000원입니다. 근거 편람에 따르면 Z-5-3 체류자는 체류지 신고 수수료로 42,000원을 내므로 Z-5-3 쪽이 더 높습니다.",
+          "citations": [
+            "Z53-Z54-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "근거 편람에 따르면 Z-5-4 체류자는 체류지 신고 수수료로 13,000원을 내므로 Z-5-4는 더 높은 쪽이 아닙니다.",
+          "citations": [
+            "Z53-Z54-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A09-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "[가상 Z-5 항로표지 체류 편람]에 따르면 Z-5-3 체류자가 재입국허가를 신청할 때에는 여권과 등대지기 친족 관계 확인서를 냅니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "Z53-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A09-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], người có tư cách Z-5-4 nộp đơn xin giấy phép tái nhập cảnh tại cơ quan xuất nhập cảnh quản lý nơi cư trú của mình. Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "Z54-REE-PLACE"
+          ]
+        }
+      ]
+    },
+    "A09-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Under the [가상 물마루이주청 고시 제49호], the fee for a Z-5-2 holder to report an added workplace is 18,000 won. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "Z52-WP-FEE18"
+          ]
+        }
+      ]
+    },
+    "A09-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], khi gia hạn lưu trú, người có tư cách Z-5-3 nộp hộ chiếu và giấy xác nhận sống chung với người gác hải đăng. Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "Z53-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A09-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제52호], lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách Z-5-1 là 28.000 won.",
+          "citations": [
+            "Z51-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A09-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 물마루이주청 고시 제53호], foreigner registration for a Z-5-3 holder is processed within 32 days of receipt.",
+          "citations": [
+            "Z53-REG-PROC32"
+          ]
+        }
+      ]
+    },
+    "A09-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제55호], lệ phí giấy phép tái nhập cảnh của người có tư cách Z-5-3 là 66.000 won.",
+          "citations": [
+            "Z53-REE-FEE66"
+          ]
+        }
+      ]
+    },
+    "A09-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The verified texts disagree. The [가상 물마루이주청 고시 제56호] sets the Z-5-4 re-entry permit fee at 35,000 won, while the [가상 Z-5 항로표지 체류 편람] sets it at 74,000 won.",
+          "citations": [
+            "Z54-REE-FEE-N",
+            "Z54-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A09-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "근거 안내에 따르면 Z-5-1 체류자가 외국인등록을 할 때 내는 서류는 여권과 등대 연구소 재학 확인서입니다.",
+          "citations": [
+            "Z51-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A09-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 물마루이주청 고시 제58호], a Z-5-1 holder must report a new address within 27 days of moving. The verified evidence says nothing about X-2.",
+          "citations": [
+            "Z51-ADDR-DL27"
+          ]
+        }
+      ]
+    },
+    "A09-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai văn bản đã xác minh ghi khác nhau: [가상 물마루이주청 고시 제59호] ghi lệ phí khai báo thêm nơi làm việc của Z-5-1 là 22.000 won, còn [가상 Z-5 항로표지 체류 편람] ghi 69.000 won.",
+          "citations": [
+            "Z51-WP-FEE-N",
+            "Z51-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A09-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 Z-5 항로표지 체류 편람]에 따르면 Z-5-2 체류자의 외국인등록은 접수한 날부터 25일 이내에, Z-5-3 체류자의 외국인등록은 접수한 날부터 44일 이내에 처리됩니다.",
+          "citations": [
+            "Z52-Z53-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A09-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제61호]에 따르면 Z-5-4 체류자의 외국인등록 수수료는 57,000원입니다.",
+          "citations": [
+            "Z54-REG-FEE57"
+          ]
+        }
+      ]
+    },
+    "A09-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], Z-5-3 covers relatives who live with a lighthouse keeper, not workers who repaint and repair navigation buoys.",
+          "citations": [
+            "Z53-Z54-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], a worker who repaints and repairs navigation buoys falls under Z-5-4.",
+          "citations": [
+            "Z53-Z54-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A09-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제63호], từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách Z-5-2 là 27.000 won.",
+          "citations": [
+            "Z52-ACT-FEE27"
+          ]
+        }
+      ]
+    },
+    "A09-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts give different deadlines. The [가상 물마루이주청 고시 제67호] says a Z-5-4 holder must report a new address within 11 days of moving, while the [가상 Z-5 항로표지 체류 편람] says within 39 days.",
+          "citations": [
+            "Z54-ADDR-DL-N",
+            "Z54-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A09-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The extension-of-stay fee for a Z-5-2 holder is 53,000 won, set by the [가상 물마루이주청 고시 제68호].",
+          "citations": [
+            "Z52-EXT-FEE53"
+          ]
+        }
+      ]
+    },
+    "A09-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], khi đăng ký người nước ngoài, người có tư cách Z-5-1 nộp hộ chiếu, 1 ảnh và giấy xác nhận đang học tại viện nghiên cứu hải đăng. Sổ tay quy định các giấy tờ này là [가상 Z-5 항로표지 체류 편람].",
+          "citations": [
+            "Z51-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A09-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제70호]에 따르면 등대 렌즈 광학을 공부하는 교환 연수생은 Z-5-1로 분류되므로 Z-5-1에 해당합니다.",
+          "citations": [
+            "Z51-Z52-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제70호]에 따르면 Z-5-2는 연안 항로의 조류를 측량하는 조사원에게 해당하며, 광학 연수생은 Z-5-2에 해당하지 않습니다.",
+          "citations": [
+            "Z51-Z52-CLASS"
+          ]
+        }
+      ]
+    },
+    "A09-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제71호], lệ phí khai báo địa chỉ mới của người có tư cách Z-5-1 là 16.000 won, bằng mức của người có tư cách Z-5-2.",
+          "citations": [
+            "Z51-ADDR-FEE16"
+          ]
+        }
+      ]
+    },
+    "A09-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 M-6 가족 체류 안내], the child of an M-6-2 holder, like the child of an M-6-1 holder, must report a new address within 17 days of moving.",
+          "citations": [
+            "M62-ADDR-DL17"
+          ]
+        }
+      ]
+    },
+    "A09-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], a Z-5-4 holder staying in Korea pays an extension-of-stay fee of 45,000 won.",
+          "citations": [
+            "Z54-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the [Z-5 Overseas Route Trainee Guide (fictional)], a Z-5-4 holder staying overseas pays an extension-of-stay fee of 81,000 won.",
+          "citations": [
+            "Z54-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A09-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 Z-5 항로표지 체류 편람]에 따르면 국내에 체류하는 Z-5-2 체류자는 재입국허가를 신청할 때 여권과 항로 조사 일정 확인서를 냅니다.",
+          "citations": [
+            "Z52-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "[가상 Z-5 국외 항로 연수 안내]에 따르면 국외에 체류하는 Z-5-2 체류자는 재입국허가를 신청할 때 여권과 해외 선박 회사 초청장을 냅니다.",
+          "citations": [
+            "Z52-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A09-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], người có tư cách Z-5-3 đang ở trong nước khi chuyển chỗ ở thì khai báo địa chỉ mới tại đơn vị hành chính cấp xã, phường (eup, myeon, dong) của nơi cư trú mới.",
+          "citations": [
+            "Z53-ADDR-PLACE-DOM"
+          ]
+        }
+      ]
+    },
+    "A09-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 물마루이주청 고시 제76호], giấy phép tái nhập cảnh của người có tư cách Z-5-4 được xử lý trong vòng 34 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "Z54-REE-PROC34"
+          ]
+        }
+      ]
+    },
+    "A09-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 물마루이주청 고시 제77호], the foreigner registration fee for a Z-5-1 holder is 41,000 won.",
+          "citations": [
+            "Z51-REG-FEE41"
+          ]
+        }
+      ]
+    },
+    "A09-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "[가상 물마루이주청 고시 제78호]에 따르면 Z-5-2 체류자는 근무처를 추가한 날부터 20일 이내에 본인이 직접 신고하여야 합니다.",
+          "citations": [
+            "Z52-WP-DL20"
+          ]
+        }
+      ]
+    },
+    "A09-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], người có tư cách Z-5-1 nộp đơn đăng ký người nước ngoài tại cơ quan xuất nhập cảnh quản lý nơi cư trú.",
+          "citations": [
+            "Z51-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], người có tư cách Z-5-2 nộp đơn đăng ký người nước ngoài tại đơn vị hành chính cấp thành phố, quận, huyện (si, gun, gu) nơi có địa chỉ.",
+          "citations": [
+            "Z52-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], người có tư cách Z-5-4 nộp đơn đăng ký người nước ngoài tại đơn vị hành chính cấp xã, phường (eup, myeon, dong) nơi có địa chỉ.",
+          "citations": [
+            "Z54-REG-PLACE"
+          ]
+        }
+      ]
+    },
+    "A09-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], a Z-5-1 holder who moves reports the new address to the city, county or district (si, gun, gu) of the new place of stay.",
+          "citations": [
+            "Z51-ADDR-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the [가상 Z-5 항로표지 체류 편람], a Z-5-4 holder who moves reports the new address to the immigration office with jurisdiction over the new place of stay.",
+          "citations": [
+            "Z54-ADDR-PLACE"
+          ]
+        }
+      ]
+    },
+    "A09-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], lệ phí đăng ký người nước ngoài của người có tư cách Z-5-3 là 62.000 won.",
+          "citations": [
+            "Z53-REG-FEE62"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo [가상 Z-5 항로표지 체류 편람], lệ phí đăng ký người nước ngoài của người có tư cách Z-5-4 là 25.000 won.",
+          "citations": [
+            "Z54-REG-FEE25"
+          ]
+        }
+      ]
+    }
+  }
+}

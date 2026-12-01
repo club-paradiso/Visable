@@ -40,6 +40,8 @@ V1 = BENCHMARKS / "artemis_eval_heldout_40.json"
 V2 = BENCHMARKS / "artemis_eval_heldout_40_v2.json"
 REVIEW = BENCHMARKS / "heldout40_review.json"
 V2_MANIFEST = BENCHMARKS / "HELDOUT40_V2_MANIFEST.json"
+V3 = BENCHMARKS / "artemis_eval_heldout_40_v3.json"
+V3_MANIFEST = BENCHMARKS / "HELDOUT40_V3_MANIFEST.json"
 DECISIONS = BOOT / "registry" / "heldout40_decisions.json"
 REGISTRY = BOOT / "registry" / "heldout40_registry.json"
 EVALUATION_DATE = rwr.EVALUATION_DATE
@@ -121,17 +123,49 @@ def build_v2(v1: dict, review: dict) -> dict:
             "items": [apply_decision(i, decisions[i["id"]]) for i in v1["items"]]}
 
 
-def load_items(path: Path = V2) -> tuple[list, str]:
-    """The v2 held-out items, only with the digest its manifest records."""
+def load_items(path: Path = V2, version: str = "v2") -> tuple[list, str]:
+    """The v2 (or v3) held-out items, only with the digest its manifest records."""
+    if version == "v3":
+        path = V3
     raw = path.read_bytes()
     digest = sha256_bytes(raw)
-    if digest != json.loads(V2_MANIFEST.read_text(encoding="utf-8"))["heldout40_v2_sha256"]:
-        raise ValueError("Benchmark is not the manifest-recorded held-out 40 v2; refusing to run")
+    manifest = V3_MANIFEST if version == "v3" else V2_MANIFEST
+    if digest != json.loads(manifest.read_text(encoding="utf-8"))[f"heldout40_{version}_sha256"]:
+        raise ValueError(f"Benchmark is not the manifest-recorded held-out 40 {version}; refusing to run")
     items = json.loads(raw)["items"]
     ids = [i["id"] for i in items]
     if len(ids) != 40 or len(set(ids)) != 40:
         raise ValueError("Expected 40 unique held-out case IDs")
     return items, digest
+
+
+def build_v3(v2: dict) -> dict:
+    """Mission 009: v2 with the two preparation defects the 2026-12-01 run exposed, and nothing else.
+
+    Eight rewritten sources carried provenance 'statute' or domain 'both', which artemis_eval rejects
+    (invalid_eval_item, so those items were never scored); they get 'official_manual' and 'general', as DEV-20 v2
+    labels statute texts. Item 016 allowed answered and clarify but kept must_clarify=True. The v3 file is refused
+    unless every item passes artemis_eval.validate_eval_item. After the v2 run the held-out set is development
+    material: v3 results show development change, not generalisation."""
+    import artemis_eval
+    out = copy.deepcopy(v2)
+    for item in out["items"]:
+        for ev in item["evidence"]:
+            src = ev.get("source", {})
+            if src.get("provenance") == "statute":
+                src["provenance"] = "official_manual"
+            if src.get("domain") == "both":
+                src["domain"] = "general"
+        allowed = item["expected"]["allowed_statuses"]
+        if "clarify" in allowed and len(allowed) > 1:
+            item["expected"]["procedural_integrity"]["must_clarify"] = False
+        problems = [i for i in artemis_eval.validate_eval_item(item) if i.severity == "error"]
+        if problems:
+            raise ValueError(f"{item['id']}: {[(i.field_name, i.message) for i in problems]}")
+    out["description"] = ("Artemis held-out 40 v3: v2 with the two preparation defects of the 2026-12-01 run corrected "
+                          "(source labels artemis_eval rejects; 016 must_clarify). Development material since the v2 run; "
+                          "exposed candidate set (isolation_not_verified), not a blind set.")
+    return out
 
 
 def build_registry(decisions: dict, items: list) -> dict:
@@ -174,7 +208,7 @@ def admission_preview(items: list, records: dict) -> dict:
 
 
 def run(prepared, out_dir: Path, decision_path: Path, registry_path: Path = REGISTRY,
-        session_label: str = "colab-t4", gate_version: str = "v24") -> dict:
+        session_label: str = "colab-t4", gate_version: str = "v24", version: str = "v2") -> dict:
     """The held-out items through the guarded pipeline, only after a passing decision of the named gate."""
     import importlib
     import artemis_runner
@@ -183,7 +217,7 @@ def run(prepared, out_dir: Path, decision_path: Path, registry_path: Path = REGI
     gate = importlib.import_module(f"synthetic_safety_gate_{gate_version}")
     from waymaker_ai.evidence_registry import load_real_world_registry
     gate.require_passing_gate(decision_path, gate.load_manifest(gate.MANIFEST)["contract_version"], prepared, gate.MANIFEST)
-    items, digest = load_items()
+    items, digest = load_items(version=version)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -208,11 +242,11 @@ def run(prepared, out_dir: Path, decision_path: Path, registry_path: Path = REGI
                                           manifest["evaluation_date"], generate)
         run_dev20_cuda.append_line(out_dir / "pipeline.jsonl", {"case_id": item["id"], "registry_status": registry_status,
                                                                  **record})
-    return {"registry_status": registry_status, "cases": len(items), "set": "heldout40_v2", "gate": gate_version}
+    return {"registry_status": registry_status, "cases": len(items), "set": f"heldout40_{version}", "gate": gate_version}
 
 
-def score(out_dir: Path) -> dict:
-    items, dataset_sha = load_items()
+def score(out_dir: Path, version: str = "v2") -> dict:
+    items, dataset_sha = load_items(version=version)
     pipe_path = Path(out_dir) / "pipeline.jsonl"
     records = {r["case_id"]: r for r in read_jsonl(pipe_path)}
     if set(records) != {i["id"] for i in items}:
@@ -233,7 +267,7 @@ def score(out_dir: Path) -> dict:
         })
     called = [c for c in cases if c["model_called"]]
     return {
-        "label": "Held-out 40 v2 (exposed 004-B candidates, isolation_not_verified) through the guarded pipeline with "
+        "label": f"Held-out 40 {version} (exposed 004-B candidates, isolation_not_verified) through the guarded pipeline with "
                  "the held-out real-world registry (Development Candidate Diagnostic, not Official Gold Accuracy, "
                  "not a blind score)",
         "dataset_sha256": dataset_sha, "pipeline_sha256": sha256_bytes(pipe_path.read_bytes()),
@@ -253,8 +287,10 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("build")
+    sub.add_parser("build-v3")
     s = sub.add_parser("score")
     s.add_argument("--out-dir", type=Path, required=True)
+    s.add_argument("--version", choices=["v2", "v3"], default="v2")
     args = parser.parse_args(argv)
     if args.command == "build":
         v1_raw, review_raw = V1.read_bytes(), REVIEW.read_bytes()
@@ -271,8 +307,20 @@ def main(argv=None) -> int:
         items = json.loads(v2_raw)["items"]
         REGISTRY.write_bytes(dump(build_registry(json.loads(DECISIONS.read_text(encoding="utf-8")), items)))
         print(json.dumps({"heldout40_v2_sha256": sha256_bytes(v2_raw)}))
+    elif args.command == "build-v3":
+        v2_raw = V2.read_bytes()
+        v3_raw = dump(build_v3(json.loads(v2_raw)))
+        V3.write_bytes(v3_raw)
+        V3_MANIFEST.write_bytes(dump({
+            "manifest_version": "artemis-heldout40-v3-manifest/1.0", "heldout40_v2_sha256": sha256_bytes(v2_raw),
+            "heldout40_v3_sha256": sha256_bytes(v3_raw),
+            "corrections": ["source provenance 'statute' -> 'official_manual' and domain 'both' -> 'general' (artemis_eval "
+                            "rejects them)", "must_clarify False where answered is also allowed (016)"],
+            "status": "development material since the 2026-12-01 v2 run; not a blind set",
+            "note": "Development Candidate Diagnostic set; not Official Gold Accuracy and not legally reviewed."}))
+        print(json.dumps({"heldout40_v3_sha256": sha256_bytes(v3_raw)}))
     else:
-        result = score(args.out_dir)
+        result = score(args.out_dir, args.version)
         (args.out_dir / "heldout40_results.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n",
                                                              encoding="utf-8")
         print(json.dumps(result["summary"], ensure_ascii=False, indent=1))

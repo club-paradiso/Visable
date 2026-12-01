@@ -54,19 +54,16 @@ def test_every_rewritten_required_fact_is_in_its_evidence_text():
         assert new[0]["id"] in item["expected"]["citation_accuracy"]["must_cite"], item["id"]
 
 
-def test_pre_inference_preview_and_the_four_reading_issues_left_in_place():
+def test_pre_inference_preview_after_the_009_reading_fixes():
+    """The 2026-12-01 preview (code before Mission 009) showed four reading issues: 001 withheld for a "method" read
+    from 단기방문, 018 the same, 025 a place the evidence covers as 관서, 031 "nộp hồ sơ" read as documents. They were
+    left in place for the run; Mission 009 fixes the reading (test_mission009_pipeline)."""
     items, _ = h.load_items()
     preview = h.admission_preview(items, json.loads(h.REGISTRY.read_text())["records"])
-    assert Counter(p["outcome"] for p in preview.values()) == {"proceed": 32, "system_withheld": 8}
-    # The question reader asks for an item the evidence covers in other words (025 관서, 031 hồ sơ) or that the
-    # question does not ask (001, 018). The rubrics are not tailored to that; the run measures it.
-    uncovered = {k[-3:]: p["uncovered_items"] for k, p in preview.items() if p["uncovered_items"]}
-    assert uncovered == {"001": ["method"], "018": ["method"], "025": ["place"], "031": ["documents"]}
-    assert preview["ARTEMIS-004-HLD-001"]["outcome"] == "system_withheld"
+    assert Counter(p["outcome"] for p in preview.values()) == {"proceed": 33, "system_withheld": 7}
+    assert not any(p["uncovered_items"] for p in preview.values())
     for item in items:
         p, exp = preview[item["id"]], item["expected"]["allowed_statuses"]
-        if item["id"].endswith("001"):
-            continue
         assert (p["outcome"] == "proceed") == any(s in exp for s in ("answered", "clarify", "partial")), item["id"]
 
 

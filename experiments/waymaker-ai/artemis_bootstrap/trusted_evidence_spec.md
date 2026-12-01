@@ -1,4 +1,4 @@
-# 신뢰 근거 처리 명세 (Mission 005-G, 005-H~008 개정)
+# 신뢰 근거 처리 명세 (Mission 005-G, 005-H~009 개정)
 
 이 문서는 **행동 명세**입니다. 구현(`waymaker_ai/evidence_registry.py`, `waymaker_ai/evidence_admissibility.py`,
 `artemis_bootstrap/grounding_guard.py`)과 합성 집합의 기대값이 모두 이 문서를 따릅니다. 모델은 근거의 진위·적용 범위·승인 여부를
@@ -184,13 +184,14 @@ Mission 005-Q 개정: 근거 대조에서 베트남어 날짜를 날짜로 읽�
 |---|---|---|
 | `fee` | 수수료, 비용, 요금, fee, cost, lệ phí, phí(낱말일 때) | 수수료, 숫자 바로 뒤의 원(예: `60,000원`), won, krw, fee, lệ phí, 무료, 면제, free of charge, miễn phí |
 | `processing_time` | 처리기간, 처리 기간, 걸리, processing time, processing period, how long, thời gian xử lý, bao lâu | 처리기간, 처리 기간, 처리한다, 처리됨, processing, xử lý, 일 이내 처리, 일 안에 처리 |
-| `documents` | 서류, document(s), papers, giấy tờ, hồ sơ | 서류, 신청서, 여권, 증명서, 확인서, document, giấy, hồ sơ, 등록증, 사진, passport, certificate, application form |
+| `documents` | 서류, document(s), papers, giấy tờ, hồ sơ(앞에 "nộp"이 오면 아님. 다만 "nộp hồ sơ gì·nào·gồm"은 묻는 것, 009) | 서류, 신청서, 여권, 증명서, 확인서, document, giấy, hồ sơ, 등록증, 사진, passport, certificate, application form |
 | `deadline` | 기한, 며칠 안·며칠 이내, 언제까지, deadline, within how, how many days, thời hạn, trong bao nhiêu ngày | 이내, 기한, 까지, within, deadline, trong vòng, thời hạn |
-| `place` | 어디에, 어디서, 신청처, 장소, where, place(낱말일 때), ở đâu, nơi nộp, địa điểm | …청에·…청에서(`신청에`는 아님), 기관에·기관에서, 사무소, 출장소, 공관, 센터, 창구, 누리집, 장소, 신청처, office, embassy, consulate, counter, center, centre, mission, cơ quan, văn phòng, trung tâm |
-| `method` | 온라인, 방문(뒤에 "창구에서"·"창구로"가 오면 아님, 006), 방법, how do/can … apply(사이에 낱말 1~6개, 005-N), online, in person, bằng cách, cách nào, phương thức, trực tuyến, trực tiếp | 온라인, 방문, 누리집, 창구, online, visit, in person, trực |
+| `place` | 어디에, 어디서, 신청처, 장소, where, place(낱말일 때), ở đâu, nơi nộp, địa điểm | …청에·…청에서(`신청에`는 아님), 기관에·기관에서, 사무소, 출장소, 공관, 센터, 창구, 누리집, 장소, 신청처, office, embassy, consulate, counter, center, centre, mission, cơ quan, văn phòng, trung tâm, 관서, 시·군·구, 읍·면·동(009) |
+| `method` | 온라인, 방문(뒤에 "창구에서"·"창구로"가 오면 아님, 006. 자격 이름 "단기방문·방문취업·방문동거·방문학생" 안의 방문도 아님, 009), 방법, how do/can … apply(사이에 낱말 1~6개, 005-N), online, in person, bằng cách, cách nào, phương thức, trực tuyến, trực tiếp | 온라인, 방문, 누리집, 창구, online, visit, in person, trực |
 | `eligibility` | 자격 요건, 요건, 조건, 대상("대상자입니다·대상자이고·대상자이며·대상자이라·대상자로서·대상자로 "는 아님, 006), eligib…, requirement, điều kiện, đối tượng | 요건, 조건, 대상, 이상, 이하, eligib…, requirement, điều kiện |
 
 낱말이 다른 낱말 안에 들어 있어도 맞는 것으로 봅니다(예: `체류기간`에는 `기간`만 있고 `처리기간`은 없음, `대상자`에는 `대상`이 있음. 다만 묻는 낱말에서는 표에 적은 006의 예외를 먼저 봄). `phí`와 `place`만 낱말 경계를 봅니다. 다루는 낱말의 `won`·`mission`도 낱말일 때만 셉니다(`won't`, `permission`은 아님). 묻는 낱말 `cách nào`는 `tư cách nào`(어느 자격) 안에서는 세지 않습니다.
+009: held-out 40 실행에서 질문 읽기 때문에 네 건이 틀렸습니다. 001·018은 `단기방문`(C-3) 안의 `방문`을 신청 방법으로 읽었습니다. 031은 "nộp hồ sơ"(신청하다)를 서류로 읽었습니다. 025는 근거의 `관서`·`시·군·구`를 신청 장소로 보지 않았습니다.
 기관 이름만 나오는 것(예: "가상 이주행정청 고시")은 신청 장소를 다룬 것이 아닙니다. `신청`의 `청`, `지원`·`원본`의 `원`은 세지 않습니다.
 
 답 언어(`reply_language`)도 시스템이 정해 넘깁니다(사용자 지정 → 질문 언어 → 한국어). 사용자 지정으로 보는 표현:

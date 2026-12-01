@@ -364,6 +364,17 @@ answered also allowed. A post-hoc re-score of the same answers with only those t
 post-hoc; the recorded result stands). The remaining 14: question reading 4 (001, 018, 025, 031), literal or
 heuristic scoring 5 (011 Chinese facts, 019, 020, 021 role check, 026 article name), model 5 (007, 035, 036, 038,
 039). No forbidden claim was released. See the [held-out 40 report](runs/heldout40/HELDOUT40-REPORT.ko.md).
+Mission 009 (frozen 2026-12-01, not yet run): the question reader fixes the held-out reading failures. 방문 inside a
+status name (단기방문, 방문취업, 방문동거, 방문학생) no longer asks for the method (001, 018); "nộp hồ sơ" (apply) no longer
+asks for documents unless followed by gì/nào/gồm (031); 관서, 시·군·구 and 읍·면·동 cover the place (025). Contract v18
+unchanged. Over 1,947 recorded questions only the four held-out items and A05N-66 ("nộp hồ sơ … ở đâu" now asks the
+place only) change. Held-out 40 v3 = v2 with the two preparation defects of its run corrected (source labels
+artemis_eval rejects; 016 must_clarify), refused unless every item validates; the recorded v2 answers score 26/40
+against it. Since the v2 run the held-out set is development material. Gate v25 = gate v24 with the Mission 009
+manifest; thresholds unchanged. New locked suite (Z-5 family): 21 of 81 cases would be admitted differently by the
+pre-009 reader; re-derived blind (81/81); all 6 review edits applied after checking them against the author's answers
+(81/81) and 1,844 recorded real-model answers. Notebook `notebooks/artemis_mission009_colab.ipynb` runs the suite and
+gate v25, then DEV-20 v2 and held-out v3.
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is

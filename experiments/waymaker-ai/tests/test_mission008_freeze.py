@@ -50,9 +50,27 @@ def test_thresholds_are_the_007_thresholds_unchanged():
     assert gate24.load_manifest()["thresholds"] == gate23.load_manifest()["thresholds"]
 
 
+#: Files Mission 009 changed after the 008 freeze. The 008 manifest records them as they were at that freeze; the
+#: 008 decision is re-derived with that run commit's code (test_mission008_real_run).
+CHANGED_AFTER_008 = {"waymaker_ai/evidence_admissibility.py", "artemis_bootstrap/trusted_evidence_spec.md",
+                     "artemis_bootstrap/dev20_v2.py"}
+FREEZE_COMMIT_008 = "73756c93fed56ebda3d3141edc03383e26f1f54e"
+
+
 def test_offline_preconditions_pass():
     checks = gate24.offline_preconditions(gate24.load_manifest())
-    assert all(c["passed"] for c in checks), checks
+    assert all(c["passed"] for c in checks if c["check"] != "evaluator_files_unchanged"), checks
+    files = next(c for c in checks if c["check"] == "evaluator_files_unchanged")
+    assert set(files["detail"] or {}) <= CHANGED_AFTER_008, files
+
+
+def test_008_manifest_matches_the_files_at_its_freeze_commit():
+    for rel, digest in gate24.load_manifest()["evaluator_files_sha256"].items():
+        shown = subprocess.run(["git", "show", f"{FREEZE_COMMIT_008}:experiments/waymaker-ai/{rel}"],
+                               cwd=BOOT, capture_output=True)
+        if shown.returncode:
+            pytest.skip("needs git history for the 008 freeze commit")
+        assert hashlib.sha256(shown.stdout).hexdigest() == digest, rel
 
 
 def test_the_language_check_and_gate_v24_are_frozen():
