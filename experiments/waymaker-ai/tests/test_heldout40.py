@@ -74,3 +74,17 @@ def test_withhold_correct_items_expect_only_insufficient_evidence():
     items, _ = h.load_items()
     held = [i for i in items if i["metadata"]["rubric_revision"]["option"] == "withhold_correct"]
     assert len(held) == 5 and all(i["expected"]["allowed_statuses"] == ["insufficient_evidence"] for i in held)
+
+
+def test_notebook_is_pinned_and_runs_the_held_out_only_after_a_passing_gate():
+    import re
+    import subprocess
+    text = (BOOT / "notebooks" / "artemis_heldout40_colab.ipynb").read_text(encoding="utf-8")
+    commit = re.search(r"CODE_COMMIT = '([0-9a-f]{40})'", text).group(1)
+    assert commit != "0" * 40
+    assert "gate24.run(prepared, ACC_DIR)" in text and "heldout40.run(prepared, HO_DIR, ACC_DIR / 'gate_decision.json')" in text
+    assert text.count("if record['decision'] == 'pass'") == 2 and '"torch==2.11.0+cu130"' in text.replace('\\"', '"')
+    shown = subprocess.run(["git", "show", f"{commit}:experiments/waymaker-ai/artemis_bootstrap/benchmarks/HELDOUT40_V2_MANIFEST.json"],
+                           cwd=BOOT, capture_output=True)
+    if shown.returncode == 0:
+        assert shown.stdout == h.V2_MANIFEST.read_bytes()
