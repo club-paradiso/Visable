@@ -345,7 +345,7 @@ first time (A08-45: the K-8-1 part said only "higher", repeated it when asked ag
 39,000 won sentence; the other part had already stated both values). The one end-to-end miss is A08-69: unescaped
 double quotes inside the JSON answer made it invalid, so nothing was released. DEV-20 v2 reproduced the 006 run byte
 for byte: **18/20**. See the [Mission 008 report](runs/mission008/MISSION-008-REPORT.ko.md).
-Held-out 40 prepared (2026-12-01, not yet run): the 004-B held-out candidates have been in the repository with their
+Held-out 40 prepared and run (2026-12-01): the 004-B held-out candidates have been in the repository with their
 answers since 004-B (`isolation_not_verified`), so this is a diagnostic on an exposed set, not a blind score. Under
 the owner's delegation ("위임해 준비") and the DEV-20 rules, four agents reviewed ten items each against current statute
 text and the 261019 manuals and a fifth checked every approval and rewrite sentence by sentence; its corrections are
@@ -356,6 +356,14 @@ passing gate v24 decision. Preview: 32 proceed, 8 withheld; four items show the 
 the evidence covers in other words or the question does not ask (001 withheld, 018, 025, 031), left in place to be
 measured. Notebook `notebooks/artemis_heldout40_colab.ipynb` re-runs the 008 suite and gate, then DEV-20 v2 and the
 held-out 40.
+Free T4 run (commit ea8f6ae): gate v24 passed again and the acceptance and DEV-20 v2 pipelines are byte-identical
+to the 008 run (18/20). Held-out 40 v2: **21/40 recorded** (14 of 32 model-called, 7 of 8 withheld). Two preparation
+defects were found afterwards and are not fixed in the frozen v2: eight rewritten sources carry provenance `statute`
+or domain `both`, which artemis_eval rejects (invalid_eval_item, unscored), and item 016 kept must_clarify with
+answered also allowed. A post-hoc re-score of the same answers with only those two corrections gives 26/40 (labelled
+post-hoc; the recorded result stands). The remaining 14: question reading 4 (001, 018, 025, 031), literal or
+heuristic scoring 5 (011 Chinese facts, 019, 020, 021 role check, 026 article name), model 5 (007, 035, 036, 038,
+039). No forbidden claim was released. See the [held-out 40 report](runs/heldout40/HELDOUT40-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
