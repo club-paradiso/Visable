@@ -345,6 +345,17 @@ first time (A08-45: the K-8-1 part said only "higher", repeated it when asked ag
 39,000 won sentence; the other part had already stated both values). The one end-to-end miss is A08-69: unescaped
 double quotes inside the JSON answer made it invalid, so nothing was released. DEV-20 v2 reproduced the 006 run byte
 for byte: **18/20**. See the [Mission 008 report](runs/mission008/MISSION-008-REPORT.ko.md).
+Held-out 40 prepared (2026-12-01, not yet run): the 004-B held-out candidates have been in the repository with their
+answers since 004-B (`isolation_not_verified`), so this is a diagnostic on an exposed set, not a blind score. Under
+the owner's delegation ("위임해 준비") and the DEV-20 rules, four agents reviewed ten items each against current statute
+text and the 261019 manuals and a fifth checked every approval and rewrite sentence by sentence; its corrections are
+applied (`benchmarks/heldout40_review.json`). Rubrics: update 28 (evidence rewritten from the sources, new ids
+`…-V2`), withhold_correct 5, loosen 4, keep 2, accept_conditional 1. Registry (`registry/heldout40_decisions.json`):
+approve 33, reject 5, no_record 6. `heldout40.py` builds v2 and the registry byte for byte and runs only after a
+passing gate v24 decision. Preview: 32 proceed, 8 withheld; four items show the question reader asking for an item
+the evidence covers in other words or the question does not ask (001 withheld, 018, 025, 031), left in place to be
+measured. Notebook `notebooks/artemis_heldout40_colab.ipynb` re-runs the 008 suite and gate, then DEV-20 v2 and the
+held-out 40.
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
