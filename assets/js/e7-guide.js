@@ -1,0 +1,619 @@
+/* Visable E-7 guide — page UI. Decisions come from E7GuideCore (assets/js/e7-guide-core.js);
+ * legal content from data/e7-guide/moj_e7guide.json. Every string from data is escaped.
+ * UI chrome is translated (ko/en/zh); requirement texts stay in the official Korean wording. */
+(function () {
+  'use strict';
+  const Core = window.E7GuideCore;
+  const DATA_URL = 'data/e7-guide/moj_e7guide.json?v=20261202';
+  const CODE_URL = 'data/e7-guide/manual_code_check.json?v=20261202';
+  let CODES = null;
+  const LS_BASE = 'visable.e7guide.base.v1';
+  const LS_LANG = 'visable.e7guide.lang';
+  const TABS = ['occ', 'foreigner', 'company', 'e74', 'calc', 'check', 'help'];
+  let DATA = null, BASE = null, OVERRIDDEN = false, LANG = 'ko';
+  const PICK = {};
+  const STATE = { e74: 'f', calc: 'q', faqCat: '' };
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const ctx = () => ({ data: DATA, base: BASE, today: today() });
+  const storage = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } } };
+
+  /* ---------------- i18n (UI chrome only) ---------------- */
+  const I18N = {
+    ko: {},
+    en: {
+      skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
+      heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
+      trust1: '91 occupations + E-7-4', trust2: 'Your answers never leave this device', trust3: 'No account',
+      tabOcc: 'Find occupation', tabForeigner: 'Worker check', tabCompany: 'Employer check', tabE74: 'Skilled worker E-7-4', tabCalc: 'Hiring cap', tabCheck: 'Checklist', tabHelp: 'FAQ & info',
+      loading: 'Loading…', footerTitle: 'E-7 employment visa guide', footerDisclaimer: 'Results are for reference only. The immigration office decides every application. Help: Immigration Contact Center ☎1345.',
+      settingsTitle: 'Edit threshold amounts (advanced)',
+      koOnly: 'Requirement texts and verdicts are shown in the official Korean wording. Reviewed translations are not available yet — ask ☎1345 (multilingual) when unsure.',
+      occTitle: 'Find your occupation', occLead: 'Search by job title, code or what you will do. E-7-4 skilled workers have their own tab.',
+      searchPh: 'e.g. developer, cook, 2223', byGroup: 'Browse by group', results: 'results', noResults: 'No match. If a similar occupation exists, its rules may apply — ask ☎1345.', pickFirst: 'Pick an occupation first.', change: 'Change',
+      whatJob: 'What is the job?', examples: 'Example jobs', workerReq: 'Worker requirements', recommendation: 'Employment recommendation', employerReq: 'Employer requirements', visaStay: 'Visa & stay', extraDocs: 'Occupation-specific documents', cautions: 'Cautions',
+      toForeigner: 'Worker check with this occupation', toCompany: 'Employer check', toChecklist: 'Print checklist',
+      fTitle: 'Worker self-check (E-7-1·2·3)', fLead: 'Pick the occupation, then enter your education, experience and salary offer.',
+      cTitle: 'Employer self-check (E-7-1·2·3)', cLead: 'Checks ① common requirements ② hiring cap ③ occupation-specific requirements ④ wage.',
+      run: 'Show result', docsWorker: 'Documents for the worker', docsEmployer: 'Documents for the employer', refOnly: 'Reference result based only on your answers.',
+      e74Title: 'Skilled worker (E-7-4)', e74Lead: 'For people who have worked on E-9, E-10 or H-2 visas. All four are required: ① stay period ② employment contract ③ employer recommendation ④ 200 points.',
+      e74F: 'Worker score', e74C: 'Employer check', e74I: 'Rules & contacts',
+      calcTitle: 'Hiring cap calculator', calcQ: 'Quick ratio', calcO: 'By occupation', calcK: 'E-7-4',
+      checkTitle: 'Requirements & documents checklist', checkLead: 'Same layout for every occupation. Tick the boxes, then print or save as PDF.', print: 'Print / save PDF',
+      helpTitle: 'FAQ & useful information', faqPh: 'Search questions (e.g. experience, recommendation)', all: 'All',
+      saved: 'Saved.', save: 'Save', reset: 'Back to defaults', overridden: 'Your own threshold amounts are in use on this device.', staleYear: 'Amounts are the {y} figures. Check the new year\'s official amounts before relying on results.'
+    },
+    zh: {
+      skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
+      heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
+      trust1: '91个职业 + E-7-4', trust2: '输入内容不会离开本设备', trust3: '无需登录',
+      tabOcc: '查找职业', tabForeigner: '外国人自查', tabCompany: '企业自查', tabE74: '熟练技能人员 E-7-4', tabCalc: '可雇用人数', tabCheck: '清单', tabHelp: '常见问题·信息',
+      loading: '正在加载…', footerTitle: 'E-7 就业签证指南', footerDisclaimer: '结果仅供参考，最终是否许可由出入境·外国人机关审查决定。咨询：外国人综合服务中心 ☎1345。',
+      settingsTitle: '修改基准金额（高级）',
+      koOnly: '要求内容和判定结果以官方韩文原文显示，尚无经审核的翻译。如有疑问，请拨打 ☎1345（多语种）。',
+      occTitle: '查找职业', occLead: '可按职业名称、代码或工作内容搜索。E-7-4 请使用单独的菜单。',
+      searchPh: '例：开发者、厨师、2223', byGroup: '按类别查看', results: '条结果', noResults: '没有结果。如有类似职业，可能适用其要求，请咨询 ☎1345。', pickFirst: '请先选择职业。', change: '更改',
+      whatJob: '做什么工作？', examples: '可引进的职业示例', workerReq: '外国人要求', recommendation: '雇用推荐', employerReq: '企业要求', visaStay: '签证·滞留', extraDocs: '职业附加材料', cautions: '注意事项',
+      toForeigner: '用此职业进行外国人自查', toCompany: '企业自查', toChecklist: '打印清单',
+      fTitle: '外国人自查（E-7-1·2·3）', fLead: '选择职业后，输入学历、经历和薪资。',
+      cTitle: '企业自查（E-7-1·2·3）', cLead: '分别确认 ① 共同要求 ② 可雇用人数 ③ 职业要求 ④ 薪资要求。',
+      run: '查看结果', docsWorker: '外国人需准备的材料', docsEmployer: '企业需准备的材料', refOnly: '仅根据输入内容计算的参考结果。',
+      e74Title: '熟练技能人员（E-7-4）', e74Lead: '适用于以 E-9、E-10、H-2 身份工作的人。须同时满足：① 滞留期间 ② 雇用合同 ③ 企业推荐 ④ 200分。',
+      e74F: '外国人评分', e74C: '企业自查', e74I: '制度·联系方式',
+      calcTitle: '可雇用人数计算器', calcQ: '快速比例', calcO: '按职业', calcK: 'E-7-4',
+      checkTitle: '要求·材料清单', checkLead: '所有职业使用相同格式。勾选后可打印或保存为 PDF。', print: '打印 / 保存 PDF',
+      helpTitle: '常见问题·实用信息', faqPh: '搜索问题（例：经历、推荐）', all: '全部',
+      saved: '已保存。', save: '保存', reset: '恢复默认', overridden: '本设备正在使用您修改的基准金额。', staleYear: '金额为 {y} 年标准。请先确认新年度官方金额。'
+    }
+  };
+  const KO = {
+    occTitle: '직종 찾기', occLead: '직종명·코드·하는 일로 검색하세요. 숙련기능인력(E-7-4)은 별도 메뉴에서 안내합니다.',
+    searchPh: '예: 개발자, 조리사, 2223', byGroup: '분류별 보기', results: '개', noResults: '검색 결과가 없습니다. 비슷한 직종이 있으면 그 직종의 요건을 기준으로 판단할 수 있으니 ☎1345로 문의하세요.', pickFirst: '직종을 먼저 고르세요.', change: '바꾸기',
+    whatJob: '어떤 일을 하나요?', examples: '도입 가능 직업 예시', workerReq: '외국인 요건', recommendation: '고용추천', employerReq: '기업 요건', visaStay: '비자·체류', extraDocs: '직종별 추가 서류', cautions: '유의사항',
+    toForeigner: '이 직종으로 외국인 자가진단', toCompany: '기업 자가진단', toChecklist: '체크리스트 출력',
+    fTitle: '외국인 자가진단 (E-7-1·2·3)', fLead: '직종을 고른 뒤 학력·경력·연봉을 입력하면 요건 충족 여부와 준비할 서류를 안내합니다. E-9·E-10·H-2 체류자의 숙련기능인력 전환은 E-7-4 메뉴를 이용하세요.',
+    cTitle: '기업 자가진단 (E-7-1·2·3)', cLead: '고용하려는 직종을 고르고 회사 현황을 입력하면 ① 공통 요건 ② 고용허용 인원 ③ 직종별 업체요건 ④ 임금요건을 나누어 확인합니다.',
+    run: '결과 보기', docsWorker: '외국인이 준비할 서류', docsEmployer: '기업이 준비할 서류', refOnly: '입력한 내용만으로 계산한 참고 결과입니다.',
+    e74Title: '숙련기능인력(E-7-4)', e74Lead: 'E-9(비전문취업)·E-10(선원취업)·H-2(방문취업)로 일해 온 분이 국내에서 체류자격을 바꾸는 제도입니다(신규 비자 발급 없음). ① 체류기간 + ② 고용계약 + ③ 기업 추천 + ④ 점수 200점을 모두 갖추어야 합니다.',
+    e74F: '외국인 자가진단·점수', e74C: '기업(사업장) 자가진단', e74I: '제도 안내·연락처',
+    calcTitle: '고용허용 인원 계산기', calcQ: '빠른 계산(비율)', calcO: '직종별 계산', calcK: '숙련기능인력(E-7-4)',
+    checkTitle: '요건·서류 체크리스트', checkLead: '모든 직종에 같은 서식으로 출력됩니다. 체크한 뒤 인쇄하거나 PDF로 저장하세요.', print: '인쇄 / PDF 저장',
+    helpTitle: '자주 묻는 질문·유용한 정보', faqPh: '궁금한 내용을 검색하세요 (예: 경력, 고용추천, 근무처)', all: '전체',
+    saved: '저장했어요.', save: '저장', reset: '기본값으로', overridden: '이 기기에서 직접 수정한 기준금액으로 계산하고 있어요.', staleYear: '기준금액이 {y}년 값이에요. 새해 공고 금액을 먼저 확인하세요.'
+  };
+  const t = (k, vars) => { let s = (I18N[LANG] && I18N[LANG][k]) || KO[k] || ''; if (!s) { const el = document.querySelector(`[data-i18n="${k}"]`); s = el ? el.dataset.koText || '' : ''; } if (vars) Object.keys(vars).forEach((v) => { s = s.replace(`{${v}}`, vars[v]); }); return s; };
+
+  function applyStaticI18n() {
+    document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
+    $$('[data-i18n]').forEach((el) => {
+      if (el.dataset.koText == null) el.dataset.koText = el.innerHTML;
+      const v = I18N[LANG] && I18N[LANG][el.dataset.i18n];
+      el.innerHTML = LANG === 'ko' || !v ? el.dataset.koText : v; // values are our own constants
+    });
+    $('#tabs').setAttribute('aria-label', LANG === 'en' ? 'E-7 guide menu' : LANG === 'zh' ? 'E-7 指南菜单' : 'E-7 길잡이 메뉴');
+  }
+
+  /* ---------------- small builders ---------------- */
+  const GROUP_TAG = { 'E-7-1': 'g1', 'E-7-2': 'g2', 'E-7-3': 'g3', 'E-7-4': 'g4' };
+  const tag = (g) => `<span class="tag ${GROUP_TAG[g] || ''}">${esc(g)}</span>`;
+  const IC = { ok: '충족', bad: '미충족', warn: '확인', na: '참고' };
+  const IC_EN = { ok: 'OK', bad: 'NO', warn: 'CHECK', na: 'NOTE' };
+  const icon = (s) => `<span class="ic ${s}" aria-hidden="true">${(LANG === 'ko' ? IC : IC_EN)[s]}</span><span class="sr">${IC[s]}: </span>`;
+  const items = (arr) => `<ul class="items">${arr.map((i) => `<li>${icon(i.status)}<span>${esc(i.text)}</span></li>`).join('')}</ul>`;
+  const docList = (arr) => `<ul class="items">${arr.map((d) => `<li>${icon('na')}<span>${esc(d)}</span></li>`).join('')}</ul>`;
+  let uid = 0; const nid = (p) => `${p}-${++uid}`;
+  function radios(name, label, opts, val, hint) {
+    return `<fieldset><legend>${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</legend><div class="choices">${opts.map(([v, l]) => `<label class="choice"><input type="radio" name="${name}" value="${esc(v)}"${v === val ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;
+  }
+  function num(name, label, opts) {
+    const id = nid(name); opts = opts || {};
+    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${esc(opts.hint)}</span>` : ''}</label><input type="number" inputmode="decimal" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${opts.step ?? 1}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></div>`;
+  }
+  const check = (name, label, opts) => { opts = opts || {}; return `<label class="check"><input type="checkbox" name="${name}"${opts.value ? ` value="${esc(opts.value)}"` : ''}${opts.checked ? ' checked' : ''}${opts.disabled ? ' disabled' : ''}><span>${label}</span></label>`; };
+  function select(name, label, opts, hint) {
+    const id = nid(name);
+    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</label><select class="in" id="${id}" name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></div>`;
+  }
+  /** Read a form into a plain object for the core (numbers → number|null, checkboxes → bool or array). */
+  function collect(form) {
+    const x = {};
+    $$('input,select', form).forEach((el) => {
+      const n = el.name; if (!n) return;
+      if (el.type === 'radio') { if (el.checked) x[n] = el.value; else if (!(n in x)) x[n] = null; }
+      else if (el.type === 'checkbox') {
+        if (el.dataset.multi != null) { x[n] = x[n] || []; if (el.checked) x[n].push(el.value); }
+        else x[n] = el.checked;
+      } else if (el.type === 'number') { const v = parseFloat(el.value); x[n] = Number.isFinite(v) ? v : null; }
+      else x[n] = el.value;
+    });
+    return x;
+  }
+  function showResult(box, html) {
+    box.innerHTML = html;
+    const h = $('.verdict', box); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  const verdictBox = (r, extra) => `<div class="verdict ${r.cls}" role="status"><b>${esc(r.title)}</b><span class="small">${esc(extra || t('refOnly'))}</span></div>`;
+
+  /* ---------------- occupation picker ---------------- */
+  const occBy = (code) => DATA.ALL_OCC.find((o) => o.code === code);
+  function picker(key) {
+    const id = nid('q');
+    const chosen = PICK[key];
+    return `<div class="picker" data-picker="${key}">
+      <label class="lbl" for="${id}">${LANG === 'ko' ? '하려는 일(직종)' : LANG === 'zh' ? '工作（职业）' : 'Occupation'}</label>
+      <div class="chosen"${chosen ? '' : ' hidden'} data-chosen>${chosen ? chosenHtml(chosen) : ''}</div>
+      <div data-search${chosen ? ' hidden' : ''}>
+        <input type="search" id="${id}" data-q="${key}" autocomplete="off" placeholder="${esc(t('searchPh'))}" aria-controls="${id}-list">
+        <div class="row" style="margin-top:8px"><span class="fine">${esc(t('byGroup'))}</span>${['E-7-1', 'E-7-2', 'E-7-3'].map((g) => `<button type="button" class="btn sm sec" data-act="group" data-key="${key}" data-g="${g}">${g}</button>`).join('')}</div>
+        <div class="olist" id="${id}-list" data-list="${key}" aria-live="polite"></div>
+      </div>
+    </div>`;
+  }
+  const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
+  function filterList(key, q, group) {
+    const list = $(`[data-list="${key}"]`); if (!list) return;
+    q = (q || '').trim().toLowerCase();
+    if (!q && !group) { list.innerHTML = ''; return; }
+    const found = DATA.ALL_OCC.filter((o) => (group ? o.group === group : true) && (!q || [o.name, o.code, o.examples, o.desc].some((s) => String(s || '').toLowerCase().includes(q))));
+    list.innerHTML = `<div class="count">${found.length}${LANG === 'ko' ? '개' : ' ' + t('results')}</div>` + (found.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}">${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span></button>`).join('') || `<p class="muted small">${esc(t('noResults'))}</p>`);
+  }
+  function setPick(key, code) {
+    const o = code ? occBy(code) : null;
+    PICK[key] = o ? Object.assign({}, o, { __key: key }) : null;
+    const root = $(`[data-picker="${key}"]`);
+    if (root) {
+      $('[data-chosen]', root).hidden = !o; $('[data-chosen]', root).innerHTML = o ? chosenHtml(PICK[key]) : '';
+      $('[data-search]', root).hidden = !!o;
+      if (!o) { const q = $('[data-q]', root); q.value = ''; filterList(key, ''); q.focus(); }
+    }
+    ON_PICK[key] && ON_PICK[key](PICK[key]);
+  }
+  const ON_PICK = {};
+
+  /** Notice when the visa manual lists this occupation under another code (scripts/audit_e7_guide_manual.py). */
+  function codeNotice(o, compact) {
+    const c = CODES && CODES.codes[o.code];
+    if (!c || c.status !== 'code differs') return '';
+    const m = `${esc(c.manual_name)}(${c.manual_codes.map(esc).join(' · ')}${c.manual_old_code ? ' 舊' + esc(c.manual_old_code) : ''})`;
+    const txt = `직종코드 확인 필요: 법무부 길잡이는 <b>${esc(o.code)}</b>, 「${esc(CODES.manual.title)}」(${esc(CODES.manual.date)})는 <b>${m}</b>로 적고 있어요. 신청서에 적을 코드는 관할 출입국·외국인관서나 ☎1345에 확인하세요.`;
+    return compact ? txt : `<div class="verdict warn" role="note"><span class="small">${txt}</span></div>`;
+  }
+
+  /* ---------------- 직종 찾기 ---------------- */
+  function qualText(o) {
+    if (o.qual.type === 'none') return esc(o.qual.text);
+    if (o.qual.type === 'special') return '<b>별도 요건</b> — ' + esc(o.qual.text);
+    return '<b>일반 요건</b>(다음 중 하나): ' + DATA.COMMON.generalQual.map(esc).join(' / ') + (o.qual.text ? '<br><span class="small">' + esc(o.qual.text) + '</span>' : '') + '<br><span class="small muted">국내 대학 졸업자, 세계 우수대학 졸업자, 고소득자 등은 특별요건으로 완화됩니다(자가진단 참고).</span>';
+  }
+  function occDetail(o) {
+    const req = o.rec.required === true ? '<span class="tag req">고용추천 필수</span>' : (o.rec.required === 'partial' ? '<span class="tag req">일부 필수</span>' : '');
+    const w = Core.wageReq(o, BASE); const p = o.prot || {};
+    const protP = (!p.apply && !p.company && !p.text) ? '<p>국민고용 보호 기준(업체규모·외국인 고용비율) <b>비적용</b> 직종입니다. 임금요건은 적용됩니다.</p>' : (p.apply ? '<p>국민고용 보호 기준 <b>적용</b> 직종입니다.</p>' : '<p>국민고용 보호 기준 비적용 직종이지만 아래 별도 요건이 있습니다.</p>');
+    const rows = [];
+    if (p.company) rows.push(['고용업체 요건', p.company]);
+    rows.push(['고용허용 인원', p.limit || (p.apply ? '원칙: 국민고용인원의 20% 이내(국민 근로자 5명 이상)' : '별도 제한 없음')]);
+    rows.push(['임금요건', p.wage || w.text]);
+    if (p.text) rows.push(['참고', p.text]);
+    const guarantee = DATA.COMMON.guaranteeCodes.includes(o.code);
+    return `<div class="card" aria-live="polite">
+      <div class="row">${tag(o.group)}<span class="tag">${esc(o.sub)}</span>${req}</div>
+      <h2 class="occ-title" tabindex="-1" id="occ-detail-title">${esc(o.name)} <span class="muted small">(코드 ${esc(o.code)})</span></h2>
+      ${codeNotice(o)}
+      <h3>${esc(t('whatJob'))}</h3><p>${esc(o.desc)}</p><p class="small"><b>${esc(t('examples'))}:</b> ${esc(o.examples)}</p>
+      <h3>${esc(t('workerReq'))}</h3><p>${qualText(o)}</p>
+      <h3>${esc(t('recommendation'))}</h3><p>${esc(o.rec.org)}${o.rec.required === true ? ' — <b>반드시 추천서를 받아 접수해야 합니다.</b>' : (o.rec.required === 'partial' ? ' — 표시된 경우에 한해 필수입니다.' : ' — 선택 사항(고용 필요성 판단이 어려우면 요구될 수 있음)')}</p>
+      <h3>${esc(t('employerReq'))}</h3>${protP}<div class="tbl-wrap"><table>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
+      <h3>${esc(t('visaStay'))}</h3><p>1회 체류기간 상한: <b>${esc(o.visa)}</b> · 근무처 변경·추가: <b>${o.wc === 'permit' ? '사전 허가 필요' : '15일 이내 신고'}</b>${guarantee ? ' · 신원보증서 제출 직종' : ''}</p>
+      ${o.docs && o.docs.length ? `<h3>${esc(t('extraDocs'))}</h3><ul class="list small">${o.docs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      ${o.notes && o.notes.length ? `<h3>${esc(t('cautions'))}</h3><ul class="list small">${o.notes.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      <div class="row noprint" style="margin-top:14px"><a class="btn sm" href="#foreigner" data-act="use" data-code="${esc(o.code)}" data-to="foreigner">${esc(t('toForeigner'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a></div>
+    </div>`;
+  }
+  function renderOcc() {
+    $('#p-occ').innerHTML = `<div class="split"><div class="card"><h2 id="h-occ">${esc(t('occTitle'))}</h2><p class="lead small">${esc(t('occLead'))}</p>${picker('occ')}</div><div id="occ-detail">${PICK.occ ? occDetail(PICK.occ) : overviewHtml()}</div></div>`;
+    ON_PICK.occ = (o) => { $('#occ-detail').innerHTML = o ? occDetail(o) : overviewHtml(); if (o) $('#occ-detail-title').focus({ preventScroll: true }); };
+  }
+  function overviewHtml() {
+    const g = (k) => DATA.ALL_OCC.filter((o) => o.group === k).length;
+    return `<div class="card"><h2>E-7 비자 한눈에 보기</h2><div class="tbl-wrap"><table><tr><th scope="col">구분</th><th scope="col">대상</th><th scope="col" class="n">직종 수</th><th scope="col" class="n">임금요건(’${String(BASE.year).slice(2)})</th></tr>
+      <tr><td>${tag('E-7-1')} 전문인력</td><td>관리자·전문가</td><td class="n">${g('E-7-1')}개</td><td class="n">연 ${Core.fmt(BASE.wageE71)}만원↑</td></tr>
+      <tr><td>${tag('E-7-2')} 준전문인력</td><td>사무·서비스 종사자</td><td class="n">${g('E-7-2')}개</td><td class="n">연 ${Core.fmt(BASE.wageE72)}만원↑</td></tr>
+      <tr><td>${tag('E-7-3')} 일반기능인력</td><td>기능원 등</td><td class="n">${g('E-7-3')}개</td><td class="n">연 ${Core.fmt(BASE.wageE73)}만원↑</td></tr>
+      <tr><td>${tag('E-7-4')} 숙련기능인력</td><td>E-9·E-10·H-2 4년 이상 체류자(점수제 전환)</td><td class="n">${DATA.E74.jobs.length}개</td><td class="n">연 ${Core.fmt(BASE.wageE74)}만원↑</td></tr></table></div>
+      <p class="small muted">※ 조선용접공 등 일부 직종은 전전년도 1인당 GNI의 80%·70% 등 별도 임금기준이 적용됩니다. 그 밖에 고소득자·첨단산업 종사자를 위한 E-7-S, 국내성장인력 E-7-Y, 최우수인재 E-7-T가 있습니다.</p>
+      <h3>신청 절차</h3>${DATA.INFO.procedure.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join('')}</div>`;
+  }
+
+  /* ---------------- 외국인 자가진단 ---------------- */
+  function renderForeigner() {
+    const today0 = today();
+    const sp = DATA.COMMON.specialQual.map((s) => {
+      const active = Core.isActive('special_' + s.k, today0);
+      return check('special', `${esc(s.t)} <span class="muted">→ ${esc(s.e)}</span>${active ? '' : ' <b>(기한 지남 — 계산 제외)</b>'}`, { value: s.k, disabled: !active }).replace('<input', '<input data-multi');
+    }).join('');
+    $('#p-foreigner').innerHTML = `<div class="card"><h2 id="h-foreigner">${esc(t('fTitle'))}</h2><p class="lead small">${esc(t('fLead'))}</p>${picker('foreigner')}
+      <form id="f-form" class="noprint" hidden novalidate>
+        <div id="f-occ-note"></div>
+        ${radios('deg', '최종 학력', [['none', '고졸 이하'], ['assoc', '전문학사'], ['bach', '학사'], ['master', '석사 이상']])}
+        ${radios('where', '학위를 받은 곳', [['kr', '국내 대학(졸업예정 포함)'], ['abroad', '외국 대학'], ['na', '해당 없음']], null, '국내 대학은 「고등교육법」상 대학·산업대학·교육대학·전문대학만 해당(원격대학·사이버대 제외)')}
+        ${radios('rel', '전공이 하려는 일과 관련 있나요?', [['yes', '관련 있음'], ['no', '관련 없음'], ['na', '학위 없음']])}
+        ${num('exp', '하려는 일과 관련된 경력(년)', { step: 0.5, ph: '예: 2', hint: '학위(자격증) 취득 이후 경력만 계산' })}
+        <fieldset><legend>해당되는 특별요건이 있으면 모두 선택하세요</legend>${sp}</fieldset>
+        <div id="f-own" hidden></div>
+        ${num('wage', '제시받은 연봉(세전, 만원)', { ph: '예: 3300', hint: '기본급·수당 등 총액' })}
+        ${select('status', '현재 체류자격', [['abroad', '해외 체류 중(사증 발급 신청)'], ['d2', '유학(D-2)·구직(D-10) 등 변경 가능 자격'], ['e7', '특정활동(E-7)'], ['short', '단기(B·C계열)'], ['e9', '기술연수(D-3)·계절근로(E-8)·비전문취업(E-9)·선원취업(E-10)·기타(G-1)']], '국내 체류 중인 경우')}
+        <button type="submit" class="btn">${esc(t('run'))}</button>
+      </form><div id="f-result" class="result"></div></div>`;
+    ON_PICK.foreigner = (o) => {
+      const form = $('#f-form'); form.hidden = !o; $('#f-result').innerHTML = '';
+      if (!o) return;
+      const own = $('#f-own'), note = $('#f-occ-note');
+            if (o.qual.type === 'special') { own.hidden = false; own.innerHTML = `<div class="box small"><b>이 직종은 일반 학력·경력 요건 대신 별도 요건이 적용됩니다:</b> ${esc(o.qual.text)}</div>${radios('own', '이 직종의 별도 요건을 충족하나요?', [['yes', '예, 충족합니다'], ['no', '아니요'], ['unsure', '잘 모르겠습니다']])}`; note.innerHTML = codeNotice(o); }
+      else { own.hidden = true; own.innerHTML = ''; note.innerHTML = codeNotice(o) + (o.qual.text ? `<div class="box small">${o.qual.type === 'none' ? '이 직종은 ' : ''}${esc(o.qual.text)}</div>` : ''); }
+    };
+    if (PICK.foreigner) ON_PICK.foreigner(PICK.foreigner);
+  }
+  function runForeigner() {
+    const o = PICK.foreigner; if (!o) return;
+    const r = Core.diagnoseForeigner(o, collect($('#f-form')), ctx());
+    showResult($('#f-result'), `${verdictBox(r, '판정은 입력한 내용만으로 계산한 참고 결과입니다. 기업 요건(고용허용 인원·업체요건)은 기업 자가진단에서 따로 확인하세요.')}${items(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine">${r.docsNote.map(esc).join(' ')}</p>
+      <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a></div>`);
+  }
+
+  /* ---------------- 기업 자가진단 ---------------- */
+  const SP_OPTS = [['', '해당 없음'], ['fdi', '외투기업·특수언어 무역업체·벤처(매출 10만불+국민 1명, 주무부처 추천) → 1명'], ['fez', '새만금·경제자유구역·식품클러스터 입주기업 → 30%'], ['hitech', '첨단산업분야 제조업체(KOTRA·무역협회 추천) → 50%'], ['lang', '특수언어지역 연 50만불 이상 수출업체(추천) → 70%'], ['startup', '창업 2년 이내 소규모 외투·벤처기업 → 허용기준 유예'], ['d27', '채용 대상이 일-학습연계유학(D-2-7) 졸업자 → 비율·규모 면제']];
+  function occExtras(o) {
+    const c = o.code;
+    if (c === '451') return `<div class="box"><b>주방장·조리사 허용인원 계산 입력</b>${radios('r_type', '식당 유형', [['cn', '중식당'], ['gen', '일반(양식·일식·기타) 식당'], ['zone', '안산 다문화특구·인천 차이나타운 특구']], 'gen')}${num('r_area', '사업장 면적(㎡)', { ph: '예: 120' })}${num('r_vat', '연간 부가세 납부액(만원)', { ph: '예: 800', hint: '부가가치세과세표준증명 기준, 환급분 제외' })}${num('r_nat', '내국인 고용인원(명)', { ph: '예: 4', hint: '고용보험 3개월 이상 + 최저임금 이상(국민·화교·영주권자·결혼이민자)' })}${check('r_tour', '관광편의시설업 지정 업체입니다')}</div>`;
+    if (c === '31124') return `<div class="box"><b>면세점 판매사무원 허용인원 계산 입력</b>${num('d_area', '사업장 면적(㎡)', { ph: '예: 400' })}${num('d_sales', '연간 매출액(만원)', { ph: '예: 60000' })}${num('d_nat', '상시 국민고용 인원(명)', { ph: '예: 6' })}${check('d_good', '관리우수업체(연매출 36억↑ + 국민 8명↑ + 1년 내 이탈자·범칙금 200만원↑ 없음)')}<p class="fine">제주 음식점·제주영어교육도시 상업시설은 별도 기준(직종 설명 참고)</p></div>`;
+    if (Core.R.gni80Codes.includes(c)) return `<div class="box">${check('s_small', '소규모 조선업체(업력 1년 이상 + 소기업 확인서)입니다 → 최소 5명 + 연매출 20억당 1명')}${num('s_sales', '연매출(억원)', { ph: '예: 45', step: 0.1 })}</div>`;
+    if (c === '7103') return `<div class="box">${num('h_sales', '연간 매출액(억원)', { ph: '예: 60', step: 0.1 })}</div>`;
+    if (c === '2832' || c === '44213') return `<div class="box">${num('t_cnt', '최근 2년 평균 연간 외국인 관광객 유치실적(명)', { ph: '예: 3500' })}${c === '2832' ? check('t_kr', '채용 대상이 자국 대학 한국학 전공자 또는 국내 대학 졸업자입니다(+1명)') : ''}</div>`;
+    if (c === 'S3612') return `<div class="box">${radios('m_type', '기관 유형', [['hosp', '유치의료기관'], ['agent', '유치업자'], ['dhosp', '지정 유치의료기관'], ['dagent', '지정 유치업자']], 'hosp')}${num('m_cnt', '최근 1년 외국인환자 유치실적(명)', { ph: '예: 1500' })}</div>`;
+    if (c === '3620' || c === '2842') return `<div class="box">${num('x_sales', c === '3620' ? '국제용역 전년도 매출액(억원)' : '해외 온라인상품 판매원인 경우 전년도 수출실적(억원)', { ph: '예: 70', step: 0.1 })}${num('x_all', '해당 분야 전체 고용인력(명)', { ph: '예: 100' })}</div>`;
+    return '';
+  }
+  const companyCounts = (prefix) => `${num('nat', '국민고용인원', { ph: '예: 12', hint: '고용보험 3개월 이상 등재 + 최저임금 이상 국민 근로자 수' })}${num('forn', '현재 고용 중인 E-7 등 외국인 수', { value: 0, hint: 'E-1~E-7-1·2·3 포함, E-7-4·E-9·E-10·H-2·F-2·F-4·F-5·F-6 제외' })}${num('nw', '이번에 새로 고용(초청·변경)하려는 인원', { value: 1, min: 1 })}${num('all', '상시근로자 수', { ph: '예: 25', hint: '내·외국인 전체(일부 직종 계산에 사용)' })}${select('sp', '해당되는 특례', SP_OPTS)}${prefix || ''}`;
+  function renderCompany() {
+    $('#p-company').innerHTML = `<div class="card"><h2 id="h-company">${esc(t('cTitle'))}</h2><p class="lead small">${esc(t('cLead'))}</p>${picker('company')}
+      <form id="c-form" class="noprint" hidden novalidate>
+        <h3>① 공통 요건</h3>${check('tax', '세금(국세·지방세·관세) 체납이 없습니다')}${check('noBan', '불법고용 등으로 사증발급인정서 발급이 제한된 사실이 없습니다')}${check('m3', '개업(고용보험 가입) 후 3개월이 지났고 고용보험 가입자명부를 제출할 수 있습니다')}
+        <h3>② 고용 현황</h3>${companyCounts()}${radios('dom', '회사 성격', [['export', '수출·해외사업 등 외부 매출 비중이 있음'], ['dom', '내수 위주']], 'export')}
+        <div id="c-extra"></div>
+        <h3>③ 직종별 업체요건</h3><div id="c-req"></div>
+        <h3>④ 임금</h3>${num('wage', '제시 연봉(세전, 만원)', { ph: '예: 3300' })}${check('sme', '중소기업·벤처기업·비수도권 중견기업 확인서가 있습니다(GNI 80% 직종은 3년간 70% 적용 가능)')}${check('hours', '고용계약서에 1일·월 근무시간과 급여총액을 명시했습니다(시급·월급 모두 최저임금 이상)')}
+        <button type="submit" class="btn">${esc(t('run'))}</button>
+      </form><div id="c-result" class="result"></div></div>`;
+    ON_PICK.company = (o) => {
+      $('#c-form').hidden = !o; $('#c-result').innerHTML = ''; if (!o) return;
+      const p = o.prot || {}; let ch = '';
+      if (p.company) ch += check('cmp', `<b>업체요건:</b> ${esc(p.company)}`);
+      if (o.rec.required === true) ch += check('rec', `<b>고용추천서(필수):</b> ${esc(o.rec.org)}`);
+      else if (o.rec.required === 'partial') ch += check('rec', `<b>고용추천서(해당 시 필수):</b> ${esc(o.rec.org)}`);
+      $('#c-req').innerHTML = ch || '<p class="small muted">이 직종에는 별도의 업체요건이 없습니다.</p>';
+      $('#c-extra').innerHTML = occExtras(o);
+    };
+    if (PICK.company) ON_PICK.company(PICK.company);
+  }
+  function runCompany() {
+    const o = PICK.company; if (!o) return;
+    const r = Core.diagnoseCompany(o, collect($('#c-form')), ctx());
+    showResult($('#c-result'), `${verdictBox(r, '입력 내용을 바탕으로 한 참고 결과입니다. 업체 운영 실태, 고용 필요성 등은 심사 과정에서 종합적으로 확인됩니다.')}${items(r.items)}
+      ${r.ratioSpecial ? `<details class="qa"><summary>고용비율 특례 보기</summary><ul class="list small">${r.ratioSpecial.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
+      <h3>${esc(t('docsEmployer'))}</h3>${docList(r.docs)}<p class="fine">준법·사회공헌 기업(모범납세자 표창, 일자리 으뜸기업 등)은 설립 관련 서류와 고용 필요성 입증서류가 간소화됩니다.</p>
+      <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a></div>`);
+  }
+
+  /* ---------------- E-7-4 ---------------- */
+  const seg = (group, cur, opts) => `<div class="seg noprint" role="group">${opts.map(([v, l]) => `<button type="button" data-act="seg" data-group="${group}" data-v="${v}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('')}</div>`;
+  const E74_IND = [['root', '뿌리산업체'], ['agri', '농림축산어업체'], ['manu', '일반 제조업체'], ['const', '건설업체'], ['ship', '조선업(일반제조업)'], ['sea', '내항정기여객(화물) 운송사업체']];
+  function renderE74() {
+    const E = DATA.E74; const waiver = Core.TIME_LIMITS.e74KoreanWaiver; const waiverOn = Core.isActive('e74KoreanWaiver', today());
+    const f = `<form id="k-form" class="noprint" novalidate>
+      <h3>① 기본 요건</h3>
+      ${num('stay', '최근 10년 동안 E-9·E-10·H-2로 체류한 기간(합산, 년)', { step: 0.1, ph: '예: 4.5' })}
+      ${check('nonmetro', '비수도권(서울·경기·인천 제외)에서 3년 이상 체류 중이고 광역지자체 추천을 받았습니다(4년 미만이어도 가능)')}
+      ${check('working', '지금 근무처에서 외국인등록을 하고 합법적으로 정상 근무 중입니다')}
+      ${radios('ind', '근무 업종', [['manu', '제조업·뿌리산업·건설업'], ['agri', '농·축산업, 어업·내항상선'], ['ship', '조선업·내항정기운송업']], 'manu')}
+      ${num('cwage', 'E-7-4 고용계약 연봉(만원)', { ph: '예: 2800', hint: '기본급+수당 총액' })}
+      ${num('cterm', '고용계약 기간(년)', { step: 0.5, ph: '예: 2' })}
+      ${num('tenure', '지금 근무처에서 근무한 기간(년)', { step: 0.1, ph: '예: 1.5', hint: '같은 회사의 과거 근무기간, 본인 책임 없는 이직 시 직전 근무처 기간 합산 가능' })}
+      ${check('companyRec', '현재 근무처 대표의 추천서(및 신분증 사본)를 받을 수 있습니다')}
+      <h3>② 기본 항목 점수</h3>
+      <div class="grid2">${num('inc1', '1년 전 소득(만원)', { ph: '예: 2900', hint: '세무서 소득금액증명원 기준' })}${num('inc2', '2년 전 소득(만원)', { ph: '예: 2700' })}</div>
+      ${select('korean', '한국어 능력', E.korean.map((k) => [k.v, k.t]))}
+      ${waiverOn ? check('korWaiver', `한국어 요건 한시 유예(${esc(waiver.until)}까지)를 신청하려고 합니다 — 다른 요건을 모두 갖추면 최초 연장 시까지 한국어 보완 조건으로 가능(유예 중 가족초청 불가)`) : `<p class="box small">한국어 요건 한시 유예는 원문 기준 ${esc(waiver.until)}에 끝나 계산에 넣지 않습니다. 연장 여부는 ☎1345로 확인하세요.</p>`}
+      ${num('age', '만 나이', { ph: '예: 31' })}
+      <h3>③ 가점</h3>${E.bonus.map((b) => check('bonus', `${esc(b.t)} <b>+${b.s}</b>`, { value: b.k, checked: b.k === 'company' }).replace('<input', '<input data-multi')).join('')}
+      <h3>④ 감점 <span class="small muted">(최근 10년, 각 항목 횟수)</span></h3>
+      <div class="grid2">${E.penalty.map((p) => select('pen_' + p.k, p.t, [['0', '없음'], ['1', `1회(−${p.s[0]})`], ['2', `2회(−${p.s[1]})`], ['3', `3회 이상(−${p.s[2]})`]])).join('')}</div>
+      <h3>⑤ 제외 대상 확인</h3>${E.exclude.map((e, i) => check('exclude', esc(e), { value: String(i) }).replace('<input', '<input data-multi')).join('')}
+      <button type="submit" class="btn">점수 계산 및 결과 보기</button></form><div id="k-result" class="result"></div>`;
+    const c = `<form id="kc-form" class="noprint" novalidate>
+      ${radios('ind', '업종', E74_IND, 'manu')}
+      ${check('e9', '신청일 현재 E-9·E-10·H-2 외국인을 1명 이상 정상 고용 중입니다(E-9 등이 E-7-4로 바뀌어 현재 없게 된 경우 포함)')}
+      ${check('tax', '세금(국세·지방세·관세) 체납이 없고 불법고용 등 제한 사유가 없습니다')}
+      ${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}
+      ${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 가입자명부상 고용보험 3개월 이상 등재 국민' })}
+      ${num('cur', '현재 고용 중인 E-7-4 + E-7-4R 인원', { value: 0 })}
+      ${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력', hint: '업체에 유리한 금액' })}
+      ${num('nw', '이번에 전환(추천)하려는 인원', { value: 1, min: 1 })}
+      <button type="submit" class="btn">${esc(t('run'))}</button></form><div id="kc-result" class="result"></div>`;
+    $('#p-e74').innerHTML = `<div class="card"><h2 id="h-e74">${esc(t('e74Title'))}</h2><p class="lead small">${esc(t('e74Lead'))}</p>
+      ${seg('e74', STATE.e74, [['f', t('e74F')], ['c', t('e74C')], ['i', t('e74I')]])}
+      <div data-seg-e74="f"${STATE.e74 === 'f' ? '' : ' hidden'}>${f}</div><div data-seg-e74="c"${STATE.e74 === 'c' ? '' : ' hidden'}>${c}</div><div data-seg-e74="i"${STATE.e74 === 'i' ? '' : ' hidden'}>${e74Info()}</div></div>`;
+  }
+  function runE74() {
+    const x = collect($('#k-form')); x.penalty = {}; DATA.E74.penalty.forEach((p) => { x.penalty[p.k] = x['pen_' + p.k]; });
+    x.exclude = (x.exclude || []).map(Number);
+    const r = Core.diagnoseE74(x, ctx()); const s = r.score;
+    showResult($('#k-result'), `${verdictBox(r, '참고용 계산 결과입니다. 실제 점수는 제출 서류를 기준으로 확인되며, 쿼터 소진 시 마감될 수 있습니다.')}
+      <div class="score"><div><b>${s.income}</b><span>평균소득(최대 120)</span></div><div><b>${s.korean}</b><span>한국어(최대 120)</span></div><div><b>${s.age}</b><span>나이(최대 60)</span></div><div><b>+${s.bonus}</b><span>가점</span></div><div><b>−${s.penalty}</b><span>감점</span></div><div class="total"><b>${s.total}</b><span>총점 / 기준 ${s.need}</span></div></div>
+      ${items(r.items)}<h3>제출 서류(기본)</h3>${docList(DATA.E74.docsBasic)}<h3>추가 서류(해당자)</h3>${docList(DATA.E74.docsExtra)}
+      <p class="fine">수수료: 체류자격 변경 10만원(전자민원 감면 가능), 체류기간 연장 6만원. 신청은 하이코리아 전자민원(평일 07~22시)으로 하며, 출생연도 끝자리에 따른 요일(${DATA.E74.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' · ')})에 신청합니다. 허가 시 체류기간은 고용계약기간 + 1개월(최대 2년 1개월)입니다.</p>
+      <div class="row noprint"><a class="btn sm sec" href="#check" data-act="cl-e74">${esc(t('toChecklist'))}</a></div>`);
+  }
+  function runE74C(formSel, boxSel) {
+    const r = Core.diagnoseE74Company(collect($(formSel)), ctx());
+    if (boxSel === '#calc-k-result') {
+      const a = r.allow; const x = collect($(formSel)); const remain = a.allow - (Math.trunc(x.cur || 0)); const nw = Math.trunc(x.nw || 1);
+      showResult($(boxSel), `<div class="verdict ${remain >= nw ? 'ok' : 'bad'}" role="status"><b>허용 인원 최대 ${a.allow}명 → 추가 가능 ${Math.max(0, remain)}명 (신청 ${nw}명 ${remain >= nw ? '가능' : '초과'})</b><span class="small">산식: ${esc(a.basis)}</span></div>${items(r.items.slice(3))}`);
+      return;
+    }
+    showResult($(boxSel), `${verdictBox(r, `직종 코드: ${r.job.code} ${r.job.name} · 업종 확인 서류: ${r.job.check}`)}${items(r.items)}
+      <h3>${esc(t('docsEmployer'))}</h3>${docList(['사업자등록증 사본 또는 농업경영체등록', '납세증명서, 지방세납세증명서', '4대보험 사업장 가입자명부(고용보험) / 건설업은 공사금액 입증서류(시공능력순위확인서 등)', '신원보증서(고용주 작성, 보증기간 2년 이상 권장)', '고용기업 추천서 + 추천자 신분증 사본', '고용(예정)계약서(E-7-4용, 2년 이상·연봉 2,600만원 이상 명시)', '(뿌리기업) 뿌리기업 확인서 / (조선업) 원청확인서 또는 기자재업체확인서 / (내항운송) 면허증·등록증'])}
+      <h3>체류기간 연장 시 기업 서류</h3>${docList(DATA.E74.docsExtend.filter((d) => d.startsWith('(기업)')))}
+      <p class="fine">${esc(DATA.E74.extendNote)} 고용허용비율과 최소임금요건을 유지하지 못한 업체는 확인서 제출 후 6개월만 연장됩니다.</p>`);
+  }
+  function e74Info() {
+    const E = DATA.E74, S = DATA.E7S;
+    return `<h3>기본 요건(모두 충족)</h3>${docList(E.basic.map((b) => b.t))}
+      <h3>점수표(300점 만점, 가점 포함 200점 이상)</h3>
+      <div class="tbl-wrap"><table><tr><th scope="row">평균소득(최근 2년)</th>${E.income.map(([b, s]) => `<td>${Core.fmt(b)}만↑<br><b>${s}</b></td>`).join('')}</tr></table></div>
+      <div class="tbl-wrap"><table><tr><th scope="row">한국어</th>${E.korean.filter((k) => k.s).map((k) => `<td>${esc(k.t)} <b>${k.s}</b></td>`).join('')}</tr>
+      <tr><th scope="row">나이(만)</th>${E.age.map(([a, b, s]) => `<td>${a}${b >= 200 ? '세 이상' : `~${b}세`} <b>${s}</b></td>`).join('')}</tr></table></div>
+      <div class="tbl-wrap"><table><tr><th scope="row">가점</th><td>${E.bonus.map((b) => `${esc(b.t.split('(')[0])} +${b.s}`).join(' / ')}<br><span class="small muted">중앙부처·광역지자체 추천이 겹치면 하나만 인정</span></td></tr>
+      <tr><th scope="row">감점(최대 50)</th><td>${E.penalty.map((p) => `${esc(p.t.split('(')[0])} ${p.s.join('/')}점(1/2/3회)`).join(' / ')}</td></tr></table></div>
+      <h3>제외 대상</h3><ul class="list small">${E.exclude.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
+      <h3>사업장 요건</h3>${docList(E.company.map((c) => c.t))}
+      <h3>전환 후 유의사항</h3><ul class="list small"><li>전환 후 최초 2년(비수도권 특례 전환자 3년)은 직종·업종 변경이 제한되며, 광역지자체 추천자는 그 기간 동안 해당 지역에 주소를 두어야 합니다.</li><li>근무처 변경은 사전 허가 사항으로 계약 정상 만료 또는 본인 책임 없는 퇴직(휴·폐업, 임금체불, 폭언·폭행 등)인 경우에만 가능하고, 새 사업장의 허용인원 등을 다시 확인합니다.</li><li>체류기간 연장 시 고용계약·기업추천·소득요건·제외대상 여부와 사업장의 고용허용비율·최소임금요건을 다시 확인하며(기업의 세금 체납 이력은 확인하지 않음), 최대 2년 범위에서 계약기간 + 1개월을 부여합니다.</li><li>한국어 유예자는 최초 연장(2년) 시 한국어 요건을 갖춰야 하고, 못 갖추면 6개월만 부여되며(이수 노력자는 1년), 그 안에도 못 갖추면 추가 연장이 안 되고 체류허가가 취소됩니다.</li><li>가족 초청은 동반(F-3) 기준을 따릅니다.</li></ul>
+      <h3>신청 요일(출생연도 끝자리)</h3><div class="tbl-wrap"><table><tr>${E.weekday.map((w) => `<th scope="col">${esc(w[0])}</th>`).join('')}</tr><tr>${E.weekday.map((w) => `<td>${esc(w[1])}</td>`).join('')}</tr></table></div>
+      <h3>추천 소관 부서 연락처</h3><div class="tbl-wrap"><table><tr><th scope="col">부처</th><th scope="col">추천 영역</th><th scope="col">연락처</th></tr>${E.contacts.central.map((c) => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join('')}</table></div>
+      <details class="qa"><summary>광역지자체 연락처</summary><div class="tbl-wrap"><table>${E.contacts.local.map((c) => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td></tr>`).join('')}</table></div></details>
+      <details class="qa"><summary>인구감소지역(89개) 목록</summary><div class="tbl-wrap"><table>${Object.entries(E.shrink).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div></details>
+      <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table><tr><th scope="col">내국인 고용인원</th><th scope="col">최대 고용 가능(E-7-4R)</th></tr>${E.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div></details>
+      <details class="qa"><summary>참고: 고소득자·첨단산업 종사자 네거티브 비자(E-7-S)</summary><p class="small">${esc(S.s1)}</p><p class="small">${esc(S.s2)}</p><div class="tbl-wrap"><table>${S.table.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table></div></details>`;
+  }
+
+  /* ---------------- 계산기 ---------------- */
+  function renderCalc() {
+    const q = `<div class="grid2">${num('qnat', '국민고용인원', { ph: '예: 23', hint: '고용보험 3개월 이상 등재 + 최저임금 이상 국민 근로자 수' })}${num('qfor', '현재 고용 중인 외국인 수', { value: 0, hint: 'E-1~E-7-1·2·3 (E-7-4·E-9·E-10·H-2·F계열 제외)' })}</div><div id="q-result" aria-live="polite"></div>
+      <p class="fine">※ 비율 계산값은 소수점 첫째 자리가 4 이하면 버리고 5 이상이면 올립니다(E-7-1·2·3). E-7-4는 소수점을 올림합니다. 직종별로 인원 상한이나 별도 산식이 있으면 ‘직종별 계산’을 이용하세요.</p>`;
+    const o = `${picker('calc')}<form id="calc-o-form" class="noprint" hidden novalidate><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 12' })}${num('forn', '현재 고용 중인 E-7 등 외국인 수', { value: 0 })}${num('all', '상시근로자 수(내·외국인 전체)', { ph: '예: 25' })}${num('nw', '이번에 고용하려는 인원', { value: 1, min: 1 })}</div>${select('sp', '특례(해당 시)', SP_OPTS)}<div id="calc-o-extra"></div><button type="submit" class="btn">계산하기</button></form><div id="calc-o-result" class="result"></div>`;
+    const k = `<form id="calc-k-form" class="noprint" novalidate>${radios('ind', '업종', E74_IND, 'manu')}${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}${check('e9', '현재 E-9·E-10 외국인을 고용하고 있습니다(국민고용이 없어도 최소 1명, 특례 업종 2명)', { checked: true })}<input type="hidden" name="tax" value="1"><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 명부상 고용보험 3개월 이상 등재 국민' })}${num('cur', '현재 E-7-4 + E-7-4R 인원', { value: 0 })}${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력' })}${num('nw', '이번에 전환하려는 인원', { value: 1, min: 1 })}</div><button type="submit" class="btn">계산하기</button></form><div id="calc-k-result" class="result"></div>
+      <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table>${DATA.E74.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div><p class="small muted">E-7-4와 E-7-4R을 함께 고용하는 기업은 지역특화형 기준을 적용하되, 인구감소지역·뿌리·농축어업에서 내국인 71명 초과 또는 인구감소관심지역 내국인 135명 이상 등 본 기준이 더 유리하면 본 기준을 적용합니다.</p></details>`;
+    $('#p-calc').innerHTML = `<div class="card"><h2 id="h-calc">${esc(t('calcTitle'))}</h2><p class="lead small">회사가 고용할 수 있는 외국인 인원을 직종별 기준으로 계산합니다. 결과는 참고용이며, 실제 허용 인원은 제출 서류를 기준으로 확인됩니다.</p>
+      ${seg('calc', STATE.calc, [['q', t('calcQ')], ['o', t('calcO')], ['k', t('calcK')]])}
+      <div data-seg-calc="q"${STATE.calc === 'q' ? '' : ' hidden'}>${q}</div><div data-seg-calc="o"${STATE.calc === 'o' ? '' : ' hidden'}>${o}</div><div data-seg-calc="k"${STATE.calc === 'k' ? '' : ' hidden'}>${k}</div></div>`;
+    ON_PICK.calc = (oc) => { $('#calc-o-form').hidden = !oc; $('#calc-o-result').innerHTML = ''; if (oc) $('#calc-o-extra').innerHTML = occExtras(oc); };
+    if (PICK.calc) ON_PICK.calc(PICK.calc);
+  }
+  function quickCalc() {
+    const nat = parseFloat($('[name="qnat"]').value), forn = parseFloat($('[name="qfor"]').value);
+    const r = Core.quickRatios(Number.isFinite(nat) ? nat : null, Number.isFinite(forn) ? forn : 0); const box = $('#q-result');
+    if (!r) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="tbl-wrap"><table><tr><th scope="col">기준</th><th scope="col" class="n">비율</th><th scope="col" class="n">허용</th><th scope="col" class="n">추가 가능</th></tr>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td class="n">${x.pct}%${x.mode === 'ceil' ? ' 올림' : ''}</td><td class="n"><b>${x.allow}명</b></td><td class="n">${x.remain}명</td></tr>`).join('')}</table></div>${r.lowNat ? '<div class="verdict warn"><b>국민 근로자가 5명 미만입니다.</b><span class="small">국민고용 보호 직종은 내수 위주 업체인 경우 원칙적으로 초청이 제한됩니다(외투·벤처·창업 초기 등 특례 제외).</span></div>' : ''}`;
+  }
+  function runCalcO() {
+    const o = PICK.calc; if (!o) return; const x = collect($('#calc-o-form'));
+    const r = Core.allowCalc(o, x); const p = o.prot || {}; const forn = Math.trunc(x.forn || 0), nw = Math.trunc(x.nw || 1);
+    let h = '';
+    if (r.allow == null) h += `<div class="verdict ok" role="status"><b>인원 제한 없음</b><span class="small">${esc(r.basis)}</span></div>`;
+    else { const remain = r.allow - forn; h += `<div class="verdict ${remain >= nw ? 'ok' : 'bad'}" role="status"><b>허용 인원 최대 ${r.allow}명 → 추가 가능 ${Math.max(0, remain)}명 (신청 ${nw}명 ${remain >= nw ? '가능' : '초과'})</b><span class="small">산식: ${esc(r.basis)}</span></div>`; }
+    const extra = [];
+    if (p.limit) extra.push({ status: 'na', text: '직종 기준: ' + p.limit });
+    if (p.company) extra.push({ status: 'warn', text: '업체요건도 함께 충족해야 합니다: ' + p.company });
+    if (p.apply && x.nat != null && x.nat < 5 && !Core.R.ownCalcCodes.includes(o.code)) extra.push({ status: 'warn', text: '국민 근로자 5명 미만: 내수 위주 업체는 원칙적으로 제한됩니다.' });
+    if (p.apply && !Core.R.ownCalcCodes.includes(o.code)) extra.push({ status: 'na', text: DATA.COMMON.ratioExclude });
+    showResult($('#calc-o-result'), h + items(extra) + `<div class="row noprint"><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">기업 자가진단에서 전체 요건 확인</a></div>`);
+  }
+
+  /* ---------------- 체크리스트 ---------------- */
+  function renderCheck() {
+    $('#p-check').innerHTML = `<div class="card noprint"><h2 id="h-check">${esc(t('checkTitle'))}</h2><p class="lead small">${esc(t('checkLead'))}</p>
+      <form id="cl-form" novalidate>${radios('type', '구분', [['e7', 'E-7-1·2·3 (직종 선택)'], ['e74', 'E-7-4 숙련기능인력']], 'e7')}
+      <div id="cl-occ">${picker('check')}</div>
+      ${radios('apply', '신청 유형', [['cert', '사증발급인정서(신규 초청)'], ['change', '체류자격 변경'], ['extend', '체류기간 연장'], ['wc', '근무처 변경·추가']], 'cert')}
+      ${radios('who', '출력 대상', [['both', '외국인 + 기업'], ['f', '외국인용'], ['c', '기업용']], 'both')}</form>
+      <div class="row" style="margin-top:6px"><button type="button" class="btn" data-act="print">🖨 ${esc(t('print'))}</button></div></div><div id="cl-out"></div>`;
+    ON_PICK.check = () => buildCL();
+    buildCL();
+  }
+  const ci = (text, sub) => `<label class="ci"><input type="checkbox"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  function feeOf(apply, permit) { return { cert: '사증발급인정서 무료, 재외공관 사증 발급 단수 미화 40불·복수 90불 내외(국가별 상이), 입국 후 외국인등록증 발급 3만 5천원', change: '체류자격 변경허가 10만원(전자민원 감면 가능)', extend: '체류기간 연장허가 6만원(전자민원 감면 가능)', wc: permit ? '근무처 변경·추가 허가 12만원' : '근무처 변경·추가 신고 무료' }[apply] + ' — 접수 후에는 반환되지 않습니다.'; }
+  function buildCL() {
+    const form = $('#cl-form'); if (!form) return;
+    const x = collect(form); const type = x.type || 'e7', apply = x.apply || 'cert', who = x.who || 'both';
+    $('#cl-occ').hidden = type !== 'e7';
+    const C = DATA.COMMON, E = DATA.E74;
+    const applyName = { cert: '사증발급인정서 발급(신규 초청)', change: '체류자격 변경허가', extend: '체류기간 연장허가', wc: '근무처 변경·추가' }[apply];
+    const dt = new Date().toLocaleDateString('ko-KR');
+    let h = '';
+    if (type === 'e7') {
+      const o = PICK.check;
+      if (!o) { $('#cl-out').innerHTML = `<p class="box small">${esc(t('pickFirst'))}</p>`; return; }
+      const w = Core.wageReq(o, BASE), p = o.prot || {}, permit = o.wc === 'permit';
+      h += `<div class="cl"><h2>취업비자(E-7) 요건·서류 체크리스트</h2><p class="fine" style="text-align:center">Visable 안내용 서식 · 원 자료: 법무부 출입국·외국인정책본부 E-7 길잡이(${esc(DATA._provenance.retrieved_at)} 확인)</p>
+        <div class="meta"><div><b>직종</b> ${esc(o.name)} (${esc(o.code)})${CODES && CODES.codes[o.code] && CODES.codes[o.code].status === 'code differs' ? ' ※ 코드 확인 필요' : ''}</div><div><b>구분</b> ${esc(o.group)} ${esc(o.sub)}</div><div><b>신청 유형</b> ${applyName}</div><div><b>작성일</b> ${esc(dt)}</div><div><b>외국인 성명</b> ______________</div><div><b>기업명</b> ______________</div></div>`;
+      if (who !== 'c') {
+        h += '<h3>A. 외국인 요건</h3>';
+        if (o.qual.type === 'none') h += ci('학력·경력 요건 없음(이력서 등 전문성 확인 자료 준비)');
+        else if (o.qual.type === 'special') h += ci('별도 요건 충족', esc(o.qual.text));
+        else { h += ci('일반 요건 중 하나 충족', C.generalQual.map(esc).join(' / ') + (o.qual.text ? ' / ' + esc(o.qual.text) : '')); h += ci('(해당 시) 특별요건 — 국내 대학 졸업, 세계 우수대학, 세계 500대 기업 경력, GNI 1.5배·3배 소득 등'); }
+        h += ci('제시 연봉이 임금요건 이상', esc(p.wage || w.text));
+        h += ci('입국금지·사증발급 규제 대상이 아니며, 범칙금 1회 500만원·3년 내 700만원 이상 납부 이력 없음');
+        if (apply === 'change') h += ci('현재 체류자격이 변경 제한 자격(B·C계열, D-3, E-8, E-9, E-10, G-1)이 아님');
+        if (apply === 'extend') h += ci('고용계약이 유효하고 전년도 소득이 임금요건 이상');
+        if (apply === 'wc') h += ci(permit ? '사전 허가 대상 직종: 휴·폐업·경영악화·계약 만료 등 허가 사유 확인' : '15일 이내 신고(계약기간 중 이직은 원 근무처 동의서)');
+      }
+      if (who !== 'f') {
+        h += '<h3>B. 기업 요건</h3><h4>B-1. 공통</h4>' + ci('세금(국세·지방세·관세) 체납 없음') + ci('불법고용 등 사증발급인정서 발급 제한 대상 아님') + '<h4>B-2. 고용허용 인원(비율)</h4>';
+        if (p.apply) h += ci('국민 근로자 5명 이상(고용보험 3개월 이상 + 최저임금 이상), 개업 3개월 경과') + ci('허용 인원 이내', esc(p.limit || '원칙: 국민고용인원의 20% 이내 (E-7-4·E-9·E-10·H-2·F계열 제외하고 계산)'));
+        else h += ci('국민고용 보호 비적용 직종(고용비율·업체규모 제한 없음)', p.limit ? esc(p.limit) : '');
+        h += '<h4>B-3. 직종별 업체요건</h4>' + (p.company ? ci('업체요건 충족', esc(p.company)) : ci('별도 업체요건 없음'));
+        if (o.rec.required) h += ci(o.rec.required === true ? '고용추천서(필수)' : '고용추천서(해당 시 필수)', esc(o.rec.org));
+        if (p.text) h += ci('참고', esc(p.text));
+        h += '<h4>B-4. 임금요건</h4>' + ci('연봉(급여총액) 기준 충족', esc(p.wage || w.text)) + ci('고용계약서에 1일·월 근무시간, 급여총액 명시(시급·월급 모두 최저임금 이상)');
+      }
+      h += '<h3>C. 제출 서류</h3>';
+      const fdocs = apply === 'cert' || apply === 'change' ? C.docsForeigner : (apply === 'extend' ? C.docsExtend.slice(0, 4) : (permit ? C.docsWcPermit : C.docsWcReport));
+      const cdocs = apply === 'cert' || apply === 'change' ? C.docsCompany : (apply === 'extend' ? C.docsExtend.slice(4) : ['새 근무처 사업자등록증 등 설립 서류', '새 근무처 납세증명서, 지방세 납세증명서', '(허가 직종) 업체요건·허용인원 확인 서류']);
+      if (who !== 'c') { h += '<h4>C-1. 외국인 준비 서류</h4>'; if (apply === 'cert') h += ci('사증발급인정신청서(별지 제21호) — 기업이 작성'); else h += ci('통합신청서(별지 제34호), 여권·외국인등록증, 사진(변경 시), 수수료'); fdocs.forEach((d) => { h += ci(esc(d)); }); }
+      if (who !== 'f') { h += '<h4>C-2. 기업 준비 서류</h4>'; cdocs.forEach((d) => { h += ci(esc(d)); }); if (C.guaranteeCodes.includes(o.code) && ['cert', 'change', 'extend'].includes(apply)) h += ci('신원보증서(이 직종은 제출 대상, 보증기간 최대 4년)'); }
+      if (o.docs && o.docs.length) { h += '<h4>C-3. 직종별 추가 서류</h4>'; o.docs.forEach((d) => { h += ci(esc(d)); }); }
+      const cn = codeNotice(o, true);
+      h += `<h3>D. 유의사항</h3><ul class="list small">${cn ? `<li>${cn}</li>` : ''}${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
+    } else {
+      h += `<div class="cl"><h2>숙련기능인력(E-7-4) 전환 요건·서류 체크리스트</h2><p class="fine" style="text-align:center">Visable 안내용 서식 · 원 자료: 법무부 출입국·외국인정책본부 E-7 길잡이(${esc(DATA._provenance.retrieved_at)} 확인, E-7-4 기준 2026.11.2. 시행)</p>
+        <div class="meta"><div><b>직종</b> 숙련기능인력(${E.jobs.map((j) => esc(j.code)).join(' / ')})</div><div><b>구분</b> E-7-4 점수제</div><div><b>신청 유형</b> ${apply === 'extend' ? '체류기간 연장' : (apply === 'wc' ? '근무처 변경(사전 허가)' : '체류자격 변경(전환)')}</div><div><b>작성일</b> ${esc(dt)}</div><div><b>외국인 성명</b> ______________</div><div><b>기업명</b> ______________</div></div>`;
+      if (who !== 'c') { h += '<h3>A. 외국인 요건</h3>'; E.basic.forEach((b) => { h += ci(esc(b.t)); }); h += ci('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음') + ci('점수 자체 계산: 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점 (200점 이상)'); }
+      if (who !== 'f') { h += '<h3>B. 기업(사업장) 요건</h3><h4>B-1. 공통</h4>' + ci(esc(E.company[0].t)) + ci(esc(E.company[1].t)) + (apply === 'extend' ? ci('연장 시에는 기업의 세금 체납 이력을 확인하지 않습니다(납세증명서 불필요)') : ci(esc(E.company[2].t))) + '<h4>B-2. 고용허용 인원</h4>' + ci(esc(E.company[3].t)) + ci(esc(E.company[4].t)) + '<h4>B-3. 임금·계약</h4>' + ci('E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시') + ci('고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'); }
+      h += '<h3>C. 제출 서류</h3>';
+      if (apply === 'extend') E.docsExtend.forEach((d) => { h += ci(esc(d)); });
+      else { h += '<h4>C-1. 기본 서류(모든 신청자)</h4>'; E.docsBasic.forEach((d) => { h += ci(esc(d)); }); h += '<h4>C-2. 추가 서류(해당자)</h4>'; E.docsExtra.forEach((d) => { h += ci(esc(d)); }); }
+      h += `<h3>D. 유의사항</h3><ul class="list small"><li>하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' / ')}).</li><li>허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.</li><li>전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.</li><li>체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.</li>${apply === 'extend' ? `<li>${esc(E.extendNote)}</li>` : ''}<li>수수료: ${apply === 'extend' ? '체류기간 연장 6만원' : (apply === 'wc' ? '근무처 변경 허가 12만원' : '체류자격 변경 10만원')}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.</li></ul>`;
+    }
+    h += '<div class="sign"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
+    $('#cl-out').innerHTML = h;
+  }
+
+  /* ---------------- FAQ·정보 ---------------- */
+  function renderHelp() {
+    const I = DATA.INFO, C = DATA.COMMON;
+    const cats = [...new Set(DATA.FAQ.map((f) => f.cat))];
+    const names = (codes) => codes.map((c) => { const o = occBy(c); return o ? `${esc(o.name)}(${esc(c)})` : ''; }).filter(Boolean).join(', ');
+    const fid = nid('faq');
+    $('#p-help').innerHTML = `<div class="card"><h2 id="h-help">${esc(t('helpTitle'))}</h2>
+      <label class="sr" for="${fid}">${esc(t('faqPh'))}</label><input type="search" id="${fid}" data-faq placeholder="${esc(t('faqPh'))}">
+      <div class="row" style="margin:10px 0">${['', ...cats].map((c) => `<button type="button" class="btn sm ${c === STATE.faqCat ? '' : 'sec'}" data-act="faqcat" data-c="${esc(c)}" aria-pressed="${c === STATE.faqCat}">${esc(c || t('all'))}</button>`).join('')}</div>
+      <div id="faq-list" aria-live="polite"></div></div>
+      <div class="grid2">
+      <div class="card"><h2>기준 금액(${BASE.year}년)</h2><div class="tbl-wrap"><table>${I.amounts.map((a) => `<tr><th scope="row">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table></div><p class="fine">GNI는 한국은행 발표 금액이며 적용 시점에 따라 달라질 수 있습니다. 화면 아래 ‘기준금액 직접 수정’에서 바꾸면 이 기기의 계산에 반영됩니다.</p></div>
+      <div class="card"><h2>수수료 안내</h2><div class="tbl-wrap"><table>${I.fees.map((a) => `<tr><th scope="row">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table></div><ul class="list fine">${I.feeNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>
+      <div class="card"><h2>용어 풀이</h2>${I.terms.map((x) => `<details class="qa"><summary>${esc(x[0])}</summary><p class="small">${esc(x[1])}</p></details>`).join('')}</div>
+      <div class="card"><h2>자주 하는 실수</h2><ul class="list small">${I.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
+      <div class="card"><h2>근무처 변경 — 신고와 허가</h2><p class="small">아래 직종은 근무처를 바꾸거나 추가하기 전에 <b>사전 허가</b>가 필요합니다. 그 밖의 E-7 직종은 바꾼 날부터 15일 이내 <b>신고</b>하면 됩니다.</p><p class="small">${names(C.wcPermitCodes)}, 숙련기능인력(E-7-4)</p></div>
+      <div class="card"><h2>고용추천 필수 직종</h2><p class="small">${names(C.recRequiredCodes)}<br><span class="muted">그 밖에 국내복귀기업 전문인력, 선박관리전문가, 여행업체·관광레저사업체 관리자, 금융전문가(학위 없는 경력 5년), 공연기획자, 국제중·외고 등 교사 등은 해당 경우에 필수</span></p></div>
+      <div class="card"><h2>문의·관련 사이트</h2><div class="tbl-wrap"><table>${I.links.map((l) => `<tr><th scope="row">${esc(l[0])}</th><td>${esc(l[1])}</td></tr>`).join('')}</table></div></div>
+      <div class="card"><h2>신청 절차</h2>${I.procedure.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join('')}</div>
+      </div>`;
+    faqList();
+  }
+  function faqList() {
+    const q = (($('[data-faq]') || {}).value || '').trim().toLowerCase();
+    const list = DATA.FAQ.filter((f) => (!STATE.faqCat || f.cat === STATE.faqCat) && (!q || f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q)));
+    $('#faq-list').innerHTML = list.map((f) => `<details class="qa"><summary><span class="tag">${esc(f.cat)}</span> ${esc(f.q)}</summary><p class="small">${esc(f.a)}</p></details>`).join('') || `<p class="muted">${esc(t('noResults'))}</p>`;
+  }
+
+  /* ---------------- settings & banners ---------------- */
+  function renderSettings() {
+    const B = BASE;
+    $('#settingsBody').innerHTML = `<p class="fine">법무부 공고·한국은행 발표에 따라 바뀌는 금액이에요. 바꾼 값은 이 기기에만 저장되고, 자료가 새로 나오면 자동으로 무시돼요.</p><form id="st-form" novalidate><div class="grid2">
+      ${num('gniPrev', '전전년도 1인당 GNI(만원)', { step: 0.1, value: B.gniPrev })}${num('wageE71', '전문인력(E-7-1) 임금요건(만원)', { value: B.wageE71 })}${num('wageE72', '준전문·일반기능(E-7-2·3) 임금요건(만원)', { value: B.wageE72 })}${num('wageE74', '숙련기능인력(E-7-4) 임금요건(만원)', { value: B.wageE74 })}${num('wageE74Agri', 'E-7-4 농축산·어업·내항상선 임금요건(만원)', { value: B.wageE74Agri })}${num('minWageHour', '최저임금 시급(원)', { value: B.minWageHour })}
+      </div><div class="row" style="margin-top:8px"><button type="submit" class="btn sm">${esc(t('save'))}</button><button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div><p id="st-msg" class="fine" role="status"></p></form>`;
+  }
+  function renderBanners() {
+    const b = [];
+    const y = Core.staleYear(BASE, today());
+    if (y) b.push(`<div class="banner">${esc(t('staleYear', { y: BASE.year }))}</div>`);
+    if (OVERRIDDEN) b.push(`<div class="banner">${esc(t('overridden'))} <button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div>`);
+    if (LANG !== 'ko') b.push(`<div class="banner info" lang="${LANG === 'zh' ? 'zh-CN' : 'en'}">${esc(t('koOnly'))}</div>`);
+    $('#banners').innerHTML = b.join('');
+    const P = DATA._provenance;
+    $('#sourceLine').innerHTML = `원 자료: ${esc(P.authority)} 「${esc(P.title)}」(<a href="${esc(P.url)}" target="_blank" rel="noopener noreferrer">원문</a>, ${esc(P.retrieved_at)} 확인). 원문 기준: ${esc(P.stated_basis.replace(/^이 길잡이는 /, ''))}. Visable은 원문의 계산 오류 등을 고쳐 반영했어요(<a href="data/e7-guide/README.md">수정 내역</a>).`;
+  }
+
+  /* ---------------- routing ---------------- */
+  const RENDER = { occ: renderOcc, foreigner: renderForeigner, company: renderCompany, e74: renderE74, calc: renderCalc, check: renderCheck, help: renderHelp };
+  const rendered = {};
+  function show(tab, focus) {
+    if (!TABS.includes(tab)) tab = 'occ';
+    if (!rendered[tab]) { RENDER[tab](); rendered[tab] = true; }
+    TABS.forEach((k) => { $('#p-' + k).hidden = k !== tab; });
+    $$('#tabs a').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (focus) { const h = $('#h-' + tab); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }); }
+  }
+  function route(focus) {
+    const [tab, qs] = (location.hash.slice(1) || 'occ').split('?');
+    show(tab, focus);
+    const code = new URLSearchParams(qs || '').get('code');
+    const key = { occ: 'occ', foreigner: 'foreigner', company: 'company', check: 'check', calc: 'calc' }[tab];
+    if (code && key && occBy(code) && (!PICK[key] || PICK[key].code !== code)) setPick(key, code);
+  }
+  function rerenderAll() { Object.keys(rendered).forEach((k) => { rendered[k] = false; }); renderBanners(); renderSettings(); route(false); }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'pick') setPick(el.dataset.key, el.dataset.code);
+    else if (act === 'unpick') setPick(el.dataset.key, null);
+    else if (act === 'group') { const root = el.closest('[data-picker]'); $('[data-q]', root).value = ''; filterList(el.dataset.key, '', el.dataset.g); }
+    else if (act === 'use') { e.preventDefault(); const to = el.dataset.to; location.hash = `${to}?code=${encodeURIComponent(el.dataset.code)}`; }
+    else if (act === 'seg') { const g = el.dataset.group, v = el.dataset.v; STATE[g] = v; $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+    else if (act === 'print') { if (!$('#cl-out .cl')) return; window.print(); }
+    else if (act === 'cl-e74') { e.preventDefault(); location.hash = 'check'; setTimeout(() => { const r = $('#cl-form [name="type"][value="e74"]'); if (r) { r.checked = true; buildCL(); } }, 0); }
+    else if (act === 'faqcat') { STATE.faqCat = el.dataset.c; $$('[data-act="faqcat"]').forEach((b) => { const on = b.dataset.c === STATE.faqCat; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('sec', !on); }); faqList(); }
+    else if (act === 'reset-base') { storage.del(LS_BASE); BASE = Core.resolveBase(DATA, null).base; OVERRIDDEN = false; rerenderAll(); }
+  });
+  document.addEventListener('submit', (e) => {
+    const id = e.target.id; e.preventDefault();
+    if (id === 'f-form') runForeigner();
+    else if (id === 'c-form') runCompany();
+    else if (id === 'k-form') runE74();
+    else if (id === 'kc-form') runE74C('#kc-form', '#kc-result');
+    else if (id === 'calc-k-form') runE74C('#calc-k-form', '#calc-k-result');
+    else if (id === 'calc-o-form') runCalcO();
+    else if (id === 'st-form') {
+      const x = collect(e.target); const values = {};
+      ['gniPrev', 'wageE71', 'wageE72', 'wageE74', 'wageE74Agri', 'minWageHour'].forEach((k) => { if (x[k] != null && x[k] > 0) values[k] = x[k]; });
+      if (values.wageE72) values.wageE73 = values.wageE72;
+      storage.set(LS_BASE, JSON.stringify({ basis: DATA._provenance.snapshot_sha256, values }));
+      const r = Core.resolveBase(DATA, { basis: DATA._provenance.snapshot_sha256, values }); BASE = r.base; OVERRIDDEN = r.overridden;
+      rerenderAll(); const m = $('#st-msg'); if (m) m.textContent = t('saved');
+    }
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset.q) filterList(el.dataset.q, el.value);
+    else if (el.name === 'qnat' || el.name === 'qfor') quickCalc();
+    else if (el.dataset.faq != null) faqList();
+  });
+  document.addEventListener('change', (e) => { if (e.target.closest('#cl-form') && e.target.type === 'radio') buildCL(); });
+  window.addEventListener('hashchange', () => route(true));
+
+  /* ---------------- boot ---------------- */
+  async function boot() {
+    const saved = storage.get(LS_LANG); const nav = (navigator.language || 'ko').slice(0, 2);
+    LANG = ['ko', 'en', 'zh'].includes(saved) ? saved : (['en', 'zh'].includes(nav) ? nav : 'ko');
+    $('#language').value = LANG;
+    $('#language').addEventListener('change', (e) => { LANG = e.target.value; storage.set(LS_LANG, LANG); applyStaticI18n(); if (DATA) rerenderAll(); });
+    applyStaticI18n();
+    if (!Core) throw new Error('core missing');
+    const res = await fetch(DATA_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+    try { const cr = await fetch(CODE_URL, { cache: 'no-cache' }); if (cr.ok) { const c = await cr.json(); if (c.guide_sha256 === DATA._provenance.snapshot_sha256) CODES = c; } } catch (e) { CODES = null; }
+    let saved0 = null; try { saved0 = JSON.parse(storage.get(LS_BASE) || 'null'); } catch (e) { saved0 = null; }
+    const r = Core.resolveBase(DATA, saved0); BASE = r.base; OVERRIDDEN = r.overridden;
+    $('#boot').hidden = true;
+    renderBanners(); renderSettings(); route(false);
+  }
+  boot().catch((err) => {
+    // Fail closed: no guessed content when the official data cannot be loaded.
+    $('#boot').innerHTML = `<div class="verdict bad" role="alert"><b>자료를 불러오지 못했어요.</b><span class="small">새로고침해 보세요. 계속 안 되면 법무부 원문(<a href="https://www.immigration.go.kr/sites/immigration/file/e7guide.html" target="_blank" rel="noopener noreferrer">E-7 길잡이</a>) 또는 ☎1345를 이용하세요. (${esc(err && err.message)})</span></div>`;
+  });
+})();

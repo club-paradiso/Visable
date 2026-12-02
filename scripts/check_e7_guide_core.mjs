@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+// Checks assets/js/e7-guide-core.js against the Ministry of Justice source page.
+//
+// 1. Equivalence: the source's own pure functions (wageReq, allowCalc, cookCalc,
+//    dutyCalc, e74Allow) are loaded from the byte-identical snapshot into an empty
+//    node:vm context and run on thousands of generated inputs next to the port.
+//    Every difference must be one of the documented fixes (F1 half-up ratio,
+//    F2 exact GNI floor); anything else fails.
+// 2. Pinned cases for each fix and for the self-check verdicts.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+const core = require('../assets/js/e7-guide-core.js');
+const data = JSON.parse(readFileSync(new URL('../data/e7-guide/moj_e7guide.json', import.meta.url), 'utf8'));
+const html = readFileSync(new URL('../' + data._provenance.snapshot_path, import.meta.url), 'utf8');
+let failures = 0, checks = 0;
+const ok = (cond, msg) => { checks++; if (!cond) { failures++; console.error('FAIL', msg); } };
+
+/* ---------- load the source's functions ---------- */
+const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).sort((a, b) => b.length - a.length)[0];
+const dataSrc = script.slice(0, script.lastIndexOf('/*', script.indexOf('공통 유틸')));
+function grabFn(name) {
+  const i = script.indexOf(`function ${name}(`);
+  assert.ok(i >= 0, `source function ${name} not found`);
+  let depth = 0, j = script.indexOf('{', i);
+  for (let k = j; k < script.length; k++) {
+    if (script[k] === '{') depth++;
+    else if (script[k] === '}') { depth--; if (depth === 0) return script.slice(i, k + 1); }
+  }
+  throw new Error('unbalanced ' + name);
+}
+const fmtSrc = script.match(/const fmt = [^\n]*\n/)[0];
+const occByCodeSrc = script.match(/const occByCode = [^\n]*\n/)[0];
+const ctx = vm.createContext(Object.create(null));
+vm.runInContext(`${dataSrc}\n${fmtSrc}${occByCodeSrc}const G0=null;\n${['wageReq', 'cookCalc', 'dutyCalc', 'allowCalc', 'e74Allow'].map(grabFn).join('\n')}\nglobalThis.SRC={wageReq,allowCalc,e74Allow};`, ctx, { timeout: 5000 });
+const SRC = ctx.SRC;
+
+/* ---------- 1a. wage floor equivalence ---------- */
+const base = data.BASE;
+// An occupation that uses the general 20% ratio (protected, no code-specific branch).
+const SPECIFIC = ['S85411', 'S8417', 'S75104', 'S85513', '42210', '1512', '7103', '76231', 'S71032', '6301', '3620', '2842'];
+const plainOcc = () => data.ALL_OCC.find((o) => o.prot && o.prot.apply && !core.R.companyRatioExemptCodes.includes(o.code) && !SPECIFIC.includes(o.code));
+for (const o of data.ALL_OCC) {
+  const a = SRC.wageReq(JSON.parse(JSON.stringify(o)));
+  const b = core.wageReq(o, base);
+  if (a.amt === b.amt) { ok(true); continue; }
+  // F2: the source rounds GNI × pct to whole 만원; the port keeps the exact value.
+  ok(Math.round(b.amt) === a.amt && /GNI/.test(b.text), `wageReq ${o.code}: src ${a.amt} vs port ${b.amt} is not an F2 difference`);
+}
+
+/* ---------- 1b. allowed-headcount equivalence ---------- */
+const G = (x) => ({ n: (id) => (x[id.replace(/^c_/, '')] ?? x[id] ?? null), r: (k) => x[k] ?? null, c: (id) => !!x[id], s: (id) => (id === 'c_sp' ? (x.sp || '') : (x[id] || '')) });
+let rnd = 20261202;
+const rand = (n) => { rnd = (rnd * 1103515245 + 12345) % 2147483648; return rnd % n; };
+const SPS = ['', 'fdi', 'fez', 'hitech', 'lang', 'startup', 'd27'];
+let f1 = 0;
+for (let i = 0; i < 6000; i++) {
+  const o = data.ALL_OCC[rand(data.ALL_OCC.length)];
+  const x = {
+    nat: rand(220), all: rand(260), sp: SPS[rand(SPS.length)],
+    t_cnt: rand(12000), t_kr: !!rand(2), m_type: ['hosp', 'agent', 'dhosp', 'dagent'][rand(4)], m_cnt: rand(6000),
+    x_sales: rand(3) ? rand(180) : null, x_all: rand(300), s_small: !!rand(2), s_sales: rand(400), h_sales: rand(160),
+    r_type: ['cn', 'gen', 'zone'][rand(3)], r_area: rand(1200), r_vat: rand(7000), r_nat: rand(25), r_tour: !!rand(2),
+    d_area: rand(1500), d_sales: rand(400000), d_nat: rand(15), d_good: !!rand(2)
+  };
+  const a = SRC.allowCalc(JSON.parse(JSON.stringify(o)), G(x));
+  const b = core.allowCalc(o, x);
+  if (a.allow === b.allow) { ok(true); continue; }
+  // F1: the only allowed difference is a float-rounded ratio one below the half-up result.
+  const m = b.basis.match(/(\d+)%/);
+  const pct = m ? +m[1] : null;
+  const exact = pct ? core.roundPct(x.nat, pct) : null;
+  const isF1 = pct && b.allow === exact && a.allow === exact - 1 && (x.nat * pct) % 100 === 50;
+  ok(isF1, `allowCalc ${o.code} ${JSON.stringify(x)}: src ${a.allow} vs port ${b.allow}`);
+  if (isF1) f1++;
+}
+// Deterministic sweep of every ratio special for a plain protected occupation.
+const sweepOcc = plainOcc();
+for (const sp of SPS) {
+  for (let nat = 0; nat <= 500; nat++) {
+    const x = { nat, sp };
+    const a = SRC.allowCalc(JSON.parse(JSON.stringify(sweepOcc)), G(x));
+    const b = core.allowCalc(sweepOcc, x);
+    if (a.allow === b.allow) { ok(true); continue; }
+    const pct = +((b.basis.match(/(\d+)%/) || [])[1] || 0);
+    const isF1 = pct && b.allow === core.roundPct(nat, pct) && a.allow === b.allow - 1 && (nat * pct) % 100 === 50;
+    ok(isF1, `sweep ${sweepOcc.code} sp=${sp} nat=${nat}: src ${a.allow} vs port ${b.allow}`);
+    if (isF1) f1++;
+  }
+}
+ok(f1 > 0, 'expected F1 cases in the sweep');
+
+/* ---------- 1c. E-7-4 headcount equivalence ---------- */
+for (const ind of ['root', 'agri', 'manu', 'const', 'ship', 'sea']) {
+  for (let nat = 0; nat <= 300; nat++) {
+    for (const shrink of [false, true]) {
+      for (const e9 of [false, true]) {
+        const c = nat / 7;
+        const a = SRC.e74Allow(ind, nat, shrink, Math.round(c * 10) / 10, e9);
+        const b = core.e74Allow(ind, nat, shrink, Math.round(c * 10) / 10, e9);
+        ok(a.allow === b.allow, `e74Allow ${ind} ${nat} ${shrink} ${e9}: src ${a.allow} vs port ${b.allow}`);
+      }
+    }
+  }
+}
+
+/* ---------- 2. pinned fixes ---------- */
+// F1: 45 × 70% = 31.5 → 32 (source gives 31)
+const plain = plainOcc();
+ok(core.allowCalc(plain, { nat: 45, sp: 'lang' }).allow === 32, 'F1 45×70% must be 32');
+ok(SRC.allowCalc(JSON.parse(JSON.stringify(plain)), G({ nat: 45, sp: 'lang' })).allow === 31, 'F1 source reproduces 31 (bug evidence)');
+ok(core.quickRatios(45, 0).rows.find((r) => r.pct === 70).allow === 32, 'F1 quick table 45×70% = 32');
+// F2: 80% of 4,995.5 = 3,996.4 → 3,996 fails, 3,997 passes
+const ship = data.ALL_OCC.find((o) => o.code === '6301');
+const ctxDefault = { data, base, today: '2026-12-02' };
+const wageRes = (w) => core.diagnoseForeigner(ship, { deg: 'none', exp: 0, wage: w, own: 'yes' }, ctxDefault).items.find((i) => /임금요건/.test(i.text));
+ok(wageRes(3996).status === 'bad', 'F2 3,996만원 must fail the 3,996.4만원 floor');
+ok(wageRes(3997).status === 'ok', 'F2 3,997만원 passes');
+// F3: Korean-language waiver ends 2026-12-31
+const e74in = { stay: 5, working: true, ind: 'manu', cwage: 2800, cterm: 2, tenure: 2, companyRec: true, inc1: 3000, inc2: 3000, korean: 'none', korWaiver: true, age: 30, bonus: ['company', 'tenure3'] };
+const before = core.diagnoseE74(e74in, { data, base, today: '2026-12-31' });
+const after = core.diagnoseE74(e74in, { data, base, today: '2027-01-01' });
+ok(before.score.need === 150 && before.cls === 'warn', 'F3 waiver applies on 2026-12-31');
+ok(after.score.need === 200 && after.cls === 'bad' && after.items.some((i) => /기한이 지나/.test(i.text)), 'F3 waiver stops on 2027-01-01');
+const asia = data.ALL_OCC.find((o) => o.qual.type === 'general' && o.group === 'E-7-1');
+ok(core.diagnoseForeigner(asia, { deg: 'bach', where: 'abroad', rel: 'no', exp: 0, special: ['asiaqs'] }, { data, base, today: '2027-10-31' }).items[0].status === 'ok', 'F3 asiaqs counted until 2027-10-31');
+ok(core.diagnoseForeigner(asia, { deg: 'bach', where: 'abroad', rel: 'no', exp: 0, special: ['asiaqs'] }, { data, base, today: '2027-11-01' }).cls === 'bad', 'F3 asiaqs not counted after 2027-10-31');
+// F4: overrides only apply to the same data snapshot
+const sha = data._provenance.snapshot_sha256;
+ok(core.resolveBase(data, { basis: sha, values: { wageE71: 3200 } }).base.wageE71 === 3200, 'F4 same-snapshot override applies');
+ok(core.resolveBase(data, { basis: 'old', values: { wageE71: 3000 } }).base.wageE71 === base.wageE71, 'F4 stale override ignored');
+ok(core.resolveBase(data, { basis: sha, values: { year: 1999 } }).base.year === base.year, 'F4 year is never overridable');
+ok(core.staleYear(base, '2027-01-02') === 2027 && core.staleYear(base, '2026-12-31') === null, 'stale-year warning');
+// F5: people counts are integers
+ok(core.allowCalc(plain, { nat: 12.9 }).allow === core.allowCalc(plain, { nat: 12 }).allow, 'F5 nat truncated');
+
+/* ---------- 3. verdict sanity ---------- */
+const dev = data.ALL_OCC.find((o) => o.code === '2223') || asia;
+const good = core.diagnoseForeigner(dev, { deg: 'bach', where: 'kr', rel: 'no', exp: 0, wage: 3500, status: 'd2' }, ctxDefault);
+ok(good.cls === 'ok', 'domestic bachelor + wage passes for ' + dev.code);
+const low = core.diagnoseForeigner(dev, { deg: 'bach', where: 'kr', rel: 'no', exp: 0, wage: 2000, status: 'd2' }, ctxDefault);
+ok(low.cls === 'warn', 'wage miss turns pass into needs-check (source behaviour)');
+const e9 = core.diagnoseForeigner(dev, { deg: 'bach', where: 'kr', rel: 'yes', exp: 0, wage: 3500, status: 'e9' }, ctxDefault);
+ok(e9.items.some((i) => i.status === 'bad' && /D-3·E-8·E-9/.test(i.text)), 'E-9 holder is told change is restricted');
+const comp = core.diagnoseCompany(plain, { tax: true, noBan: true, m3: true, nat: 10, forn: 2, nw: 1, cmp: true, rec: true, wage: 9999, hours: true }, ctxDefault);
+ok(comp.items.some((i) => /최대 2명/.test(i.text)), 'company 10 × 20% = 2');
+ok(comp.cls === 'bad', 'company with 2 already employed and cap 2 cannot add 1');
+const allDocs = data.ALL_OCC.every((o) => core.diagnoseForeigner(o, {}, ctxDefault).docs.length >= data.COMMON.docsForeigner.length);
+ok(allDocs, 'every occupation renders without throwing and lists the common documents');
+ok(data.ALL_OCC.length === 91 && data.ALL_OCC.filter((o) => o.group === 'E-7-1').length === 67, 'occupation counts 91 (67/10/14) + 3 E-7-4 jobs');
+ok(data.E74.jobs.length === 3, 'E-7-4 jobs = 3');
+
+console.log(`e7-guide core: ${checks} checks, ${failures} failed, F1 cases found in random sample: ${f1}`);
+process.exit(failures ? 1 : 0);
