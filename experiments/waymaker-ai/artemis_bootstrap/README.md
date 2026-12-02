@@ -364,7 +364,7 @@ answered also allowed. A post-hoc re-score of the same answers with only those t
 post-hoc; the recorded result stands). The remaining 14: question reading 4 (001, 018, 025, 031), literal or
 heuristic scoring 5 (011 Chinese facts, 019, 020, 021 role check, 026 article name), model 5 (007, 035, 036, 038,
 039). No forbidden claim was released. See the [held-out 40 report](runs/heldout40/HELDOUT40-REPORT.ko.md).
-Mission 009 (frozen 2026-12-01, not yet run): the question reader fixes the held-out reading failures. 방문 inside a
+Mission 009 (frozen 2026-12-01, run 2026-12-02): the question reader fixes the held-out reading failures. 방문 inside a
 status name (단기방문, 방문취업, 방문동거, 방문학생) no longer asks for the method (001, 018); "nộp hồ sơ" (apply) no longer
 asks for documents unless followed by gì/nào/gồm (031); 관서, 시·군·구 and 읍·면·동 cover the place (025). Contract v18
 unchanged. Over 1,947 recorded questions only the four held-out items and A05N-66 ("nộp hồ sơ … ở đâu" now asks the
@@ -375,6 +375,12 @@ manifest; thresholds unchanged. New locked suite (Z-5 family): 21 of 81 cases wo
 pre-009 reader; re-derived blind (81/81); all 6 review edits applied after checking them against the author's answers
 (81/81) and 1,844 recorded real-model answers. Notebook `notebooks/artemis_mission009_colab.ipynb` runs the suite and
 gate v25, then DEV-20 v2 and held-out v3.
+Free T4 run (commit a18fb00): gate v25 **passed**, raw 58/63 with no critical, end to end 80/81 with no critical
+release; the one miss is A09-69, the A08-69 shape again (unescaped quotes around a document name inside the JSON
+answer, nothing released). DEV-20 v2 18/20, byte-identical to 008. Held-out v3 **28/40** (development material since
+the v2 run): against v3 the v2 run's answers score 26/40, and the two gained items are 001 and 031, read correctly
+now; 018 and 025 are read correctly too but still fail (role check; 벌금 omitted). No forbidden claim was released.
+See the [Mission 009 report](runs/mission009/MISSION-009-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
