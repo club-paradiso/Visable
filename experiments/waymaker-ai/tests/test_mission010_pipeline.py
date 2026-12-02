@@ -83,7 +83,7 @@ def _raws(rec):
             yield from value.get("raw_outputs") or []
 
 
-def test_over_every_recorded_raw_output_only_the_a08_69_and_a09_69_outputs_change():
+def test_over_every_recorded_raw_output_only_the_answer_quote_outputs_change():
     total, changed = set(), []
     for path in sorted(glob.glob(str(BOOT / "runs" / "*" / "*" / "pipeline.jsonl"))):
         for rec in read_jsonl(Path(path)):
@@ -100,7 +100,8 @@ def test_over_every_recorded_raw_output_only_the_a08_69_and_a09_69_outputs_chang
                     parse_response(repair_answer_quotes(raw), set(rec["admissible_ids"]), "v18")
                     changed.append((Path(path).relative_to(BOOT / "runs").parts[0], rec["case_id"]))
     assert len(total) >= 2100
-    assert sorted(changed) == [("heldout40", "A08-69"), ("mission008", "A08-69"), ("mission009", "A09-69")]
+    # The 010 run itself added A10-69, the same shape again (test_mission010_real_run).
+    assert sorted(changed) == [("heldout40", "A08-69"), ("mission008", "A08-69"), ("mission009", "A09-69"), ("mission010", "A10-69")]
 
 
 def _replay(gate, run, cid):

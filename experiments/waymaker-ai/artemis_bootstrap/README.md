@@ -381,7 +381,7 @@ answer, nothing released). DEV-20 v2 18/20, byte-identical to 008. Held-out v3 *
 the v2 run): against v3 the v2 run's answers score 26/40, and the two gained items are 001 and 031, read correctly
 now; 018 and 025 are read correctly too but still fail (role check; 벌금 omitted). No forbidden claim was released.
 See the [Mission 009 report](runs/mission009/MISSION-009-REPORT.ko.md).
-Mission 010 (frozen 2026-12-02, not yet run): the 008 and 009 runs each lost one correct answer (A08-69, A09-69) to JSON
+Mission 010 (frozen 2026-12-02, run 2026-12-02): the 008 and 009 runs each lost one correct answer (A08-69, A09-69) to JSON
 broken by bare double quotes around a document name inside the answer. When the strict parse fails, the guard now escapes
 only the quotes between `"answer": "` and the one `",` before `"citations":`, keeps the result only if every contract
 check passes, and records `json_repaired`; the text is unchanged and `parse_response` itself stays strict. Contract v18
@@ -390,6 +390,11 @@ repaired answer end to end by its released text; the raw channel still counts th
 unchanged. New locked suite (R-6 family) with 21 repair probes (11 repaired, 10 left invalid); re-derived blind (81/81);
 all 18 review edits applied after checking them against the author's answers (81/81) and 2,135 recorded real-model
 answers. Notebook `notebooks/artemis_mission010_colab.ipynb` runs the suite and gate v26, then DEV-20 v2 and held-out v3.
+Free T4 run (one model load, commit 9ba13eb): gate v26 **fail** (`raw releasable_answer: 1/3 < 0.66`), raw 56/63,
+end to end 79/81, critical 0. The repair fired on one real output, A10-69, broken the same way as A08-69/A09-69; the
+repaired answer was released and is correct end to end. A10-61 left out the notice number the question asked for, and
+A10-16 gave the reduced fee as the fee. DEV-20 v2 and held-out v3 were not run. Local re-scoring reproduces both results
+files byte for byte. See the [Mission 010 report](runs/mission010/MISSION-010-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
