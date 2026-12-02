@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
+    "test:e7-guide": "node scripts/check_e7_guide_core.mjs",
+    "audit:e7-guide": "python3 scripts/audit_e7_guide_manual.py",
     "test:i18n": "node scripts/check_i18n.js && node scripts/smoke_static_i18n.mjs",
     "test:popup-i18n": "node scripts/check_popup_i18n.mjs",
     "test:document-help": "node scripts/check_document_help.mjs",

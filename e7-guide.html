@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- e7-guide: Visable E-7 · E-7-4 employment-visa guide.
+     Content: data/e7-guide/moj_e7guide.json, extracted verbatim from the Ministry of Justice
+     pilot page (snapshot in docs/source-snapshots/moj-e7guide/). Decisions and calculators:
+     assets/js/e7-guide-core.js (checked by scripts/check_e7_guide_core.mjs against the source).
+     UI: assets/js/e7-guide.js. No server calls besides loading the JSON; nothing is stored
+     except optional threshold overrides in this browser. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172d36">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Visable E-7 길잡이 — 하려는 일(직종)을 고르면 E-7·E-7-4 취업비자 요건, 고용허용 인원, 준비 서류를 확인하고 체크리스트로 출력해요.">
+<title>E-7 취업비자 길잡이 — Visable</title>
+<link rel="icon" type="image/svg+xml" href="assets/brand/visable-favicon.svg?v=1">
+<link rel="stylesheet" href="assets/css/e7-guide.css?v=20261202">
+<script src="assets/js/e7-guide-core.js?v=20261202" defer></script>
+<script src="assets/js/e7-guide.js?v=20261202" defer></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">본문으로 건너뛰기</a>
+<header class="mast">
+ <div class="wrap">
+  <nav class="nav" aria-label="Visable">
+   <a class="logo" href="index.html" aria-label="Visable 홈"><span class="logo-mark" aria-hidden="true">V</span> VISABLE<span class="accent">.</span></a>
+   <div class="nav-end">
+    <span class="nav-kicker">E-7 · E-7-4</span>
+    <label><span class="sr" data-i18n="language">언어 선택</span><select id="language"><option value="ko">한국어</option><option value="en">English</option><option value="zh">简体中文</option></select></label>
+   </div>
+  </nav>
+  <nav class="service-nav" aria-label="Visable 도구"><a href="index.html#csTools" data-i18n="allTools">전체 도구</a><a href="index.html" data-i18n="search">비자·체류 검색</a><a href="form-helper.html" data-i18n="forms">서류 작성 도우미</a><a href="ai.html">Waymaker</a></nav>
+  <div class="hero">
+   <div>
+    <div class="overline">VISABLE TOOL / EMPLOYMENT VISA</div>
+    <h1 data-i18n="heroTitle">하려는 일만 고르면,<br><em>E-7 요건</em>이 보여요.</h1>
+    <p data-i18n="heroText">직종을 고르면 외국인 요건·기업 요건·고용허용 인원·준비 서류를 한 번에 확인하고, 신청 준비용 체크리스트로 인쇄할 수 있어요.</p>
+    <div class="trust"><span data-i18n="trust1">91개 직종 + E-7-4</span><span data-i18n="trust2">입력값은 기기 밖으로 나가지 않아요</span><span data-i18n="trust3">로그인 없음</span></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<div class="tabs-bar">
+ <div class="wrap">
+  <nav class="tabs" aria-label="E-7 길잡이 메뉴" id="tabs">
+   <a href="#occ" data-tab="occ" data-i18n="tabOcc">직종 찾기</a>
+   <a href="#foreigner" data-tab="foreigner" data-i18n="tabForeigner">외국인 자가진단</a>
+   <a href="#company" data-tab="company" data-i18n="tabCompany">기업 자가진단</a>
+   <a href="#e74" data-tab="e74" data-i18n="tabE74">숙련기능인력 E-7-4</a>
+   <a href="#calc" data-tab="calc" data-i18n="tabCalc">허용인원 계산</a>
+   <a href="#check" data-tab="check" data-i18n="tabCheck">체크리스트</a>
+   <a href="#help" data-tab="help" data-i18n="tabHelp">FAQ·정보</a>
+  </nav>
+ </div>
+</div>
+
+<main id="main" class="wrap" tabindex="-1">
+ <div id="banners" class="banners" aria-live="polite"></div>
+ <div id="boot" class="boot" role="status"><span data-i18n="loading">자료를 불러오는 중이에요…</span></div>
+ <section id="p-occ" class="page" hidden aria-labelledby="h-occ"></section>
+ <section id="p-foreigner" class="page" hidden aria-labelledby="h-foreigner"></section>
+ <section id="p-company" class="page" hidden aria-labelledby="h-company"></section>
+ <section id="p-e74" class="page" hidden aria-labelledby="h-e74"></section>
+ <section id="p-calc" class="page" hidden aria-labelledby="h-calc"></section>
+ <section id="p-check" class="page" hidden aria-labelledby="h-check"></section>
+ <section id="p-help" class="page" hidden aria-labelledby="h-help"></section>
+ <noscript><p class="notice">JavaScript가 꺼져 있으면 길잡이를 사용할 수 없어요. 외국인종합안내센터 ☎1345로 문의하세요.</p></noscript>
+</main>
+
+<footer>
+ <div class="wrap footer">
+  <div>
+   <p><b>Visable</b> — <span data-i18n="footerTitle">E-7 취업비자 길잡이</span>. <span data-i18n="footerDisclaimer">결과는 참고용이며, 최종 허가 여부는 출입국·외국인관서의 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345.</span></p>
+   <p id="sourceLine" class="fine"></p>
+  </div>
+  <details class="settings" id="settings">
+   <summary data-i18n="settingsTitle">기준금액 직접 수정 (고급)</summary>
+   <div id="settingsBody"></div>
+  </details>
+ </div>
+</footer>
+</body>
+</html>

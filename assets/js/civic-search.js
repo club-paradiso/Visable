@@ -21,7 +21,7 @@
       officialResources: "공식 자료 확인",
       coreTools: '바로 쓰는 도구',
       paperwork: "신청서 작성", paperworkSub: '통합신청서 등 공식 서식을 단계별로 채우고 PDF로 내려받아요.',
-      address: "주소 도우미", addressSub: '서류 사진을 읽고 공식 도로명주소와 대조해 한글·영문 주소를 옮겨 적어요.',
+      address: "주소 도우미", addressSub: '서류 사진을 읽고 공식 도로명주소와 대조해 한글·영문 주소를 옮겨 적어요.', e7guide: "E-7 취업비자 길잡이", e7guideSub: '직종을 고르고 E-7·E-7-4 요건, 고용허용 인원, 서류 체크리스트를 확인해요.',
       waymaker: 'Waymaker', waymakerSub: '복잡한 상황을 설명하면 필요한 절차와 근거를 단계별로 정리하는 AI 안내예요.',
       newHome: 'New Home', newHomeSub: '국적·귀화와 한국 정착 준비를 한곳에서 안내해요.',
       reservation: '방문예약 안내', reservationSub: '하이코리아 방문예약 방법과 준비사항을 확인하세요.',
@@ -71,7 +71,7 @@
       officialResources: "Check official sources",
       coreTools: 'Tools you can use now',
       paperwork: "Fill in application forms", paperworkSub: 'Fill official forms such as the integrated application step by step and download a PDF.',
-      address: "Address helper", addressSub: 'Read a document photo and check it against the official road-name address to copy your Korean and English address.',
+      address: "Address helper", addressSub: 'Read a document photo and check it against the official road-name address to copy your Korean and English address.', e7guide: "E-7 work visa guide", e7guideSub: 'Pick an occupation to check E-7 and E-7-4 requirements, hiring caps and a document checklist.',
       waymaker: 'Waymaker', waymakerSub: 'Describe a complex situation and get the steps and sources laid out in order, with AI assistance.',
       newHome: 'New Home', newHomeSub: 'Nationality, naturalization and settling in Korea, guided in one place.',
       reservation: 'Visit reservations', reservationSub: 'Find the steps and preparation for a HiKorea appointment.',
@@ -310,6 +310,7 @@
       '<div class="cs-service-grid">' +
       tile('paperwork','paperworkSub','file-text','href="form-helper.html"','prepare') +
       tile('address','addressSub','house','href="address-helper.html"','prepare') +
+      tile('e7guide','e7guideSub','briefcase','href="e7-guide.html"','prepare') +
       tile('checklists','checklistsSub','clipboard-list','href="immigration-checklists.html"','prepare') +
       tile('browse','browseSub','layout-grid','data-action="reveal-home-section" data-target="visaManualSection" aria-controls="civicBrowsePanel" aria-expanded="false"','prepare') +
       tile('short','shortSub','plane','data-action="open-short-stay"','prepare') +
@@ -339,6 +340,7 @@
     var keywords = [
       '서류 양식 pdf 신청서 paperwork form document',
       '주소 도로명 우편번호 영문주소 사진 인식 address road name zip postal ocr photo jusoyuno',
+      '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 work visa employment skilled worker hiring cap checklist',
       '준비서류 체류기간 연장 자격변경 등록 checklist documents',
       '목적별 비자 유학 취업 결혼 이민 browse visa',
       '단기체류 무사증 입국 자격 여행 short stay visa waiver',
