@@ -50,10 +50,11 @@ def test_thresholds_are_the_007_thresholds_unchanged():
     assert gate24.load_manifest()["thresholds"] == gate23.load_manifest()["thresholds"]
 
 
-#: Files Mission 009 changed after the 008 freeze. The 008 manifest records them as they were at that freeze; the
+#: Files Missions 009 to 010 changed after the 008 freeze. The 008 manifest records them as they were at that freeze; the
 #: 008 decision is re-derived with that run commit's code (test_mission008_real_run).
-CHANGED_AFTER_008 = {"waymaker_ai/evidence_admissibility.py", "artemis_bootstrap/trusted_evidence_spec.md",
-                     "artemis_bootstrap/dev20_v2.py"}
+CHANGED_AFTER_008 = {"artemis_bootstrap/dev20_v2.py", "artemis_bootstrap/grounding_guard.py",
+                     "artemis_bootstrap/trusted_evidence_spec.md", "waymaker_ai/evidence_admissibility.py",
+                     "waymaker_ai/response_contract.py"}
 FREEZE_COMMIT_008 = "73756c93fed56ebda3d3141edc03383e26f1f54e"
 
 

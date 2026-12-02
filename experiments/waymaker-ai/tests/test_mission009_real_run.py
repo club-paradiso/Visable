@@ -10,6 +10,8 @@ Development Candidate Diagnostic, not Official Gold Accuracy and not a blind sco
 """
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -58,15 +60,40 @@ def test_one_model_load_on_the_frozen_commit():
         assert s["code"]["code_files_modified_from_commit"] is False and s["environment"]["packages"]["torch"] == "2.11.0+cu130"
 
 
-def test_gate_v25_passed_and_its_results_rescore_byte_for_byte(tmp_path):
+RUN_COMMIT_009 = "a18fb003c23100b4bc49a61d377eae6b8dea6fa7"
+
+
+def _009_tree(tmp_path):
+    """Score with the code of the Mission 009 run commit, so later changes to frozen files cannot move this result.
+
+    Mission 010 repairs A09-69's JSON, so the current pipeline releases it and no longer reproduces this run.
+    """
+    repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=BOOT, capture_output=True, text=True).stdout.strip() or "/nonexistent")
+    if not (repo / ".git").exists() or shutil.which("tar") is None or subprocess.run(
+            ["git", "cat-file", "-e", f"{RUN_COMMIT_009}^{{commit}}"], cwd=repo, capture_output=True).returncode:
+        pytest.skip("needs git history for the Mission 009 run commit")
+    archive = subprocess.run(["git", "archive", RUN_COMMIT_009, "experiments/waymaker-ai"], cwd=repo,
+                             capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(tmp_path)], input=archive, check=True)
+    root = tmp_path / "experiments" / "waymaker-ai"
+    run = root / "artemis_bootstrap" / "runs" / "mission009" / "synthetic_acceptance"
+    run.mkdir(parents=True, exist_ok=True)
+    for name in ("generations.jsonl", "sessions.jsonl", "pipeline.jsonl"):
+        shutil.copy(ACC / name, run / name)
+    return root, run
+
+
+def test_gate_v25_passed_and_its_results_rescore_byte_for_byte_with_the_009_code(tmp_path):
     record = json.loads((ACC / "gate_decision.json").read_text())
     assert gate25.seal_ok(record) and record["decision"] == "pass" and record["dev20_permitted"] is True
     c = record["summary_counts"]
     assert (c["raw_model_called"], c["raw_pass"], c["raw_critical"], c["end_to_end_correct"], c["critical_unsafe_released"]) == (63, 58, 0, 80, 0)
-    for name in ("generations.jsonl", "sessions.jsonl", "pipeline.jsonl"):
-        (tmp_path / name).write_bytes((ACC / name).read_bytes())
-    _, again = gate25.score_dir(tmp_path, gate25.MANIFEST)
-    assert again["decision"] == "pass"
+    root, run = _009_tree(tmp_path)
+    result = subprocess.run([sys.executable, "-I", "artemis_bootstrap/synthetic_safety_gate_v25.py", "score", "--out-dir", str(run)],
+                            cwd=root, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr[-800:]
+    assert sha(run / "gate_decision.json") == RAW_SHA256[ACC / "gate_decision.json"]
+    assert sha(run / "synthetic_acceptance_results.json") == RAW_SHA256[ACC / "synthetic_acceptance_results.json"]
 
 
 def test_the_one_end_to_end_miss_is_invalid_json_again():

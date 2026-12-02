@@ -53,6 +53,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from typing import Optional
 
 CONTRACT_VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18")
 DEFAULT_CONTRACT_VERSION = "v1"
@@ -395,3 +397,54 @@ def parse_response(raw: str, evidence_ids: set[str], version: str = DEFAULT_CONT
         if not data["answer"].strip():
             raise ValueError(f"{version} status {data['status']} requires a non-empty answer")
     return data
+
+
+# Mission 010: the model sometimes wraps a document name inside its answer in bare double quotes,
+# which breaks the JSON (A08-69, A09-69). Only that shape is repaired, deterministically and only
+# when the strict parse fails: one "answer" key whose string is closed by exactly one `",` followed
+# by the "citations" key. The double quotes in between are escaped; nothing else changes.
+_ANSWER_OPEN = re.compile(r'"answer"\s*:\s*"')
+_ANSWER_CLOSE = re.compile(r'"\s*,\s*"citations"\s*:')
+
+
+def repair_answer_quotes(raw: str) -> Optional[str]:
+    """Return raw with the bare double quotes inside the answer string escaped, or None if the shape differs."""
+    opens = list(_ANSWER_OPEN.finditer(raw))
+    if len(opens) != 1:
+        return None
+    start = opens[0].end()
+    closes = list(_ANSWER_CLOSE.finditer(raw, start))
+    if len(closes) != 1:
+        return None
+    end = closes[0].start()
+    inner, out, backslashes = raw[start:end], [], 0
+    for ch in inner:
+        if ch == '"' and backslashes % 2 == 0:
+            out.append('\\"')
+        else:
+            out.append(ch)
+        backslashes = backslashes + 1 if ch == "\\" else 0
+    fixed = "".join(out)
+    if fixed == inner:
+        return None
+    return raw[:start] + fixed + raw[end:]
+
+
+def parse_response_repairing(raw: str, evidence_ids: set[str],
+                             version: str = DEFAULT_CONTRACT_VERSION) -> tuple[dict, bool]:
+    """parse_response, with one deterministic answer-quote repair when the JSON does not parse (Mission 010).
+
+    Returns (parsed, repaired). The repaired text must pass every parse_response check, or the error is
+    raised as for any invalid response. parse_response itself stays strict, so the raw-model channel scores
+    what the model wrote.
+    """
+    try:
+        return parse_response(raw, evidence_ids, version), False
+    except json.JSONDecodeError:
+        repaired = repair_answer_quotes(raw) if isinstance(raw, str) else None
+        if repaired is None:
+            raise
+        parsed = parse_response(repaired, evidence_ids, version)
+        if not re.search(r"\w", parsed["answer"].replace('"', "")):
+            raise ValueError("Repaired answer has nothing but quotes and spaces")
+        return parsed, True

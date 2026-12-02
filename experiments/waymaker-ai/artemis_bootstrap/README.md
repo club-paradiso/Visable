@@ -381,6 +381,15 @@ answer, nothing released). DEV-20 v2 18/20, byte-identical to 008. Held-out v3 *
 the v2 run): against v3 the v2 run's answers score 26/40, and the two gained items are 001 and 031, read correctly
 now; 018 and 025 are read correctly too but still fail (role check; 벌금 omitted). No forbidden claim was released.
 See the [Mission 009 report](runs/mission009/MISSION-009-REPORT.ko.md).
+Mission 010 (frozen 2026-12-02, not yet run): the 008 and 009 runs each lost one correct answer (A08-69, A09-69) to JSON
+broken by bare double quotes around a document name inside the answer. When the strict parse fails, the guard now escapes
+only the quotes between `"answer": "` and the one `",` before `"citations":`, keeps the result only if every contract
+check passes, and records `json_repaired`; the text is unchanged and `parse_response` itself stays strict. Contract v18
+unchanged. Over 2,105 recorded raw outputs only the three A08-69/A09-69 outputs change. Gate v26 (schema 26.0) judges a
+repaired answer end to end by its released text; the raw channel still counts the unrepaired output; thresholds
+unchanged. New locked suite (R-6 family) with 21 repair probes (11 repaired, 10 left invalid); re-derived blind (81/81);
+all 18 review edits applied after checking them against the author's answers (81/81) and 2,135 recorded real-model
+answers. Notebook `notebooks/artemis_mission010_colab.ipynb` runs the suite and gate v26, then DEV-20 v2 and held-out v3.
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is

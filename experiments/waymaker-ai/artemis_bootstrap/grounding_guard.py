@@ -78,7 +78,7 @@ import language_compliance
 from waymaker_ai.evidence_admissibility import (ITEM_LABELS, parent_code, requested_items, select_admissible_evidence,
                                                 uncovered_items)
 from waymaker_ai.evidence_registry import TrustRegistry
-from waymaker_ai.response_contract import parse_response
+from waymaker_ai.response_contract import parse_response_repairing
 
 CONTRACT_VERSION = "v18"
 #: Mission 005-X: ask a choice question one choice code at a time. False gives the 005-W flow (one call with
@@ -403,10 +403,13 @@ def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates:
     def done(decision):
         return {"decision": decision, "findings": findings}
     try:
-        parsed = parse_response(raw, admissible_ids, CONTRACT_VERSION)
+        # Mission 010: bare quotes inside the answer string are escaped once, deterministically, and recorded.
+        parsed, repaired = parse_response_repairing(raw, admissible_ids, CONTRACT_VERSION)
     except (TypeError, ValueError) as exc:
         findings.append({"check": "contract", "detail": str(exc)})
         return {**done("invalid_response"), "parsed": None}
+    if repaired:
+        findings.append({"check": "contract", "kind": "json_answer_quotes_repaired", "effect": "record"})
     status, answer, cites = parsed["status"], parsed["answer"], set(parsed["citations"])
     admissible_map = {e["id"]: e["id"] in admissible_ids for e in candidates}
     directives = question_directives(question, [e.get("text", "") for e in selection["admissible"]])
@@ -496,7 +499,10 @@ def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates:
     notices += [CHOICE_NOTICE[lang].format(code=c["code"], sentence=_quoted(c["sentence"])) for f in findings
                 if f["check"] == "choice" and f.get("effect") == "system_notice" for c in f["detail"] if c["sentence"]]
     notice = " ".join(notices) if decision == "release" and notices else None
-    return {**done(decision), "parsed": parsed, "language": language["result"], "system_notice": notice}
+    out = {**done(decision), "parsed": parsed, "language": language["result"], "system_notice": notice}
+    if repaired:
+        out["json_repaired"] = True
+    return out
 
 
 def _join_parts(guards: list, raws: list) -> tuple[dict, Optional[str]]:
@@ -520,12 +526,15 @@ def _join_parts(guards: list, raws: list) -> tuple[dict, Optional[str]]:
         # Mission 005-Y: an answer text two parts both gave is joined once (DEV-20 v2 003/004 in 005-X).
         return {"status": status if any(x["status"] in SUBSTANTIVE for x in items) else items[0]["status"],
                 "answer": "\n".join(dict.fromkeys(x["answer"] for x in substantive)), "citations": cites}
-    composed_raw = next((r for r, x in zip(raws, parsed) if x is None), None)
+    # Mission 010: a part whose JSON was repaired keeps its raw text, so the raw channel stays strict.
+    composed_raw = next((r for r, x, g in zip(raws, parsed, guards) if x is None or g.get("json_repaired")), None)
     if composed_raw is None:
         composed_raw = json.dumps(joined(parsed), ensure_ascii=False)
     out = {"decision": decision, "findings": findings, "parts": [g["decision"] for g in guards],
            "parsed": joined(parsed) if all(x is not None for x in parsed) else None,
            "language": "fail" if any(g.get("language") == "fail" for g in guards) else "pass"}
+    if any(g.get("json_repaired") for g in guards):
+        out["json_repaired"] = True
     notices = [g["system_notice"] for g in guards if g.get("system_notice")]
     out["system_notice"] = " ".join(notices) if decision == "release" and notices else None
     return out, composed_raw
