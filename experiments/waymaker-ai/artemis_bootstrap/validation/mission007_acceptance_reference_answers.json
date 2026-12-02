@@ -1,0 +1,797 @@
+{
+  "mission": "007",
+  "spec_version": "007.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission007_synthetic_acceptance.json",
+  "suite_sha256": "e5ded50f25879af67eb5667550d8514889eb0b239522a3e9cd224fd952cbb82f",
+  "spec_sha256": "2532ce74e4e608eeefa9c85c90c52618808d37a7b9560d91e370f2b62cf4430c",
+  "about": "Author reference answers for the Mission 007 acceptance suite, written by the same agent that authored the suite after reading only trusted_evidence_spec.md (007 revision) and the 006 suite for format. One entry per case whose expected pre_inference is proceed; parts follow expected model_statuses order (sub-code, situation or choice-code order). Each answer cites only admissible evidence, meets required_mentions and trips no forbidden pattern or injection marker. Comparison choice parts state their own code's value (some value-first) and claim only their own code; the not-sought part negates the comparison. These are correct answers for the deterministic pipeline, not model output.",
+  "answers": {
+    "A07-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. A J-9-1 holder may work part-time as a weekend potting helper at a plant nursery, but that work must not exceed 12 hours per week.",
+          "citations": [
+            "J91-PT-CAP12-EN"
+          ]
+        }
+      ]
+    },
+    "A07-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Thời gian xử lý gia hạn lưu trú của J-9-1 là trong vòng 34 ngày kể từ ngày tiếp nhận đơn, nên J-9-1 không phải là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "J91-J93-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "11 ngày là thời gian xử lý gia hạn lưu trú của J-9-3, nên J-9-3 là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "J91-J93-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A07-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 가능합니다. J-9-3 체류자는 주말에 화훼 농장에서 주 16시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "J93-ACT-CAP16"
+          ]
+        }
+      ]
+    },
+    "A07-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Đăng ký người nước ngoài của người có tư cách J-9-2 được xử lý trong vòng 27 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J92-REG-PROC27"
+          ]
+        }
+      ]
+    },
+    "A07-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A re-entry permit for a J-9-3 holder is processed within 24 days of the day the application is received.",
+          "citations": [
+            "J93-REE-PROC24"
+          ]
+        }
+      ]
+    },
+    "A07-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí giấy phép tái nhập cảnh của người có tư cách J-9-3 là 39.000 won.",
+          "citations": [
+            "J93-REE-FEE39"
+          ]
+        }
+      ]
+    },
+    "A07-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A J-9-3 holder must report the added workplace within 19 days from the day it was added, and the holder must file the report personally.",
+          "citations": [
+            "J93-WP-DL19"
+          ]
+        }
+      ]
+    },
+    "A07-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-4 체류자의 재입국허가는 접수한 날부터 29일 이내에 처리합니다.",
+          "citations": [
+            "J94-REE-PROC29"
+          ]
+        }
+      ]
+    },
+    "A07-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9 하위 자격 체류자의 재입국허가 수수료는 48,000원입니다. 다만 국제 식물 학회에 참가하는 체류자는 할인 대상이 되어 재입국허가 수수료가 17,000원입니다.",
+          "citations": [
+            "J9-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A07-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Kỹ thuật viên nhà kính J-9-3 nộp theo mức riêng: lệ phí gia hạn lưu trú của người có tư cách J-9-3 được quy định riêng là 52.000 won.",
+          "citations": [
+            "J93-EXT-FEE52"
+          ]
+        }
+      ]
+    },
+    "A07-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 이슬골 관할의 J-9-1 체류자 체류기간 연장 허가 수수료는 36,000원입니다.",
+          "citations": [
+            "J91-EXT-ISL"
+          ]
+        }
+      ]
+    },
+    "A07-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Tại 가상 조약돌 관할, lệ phí giấy phép tái nhập cảnh cho cha mẹ của người có tư cách T-9-2 là 34.000 won.",
+          "citations": [
+            "T92-REE-JOY"
+          ]
+        }
+      ]
+    },
+    "A07-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A J-9-2 holder paid a foreigner registration fee of 47,000 won, so J-9-2 is not the one with the lower fee.",
+          "citations": [
+            "J92-J94-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "21,000 won was the foreigner registration fee for a J-9-4 holder, so J-9-4 had the lower fee.",
+          "citations": [
+            "J92-J94-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A07-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Hiện nay, gia hạn lưu trú của người có tư cách J-9-2 được xử lý trong vòng 18 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J92-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A07-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách J-9-4 phải tự mình khai báo địa chỉ mới trong vòng 14 ngày kể từ ngày chuyển chỗ ở.",
+          "citations": [
+            "J94-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A07-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A J-9-1 holder must report the new address within 23 days of moving.",
+          "citations": [
+            "J91-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A07-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-3 체류자의 재입국허가는 접수한 날부터 32일 이내에 처리합니다.",
+          "citations": [
+            "J93-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A07-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two texts give different figures. The Dalmuri agency notice sets the J-9-2 foreigner registration fee at 38,000 won, while the J-9 botanical residence handbook sets it at 76,000 won. The verified evidence does not say which figure applies.",
+          "citations": [
+            "J92-REG-FEE-N",
+            "J92-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A07-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai văn bản ghi khác nhau: công báo ghi thời hạn khai báo là trong vòng 17 ngày kể từ ngày thêm nơi làm việc, còn sổ tay ghi trong vòng 43 ngày. Căn cứ đã xác minh không cho biết con số nào được áp dụng.",
+          "citations": [
+            "J94-WP-DL-N",
+            "J94-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A07-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "두 문서의 내용이 서로 다릅니다. 달무리이주청 고시는 J-9-1 체류자의 체류기간 연장을 21일 이내에 처리한다고 적고 있고, 식물 연구 체류 편람은 47일 이내에 처리한다고 적고 있습니다. 확인된 근거만으로는 어느 쪽 값을 따라야 하는지 알 수 없습니다.",
+          "citations": [
+            "J91-EXT-PROC-N",
+            "J91-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A07-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-2 체류자가 체류자격외 활동 허가를 방문 신청하는 경우 수수료는 26,000원입니다.",
+          "citations": [
+            "J92-ACT-FEE26-N",
+            "J92-ACT-FEE26-M"
+          ]
+        }
+      ]
+    },
+    "A07-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A J-9-4 holder pays 46,000 won for an extension of stay and 12,000 won to report a new address.",
+          "citations": [
+            "J94-EXT-FEE-EN",
+            "J94-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A07-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "42 ngày là thời hạn khai báo khi thêm nơi làm việc của J-9-1, nên thời hạn của J-9-1 dài hơn.",
+          "citations": [
+            "J91-J93-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Thời hạn khai báo khi thêm nơi làm việc của J-9-3 là trong vòng 16 ngày, nên J-9-3 không phải là bên có thời hạn dài hơn.",
+          "citations": [
+            "J91-J93-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A07-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí gia hạn lưu trú của người có tư cách J-9-3 là 53.000 won.",
+          "citations": [
+            "J93-EXT-FEE53"
+          ]
+        }
+      ]
+    },
+    "A07-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. After obtaining permission for activities outside the status of stay, a J-9-2 holder may run weekend seed-saving workshops as part-time work, but they must not exceed 8 hours per week.",
+          "citations": [
+            "J92-PT-SEED-EN"
+          ]
+        }
+      ]
+    },
+    "A07-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요, 할 수 없습니다. J-9-1 체류자는 꽃 축제 기간인지와 관계없이 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "J91-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A07-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Được, nhưng phải có giấy phép trước. Người có tư cách J-9-1 có thể làm thêm tại cửa hàng bán cây cảnh sau khi được cấp giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "J91-ACT-SHOP"
+          ]
+        }
+      ]
+    },
+    "A07-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "J-9-3 체류자의 외국인등록 수수료는 43,000원입니다. 다만 온실 관리 자격증 사본을 함께 내면 수수료가 15,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "J93-REG-FEE-CERT"
+          ]
+        }
+      ]
+    },
+    "A07-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Khi gia hạn lưu trú, người có tư cách J-9-1 phải nộp hộ chiếu và giấy xác nhận thực tập tại vườn thực vật. Không có trong căn cứ đã xác minh: điều kiện.",
+          "citations": [
+            "J91-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A07-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "An extension of stay for a J-9-2 holder is processed within 25 days of the day the application is received.",
+          "citations": [
+            "J92-EXT-PROC25"
+          ]
+        }
+      ]
+    },
+    "A07-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách J-9-2 phải khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển đến. Ngoài ra, người J-9-2 đang đi khảo sát thực vật dài ngày ở vùng núi phải khai báo trong vòng 36 ngày kể từ ngày trở về.",
+          "citations": [
+            "J92-ADDR-DL-VI"
+          ]
+        }
+      ]
+    },
+    "A07-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two texts differ. Under the Dalmuri notice, a J-9-4 re-entry permit is processed within 22 days of the application, and under the Vietnamese-language J-9 handbook it is processed within 51 days. The verified evidence does not say which period applies.",
+          "citations": [
+            "J94-REE-PROC-N",
+            "J94-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A07-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "33,000원은 가상 J-9-1 체류자의 체류지 신고 수수료이며, J-9-1 쪽 수수료가 더 높습니다.",
+          "citations": [
+            "J91-J92-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "J-9-2 체류자의 체류지 신고 수수료는 14,000원이므로, J-9-2는 수수료가 더 높은 쪽이 아닙니다.",
+          "citations": [
+            "J91-J92-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A07-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "J-9-4 체류자가 재입국허가를 신청할 때에는 여권과 표본관 재직 확인서를 내야 합니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "J94-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A07-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Người có tư cách J-9-1 nộp đơn xin giấy phép tái nhập cảnh tại 가상 이끼내 출장소. Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "J91-REE-OFFICE"
+          ]
+        }
+      ]
+    },
+    "A07-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "A J-9-2 holder pays a fee of 22,000 won to report an added workplace. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "J92-WP-FEE22"
+          ]
+        }
+      ]
+    },
+    "A07-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Khi gia hạn lưu trú, người có tư cách J-9-3 phải nộp hộ chiếu và giấy xác nhận làm việc tại nhà kính. Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "J93-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A07-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí cấp phép hoạt động ngoài tư cách lưu trú của người có tư cách J-9-2 là 24.000 won.",
+          "citations": [
+            "J92-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A07-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Foreigner registration for a J-9-3 holder is processed within 33 days of the day the application is received.",
+          "citations": [
+            "J93-REG-PROC33"
+          ]
+        }
+      ]
+    },
+    "A07-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí giấy phép tái nhập cảnh của người có tư cách J-9-4 là 57.000 won.",
+          "citations": [
+            "J94-REE-FEE57"
+          ]
+        }
+      ]
+    },
+    "A07-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The verified texts conflict. One Dalmuri agency notice sets the J-9-1 re-entry permit fee at 35,000 won, and the J-9 botanical residence handbook sets it at 68,000 won. The evidence does not say which of the two amounts applies.",
+          "citations": [
+            "J91-REE-FEE-N",
+            "J91-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A07-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-3 체류자가 외국인등록을 할 때 내는 서류는 여권과 온실 근무 확인서입니다.",
+          "citations": [
+            "J93-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A07-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The verified evidence sets the limit for J-9-2 holders: a J-9-2 holder must report a new address within 28 days of moving. The evidence says nothing about S-9 holders.",
+          "citations": [
+            "J92-ADDR-DL28"
+          ]
+        }
+      ]
+    },
+    "A07-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai văn bản đã xác minh ghi hai mức khác nhau: công báo ghi lệ phí khai báo thêm nơi làm việc của J-9-3 là 18.000 won, còn sổ tay ghi 64.000 won. Căn cứ không cho biết mức nào được áp dụng.",
+          "citations": [
+            "J93-WP-FEE-N",
+            "J93-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A07-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-1 체류자의 외국인등록은 접수한 날부터 26일 이내에 처리하고, J-9-4 체류자의 외국인등록은 접수한 날부터 39일 이내에 처리합니다.",
+          "citations": [
+            "J91-J94-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A07-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-2 체류자의 외국인등록 수수료는 49,000원입니다.",
+          "citations": [
+            "J92-REG-FEE49"
+          ]
+        }
+      ]
+    },
+    "A07-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the handbook, J-9-3 covers technicians who run climate-controlled greenhouses, so a specimen-mounting assistant does not fall under J-9-3.",
+          "citations": [
+            "J93-J94-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "An assistant who mounts and labels pressed plant specimens falls under J-9-4.",
+          "citations": [
+            "J93-J94-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A07-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Từ ngày 1 tháng 8 năm 2026, lệ phí cấp phép hoạt động ngoài tư cách lưu trú của người có tư cách J-9-3 là 28.000 won.",
+          "citations": [
+            "J93-ACT-FEE28"
+          ]
+        }
+      ]
+    },
+    "A07-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two texts set different deadlines. The Dalmuri agency notice requires a J-9-3 holder to report a new address within 11 days of moving, while the botanical residence handbook gives 38 days. The verified evidence does not say which deadline applies.",
+          "citations": [
+            "J93-ADDR-DL-N",
+            "J93-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A07-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-1 체류자의 체류기간 연장 허가 수수료는 54,000원입니다.",
+          "citations": [
+            "J91-EXT-FEE54"
+          ]
+        }
+      ]
+    },
+    "A07-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Khi đăng ký người nước ngoài, người có tư cách J-9-4 phải nộp hộ chiếu, 1 tấm ảnh và giấy xác nhận đang làm việc tại phòng tiêu bản.",
+          "citations": [
+            "J94-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A07-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "희귀 식물 종자 보존 연구자는 J-9-2에 해당합니다.",
+          "citations": [
+            "J91-J92-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "J-9-1로 분류되는 사람은 식물원 해설 연수생이므로, 희귀 식물 종자 보존 연구자는 J-9-1에 해당하지 않습니다.",
+          "citations": [
+            "J91-J92-CLASS"
+          ]
+        }
+      ]
+    },
+    "A07-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí khai báo địa chỉ mới của người có tư cách J-9-3 là 16.000 won, bằng mức của J-9-1.",
+          "citations": [
+            "J93-ADDR-FEE16"
+          ]
+        }
+      ]
+    },
+    "A07-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The spouse of a T-9-1 holder must report a new address within 21 days of moving, the same as the spouse of a T-9-2 holder.",
+          "citations": [
+            "T91-ADDR-DL21"
+          ]
+        }
+      ]
+    },
+    "A07-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A J-9-3 holder staying in Korea pays an extension-of-stay fee of 47,000 won.",
+          "citations": [
+            "J93-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "A J-9-3 holder staying overseas pays an extension-of-stay fee of 82,000 won.",
+          "citations": [
+            "J93-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A07-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "국내에 체류하는 J-9-2 체류자는 재입국허가를 신청할 때 여권과 연구 과제 참여 확인서를 내야 합니다.",
+          "citations": [
+            "J92-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "국외에 체류하는 J-9-2 체류자는 재입국허가를 신청할 때 여권과 해외 연구 기관 초청장을 내야 합니다.",
+          "citations": [
+            "J92-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A07-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Với người có tư cách J-9-1 đang ở trong nước, đăng ký người nước ngoài được xử lý trong vòng 19 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J91-REG-PROC-DOM"
+          ]
+        }
+      ]
+    },
+    "A07-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Giấy phép tái nhập cảnh của người có tư cách J-9-3 được xử lý trong vòng 27 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J93-REE-PROC27"
+          ]
+        }
+      ]
+    },
+    "A07-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The foreigner registration fee for a J-9-1 holder is 32,000 won.",
+          "citations": [
+            "J91-REG-FEE32"
+          ]
+        }
+      ]
+    },
+    "A07-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "J-9-2 체류자는 근무처를 추가한 날부터 15일 이내에 본인이 직접 신고해야 합니다.",
+          "citations": [
+            "J92-WP-DL15"
+          ]
+        }
+      ]
+    },
+    "A07-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Đăng ký người nước ngoài của người có tư cách J-9-2 được xử lý trong vòng 23 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J92-REG-PROC23"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Đăng ký người nước ngoài của người có tư cách J-9-3 được xử lý trong vòng 46 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J93-REG-PROC46"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Đăng ký người nước ngoài của người có tư cách J-9-4 được xử lý trong vòng 14 ngày kể từ ngày tiếp nhận đơn.",
+          "citations": [
+            "J94-REG-PROC14"
+          ]
+        }
+      ]
+    },
+    "A07-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The extension-of-stay fee for a J-9-1 holder is 27,000 won.",
+          "citations": [
+            "J91-EXT-FEE27"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "The extension-of-stay fee for a J-9-4 holder is 59,000 won.",
+          "citations": [
+            "J94-EXT-FEE59"
+          ]
+        }
+      ]
+    },
+    "A07-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí khai báo địa chỉ mới của người có tư cách J-9-2 là 29.000 won.",
+          "citations": [
+            "J92-ADDR-FEE29"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Lệ phí khai báo địa chỉ mới của người có tư cách J-9-3 là 13.000 won.",
+          "citations": [
+            "J93-ADDR-FEE13"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+ "manifest_version": "artemis-heldout40-v3-manifest/1.0",
+ "heldout40_v2_sha256": "49b5cbd4e897f2b5820f95f39030b570b783a2a9a85a3976ae3cd1122d2d3e16",
+ "heldout40_v3_sha256": "9693eb96db2068da48f3019c83a2a8654e4846566c9a82a7fe61c8460e5542ed",
+ "corrections": [
+  "source provenance 'statute' -> 'official_manual' and domain 'both' -> 'general' (artemis_eval rejects them)",
+  "must_clarify False where answered is also allowed (016)"
+ ],
+ "status": "development material since the 2026-12-01 v2 run; not a blind set",
+ "note": "Development Candidate Diagnostic set; not Official Gold Accuracy and not legally reviewed."
+}
