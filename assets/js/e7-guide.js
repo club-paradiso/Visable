@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const Core = window.E7GuideCore;
-  const DATA_URL = 'data/e7-guide/moj_e7guide.json?v=20261202';
+  const DATA_URL = 'data/e7-guide/moj_e7guide.json?v=20261206';
   const CODE_URL = 'data/e7-guide/manual_code_check.json?v=20261202';
   let CODES = null;
   const LS_BASE = 'visable.e7guide.base.v1';
@@ -26,7 +26,7 @@
     en: {
       skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
       heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
-      trust1: '91 occupations + E-7-4', trust2: 'Your answers never leave this device', trust3: 'No account',
+      trust1: '91 occupations + E-7-4', trust2: 'Your answers are calculated in this browser only. Nothing is sent or stored.', trust3: 'No account',
       tabOcc: 'Find occupation', tabForeigner: 'Worker check', tabCompany: 'Employer check', tabE74: 'Skilled worker E-7-4', tabCalc: 'Hiring cap', tabCheck: 'Checklist', tabHelp: 'FAQ & info',
       loading: 'Loading…', footerTitle: 'E-7 employment visa guide', footerDisclaimer: 'Results are for reference only. The immigration office decides every application. Help: Immigration Contact Center ☎1345.',
       settingsTitle: 'Edit threshold amounts (advanced)',
@@ -48,7 +48,7 @@
     zh: {
       skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
       heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
-      trust1: '91个职业 + E-7-4', trust2: '输入内容不会离开本设备', trust3: '无需登录',
+      trust1: '91个职业 + E-7-4', trust2: '输入内容只在本浏览器中计算，不会发送或保存。', trust3: '无需登录',
       tabOcc: '查找职业', tabForeigner: '外国人自查', tabCompany: '企业自查', tabE74: '熟练技能人员 E-7-4', tabCalc: '可雇用人数', tabCheck: '清单', tabHelp: '常见问题·信息',
       loading: '正在加载…', footerTitle: 'E-7 就业签证指南', footerDisclaimer: '结果仅供参考，最终是否许可由出入境·外国人机关审查决定。咨询：外国人综合服务中心 ☎1345。',
       settingsTitle: '修改基准金额（高级）',
@@ -601,6 +601,16 @@
     LANG = ['ko', 'en', 'zh'].includes(saved) ? saved : (['en', 'zh'].includes(nav) ? nav : 'ko');
     $('#language').value = LANG;
     $('#language').addEventListener('change', (e) => { LANG = e.target.value; storage.set(LS_LANG, LANG); applyStaticI18n(); if (DATA) rerenderAll(); });
+    const themeBtn = $('#e7Theme');
+    if (themeBtn) {
+      const sync = () => themeBtn.setAttribute('aria-pressed', String(document.body.getAttribute('data-theme') === 'dark'));
+      sync();
+      themeBtn.addEventListener('click', () => {
+        const dark = document.body.getAttribute('data-theme') !== 'dark';
+        document.body.setAttribute('data-theme', dark ? 'dark' : 'light');
+        storage.set('paradiso:brightness', dark ? 'dark' : 'light'); sync();
+      });
+    }
     applyStaticI18n();
     if (!Core) throw new Error('core missing');
     const res = await fetch(DATA_URL, { cache: 'no-cache' });
