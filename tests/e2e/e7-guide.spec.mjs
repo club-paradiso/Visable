@@ -107,3 +107,12 @@ test('occupations whose code differs from the visa manual show both codes', asyn
   await expect(page.locator('#occ-detail-title')).toContainText('웹 개발자');
   await expect(page.locator('#occ-detail')).not.toContainText('직종코드 확인 필요');
 });
+
+test('checklist prints on white paper even in dark mode', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('paradiso:brightness', 'dark'); } catch (e) { /* ignore */ } });
+  await open(page, '#check?code=451');
+  await expect(page.locator('#cl-out .cl')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  const c = await page.evaluate(() => ({ cl: getComputedStyle(document.querySelector('.cl')).backgroundColor, body: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.querySelector('.cl')).color }));
+  expect(c).toEqual({ cl: 'rgb(255, 255, 255)', body: 'rgb(255, 255, 255)', ink: 'rgb(23, 37, 33)' });
+});
