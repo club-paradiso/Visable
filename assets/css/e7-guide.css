@@ -201,6 +201,15 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   .e7-body th,.e7-body td{padding:8px 9px}
   form .btn[type=submit]{width:100%}
 }
+@media (max-width:420px){
+  .e7-top{gap:8px;padding-inline:10px}
+  .e7-top-left,.e7-top-right{gap:6px}
+  .e7-top-left{flex:1 1 auto;min-width:0}
+  .e7-back{min-width:40px}
+  .e7-brand img{height:26px}
+  .e7-lang{max-width:96px;padding:0 6px;font-size:14px}
+  .e7-theme{width:42px;height:42px;flex:0 0 42px}
+}
 @media (prefers-reduced-motion:reduce){.e7-body *{scroll-behavior:auto!important;transition:none!important}}
 @media print{
   .e7-body{background:#fff;font-size:12px}

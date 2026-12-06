@@ -116,3 +116,14 @@ test('checklist prints on white paper even in dark mode', async ({ page }) => {
   const c = await page.evaluate(() => ({ cl: getComputedStyle(document.querySelector('.cl')).backgroundColor, body: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.querySelector('.cl')).color }));
   expect(c).toEqual({ cl: 'rgb(255, 255, 255)', body: 'rgb(255, 255, 255)', ink: 'rgb(23, 37, 33)' });
 });
+
+test('header controls never overlap the wordmark', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(() => {
+    const a = document.querySelector('.e7-brand img').getBoundingClientRect();
+    const b = document.querySelector('.e7-lang').getBoundingClientRect();
+    return { logoRight: a.right, langLeft: b.left, overflow: document.documentElement.scrollWidth - innerWidth };
+  });
+  expect(r.langLeft).toBeGreaterThanOrEqual(r.logoRight);
+  expect(r.overflow).toBe(0);
+});
