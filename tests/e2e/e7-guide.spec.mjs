@@ -127,3 +127,13 @@ test('header controls never overlap the wordmark', async ({ page }) => {
   expect(r.langLeft).toBeGreaterThanOrEqual(r.logoRight);
   expect(r.overflow).toBe(0);
 });
+
+test('deep links open at the tool, with the active tab chip in view', async ({ page }) => {
+  await open(page, '#e74');
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBeGreaterThan(0);
+  const box = await page.locator('#tabs a[data-tab="e74"]').boundingBox();
+  const vw = page.viewportSize().width;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(vw + 1);
+  await expect(page.locator('#h-e74')).toBeInViewport();
+});

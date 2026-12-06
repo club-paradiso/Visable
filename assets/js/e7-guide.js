@@ -544,6 +544,8 @@
     if (!rendered[tab]) { RENDER[tab](); rendered[tab] = true; }
     TABS.forEach((k) => { $('#p-' + k).hidden = k !== tab; });
     $$('#tabs a').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const cur = $(`#tabs a[data-tab="${tab}"]`), bar = $('#tabs');
+    if (cur && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
     if (focus) { const h = $('#h-' + tab); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }); }
   }
   function route(focus) {
@@ -621,6 +623,7 @@
     const r = Core.resolveBase(DATA, saved0); BASE = r.base; OVERRIDDEN = r.overridden;
     $('#boot').hidden = true;
     renderBanners(); renderSettings(); route(false);
+    if (location.hash && location.hash.length > 1) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }));
   }
   boot().catch((err) => {
     // Fail closed: no guessed content when the official data cannot be loaded.
