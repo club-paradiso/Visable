@@ -207,4 +207,7 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   .e7-top,.vs-service-nav,.e7-hero,.tabs-bar,footer,.noprint,#banners,.page:not(#p-check),#p-check>.card{display:none!important}
   main#main{padding:0}.e7-wrap{max-width:none;padding:0}
   .cl{border:0;padding:0;margin:0}
+  /* Paper is always white: ignore dark mode and the selected skin (skins set body background with !important). */
+  body.e7-body,:root[data-vt] body.e7-body:not(#vt-a):not(#vt-b){background:#fff!important;background-image:none!important;color:#172521!important}
+  .e7-body .cl{--cs-bg:#fff;--cs-row:#fff;--cs-ink:#172521;--cs-muted:#4f5b66;--cs-line:#c9d0d6;--e7-accent:#172521;background:#fff!important;color:#172521!important}
 }
