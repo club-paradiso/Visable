@@ -9,7 +9,6 @@ import { JUR_DB, OFFICE_INFO, JUR_SOURCE_URL } from './jurisdiction-data.js';
 
 function initJurisdictionSelects() {
     const sidoSel = document.getElementById('jurSido');
-    document.getElementById('jurMsg')?.setAttribute('role', 'status');
     if (!sidoSel || sidoSel.options.length > 1) return;
     sidoSel.innerHTML = `<option value="">${escapeHtml(tx('jurSidoPlaceholder'))}</option>`;
     Object.keys(JUR_DB).forEach(sido => { const opt = document.createElement('option'); opt.value = sido; opt.textContent = sido; sidoSel.appendChild(opt); });

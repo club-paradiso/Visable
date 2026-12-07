@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 // Golden: deadline reminders (localStorage-backed, exported to the user's own calendar).
 // Expected labels come from data/i18n/ko.json; the seeded reminder is the test's own data.
 // Storage key contract: paradisoReminders (phase0-inventory.md §B) — returning users keep them.
@@ -47,4 +48,27 @@ test('saving a new reminder stores it under the legacy key and renders it', asyn
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('paradisoReminders') || '[]'));
   expect(stored).toHaveLength(1);
   expect(stored[0]).toMatchObject({ type: 'arc', memo: '새 리마인더' });
+});
+
+test.describe('all-day export in Korea', () => {
+  test.use({ timezoneId: 'Asia/Seoul' });
+  test('ICS bytes and the Google link share an exclusive end date', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('paradisoReminders', JSON.stringify([
+      { id: 'r_leap', type: 'visa', date: '2032-02-29', memo: '검증,테스트' }
+    ])));
+    await boot(page);
+    await page.getByRole('button', { name: normalize(ko.civic.reminders) }).first().click();
+    const dialog = page.locator('#reminderDialog');
+    await expect(dialog).toBeVisible({ timeout: 30000 });
+    const href = await dialog.locator('a[href*="calendar.google.com"]').first().getAttribute('href');
+    expect(new URL(href).searchParams.get('dates')).toBe('20320229/20320301');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: ko.reminderIcsBtn }).first().click()
+    ]);
+    const content = await readFile(await download.path(), 'utf8');
+    expect(content).toContain('DTSTART;VALUE=DATE:20320229');
+    expect(content).toContain('DTEND;VALUE=DATE:20320301');
+    expect(content).toContain('검증\\,테스트');
+  });
 });

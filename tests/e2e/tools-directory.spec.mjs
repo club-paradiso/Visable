@@ -175,3 +175,25 @@ test('searched header also opens the canonical four-skin picker', async ({ page 
   await expect(picker).toBeHidden();
   await expect(header.locator('[data-vt-open]')).toBeFocused();
 });
+
+test('directory matches reordered words, supports keyboard entry and recovers from an empty group', async ({ page }) => {
+  await page.goto('/#csTools');
+  await hydrated(page);
+  const dir = page.locator('#csTools');
+  const input = dir.locator('[data-cs-tool-filter]');
+  await input.fill('우편번호 주소');
+  const address = dir.locator('a[href="address-helper.html"]');
+  await expect(address).toBeVisible();
+  await input.press('ArrowDown');
+  await expect(address).toBeFocused();
+  await dir.locator('[data-cs-tool-group="stay"]').click();
+  await expect(dir.locator('.cs-tool-empty')).toBeVisible();
+  await dir.locator('.cs-reset-tools').click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await expect(dir.locator('.cs-service:visible')).toHaveCount(17);
+  await input.fill('Ｅ‑７‑４');
+  await expect(dir.locator('a[href="e7-guide.html"]')).toBeVisible();
+  await input.press('Escape');
+  await expect(input).toHaveValue('');
+});

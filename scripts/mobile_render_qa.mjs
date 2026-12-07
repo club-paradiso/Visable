@@ -120,7 +120,70 @@ async function inspect(page, profile, state) {
   return { ...data, failures };
 }
 
+// Discover routes from the hydrated catalogue. Use a clean page for each surface
+// so opening a modal, changing orientation or navigating never carries over state.
+async function inspectTools() {
+  const origin = 'http://127.0.0.1:' + PORT;
+  const targets = {
+    visaManualSection: '#civicBrowsePanel', pathwaySection: '#pathwaySection',
+    reminderSection: '#reminderDialog', 'open-short-stay': '#shortStayModalOverlay',
+    'open-hikorea-guide': '#hikoreaGuideOverlay', 'open-jurisdiction-modal': '#jurisdictionModalOverlay',
+    'open-agent-finder': '#agentFinderModalOverlay', 'open-med-finder': '#medFinderModalOverlay',
+    'open-jobcode-modal': '#jobCodeModalOverlay'
+  };
+  const directory = '#csTools .cs-service';
+  const rows = [];
+  const home = await browser.newPage();
+  await home.goto(origin + '/#csTools', {waitUntil:'domcontentloaded'});
+  await home.waitForSelector('#civicLanding[data-cs-hydrated]');
+  const entries = await home.$eval(directory, nodes => nodes.map(node => ({
+    href: node.getAttribute('href'), key: node.dataset.target || node.dataset.action || node.getAttribute('href')
+  })));
+  await home.close();
+  if (entries.length !== 17) report.failures.push('Unexpected directory size ' + entries.length);
+  for (const [i, entry] of [{key:'directory'}, ...entries].entries()) {
+    const page = await browser.newPage();
+    const row = {tool:entry.key, overflow:[], errors:[]};
+    rows.push(row);
+    page.on('pageerror', e => row.errors.push(e.message));
+    try {
+      await page.setRequestInterception(true);
+      page.on('request', req => req.url().startsWith(origin + '/') || /^(data|blob):/.test(req.url()) ? req.continue() : req.abort());
+      await page.setViewport({width:390,height:844});
+      await page.goto(origin + '/' + (entry.href || '#csTools'), {waitUntil:'domcontentloaded'});
+      if (!entry.href) {
+        await page.waitForSelector('#civicLanding[data-cs-hydrated]');
+        if (i) {
+          const tiles = await page.$(directory);
+          await tiles[i-1].click();
+          await page.waitForSelector(targets[entry.key], { visible:true, timeout:6000 });
+        }
+      }
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      row.domMs = await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd));
+      for (const [width,height] of [[390,844],[844,390],[320,568],[375,667],[430,932],[768,1024],[1024,768],[1280,900],[1440,900],[1920,1080]]) {
+        await page.setViewport({width,height});
+        const extra = await page.evaluate(async () => {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return document.documentElement.scrollWidth - innerWidth;
+        });
+        if (extra > 1) row.overflow.push([width, extra]);
+        if (width === 390 || width === 1280) {
+          const selector = entry.key === 'directory' ? '#csTools' : targets[entry.key];
+          if (selector) await page.$eval(selector, el => el.scrollIntoView({block:'start',behavior:'instant'}));
+          await page.screenshot({path:path.join(OUT, 'tool-' + String(i).padStart(2,'0') + '-' + width + '.png')});
+        }
+      }
+    } catch (error) { row.errors.push(error.message); }
+    finally { await page.close(); }
+    console.log('Tool QA ' + JSON.stringify(row));
+    if (row.errors.length || row.overflow.length) report.failures.push('Tool layout or load: ' + entry.key);
+  }
+  report.tools = rows;
+}
+
 try {
+  await inspectTools();
   for (const profile of profiles) {
     const page = await browser.newPage();
     await page.setUserAgent(safariUA);
