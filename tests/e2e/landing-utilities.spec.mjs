@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { waitForScrollIdle } from './scroll-settle.mjs';
 
 const DIRECT_ACTIONS = [
   'open-short-stay',
@@ -32,6 +33,8 @@ test('all utilities remain reachable through the selected design service directo
     await expect(entry).toBeVisible();
     await entry.click();
     await expect(page.locator(`#${target}`)).toBeVisible();
+    // revealing a section starts a smooth scroll; the next entry click must not be aimed mid-scroll
+    await waitForScrollIdle(page);
   }
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

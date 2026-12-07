@@ -14,6 +14,7 @@
 //     the right pages, and the browser Back restores the landing;
 //   * a failed civic script load shows the reload row instead of a dead page.
 import { test, expect } from '@playwright/test';
+import { waitForScrollIdle } from './scroll-settle.mjs';
 
 async function bootHome(page, url = '/index.html') {
   await page.route('**/api/**', (route) => route.abort());
@@ -145,6 +146,7 @@ test.describe('purpose browse panel (the former journey content, reached from th
     });
     expect(order).toEqual({ afterSearch: true, afterTools: true, afterDirectory: true, beforeAbout: true });
 
+    await waitForScrollIdle(page);
     await post.click(); // switch
     expect(await state(page)).toBe('POST_ENTRY_OPEN');
     await expect(post).toHaveAttribute('aria-pressed', 'true');
@@ -196,7 +198,10 @@ test.describe('purpose browse panel (the former journey content, reached from th
     await bootHome(page);
     if (await page.locator('.cs-directory').getAttribute('open') === null) await page.locator('.cs-directory summary').click();
     await entry(page).click();
+    // opening the panel starts a smooth scroll; a tab click aimed mid-scroll can miss
+    await waitForScrollIdle(page);
     await page.locator('#civicBrowsePanel [data-cs-journey="post"]').click();
+    await expect(page.locator('#civicBrowsePanel [data-cs-journey="post"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-cs-lang-open]:visible').first().click();
     await page.locator('#csLangDialog .cs-lang-option[data-lang="en"]').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
