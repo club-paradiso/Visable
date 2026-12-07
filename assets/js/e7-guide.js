@@ -627,6 +627,7 @@
   }
   boot().catch((err) => {
     // Fail closed: no guessed content when the official data cannot be loaded.
-    $('#boot').innerHTML = `<div class="verdict bad" role="alert"><b>자료를 불러오지 못했어요.</b><span class="small">새로고침해 보세요. 계속 안 되면 법무부 원문(<a href="https://www.immigration.go.kr/sites/immigration/file/e7guide.html" target="_blank" rel="noopener noreferrer">E-7 길잡이</a>) 또는 ☎1345를 이용하세요. (${esc(err && err.message)})</span></div>`;
+    $('#boot').innerHTML = `<div class="verdict bad" role="alert"><b>자료를 불러오지 못했어요.</b><span class="small"><button type="button" id="retryGuide">다시 불러오기</button> 계속 안 되면 법무부 원문(<a href="https://www.immigration.go.kr/sites/immigration/file/e7guide.html" target="_blank" rel="noopener noreferrer">E-7 길잡이</a>) 또는 ☎1345를 이용하세요. (${esc(err && err.message)})</span></div>`;
+    $('#retryGuide').addEventListener('click', () => location.reload());
   });
 })();

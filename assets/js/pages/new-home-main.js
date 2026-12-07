@@ -946,8 +946,9 @@
   function showLoadError() {
     var main = document.getElementById('nhMain');
     if (main) {
-      main.innerHTML = '<div class="nh-loaderr"><p>콘텐츠를 불러오지 못했습니다. / Content could not be loaded.</p>' +
-        '<p><a href="index.html">← Visable</a></p></div>';
+      main.innerHTML = '<div class="nh-loaderr" role="alert"><p>콘텐츠를 불러오지 못했습니다. / Content could not be loaded.</p>' +
+        '<button type="button" id="nhRetry">다시 시도 / Retry</button><p><a href="index.html">← Visable</a></p></div>';
+      document.getElementById('nhRetry').addEventListener('click', function () { location.reload(); });
     }
   }
 

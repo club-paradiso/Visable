@@ -338,23 +338,23 @@
     var status = directory.querySelector('[data-cs-tool-status]');
     // Synonyms are metadata for discovery, never a substitute for the actual tools.
     var keywords = {
-      'form-helper.html': '서류 양식 pdf 신청서 paperwork form document 통합신청서 서식 다운로드 application 表格',
-      'address-helper.html': '주소 도로명 우편번호 영문주소 사진 인식 address road name zip postal ocr photo jusoyuno 우편 번호 翻译 地址',
-      'e7-guide.html': '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 work visa employment skilled worker hiring cap checklist 이칠 E74 特定活动',
-      'immigration-checklists.html': '준비서류 체류기간 연장 자격변경 등록 checklist documents 구비서류 체크리스트 清单',
+      'form-helper': '서류 양식 pdf 신청서 paperwork form document 통합신청서 서식 다운로드 application 表格',
+      'address-helper': '주소 도로명 우편번호 영문주소 사진 인식 address road name zip postal ocr photo jusoyuno 우편 번호 翻译 地址',
+      'e7-guide': '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 work visa employment skilled worker hiring cap checklist 이칠 E74 特定活动',
+      'immigration-checklists': '준비서류 체류기간 연장 자격변경 등록 checklist documents 구비서류 체크리스트 清单',
       'visaManualSection': '목적별 비자 유학 취업 결혼 이민 browse visa 자격별 目的',
       'open-short-stay': '단기체류 무사증 입국 자격 여행 short stay visa waiver 무비자 제주 visa free 免签',
       'open-hikorea-guide': '방문 예약 하이코리아 hikorea booking appointment 하이코리아 예약하기 预约',
-      'manual.html': '매뉴얼 원문 법무부 규정 manual official source pdf 지침 안내서 手册',
+      'manual': '매뉴얼 원문 법무부 규정 manual official source pdf 지침 안내서 手册',
       'open-jurisdiction-modal': '관할 출입국 사무소 청 위치 찾기 immigration office 관할청 출입국관리사무소 办事处',
       'open-agent-finder': '행정사 대행 agency agent representative 대행사 사무소 代理',
       'open-med-finder': '병원 의료기관 진료 hospital medical 건강검진 결핵 医院',
       'open-jobcode-modal': '직종코드 고용 비자 e7 work job occupation 직업신고 산업분류 职业',
       'pathwaySection': '체류자격 전환 진로 경로 visa pathway 생활 정착 生活',
       'reminderSection': '체류기간 만료 일정 알림 reminder expiration 만료일 달력 캘린더 체류기한 到期',
-      'new-home.html': '귀화 국적 국적회복 naturalization citizenship 시민권 归化',
-      'enforcement.html': '사범 처분 위반 enforcement violation 범칙금 벌금 违规',
-      'ai.html': '상담 ai 복잡한 질문 상담사 waymaker assistant 웨이메이커 챗봇 咨询'
+      'new-home': '귀화 국적 국적회복 naturalization citizenship 시민권 归化',
+      'enforcement': '사범 처분 위반 enforcement violation 범칙금 벌금 违规',
+      'ai': '상담 ai 복잡한 질문 상담사 waymaker assistant 웨이메이커 챗봇 咨询'
     };
     var tiles = Array.prototype.slice.call(directory.querySelectorAll('[data-service-group]'));
     function normalized(value) {
@@ -363,7 +363,7 @@
     }
     // Index once per render. Identity survives reordering and translated labels.
     var index = tiles.map(function (tile) {
-      var id = tile.dataset.target || tile.getAttribute('href') || tile.dataset.action;
+      var id = tile.dataset.target || tile.getAttribute('href')?.replace(/\.html$/, '') || tile.dataset.action;
       return normalized(tile.textContent + ' ' + (keywords[id] || ''));
     });
     var empty = directory.querySelector('.cs-tool-empty');
@@ -531,6 +531,10 @@
     panel.hidden = false; panel.setAttribute('data-track', track);
     // Content renders only when the track changes: re-opening the same track keeps the picker the user was in.
     if (previous !== next || opts.rerender) renderTrackContent(track);
+    if (previous === 'CLOSED' && opts.focus !== false && opts.scroll !== false) {
+      var activeTab = journeyTab(track);
+      if (activeTab) activeTab.focus({ preventScroll: true });
+    }
     if (opts.scroll !== false && previous === 'CLOSED' && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }
   function openJourney(track) {

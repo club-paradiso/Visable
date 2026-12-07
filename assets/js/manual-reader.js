@@ -445,7 +445,7 @@ function enhance(body, base){
 let GL_SKIP_IDX = [];
 function fallbackCopy(bar, txt){
   let ta = bar.nextElementSibling && bar.nextElementSibling.classList.contains('copybox') ? bar.nextElementSibling : null;
-  if (!ta){ ta = document.createElement('textarea'); ta.className = 'copybox'; ta.readOnly = true; bar.after(ta); }
+  if (!ta){ ta = document.createElement('textarea'); ta.className = 'copybox'; ta.setAttribute('aria-label', '복사할 서류 목록'); ta.readOnly = true; bar.after(ta); }
   ta.value = txt; ta.focus(); ta.select();
   toast('목록을 선택해 두었어요. 복사해서 쓰세요');
 }

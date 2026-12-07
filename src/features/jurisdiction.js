@@ -9,6 +9,7 @@ import { JUR_DB, OFFICE_INFO, JUR_SOURCE_URL } from './jurisdiction-data.js';
 
 function initJurisdictionSelects() {
     const sidoSel = document.getElementById('jurSido');
+    document.getElementById('jurMsg')?.setAttribute('role', 'status');
     if (!sidoSel || sidoSel.options.length > 1) return;
     sidoSel.innerHTML = `<option value="">${escapeHtml(tx('jurSidoPlaceholder'))}</option>`;
     Object.keys(JUR_DB).forEach(sido => { const opt = document.createElement('option'); opt.value = sido; opt.textContent = sido; sidoSel.appendChild(opt); });
@@ -90,7 +91,7 @@ function showJurisdiction() {
     const sido = document.getElementById('jurSido').value, sigungu = document.getElementById('jurSigungu').value, card = document.getElementById('jurResultCard');
     if (!sido || !sigungu) { card.classList.remove('active'); return; }
     const officeName = JUR_DB[sido][sigungu], officeInfo = OFFICE_INFO[officeName];
-    if (!officeInfo) { showToast(tx('jurMissingInfo')); return; }
+    if (!officeInfo) { card.classList.remove('active'); showToast(tx('jurMissingInfo')); return; }
     document.getElementById('jurMsg').innerHTML = tx('jurResultMsg', { office: escapeHtml(officeName) });
     document.getElementById('jurOfficeName').textContent = officeName;
     document.getElementById('jurOfficeAddr').textContent = officeInfo.addr;

@@ -2029,11 +2029,10 @@
   function saveResult(btn) {
     var text = buildResultText();
     function done() { if (btn) { var o = btn.textContent; btn.textContent = STR.saved; setTimeout(function () { btn.textContent = o; }, 1600); } }
+    function manual() { window.prompt(STR.saveFail, text); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () { if (btn) btn.textContent = STR.saveFail; });
-    } else if (btn) {
-      btn.textContent = STR.saveFail;
-    }
+      navigator.clipboard.writeText(text).then(done, manual);
+    } else manual();
   }
 
   function copyGeneratedPassword(btn) {

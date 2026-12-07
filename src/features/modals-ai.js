@@ -453,9 +453,12 @@ function openFaqModal(visaCode) {
 
 function fallbackCopy(text) {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch {}
-    document.body.removeChild(ta);
+    const previous = document.activeElement;
+    ta.readOnly = true;
+    document.body.appendChild(ta);
+    try { ta.select(); return Boolean(document.execCommand('copy')); }
+    catch { return false; }
+    finally { ta.remove(); if (previous instanceof HTMLElement) previous.focus({ preventScroll: true }); }
 }
 
 // --- Jurisdiction Modal ---

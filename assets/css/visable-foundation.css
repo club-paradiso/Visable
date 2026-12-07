@@ -72,3 +72,15 @@
 
 /* Waymaker keeps its theme button in the header (visable-theme-skins.css), so no end spacer. */
 .product-waymaker.vt-has-fab-narrow::after { content: none; }
+
+/* Keep focus clear of sticky chrome and device insets on tool pages and panels. */
+:where(main, [role="dialog"], dialog, .cs-directory, #pathwaySection) :is(input,textarea,select,button,a,summary):focus {
+  scroll-margin-block: 5rem calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+:where([role="status"],[role="alert"],.vs-service-nav a) { overflow-wrap: anywhere; }
+@media (max-width: 768px) and (pointer: coarse) {
+  :is(main,dialog,[role="dialog"],#pathwaySection) :is(textarea,select,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden])) {
+    font-size: max(16px, 1rem);
+  }
+  :is(#pathwaySection,#civicBrowsePanel,.vs-service-nav) :is(button,a) { min-block-size: 44px; }
+}

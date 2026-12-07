@@ -2321,11 +2321,11 @@ $('checklist-copy-link-btn').addEventListener('click', function () {
   var alertMsg = (window.VisableI18n && window.VisableI18n.t)
     ? window.VisableI18n.t('linkCopiedAlert', null, '맞춤 서류 체크리스트 링크가 복사되었습니다!')
     : '맞춤 서류 체크리스트 링크가 복사되었습니다!';
+  var manual = function () { window.prompt('URL', url.toString()); };
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return manual();
   navigator.clipboard.writeText(url.toString()).then(function () {
     window.alert(alertMsg);
-  }).catch(function () {
-    window.prompt(alertMsg, url.toString());
-  });
+  }, manual);
 });
 $('checklist-clear-checks-btn').addEventListener('click', function () {
   if (state.selected_item) {

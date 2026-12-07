@@ -1796,6 +1796,12 @@
       }).catch(function () { hideSug(); });
     });
     countryInput.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Escape' && !sugHost.hidden) {
+        e.stopPropagation();
+        hideSug();
+        return;
+      }
       if (e.key === 'ArrowDown' && !sugHost.hidden) {
         var first = sugHost.querySelector('button');
         if (first) { e.preventDefault(); first.focus(); }
@@ -1806,7 +1812,7 @@
       var idx = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' && idx < items.length - 1) { e.preventDefault(); items[idx + 1].focus(); }
       if (e.key === 'ArrowUp') { e.preventDefault(); (idx <= 0 ? countryInput : items[idx - 1]).focus(); }
-      if (e.key === 'Escape') { hideSug(); countryInput.focus(); }
+      if (e.key === 'Escape') { e.stopPropagation(); hideSug(); countryInput.focus(); }
     });
     sugHost.addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-iso]');

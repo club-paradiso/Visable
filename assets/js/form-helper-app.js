@@ -631,7 +631,9 @@
   }
   function setStatus(msg, cls) { var el = document.getElementById('fhExportStatus'); if (!el) return; el.textContent = msg; el.className = 'fh-status' + (cls ? ' fh-status-' + cls : ''); }
   function exportPdf() {
-    var f = form(); var s = spec(); var btn = document.getElementById('fhExport'); if (btn) btn.disabled = true;
+    var f = form(); var s = spec(); var btn = document.getElementById('fhExport'); if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    var filename = E.filename(f, values(), edition(), st.lang === 'ko' ? 'ko' : 'en');
     setStatus(t('exporting'), 'busy');
     var ops = st.ops.slice();
     return ensureVendors().then(function () {
@@ -662,9 +664,12 @@
       });
     }).then(function (bytes) {
       var blob = new Blob([bytes], { type: 'application/pdf' }); var url = URL.createObjectURL(blob);
-      var a = document.createElement('a'); a.href = url; a.download = E.filename(f, values(), edition(), st.lang === 'ko' ? 'ko' : 'en');
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      var a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      try { a.click(); } finally {
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      }
       setStatus(t('exported'), 'ok');
       app.lastExport = { filename: a.download, bytes: bytes.length, ops: ops.length };
     }).catch(function (err) {
