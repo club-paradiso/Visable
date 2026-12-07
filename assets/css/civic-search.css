@@ -846,3 +846,42 @@ html[dir="rtl"] .cs-service:hover > .cs-icon { transform: translateX(-3px) scale
 .cs-tool-match .cs-service small { margin-top: 4px; }
 .cs-tool-match .cs-service:focus-visible { outline: 2px solid var(--cs-green); outline-offset: 2px; border-radius: 8px; }
 @media (max-width: 680px) { .cs-tool-match { padding: 12px 16px; margin-bottom: 16px; } }
+
+/* Directory controls remain readable with long translations at narrow widths. */
+#civicLanding .cs-reset-tools {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 16px;
+  min-height: 44px;
+  max-width: 100%;
+  font: inherit;
+  color: var(--cs-ink);
+  background: var(--cs-row);
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#civicLanding .cs-reset-tools[hidden] { display: none; }
+#civicLanding .cs-directory :is(.cs-reset-tools,.cs-service,summary):focus-visible,
+#civicLanding .cs-tool-search:focus-within {
+  outline: 2px solid var(--cs-green);
+  outline-offset: 3px;
+}
+#civicLanding .cs-directory .cs-service > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  #civicLanding .cs-directory .cs-tool-tabs {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    overflow: visible;
+    padding-block: 0;
+  }
+  #civicLanding .cs-directory .cs-tool-tabs button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 44px;
+    min-width: 0;
+    height: auto;
+    padding: 6px 8px;
+  }
+}
