@@ -31,6 +31,13 @@ The owner supplied a newer stay HWP on 2026-11-17 (file date 261116, cover "2026
 - `2026-11-16/stay_manual_261116.hwp` (+ `extracted/full_text/`, `markdown/`)
 - Change review: `audits/manual-refresh-20261116/README.md` (9 hunks vs 2026-11-09: D-10-1 internship restriction, F-4 early adaptation program wording, E-7-4R regional skilled worker items; 13 hunks cumulative vs current 2026-11-02).
 
+### Pending review: 2026-12-04 stay (HWP only)
+
+The owner supplied a newer stay HWP on 2026-12-07 (file date 261204, cover "2026. 12."). It is staged the same way, hash-pinned in `source_manifest.json` `pending_review_editions` (`stay_manual_2026_12_04_hwp_text`, `needs_review`), and **not current**. It replaces 2026-11-16 as the stay edition shown by the manual reader and as the end point of the stay notices; the 2026-11-16 entry stays pinned for history (`superseded_by_pending`). Current stays visa 2026-10-19 and stay 2026-11-02. The visa edition is unchanged (2026-11-06, pending review).
+
+- `2026-12-04/stay_manual_261204.hwp` (+ `extracted/full_text/`, `markdown/`)
+- Change review: `audits/manual-refresh-20261204/README.md` (2 hunks vs 2026-11-16: cover month, F-5 livelihood requirement income-type list; 15 hunks cumulative vs current 2026-11-02).
+
 ### Markdown derived texts (2026.10)
 
 The owner supplied HWP→Markdown conversions of both current editions (`incoming/261019_hikorea_markdown_2.zip`, 2026-10-22). They keep headings and tables, which the PDF text layer flattens, but they have no page numbers.

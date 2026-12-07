@@ -23,7 +23,7 @@
     {
       "id": "s-d2-parttime-restricted-field-violation",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "❍ (취업 제한 분야 불법취업)",
       "codes": [
         "D-2"
@@ -40,7 +40,7 @@
     {
       "id": "s-d43-change-jeju-intl-school",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "- ｢제주특별자치도 설치 및 국제자유도시 조성을 위한 특별법｣ 제223조에 따른 국제학교",
       "codes": [
         "D-4-3"
@@ -57,7 +57,7 @@
     {
       "id": "s-g13-change-paternity-suit-target",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "- 한국인 부 또는 모를 특정하여 인지청구소송을 진행 중인 외국인",
       "codes": [
         "G-1-3"
@@ -74,7 +74,7 @@
     {
       "id": "s-g13-change-paternity-suit-documents",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "유전자 감정결과서, 한국인 부 또는 모와 촬영한 사진 등",
       "codes": [
         "G-1-3"
@@ -91,7 +91,7 @@
     {
       "id": "s-d101-intern-restriction-narrowed",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "※ 기술창업(D-10-2) 자격 소지자는 인턴활동 불가",
       "codes": [
         "D-10-1"
@@ -108,7 +108,7 @@
     {
       "id": "s-f4-adaptation-program-targets",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "* (조기적응프로그램 이수 대상)",
       "codes": [
         "F-4"
@@ -126,7 +126,7 @@
     {
       "id": "s-f4-residence-report-exemption-wording",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "* 조기적응프로그램 이수 면제 대상은",
       "codes": [
         "F-4"
@@ -143,7 +143,7 @@
     {
       "id": "s-e74r-depop-jobseeker-registration-cert",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "※ 자격변경 신청일을 기준으로 유효한 구직등록필증을 소지하여야 함",
       "codes": [
         "E-7-4R"
@@ -160,7 +160,7 @@
     {
       "id": "s-e74r-employer-recommendation-depop-exception",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "- (인구감소지역 특례) 인구감소지역이 아닌 지역",
       "line_prefixes": [
         "- (인구감소지역 특례) 인구감소지역이 아닌 지역",
@@ -182,7 +182,7 @@
     {
       "id": "s-e74r-agri-fishery-contract-salary",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "❍ 지역특화 숙련기능인력(E-7-4R)으로 자격변경이 되면 지급 예정 연봉",
       "codes": [
         "E-7-4R"
@@ -199,7 +199,7 @@
     {
       "id": "s-e74r-long-tenure-bonus",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "※ 5년 이상 근속 시 추가 가점 부여",
       "codes": [
         "E-7-4R"
@@ -216,7 +216,7 @@
     {
       "id": "s-e74r-employer-no-current-e9",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "※ 비전문취업(E-9), 선원취업(E-10), 방문취업(H-2)에서 숙련기능인력(E-7-4, E-7-4R)으로 변경되어",
       "codes": [
         "E-7-4R"
@@ -233,7 +233,7 @@
     {
       "id": "s-e74r-employer-quota-minimum",
       "role": "stay",
-      "pair": "stay_hwp_261102_to_261116",
+      "pair": "stay_hwp_261102_to_261204",
       "match_new_line_prefix": "- 고용 가능 인원 계산 값의 소수점 이하는 올림하며",
       "codes": [
         "E-7-4R"
@@ -246,6 +246,23 @@
       "title_en": "E-7-4R employer quota: wording of the minimum number changed",
       "summary_ko": "E-9·E-10 외국인 근로자를 고용 중인 기업의 ‘최소 1명(인구감소지역, 뿌리산업, 농축어업은 2명) 고용 가능’이 ‘내국인 고용인원이 없더라도 1명(…2명) 고용 가능’으로 바뀌었어요.",
       "summary_en": "For employers that currently employ E-9 or E-10 workers, \"at least 1 (2 in depopulation areas, root industries, agriculture/livestock/fishery) may be hired\" now reads \"1 (…2) may be hired even with no Korean employees\"."
+    },
+    {
+      "id": "s-f5-livelihood-income-types-listed",
+      "role": "stay",
+      "pair": "stay_hwp_261102_to_261204",
+      "match_new_line_prefix": "㉮ 이자소득",
+      "codes": [
+        "F-5"
+      ],
+      "procedures": [
+        "status_change"
+      ],
+      "reader_hash": "c-F-5.s.change",
+      "title_ko": "영주(F-5) 생계유지 요건: 인정되는 소득 종류 목록 추가",
+      "title_en": "Permanent residence (F-5) livelihood requirement: list of recognized income types added",
+      "summary_ko": "영주(F-5) 생계유지 요건의 ‘인정되는 소득 종류’에 소득 여섯 가지(이자·배당·사업·근로·연금·기타소득)를 나열한 문구와 각주(사업소득 예시, 연금소득은 연금수혜자 F-5-13 해당)가 추가됐어요. F-5-2/3, F-5-6, F-5-7, F-5-14, F-5-27은 별도 지침에 따른다는 원문 안내가 같은 요건 앞부분에 있으니 원문을 확인하세요.",
+      "summary_en": "The ‘recognized income types’ item of the F-5 livelihood requirement now lists six income types (interest, dividend, business, earned, pension and other income) with footnotes (examples of business income; pension income applies to pension recipients, F-5-13). The source says F-5-2/3, F-5-6, F-5-7, F-5-14 and F-5-27 follow separate guidance, so check the original."
     }
   ]
 }

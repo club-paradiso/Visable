@@ -31,28 +31,28 @@
    }
   },
   "s": {
-   "id": "stay_manual_2026_11_16_reader_md",
-   "file": "stay_manual_261116.md",
+   "id": "stay_manual_2026_12_04_reader_md",
+   "file": "stay_manual_261204.md",
    "title": "외국인체류 안내매뉴얼",
    "title_en": "Foreigner Stay/Residence Guide Manual",
-   "date": "2026-11-16",
-   "version": "2026.11",
-   "official_file": "docs/source-manuals/2026-11-16/stay_manual_261116.hwp",
+   "date": "2026-12-04",
+   "version": "2026.12",
+   "official_file": "docs/source-manuals/2026-12-04/stay_manual_261204.hwp",
    "official_kind": "hwp",
-   "crosscheck_text": "docs/source-manuals/2026-11-16/extracted/full_text/stay_manual_261116.txt",
+   "crosscheck_text": "docs/source-manuals/2026-12-04/extracted/full_text/stay_manual_261204.txt",
    "crosscheck_kind": "hwp_viewtext",
    "previous": {
     "date": "2026-11-02",
     "version": "2026.11",
     "pdf": "docs/source-manuals/2026-11-02/stay_manual_261102.pdf"
    },
-   "markdown": "docs/source-manuals/2026-11-16/markdown/stay_manual_261116.md",
-   "sha256": "d69c511cba7b680005c4ee7f641d191146418309f218b9f80f3b7fd86551bfbe",
+   "markdown": "docs/source-manuals/2026-12-04/markdown/stay_manual_261204.md",
+   "sha256": "35c8f18f8202f1b618f611cd35055d77fe9f4261ca3a5eef24b93807ef58a0e3",
    "official_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
    "approval_state": "needs_review",
    "text_crosscheck": {
-    "probes": 10025,
-    "matched": 9999,
+    "probes": 10027,
+    "matched": 10001,
     "ratio": 0.9974
    }
   }
@@ -2903,7 +2903,7 @@
    },
    "s": {
     "title": "영주(F-5)",
-    "bytes": 78796,
+    "bytes": 79030,
     "sections": [
      {
       "t": "sec",
@@ -3888,7 +3888,7 @@
   {
    "src": "s",
    "key": "F-5",
-   "chars": 33430,
+   "chars": 33497,
    "missing": 132,
    "added": 0
   },

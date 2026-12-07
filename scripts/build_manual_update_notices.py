@@ -4,7 +4,7 @@
 Input
   audits/manual-refresh-*/<pair>.json     paragraph-level edition diffs (scripts/diff_manual_paragraph_editions.py);
                                           each pair compares the edition the guidance follows with the newest staged one
-                                          (visa 2026-10-19 → 2026-11-06, stay 2026-11-02 → 2026-11-16)
+                                          (visa 2026-10-19 → 2026-11-06, stay 2026-11-02 → 2026-12-04)
   data/manual-updates/hunk_mapping.json   hand-written status/procedure mapping for every changed hunk
   docs/source-manuals/source_manifest.json   pending_review_editions (hash-pinned editions)
 

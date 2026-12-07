@@ -729,7 +729,34 @@
       ],
       "would_supersede": "stay_manual_2026_11_02_pdf",
       "manifest_slot": "pending_review_editions",
-      "change_review_artifact": "audits/manual-refresh-20261116/README.md"
+      "change_review_artifact": "audits/manual-refresh-20261116/README.md",
+      "superseded_by_pending": "stay_manual_2026_12_04_hwp_text"
+    },
+    "stay_manual_2026_12_04_hwp_text": {
+      "approval_state": "needs_review",
+      "effective_date": "",
+      "parser": "scripts/decrypt_hwp_distribution.py (배포용 HWP ViewText AES)",
+      "reviewer": "",
+      "reviewed_at": "",
+      "source_confidence": "unreviewed",
+      "has_tables_or_annexes": true,
+      "section_locator": "none_verified",
+      "source_path": "docs/source-manuals/2026-12-04/stay_manual_261204.hwp",
+      "source_sha256": "88d7ccf8dbed97f01cb4a835b2bdc70f02794ddced2792ed46d3d7d7e497edaf",
+      "source_original_hwp_sha256": "88d7ccf8dbed97f01cb4a835b2bdc70f02794ddced2792ed46d3d7d7e497edaf",
+      "extracted_text_path": "docs/source-manuals/2026-12-04/extracted/full_text/stay_manual_261204.txt",
+      "extracted_text_sha256": "681fb60209d8fd8b39342f6b6d68e63f3d4c0e69766d690791c983a6a2c21400",
+      "extraction_warnings": [
+        "Staged 2026-12-07 from an owner-supplied HWP (file date 261204, cover '2026. 12.'). No PDF printout was received, so there are no page numbers and no page corpus.",
+        "The extraction has not been compared against the original by a human. Do not read the filename date as a verified legal effective date.",
+        "Not approved: MUST NOT support direct legal or administrative claims in AI answers."
+      ],
+      "table_extraction_warnings": [
+        "HWP tables may be flattened or out of reading order. Never infer row/column relationships, conditional document requirements or exemptions without checking the original."
+      ],
+      "would_supersede": "stay_manual_2026_11_02_pdf",
+      "manifest_slot": "pending_review_editions",
+      "change_review_artifact": "audits/manual-refresh-20261204/README.md"
     }
   }
 }
