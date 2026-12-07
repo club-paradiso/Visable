@@ -738,7 +738,16 @@
   function bindSuggest() {
     var form = el('#civicSearchForm'), input = el('#civicQuery'), list = el('#civicSuggest');
     if (!form || !input || !list) return;
-    input.addEventListener('input', function (event) { if (event.isComposing) sugg.composingAt = Date.now(); setActive(-1); scheduleSuggest(); });
+    input.addEventListener('input', function (event) {
+      if (event.isComposing) sugg.composingAt = Date.now();
+      // An input event for the text the list was already built from (WebKit sends one after an
+      // arrow key commits the last Korean syllable) must not drop the option picked with the
+      // arrow keys; only a changed text starts a new selection.
+      var box = el('.cs-suggest');
+      var unchanged = !!box && !box.hidden && sugg.items.length > 0 && sugg.renderedKey === lang() + '|' + input.value;
+      if (!unchanged) setActive(-1);
+      scheduleSuggest();
+    });
     // A composition cancelled by blur may never send compositionend; focus starts clean.
     input.addEventListener('focus', function () { sugg.composing = false; openSheet(); loadSuggestIndex().catch(function () {}); if (input.value.trim()) scheduleSuggest(); });
     var sheetClose = el('[data-cs-sheet-close]');
