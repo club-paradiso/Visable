@@ -54,7 +54,7 @@
 
 전후 화면: `shots/compare-{home,ai,nationality,checklists,manual,new-home}-m.png`(왼쪽 전, 오른쪽 후), 여정 `shots/{before,after}-j*.png`, 수치 `shots/{before,after}-metrics.json`, 검출 `shots/impeccable-{before,after}/`.
 
-로컬 비주얼 골든(ADR-005 방식: 같은 Chromium, 폰트 CDN 차단) 58개 상태 중 18개가 바뀌었고, 18개 모두 이번에 바꾼 화면에 해당한다(홈·Waymaker·매뉴얼 3개는 차이 이미지를 직접 열어 확인했고, 나머지는 바뀐 규칙과 위치로 대조): 칩 줄바꿈, Waymaker 탭 한 줄, 체크리스트 헤더, 국적 히어로 여백, 매뉴얼 버튼·개정 알림, new-home 안내 테두리, 문단 줄바꿈. 커밋된 기준 이미지는 저장소에 없다(ADR-005: CI가 생성). 그래서 기준 갱신은 하지 않았다.
+로컬 비주얼 골든(ADR-005 방식: 같은 Chromium, 폰트 CDN 차단) 58개 상태 중 18개가 바뀌었고, 18개 모두 이번에 바꾼 화면에 해당한다(홈·Waymaker·매뉴얼 3개는 차이 이미지를 직접 열어 확인했고, 나머지는 바뀐 규칙과 위치로 대조): 칩 줄바꿈, Waymaker 탭 한 줄, 체크리스트 헤더, 국적 히어로 여백, 매뉴얼 버튼·개정 알림, new-home 안내 테두리, 문단 줄바꿈. CI 기준(`tests/golden/__screenshots__/ci/`)에서는 17개 상태가 달라져 golden-visual이 실패했다. 17개 모두 이번에 바꾼 페이지였다(홈 계열 모바일 +19px은 칩 줄바꿈 한 줄, 체크리스트·국적·new-home은 44px 대상·여백). Actions 결과물은 이 환경에서 내려받을 수 없다(blob 호스트 차단). 그래서 ADR-005의 경로를 따랐다. 바뀐 17개 기준 파일만 지우면 CI 러너가 같은 Chromium으로 다시 만들어 브랜치에 커밋한다. 의도하지 않은 상태의 기준은 건드리지 않았다.
 
 ## 4. 상태 구분
 
@@ -73,7 +73,7 @@
 | `npm run test:preview` | 144/146. 실패 2건(마크업의 "Visable" 언급, index.html 링크)은 **HEAD에서도 똑같이 실패**하는 기존 결함 |
 | `node scripts/check_civic_tokens.mjs` | 7 통과 |
 | `npm run test:golden` | 126 통과, 6 건너뜀 |
-| `npm run test:golden:visual` | 저장소에 기준 이미지가 없어 첫 실행은 전부 "생성"(ADR-005). HEAD와 로컬로 비교한 결과는 위와 같음 |
+| `npm run test:golden:visual` | 로컬 `local` 기준은 없어서 HEAD와 대조함(18/58이 의도대로 변경). CI는 17/58 변경 → 그 17개 기준만 재생성 |
 | `npm run test:e2e` | E2E_RESULT |
 
 **확인 못 함**
