@@ -337,7 +337,7 @@ body.searched .hero-container::before {
   --k-mono: "Space Mono", "Pretendard", "Pretendard Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --k-display: "Unbounded", "Pretendard", system-ui, sans-serif;
   --k-pixel: "Pixelify Sans", "Pretendard", ui-monospace, monospace;
-  --k-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* Kitsch bouncy easing */
+  --k-spring: cubic-bezier(0.23, 1, 0.32, 1); /* 2026-12: overshoot removed (ease-out) */
   --k-blue-1: #EAF1FE; --k-blue-2: #CFE0FC; --k-blue-3: #9FC0F8;
 }
 
