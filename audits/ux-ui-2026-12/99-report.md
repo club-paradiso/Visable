@@ -74,10 +74,11 @@
 | `node scripts/check_civic_tokens.mjs` | 7 통과 |
 | `npm run test:golden` | 126 통과, 6 건너뜀 |
 | `npm run test:golden:visual` | 로컬 `local` 기준은 없어서 HEAD와 대조함(18/58이 의도대로 변경). CI는 17/58 변경 → 그 17개 기준만 재생성 |
-| `npm run test:e2e` | E2E_RESULT |
+| `npm run test:e2e` (로컬 전체 2004개) | 1776 통과 / 208 건너뜀 / 20 실패. 18건(landing-boot 워드마크 해시 파일명 ×12, e7-guide 폰트 CDN 차단 콘솔 오류 ×6)은 HEAD에서도 똑같이 실패한다(desktop에서 대조함, 환경·기존 결함). 2건(overlay-anchoring 부팅 30초 초과)은 같은 spec만 단독으로 다시 돌렸을 때 42/42 통과(전체 실행 중 부하) |
+| GitHub CI (PR #794, 8845d85) | validate, golden-local, golden-visual, landing-restoration-e2e, **webkit-e2e**, **mobile-webkit-qa**, mobile-render-qa, checklists 모두 통과 |
 
 **확인 못 함**
-- iPhone Safari·WebKit 실기기, Android Chrome 실기기, 실제 화면 낭독기(VoiceOver/TalkBack). 낭독 순서는 DOM 순서와 접근 가능한 이름까지만 봤다.
+- iPhone Safari 실기기, Android Chrome 실기기(WebKit 엔진은 CI의 webkit-e2e·mobile-webkit-qa로 확인했지만 실기기는 아님), 실제 화면 낭독기(VoiceOver/TalkBack). 낭독 순서는 DOM 순서와 접근 가능한 이름까지만 봤다.
 - 실제 Pretendard 폰트로 렌더링한 결과. 이 환경은 폰트 CDN이 막혀 있어 대체 글꼴로 측정했다.
 - 운영 백엔드가 붙은 상태의 Waymaker 답변 화면. 답변 로직은 건드리지 않았다.
 - 인쇄 미리보기 결과물. 체크리스트의 인쇄 버튼이 있고 클릭 가능한 것까지만 확인했다.
