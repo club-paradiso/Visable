@@ -763,7 +763,8 @@ html[data-editorial-theme="archive_diary"] body.product-waymaker .ai-welcome-chi
     overflow: visible;
   }
   .wm-workspace-nav {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+    /* One row whatever the number of modes (the fourth, "전체 도구", used to wrap alone). */
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0;
     max-width: var(--wm-col); margin: 0 auto;
   }
   .wm-workspace-nav .wm-workspace-nav-link {
@@ -863,4 +864,10 @@ html[data-editorial-theme="archive_diary"] body.product-waymaker .ai-welcome-chi
   .msg-row, .typing-dot { animation: none; }
   .wm-aurora, .skip-link, .wm-workspace-nav-link, .ai-welcome-chip, .wm-composer, .send-btn, .answer-action { transition: none; }
   .chat-history { scroll-behavior: auto; }
+}
+
+/* 2026-12 UX/UI pass: four modes in one row on narrow phones. */
+@media (max-width: 480px) {
+  .wm-workspace-nav .wm-workspace-nav-link { padding-inline: 2px; }
+  .wm-workspace-nav .wm-nav-label { font-size: 13px; }
 }
