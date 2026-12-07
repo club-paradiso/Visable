@@ -772,7 +772,45 @@
         "method": "npx kordoc@4.24.1 (reproduces the committed 2026-11-09 stay Markdown byte for byte, images included)",
         "use": "manual reader only; not a grounding source"
       },
-      "review_record": "audits/manual-refresh-20261116/README.md"
+      "review_record": "audits/manual-refresh-20261116/README.md",
+      "superseded_by_pending": "2026-12-04",
+      "note": "Superseded on 2026-12-04 by the newer staged stay edition (docs/source-manuals/2026-12-04/). Kept for the change history; the manual reader and notices now use 2026-12-04."
+    },
+    {
+      "role": "stay_residence_manual",
+      "file": "docs/source-manuals/2026-12-04/stay_manual_261204.hwp",
+      "file_sha256": "88d7ccf8dbed97f01cb4a835b2bdc70f02794ddced2792ed46d3d7d7e497edaf",
+      "extracted_text_file": "docs/source-manuals/2026-12-04/extracted/full_text/stay_manual_261204.txt",
+      "extracted_text_sha256": "681fb60209d8fd8b39342f6b6d68e63f3d4c0e69766d690791c983a6a2c21400",
+      "version": "2026.12",
+      "source_date": "2026-12-04",
+      "source_date_basis": "filename date; not verified as legal effective date",
+      "status": "pending_review",
+      "registry_id_when_promoted": "stay_manual_2026_12_04_hwp_text",
+      "verification_status": "user_supplied_unreviewed_text_extraction",
+      "original_hwp_sha256": "88d7ccf8dbed97f01cb4a835b2bdc70f02794ddced2792ed46d3d7d7e497edaf",
+      "original_file_stored": true,
+      "warning": "Parsed HWP text is NOT an approved, page-faithful edition. No PDF printout was received, so there are no page numbers. Do not promote to runtime legal grounding or use table relationships without checking source.",
+      "change_review_artifact": "audits/manual-refresh-20261204/README.md",
+      "original_file": "docs/source-manuals/2026-12-04/stay_manual_261204.hwp",
+      "same_method_extraction": {
+        "file": "docs/source-manuals/2026-12-04/extracted/full_text/stay_manual_261204.txt",
+        "file_sha256": "681fb60209d8fd8b39342f6b6d68e63f3d4c0e69766d690791c983a6a2c21400",
+        "method": "scripts/decrypt_hwp_distribution.py (same script that reproduces the committed 2026-11-16 stay extraction byte for byte)"
+      },
+      "same_method_diff": [
+        "audits/manual-refresh-20261204/stay_hwp_261116_to_261204.md",
+        "audits/manual-refresh-20261204/stay_hwp_261116_to_261204.json",
+        "audits/manual-refresh-20261204/stay_hwp_261102_to_261204.md",
+        "audits/manual-refresh-20261204/stay_hwp_261102_to_261204.json"
+      ],
+      "derived_reader_markdown": {
+        "file": "docs/source-manuals/2026-12-04/markdown/stay_manual_261204.md",
+        "file_sha256": "35c8f18f8202f1b618f611cd35055d77fe9f4261ca3a5eef24b93807ef58a0e3",
+        "method": "npx kordoc@4.24.1 (reproduces the committed 2026-11-16 stay Markdown byte for byte, images included)",
+        "use": "manual reader only; not a grounding source"
+      },
+      "review_record": "audits/manual-refresh-20261204/README.md"
     }
   ]
 }

@@ -2,15 +2,15 @@
  "schema_version": 1,
  "generated_by": "scripts/build_manual_update_notices.py",
  "state": "pending_review",
- "note": "새로 반입된 매뉴얼(사증 2026-11-06, 체류 2026-11-16)에서 바뀐 곳입니다. 아직 사람이 검토하지 않았고, Visable의 자격별 안내·AI 답변은 이전 판을 따릅니다. 신청 전에 원문을 확인하세요.",
+ "note": "새로 반입된 매뉴얼(사증 2026-11-06, 체류 2026-12-04)에서 바뀐 곳입니다. 아직 사람이 검토하지 않았고, Visable의 자격별 안내·AI 답변은 이전 판을 따릅니다. 신청 전에 원문을 확인하세요.",
  "editions": {
   "stay": {
-   "source_date": "2026-11-16",
-   "version": "2026.11",
+   "source_date": "2026-12-04",
+   "version": "2026.12",
    "status": "pending_review",
-   "hwp_sha256": "289c249d0fdbf87871ba74f7c97551e7ab1e8d89a7a22822c28ec51aae1c0e95",
-   "diff": "audits/manual-refresh-20261116/stay_hwp_261102_to_261116.md",
-   "reader_markdown": "docs/source-manuals/2026-11-16/markdown/stay_manual_261116.md",
+   "hwp_sha256": "88d7ccf8dbed97f01cb4a835b2bdc70f02794ddced2792ed46d3d7d7e497edaf",
+   "diff": "audits/manual-refresh-20261204/stay_hwp_261102_to_261204.md",
+   "reader_markdown": "docs/source-manuals/2026-12-04/markdown/stay_manual_261204.md",
    "compared_with": "261102"
   },
   "visa": {
@@ -108,7 +108,7 @@
    "manual_lines": [
     "- 한국인 부 또는 모를 특정하여 인지청구소송을 진행 중인 외국인(혼외자녀 및 양육자) 등"
    ],
-   "manual_line_no": 14703,
+   "manual_line_no": 14708,
    "state": "pending_review"
   },
   {
@@ -129,7 +129,7 @@
    "manual_lines": [
     "유전자 감정결과서, 한국인 부 또는 모와 촬영한 사진 등 (한국인 부 또는 모를 특정하여 인지청구소송을 진행 중인 외국인의 경우)"
    ],
-   "manual_line_no": 14714,
+   "manual_line_no": 14719,
    "state": "pending_review"
   },
   {
@@ -174,7 +174,7 @@
     "- 재외동포(F-4) 자격변경 신청 시 과거 범죄 경력이 없는 경우에 1회에 한해 제출 유예를 허용(거소신고자는 한시적 유예 대상에 해당하지 않음)",
     "※ (이수 면제대상) 국내 초‧중‧고교에 재학 중이거나 졸업한 사람, 만 6세 이하 또는 만 65세 이상인 사람, 현재 장기체류 자격으로 국내에서 3년 이상 체류한 사람, 이전에 조기적응프로그램을 이수한 사람, 사회통합프로그램 1단계 이상 이수 중이거나 이수한 사람, 중증장애인"
    ],
-   "manual_line_no": 15254,
+   "manual_line_no": 15259,
    "state": "pending_review"
   },
   {
@@ -195,7 +195,7 @@
    "manual_lines": [
     "* 조기적응프로그램 이수 면제 대상은 재외동포(F-4) 자격변경 시 조기적응프로그램 이수 면제 대상과 동일함"
    ],
-   "manual_line_no": 15264,
+   "manual_line_no": 15269,
    "state": "pending_review"
   },
   {
@@ -216,7 +216,7 @@
    "manual_lines": [
     "※ 자격변경 신청일을 기준으로 유효한 구직등록필증을 소지하여야 함"
    ],
-   "manual_line_no": 17205,
+   "manual_line_no": 17210,
    "state": "pending_review"
   },
   {
@@ -239,7 +239,7 @@
     "※ 현재 인구감소지역에서 체류 및 근무 중인 비전문취업(E-9) 외국인 등은 원칙대로 1년 이상 근무중인 기업 추천 필요",
     "※ (경과 규정) 단, 민원인 신뢰 보호 및 현장 혼선 방지를 위해 ’25-’26년도 지역특화형 비자 사업 종료일인 ’26. 12. 31.(목)까지 신청된 건은 예외 적용 가능"
    ],
-   "manual_line_no": 17331,
+   "manual_line_no": 17336,
    "state": "pending_review"
   },
   {
@@ -260,7 +260,7 @@
    "manual_lines": [
     "❍ 지역특화 숙련기능인력(E-7-4R)으로 자격변경이 되면 지급 예정 연봉이 2,600만 원 이상이 되는 것으로 고용계약이 되어 있을 것(농․축산업, 어업․내항상선 종사자는 2,589만원)"
    ],
-   "manual_line_no": 17348,
+   "manual_line_no": 17353,
    "state": "pending_review"
   },
   {
@@ -281,7 +281,7 @@
    "manual_lines": [
     "※ 5년 이상 근속 시 추가 가점 부여"
    ],
-   "manual_line_no": 17391,
+   "manual_line_no": 17396,
    "state": "pending_review"
   },
   {
@@ -302,7 +302,7 @@
    "manual_lines": [
     "※ 비전문취업(E-9), 선원취업(E-10), 방문취업(H-2)에서 숙련기능인력(E-7-4, E-7-4R)으로 변경되어 현재 비전문취업(E-9), 선원취업(E-10), 방문취업(H-2) 근로자가 없게된 경우에도 허용"
    ],
-   "manual_line_no": 17411,
+   "manual_line_no": 17416,
    "state": "pending_review"
   },
   {
@@ -323,7 +323,32 @@
    "manual_lines": [
     "- 고용 가능 인원 계산 값의 소수점 이하는 올림하며, 현재 비전문취업(E-9) 및 선원취업(E-10) 외국인 근로자를 고용하고 있는 기업의 경우 내국인 고용인원이 없더라도 1명(인구감소지역, 뿌리산업, 농축어업은 2명) 고용 가능"
    ],
-   "manual_line_no": 17428,
+   "manual_line_no": 17433,
+   "state": "pending_review"
+  },
+  {
+   "id": "s-f5-livelihood-income-types-listed",
+   "role": "stay",
+   "kind": "added",
+   "codes": [
+    "F-5"
+   ],
+   "procedures": [
+    "status_change"
+   ],
+   "reader_hash": "c-F-5.s.change",
+   "title_ko": "영주(F-5) 생계유지 요건: 인정되는 소득 종류 목록 추가",
+   "title_en": "Permanent residence (F-5) livelihood requirement: list of recognized income types added",
+   "summary_ko": "영주(F-5) 생계유지 요건의 ‘인정되는 소득 종류’에 소득 여섯 가지(이자·배당·사업·근로·연금·기타소득)를 나열한 문구와 각주(사업소득 예시, 연금소득은 연금수혜자 F-5-13 해당)가 추가됐어요. F-5-2/3, F-5-6, F-5-7, F-5-14, F-5-27은 별도 지침에 따른다는 원문 안내가 같은 요건 앞부분에 있으니 원문을 확인하세요.",
+   "summary_en": "The ‘recognized income types’ item of the F-5 livelihood requirement now lists six income types (interest, dividend, business, earned, pension and other income) with footnotes (examples of business income; pension income applies to pension recipients, F-5-13). The source says F-5-2/3, F-5-6, F-5-7, F-5-14 and F-5-27 follow separate guidance, so check the original.",
+   "manual_lines": [
+    "㉮ 이자소득 ㉯ 배당소득",
+    "㉰ 사업소득* ㉱ 근로소득",
+    "㉲ 연금소득** ㉳ 기타소득",
+    "* (사업소득) 프리랜서, 농립수산업, 주택임대 등",
+    "** (연금소득) 연금수혜자(F-5-13) 영주자격을 신청한 사람 해당"
+   ],
+   "manual_line_no": 12233,
    "state": "pending_review"
   }
  ]

@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "role": "stay",
+    "old_label": "261116",
+    "new_label": "261204",
+    "old_path": "docs/source-manuals/2026-11-16/extracted/full_text/stay_manual_261116.txt",
+    "new_path": "docs/source-manuals/2026-12-04/extracted/full_text/stay_manual_261204.txt",
+    "old_paragraphs": 22205,
+    "new_paragraphs": 22210,
+    "hunks": 2,
+    "added_lines": 5,
+    "removed_lines": 0,
+    "changed_hunks": 1,
+    "changed_ratio": 0.00015760441292356187,
+    "extraction_mismatch_suspected": false,
+    "review_status": "candidates_for_human_review"
+  },
+  "affected_status_codes": [
+    {
+      "parent": "F-5",
+      "codes": [
+        "F-5-10",
+        "F-5-13"
+      ],
+      "hunks": 2,
+      "added": 2,
+      "removed": 0,
+      "changed": 0
+    }
+  ],
+  "hunks": [
+    {
+      "kind": "changed",
+      "old_start": 7,
+      "new_start": 7,
+      "anchor": "",
+      "codes": [],
+      "old_lines": [
+        "2026. 11."
+      ],
+      "new_lines": [
+        "2026. 12."
+      ]
+    },
+    {
+      "kind": "added",
+      "old_start": null,
+      "new_start": 12233,
+      "anchor": "학사·석사 학위증 및 자격증 소지자(F-5-10) 또는 연금 수혜자 영주(F-5-13) 자격을 신청한 경우는 신청인만 소득주체로 인정",
+      "codes": [
+        "F-5-10",
+        "F-5-13"
+      ],
+      "old_lines": [],
+      "new_lines": [
+        "㉮ 이자소득 ㉯ 배당소득",
+        "㉰ 사업소득* ㉱ 근로소득",
+        "㉲ 연금소득** ㉳ 기타소득",
+        "* (사업소득) 프리랜서, 농립수산업, 주택임대 등",
+        "** (연금소득) 연금수혜자(F-5-13) 영주자격을 신청한 사람 해당"
+      ]
+    }
+  ]
+}
