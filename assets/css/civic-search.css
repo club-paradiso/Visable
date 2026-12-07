@@ -870,6 +870,10 @@ html[dir="rtl"] .cs-service:hover > .cs-icon { transform: translateX(-3px) scale
 }
 #civicLanding .cs-directory .cs-service > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 680px) {
+  #civicLanding .cs-directory .cs-tool-tabs { flex-wrap: wrap; overflow: visible; }
+  #civicLanding .cs-directory .cs-tool-tabs button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; padding-inline: 7px; }
+}
+@media (max-width: 374px) {
   #civicLanding .cs-directory .cs-tool-tabs {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));

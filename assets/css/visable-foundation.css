@@ -82,5 +82,4 @@
   :is(main,dialog,[role="dialog"],#pathwaySection) :is(textarea,select,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden])) {
     font-size: max(16px, 1rem);
   }
-  :is(#pathwaySection,#civicBrowsePanel,.vs-service-nav) :is(button,a) { min-block-size: 44px; }
 }

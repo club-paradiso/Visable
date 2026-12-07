@@ -136,7 +136,7 @@ async function inspectTools() {
   const home = await browser.newPage();
   await home.goto(origin + '/#csTools', {waitUntil:'domcontentloaded'});
   await home.waitForSelector('#civicLanding[data-cs-hydrated]');
-  const entries = await home.$eval(directory, nodes => nodes.map(node => ({
+  const entries = await home.$$eval(directory, nodes => nodes.map(node => ({
     href: node.getAttribute('href'), key: node.dataset.target || node.dataset.action || node.getAttribute('href')
   })));
   await home.close();
@@ -154,7 +154,7 @@ async function inspectTools() {
       if (!entry.href) {
         await page.waitForSelector('#civicLanding[data-cs-hydrated]');
         if (i) {
-          const tiles = await page.$(directory);
+          const tiles = await page.$$(directory);
           await tiles[i-1].click();
           await page.waitForSelector(targets[entry.key], { visible:true, timeout:6000 });
         }

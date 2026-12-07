@@ -1296,9 +1296,10 @@ function exportFile(name, value) {
   a.href = url;
   a.download = name;
   document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  try { a.click(); } finally {
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
 }
 
 function exportNational() {
