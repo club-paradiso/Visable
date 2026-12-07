@@ -405,10 +405,14 @@
     // The active header reserves its space for language and theme controls.
     // A language re-render preserves the visitor's intentional expansion.
     directory.addEventListener('toggle', function () { syncDirectoryLink(); save(); });
-    // Coming back from a tool (Back button or a language re-render) restores the
-    // open state, the typed words and the selected group within this tab.
+    // Coming back from a tool with the Back button restores the open state, the
+    // typed words and the selected group within this tab.
+    // Only on Back/Forward: a fresh visit or reload still starts collapsed.
+    function cameBackToHere() {
+      try { var nav = performance.getEntriesByType('navigation')[0]; return !!nav && nav.type === 'back_forward'; } catch (e) { return false; }
+    }
     try {
-      var saved = JSON.parse(sessionStorage.getItem(STORE) || 'null');
+      var saved = cameBackToHere() ? JSON.parse(sessionStorage.getItem(STORE) || 'null') : null;
       if (saved && typeof saved === 'object') {
         if (typeof saved.q === 'string') input.value = saved.q.slice(0, 80);
         if (['all', 'prepare', 'stay', 'help'].indexOf(saved.g) >= 0) {
