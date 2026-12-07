@@ -8,17 +8,25 @@ description: >
   (":root:not([data-theme=\"archive_diary\"])", UX-10 Foundations)이며
   (2026-11-04 프런트엔드 재구축 Phase 4에서 index.html 인라인 스타일에서 그대로 옮김),
   scripts/check_civic_tokens.mjs가 그 값으로 WCAG 대비 하한을 계산한다.
-  아래 colors 값은 그 층을 옮겨 적은 것이다. 값이 다르면 tokens.css가 맞다.
+  아래 colors의 중립·보조 값은 그 층을 옮겨 적은 것이다. 값이 다르면 tokens.css가 맞다.
   단, 사용자가 스킨(Default/Stamp/Chrome/Neon, assets/css/visable-theme-skins.css)을
   고른 상태에서는 그 스킨의 --vs-* 값이 --cs-*/--vp-* 토큰을 !important로 덮어쓴다.
   화면에 보이는 색이 아래 값과 다르면 먼저 활성 스킨을 확인할 것(2026-10-24 메모).
+  브랜드 주색(primary 계열)은 2026-12부터 기본 스킨(data-vt="default")의 Visable Blue를
+  기준으로 적는다. 기본 스킨이 기본값이라 사용자 대부분이 실제로 보는 색이고, Figma와도 같다.
+  civic layer의 Civic Teal(#177366)은 스킨이 적용되지 않은 경우의 대체값으로 tokens.css에
+  그대로 남아 있다(civic-* 키).
 
 colors:
-  # 브랜드 (civic layer CSS 변수 → 이 문서 키)
-  primary:        "#177366"   # --ac
-  primary-deep:   "#0B4F44"   # --cta / --ac2 (기본 CTA, AAA 7:1 하한)
-  primary-hover:  "#0B4F44"   # --ac2
-  primary-mint:   "#3BE4B8"   # 다크 테마 --ac
+  # 브랜드 — 기본 스킨 Visable Blue (visable-theme-skins.css :root[data-vt="default"])
+  primary:        "#4E5FBA"   # --vs-ac → --ac, --cta, --color-primary
+  primary-deep:   "#3A4796"   # --vs-ac-text → --ac2 (텍스트 링크, 헤더 --vs-hdr)
+  primary-hover:  "#3A4796"   # --vs-ac-text
+  primary-soft:   "#E7E9F8"   # --vs-ac-soft → --acL
+  # civic layer 대체값 (tokens.css, 스킨이 없을 때만 보임)
+  civic-primary:  "#177366"   # civic --ac
+  civic-cta:      "#0B4F44"   # civic --cta / --ac2 (AAA 7:1 하한, check_civic_tokens가 검사)
+  civic-dark-primary: "#3BE4B8" # civic 다크 --ac
   accent:         "#D95C47"   # --cy
   accent-deep:    "#D95C47"   # --cy (별도 deep 토큰 없음)
   amber:          "#F2C879"   # --cWk (경고는 color-mix(--cWk 38%, --t1))
@@ -33,7 +41,7 @@ colors:
   dark-bg:        "#062A22"   # --bg0
   dark-surface:   "#0D3129"   # --bg1 (body[data-theme="dark"])
   dark-text:      "#F4EFE4"   # --t1
-  dark-primary:   "#3BE4B8"   # --ac
+  dark-primary:   "#9BA3E8"   # 기본 스킨 다크 --vs-ac (civic 다크는 civic-dark-primary)
 
 typography:
   hero-display:
@@ -113,7 +121,7 @@ spacing:
 components:
   # ─ 버튼
   button-primary:
-    backgroundColor: "{colors.primary-deep}"
+    backgroundColor: "{colors.primary}"   # 기본 스킨 --cta = --vs-ac (실제 글자 --vs-ac-ink #FFF 5.72:1, 아래 neutral 5.22:1, AA)
     textColor: "{colors.neutral}"
     rounded: "{rounded.md}"
     padding: "0 24px"
@@ -174,7 +182,7 @@ components:
     padding: "24px 28px"
   ai-kicker:
     backgroundColor: "transparent"
-    textColor: "{colors.primary-mint}"
+    textColor: "{colors.civic-dark-primary}"
     rounded: "{rounded.xs}"
     padding: "0"
   section-card:
@@ -242,16 +250,20 @@ HeroGateway(기능적 진입 관문) → StatBridge(신뢰 수치) → FeatureTr
 
 ## Colors
 
-팔레트는 **Civic Teal(`--ac #177366`)을 단일 브랜드 강조**로, CTA는 더 진한 `--cta #0B4F44`로 쓰고, 나머지는 따뜻한 종이+잉크 중성 톤이다. 값의 출처는 index.html civic token layer(UX-10 Foundations)이며, `scripts/check_civic_tokens.mjs`가 배포 CSS에서 직접 대비를 계산해 하한(본문 AA 4.5:1, 기본 CTA AAA 7:1)을 강제한다.
+팔레트는 **Visable Blue(`#4E5FBA`)를 단일 브랜드 강조**로 쓰고, 나머지는 따뜻한 종이+잉크 중성 톤이다. 주색은 기본 스킨(`assets/css/visable-theme-skins.css`, `:root[data-vt="default"]`)의 `--vs-ac`이며, 스킨 매핑을 거쳐 `--ac`·`--cta`·`--color-primary`가 된다. 기본 스킨이 기본값이라 사용자 대부분이 보는 색이고 Figma 디자인 시스템(Visable Blue)과 같다. 스킨이 적용되지 않은 경우에는 tokens.css civic layer의 Civic Teal(`--ac #177366`, CTA `--cta #0B4F44`)이 대체값으로 남아 있으며, `scripts/check_civic_tokens.mjs`는 그 civic layer의 대비 하한(본문 AA 4.5:1, 기본 CTA AAA 7:1)을 검사한다. (2026-12 문서 정렬: 이전 판은 Civic Teal을 주색으로 적었다. 코드 값은 바꾸지 않았다.)
 
 전체 팔레트 (대비는 WCAG 2 공식으로 계산한 값):
-- **CTA (`--cta #0B4F44`):** 기본 버튼 배경. `--bg1 #FFFCF5` 대비 9.25:1(AAA).
-- **Primary (`--ac #177366`):** 링크, 배지, 체크마크, 성공 상태, 포커스. `--bg1` 대비 5.57:1, `--bg0` 대비 5.2:1(AA).
+- **Primary (`#4E5FBA`, 기본 스킨 `--vs-ac`):** 링크, 배지, 체크마크, 포커스, 기본 버튼 배경(`--cta`로 매핑). 흰색 대비 5.72:1, `--bg1 #FFFCF5` 5.58:1, `--bg0 #F7F4EF` 5.22:1, 기본 스킨 바탕 `#F3F2EE` 5.11:1(AA). 버튼 위 흰 글자도 5.72:1로 AA다. civic CTA의 AAA 7:1 하한은 스킨 상태에서는 충족하지 않는다(알려진 차이, 아래 메모).
+- **Primary deep (`#3A4796`, `--vs-ac-text`):** 본문 크기 강조 텍스트, 헤더. 흰색 대비 8.33:1, `#F3F2EE` 7.43:1(AAA).
+- **Primary soft (`#E7E9F8`, `--vs-ac-soft`):** 선택·강조 배경.
+- **Civic 대체값:** `--ac #177366`(`--bg1` 대비 5.57:1, `--bg0` 5.2:1), `--cta #0B4F44`(`--bg1` 대비 9.25:1, AAA). 스킨이 없을 때만 보인다.
 - **Accent (`--cy #D95C47`, Coral):** 강조 타이포·아이콘. `--bg1` 대비 3.68:1이므로 본문 크기 텍스트 단독 사용 금지(큰 글자·비텍스트 요소만).
 - **Warning (`--cWk #F2C879`):** 직접 텍스트로 쓰지 않고 `color-mix(--cWk 38%, --t1)`로 만든 `--color-warning`을 쓴다.
 - **Paper (`--bg0 #F7F4EF`, `--bg1 #FFFCF5`):** 페이지·카드 배경. 본문 `--t1 #1C1F29`는 `--bg0` 대비 14.98:1, 보조 `--t2 #4D5261`은 7.1:1.
-- **Dark mode:** `[data-theme="dark"]`. `--bg0 #062A22`, `--t1 #F4EFE4`(13.45:1), `--ac #3BE4B8`(9.53:1).
+- **Dark mode:** `[data-theme="dark"]`. 기본 스킨 다크의 주색은 `#9BA3E8`(바탕 `#0E1116` 대비 7.92:1, 표면 `#171B23` 7.23:1). civic 다크는 `--bg0 #062A22`, `--t1 #F4EFE4`(13.45:1), `--ac #3BE4B8`(9.53:1).
 - **archive_diary 테마:** civic layer에서 의도적으로 제외(`:root:not([data-theme="archive_diary"])`).
+
+알려진 차이(2026-12): 기본 스킨의 기본 버튼은 `#4E5FBA` 위 흰 글자로 5.72:1(AA)이다. civic CTA가 지키던 AAA 7:1을 스킨에서도 지키려면 버튼 배경을 `--vs-ac-text #3A4796`(8.33:1)으로 옮겨야 하는데, 화면 전체의 버튼 색이 바뀌는 결정이라 문서 정렬과 분리했다.
 
 알려진 부채: index.html에는 이전 팔레트(초기 Emerald·Cyber Blue 포스터 테마) 변수 정의가 먼저 선언되고 civic layer가 뒤에서 덮어쓰는 구조가 남아 있다. 시각 회귀 테스트 없이 앞선 정의를 지우면 덮어쓰지 않은 변수가 바뀌므로, 정리는 화면 캡처 비교와 함께 별도로 한다.
 
