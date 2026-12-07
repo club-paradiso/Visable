@@ -1,0 +1,57 @@
+[
+  {
+    "antipattern": "line-length",
+    "name": "Line length too long",
+    "description": "Text lines wider than ~80 characters are hard to read. The eye loses its place tracking back to the start of the next line, so it is measured on the lines that rendered and charged when more than one of them runs long. Add a max-width (65ch to 75ch) to text containers.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "http://localhost:4173/new-home.html",
+    "line": 0,
+    "snippet": "~93 chars on 2 of 3 rendered lines (aim for <80)",
+    "selector": "div.nh-kiip-card:nth-of-type(1) > p"
+  },
+  {
+    "antipattern": "line-length",
+    "name": "Line length too long",
+    "description": "Text lines wider than ~80 characters are hard to read. The eye loses its place tracking back to the start of the next line, so it is measured on the lines that rendered and charged when more than one of them runs long. Add a max-width (65ch to 75ch) to text containers.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "http://localhost:4173/new-home.html",
+    "line": 0,
+    "snippet": "~88 chars on 2 of 3 rendered lines (aim for <80)",
+    "selector": "div.nh-kiip-card:nth-of-type(2) > p"
+  },
+  {
+    "antipattern": "line-length",
+    "name": "Line length too long",
+    "description": "Text lines wider than ~80 characters are hard to read. The eye loses its place tracking back to the start of the next line, so it is measured on the lines that rendered and charged when more than one of them runs long. Add a max-width (65ch to 75ch) to text containers.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "http://localhost:4173/new-home.html",
+    "line": 0,
+    "snippet": "~94 chars on 3 of 4 rendered lines (aim for <80)",
+    "selector": "#waymaker > div.nh-tool > div.nh-waymaker-text > p.nh-waymaker-note"
+  },
+  {
+    "antipattern": "line-length",
+    "name": "Line length too long",
+    "description": "Text lines wider than ~80 characters are hard to read. The eye loses its place tracking back to the start of the next line, so it is measured on the lines that rendered and charged when more than one of them runs long. Add a max-width (65ch to 75ch) to text containers.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "http://localhost:4173/new-home.html",
+    "line": 0,
+    "snippet": "~107 chars on 2 of 3 rendered lines (aim for <80)",
+    "selector": "div.nh-caution-inner > p"
+  },
+  {
+    "antipattern": "line-length",
+    "name": "Line length too long",
+    "description": "Text lines wider than ~80 characters are hard to read. The eye loses its place tracking back to the start of the next line, so it is measured on the lines that rendered and charged when more than one of them runs long. Add a max-width (65ch to 75ch) to text containers.",
+    "severity": "warning",
+    "category": "quality",
+    "file": "http://localhost:4173/new-home.html",
+    "line": 0,
+    "snippet": "~92 chars on 2 of 3 rendered lines (aim for <80)",
+    "selector": "div.nh-footer-inner > p"
+  }
+]
