@@ -253,7 +253,7 @@ HeroGateway(기능적 진입 관문) → StatBridge(신뢰 수치) → FeatureTr
 팔레트는 **Visable Blue(`#4E5FBA`)를 단일 브랜드 강조**로 쓰고, 나머지는 따뜻한 종이+잉크 중성 톤이다. 주색은 기본 스킨(`assets/css/visable-theme-skins.css`, `:root[data-vt="default"]`)의 `--vs-ac`이며, 스킨 매핑을 거쳐 `--ac`·`--cta`·`--color-primary`가 된다. 기본 스킨이 기본값이라 사용자 대부분이 보는 색이고 Figma 디자인 시스템(Visable Blue)과 같다. 스킨이 적용되지 않은 경우에는 tokens.css civic layer의 Civic Teal(`--ac #177366`, CTA `--cta #0B4F44`)이 대체값으로 남아 있으며, `scripts/check_civic_tokens.mjs`는 그 civic layer의 대비 하한(본문 AA 4.5:1, 기본 CTA AAA 7:1)을 검사한다. (2026-12 문서 정렬: 이전 판은 Civic Teal을 주색으로 적었다. 코드 값은 바꾸지 않았다.)
 
 전체 팔레트 (대비는 WCAG 2 공식으로 계산한 값):
-- **Primary (`#4E5FBA`, 기본 스킨 `--vs-ac`):** 링크, 배지, 체크마크, 포커스, 기본 버튼 배경(`--cta`로 매핑). 흰색 대비 5.72:1, `--bg1 #FFFCF5` 5.58:1, `--bg0 #F7F4EF` 5.22:1, 기본 스킨 바탕 `#F3F2EE` 5.11:1(AA). 버튼 위 흰 글자도 5.72:1로 AA다. civic CTA의 AAA 7:1 하한은 스킨 상태에서는 충족하지 않는다(알려진 차이, 아래 메모).
+- **Primary (`#4E5FBA`, 기본 스킨 `--vs-ac`):** 링크, 배지, 체크마크, 포커스, 기본 버튼 배경(`--cta`로 매핑). 흰색 대비 5.72:1, `--bg1 #FFFCF5` 5.58:1, `--bg0 #F7F4EF` 5.22:1, 기본 스킨 바탕 `#F3F2EE` 5.11:1(AA). 버튼 위 흰 글자도 5.72:1로 AA다. civic CTA의 AAA 7:1 하한은 스킨 상태에서는 적용하지 않는다(아래 결정 메모).
 - **Primary deep (`#3A4796`, `--vs-ac-text`):** 본문 크기 강조 텍스트, 헤더. 흰색 대비 8.33:1, `#F3F2EE` 7.43:1(AAA).
 - **Primary soft (`#E7E9F8`, `--vs-ac-soft`):** 선택·강조 배경.
 - **Civic 대체값:** `--ac #177366`(`--bg1` 대비 5.57:1, `--bg0` 5.2:1), `--cta #0B4F44`(`--bg1` 대비 9.25:1, AAA). 스킨이 없을 때만 보인다.
@@ -263,7 +263,7 @@ HeroGateway(기능적 진입 관문) → StatBridge(신뢰 수치) → FeatureTr
 - **Dark mode:** `[data-theme="dark"]`. 기본 스킨 다크의 주색은 `#9BA3E8`(바탕 `#0E1116` 대비 7.92:1, 표면 `#171B23` 7.23:1). civic 다크는 `--bg0 #062A22`, `--t1 #F4EFE4`(13.45:1), `--ac #3BE4B8`(9.53:1).
 - **archive_diary 테마:** civic layer에서 의도적으로 제외(`:root:not([data-theme="archive_diary"])`).
 
-알려진 차이(2026-12): 기본 스킨의 기본 버튼은 `#4E5FBA` 위 흰 글자로 5.72:1(AA)이다. civic CTA가 지키던 AAA 7:1을 스킨에서도 지키려면 버튼 배경을 `--vs-ac-text #3A4796`(8.33:1)으로 옮겨야 하는데, 화면 전체의 버튼 색이 바뀌는 결정이라 문서 정렬과 분리했다.
+결정(2026-12-07): 기본 버튼은 `#4E5FBA` 위 흰 글자 5.72:1(AA)을 유지한다. 근거: ① WCAG 2.2 AA와 KWCAG 2.2의 텍스트 명도 대비 기준은 4.5:1이고 5.72:1은 이를 넘는다. ② 배경을 `#3A4796`으로 옮기면 지금의 hover 색(`primary-hover #3A4796`)과 같아져 눌림·hover 구분이 사라지고, 그보다 어두운 새 색을 만들어야 한다. ③ 화면 전체 버튼이 남색으로 바뀌어 Visable Blue가 버튼에서 빠진다. civic CTA의 AAA 7:1은 스킨이 없을 때의 대체값에만 적용된다. 버튼 위 글자는 4.5:1 아래로 내려가는 조합을 쓰지 않는다.
 
 알려진 부채: index.html에는 이전 팔레트(초기 Emerald·Cyber Blue 포스터 테마) 변수 정의가 먼저 선언되고 civic layer가 뒤에서 덮어쓰는 구조가 남아 있다. 시각 회귀 테스트 없이 앞선 정의를 지우면 덮어쓰지 않은 변수가 바뀌므로, 정리는 화면 캡처 비교와 함께 별도로 한다.
 

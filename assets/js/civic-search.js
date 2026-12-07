@@ -529,7 +529,7 @@
    * request leaves the browser while typing, and nothing typed is stored. */
   var SUGGEST_INDEX_URL = 'data/search-suggest-index.json';
   var suggestIndex = null, suggestLoading = null, suggestFailed = false;
-  var sugg = { items: [], active: -1, frame: 0, announce: 0, composing: false, composingAt: 0, lastRender: 0, renderMs: 0 };
+  var sugg = { items: [], active: -1, frame: 0, announce: 0, composing: false, composingAt: 0, lastRender: 0, renderMs: 0, renderedKey: '' };
   function loadSuggestIndex() {
     if (suggestIndex) return Promise.resolve(suggestIndex);
     if (suggestLoading) return suggestLoading;
@@ -591,7 +591,7 @@
     cancelAnimationFrame(sugg.frame);
     clearTimeout(sugg.announce);
     var live = el('[data-cs-suggest-status]'); if (live) live.textContent = '';
-    sugg.items = []; sugg.active = -1;
+    sugg.items = []; sugg.active = -1; sugg.renderedKey = '';
     if (list) list.innerHTML = '';
     if (box) box.hidden = true;
     if (input) { input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
@@ -615,9 +615,14 @@
       if (!suggestFailed) loadSuggestIndex().then(function () { scheduleSuggest(); }).catch(function () { /* the plain search keeps working */ });
       return;
     }
+    // A late render for the text already shown (a compositionend timer, the index promise) must not
+    // rebuild the list: that resets the option picked with the arrow keys, and the Enter that follows
+    // would run a plain search instead of opening the picked tool.
+    var renderKey = lang() + '|' + value;
+    if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
     var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7 });
-    sugg.items = result.items; sugg.active = -1;
+    sugg.items = result.items; sugg.active = -1; sugg.renderedKey = renderKey;
     var note = el('.cs-suggest-note'), foot = el('.cs-suggest-foot');
     var noteText = result.notes.map(function (n) { return fmt(t(n.key), n.vars); }).join(' ');
     note.hidden = !noteText; note.textContent = noteText;

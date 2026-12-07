@@ -243,6 +243,23 @@ test.describe('query matrix', () => {
       await page.evaluate((id) => closeModal(id), overlay.slice(1));
     }
   });
+
+  test('a late re-render of the same query keeps the arrow-picked option, so Enter opens the tool', async ({ page }) => {
+    // WebKit CI once lost this race: the compositionend timer re-rendered the list after the
+    // arrow key, cleared the active option, and Enter ran a plain search instead of the dialog.
+    await bootHome(page);
+    await firstOption(page, '관할 출입국관서');
+    const input = page.locator('#civicQuery');
+    await page.keyboard.press('ArrowDown');
+    if ((await input.getAttribute('aria-activedescendant')) !== 'civicSuggest-0') await page.keyboard.press('ArrowDown');
+    await expect(input).toHaveAttribute('aria-activedescendant', 'civicSuggest-0');
+    // the same late render a Safari composition commit schedules (setTimeout, then a frame)
+    await page.evaluate(() => document.getElementById('civicQuery').dispatchEvent(new CompositionEvent('compositionend', { data: '' })));
+    await page.evaluate(() => new Promise((resolve) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 0)));
+    await expect(input).toHaveAttribute('aria-activedescendant', 'civicSuggest-0');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#jurisdictionModalOverlay')).toHaveClass(/active/);
+  });
 });
 
 test.describe('combobox behaviour', () => {
