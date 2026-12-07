@@ -613,3 +613,31 @@ test('a linked multi-procedure question reaches Waymaker intact without auto-sen
   expect(page.url()).not.toContain(encodeURIComponent(question));
   await expect(page.locator('#sendBtn')).toBeEnabled();
 });
+
+test.describe('all-tools directory discovery', () => {
+  const visible = (page) => page.locator('#csTools .cs-service:not([hidden]) strong').allTextContents();
+
+  test('multi-word queries match in any order, the empty state offers a way out, and Back restores the filter', async ({ page }) => {
+    await bootHome(page);
+    await page.locator('#csTools summary').click();
+    const filter = page.locator('[data-cs-tool-filter]');
+    await filter.fill('취업 서류');
+    expect(await visible(page)).toEqual(['E-7 취업비자 길잡이']);
+    await filter.fill('서류 취업');
+    expect(await visible(page)).toEqual(['E-7 취업비자 길잡이']);
+    await filter.fill('zzzz 없음');
+    await expect(page.locator('.cs-tool-empty')).toBeVisible();
+    await page.locator('[data-cs-tool-reset]').click();
+    await expect(filter).toHaveValue('');
+    expect((await visible(page)).length).toBe(17);
+    // Enter opens the only match; Back returns with the directory open and the words kept.
+    await filter.fill('주소 사진');
+    await filter.press('Enter');
+    await page.waitForURL(/address-helper\.html/);
+    await page.goBack();
+    await page.waitForFunction(() => !!document.querySelector('[data-cs-tool-filter]'));
+    await expect(page.locator('#csTools')).toHaveJSProperty('open', true);
+    await expect(page.locator('[data-cs-tool-filter]')).toHaveValue('주소 사진');
+    expect(await visible(page)).toEqual(['주소 도우미']);
+  });
+});
