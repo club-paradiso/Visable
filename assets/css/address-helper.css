@@ -19,3 +19,11 @@
 .ocr-candidate small{line-height:1.4}
 #crop{min-height:28px}
 #ocrCandidates .candidate:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+
+/* 2026-12 UX/UI pass: text below 4.5:1 on the cream page (audits/ux-ui-2026-12, A7).
+   Same hues, one step darker. --muted was #64767a (4.3:1). */
+:root{--muted:#526468}
+.section-intro small{color:#9a4a35}
+.or{color:#66746f}
+footer{color:#5f6c68}
+.tag{font-size:12px}
