@@ -83,6 +83,16 @@ const TAB = {
   s: { t:'한국에 있을 때', b:'연장·변경·등록 등' }
 };
 
+// ---------- sticky header height → anchor offset (manual-reader.css reads --mr-top-h)
+(function trackTopHeight(){
+  const top = document.querySelector('.mr-top');
+  if (!top) return;
+  const set = () => document.documentElement.style.setProperty('--mr-top-h', Math.ceil(top.getBoundingClientRect().height) + 'px');
+  set();
+  if ('ResizeObserver' in window) new ResizeObserver(set).observe(top);
+  else window.addEventListener('resize', set);
+})();
+
 // ---------- font size
 let fs = store.get('fs', 16);
 function applyFs(){ document.documentElement.style.setProperty('--fs', fs + 'px'); }

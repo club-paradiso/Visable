@@ -377,6 +377,30 @@
     window.addEventListener('resize', function () { if (!pop.hidden) { scrim.hidden = !narrow(); pop.setAttribute('aria-modal', narrow() ? 'true' : 'false'); } });
   }
 
+  /* Floating pill: hide while scrolling down, return on scroll up, near the page end,
+     on keyboard focus and while its panel is open. The button never leaves the DOM or the
+     tab order; reduced motion swaps the slide for a fade (theme-skins CSS). */
+  function autoHide(btn, pop) {
+    var lastY = window.pageYOffset || 0, ticking = false;
+    function show() { btn.classList.remove('vt-fab-away'); }
+    function update() {
+      ticking = false;
+      var y = window.pageYOffset || 0;
+      var doc = document.documentElement;
+      var nearEnd = y + window.innerHeight >= doc.scrollHeight - 96;
+      if (!pop.hidden || btn.matches(':focus-within') || y < 120 || nearEnd) show();
+      else if (y > lastY + 6) btn.classList.add('vt-fab-away');
+      else if (y < lastY - 6) show();
+      lastY = y;
+    }
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      (window.requestAnimationFrame || setTimeout)(update);
+    }, { passive: true });
+    btn.addEventListener('focus', show);
+  }
+
   function mount() {
     var c = lang();
     // Home: the global settings sheet already has an "interface theme" block — the picker replaces its old two-way toggle there.
@@ -444,6 +468,10 @@
         anchor.parentNode.insertBefore(fab, anchor.nextSibling);
         document.body.appendChild(fabs[1]);
       } else document.body.appendChild(fab);
+      // The floating pill sits over page content. Keep the page end clear of it (foundation CSS
+      // reads these classes) and let it step aside while the reader scrolls down.
+      document.body.classList.add(anchor ? 'vt-has-fab-narrow' : 'vt-has-fab');
+      autoHide(anchor ? fabs[1] : fab, pop);
     }
     mountCivicPicker(c);
     relabel();

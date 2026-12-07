@@ -11,8 +11,9 @@
   --ff: "Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --bg0: #F4EFE4; --bg1: #FFFCF5; --bg2: #ECE5D6; --bg3: #E0D8C6;
   --bd: #E0D6C2; --bd2: #E8DECB;
-  --t1: #073B32; --t2: #3A544C; --t3: #6E7A74;
-  --ac: #0E8A6B; --ac2: #073B32; --acG: rgba(47,94,103,0.10); --acL: #e1eaec;
+  /* 2026-12: --t3 and --ac darkened one step for 4.5:1 text contrast (were #6E7A74 3.9:1, #0E8A6B 3.8:1 on --bg0). */
+  --t1: #073B32; --t2: #3A544C; --t3: #5C6862;
+  --ac: #0B6E56; --ac2: #073B32; --acG: rgba(47,94,103,0.10); --acL: #e1eaec;
   --cy: #FF6B5B; --cyL: #FFE2DB; --cyT: #8A3426;
   --ok: #0EA37B; --warn: #E68A3A;
   --r-sm: 8px; --r-md: 12px; --r-lg: 18px; --r-xl: 26px;
@@ -281,3 +282,6 @@ a.pv-sr-only:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 2026-12: input hints use the page's tertiary ink (UA default #757575 was 4.0:1 on the paper ground). */
+:where(input, textarea)::placeholder { color: var(--t3); opacity: 1; }

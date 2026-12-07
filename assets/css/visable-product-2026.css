@@ -1744,7 +1744,7 @@ body.product-nationality-hub .ni-coachband-cta {
 body.product-nationality-hub .ni-page-foot {
   margin-top: 18px !important;
   color: var(--vp-ink-3) !important;
-  font: 400 11px/1.6 var(--vp-font) !important;
+  font: 400 12px/1.6 var(--vp-font) !important;
 }
 
 @media (max-width: 960px) {

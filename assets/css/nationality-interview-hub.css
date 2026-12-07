@@ -53,8 +53,8 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-back { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.9rem; color: var(--t1); text-decoration: none; padding: 0.4rem 0.6rem; border-radius: var(--r-sm); }
 .ni-back:hover { background: var(--bg2); }
 .ni-topbar-ctl { display: flex; gap: 0.4rem; position: relative; }
-.ni-lang-note { position: absolute; top: 100%; inset-inline-end: 0; margin-top: 0.3rem; z-index: 60; max-width: 280px; padding: 0.35rem 0.55rem; border: 1px solid var(--bd); border-radius: var(--r-sm); background: var(--bg1); box-shadow: var(--sh2); font-size: 0.7rem; line-height: 1.45; font-weight: 400; color: var(--t3); text-align: start; }
-.ni-ctl { min-height: 40px; min-width: 40px; padding: 0 0.7rem; border: 1px solid var(--bd); background: var(--bg1); color: var(--t1); border-radius: var(--r-sm); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.ni-lang-note { position: absolute; top: 100%; inset-inline-end: 0; margin-top: 0.3rem; z-index: 60; max-width: 280px; padding: 0.35rem 0.55rem; border: 1px solid var(--bd); border-radius: var(--r-sm); background: var(--bg1); box-shadow: var(--sh2); font-size: .75rem; line-height: 1.45; font-weight: 400; color: var(--t3); text-align: start; }
+.ni-ctl { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 0.7rem; border: 1px solid var(--bd); background: var(--bg1); color: var(--t1); border-radius: var(--r-sm); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .ni-ctl:hover { background: var(--bg2); }
 
 /* ── Layout ── */
@@ -63,11 +63,12 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-block:first-of-type { border-top: 0; }
 .ni-section-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.6rem 0.9rem; margin: 0 0 0.5rem; }
 .ni-section-h h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
-.ni-eyebrow { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ac); }
+.ni-eyebrow { font-size: .75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ac); }
 .ni-section-intro { margin: 0 0 1.3rem; color: var(--t2); max-width: 70ch; }
 
 /* ── Hero ── */
-.ni-hero { padding: clamp(2rem, 6vw, 3.4rem) 0 clamp(1.4rem, 4vw, 2rem); }
+/* padding-block only: .ni-hero shares its element with .ni-wrap, whose inline padding keeps text off the screen edge. */
+.ni-hero { padding-block: clamp(2rem, 6vw, 3.4rem) clamp(1.4rem, 4vw, 2rem); }
 .ni-hero-kicker { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ac); }
 .ni-hero h1 { margin: 0.5rem 0 0.7rem; font-size: clamp(1.8rem, 5.5vw, 2.8rem); }
 .ni-hero-lead { margin: 0; color: var(--t2); max-width: 64ch; font-size: clamp(1rem, 2.4vw, 1.12rem); }
@@ -97,10 +98,10 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-btn-sm { min-height: 40px; padding: 0 0.9rem; font-size: 0.86rem; }
 
 /* ── Chips / badges ── */
-.ni-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.16rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; border: 1px solid var(--bd); background: var(--bg2); color: var(--t2); }
+.ni-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.16rem 0.6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; border: 1px solid var(--bd); background: var(--bg2); color: var(--t2); }
 .ni-chip[aria-pressed] { cursor: pointer; }
 .ni-chip[aria-pressed="true"] { background: var(--ac); border-color: var(--ac); color: #fff; }
-.ni-badge { display: inline-flex; align-items: center; gap: 0.28rem; padding: 0.14rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; }
+.ni-badge { display: inline-flex; align-items: center; gap: 0.28rem; padding: 0.14rem 0.55rem; border-radius: 999px; font-size: .75rem; font-weight: 800; }
 .ni-badge-official { color: var(--ac2); background: var(--acG); border: 1px solid color-mix(in srgb, var(--ac) 30%, transparent); }
 .ni-badge-warn { color: var(--cyT); background: var(--cyL); border: 1px solid color-mix(in srgb, var(--cy) 38%, transparent); }
 .ni-badge-neutral { color: var(--t2); background: var(--bg2); border: 1px solid var(--bd); }
@@ -143,7 +144,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-source-link::after { content: " ↗"; opacity: 0.7; font-size: 0.8em; }
 .ni-source-summary { margin: 0; font-size: 0.88rem; color: var(--t2); }
 .ni-source-caution { margin: 0; font-size: 0.82rem; color: var(--cyT); }
-.ni-source-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.74rem; color: var(--t3); }
+.ni-source-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: .75rem; color: var(--t3); }
 
 /* ── Flow view ── */
 .ni-flow { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
@@ -185,7 +186,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-fb-improve { border-left: 3px solid var(--warn); }
 .ni-fb-risk { border-left: 3px solid var(--cy); background: color-mix(in srgb, var(--cy) 6%, var(--bg1)); }
 .ni-fb-revised { border-left: 3px solid var(--ac); }
-.ni-fb-meta { font-size: 0.74rem; color: var(--t3); }
+.ni-fb-meta { font-size: .75rem; color: var(--t3); }
 .ni-loading { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--t2); }
 .ni-spinner { width: 1rem; height: 1rem; border: 2px solid var(--bd); border-top-color: var(--ac); border-radius: 50%; animation: ni-spin 0.8s linear infinite; }
 @keyframes ni-spin { to { transform: rotate(360deg); } }
@@ -210,3 +211,10 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
   .ni-hero-cta .ni-btn, .ni-waymaker-cta .ni-btn { flex: 1 1 100%; }
   .ni-grid { grid-template-columns: 1fr; }
 }
+
+.ni-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 2026-12 UX/UI pass: 44px targets for chips, buttons, source links and disclosures. */
+.ni-chip, .ni-btn { min-height: 44px; display: inline-flex; align-items: center; }
+.ni-source-link { display: inline-flex; align-items: center; min-height: 44px; }
+.ni-wrap details > summary { padding-block: 11px; }

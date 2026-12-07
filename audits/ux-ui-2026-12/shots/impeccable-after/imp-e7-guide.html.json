@@ -1,0 +1,24 @@
+[
+  {
+    "antipattern": "hero-eyebrow-chip",
+    "name": "Hero eyebrow / pill chip",
+    "description": "A tiny uppercase letter-spaced label sitting immediately above an oversized hero headline — or the same shape rendered as a pill chip — is now the default AI SaaS hero. Drop the eyebrow, integrate the kicker into the headline, or run it as a navigation breadcrumb instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "http://localhost:4173/e7-guide.html",
+    "line": 0,
+    "snippet": "eyebrow chip (accent-bold) \"VISABLE · E-7 / E-7-4\" above h1 \"Pick the job,see the E-7 rules.\"",
+    "selector": "p.e7-kicker"
+  },
+  {
+    "antipattern": "nested-cards",
+    "name": "Nested cards",
+    "description": "Cards inside cards create visual noise and excessive depth. Flatten the hierarchy — use spacing, typography, and dividers instead of nesting containers.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "http://localhost:4173/e7-guide.html",
+    "line": 0,
+    "snippet": "Card inside card",
+    "selector": "table"
+  }
+]

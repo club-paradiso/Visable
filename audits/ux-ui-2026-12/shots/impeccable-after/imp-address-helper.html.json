@@ -1,0 +1,60 @@
+[
+  {
+    "antipattern": "hero-eyebrow-chip",
+    "name": "Hero eyebrow / pill chip",
+    "description": "A tiny uppercase letter-spaced label sitting immediately above an oversized hero headline — or the same shape rendered as a pill chip — is now the default AI SaaS hero. Drop the eyebrow, integrate the kicker into the headline, or run it as a navigation breadcrumb instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "http://localhost:4173/address-helper.html",
+    "line": 0,
+    "snippet": "eyebrow chip (tracked-caps) \"VISABLE TOOL / ADDRESS HELPER\" above h1 \"한국어 주소 찾기\"",
+    "selector": "div.overline"
+  },
+  {
+    "antipattern": "numbered-section-labels",
+    "name": "Tiny numbered section labels",
+    "description": "Small numeric index labels riding next to section headings, repeated section after section, are AI editorial scaffolding — a page numbering its own chapters instead of earning structure. Let hierarchy, content, and rhythm carry the sequence.",
+    "severity": "advisory",
+    "category": "slop",
+    "file": "http://localhost:4173/address-helper.html",
+    "line": 0,
+    "snippet": "tiny numbered label \"01 — 02 / SELF-SERVICE\" beside h2 \"한국어 주소 찾기\" (3 on page)",
+    "advisory": true,
+    "selector": "body"
+  },
+  {
+    "antipattern": "numbered-section-labels",
+    "name": "Tiny numbered section labels",
+    "description": "Small numeric index labels riding next to section headings, repeated section after section, are AI editorial scaffolding — a page numbering its own chapters instead of earning structure. Let hierarchy, content, and rhythm carry the sequence.",
+    "severity": "advisory",
+    "category": "slop",
+    "file": "http://localhost:4173/address-helper.html",
+    "line": 0,
+    "snippet": "tiny numbered label \"01\" beside h3 \"서류에서 주소 읽기\" (3 on page)",
+    "advisory": true,
+    "selector": "body"
+  },
+  {
+    "antipattern": "numbered-section-labels",
+    "name": "Tiny numbered section labels",
+    "description": "Small numeric index labels riding next to section headings, repeated section after section, are AI editorial scaffolding — a page numbering its own chapters instead of earning structure. Let hierarchy, content, and rhythm carry the sequence.",
+    "severity": "advisory",
+    "category": "slop",
+    "file": "http://localhost:4173/address-helper.html",
+    "line": 0,
+    "snippet": "tiny numbered label \"02\" beside h3 \"확인하고 직접 작성하기\" (3 on page)",
+    "advisory": true,
+    "selector": "body"
+  },
+  {
+    "antipattern": "cream-palette",
+    "name": "Cream / beige palette",
+    "description": "A warm cream or beige page background has become the default \"tasteful\" AI surface, reached for by reflex. Choose a background that comes from a deliberate palette, not the safe warm off-white.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "http://localhost:4173/address-helper.html",
+    "line": 0,
+    "snippet": "cream/beige page background rgb(246, 243, 235)",
+    "selector": "body"
+  }
+]

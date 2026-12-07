@@ -1,0 +1,13 @@
+[
+  {
+    "antipattern": "hero-eyebrow-chip",
+    "name": "Hero eyebrow / pill chip",
+    "description": "A tiny uppercase letter-spaced label sitting immediately above an oversized hero headline — or the same shape rendered as a pill chip — is now the default AI SaaS hero. Drop the eyebrow, integrate the kicker into the headline, or run it as a navigation breadcrumb instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "http://localhost:4173/enforcement.html",
+    "line": 0,
+    "snippet": "eyebrow chip (tracked-caps) \"IMMIGRATION ENFORCEMENT INTELLIGENCE\" above h1 \"사례를 적으면,법령상 기준과 예상 처분을 정리합니다.\"",
+    "selector": "p.eyebrow"
+  }
+]

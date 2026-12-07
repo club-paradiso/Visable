@@ -294,6 +294,10 @@ body.civic-refresh.searched #hero .logo-area .brand-wordmark-img:not(#vt-a) { ma
   /* example searches: two columns instead of five full-width rows */
   :root[data-vt] #civicLanding .cs-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root[data-vt] #civicLanding .cs-examples-label { grid-column: 1 / -1; }
+  /* 2026-12: a long example ("외국인등록증 분실 재발급") wraps to a second line
+     instead of being cut to "외국인등록증 분…". */
+  :root[data-vt] #civicLanding .cs-examples > :is(button, a) { text-align: start; }
+  :root[data-vt] #civicLanding .cs-examples > :is(button, a) > span { white-space: normal; overflow: visible; text-overflow: clip; }
   /* Stamp contents page: one entry per line, as on desktop, instead of two
      cramped columns that broke tool names over two lines */
   :root[data-vt="stamp"] #civicLanding .cs-tools-core .cs-tool-grid { grid-template-columns: minmax(0, 1fr); }

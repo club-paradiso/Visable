@@ -62,6 +62,24 @@
     word-break: normal;
   }
 
+  /* 2026-12: Korean keeps word-level breaks ("안/내" was splitting mid-word);
+     overflow-wrap: anywhere above still stops long tokens from overflowing.
+     Chinese and Japanese keep word-break: normal. */
+  html:lang(ko) :where(
+    .results-area,
+    .rlist,
+    #rlist,
+    .us-layer,
+    .us-interpret,
+    .us-ai,
+    .document-help-modal,
+    .scenario-picker-panel-inner,
+    .document-help-section,
+    .document-help-source-meta
+  ) :where(p, li, a, span, strong, em, h1, h2, h3, h4) {
+    word-break: keep-all;
+  }
+
   /* Preserve momentum scrolling for horizontally scrollable mobile tool rows. */
   :where(.ctrls, .document-help-chips) {
     -webkit-overflow-scrolling: touch;

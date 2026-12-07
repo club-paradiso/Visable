@@ -1,0 +1,74 @@
+/* Visable foundation layer (2026-12 UX/UI pass, audits/ux-ui-2026-12/01-direction.md).
+ * Linked from every root page, before the theme skins, so page stylesheets and skins
+ * still win. Every selector is wrapped in :where() (specificity 0) on purpose: this
+ * file only fills gaps a page left open; it never overrides a value a page chose.
+ * No colour tokens are defined here; it reads the skin's --vs-* and the civic --ac.
+ * No !important (DESIGN.md "Don't").
+ */
+
+/* Korean line breaking: break between words, never inside one ("안/내" → "안내").
+   Scoped to Korean so Chinese and Japanese (no spaces between words) still wrap.
+   Long URLs, codes and file names may still break so they cannot overflow. */
+:where(html:lang(ko)) :where(body) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+:where(html:lang(ko)) :where(code, kbd, samp, pre, .mono) { word-break: normal; }
+
+/* Even heading lines, no lone last word in paragraphs. */
+:where(h1, h2, h3, h4) { text-wrap: balance; }
+:where(p, li, dd, figcaption) { text-wrap: pretty; }
+
+/* Font rendering once, at the root. */
+:where(html) {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Taps: no 300ms double-tap wait on controls, no grey flash; the pressed state shows instead. */
+:where(a, button, [role="button"], [role="tab"], summary, label, select, input, textarea) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keyboard focus floor for controls whose page set no ring. Pages that draw their own
+   :focus-visible style win (higher specificity). */
+:where(a, button, [role="button"], [role="tab"], summary, select, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--vs-ac, var(--ac, #177366));
+  outline-offset: 2px;
+}
+
+/* Selected text uses the accent, not the browser blue. */
+::selection {
+  background: color-mix(in srgb, var(--vs-ac, var(--ac, #177366)) 24%, transparent);
+}
+
+/* Numbers that change or line up (counts, dates, fees) keep one digit width. */
+:where(time, .tabular, [data-count]) { font-variant-numeric: tabular-nums; }
+
+/* Floating theme button (visable-theme.js): keep the last content clear of it.
+   Pages with an in-header theme button only float it at 480px and below. */
+:where(body.vt-has-fab)::after {
+  content: "";
+  display: block;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 480px) {
+  :where(body.vt-has-fab-narrow)::after {
+    content: "";
+    display: block;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Press feedback: the individual `scale` property composes with any existing
+   `transform` (e.g. the theme FAB's translate), so it never clobbers layout.
+   Zero specificity; page rules still win. Off under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, [role="button"], .btn):where(:not(:disabled)):active { scale: 0.97; }
+}
+
+/* Waymaker keeps its theme button in the header (visable-theme-skins.css), so no end spacer. */
+.product-waymaker.vt-has-fab-narrow::after { content: none; }

@@ -80,7 +80,7 @@ main#main{padding-top:24px;padding-bottom:72px;outline:none}
 .btn:hover{filter:brightness(1.06)}
 .btn.sec{background:var(--cs-bg);color:var(--cs-ink);border-color:var(--cs-line)}
 .btn.sec:hover{border-color:var(--e7-accent);filter:none}
-.btn.sm{min-height:40px;padding:7px 15px;font-size:13.5px}
+.btn.sm{min-height:44px;padding:7px 15px;font-size:13.5px}
 form .btn[type=submit]{margin-top:8px;min-width:160px}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--cs-row);border:1px solid var(--cs-line);border-radius:999px;padding:4px;margin:6px 0 20px}
 .seg button{border:0;background:transparent;border-radius:999px;padding:9px 16px;font-weight:750;font-size:14px;min-height:42px;color:var(--cs-muted)}
@@ -171,7 +171,7 @@ details.qa p{margin:0 0 14px}
 .cl .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;border:1px solid var(--cs-line);border-radius:12px;padding:12px 16px;margin:16px 0;font-size:13px}
 .cl h3{font-size:15px;border-bottom:2px solid var(--cs-ink);padding-bottom:5px;margin:22px 0 6px}
 .cl h4{font-size:13px;margin:12px 0 2px;color:var(--cs-muted)}
-.cl .ci{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;min-height:40px;font-size:13.5px;border-radius:10px;cursor:pointer}
+.cl .ci{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;min-height:44px;font-size:13.5px;border-radius:10px;cursor:pointer}
 .cl .ci:hover{background:var(--cs-row)}
 .cl .ci input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:var(--e7-accent)}
 .cl .ci small{display:block;color:var(--cs-muted)}
@@ -230,3 +230,7 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   body.e7-body,:root[data-vt] body.e7-body:not(#vt-a):not(#vt-b){background:#fff!important;background-image:none!important;color:#172521!important}
   .e7-body .cl{--cs-bg:#fff;--cs-row:#fff;--cs-ink:#172521;--cs-muted:#4f5b66;--cs-line:#c9d0d6;--e7-accent:#172521;background:#fff!important;color:#172521!important}
 }
+
+/* 2026-12 UX/UI pass: 44px targets (tabs and buttons were 40-42px). */
+.tabs a, .e7-theme, .btn { min-height: 44px; }
+.e7-theme { min-width: 44px; }
