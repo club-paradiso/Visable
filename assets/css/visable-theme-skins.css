@@ -247,8 +247,14 @@ body[data-theme="dark"] .vt-mini[data-p="neon"],html[data-theme="dark"] .vt-mini
 .vt-fab.vt-inline{position:static;box-shadow:none;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;flex:none;margin-inline-start:6px;background:transparent}
 .vt-fab.vt-inline .vt-coin{width:24px;height:24px}
 .vt-fab.vt-inline .vt-fab-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.vt-fab:not(.vt-inline){transition:transform .22s cubic-bezier(.23,1,.32,1),opacity .18s ease-out}
+.vt-fab.vt-fab-away{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.vt-fab:not(.vt-inline){transition:opacity .12s linear}.vt-fab.vt-fab-away{transform:none}}
 .vt-fab-narrow{display:none}
 @media (max-width:480px){.vt-fab.vt-inline{display:none}.vt-fab-narrow{display:inline-flex}}
+/* Waymaker: the bottom composer owns the lower edge, and its header has room for one 44px button,
+   so the in-header theme button stays on narrow screens instead of a pill over the composer. */
+@media (max-width:480px){.product-waymaker .vt-fab.vt-inline{display:inline-flex}.product-waymaker .vt-fab-narrow{display:none}}
 @media (max-width:640px){.vt-fab{padding:6px}.vt-fab .vt-fab-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 
 /* Theme change: one short cross-fade of ground and ink, never a layout move. */
