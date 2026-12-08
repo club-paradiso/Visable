@@ -54,6 +54,15 @@ async function installPhoto(file){
  }catch(_){if(gen===ocrGeneration){resetPhoto();status("ocrStatus",t("ocrImageDecodeError"),"error");}}
 }
 $("photo").addEventListener("change",e=>{void installPhoto(e.target.files[0]);});
+// Desktop: drop an image onto the upload area. Same checks as the file picker
+// (installPhoto validates type and size); only the first file is used.
+(function(){
+ const zone=document.querySelector("label.upload");if(!zone)return;
+ const over=on=>zone.classList.toggle("is-drag",on);
+ ["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();e.dataTransfer.dropEffect="copy";over(true);}}));
+ ["dragleave","dragend"].forEach(ev=>zone.addEventListener(ev,()=>over(false)));
+ zone.addEventListener("drop",e=>{over(false);const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();void installPhoto(f);});
+})();
 $("galleryPhoto").addEventListener("change",e=>{void installPhoto(e.target.files[0]);});
 $("removePhoto").addEventListener("click",resetPhoto);
 const crop=$("crop"),frame=$("imageFrame");

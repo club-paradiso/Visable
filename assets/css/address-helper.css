@@ -27,3 +27,6 @@
 .or{color:#66746f}
 footer{color:#5f6c68}
 .tag{font-size:12px}
+
+.upload.is-drag{border-color:var(--coral);background:#fff3ee;color:var(--ink)}
+.tag{font-size:12px}

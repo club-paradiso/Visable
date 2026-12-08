@@ -35,7 +35,7 @@ assert.ok(!/\/api\/handwriting|cloudRun|cloudConsent|cloudPanel|handwritingEnabl
 /* ---- 2. civic registration ----------------------------------------------- */
 const civic = read('assets/js/civic-search.js');
 assert.equal((civic.match(/address-helper\.html/g) || []).length, 1, 'directory links the tool exactly once');
-assert.ok(civic.includes("tile('address','addressSub','house','href=\"address-helper.html\"','prepare')"), 'directory tile registered in prepare');
+assert.ok(/tile\('address','addressSub','house','href="address-helper\.html"','prepare'(, '[^']*')?\)/.test(civic), 'directory tile registered in prepare');
 for (const loc of ['ko', 'en']) {
   const pack = JSON.parse(read('data/i18n/' + loc + '.json')).civic;
   assert.ok(pack.address && pack.addressSub, loc + ' pack carries address keys');

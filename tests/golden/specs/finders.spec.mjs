@@ -23,7 +23,8 @@ test('agent finder lists the official registry by region', async ({ page }) => {
   const first = AGENTS.agencies.find((a) => a.region1 === region);
   const select = page.locator('#agentFinderRegion');
   await expect(select).toBeVisible({ timeout: 30_000 });
-  await expect(select.locator('option')).toHaveCount(AGENTS.regions.length + 1); // placeholder + 17 regions
+  // 광주광역시 + 전라남도 are one region now (전남광주통합특별시): placeholder + 16 groups, not 17.
+  await expect(select.locator('option')).toHaveCount(AGENTS.regions.length); // placeholder + (17 - 2 + 1)
   await select.selectOption({ label: region });
   await expect(page.getByText(first.name, { exact: false }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(first.address, { exact: false }).first()).toBeVisible();
@@ -43,5 +44,30 @@ test('hospital finder lists the designated institutions for a region', async ({ 
   await expect(page.locator('#medFinderCount')).toContainText(String(MEDS.institutions.length), { timeout: 30_000 });
   await chips.getByRole('button', { name: region, exact: true }).click();
   await expect(page.getByText(first.institution_name, { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test('광주·전남 merge: one choice covers the old 광주광역시 and 전라남도 records in both finders', async ({ page }) => {
+  const errors = await boot(page);
+  const OLD_AGENT = ['광주광역시', '전라남도'];
+  const OLD_MED = ['광주', '전남'];
+  const agentTotal = AGENTS.agencies.filter((a) => OLD_AGENT.includes(a.region1 || a.province)).length;
+  const medTotal = MEDS.institutions.filter((m) => OLD_MED.includes(m.region)).length;
+  expect(agentTotal).toBeGreaterThan(0);
+  expect(medTotal).toBeGreaterThan(0);
+  await openTool(page, c.agencies);
+  const select = page.locator('#agentFinderRegion');
+  await expect(select).toBeVisible({ timeout: 30_000 });
+  const labels = await select.locator('option').allTextContents();
+  expect(labels.filter((t) => /광주|전라남도|전남/.test(t))).toEqual(['전남광주통합특별시']);
+  await select.selectOption('전남광주통합특별시');
+  await expect(page.locator('#agentFinderCount')).toContainText(String(agentTotal), { timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await openTool(page, c.hospitals);
+  const chips = page.locator('#medFinderChips');
+  await expect(chips).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#medFinderCount')).toContainText(String(MEDS.institutions.length), { timeout: 30_000 });
+  await chips.locator('[data-med-region="전남광주통합특별시"]').click();
+  await expect(page.locator('#medFinderCount')).toContainText(String(medTotal), { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
