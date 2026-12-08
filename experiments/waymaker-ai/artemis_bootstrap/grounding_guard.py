@@ -54,6 +54,11 @@ Mission 007: a part of a comparison question (lower, higher, shorter, longer) th
 evidence sentences give (choice_coverage.omitted_own_value) is asked once more with the choice_retry field, its note
 asking for that value; if the value is still missing, the released answer carries the choice notice quoting that
 sentence. Nothing is withheld for it and the model's sentences are never edited. Contract v18 unchanged.
+Mission 011: a released answer that does not state an item the question asks for although the part's evidence covers it
+(item_coverage.omitted_items; only the source document a "어느 고시에" question asks for) is asked once more with the
+branch_retry field, its note quoting the document name the evidence gives; if the item is still left out, the released answer
+carries a labelled system notice quoting it. Nothing is withheld for it and the model's sentences are never edited.
+Contract v18 unchanged.
 Research-only; nothing here is wired into the production backend.
 """
 from __future__ import annotations
@@ -73,6 +78,7 @@ import branch_coverage
 import choice_conclusion
 import choice_coverage
 import claim_support_validation
+import item_coverage
 import status_check
 import language_compliance
 from waymaker_ai.evidence_admissibility import (ITEM_LABELS, parent_code, requested_items, select_admissible_evidence,
@@ -101,6 +107,18 @@ BRANCH_NOTICE = {"ko": "확인된 근거에는 다음 경우도 있습니다: �
                  "en": "The verified evidence also states: “{case}”",
                  "vi": "Căn cứ đã xác minh còn nêu: “{case}”"}
 MAX_QUOTED_CASE = 400
+#: Mission 011 (branch_retry field, contract v18): the question asks which document sets the rule, the evidence names it
+#: and the previous answer did not; and the system notice added when it is still left out. {sentence} is the document
+#: name(s) the evidence gives, quoted.
+ITEM_RETRY = {"source": {
+    "ko": "질문은 근거 문서도 묻는데 앞의 답에는 문서 이름이 빠졌습니다. 근거에 적힌 문서 이름을 그대로 쓰세요: “{sentence}”",
+    "en": "The question also asks which document sets this, and the previous answer did not name it. Write the document name as the evidence gives it: “{sentence}”",
+    "vi": "Câu hỏi còn hỏi văn bản nào quy định, nhưng câu trả lời trước chưa nêu tên văn bản. Hãy ghi đúng tên văn bản như căn cứ: “{sentence}”"}}
+ITEM_NOTICE = {"source": {"ko": "확인된 근거 문서: “{sentence}”",
+                          "en": "The verified evidence comes from: “{sentence}”",
+                          "vi": "Văn bản căn cứ đã xác minh: “{sentence}”"}}
+MAX_QUOTED_ITEM = 200
+MAX_RETRY_NOTE = 600
 #: Mission 005-V (contract v16): the note sent with the one retry after a choice question was answered with only one of
 #: its codes, and the system notice added when the code is still left out. {sentence} is the evidence text, quoted.
 CHOICE_RETRY = {"ko": "질문은 {codes} 가운데 어느 쪽인지 묻습니다. 앞의 답에는 {code}에 관한 내용이 없습니다. 근거가 {code}에 대해 말하는 것도 쓰세요: “{sentence}”",
@@ -366,9 +384,9 @@ def _mentions_item(answer: str, item: str) -> bool:
     return bool(ITEM_ASK[item].search(unicodedata.normalize("NFC", answer)))
 
 
-def _quoted(case: str) -> str:
+def _quoted(case: str, limit: int = MAX_QUOTED_CASE) -> str:
     case = " ".join(case.split())
-    return case if len(case) <= MAX_QUOTED_CASE else case[:MAX_QUOTED_CASE - 1] + "…"
+    return case if len(case) <= limit else case[:limit - 1] + "…"
 
 
 def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates: list,
@@ -458,6 +476,13 @@ def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates:
         if left_out:
             findings.append({"check": "branches", "kind": "case_omitted", "detail": [c["case"] for c in left_out],
                              "effect": "system_notice" if branch_notice else "branch_retry"})
+        # Mission 011: an asked item the part's evidence covers that the answer does not state.
+        cited_evidence = [e for e in selection["admissible"] if e["id"] in cites]
+        left_items = item_coverage.omitted_items(selection.get("context_question", question), answer, cited_evidence,
+                                                 selection["admissible"], selection["uncovered_items"])
+        if left_items:
+            findings.append({"check": "items", "kind": "covered_item_omitted", "detail": left_items,
+                             "effect": "system_notice" if branch_notice else "branch_retry"})
         left_codes = [] if choice_part else \
             choice_coverage.omitted_choices(selection.get("context_question", question), answer, cited_texts)
         if choice_part:
@@ -496,6 +521,8 @@ def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates:
         notices.append(NOTICE[lang].format(items=", ".join(ITEM_LABELS[i][lang] for i in missing)))
     notices += [BRANCH_NOTICE[lang].format(case=_quoted(c)) for f in findings
                 if f["check"] == "branches" and f.get("effect") == "system_notice" for c in f["detail"]]
+    notices += [ITEM_NOTICE[c["item"]][lang].format(sentence=_quoted(c["sentence"], MAX_QUOTED_ITEM))
+                for f in findings if f["check"] == "items" and f.get("effect") == "system_notice" for c in f["detail"]]
     notices += [CHOICE_NOTICE[lang].format(code=c["code"], sentence=_quoted(c["sentence"])) for f in findings
                 if f["check"] == "choice" and f.get("effect") == "system_notice" for c in f["detail"] if c["sentence"]]
     notice = " ".join(notices) if decision == "release" and notices else None
@@ -600,7 +627,25 @@ def _cases_left_out(guard: Mapping) -> list:
     """Mission 005-R: the evidence cases a released answer left out, which ask for one retry."""
     if guard["decision"] != "release":
         return []
-    return [c for f in guard["findings"] if f.get("effect") == "branch_retry" for c in f["detail"]]
+    return [c for f in guard["findings"] if f.get("effect") == "branch_retry" and f["check"] == "branches" for c in f["detail"]]
+
+
+def _items_left_out(guard: Mapping) -> list:
+    """Mission 011: the covered items a released answer left out, which ask for one retry (with the branch retry)."""
+    if guard["decision"] != "release":
+        return []
+    return [c for f in guard["findings"] if f.get("effect") == "branch_retry" and f["check"] == "items" for c in f["detail"]]
+
+
+def branch_note(guard: Mapping, lang: str) -> str:
+    """Mission 005-R / 011: the branch_retry note, the left-out cases first, then the left-out items while the note
+    stays within the field's limit."""
+    note = " ".join(BRANCH_RETRY[lang].format(case=_quoted(c)) for c in _cases_left_out(guard))
+    for c in _items_left_out(guard):
+        more = ITEM_RETRY[c["item"]][lang].format(sentence=_quoted(c["sentence"], MAX_QUOTED_ITEM))
+        if len(note) + 1 + len(more) <= MAX_RETRY_NOTE or not note:
+            note = f"{note} {more}".strip()
+    return note
 
 
 def run_case(question: str, intake: Optional[Mapping], candidates: list, registry: Optional[TrustRegistry],
@@ -677,11 +722,11 @@ def run_case(question: str, intake: Optional[Mapping], candidates: list, registr
         # Mission 005-R: one more call for each released part that left out a case of its evidence, in part order.
         # The retried answer is released when the guard releases it; otherwise the earlier answer stays. Either
         # way a case still left out is quoted in a system notice.
-        branch_parts = [i for i, g in enumerate(final_guards) if _cases_left_out(g)]
+        branch_parts = [i for i, g in enumerate(final_guards) if _cases_left_out(g) or _items_left_out(g)]
         if branch_parts:
             branch_raws = []
             for i in branch_parts:
-                note = " ".join(BRANCH_RETRY[lang].format(case=_quoted(c)) for c in _cases_left_out(final_guards[i]))
+                note = branch_note(final_guards[i], lang)
                 item = {**items[i], "system": {**items[i]["system"], "branch_retry": note}}
                 retried = generate(item)
                 branch_raws.append(retried)

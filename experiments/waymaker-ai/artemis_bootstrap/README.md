@@ -396,6 +396,21 @@ repaired answer was released and is correct end to end. A10-61 left out the noti
 A10-16 gave the reduced fee as the fee. DEV-20 v2 and held-out v3 were not run. Local re-scoring reproduces both results
 files byte for byte. See the [Mission 010 report](runs/mission010/MISSION-010-REPORT.ko.md).
 
+Mission 011 (frozen 2026-12-08): two answers in the 010 run left out something the evidence covered. A10-61 was asked
+"어느 고시에" and gave no notice number; A10-16 gave the reduced fee and dropped the base fee. Question reading gains a
+`source` item (which notice, handbook or document; a quoted document name is not an ask). When a question asks for the
+source, the evidence names a document and the answer names neither it nor its number (제N호, No. N, số N or #N), the guard
+records `covered_item_omitted` and asks once more through the existing `branch_retry` line; if the retried answer still
+lacks it, a system notice quotes the document name. Only `source` is checked: the same check on the other items would
+have fired on 153 correct recorded answers. The 005-R two-case check now counts a status code as one whole word, so
+`R-6` no longer shares the digit 6 with `R-6-2`; that is what let A10-16 through. Contract v18 and the prompt are
+unchanged. Over all recorded runs no pre-inference result changes, the new check fires only on A10-61 and the word change
+only on A10-16. Gate v27 (schema 27.0) is gate v26 with the 011 manifest; thresholds and scoring unchanged. New locked
+suite (B-6 family, ten questions that ask for the source, six base + reduced records) with 16 retry probes; re-derived
+blind (81/81); all 32 review edits applied, eight of them narrowed first, after checking them against the author's answers
+(81/81) and 1,878 recorded real-model answers. Notebook `notebooks/artemis_mission011_colab.ipynb` runs the suite and
+gate v27, then DEV-20 v2 and held-out v3.
+
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
 missing and disk/swap limits block loading. This is not a Gemma 4 accuracy result.

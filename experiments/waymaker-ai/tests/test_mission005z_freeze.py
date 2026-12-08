@@ -50,7 +50,9 @@ CHANGED_AFTER_005Z = {"waymaker_ai/evidence_admissibility.py", "artemis_bootstra
                       "artemis_bootstrap/dev20_v2.py",
                       "artemis_bootstrap/choice_coverage.py", "artemis_bootstrap/grounding_guard.py",
                       "artemis_bootstrap/language_compliance.py",
-                      "waymaker_ai/response_contract.py"}  # Mission 010
+                      "waymaker_ai/response_contract.py",
+                      # Mission 011
+                      "artemis_bootstrap/branch_coverage.py"}  # Mission 010
 FREEZE_COMMIT_005Z = "b90aba4bf3f552b4f8e7a80ea3e7315c76d55fe2"
 
 

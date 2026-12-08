@@ -101,6 +101,19 @@ ITEMS = {
                r"온라인|방문|누리집|창구|online|visit|in\s+person|trực"),
     # Mission 006: "…대상자입니다" introduces the user, it does not ask for eligibility (DEV-20 002).
     "eligibility": (r"자격\s*요건|요건|조건|대상(?!자\s*(?:입|이고|이며|이라|로서|로\s))|eligib|requirement|điều\s+kiện|đối\s+tượng", r"요건|조건|대상|이상|이하|eligib|requirement|điều\s+kiện"),
+    # Mission 011: the document that sets the rule ("어느 고시에 나와 있나요", "which notice sets this", "văn bản nào").
+    # Only an interrogative next to a document word asks; "고시에 따르면" and a quoted document name do not.
+    # Submission papers (서류, giấy tờ, "which documents do I need") stay the documents item.
+    "source": (r"(?:어느|어떤|무슨|몇\s*번째?)\s*(?:고시|편람|규정|지침|공고|법령|규칙|훈령)|(?:고시|편람|규정|지침|공고|훈령)\s*(?:번호|이름|명칭)"
+               r"|근거(?:\s*(?:문서|규정|고시|자료))?\s*(?:가|는|를|도|이)?\s*(?:뭔|무엇|뭐|어디|어느|알려)|몇\s*호"
+               r"|(?:어느|어떤|무슨)\s*(?:문서|자료|안내서|안내문)(?:에|에서)\s*(?:나와|정해|규정|적혀|명시)"
+               r"|\bwhich\s+(?:\w+\s+){0,2}(?:notices?|handbooks?|regulations?|rules?|guidelines?|manuals?|announcements?)\b"
+               r"|\b(?:which|what)\s+(?:\w+\s+){0,2}document\s+(?:sets|says|states|lays|governs|provides|is\s+(?:it|this|that)|is\s+the\s+source)"
+               r"|\b(?:notice|document)\s+(?:number|no\.?)\s*\?|\bwhere\s+is\s+(?:this|that|it)\s+(?:set\s+out|stated|written|laid\s+down)"
+               r"|\bsource\s+document|(?:văn\s+bản|sổ\s+tay|quy\s+định|thông\s+tư|quyết\s+định|hướng\s+dẫn)\s+(?:nào|gì\b)"
+               r"|thông\s+báo\s+(?:số\s+)?(?:nào|mấy)|căn\s+cứ\s+(?:nào|là\s+gì|vào\s+đâu)",
+               r"고시|편람|규정|지침|공고|법령|규칙|훈령|제\s*\d+\s*호|notice|handbook|regulation|guideline|manual|\bNo\.\s*\d"
+               r"|thông\s+báo|sổ\s+tay|quy\s+định|văn\s+bản|hướng\s+dẫn"),
 }
 ITEM_ASK = {k: re.compile(a, re.I) for k, (a, _) in ITEMS.items()}
 ITEM_COVER = {k: re.compile(c, re.I) for k, (_, c) in ITEMS.items()}
@@ -114,6 +127,7 @@ ITEM_LABELS = {
     "place": {"ko": "신청 장소", "en": "place of application", "vi": "nơi nộp"},
     "method": {"ko": "신청 방법", "en": "application method", "vi": "cách nộp"},
     "eligibility": {"ko": "자격 요건", "en": "eligibility requirements", "vi": "điều kiện"},
+    "source": {"ko": "근거 문서", "en": "source document", "vi": "văn bản căn cứ"},
 }
 
 
@@ -294,9 +308,17 @@ def requested_items(question: str) -> list[str]:
     return [k for k, rx in ITEM_ASK.items() if rx.search(text)]
 
 
+def _named_source(evidence: Mapping) -> bool:
+    """Mission 011: the evidence carries the name of the document it comes from (source.document_id)."""
+    src = evidence.get("source")
+    return isinstance(src, Mapping) and isinstance(src.get("document_id"), str) and bool(src["document_id"].strip())
+
+
 def uncovered_items(question: str, admissible: Iterable[Mapping]) -> list[str]:
+    admissible = list(admissible)
     body = _nfc("\n".join(f"{e.get('title', '')}\n{e.get('text', '')}" for e in admissible))
-    return [k for k in requested_items(question) if not ITEM_COVER[k].search(body)]
+    return [k for k in requested_items(question) if not ITEM_COVER[k].search(body)
+            and not (k == "source" and any(_named_source(e) for e in admissible))]
 
 
 def _branches(ctx: Mapping, admissible: list, registry: TrustRegistry) -> Optional[str]:

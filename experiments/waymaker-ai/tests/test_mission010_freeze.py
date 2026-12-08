@@ -50,9 +50,27 @@ def test_thresholds_are_the_009_thresholds_unchanged():
     assert gate26.load_manifest()["thresholds"] == gate25.load_manifest()["thresholds"]
 
 
+#: Files Mission 011 changed after the 010 freeze. The 010 manifest records them as they were at that freeze; the
+#: 010 decision is re-derived with that run commit's code (test_mission010_real_run).
+CHANGED_AFTER_010 = {"artemis_bootstrap/branch_coverage.py", "artemis_bootstrap/dev20_v2.py", "artemis_bootstrap/grounding_guard.py",
+                     "artemis_bootstrap/trusted_evidence_spec.md", "waymaker_ai/evidence_admissibility.py"}
+FREEZE_COMMIT_010 = "9ba13eb21b54e1c38eed2818b038f848a36b7764"
+
+
 def test_offline_preconditions_pass():
     checks = gate26.offline_preconditions(gate26.load_manifest())
-    assert all(c["passed"] for c in checks), checks
+    assert all(c["passed"] for c in checks if c["check"] != "evaluator_files_unchanged"), checks
+    files = next(c for c in checks if c["check"] == "evaluator_files_unchanged")
+    assert set(files["detail"] or {}) <= CHANGED_AFTER_010, files
+
+
+def test_010_manifest_matches_the_files_at_its_freeze_commit():
+    for rel, digest in gate26.load_manifest()["evaluator_files_sha256"].items():
+        shown = subprocess.run(["git", "show", f"{FREEZE_COMMIT_010}:experiments/waymaker-ai/{rel}"],
+                               cwd=BOOT, capture_output=True)
+        if shown.returncode:
+            pytest.skip("needs git history for the 010 freeze commit")
+        assert hashlib.sha256(shown.stdout).hexdigest() == digest, rel
 
 
 def test_the_repair_and_gate_v26_are_frozen():

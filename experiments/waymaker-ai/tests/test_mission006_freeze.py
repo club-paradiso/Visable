@@ -58,7 +58,9 @@ def test_thresholds_are_the_005z_thresholds_unchanged():
 CHANGED_AFTER_006 = {"artemis_bootstrap/choice_coverage.py", "artemis_bootstrap/dev20_v2.py",
                      "artemis_bootstrap/grounding_guard.py", "artemis_bootstrap/language_compliance.py",
                      "artemis_bootstrap/trusted_evidence_spec.md", "waymaker_ai/evidence_admissibility.py",
-                     "waymaker_ai/response_contract.py"}
+                     "waymaker_ai/response_contract.py",
+                     # Mission 011
+                     "artemis_bootstrap/branch_coverage.py"}
 FREEZE_COMMIT_006 = "51f643502535836a1518aa3d55e1d124692a2c55"
 
 

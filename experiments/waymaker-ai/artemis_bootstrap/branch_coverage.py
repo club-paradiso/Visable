@@ -16,6 +16,7 @@ Deterministic and conservative. It says nothing when the answer is in another la
 evidence (no shared words to compare), when either side has fewer than three distinctive words, or
 when the left-out side names only status codes other than the question's (a "다만 T-5-3 …" exception
 does not apply to a T-5-1 question). It never judges which case applies to the user.
+Mission 011: a status code counts as one whole word, so a code's digits do not count as words of their own.
 """
 from __future__ import annotations
 
@@ -46,9 +47,12 @@ _CODE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]-\d{1,2}(?:-\d{1,2})?)(?![0-9-])")
 
 
 def words(text: str) -> set:
-    """Comparable word stems: Latin and Vietnamese words cut to six letters, Hangul words without a final particle."""
+    """Comparable word stems: Latin and Vietnamese words cut to six letters, Hangul words without a final particle.
+    Mission 011: a status code is one whole word ("R-6" and "R-6-2" differ); its digits are not words of their own
+    (the "6" of "R-6" matched "R-6-2" in the answer, A10-16)."""
     text = unicodedata.normalize("NFC", text)
-    out = set()
+    out = {c.lower() for c in _CODE.findall(text)}
+    text = _CODE.sub(" ", text)
     for w in _LATIN.findall(text):
         w = w.lower().replace(",", "")
         if w not in _STOP:

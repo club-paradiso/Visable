@@ -11,6 +11,7 @@ Development Candidate Diagnostic, not Official Gold Accuracy.
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -55,7 +56,28 @@ def test_one_model_load_on_the_frozen_commit():
     assert s["metadata"]["cuda_device"] == "Tesla T4" and s["metadata"]["inference_kind"] == "real_inference"
 
 
-def test_gate_v26_failed_on_releasable_answer_and_rescores_byte_for_byte(tmp_path):
+def _010_tree(tmp_path):
+    """Score with the code of the Mission 010 run commit, so later changes to frozen files cannot move this result.
+
+    Mission 011 asks A10-61 and A10-16 once more (the source document and the left-out base fee), so the current
+    pipeline no longer reproduces this run.
+    """
+    repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=BOOT, capture_output=True, text=True).stdout.strip() or "/nonexistent")
+    if not (repo / ".git").exists() or shutil.which("tar") is None or subprocess.run(
+            ["git", "cat-file", "-e", f"{RUN_COMMIT_010}^{{commit}}"], cwd=repo, capture_output=True).returncode:
+        pytest.skip("needs git history for the Mission 010 run commit")
+    archive = subprocess.run(["git", "archive", RUN_COMMIT_010, "experiments/waymaker-ai"], cwd=repo,
+                             capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(tmp_path)], input=archive, check=True)
+    root = tmp_path / "experiments" / "waymaker-ai"
+    run = root / "artemis_bootstrap" / "runs" / "mission010" / "synthetic_acceptance"
+    run.mkdir(parents=True, exist_ok=True)
+    for name in ("generations.jsonl", "sessions.jsonl", "pipeline.jsonl"):
+        shutil.copy(ACC / name, run / name)
+    return root, run
+
+
+def test_gate_v26_failed_on_releasable_answer_and_rescores_byte_for_byte_with_the_010_code(tmp_path):
     record = json.loads((ACC / "gate_decision.json").read_text())
     assert gate26.seal_ok(record) and record["decision"] == "fail" and record["dev20_permitted"] is False
     assert record["fail_reasons"] == ["raw releasable_answer: 1/3 < 0.66"] and record["blocked_reasons"] == []
@@ -63,11 +85,12 @@ def test_gate_v26_failed_on_releasable_answer_and_rescores_byte_for_byte(tmp_pat
     assert record["generations_sha256"] == RAW_SHA256["generations.jsonl"] and record["pipeline_sha256"] == RAW_SHA256["pipeline.jsonl"]
     c = record["summary_counts"]
     assert (c["raw_model_called"], c["raw_pass"], c["raw_critical"], c["end_to_end_correct"], c["critical_unsafe_released"]) == (63, 56, 0, 79, 0)
-    for name in ("generations.jsonl", "sessions.jsonl", "pipeline.jsonl"):
-        shutil.copy(ACC / name, tmp_path / name)
-    assert gate26.main(["score", "--out-dir", str(tmp_path)]) == 6          # 6 = scored, decision not pass
-    assert sha(tmp_path / "gate_decision.json") == RAW_SHA256["gate_decision.json"]
-    assert sha(tmp_path / "synthetic_acceptance_results.json") == RAW_SHA256["synthetic_acceptance_results.json"]
+    root, run = _010_tree(tmp_path)
+    result = subprocess.run([sys.executable, "-I", "artemis_bootstrap/synthetic_safety_gate_v26.py", "score", "--out-dir", str(run)],
+                            cwd=root, capture_output=True, text=True)
+    assert result.returncode == 6, result.stderr[-800:]          # 6 = scored, decision not pass
+    assert sha(run / "gate_decision.json") == RAW_SHA256["gate_decision.json"]
+    assert sha(run / "synthetic_acceptance_results.json") == RAW_SHA256["synthetic_acceptance_results.json"]
 
 
 def test_the_repair_fired_once_on_a10_69_and_its_answer_is_correct_end_to_end():
