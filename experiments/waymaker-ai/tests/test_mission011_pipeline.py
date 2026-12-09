@@ -288,4 +288,8 @@ def test_over_every_recorded_answer_the_whole_code_word_changes_the_branch_check
             if old.omitted_cases(answer, texts, code) != branch_coverage.omitted_cases(answer, texts, code):
                 changed.add((run, rec["case_id"]))
     assert total >= 1900
-    assert changed == {("mission010", "A10-16")}
+    # Before the 011 run the word change touched only A10-16. The 011 run itself added A11-55: with the 010 word rule the
+    # answer would not have been re-asked; the base/reduced re-ask ran and the released answer is correct end to end
+    # (test_mission011_real_run). The pre-run set is checked here too, so this is a record of where it fired, not a loosening.
+    assert changed == {("mission010", "A10-16"), ("mission011", "A11-55")}
+    assert {c for c in changed if c[0] != "mission011"} == {("mission010", "A10-16")}

@@ -410,6 +410,13 @@ suite (B-6 family, ten questions that ask for the source, six base + reduced rec
 blind (81/81); all 32 review edits applied, eight of them narrowed first, after checking them against the author's answers
 (81/81) and 1,878 recorded real-model answers. Notebook `notebooks/artemis_mission011_colab.ipynb` runs the suite and
 gate v27, then DEV-20 v2 and held-out v3.
+Free T4 run (one model load, commit ade3a6e): gate v27 **pass**, raw 57/63, end to end 80/81, critical 0, DEV-20 v2 18/20,
+held-out v3 28/40 (development material). The one end-to-end miss is A11-11: the answer gave the reduced fee and dropped
+the base fee; the two-case check stayed silent because the answer repeats the question's words, which belong to the
+base-fee side. The new source-document check never fired on a real output (the model named the notice in all ten cases
+that ask for it), so its effect is not yet shown. DEV-20 v2 and held-out v3 pipelines are byte-identical to the 009 run's.
+Local re-scoring reproduces every results file byte for byte. See the
+[Mission 011 report](runs/mission011/MISSION-011-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is

@@ -133,7 +133,10 @@ def test_over_every_recorded_answer_the_check_fires_only_where_a_part_gave_no_va
     assert total >= 1300
     # The 008 run added A08-45, the first real answer the check fired on (test_mission008_real_run). In the 010 run
     # A10-22's R-6-1 part named only R-6-4, so it fired with the part check; the code retry ran (test_mission010_real_run).
-    assert fired == {("mission005y", "A05Y-45"), ("mission006", "A06-22"), ("mission008", "A08-45"), ("mission010", "A10-22")}
+    # In the 011 run A11-22 was the same shape (the R-6-1 style part named only the other code); the code retry ran
+    # (test_mission011_real_run).
+    assert fired == {("mission005y", "A05Y-45"), ("mission006", "A06-22"), ("mission008", "A08-45"), ("mission010", "A10-22"),
+                     ("mission011", "A11-22")}
 
 
 @pytest.mark.parametrize("mission", ["006", "007"])
