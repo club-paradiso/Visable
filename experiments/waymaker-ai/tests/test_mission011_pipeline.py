@@ -210,7 +210,7 @@ def test_over_every_recorded_question_no_pre_inference_decision_changes_and_seve
     old = _module_at_010(tmp_path, "waymaker_ai/evidence_admissibility.py", "adm_010")
     total, changed, asks = 0, [], set()
     for cid, question, intake, evidence, registry in _questions():
-        if cid.startswith("A11-"):
+        if cid.startswith(("A11-", "A12-")):
             continue                       # the 011 suite is built to differ (test_mission011_freeze)
         total += 1
         before = old.select_admissible_evidence(question, intake, evidence, registry, "2026-11-02")

@@ -17,6 +17,11 @@ evidence (no shared words to compare), when either side has fewer than three dis
 when the left-out side names only status codes other than the question's (a "다만 T-5-3 …" exception
 does not apply to a T-5-1 question). It never judges which case applies to the user.
 Mission 011: a status code counts as one whole word, so a code's digits do not count as words of their own.
+Mission 012: the word rule misses an answer that repeats the question's own words (A11-11: the question's words belong to
+the base-fee side, so both sides looked present). `omitted_values` compares money amounts instead: when each side of the
+passage states amounts (a number with 원, won, KRW, VND, đồng, USD or a currency sign) and the two sets share no amount,
+an answer that states every amount of one side and none of the other's has left the other case out. It keeps the same
+exemption for a left-out side that names only other status codes, and it never reads a number without a currency unit.
 """
 from __future__ import annotations
 
@@ -103,4 +108,36 @@ def omitted_cases(answer: str, evidence_texts: list, context_code: Optional[str]
                                                    (cases[1], cases[0], share_b, share_a)):
             if share_kept >= KEPT and share_left <= LEFT_OUT and not _about_other_code(left, context_code):
                 found.append({"case": left, "kept": round(share_kept, 2), "left_out": round(share_left, 2)})
+    return found
+
+
+_NUMBER = r"\d{1,3}(?:[.,]\d{3})+|\d+"
+_MONEY = re.compile(
+    rf"(?:[₩$]\s*)?({_NUMBER})(?:\s*(?:원|won|krw|vnd|đồng|usd|dollars?|달러)(?![A-Za-zÀ-ỹ])|(?=\s*[₩$]))|[₩$]\s*({_NUMBER})", re.IGNORECASE)
+
+
+def amounts(text: str) -> set:
+    """Money amounts in a text as integers: "48.000 won", "48,000원" and "₩48000" are all 48000. A number without a currency
+    unit or sign is not an amount (days, years, percentages, article numbers)."""
+    out = set()
+    for m in _MONEY.finditer(unicodedata.normalize("NFC", text or "")):
+        out.add(int(re.sub(r"[.,]", "", m.group(1) or m.group(2))))
+    return out
+
+
+def omitted_values(answer: str, evidence_texts: list, context_code: Optional[str] = None) -> list:
+    """Mission 012: each case of a two-case passage whose amounts the answer leaves out while it states every amount of the
+    other case. Same shape as `omitted_cases`: {"case", "kept", "left_out"} with the shares 1.0 and 0.0."""
+    have = amounts(answer)
+    found = []
+    for text in evidence_texts:
+        cases = split_cases(text)
+        if not cases:
+            continue
+        a, b = amounts(cases[0]), amounts(cases[1])
+        if not a or not b or a & b:
+            continue
+        for kept, left, amounts_kept, amounts_left in ((cases[0], cases[1], a, b), (cases[1], cases[0], b, a)):
+            if amounts_kept <= have and not amounts_left & have and not _about_other_code(left, context_code):
+                found.append({"case": left, "kept": 1.0, "left_out": 0.0})
     return found

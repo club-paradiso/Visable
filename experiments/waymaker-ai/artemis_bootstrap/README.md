@@ -418,6 +418,21 @@ that ask for it), so its effect is not yet shown. DEV-20 v2 and held-out v3 pipe
 Local re-scoring reproduces every results file byte for byte. See the
 [Mission 011 report](runs/mission011/MISSION-011-REPORT.ko.md).
 
+Mission 012 (frozen 2026-12-10, not run yet): the one end-to-end miss of the 011 run, A11-11, gave the reduced fee and
+dropped the base fee, and the word rule stayed silent because the answer repeated the question's words. The guard now
+also compares money amounts (`branch_coverage.omitted_values`): an amount needs a unit or sign (원, won, KRW, VND, đồng,
+USD, dollars, 달러, ₩, $) and separators are ignored. When the two cases of a passage have amounts and share none, an
+answer that gives every amount of one case and none of the other has left that case out, and the existing `branch_retry`
+and system notice apply. A case that names only another status code is exempt, as in the word rule. Over 2,105
+recorded answers the check fires on three, all real omissions (A05Z-16, A10-16, A11-11), and on nothing else. Contract
+v18, the prompt and question reading are unchanged. Gate v28 (schema 28.0) is gate v27 with the 012 manifest;
+thresholds and scoring unchanged. New locked suite (G-7, H-6 and X-7 families; positional twins of the 011 cases;
+nine base + reduced records in several currency formats) with 20 retry probes, four of them mechanism-only; re-derived
+blind (81/81); 31 of 32 review edits applied, after checking them against the author's answers (81/81). Known limit: the
+word rule still asks once more about A12-63, a correct Vietnamese answer to a Korean record, because the two share date
+digits. Notebook `notebooks/artemis_mission012_colab.ipynb` (added after the freeze commit) runs the suite and gate v28,
+then DEV-20 v2 and held-out v3.
+
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
 missing and disk/swap limits block loading. This is not a Gemma 4 accuracy result.

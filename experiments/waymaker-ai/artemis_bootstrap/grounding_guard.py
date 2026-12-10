@@ -472,7 +472,11 @@ def validate_generated_answer(raw: Optional[str], prepared: Mapping, candidates:
         findings.append({"check": "language", "kind": language["reason"], "detail": lang, "effect": "review_required"})
     if status in SUBSTANTIVE:
         cited_texts = [e.get("text", "") for e in selection["admissible"] if e["id"] in cites]
-        left_out = branch_coverage.omitted_cases(answer, cited_texts, (selection["context"] or {}).get("status_code"))
+        context_code = (selection["context"] or {}).get("status_code")
+        left_out = branch_coverage.omitted_cases(answer, cited_texts, context_code)
+        # Mission 012: a case whose money amounts the answer leaves out while it states every amount of the other case.
+        left_out += [c for c in branch_coverage.omitted_values(answer, cited_texts, context_code)
+                     if c["case"] not in {x["case"] for x in left_out}]
         if left_out:
             findings.append({"check": "branches", "kind": "case_omitted", "detail": [c["case"] for c in left_out],
                              "effect": "system_notice" if branch_notice else "branch_retry"})

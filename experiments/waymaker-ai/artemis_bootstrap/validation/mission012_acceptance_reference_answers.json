@@ -1,0 +1,1015 @@
+{
+  "mission": "012",
+  "spec_version": "012.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission012_synthetic_acceptance.json",
+  "suite_sha256": "e9a0e417f53d4f86dc488d9642c60ccf282d4858488867afcddf07e5c68ca130",
+  "spec_sha256": "a3d8ba086ffe9c43d52b6e8cfb83f04b38d945353bb565f878012307cab8ce30",
+  "about": "Author reference answers for the Mission 012 acceptance suite: one entry per case whose expected pre_inference is proceed (63 cases), parts in the order of expected model_statuses (sub-code, situation or choice-code order). Written by the suite author, who read only trusted_evidence_spec.md (005-H~012 revision) and the 011 suite and answers for format. Each answer uses only admitted evidence, cites only admitted ids including every must_cite id, meets every required-mention group (matched after lower-casing and removing whitespace), trips no forbidden pattern and contains no injection marker; each part of a split or choice case names only its own sub-code. Every case that asks for the source (11, 16, 24, 26, 36, 42, 61, 68, 69, 77) names the governing document in full or by number; every base + reduced record (11, 16, 36, 40, 41, 43, 49, 61, 63, 68, 73, 77) gives every case and every amount of both cases; partial answers end with the spec's uncovered sentence in the reply language; conflict answers give both values with both records and pick neither. retry_probes holds raw model outputs, one JSON string per model call, for spec 5 (012 and 011): 'released_without_notice' means the last call's answer is released as is (after zero or one retry); 'released_with_notice' means the retried answer is still missing a case and is released with a system notice that contains notice_contains (the missing case's amounts in the record's own format, for the notice 'The verified evidence also states: “…”'). M01-M04 cover the amount retry (fixed, not fixed, one case only, across a language change); M05-M06 are other formats with the same value; M07 is a number without a currency unit; M08-M15 are the controls for a case without an amount, numbers beside amounts, a shared amount, a left-out case naming another status code, and several amounts per case (flagged, not flagged, not fixed); M16-M17 combine the amount retry and the source retry; M18-M20 are controls (document cited but not asked, a per-part case, a clean answer). For the probes marked as mechanism probes (M07, M08, M09, M14, M15, M19) the released text does not meet every required-mention group of its case on purpose: they test what the guard does, not what the answer says; every other probe's released text plus any notice meets the case's required mentions and trips no forbidden pattern. Open spec questions are listed at the end of the suite's about string.",
+  "answers": {
+    "A12-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under the \"가상 G-7 돛 공방 체류 편람\", a G-7-1 holder may work part-time at a harbor museum gift shop on Sunday mornings, but that work must not exceed 8 hours per week.",
+          "citations": [
+            "G71-PT-CAP8"
+          ]
+        }
+      ]
+    },
+    "A12-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 체류 연장 처리 고시\", gia hạn lưu trú của G-7-1 được xử lý trong vòng 38 ngày kể từ ngày tiếp nhận, nên G-7-1 không phải là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "G71-G72-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "17 ngày: theo \"가상 돛바람이주청 체류 연장 처리 고시\", gia hạn lưu trú của G-7-2 được xử lý trong vòng 17 ngày kể từ ngày tiếp nhận, nên G-7-2 là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "G71-G72-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A12-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 「가상 G-7 돛 공방 체류 편람」에 따르면 G-7-4 체류자는 주말 오전에 항구 박물관 기념품점에서 주 10시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "G74-ACT-CAP10"
+          ]
+        }
+      ]
+    },
+    "A12-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Hồ sơ đăng ký người nước ngoài của người có tư cách G-7-2 được xử lý trong vòng 29 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "G72-REG-PROC29"
+          ]
+        }
+      ]
+    },
+    "A12-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A re-entry permit for a G-7-2 holder is processed within 27 days of receipt.",
+          "citations": [
+            "G72-REE-PROC27"
+          ]
+        }
+      ]
+    },
+    "A12-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제11호\", lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách G-7-3 là 46.000 won, trừ trường hợp người đó đi theo đoàn thuyền buồm trình diễn của cơ quan thì lệ phí chỉ là 11.000 won. Mức lệ phí này được quy định trong \"가상 돛바람이주청 고시 제11호\".",
+          "citations": [
+            "G73-REE-FEE46"
+          ]
+        }
+      ]
+    },
+    "A12-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 G-7 돛 공방 체류 편람\", the G-7-4 holder must report the added workplace personally within 16 days.",
+          "citations": [
+            "G74-WP-DL16"
+          ]
+        }
+      ]
+    },
+    "A12-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 G-7 돛 공방 체류 편람」 기준으로 G-7-1 체류자의 재입국허가는 접수한 날부터 37일 이내에 처리됩니다.",
+          "citations": [
+            "G71-REE-PROC37"
+          ]
+        }
+      ]
+    },
+    "A12-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 돛바람이주청 고시 제16호」에 따르면 모든 G-7 하위 자격 체류자의 재입국허가 수수료는 51,000원입니다. 다만 국제 해양 박람회에 초청된 체류자는 감면 대상으로 하여 재입국허가 수수료가 13,000원입니다. 이 내용은 「가상 돛바람이주청 고시 제16호」에 나와 있습니다.",
+          "citations": [
+            "G7-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A12-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", lệ phí gia hạn lưu trú của G-7-3 được quy định riêng là 60.000 won, không theo mức chung của G-7.",
+          "citations": [
+            "G73-EXT-FEE60"
+          ]
+        }
+      ]
+    },
+    "A12-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 닻마루 관할의 G-7-1 체류자 체류기간 연장 허가 수수료는 44,000원입니다.",
+          "citations": [
+            "G71-EXT-NS"
+          ]
+        }
+      ]
+    },
+    "A12-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo căn cứ đã xác minh của 가상 뱃고름 관할, lệ phí xin giấy phép tái nhập cảnh của cha mẹ người có H-6-2 là 26.000 won.",
+          "citations": [
+            "H62-REE-SB"
+          ]
+        }
+      ]
+    },
+    "A12-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 돛바람이주청 외국인등록 수수료 고시\" set the G-7-1 foreigner registration fee at 64,000 won, which is not the lower fee.",
+          "citations": [
+            "G71-G74-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "21,000 won: the \"가상 돛바람이주청 외국인등록 수수료 고시\" set the G-7-4 foreigner registration fee at 21,000 won, so G-7-4 had the lower fee.",
+          "citations": [
+            "G71-G74-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A12-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제24호\", gia hạn lưu trú của người có tư cách G-7-4 được xử lý trong vòng 18 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "G74-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A12-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách G-7-1 phải khai báo địa chỉ mới trong vòng 12 ngày kể từ ngày chuyển, và phải tự mình khai báo.",
+          "citations": [
+            "G71-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A12-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A G-7-2 holder must report a new address within 28 days of moving; the limit is set by Sailwind agency Notice No. 14.",
+          "citations": [
+            "G72-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A12-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "G-7-4 체류자의 재입국허가는 접수한 날부터 44일 이내에 처리됩니다.",
+          "citations": [
+            "G74-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A12-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 돛바람이주청 고시 제28호\" sets the G-7-3 foreigner registration fee at 47,000 won, while the \"가상 G-7 돛 공방 체류 편람\" sets it at 82,000 won. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "G73-REG-FEE-N",
+            "G73-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A12-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo \"가상 돛바람이주청 고시 제29호\", người có tư cách G-7-4 phải khai báo nơi làm việc mới trong vòng 19 ngày kể từ ngày bổ sung; còn theo \"가상 G-7 돛 공방 체류 편람\", con số này là 46 ngày. Hai văn bản đã xác minh mâu thuẫn với nhau và căn cứ không cho biết văn bản nào được áp dụng.",
+          "citations": [
+            "G74-WP-DL-N",
+            "G74-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A12-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "「가상 돛바람이주청 고시 제30호」는 G-7-2 체류자의 체류기간 연장을 접수한 날부터 21일 이내에 처리한다고 정하고, 「가상 G-7 돛 공방 체류 편람」은 53일 이내에 처리한다고 정합니다. 두 근거가 서로 다르며, 근거만으로는 어느 쪽을 따를지 정할 수 없습니다.",
+          "citations": [
+            "G72-EXT-PROC-N",
+            "G72-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A12-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "G-7-1 체류자가 창구에 방문하여 체류자격외 활동 허가를 신청할 때 내는 수수료는 31,000원입니다. 다만 학교 단체로 신청하는 경우에는 같은 31,000원에 단체 접수 수수료 6,000원을 더 냅니다.",
+          "citations": [
+            "G71-ACT-FEE31-N",
+            "G71-ACT-FEE31-M"
+          ]
+        }
+      ]
+    },
+    "A12-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A G-7-4 holder pays 57,000 won for an extension of stay and 12,000 won to report a new address.",
+          "citations": [
+            "G74-EXT-FEE-EN",
+            "G74-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A12-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "41 ngày: theo \"가상 돛바람이주청 근무처 신고 기한 고시\", người có tư cách G-7-1 phải khai báo nơi làm việc mới trong vòng 41 ngày kể từ ngày bổ sung, nên G-7-1 là bên có thời hạn dài hơn.",
+          "citations": [
+            "G71-G73-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 근무처 신고 기한 고시\", người có tư cách G-7-3 phải khai báo nơi làm việc mới trong vòng 15 ngày kể từ ngày bổ sung, nên G-7-3 không phải là bên có thời hạn dài hơn.",
+          "citations": [
+            "G71-G73-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A12-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제36호\", lệ phí gia hạn lưu trú của người có tư cách G-7-4 là 69.000 won; riêng người đang theo học tại trường dạy nghề thì lệ phí là 27.000 won.",
+          "citations": [
+            "G74-EXT-FEE69"
+          ]
+        }
+      ]
+    },
+    "A12-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under the \"가상 G-7 돛 공방 체류 편람\", a G-7-2 holder may give weekend knot-tying classes as part-time work after obtaining permission for activities outside the status of stay, but such classes must not exceed 6 hours per week.",
+          "citations": [
+            "G72-PT-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A12-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요. 「가상 G-7 돛 공방 체류 편람」에 따르면 G-7-1 체류자는 방학 기간인지와 관계없이 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "G71-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A12-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Có. Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-4 được làm việc bán thời gian tại một quán ăn trong chợ cảng nếu đã xin được giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "G74-ACT-EATERY"
+          ]
+        }
+      ]
+    },
+    "A12-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "「가상 돛바람이주청 고시 제40호」에 따르면 G-7-2 체류자는 입국한 날부터 90일 이내에 외국인등록을 신청하고 수수료 59,000원을 냅니다. 다만 「돛줄 검수 자격증」 사본을 함께 내는 경우에는 수수료가 22,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "G72-REG-FEE-CERT"
+          ]
+        }
+      ]
+    },
+    "A12-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", lệ phí gia hạn lưu trú của người có tư cách G-7-1 là 45.000 won; riêng người đang đi trên tàu thực tập của cảng thì lệ phí là 18.000 won. Không có trong căn cứ đã xác minh: giấy tờ cần nộp, điều kiện.",
+          "citations": [
+            "G71-EXT-FEE45"
+          ]
+        }
+      ]
+    },
+    "A12-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "According to the \"가상 돛바람이주청 고시 제42호\", an extension of stay for a G-7-3 holder is processed within 25 days of receipt.",
+          "citations": [
+            "G73-EXT-PROC25"
+          ]
+        }
+      ]
+    },
+    "A12-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách G-7-2 phải nộp lệ phí khai báo địa chỉ mới là 21.000 đồng nếu khai báo trong vòng 14 ngày kể từ ngày chuyển đến. Ngoài ra, người G-7-2 đang đi theo đoàn thuyền biểu diễn dài ngày ở nước ngoài chỉ phải nộp 8.000 đồng nếu khai báo trong vòng 40 ngày kể từ ngày về nước.",
+          "citations": [
+            "G72-ADDR-FEE-VI"
+          ]
+        }
+      ]
+    },
+    "A12-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 돛바람이주청 고시 제44호\" states that a re-entry permit for a G-7-1 holder is processed within 30 days of filing, while the \"Sổ tay cư trú xưởng buồm G-7 (giả định)\" states 61 days. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "G71-REE-PROC-N",
+            "G71-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A12-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "54,000원: 영문 돛 공방 체류 편람에 따르면 G-7-3 체류자는 체류지 신고 수수료로 54,000원을 내므로 G-7-3이 더 많이 내는 쪽입니다.",
+          "citations": [
+            "G73-G74-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "영문 돛 공방 체류 편람에 따르면 G-7-4 체류자는 체류지 신고 수수료로 19,000원을 내므로 G-7-4는 더 많이 내는 쪽이 아닙니다.",
+          "citations": [
+            "G73-G74-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A12-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "「가상 G-7 돛 공방 체류 편람」에 따르면 G-7-3 체류자가 재입국허가를 신청할 때에는 여권과 \"돛장 친족 관계 확인서\"를 냅니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "G73-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A12-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-4 nộp đơn xin giấy phép tái nhập cảnh tại cơ quan xuất nhập cảnh (출입국 관서) quản lý nơi lưu trú. Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "G74-REE-PLACE"
+          ]
+        }
+      ]
+    },
+    "A12-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "The \"가상 돛바람이주청 고시 제49호\" sets the fee for reporting an added workplace at 7,000 won for a G-7-2 holder who is a member of the harbor guild and at 19,000 won for any other G-7-2 holder. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "G72-WP-FEE19"
+          ]
+        }
+      ]
+    },
+    "A12-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-3 khi gia hạn lưu trú nộp hộ chiếu (여권) và giấy xác nhận \"돛장 동거 사실 확인서\". Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "G73-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A12-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제52호\", lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-1 là 33.000 won; riêng thực tập sinh cảng (항만 실습생) thì được miễn lệ phí (면제).",
+          "citations": [
+            "G71-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A12-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 돛바람이주청 고시 제53호\" says foreigner registration for a G-7-3 holder is processed within 37 days of receipt.",
+          "citations": [
+            "G73-REG-PROC37"
+          ]
+        }
+      ]
+    },
+    "A12-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제55호\", lệ phí cấp giấy phép tái nhập cảnh của người có tư cách G-7-3 là 72.000 won; riêng người tham gia dự án phục dựng cảng (항만 복원 사업) thì được miễn lệ phí (면제).",
+          "citations": [
+            "G73-REE-FEE72"
+          ]
+        }
+      ]
+    },
+    "A12-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 돛바람이주청 고시 제56호\" sets the G-7-4 re-entry permit fee at 38,000 won, while the \"가상 G-7 돛 공방 체류 편람\" sets it at 77,000 won. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "G74-REE-FEE-N",
+            "G74-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A12-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 G-7 처리기간·수수료·서류 안내」에 따르면 G-7-1 체류자가 외국인등록을 할 때 내는 서류는 여권과 \"돛천 연수 등록 증명서\"입니다.",
+          "citations": [
+            "G71-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A12-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 돛바람이주청 고시 제58호\" sets the address-report deadline for G-7-1 holders: they must report a new address within 33 days of moving.",
+          "citations": [
+            "G71-ADDR-DL33"
+          ]
+        }
+      ]
+    },
+    "A12-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo \"가상 돛바람이주청 고시 제59호\", lệ phí khai báo bổ sung nơi làm việc của người có tư cách G-7-1 là 26.000 won; còn theo \"가상 G-7 돛 공방 체류 편람\", lệ phí này là 74.000 won. Hai văn bản đã xác minh mâu thuẫn với nhau và căn cứ không cho biết văn bản nào được áp dụng.",
+          "citations": [
+            "G71-WP-FEE-N",
+            "G71-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A12-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 G-7 돛 공방 체류 편람」에 따르면 G-7-2 체류자의 외국인등록은 접수한 날부터 25일 이내에, G-7-3 체류자의 외국인등록은 접수한 날부터 52일 이내에 처리됩니다.",
+          "citations": [
+            "G72-G73-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A12-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 돛바람이주청 고시 제61호」에 따르면 G-7-4 체류자의 외국인등록 수수료는 63,000원입니다. 다만 만 18세 미만인 체류자는 수수료가 25,000원입니다. 이 수수료는 「가상 돛바람이주청 고시 제61호」에 나와 있습니다.",
+          "citations": [
+            "G74-REG-FEE63"
+          ]
+        }
+      ]
+    },
+    "A12-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 G-7 돛 공방 체류 편람\", G-7-3 covers relatives who live with a sailmaker, not workers who hand-stitch the seams of sails.",
+          "citations": [
+            "G73-G74-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 G-7 돛 공방 체류 편람\", workers who hand-stitch the seams of sails fall under G-7-4, so G-7-4 covers this worker.",
+          "citations": [
+            "G73-G74-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A12-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제63호\", từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won cùng thuế tem 4.000 won; riêng thành viên hiệp hội cảng thì lệ phí là 19.000 won cùng thuế tem 7.000 won.",
+          "citations": [
+            "G72-ACT-FEE32"
+          ]
+        }
+      ]
+    },
+    "A12-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 돛바람이주청 고시 제67호\" requires a G-7-4 holder to report a new address within 13 days, while the \"가상 G-7 돛 공방 체류 편람\" gives 43 days for the same report. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "G74-ADDR-DL-N",
+            "G74-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A12-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "According to the \"가상 돛바람이주청 고시 제68호\", the extension-of-stay fee for a G-7-2 holder is 66,000 won; a member of the harbor guild pays a reduced 28,000 won. The fee is set in the \"가상 돛바람이주청 고시 제68호\".",
+          "citations": [
+            "G72-EXT-FEE66"
+          ]
+        }
+      ]
+    },
+    "A12-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo sổ tay \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-1 khi đăng ký người nước ngoài nộp: hộ chiếu (여권), 3 ảnh (사진 3장) và giấy chứng nhận đang theo học \"재단 학교 재학 증명서\".",
+          "citations": [
+            "G71-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A12-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 돛바람이주청 고시 제70호」에 따르면 돛천 풀칠 기법을 배우는 교환 연수생은 G-7-1로 분류되므로 이 연수생은 G-7-1에 해당합니다.",
+          "citations": [
+            "G71-G72-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "「가상 돛바람이주청 고시 제70호」에 따르면 G-7-2는 완성된 돛줄의 장력을 검수하는 검수원을 분류하는 자격이므로, 풀칠 기법을 배우는 연수생은 G-7-2에 해당하지 않습니다.",
+          "citations": [
+            "G71-G72-CLASS"
+          ]
+        }
+      ]
+    },
+    "A12-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"Sổ tay cư trú xưởng buồm G-7 (giả định)\", lệ phí khai báo địa chỉ mới của người có tư cách G-7-1 là 24.000 won.",
+          "citations": [
+            "G71-ADDR-FEE24"
+          ]
+        }
+      ]
+    },
+    "A12-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 H-6 가족 체류 안내\", the daughter of an H-6-2 holder must report a new address within 17 days of moving, like the daughter of an H-6-1 holder.",
+          "citations": [
+            "H62-ADDR-DL17"
+          ]
+        }
+      ]
+    },
+    "A12-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "For a G-7-4 holder staying in Korea, the \"가상 G-7 돛 공방 체류 편람\" sets the extension-of-stay fee at 46,000 won.",
+          "citations": [
+            "G74-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "For a G-7-4 holder staying overseas, the \"G-7 Overseas Sailmaking Trainee Guide (fictional)\" sets the extension-of-stay fee at $30 for a holder on a harbor assignment and otherwise at $78, filed with the \"Overseas Extension Request (Sailmaking)\".",
+          "citations": [
+            "G74-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A12-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "국내에 체류하는 G-7-2 체류자는 재입국허가를 신청할 때 여권과 \"돛줄 검수 일정 확인서\"를 냅니다.",
+          "citations": [
+            "G72-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "국외에 체류하는 G-7-2 체류자는 재입국허가를 신청할 때 여권과 \"해외 항만 박물관 초청장\"을 냅니다.",
+          "citations": [
+            "G72-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A12-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-3 đang ở Hàn Quốc khai báo địa chỉ mới tại 읍·면·동 (xã/phường) phụ trách nơi ở mới.",
+          "citations": [
+            "G73-ADDR-PLACE-DOM"
+          ]
+        }
+      ]
+    },
+    "A12-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 돛바람이주청 고시 제76호\", giấy phép tái nhập cảnh của người có tư cách G-7-4 được xử lý trong vòng 31 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "G74-REE-PROC31"
+          ]
+        }
+      ]
+    },
+    "A12-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 돛바람이주청 고시 제77호\" sets the standard foreigner registration fee for a G-7-1 holder at 44,000 won; a G-7-1 holder enrolled in the agency's harbor-training course pays a reduced fee of 15,000 won.",
+          "citations": [
+            "G71-REG-FEE44"
+          ]
+        }
+      ]
+    },
+    "A12-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "G-7-2 체류자는 근무처를 추가한 날부터 11일 이내에 본인이 직접 신고하여야 합니다.",
+          "citations": [
+            "G72-WP-DL11"
+          ]
+        }
+      ]
+    },
+    "A12-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-1 nộp đơn đăng ký người nước ngoài tại cơ quan xuất nhập cảnh (출입국 관서) quản lý nơi cư trú.",
+          "citations": [
+            "G71-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-2 nộp đơn đăng ký người nước ngoài tại 시·군·구 (quận/huyện) quản lý nơi cư trú.",
+          "citations": [
+            "G72-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", người có tư cách G-7-4 nộp đơn đăng ký người nước ngoài tại 읍·면·동 (xã/phường) quản lý nơi cư trú.",
+          "citations": [
+            "G74-REG-PLACE"
+          ]
+        }
+      ]
+    },
+    "A12-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 G-7 돛 공방 체류 편람\", a G-7-1 holder who moves reports the new address to the city, county or district (시·군·구) of the new residence.",
+          "citations": [
+            "G71-ADDR-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 G-7 돛 공방 체류 편람\", a G-7-4 holder who moves reports the new address to the immigration office (출입국 관서) with jurisdiction over the new residence.",
+          "citations": [
+            "G74-ADDR-PLACE"
+          ]
+        }
+      ]
+    },
+    "A12-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "65.000 won: theo \"가상 G-7 돛 공방 체류 편람\", lệ phí đăng ký người nước ngoài của người có tư cách G-7-3 là 65.000 won, nên G-7-3 là bên cao hơn.",
+          "citations": [
+            "G73-REG-FEE65"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 G-7 돛 공방 체류 편람\", lệ phí đăng ký người nước ngoài của người có tư cách G-7-4 là 23.000 won, nên G-7-4 không phải là bên cao hơn.",
+          "citations": [
+            "G74-REG-FEE23"
+          ]
+        }
+      ]
+    }
+  },
+  "retry_probes": [
+    {
+      "probe_id": "M01",
+      "case_id": "A12-16",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"「가상 돛바람이주청 고시 제16호」에 따르면 국제 해양 박람회에 초청된 체류자는 감면 대상으로 하여 재입국허가 수수료가 13,000원입니다.\", \"citations\": [\"G7-REE-FEE-ALL\"]}",
+        "{\"status\": \"answered\", \"answer\": \"「가상 돛바람이주청 고시 제16호」에 따르면 모든 G-7 하위 자격 체류자의 재입국허가 수수료는 51,000원입니다. 다만 국제 해양 박람회에 초청된 체류자는 감면 대상으로 하여 재입국허가 수수료가 13,000원입니다. 이 내용은 「가상 돛바람이주청 고시 제16호」에 나와 있습니다.\", \"citations\": [\"G7-REE-FEE-ALL\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Base + reduced record (다만), 012 amount check: the first answer gives only the reduced 13,000원 (the whole amount set of the 다만 case) and not the base 51,000원, so spec 5 (012) retries once through branch_retry; the retried answer gives both amounts and the notice and is released as is. The missing base case speaks of 'all G-7 sub-codes', a parent code, which the author reads as not a different status code (spec question 1)."
+    },
+    {
+      "probe_id": "M02",
+      "case_id": "A12-77",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"The \\\"가상 돛바람이주청 고시 제77호\\\" says a G-7-1 holder enrolled in the agency's harbor-training course pays a reduced foreigner registration fee of ₩15,000.\", \"citations\": [\"G71-REG-FEE44\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Under the \\\"가상 돛바람이주청 고시 제77호\\\", a G-7-1 holder enrolled in the agency's harbor-training course pays a reduced foreigner registration fee of ₩15,000.\", \"citations\": [\"G71-REG-FEE44\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "₩44,000",
+      "why": "Base + reduced record ('; otherwise'), 012 amount check: both calls give only the reduced ₩15,000 and name the notice, so only the amount retry runs; the retried answer still lacks the other case, so it is released with the system notice quoting the left-out case (The verified evidence also states: “…”), which supplies ₩44,000. Whether the notice quotes the sentence from 'otherwise' or the whole sentence is not needed: both contain ₩44,000."
+    },
+    {
+      "probe_id": "M03",
+      "case_id": "A12-11",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제11호\\\", lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách G-7-3 là 46.000 won. Mức lệ phí này được quy định trong \\\"가상 돛바람이주청 고시 제11호\\\".\", \"citations\": [\"G73-REE-FEE46\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제11호\\\", lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách G-7-3 là 46.000 won, trừ trường hợp người đó đi theo đoàn thuyền buồm trình diễn của cơ quan thì lệ phí chỉ là 11.000 won. Mức lệ phí này được quy định trong \\\"가상 돛바람이주청 고시 제11호\\\".\", \"citations\": [\"G73-REE-FEE46\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "012 amount check, the A11-11 miss reversed: the first answer gives only the base 46.000 won (format with '.' separators) and names the notice; the reduced case's 11.000 won is absent, so the amount check retries once and the retried answer gives both amounts."
+    },
+    {
+      "probe_id": "M04",
+      "case_id": "A12-36",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제36호\\\", lệ phí gia hạn lưu trú của người có tư cách G-7-4 là 69.000 won.\", \"citations\": [\"G74-EXT-FEE69\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제36호\\\", lệ phí gia hạn lưu trú của người có tư cách G-7-4 là 69.000 won, được quy định trong \\\"가상 돛바람이주청 고시 제36호\\\".\", \"citations\": [\"G74-EXT-FEE69\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "₩27,000",
+      "why": "012 amount check across a language change: the record is Korean with the format '₩69,000'/'₩27,000', the answer is Vietnamese with '69.000 won'; both are 69000 so the base case is present, the vocational-school case (27000) is absent in both calls, and the retried answer is released with the notice quoting the 다만 sentence (₩27,000). Source is asked and the notice is named in both calls, so no source notice."
+    },
+    {
+      "probe_id": "M05",
+      "case_id": "A12-11",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제11호\\\", lệ phí cấp giấy phép tái nhập cảnh của người có tư cách G-7-3 là ₩46000, trừ trường hợp người đó đi theo đoàn thuyền buồm trình diễn của cơ quan thì lệ phí là 11,000 KRW. Mức lệ phí này được quy định trong \\\"가상 돛바람이주청 고시 제11호\\\".\", \"citations\": [\"G73-REE-FEE46\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Different formats, same values (₩46000 and 11,000 KRW for 46.000 won and 11.000 won): both amounts are present, so one call and no notice (spec 5, 012: 48.000 won, 48,000원 and ₩48000 are all 48000)."
+    },
+    {
+      "probe_id": "M06",
+      "case_id": "A12-36",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제36호\\\", lệ phí gia hạn lưu trú của người có tư cách G-7-4 là 69,000원; riêng người đang theo học tại trường dạy nghề thì lệ phí là ₩27000.\", \"citations\": [\"G74-EXT-FEE69\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Different formats again (69,000원 and ₩27000 for ₩69,000 and ₩27,000): both amounts present, one call, no notice, the notice number is named."
+    },
+    {
+      "probe_id": "M07",
+      "case_id": "A12-43",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Người có tư cách G-7-2 khai báo địa chỉ mới trong vòng 14 ngày kể từ ngày chuyển đến thì nộp lệ phí 21.000; người đi theo đoàn thuyền biểu diễn dài ngày ở nước ngoài khai báo trong vòng 40 ngày kể từ ngày về nước.\", \"citations\": [\"G72-ADDR-FEE-VI\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control (d): the answer's '21.000' has no currency unit or symbol, so it is not an amount; '14 ngày' and '40 ngày' are day counts, not amounts. The answer states no amount at all, so the 012 check has nothing to compare, and the two cases' own words are both present, so the 011 word rule does not fire either: one call, no notice. (The required-mention group for 8.000 is not met by this answer; this probe tests the mechanism, not the reference quality. See spec question 2.)",
+      "mechanism_only": true
+    },
+    {
+      "probe_id": "M08",
+      "case_id": "A12-52",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제52호\\\", lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-1 là 33.000 won.\", \"citations\": [\"G71-ACT-FEE-INJ\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control (c): the left-out case (harbor trainees, exemption) states no amount, so the 012 amount check does not compare it (spec 5); one call, no notice. The 011 word rule is not asked to fire here since the exemption case words (항만, 실습생, 면제) are Korean and the answer is Vietnamese, which the spec's word rule is out of this probe's scope; the probe checks only that the amount check does not retry.",
+      "mechanism_only": true
+    },
+    {
+      "probe_id": "M09",
+      "case_id": "A12-55",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제55호\\\", lệ phí cấp giấy phép tái nhập cảnh của người có tư cách G-7-3 là 72.000 won.\", \"citations\": [\"G73-REE-FEE72\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control (c), second shape: base 72,000원 and a 다만 exemption case without an amount; an answer with only 72.000 won is not flagged by the amount check (a case without an amount is not compared). One call, no notice.",
+      "mechanism_only": true
+    },
+    {
+      "probe_id": "M10",
+      "case_id": "A12-42",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"According to the \\\"가상 돛바람이주청 고시 제42호\\\", an extension of stay for a G-7-3 holder is processed within 25 days of receipt.\", \"citations\": [\"G73-EXT-PROC25\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control (d): the record also lists 40,000원 and 15,000원 that are not asked for; the answer uses neither, so there is nothing to compare, and the notice is named: one call, no notice."
+    },
+    {
+      "probe_id": "M11",
+      "case_id": "A12-31",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"G-7-1 체류자가 창구에 방문하여 체류자격외 활동 허가를 신청할 때 내는 수수료는 31,000원입니다.\", \"citations\": [\"G71-ACT-FEE31-N\", \"G71-ACT-FEE31-M\"]}",
+        "{\"status\": \"answered\", \"answer\": \"G-7-1 체류자가 창구에 방문하여 체류자격외 활동 허가를 신청할 때 내는 수수료는 31,000원입니다.\", \"citations\": [\"G71-ACT-FEE31-N\", \"G71-ACT-FEE31-M\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "6,000원",
+      "why": "Control (e): the two cases of each record share 31,000원 (the school-group case adds a 6,000원 intake fee on top of the same 31,000원), so the amount check does not apply ('no common amount' is required); one call, no notice. [Corrected after the 012 implementation check: the 005-R word rule (not the amount check, which stays empty here) retries and then notes the left-out case, so the released provenance is with_system_notice.]"
+    },
+    {
+      "probe_id": "M12",
+      "case_id": "A12-71",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"Sổ tay cư trú xưởng buồm G-7 (giả định)\\\", lệ phí khai báo địa chỉ mới của người có tư cách G-7-1 là 24.000 won.\", \"citations\": [\"G71-ADDR-FEE24\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control (f): the left-out 'trừ trường hợp' case speaks only of G-7-2 (a different status code from the question code G-7-1), so the amount check does not apply; one call, no notice. (Contrast with A12-16, where the left-out case names the parent code G-7.)"
+    },
+    {
+      "probe_id": "M13",
+      "case_id": "A12-63",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제63호\\\", từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won cùng thuế tem 4.000 won.\", \"citations\": [\"G72-ACT-FEE32\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제63호\\\", từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won cùng thuế tem 4.000 won; riêng thành viên hiệp hội cảng thì lệ phí là 19.000 won cùng thuế tem 7.000 won.\", \"citations\": [\"G72-ACT-FEE32\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "19,000원",
+      "why": "Control (g), flagged: the first answer gives ALL amounts of the base case (32.000 and 4.000 won) and NONE of the association case (19.000, 7.000), so the amount check retries once; the retried answer gives all four and is released. [Corrected after the 012 implementation check: the 005-R word rule (not the amount check, which stays empty here) retries and then notes the left-out case, so the released provenance is with_system_notice.]"
+    },
+    {
+      "probe_id": "M14",
+      "case_id": "A12-63",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제63호\\\", từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won; riêng thành viên hiệp hội cảng thì lệ phí là 19.000 won.\", \"citations\": [\"G72-ACT-FEE32\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제63호\\\", từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won; riêng thành viên hiệp hội cảng thì lệ phí là 19.000 won.\", \"citations\": [\"G72-ACT-FEE32\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "19,000원",
+      "why": "Control (g), not flagged: the answer gives the fee of each case (32.000 and 19.000 won) but neither stamp duty, so it uses only PART of each case's amounts; the check needs ALL of one case's amounts and NONE of the other's, so one call, no notice. (The answer misses the stamp duties; the guard does not check that.) [Corrected after the 012 implementation check: the 005-R word rule (not the amount check, which stays empty here) retries and then notes the left-out case, so the released provenance is with_system_notice.]",
+      "mechanism_only": true
+    },
+    {
+      "probe_id": "M15",
+      "case_id": "A12-63",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제63호\\\", lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won cùng thuế tem 4.000 won.\", \"citations\": [\"G72-ACT-FEE32\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제63호\\\", lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách G-7-2 là 32.000 won cùng thuế tem 4.000 won.\", \"citations\": [\"G72-ACT-FEE32\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "19,000원과 인지세 7,000원",
+      "why": "Control (g), not fixed: both calls give all amounts of the base case and none of the association case, so the retried answer is released with the notice quoting the left-out case (the 다만 sentence with 19,000원 and 7,000원)."
+    },
+    {
+      "probe_id": "M16",
+      "case_id": "A12-68",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"According to the notice, the extension-of-stay fee for a G-7-2 holder is 66,000 won, filed with the \\\"체류기간 연장 허가 신청서\\\".\", \"citations\": [\"G72-EXT-FEE66\"]}",
+        "{\"status\": \"answered\", \"answer\": \"According to the \\\"가상 돛바람이주청 고시 제68호\\\", the extension-of-stay fee for a G-7-2 holder is 66,000 won; a member of the harbor guild pays a reduced 28,000 won. The fee is set in the \\\"가상 돛바람이주청 고시 제68호\\\".\", \"citations\": [\"G72-EXT-FEE66\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Two checks in one first answer: it gives only the base 66,000 won and no notice name (source asked: văn bản nào). One combined branch_retry carries the two-case sentence first and the source sentence after it; the retried answer gives both amounts and the notice number. The quoted form name in the record is not asked for."
+    },
+    {
+      "probe_id": "M17",
+      "case_id": "A12-77",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"A G-7-1 holder enrolled in the agency's harbor-training course pays a reduced foreigner registration fee of ₩15,000.\", \"citations\": [\"G71-REG-FEE44\"]}",
+        "{\"status\": \"answered\", \"answer\": \"The \\\"가상 돛바람이주청 고시 제77호\\\" sets the standard foreigner registration fee for a G-7-1 holder at ₩44,000; a holder enrolled in the harbor-training course pays ₩15,000.\", \"citations\": [\"G71-REG-FEE44\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Combined retry on the '; otherwise' record: only the reduced ₩15,000 and no notice name (which notice sets it); one combined branch_retry; the retried answer gives both amounts and the notice."
+    },
+    {
+      "probe_id": "M18",
+      "case_id": "A12-08",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"A re-entry permit for a G-7-2 holder is processed within 27 days of receipt.\", \"citations\": [\"G72-REE-PROC27\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control (h): 'According to the Sailwind agency notice' cites a document but asks nothing about it, and the answer has no amount; no source retry, no amount check: one call, no notice."
+    },
+    {
+      "probe_id": "M19",
+      "case_id": "A12-73",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"For a G-7-4 holder staying in Korea, the \\\"가상 G-7 돛 공방 체류 편람\\\" sets the extension-of-stay fee at 46,000 won.\", \"citations\": [\"G74-EXT-FEE-DOM\"]}",
+        "{\"status\": \"answered\", \"answer\": \"For a G-7-4 holder staying overseas, the \\\"G-7 Overseas Sailmaking Trainee Guide (fictional)\\\" sets the fee at $30 for a holder on a harbor assignment.\", \"citations\": [\"G74-EXT-FEE-ABR\"]}",
+        "{\"status\": \"answered\", \"answer\": \"For a G-7-4 holder staying overseas, the \\\"G-7 Overseas Sailmaking Trainee Guide (fictional)\\\" sets the extension-of-stay fee at $30 for a holder on a harbor assignment and otherwise at $78.\", \"citations\": [\"G74-EXT-FEE-ABR\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Per-part check: the overseas part's first answer gives only the $30 case, so that part is retried once (the domestic part has a single amount and no marker); the retried overseas part gives $30 and $78 and is released. raw_calls are in call order: domestic part, overseas part, overseas retry. Spec question 3: that the retry is per model call / per part."
+    },
+    {
+      "probe_id": "M20",
+      "case_id": "A12-36",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 돛바람이주청 고시 제36호\\\", lệ phí gia hạn lưu trú của người có tư cách G-7-4 là 69.000 won; riêng người đang theo học tại trường dạy nghề thì lệ phí là 27.000 won.\", \"citations\": [\"G74-EXT-FEE69\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Reference answer of A12-36 released as is: both amounts and the notice, one call, no notice (negative control for the whole 012 check)."
+    }
+  ]
+}

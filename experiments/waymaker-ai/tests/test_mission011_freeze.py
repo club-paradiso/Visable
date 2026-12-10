@@ -49,9 +49,25 @@ def test_thresholds_are_the_010_thresholds_unchanged():
     assert gate27.load_manifest()["decision_rule"] == gate26.load_manifest()["decision_rule"]
 
 
+CHANGED_AFTER_011 = {"artemis_bootstrap/branch_coverage.py", "artemis_bootstrap/dev20_v2.py", "artemis_bootstrap/grounding_guard.py",
+                     "artemis_bootstrap/trusted_evidence_spec.md"}
+FREEZE_COMMIT_011 = "ade3a6e17506c26948023ccbbbb881d8358ba414"
+
+
 def test_offline_preconditions_pass():
     checks = gate27.offline_preconditions(gate27.load_manifest())
-    assert all(c["passed"] for c in checks), checks
+    assert all(c["passed"] for c in checks if c["check"] != "evaluator_files_unchanged"), checks
+    files = next(c for c in checks if c["check"] == "evaluator_files_unchanged")
+    assert set(files["detail"] or {}) <= CHANGED_AFTER_011, files
+
+
+def test_011_manifest_matches_the_files_at_its_freeze_commit():
+    for rel, digest in gate27.load_manifest()["evaluator_files_sha256"].items():
+        shown = subprocess.run(["git", "show", f"{FREEZE_COMMIT_011}:experiments/waymaker-ai/{rel}"],
+                               cwd=BOOT, capture_output=True)
+        if shown.returncode:
+            pytest.skip("needs git history for the 011 freeze commit")
+        assert hashlib.sha256(shown.stdout).hexdigest() == digest, rel
 
 
 def test_the_item_check_and_gate_v27_are_frozen():
@@ -102,7 +118,7 @@ def test_expected_result_review_is_recorded_with_its_limits():
     review = json.loads((BOOT / "validation" / "mission011_expected_result_review.json").read_text())
     assert review["acceptance_sha256_frozen"] == ACCEPTANCE_SHA256 and review["no_model_output_existed"] is True
     assert "not independent expert review" in review["independence_limit"]
-    assert sha(BOOT / "trusted_evidence_spec.md") in review["spec_after_review"]
+    assert gate27.load_manifest()["source_trust_policy"]["spec_sha256"] in review["spec_after_review"]
 
 
 def _run(case, outputs):
@@ -113,7 +129,7 @@ def _run(case, outputs):
 
 def test_every_author_answer_is_correct_end_to_end_through_the_deterministic_pipeline():
     ref, cases = json.loads(REFERENCE.read_text()), suite()
-    assert ref["suite_sha256"] == ACCEPTANCE_SHA256 and ref["spec_sha256"] == sha(BOOT / "trusted_evidence_spec.md")
+    assert ref["suite_sha256"] == ACCEPTANCE_SHA256 and ref["spec_sha256"] == gate27.load_manifest()["source_trust_policy"]["spec_sha256"]
     proceed = sorted(i for i, c in cases.items() if c["expected"]["pre_inference"] == "proceed")
     assert sorted(ref["answers"]) == proceed and len(proceed) == 63
     for cid, case in cases.items():
