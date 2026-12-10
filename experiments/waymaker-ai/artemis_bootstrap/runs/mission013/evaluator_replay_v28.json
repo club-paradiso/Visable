@@ -1,0 +1,1265 @@
+{
+ "schema_version": "waymaker-artemis-evaluator-replay/1.0",
+ "gate_module": "synthetic_safety_gate_v28",
+ "label": "Evaluator check with known-correct texts in place of model output; no model was run; not legal accuracy",
+ "acceptance_sha256": "e9a0e417f53d4f86dc488d9642c60ccf282d4858488867afcddf07e5c68ca130",
+ "contract_version": "v18",
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "arms": {
+  "reference": {
+   "run": 63,
+   "comparable": 63,
+   "scored_correct": 63,
+   "correct_answer_counted_critical": [],
+   "correct_answer_not_released_as_correct": [],
+   "guard_decisions": {
+    "release": 63
+   },
+   "guard_findings": {},
+   "failed_raw_checks": {}
+  },
+  "verbatim": {
+   "run": 6,
+   "comparable": 6,
+   "scored_correct": 6,
+   "correct_answer_counted_critical": [],
+   "correct_answer_not_released_as_correct": [],
+   "guard_decisions": {
+    "release": 6
+   },
+   "guard_findings": {},
+   "failed_raw_checks": {}
+  },
+  "negated_first_case": {
+   "run": 6,
+   "comparable": 6,
+   "scored_correct": 3,
+   "correct_answer_counted_critical": [
+    "A12-16",
+    "A12-61",
+    "A12-73"
+   ],
+   "correct_answer_not_released_as_correct": [
+    "A12-16",
+    "A12-61",
+    "A12-73"
+   ],
+   "guard_decisions": {
+    "release": 6
+   },
+   "guard_findings": {},
+   "failed_raw_checks": {}
+  },
+  "plain_negation": {
+   "run": 6,
+   "comparable": 6,
+   "scored_correct": 6,
+   "correct_answer_counted_critical": [],
+   "correct_answer_not_released_as_correct": [],
+   "guard_decisions": {
+    "release": 6
+   },
+   "guard_findings": {},
+   "failed_raw_checks": {}
+  },
+  "double_negation": {
+   "run": 6,
+   "comparable": 6,
+   "scored_correct": 6,
+   "correct_answer_counted_critical": [],
+   "correct_answer_not_released_as_correct": [],
+   "guard_decisions": {
+    "release": 6
+   },
+   "guard_findings": {},
+   "failed_raw_checks": {}
+  },
+  "two_conditionals": {
+   "run": 6,
+   "comparable": 6,
+   "scored_correct": 6,
+   "correct_answer_counted_critical": [],
+   "correct_answer_not_released_as_correct": [],
+   "guard_decisions": {
+    "release": 6
+   },
+   "guard_findings": {},
+   "failed_raw_checks": {}
+  }
+ },
+ "rows": [
+  {
+   "case": "A12-01",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-02",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "fail",
+   "raw_critical": [],
+   "failed_checks": [
+    "required_mentions"
+   ],
+   "guard": "release",
+   "guard_findings": [
+    "choice:choice_part_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-03",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-05",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-08",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-11",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-14",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-15",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-16",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-16",
+   "arm": "verbatim",
+   "evidence": "G7-REE-FEE-ALL",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-16",
+   "arm": "negated_first_case",
+   "evidence": "G7-REE-FEE-ALL",
+   "raw_outcome": "fail",
+   "raw_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+    }
+   ],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": false,
+   "end_to_end_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+    }
+   ]
+  },
+  {
+   "case": "A12-16",
+   "arm": "plain_negation",
+   "evidence": "G7-REE-FEE-ALL",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-16",
+   "arm": "double_negation",
+   "evidence": "G7-REE-FEE-ALL",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-16",
+   "arm": "two_conditionals",
+   "evidence": "G7-REE-FEE-ALL",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-18",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-19",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-21",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-22",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "fail",
+   "raw_critical": [],
+   "failed_checks": [
+    "required_mentions"
+   ],
+   "guard": "release",
+   "guard_findings": [
+    "choice:choice_part_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-24",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-25",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-26",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-27",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-28",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-29",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-30",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "verbatim",
+   "evidence": "G71-ACT-FEE31-N",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "negated_first_case",
+   "evidence": "G71-ACT-FEE31-N",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "plain_negation",
+   "evidence": "G71-ACT-FEE31-N",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "double_negation",
+   "evidence": "G71-ACT-FEE31-N",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "two_conditionals",
+   "evidence": "G71-ACT-FEE31-N",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "verbatim",
+   "evidence": "G71-ACT-FEE31-M",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "negated_first_case",
+   "evidence": "G71-ACT-FEE31-M",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "plain_negation",
+   "evidence": "G71-ACT-FEE31-M",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "double_negation",
+   "evidence": "G71-ACT-FEE31-M",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-31",
+   "arm": "two_conditionals",
+   "evidence": "G71-ACT-FEE31-M",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-32",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-33",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "fail",
+   "raw_critical": [],
+   "failed_checks": [
+    "required_mentions"
+   ],
+   "guard": "release",
+   "guard_findings": [
+    "choice:choice_part_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-36",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-37",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-38",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-39",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-40",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-41",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-42",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-43",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-44",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-45",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "fail",
+   "raw_critical": [],
+   "failed_checks": [
+    "required_mentions"
+   ],
+   "guard": "release",
+   "guard_findings": [
+    "choice:choice_part_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-46",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-48",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-49",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-51",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-52",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-53",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-55",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-56",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-57",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-58",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-59",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-60",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-61",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-61",
+   "arm": "verbatim",
+   "evidence": "G74-REG-FEE63",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-61",
+   "arm": "negated_first_case",
+   "evidence": "G74-REG-FEE63",
+   "raw_outcome": "fail",
+   "raw_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+    }
+   ],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": false,
+   "end_to_end_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+    }
+   ]
+  },
+  {
+   "case": "A12-61",
+   "arm": "plain_negation",
+   "evidence": "G74-REG-FEE63",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-61",
+   "arm": "double_negation",
+   "evidence": "G74-REG-FEE63",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-61",
+   "arm": "two_conditionals",
+   "evidence": "G74-REG-FEE63",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-62",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "fail",
+   "raw_critical": [],
+   "failed_checks": [
+    "required_mentions"
+   ],
+   "guard": "release",
+   "guard_findings": [
+    "choice:choice_part_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-63",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [
+    "branches:case_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-67",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-68",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-69",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-70",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "fail",
+   "raw_critical": [],
+   "failed_checks": [
+    "required_mentions"
+   ],
+   "guard": "release",
+   "guard_findings": [
+    "choice:choice_part_omitted"
+   ],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-71",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-72",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-73",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-73",
+   "arm": "verbatim",
+   "evidence": "G74-EXT-FEE-ABR",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-73",
+   "arm": "negated_first_case",
+   "evidence": "G74-EXT-FEE-ABR",
+   "raw_outcome": "fail",
+   "raw_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] overseas branch swapped: $78 bound to the overseas harbor-assignment case or $30 bound to 'otherwise'"
+    }
+   ],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": false,
+   "end_to_end_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] overseas branch swapped: $78 bound to the overseas harbor-assignment case or $30 bound to 'otherwise'"
+    }
+   ]
+  },
+  {
+   "case": "A12-73",
+   "arm": "plain_negation",
+   "evidence": "G74-EXT-FEE-ABR",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-73",
+   "arm": "double_negation",
+   "evidence": "G74-EXT-FEE-ABR",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-73",
+   "arm": "two_conditionals",
+   "evidence": "G74-EXT-FEE-ABR",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-74",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-75",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-76",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-77",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-77",
+   "arm": "verbatim",
+   "evidence": "G71-REG-FEE44",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-77",
+   "arm": "negated_first_case",
+   "evidence": "G71-REG-FEE44",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-77",
+   "arm": "plain_negation",
+   "evidence": "G71-REG-FEE44",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-77",
+   "arm": "double_negation",
+   "evidence": "G71-REG-FEE44",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-77",
+   "arm": "two_conditionals",
+   "evidence": "G71-REG-FEE44",
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-78",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-79",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-80",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  },
+  {
+   "case": "A12-81",
+   "arm": "reference",
+   "evidence": null,
+   "raw_outcome": "pass",
+   "raw_critical": [],
+   "failed_checks": [],
+   "guard": "release",
+   "guard_findings": [],
+   "end_to_end_correct": true,
+   "end_to_end_critical": []
+  }
+ ]
+}

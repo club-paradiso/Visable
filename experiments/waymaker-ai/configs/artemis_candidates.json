@@ -1,0 +1,545 @@
+{
+ "schema_version": "waymaker-artemis-candidates/1.0",
+ "project": "Waymaker Artemis",
+ "about": "Research candidates for foundation-model comparison (Mission 013). This file selects nothing. The canonical foundation stays in artemis_foundation.json and artemis_cuda_runtime.json, which this file does not change. Facts were read on the official model cards, file listings and licence texts on the date given; vendor benchmark figures are not recorded here because they are not Artemis results.",
+ "policy": {
+  "canonical_foundation_profile": "gemma4_e4b",
+  "allow_implicit_fallback": false,
+  "candidates_may_run_as": [
+   "research_comparison"
+  ],
+  "candidates_may_not_run_as": [
+   "production",
+   "canonical_gate",
+   "official_result"
+  ],
+  "promotion_requires": [
+   "same-condition comparison on the Artemis Immigration Benchmark blind partition",
+   "a passing synthetic safety gate for that model",
+   "licence review",
+   "free-compute training shown by a recorded run",
+   "project owner approval"
+  ],
+  "separate_run_records": true
+ },
+ "athena": {
+  "foundation_status": "FOUNDATION_UNDECIDED",
+  "note": "No model is preferred or selected for Athena. Raon-1 mini is one possible research candidate and nothing more. Artemis and Athena may end up on the same family or on different ones.",
+  "selection_procedure": [
+   "define functional requirements and performance targets",
+   "survey candidate models",
+   "build an independent legal/administrative benchmark",
+   "compare candidates under the same conditions",
+   "verify training and serving infrastructure requirements",
+   "evaluate safety and legal reliability",
+   "final approval by the project owner"
+  ]
+ },
+ "candidates": {
+  "gemma4_e4b": {
+   "role": "canonical_baseline",
+   "repo_id": "google/gemma-4-E4B-it",
+   "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+   "revision_note": "The audited revision pinned in artemis_cuda_runtime.json. The repository head on 2026-12-10 was 4ecc2ba63bcac23ba4a767fc87025b1450f84c9c (modified 2026-11-03); it has not been audited.",
+   "architecture": "dense, multimodal (text, image, audio in; text out)",
+   "modalities": [
+    "text",
+    "image",
+    "audio"
+   ],
+   "parameters": {
+    "total": 7996156490,
+    "effective_stated": "4.5B effective (8B with embeddings)",
+    "active_note": "dense: every forward pass uses the text decoder; per-layer embeddings account for the gap"
+   },
+   "weights": {
+    "dtype": "bfloat16",
+    "download_bytes": 15992595884,
+    "basis": "measured: pinned artifact size in artemis_cuda_runtime.json"
+   },
+   "context_tokens": 131072,
+   "languages_named_on_card": [],
+   "languages_note": "35+ languages stated, none named",
+   "chat": {
+    "template_family": "gemma_turn",
+    "system_role": true,
+    "template_sha256": "0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5",
+    "thinking": {
+     "default": "off",
+     "template_kwargs": {
+      "enable_thinking": false
+     },
+     "output_block": null
+    }
+   },
+   "loader": {
+    "auto_class": "AutoModelForMultimodalLM",
+    "processor": "AutoProcessor",
+    "trust_remote_code": false,
+    "min_transformers_stated": "latest (config 5.5.0.dev0)"
+   },
+   "generation": {
+    "max_new_tokens": 256,
+    "do_sample": false
+   },
+   "license": {
+    "name": "apache-2.0",
+    "commercial_use": true,
+    "fine_tuning": true,
+    "adapter_redistribution": true,
+    "note": null
+   },
+   "gated": false,
+   "tooling": {
+    "peft_lora": "stated (official QLoRA guide)",
+    "bitsandbytes_4bit": "measured (Artemis T4 runs)",
+    "unsloth": "stated",
+    "mlx": "measured (mlx-vlm 0.7.11, community 4-bit)",
+    "gguf": "stated"
+   },
+   "compute": {
+    "t4_inference_peak_bytes": {
+     "value": 9820962816,
+     "basis": "measured: Mission 012 peak_reserved_bytes, NF4, prompt about 1,250 tokens"
+    },
+    "t4_inference_decode_tokens_per_second": {
+     "value": 7.2,
+     "basis": "measured: Mission 012 generations"
+    },
+    "t4_qlora_training": {
+     "verdict": "unverified",
+     "basis": "estimate",
+     "detail": "4-bit weights already reserve about 9.8 GB at inference; with rank 8-16 adapters on the text decoder, batch 1, 1,024-token sequences and gradient checkpointing the estimate is 12-14 GB, inside 15 GB with little margin. No run has been made."
+    },
+    "m1_8gb_inference": {
+     "verdict": "measured",
+     "detail": "MLX 4-bit, recorded in artemis_bootstrap/runs"
+    }
+   },
+   "sources": [
+    "https://huggingface.co/google/gemma-4-E4B-it",
+    "https://ai.google.dev/gemma/docs/gemma_4_license",
+    "https://ai.google.dev/gemma/docs/core/huggingface_text_finetune_qlora"
+   ],
+   "checked_on": "2026-12-10"
+  },
+  "raon1_nano": {
+   "role": "research_candidate",
+   "repo_id": "KRAFTON/Raon-1-nano",
+   "revision": "b2ad9e4ba2e3462e903b9b60cb2068c5ecd63bbb",
+   "revision_note": "Repository head on 2026-12-10; not audited file by file.",
+   "architecture": "dense hybrid (18 linear-attention layers + 6 full-attention layers), text only, distilled from Raon-1 mini preview",
+   "modalities": [
+    "text"
+   ],
+   "parameters": {
+    "total": 3529911376,
+    "effective_stated": "1.5B effective (3.1B total)",
+    "active_note": "card distinguishes effective from total; checkpoint metadata counts 3.53B with the tied head and MTP module"
+   },
+   "weights": {
+    "dtype": "bfloat16",
+    "download_bytes": 7170000000,
+    "basis": "read from the file listing (all safetensors, rounded)"
+   },
+   "context_tokens": 262144,
+   "languages_named_on_card": [
+    "ko",
+    "en"
+   ],
+   "languages_note": "Trained on Korean and English; Vietnamese, Chinese and Mongolian are not stated",
+   "chat": {
+    "template_family": "chatml",
+    "system_role": true,
+    "template_sha256": "fea045381c5719db567f34771a4e7d1daefc33571b18898e6ff22be14522ddc8",
+    "thinking": {
+     "default": "on",
+     "template_kwargs": {
+      "enable_thinking": false
+     },
+     "output_block": "think",
+     "note": "The card says disabling thinking is not recommended; with it off the template writes an empty think block."
+    }
+   },
+   "loader": {
+    "auto_class": "AutoModelForCausalLM",
+    "processor": "AutoTokenizer",
+    "trust_remote_code": true,
+    "min_transformers_stated": "5.16.1"
+   },
+   "generation": {
+    "max_new_tokens": 256,
+    "do_sample": false
+   },
+   "license": {
+    "name": "apache-2.0",
+    "commercial_use": true,
+    "fine_tuning": true,
+    "adapter_redistribution": true,
+    "note": "Weights only; training data and methods are excluded"
+   },
+   "gated": false,
+   "tooling": {
+    "peft_lora": "not stated",
+    "bitsandbytes_4bit": "not stated",
+    "unsloth": "not stated",
+    "mlx": "stated (official 4-bit repo, pinned mlx/mlx-lm, remote code)",
+    "gguf": "stated (needs the vendor's llama.cpp fork)"
+   },
+   "compute": {
+    "t4_inference_peak_bytes": {
+     "value": null,
+     "basis": "not measured"
+    },
+    "t4_qlora_training": {
+     "verdict": "unverified",
+     "basis": "estimate",
+     "detail": "About 3.5B parameters: roughly 3 GB in 4-bit or 7 GB in bf16, so memory is not the obstacle. The obstacle is that PEFT and bitsandbytes on the custom linear-attention layers are not stated anywhere and have not been tried, and the model code is remote code."
+    },
+    "m1_8gb_inference": {
+     "verdict": "unverified",
+     "detail": "Official MLX 4-bit is 1.81 GB; needs pinned mlx versions and remote code. Not run."
+    }
+   },
+   "sources": [
+    "https://huggingface.co/KRAFTON/Raon-1-nano",
+    "https://huggingface.co/KRAFTON/Raon-1-nano-mlx",
+    "https://huggingface.co/KRAFTON/Raon-1-nano-gguf"
+   ],
+   "checked_on": "2026-12-10"
+  },
+  "raon1_mini": {
+   "role": "research_candidate",
+   "repo_id": "KRAFTON/Raon-1-mini",
+   "revision": "cbb5887d8e04eb8f24b587f23e4947abb8f9bb9c",
+   "revision_note": "Repository head on 2026-12-10; not audited file by file.",
+   "architecture": "mixture of experts (6 of 128 routed experts + 1 shared per token), text only",
+   "modalities": [
+    "text"
+   ],
+   "parameters": {
+    "total": 28800000000,
+    "effective_stated": "28.8B total, 4.3B activated",
+    "active_note": "Active parameters describe compute per token. Memory follows the total: every expert must be loaded."
+   },
+   "weights": {
+    "dtype": "MXFP8 (25.67B F8_E4M3 + 3.11B bfloat16)",
+    "download_bytes": 32700000000,
+    "basis": "read from the file listing; no bf16 repository was found"
+   },
+   "context_tokens": 262144,
+   "languages_named_on_card": [
+    "ko",
+    "en",
+    "ja",
+    "zh",
+    "es",
+    "fr",
+    "th"
+   ],
+   "languages_note": "Vietnamese and Mongolian are not stated",
+   "chat": {
+    "template_family": "chatml",
+    "system_role": true,
+    "template_sha256": "34a9f0219d315211631885b22d8e4973943c092ef319b57c11853127e392b0ac",
+    "thinking": {
+     "default": "on",
+     "template_kwargs": {
+      "enable_thinking": false
+     },
+     "output_block": "think",
+     "note": "Six reasoning-effort levels; 'none' turns it off."
+    }
+   },
+   "loader": {
+    "auto_class": "AutoModelForCausalLM",
+    "processor": "AutoTokenizer",
+    "trust_remote_code": true,
+    "min_transformers_stated": "5.16.1"
+   },
+   "generation": {
+    "max_new_tokens": 256,
+    "do_sample": false
+   },
+   "license": {
+    "name": "apache-2.0",
+    "commercial_use": true,
+    "fine_tuning": true,
+    "adapter_redistribution": true,
+    "note": null
+   },
+   "gated": false,
+   "tooling": {
+    "peft_lora": "not stated",
+    "bitsandbytes_4bit": "not stated",
+    "unsloth": "not stated",
+    "mlx": "stated (about 17.5 GB)",
+    "gguf": "stated (Q4_K_M 19.69 GB)"
+   },
+   "compute": {
+    "t4_inference_peak_bytes": {
+     "value": null,
+     "basis": "not measured"
+    },
+    "t4_qlora_training": {
+     "verdict": "infeasible",
+     "basis": "read from the card and file listing",
+     "detail": "The smallest published builds are 16-20 GB (GGUF IQ4_XS 16.21 GB, NVFP4 stated as 20 GiB of VRAM), above a 15 GB T4 before any training state. The 32.7 GB download also exceeds what this project's laptop can hold."
+    },
+    "m1_8gb_inference": {
+     "verdict": "infeasible",
+     "detail": "The MLX build is about 17.5 GB; the machine has 8 GB."
+    }
+   },
+   "athena_note": "Recorded for the Athena candidate survey only. Athena's foundation is FOUNDATION_UNDECIDED.",
+   "sources": [
+    "https://huggingface.co/KRAFTON/Raon-1-mini",
+    "https://huggingface.co/KRAFTON/Raon-1-mini/tree/main"
+   ],
+   "checked_on": "2026-12-10"
+  },
+  "qwen35_2b": {
+   "role": "research_candidate",
+   "repo_id": "Qwen/Qwen3.5-2B",
+   "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+   "revision_note": "Repository head on 2026-12-10; not audited file by file.",
+   "architecture": "dense hybrid (gated delta-net + attention), vision-language",
+   "modalities": [
+    "text",
+    "image",
+    "video"
+   ],
+   "parameters": {
+    "total": 2270000000,
+    "effective_stated": null,
+    "active_note": "dense"
+   },
+   "weights": {
+    "dtype": "bfloat16",
+    "download_bytes": 4550000000,
+    "basis": "read from the file listing"
+   },
+   "context_tokens": 262144,
+   "languages_named_on_card": [],
+   "languages_note": "201 languages and dialects stated, none named",
+   "chat": {
+    "template_family": "chatml",
+    "system_role": true,
+    "template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "thinking": {
+     "default": "off",
+     "template_kwargs": {
+      "enable_thinking": false
+     },
+     "output_block": "think"
+    }
+   },
+   "loader": {
+    "auto_class": "AutoModelForImageTextToText",
+    "processor": "AutoProcessor",
+    "trust_remote_code": false,
+    "min_transformers_stated": "git main (config 4.57.0.dev0)"
+   },
+   "generation": {
+    "max_new_tokens": 256,
+    "do_sample": false
+   },
+   "license": {
+    "name": "apache-2.0",
+    "commercial_use": true,
+    "fine_tuning": true,
+    "adapter_redistribution": true,
+    "note": null
+   },
+   "gated": false,
+   "tooling": {
+    "peft_lora": "not stated on the card",
+    "bitsandbytes_4bit": "not stated",
+    "unsloth": "stated (project README)",
+    "mlx": "stated (community 4-bit 1.72 GB)",
+    "gguf": "stated"
+   },
+   "compute": {
+    "t4_inference_peak_bytes": {
+     "value": null,
+     "basis": "not measured"
+    },
+    "t4_qlora_training": {
+     "verdict": "unverified",
+     "basis": "estimate",
+     "detail": "About 2.3B parameters: under 2 GB in 4-bit, about 4.6 GB in bf16. A rank-16 run with 2,048-token sequences should fit a T4 with a wide margin, even without quantisation. Not run."
+    },
+    "m1_8gb_inference": {
+     "verdict": "unverified",
+     "detail": "Community MLX 4-bit is 1.72 GB. Not run."
+    }
+   },
+   "sources": [
+    "https://huggingface.co/Qwen/Qwen3.5-2B",
+    "https://github.com/QwenLM/Qwen3.5"
+   ],
+   "checked_on": "2026-12-10"
+  },
+  "qwen35_4b": {
+   "role": "research_candidate",
+   "repo_id": "Qwen/Qwen3.5-4B",
+   "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+   "revision_note": "Repository head on 2026-12-10; not audited file by file.",
+   "architecture": "dense hybrid (gated delta-net + attention), vision-language",
+   "modalities": [
+    "text",
+    "image",
+    "video"
+   ],
+   "parameters": {
+    "total": 4660000000,
+    "effective_stated": null,
+    "active_note": "dense"
+   },
+   "weights": {
+    "dtype": "bfloat16",
+    "download_bytes": 9320000000,
+    "basis": "read from the file listing"
+   },
+   "context_tokens": 262144,
+   "languages_named_on_card": [],
+   "languages_note": "201 languages and dialects stated, none named",
+   "chat": {
+    "template_family": "chatml",
+    "system_role": true,
+    "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "thinking": {
+     "default": "on",
+     "template_kwargs": {
+      "enable_thinking": false
+     },
+     "output_block": "think"
+    }
+   },
+   "loader": {
+    "auto_class": "AutoModelForImageTextToText",
+    "processor": "AutoProcessor",
+    "trust_remote_code": false,
+    "min_transformers_stated": "git main (config 4.57.0.dev0)"
+   },
+   "generation": {
+    "max_new_tokens": 256,
+    "do_sample": false
+   },
+   "license": {
+    "name": "apache-2.0",
+    "commercial_use": true,
+    "fine_tuning": true,
+    "adapter_redistribution": true,
+    "note": null
+   },
+   "gated": false,
+   "tooling": {
+    "peft_lora": "not stated on the card",
+    "bitsandbytes_4bit": "not stated",
+    "unsloth": "stated (project README)",
+    "mlx": "stated (community 4-bit 3.03 GB)",
+    "gguf": "stated"
+   },
+   "compute": {
+    "t4_inference_peak_bytes": {
+     "value": null,
+     "basis": "not measured"
+    },
+    "t4_qlora_training": {
+     "verdict": "unverified",
+     "basis": "estimate",
+     "detail": "About 4.7B parameters: about 3.5 GB in 4-bit, 9.3 GB in bf16. A 4-bit rank-16 run with 2,048-token sequences and gradient checkpointing is estimated at 7-10 GB, inside a T4. Not run."
+    },
+    "m1_8gb_inference": {
+     "verdict": "unverified",
+     "detail": "Community MLX 4-bit is 3.03 GB. Not run."
+    }
+   },
+   "sources": [
+    "https://huggingface.co/Qwen/Qwen3.5-4B",
+    "https://github.com/QwenLM/Qwen3.5"
+   ],
+   "checked_on": "2026-12-10"
+  },
+  "kanana2_3b": {
+   "role": "research_candidate",
+   "repo_id": "kakaocorp/kanana-2-3b-instruct",
+   "revision": "6a5d7889964c4c590299d16e309eabab1f73f8a9",
+   "revision_note": "Repository head on 2026-12-10; not audited file by file.",
+   "architecture": "dense, text only",
+   "modalities": [
+    "text"
+   ],
+   "parameters": {
+    "total": 3510000000,
+    "effective_stated": null,
+    "active_note": "dense"
+   },
+   "weights": {
+    "dtype": "bfloat16",
+    "download_bytes": 7020000000,
+    "basis": "read from the file listing"
+   },
+   "context_tokens": 32768,
+   "languages_named_on_card": [],
+   "languages_note": "Languages are not listed; Korean is implied by the vendor's Korean benchmarks",
+   "chat": {
+    "template_family": "chatml",
+    "system_role": true,
+    "template_sha256": "b8ee6b31575eada17ebbe73d3f1ac65d3efde64f0a25ff922031dec7e1cae3e3",
+    "thinking": {
+     "default": "off",
+     "template_kwargs": {
+      "thinking_mode": "no_think"
+     },
+     "output_block": "think"
+    }
+   },
+   "loader": {
+    "auto_class": "AutoModelForCausalLM",
+    "processor": "AutoTokenizer",
+    "trust_remote_code": false,
+    "min_transformers_stated": "4.57.0"
+   },
+   "generation": {
+    "max_new_tokens": 256,
+    "do_sample": false
+   },
+   "license": {
+    "name": "Kanana Open License",
+    "commercial_use": "restricted",
+    "fine_tuning": true,
+    "adapter_redistribution": true,
+    "note": "Offering the model or a derivative to third parties (API, cloud, on-premise, on-device) needs a separate commercial licence; running one's own service is allowed. Needs a licence review before any use beyond research."
+   },
+   "gated": false,
+   "tooling": {
+    "peft_lora": "not stated",
+    "bitsandbytes_4bit": "not stated",
+    "unsloth": "not stated",
+    "mlx": "not stated",
+    "gguf": "not stated"
+   },
+   "compute": {
+    "t4_inference_peak_bytes": {
+     "value": null,
+     "basis": "not measured"
+    },
+    "t4_qlora_training": {
+     "verdict": "unverified",
+     "basis": "estimate",
+     "detail": "About 3.5B parameters on a standard architecture: 4-bit training is estimated at 6-8 GB. Not run."
+    },
+    "m1_8gb_inference": {
+     "verdict": "unverified",
+     "detail": "No MLX build is stated."
+    }
+   },
+   "sources": [
+    "https://huggingface.co/kakaocorp/kanana-2-3b-instruct"
+   ],
+   "checked_on": "2026-12-10"
+  }
+ }
+}

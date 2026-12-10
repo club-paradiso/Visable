@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from waymaker_ai import foundation
+from waymaker_ai import candidates, foundation
 from waymaker_ai.distillation import experiment_config
 
 FORBIDDEN = re.compile(r"gemma[-_ ]?3|gemma3|270m|gemma[-_ ]?2|qwen", re.I)
@@ -24,6 +24,9 @@ EXCEPTIONS = {
     "tests/test_cuda_provenance_hardening.py": "Explicit rejection tests (CUDA run-record forgeries)",
     "artemis_bootstrap/check_model_identity.py": "Guard pattern itself",
     "artemis_bootstrap/WAYMAKER-ARTEMIS-LOCAL-CLEANUP-MANIFEST.json": "Recovery inventory and historical paths",
+    "configs/artemis_candidates.json": "Mission 013 research-candidate register; selects nothing (guarded below)",
+    "tests/test_model_candidates.py": "Mission 013 candidate-register and no-fallback tests",
+    "artemis_bootstrap/runs/mission013/chat_template_probe.json": "Mission 013 template probe record (no weights loaded)",
     "artemis_bootstrap/PR-726-REVIEW-COVERAGE.json": "Post-audit review inventory of the exact 78 baseline PR paths",
 }
 
@@ -51,6 +54,14 @@ def audit(root: Path = ROOT) -> dict:
     foundation.configuration()
     for name in ("gemma4_e4b", "gemma4_e2b"):
         foundation.profile(name)
+    # Mission 013: the candidate register may list other models for comparison, but it must keep the canonical
+    # foundation as its only baseline, forbid fallback, and keep Athena's foundation undecided.
+    try:
+        register = candidates.configuration()
+        if [k for k, c in register["candidates"].items() if c["role"] == "canonical_baseline"] != ["gemma4_e4b"]:
+            violations.append("configs/artemis_candidates.json: baseline is not the canonical foundation")
+    except ValueError as exc:
+        violations.append(f"configs/artemis_candidates.json: {exc}")
     for path in experiment_config.config_paths():
         experiment_config.load_config(path)
     # The same policy must protect both inference entry points.
