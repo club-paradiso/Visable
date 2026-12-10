@@ -435,7 +435,7 @@ then DEV-20 v2 and held-out v3.
 Free T4 run (one model load, commit 9a934c1b): gate v28 **fail**, raw 53/63, end to end 78/81, one critical release, so
 DEV-20 v2 and held-out v3 were not run. The amount check fired on the real first answers of A12-11 and A12-49, where the
 word rule was silent, and both retried answers were correct. The gate failed on A12-73 (the answer is correct; a review-added
-forbidden pattern misread "not on a harbor assignment", a suite defect), A12-63 (Vietnamese "miễn phí" read as a money mismatch, answer withheld) and A12-69 (language
+forbidden pattern misread "not on a harbor assignment", a suite defect), A12-63 (a self-contradicting answer, "free" with a 19,000 fee, correctly withheld) and A12-69 (language
 unresolved). Local re-scoring reproduces the results byte for byte. See the
 [Mission 012 report](runs/mission012/MISSION-012-REPORT.ko.md).
 
