@@ -207,6 +207,29 @@ def _latest_checkpoint(run_dir: Path):
     return found[-1] if found else None
 
 
+def prepare_quantized(model, gradient_checkpointing: bool, torch, small_params: int = 50_000_000):
+    """What peft.prepare_model_for_kbit_training does, except that large half-precision tables stay in half precision.
+
+    The peft routine casts every non-quantized fp16 parameter to fp32. For this model that includes the per-layer
+    embedding tables, and the cast asks for 10.5 GiB on a 15 GiB T4 (Mission 013-B, first attempt: CUDA out of memory).
+    Small parameters (norm weights, biases) are still cast to fp32 as in peft; tables above `small_params` elements are not.
+    """
+    for param in model.parameters():
+        param.requires_grad = False
+    cast = kept = 0
+    for param in model.parameters():
+        if param.dtype in (torch.float16, torch.bfloat16) and param.__class__.__name__ != "Params4bit":
+            if param.numel() <= small_params:
+                param.data = param.data.to(torch.float32)
+                cast += param.numel()
+            else:
+                kept += param.numel()
+    if gradient_checkpointing and hasattr(model, "gradient_checkpointing_enable"):
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    return model, {"upcast_to_fp32_parameters": cast, "kept_in_half_precision_parameters": kept, "small_params_limit": small_params,
+                   "reason": "peft.prepare_model_for_kbit_training upcasts all fp16 parameters and ran out of memory on a 15 GiB T4"}
+
+
 def train(args, config: dict, plan: dict) -> dict:
     import torch
     import peft
@@ -232,8 +255,9 @@ def train(args, config: dict, plan: dict) -> dict:
     max_len = opt["max_seq_length"]
     train_rows = [encode(r, adapter, tokenizer, max_len) for r in plan["train"]]
     val_rows = [encode(r, adapter, tokenizer, max_len) for r in plan["validation"]]
+    kbit_prep = None
     if quantized:
-        model = peft.prepare_model_for_kbit_training(model, use_gradient_checkpointing=opt["gradient_checkpointing"])
+        model, kbit_prep = prepare_quantized(model, opt["gradient_checkpointing"], torch)
     elif opt["gradient_checkpointing"] and hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable()
     targets = lora_targets(model, config["lora"]["target_modules"])
@@ -355,6 +379,7 @@ def train(args, config: dict, plan: dict) -> dict:
         "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
         "steps": step, "resumed_from": resumed_from, "wall_seconds": round(time.time() - started, 1),
         "parameters": {"total": total_params, "trainable": trainable, "trainable_share": round(trainable / total_params, 6)},
+        "quantized_model_preparation": kbit_prep,
         "resolved_revision": getattr(getattr(base_model, "config", None), "_commit_hash", None),
         "step_seconds_mean": round((time.time() - started) / max(1, step - (int(resumed_from.split("-")[1]) if resumed_from else 0)), 2),
         "peak_memory_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,
