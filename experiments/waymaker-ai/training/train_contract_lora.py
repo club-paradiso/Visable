@@ -44,6 +44,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "artemis_bootstrap"))
 sys.path.insert(0, str(ROOT / "training"))
 import contract_sft
+import contract_sft_disjoint
 import model_adapters
 from waymaker_ai import candidates
 
@@ -98,14 +99,16 @@ def gates(args, config: dict) -> dict:
                           "(owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.")
         if adapter.key not in auth["approved_models"]:
             raise Refused(f"The recorded approval does not cover {adapter.key}")
-    different = contract_sft.check()
+    data = contract_sft_disjoint if getattr(args, "dataset", "disjoint") == "disjoint" else contract_sft
+    different = data.check()
     if different:
-        raise Refused(f"Dataset files differ from a fresh build: {different}. Rebuild with contract_sft.py build.")
-    train, validation = contract_sft.load("train"), contract_sft.load("validation")
+        raise Refused(f"Dataset files differ from a fresh build: {different}. Rebuild with the dataset's build command.")
+    train, validation = data.load("train"), data.load("validation")
     if not train or not validation:
         raise Refused("Empty training or validation split")
-    report = json.loads((contract_sft.OUT_DIR / "report.json").read_text(encoding="utf-8"))
+    report = json.loads((data.OUT_DIR / "report.json").read_text(encoding="utf-8"))
     return {"adapter": adapter, "smoke": smoke, "train": train, "validation": validation,
+            "dataset_name": data.OUT_DIR.name,
             "dataset": {name: report["splits"][name]["sha256"] for name in ("train", "validation", "test")}}
 
 
@@ -207,7 +210,9 @@ def _latest_checkpoint(run_dir: Path):
 def train(args, config: dict, plan: dict) -> dict:
     import torch
     import peft
-    adapter, opt = plan["adapter"], config["optimization"]
+    adapter, opt = plan["adapter"], dict(config["optimization"])
+    if args.save_every:
+        opt["save_every"] = args.save_every
     run_dir = Path(args.runs_dir) / adapter.key / args.run_id
     if (run_dir / "run_record.json").exists():
         raise Refused(f"{run_dir} already holds a finished run; choose another --run-id")
@@ -234,6 +239,7 @@ def train(args, config: dict, plan: dict) -> dict:
     targets = lora_targets(model, config["lora"]["target_modules"])
     lora_config = peft.LoraConfig(r=config["lora"]["r"], lora_alpha=config["lora"]["alpha"], lora_dropout=config["lora"]["dropout"],
                                   bias="none", target_modules=targets, task_type="CAUSAL_LM")
+    base_model = model
     model = peft.get_peft_model(model, lora_config)
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total_params = sum(p.numel() for p in model.parameters())
@@ -272,7 +278,7 @@ def train(args, config: dict, plan: dict) -> dict:
         target.mkdir(parents=True, exist_ok=True)
         torch.save(peft.get_peft_model_state_dict(model), target / "adapter_state.pt")
         torch.save({"step": step, "optimizer": optimizer.state_dict(), "order_rng": order_rng.getstate(),
-                    "torch_rng": torch.get_rng_state(), "dataset": plan["dataset"], "seed": seed,
+                    "torch_rng": torch.get_rng_state(), "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "seed": seed,
                     "model": [adapter.key, adapter.spec["revision"]]}, target / "trainer_state.pt")
         for old in sorted((run_dir / "checkpoints").glob("step-*"), key=lambda p: int(p.name.split("-")[1]))[:-config["optimization"]["keep_checkpoints"]]:
             for f in old.iterdir():
@@ -341,14 +347,16 @@ def train(args, config: dict, plan: dict) -> dict:
         "model": {"key": adapter.key, "repo_id": adapter.spec["repo_id"], "revision": adapter.spec["revision"],
                   "role": adapter.spec["role"], "local_model": str(args.local_model) if args.local_model else None,
                   "chat_template_sha256": adapter.spec["chat"]["template_sha256"], "template_kwargs": adapter.template_kwargs()},
-        "dataset": plan["dataset"], "contract_version": contract_sft.CONTRACT_VERSION,
+        "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "contract_version": contract_sft.CONTRACT_VERSION,
         "examples": {"train": len(train_rows), "validation": len(val_rows),
                      "longest_tokens": max(len(r["input_ids"]) for r in train_rows + val_rows)},
         "lora": {**config["lora"], "target_modules_used": targets}, "optimization": opt,
         "quantization": config["quantization"] if quantized else None, "seed": seed, "device": device,
         "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
         "steps": step, "resumed_from": resumed_from, "wall_seconds": round(time.time() - started, 1),
-        "parameters": {"total": total_params, "trainable": trainable},
+        "parameters": {"total": total_params, "trainable": trainable, "trainable_share": round(trainable / total_params, 6)},
+        "resolved_revision": getattr(getattr(base_model, "config", None), "_commit_hash", None),
+        "step_seconds_mean": round((time.time() - started) / max(1, step - (int(resumed_from.split("-")[1]) if resumed_from else 0)), 2),
         "peak_memory_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,
         "loss": {"validation_before": first_val, "validation_after": final_val, "last_train": last_loss},
         "adapter_sha256": adapter_hash.hexdigest(), "versions": _versions(),
@@ -407,6 +415,9 @@ def main(argv=None) -> int:
     parser.add_argument("--local-model", type=Path, help="a local stand-in model directory, for plumbing tests only")
     parser.add_argument("--stop-after", type=int, help="stop after this step as a cut-off session would (tests of --resume)")
     parser.add_argument("--paid-endpoint", help="always refused")
+    parser.add_argument("--save-every", type=int, help="override the config's checkpoint interval (a 20-step smoke run needs one below 20)")
+    parser.add_argument("--dataset", default="disjoint", choices=("disjoint", "suite"),
+                        help="disjoint: no question family in two splits (default); suite: the v18 split by suite")
     args = parser.parse_args(argv)
     try:
         if args.paid_endpoint:

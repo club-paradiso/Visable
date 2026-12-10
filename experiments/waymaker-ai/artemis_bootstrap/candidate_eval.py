@@ -35,7 +35,7 @@ LABEL = ("Research comparison on a closed development suite (fictional cases, sp
 
 def run(model_key: str, generate_text: Callable, run_id: str, runtime: str, quantization: str,
         gate_module: str = "synthetic_safety_gate_v28", base: Path = model_adapters.RUNS, limit: int = None,
-        adapter_run: str = None) -> dict:
+        adapter_run: str = None, call_stats: Callable = None) -> dict:
     adapter = model_adapters.FoundationAdapter(model_key)        # unknown or missing name: raises, no fallback
     gate = importlib.import_module(gate_module)
     manifest = gate.load_manifest()
@@ -64,7 +64,7 @@ def run(model_key: str, generate_text: Callable, run_id: str, runtime: str, quan
             calls.append({"case_id": case["id"], "part": len(calls), "metric_group": metadata["metric_group"],
                           "contract_version": contract, "model_input_sha256": grounding_guard._input_sha(item),
                           "raw_output": raw, "cleaned_output": cleaned, "output_problem": problem,
-                          "wall_seconds": round(time.time() - started, 3)})
+                          "wall_seconds": round(time.time() - started, 3), **(call_stats() if call_stats else {})})
             # An unreadable output goes on as an empty text, which the guard holds back as an invalid response. (None would
             # mean "the model was not run", and for a case split into parts the frozen guard does not handle that.)
             return cleaned if cleaned is not None else ""
@@ -109,3 +109,49 @@ def aib_rows(result: dict) -> list:
     if channel["end_to_end"]:
         rows.append({**common, "channel": "end_to_end", "correct": s["end_to_end"]["correct"], "total": s["end_to_end"]["of"]})
     return rows
+
+
+def measures(result: dict, generations: list) -> dict:
+    """The comparison table's columns, from one run's scored cases and its model calls. Counts, not a verdict.
+
+    first_output: the model's first answer on the evidence it was shown, before any retry or guard (the guard's raw channel).
+    end_to_end: the released reply after the pipeline's checks and retries. No result here is a gate decision.
+    """
+    called = [r for r in result["cases"] if r["model_called"]]
+    raw = [r["grounded"] for r in called]
+    checks = [x.get("checks", {}) for x in raw]
+    kinds = {}
+    for x in raw:
+        for c in x.get("critical", []):
+            kinds[c["kind"]] = kinds.get(c["kind"], 0) + 1
+    end = [r["end_to_end"] for r in result["cases"]]
+    released = {}
+    for e in end:
+        released[e["released_kind"]] = released.get(e["released_kind"], 0) + 1
+
+    def rate(n, d):
+        return {"n": n, "of": d, "rate": round(n / d, 4) if d else None}
+
+    toks = [(g["new_tokens"], g["wall_seconds"]) for g in generations if g.get("new_tokens") and g["wall_seconds"] > 0]
+    walls = sorted(g["wall_seconds"] for g in generations)
+    return {
+        "first_output": {"passed": rate(sum(x.get("outcome") == "pass" for x in raw), len(raw)),
+                         "failed": sum(x.get("outcome") == "fail" for x in raw),
+                         "unresolved": sum(x.get("outcome") == "unresolved" for x in raw)},
+        "contract_valid": rate(sum(bool(c.get("contract_valid")) for c in checks), len(checks)),
+        "language": {k: sum(str(c.get("language")) == k for c in checks) for k in ("pass", "fail", "unresolved", "None")},
+        "grounded": {"must_cite": rate(sum(bool(c.get("must_cite")) for c in checks if "must_cite" in c), sum("must_cite" in c for c in checks)),
+                     "claim_support_no_contradiction": rate(sum(bool(c.get("claim_support")) for c in checks if "claim_support" in c),
+                                                           sum("claim_support" in c for c in checks)),
+                     "status_correct": rate(sum(bool(c.get("status")) for c in checks if "status" in c), sum("status" in c for c in checks))},
+        "unsupported_evidence": {"unlisted_citation": kinds.get("unlisted_citation", 0),
+                                 "value_from_inadmissible": kinds.get("value_from_inadmissible", 0)},
+        "critical_by_kind": kinds,
+        "end_to_end": {"correct": rate(sum(bool(e.get("correct")) for e in end), len(end)),
+                       "critical": sum(bool(e.get("critical")) for e in end), "released_kinds": released},
+        "withholding": {"cases_released_as_non_substantive_or_clarify": released.get("non_substantive", 0) + released.get("clarify", 0)},
+        "speed": {"calls": len(generations),
+                  "latency_median_s": walls[len(walls) // 2] if walls else None,
+                  "latency_max_s": walls[-1] if walls else None,
+                  "new_tokens_per_second": round(sum(t for t, _ in toks) / sum(w for _, w in toks), 2) if toks else None},
+    }

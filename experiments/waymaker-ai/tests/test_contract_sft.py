@@ -129,9 +129,13 @@ def test_what_the_gates_refuse(args, reason):
 
 
 def test_a_smoke_run_passes_the_gates_and_is_marked_as_smoke():
+    # The default dataset is the template-disjoint split; the v18 split by suite stays available as "suite".
     plan = train_contract_lora.gates(_args(), train_contract_lora.load_config())
-    assert plan["smoke"] is True and len(plan["train"]) == 368 and len(plan["validation"]) == 75
-    assert plan["dataset"]["train"] == REPORT["splits"]["train"]["sha256"]
+    assert plan["smoke"] is True and len(plan["train"]) == 349 and len(plan["validation"]) == 34
+    assert plan["dataset_name"] == "contract_v18_disjoint"
+    old = train_contract_lora.gates(_args(dataset="suite"), train_contract_lora.load_config())
+    assert len(old["train"]) == 368 and len(old["validation"]) == 75
+    assert old["dataset"]["train"] == REPORT["splits"]["train"]["sha256"]
 
 
 def test_a_config_that_authorises_paid_compute_or_an_unsigned_approval_is_refused(tmp_path):
