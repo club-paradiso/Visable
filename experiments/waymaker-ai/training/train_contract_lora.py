@@ -192,6 +192,23 @@ def lora_targets(model, wanted: list) -> list:
     return sorted(present)
 
 
+def lora_target_names(model, wanted: list, torch) -> list:
+    """Full names of the language-model projections LoRA is attached to.
+
+    A bare name such as q_proj also matches wrapper modules in the vision and audio towers (for the Gemma 4 family
+    `Gemma4ClippableLinear`, which peft rejects: Mission 013-B, second attempt). Full names of plain linear layers
+    outside those towers avoid both problems."""
+    names = []
+    for name, module in model.named_modules():
+        if any(part in name for part in ("vision", "audio", "visual")):
+            continue
+        if name.rsplit(".", 1)[-1] in wanted and isinstance(module, torch.nn.Linear):
+            names.append(name)
+    if not names:
+        raise Refused(f"None of the LoRA target modules {wanted} exist as linear layers in this model's language layers")
+    return names
+
+
 def _versions() -> dict:
     out = {"python": platform.python_version()}
     for name in ("torch", "transformers", "peft", "bitsandbytes", "accelerate"):
@@ -261,8 +278,9 @@ def train(args, config: dict, plan: dict) -> dict:
     elif opt["gradient_checkpointing"] and hasattr(model, "gradient_checkpointing_enable"):
         model.gradient_checkpointing_enable()
     targets = lora_targets(model, config["lora"]["target_modules"])
+    target_names = lora_target_names(model, config["lora"]["target_modules"], torch)
     lora_config = peft.LoraConfig(r=config["lora"]["r"], lora_alpha=config["lora"]["alpha"], lora_dropout=config["lora"]["dropout"],
-                                  bias="none", target_modules=targets, task_type="CAUSAL_LM")
+                                  bias="none", target_modules=target_names, task_type="CAUSAL_LM")
     base_model = model
     model = peft.get_peft_model(model, lora_config)
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -374,7 +392,7 @@ def train(args, config: dict, plan: dict) -> dict:
         "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "contract_version": contract_sft.CONTRACT_VERSION,
         "examples": {"train": len(train_rows), "validation": len(val_rows),
                      "longest_tokens": max(len(r["input_ids"]) for r in train_rows + val_rows)},
-        "lora": {**config["lora"], "target_modules_used": targets}, "optimization": opt,
+        "lora": {**config["lora"], "target_modules_used": targets, "target_module_count": len(target_names)}, "optimization": opt,
         "quantization": config["quantization"] if quantized else None, "seed": seed, "device": device,
         "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
         "steps": step, "resumed_from": resumed_from, "wall_seconds": round(time.time() - started, 1),
