@@ -1,9 +1,9 @@
-"""Mission 012: the real T4 run — gate v28 failed (raw 53/63, end to end 78/81, one critical release); DEV-20 and held-out not run.
+"""Mission 012: the real T4 run — gate v28 failed (raw 53/63, end to end 78/81, one critical release that is a suite defect); DEV-20 and held-out not run.
 
 One free Colab T4 model load (code commit 9a934c1b, contract v18, pinned torch 2.11.0+cu130) processed the 81 locked
 cases. All files are stored unmodified; local re-scoring reproduces the results byte for byte. The amount check fired
 on the first answers of A12-11 and A12-49 (the word rule stayed silent there) and the retried answers were correct.
-The gate failed on A12-73 (two branch amounts swapped, a critical release no check can see), A12-63 (Vietnamese
+The gate failed on A12-73 (a correct answer counted critical by a review-added forbidden pattern that misreads "not on a harbor assignment": a suite defect), A12-63 (Vietnamese
 "miễn phí" read as a money mismatch, answer withheld) and A12-69 (language unresolved, review required).
 Development Candidate Diagnostic, not Official Gold Accuracy and not a blind score.
 """
