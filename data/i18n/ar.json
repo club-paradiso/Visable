@@ -1481,6 +1481,8 @@
     "groupStay": "Stay & daily life",
     "groupHelp": "Advice & offices",
     "toolEmpty": "No services match. Try another name or choose All results.",
+    "toolClear": "Clear search",
+    "toolAskWaymaker": "Ask Waymaker",
     "browseSub": "اختر نوع الإقامة والإجراء للعثور على الإرشاد المناسب.",
     "shortSub": "تعرّف على طرق الدخول المناسبة لغرض الزيارة القصيرة.",
     "agenciesSub": "ابحث عن وكالة معاملات مسجّلة قريبة منك.",

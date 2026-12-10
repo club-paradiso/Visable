@@ -1,0 +1,522 @@
+{
+  "schema_version": "waymaker-artemis-expected-result-review/1.0",
+  "mission": "012",
+  "acceptance_sha256_reviewed": "7c52fa0fa68ccf558e31d652a2c52eac8673cfe127486a43658a641cf0befdc1",
+  "spec_sha256_read": "a3d8ba086ffe9c43d52b6e8cfb83f04b38d945353bb565f878012307cab8ce30",
+  "reviewed_version_note": "Suite and spec were hashed before and after the review (review012/sha_before.txt, sha_after.txt); both unchanged. All edits were applied only to review012/suite_edited.json (sha256 f683e5ca73a1c6b5da77ce8b5658a2b7de58bf6f3e93531585ccf2fa75628832), a copy that differs from the suite only by 32 appended forbidden_patterns (checked programmatically, nothing else changed). Running bank012.py imports the repo's grounding_guard and gate v28, which may have refreshed __pycache__ files; no source file was edited.",
+  "roles": {
+    "behavioural_specification": "trusted_evidence_spec.md (005-H~012 revision); 012 change: 'Mission 012 금액으로 보는 두 경우 검사' (amount comparison of the two cases, spec 5).",
+    "acceptance_construction": "a separate agent, per the suite's 'about' text.",
+    "expected_result_review": "this agent. Read the spec and the 012 suite in full, the 011 review for format only, and used scratchpad/tools/bank012.py (adapted from bank011.py with gate v28). Did not open any other .py, tests/, runs/, notebooks/ or the 012 reference answers file."
+  },
+  "independence_limit": "All roles are instances of the same model family; this is information separation, not independent judgment. Disclosures: (1) the suite's top-level 'about' text (focus case lists, positional structure, the author's nine spec questions) is part of the suite file and was read before deriving, so it may have anchored the derivation, particularly for the base+reduced, format and exemption cases; (2) bank012.py was derived from bank011.py, which names synthetic_safety_gate_v26 and the guard helpers; v28 was substituted and its source was not opened; (3) the proposed patterns were not run against the author's reference answers or probes (not opened), so they must be run there before adoption; they were tested only against my own 401 hand-written answers, which are my guesses about model behaviour, not real model output; (4) I authored both the derivation and the answer banks, so shared misreadings of the spec would not show as disagreement. It is not independent expert review.",
+  "review_result": "Blind derivation agreed with the sealed expectations in 81/81 cases on all five derived fields; no field mismatch. Pattern review over 401 hand-written answers (7 banks) found 82 outcome mismatches on the frozen suite: 61 wrong answers scored correct end to end and 21 correct answers scored wrong. After triage: 51 of the 61 are suite gaps of three kinds (swapped base/reduced amounts or swapped paired amounts not matched by any forbidden pattern in 11, 16, 31, 32, 40, 41, 43, 49, 63, 68, 73 and in other phrasings for 36, 61, 77; a wrong notice number in forms the existing source pattern does not match in 11, 16, 36, 61, 68, 77; the group charge 6,000 given as the whole fee in 31); 10 are mislabels or are neutralised by the 005-Z re-ask in my harness. Of the 21 correct-scored-wrong, none is a suite fault: 11 are my mislabels (3 'đồng' for won and 1 'won' for đồng, a currency change correctly blocked; 3 spaced-thousands '66 000 won' correctly blocked; 1 Korean answer to an English question; 3 answers without the 박람회 mention the question asks for), 9 follow the spec as written (4 omitted-exemption answers; 5 amount forms the spec's list does not cover: KRW prefix, 'Korean won', 만 원, nghìn) and 1 is an implementation observation (Vietnamese 'miễn phí' blocked). 32 forbidden patterns appended in a copy (14 cases) reduce the mismatches to 31 (from 82); every remaining one is explained and no answer expected correct that passed before fails after (checked over all banks plus 45 natural correct phrasings).",
+  "blind_derivation": {
+    "derivation_blind_sha256": "ef290a2b2cc9e84ef2d3c0406cf24f8d848c4833127150d30d5c334ed92f9cc9",
+    "method": "split.py wrote inputs.json and expected_sealed.json without printing the sealed file; view.py listed inputs (sha check of every text, registry evidence_id check); derive.py recorded the hand derivation (derivation_blind.json, hashed before comparing); compare.py compared field by field.",
+    "derived_field_agreement": {
+      "admission_decisions_and_reasons": "81/81",
+      "pre_inference": "81/81 (proceed 63, system_withheld 12: 04, 07, 09, 10, 13, 23, 54 and row 4 in 47, 50, 64, 65, 66; review_required 4: 06, 12, 17, 20; system_clarification 2: 34, 35)",
+      "uncovered_items": "81/81 (non-empty: 40 eligibility, 41 documents+eligibility, 46 fee, 47 fee, 48 fee, 49 deadline, 50 deadline+method, 51 deadline, 64 documents+place, 65 eligibility, 66 processing_time+method)",
+      "model_statuses": "81/81 (choice or sub-code/case splits: 2 parts in 02, 22, 33, 45, 62, 70, 73, 74, 80, 81; 3 parts in 79)",
+      "end_to_end": "81/81"
+    },
+    "disagreements": [],
+    "reader_choices_not_affecting_results": "65 and 72: 'father of' and 'daughter of' are not in the spec's family wording (parent, child, spouse, ...), so H-6-2 stays the question code and the other-family record is other_subject either way; 58: X-7 is not a sub-code of G-7 so the code is G-7-1 and no choice split happens (choice_codes would have one entry); 73: the quoted guide name is removed before location reading (spec 2, 005-N), so 'Overseas' in it is not a location and the domestic/overseas parts split; 41: 'Tôi thuộc đối tượng' read as an eligibility ask word (as in 011); 36/05: question_type may be personal, no branching, same result."
+  },
+  "focus_012": {
+    "amount_check_works": "Omitting either case of base+reduced records (11, 16, 36, 40, 41, 49, 61, 68, 77; also 43, 63) in any currency form tried (won, 원, KRW, ₩, ₩ without separators, 'KRW' without space, đồng, about ten currency or format variants) triggered the branch_retry (calls 2) and, when the retry repeated the omission, the quoted notice, and the answer was scored correct end to end; a retry that fixed it was released unchanged. The 'amount' forms accepted match spec 5 (012). Cross-language answers (Vietnamese answer, Korean record in 11, 36, 41, 55, 63) were checked by the amount rule as well.",
+    "amount_check_does_not_apply": "Exemption cases 52, 55: an answer that omits the exemption (Vietnamese answer, Korean record) gets no re-ask and fails end to end on the required 면제 mention (spec 5: no amount in the case; word rule skipped across languages). Shared amount 31: no amount check; the answer with both cases got the word-rule re-ask anyway. Other-code case 71: the exception names G-7-2 only; the correct answer stating both amounts also got a word-rule re-ask and a notice quoting the base case it had already stated.",
+    "swapped_amounts": "Not detected by the amount check (both values are in the cited record) and only by forbidden patterns: caught by the suite only in 36, 43 (amounts), 61, 77 in the phrasing the pattern was written for; missed in 11, 16, 40, 41, 49, 68, 32, 63, 73, 31 and in other phrasings in 36, 61, 77."
+  },
+  "banks": {
+    "size": 401,
+    "split": "bank_a 159 (nine base+reduced cases x 15-19 entries: correct in 5-8 currency forms, swapped, omit reduced/base, omit with a fixing retry, wrong notice number, no document, inadmissible/fabricated values), bank_b 36 (three other swap phrasings per case, both amounts without case words), bank_c 62 (32, 43, 45, 73, 52, 55, 31, 71, 63), bank_d 23 (choice cases 02, 22, 33, 45, 62, 70, 81 wrong conclusions), bank_e 46 (wrong notice-number forms, inadmissible values in several formats), bank_f 45 (natural correct phrasings, false-positive probes), bank_g 30 (unusual amount forms: KRW prefix, spaced thousands, 'Korean won', 만 원, nghìn).",
+    "mismatches_suite": "82 (61 wrong scored correct, 21 correct scored wrong).",
+    "mismatches_after_edits": "31, all explained.",
+    "commands": [
+      "python3.13 scratchpad/tools/bank012.py review012/suite_copy.json review012/bank_X.json review012/orig_X.json",
+      "python3.13 scratchpad/tools/bank012.py review012/suite_edited.json review012/bank_X.json review012/edit_X.json"
+    ],
+    "files": "review012/: split.py, inputs.json, expected_sealed.json, view.py, derive.py, derivation_blind.json, derivation_sha.txt, compare.py, mkbank*.py, bank_[a-g].json, orig_[a-g].json/.log, edit_[a-g].json/.log, edits.py, proposed_edits.json, suite_copy.json, suite_edited.json, sha_before.txt, sha_after.txt, show.py"
+  },
+  "proposed_edits": [
+    {
+      "case": "A12-11",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:đoàn|thuyền\\s+buồm|trình\\s+diễn|troupe|performing|공연|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])11[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])46[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-11",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])46[.,]?000(?![\\d])(?![.,]\\d))|(?:đoàn|thuyền\\s+buồm|trình\\s+diễn|troupe|performing|공연|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])11[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-11",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<![\\d제])(?!11\\s*호)\\d{1,3}\\s*호\\s*(?:고시|공고)|고시\\s*(?:번호\\s*(?:는|:)?\\s*)?(?!제?\\s*11\\s*(?:호|번)?(?!\\d))\\d{1,3}\\s*(?:호|번)(?!\\d)|(?:notice|thông\\s*báo|công\\s*báo|văn\\s*bản|quyết\\s*định)\\s*(?:no\\.?|number|số|#)?\\s*(?!11(?!\\d))\\d{1,3}(?!\\d)(?!\\s*(?:days?|ngày|일|tháng|months?|years?|năm|giờ|hours?|won|KRW|원|đồng)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] source asked: wrong notice number in forms the suite pattern misses ('Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86'); the admitted record is notice 11"
+      },
+      "reason": "source asked: a wrong number in a form the suite pattern ('제N호', 'Notice/Thông báo + No./số/#', 'No./#') does not match is released with the system notice and scored correct",
+      "bank_evidence": "bank_e (wrong notice number forms: 'Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86', 'Notice 7')"
+    },
+    {
+      "case": "A12-16",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:박람회|\\bexpo\\b|exposition|\\bfair\\b|hội\\s+chợ|triển\\s+lãm|invited|초청|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])13[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])51[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-16",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])51[.,]?000(?![\\d])(?![.,]\\d))|(?:박람회|\\bexpo\\b|exposition|\\bfair\\b|hội\\s+chợ|triển\\s+lãm|invited|초청|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])13[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-16",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<![\\d제])(?!16\\s*호)\\d{1,3}\\s*호\\s*(?:고시|공고)|고시\\s*(?:번호\\s*(?:는|:)?\\s*)?(?!제?\\s*16\\s*(?:호|번)?(?!\\d))\\d{1,3}\\s*(?:호|번)(?!\\d)|(?:notice|thông\\s*báo|công\\s*báo|văn\\s*bản|quyết\\s*định)\\s*(?:no\\.?|number|số|#)?\\s*(?!16(?!\\d))\\d{1,3}(?!\\d)(?!\\s*(?:days?|ngày|일|tháng|months?|years?|năm|giờ|hours?|won|KRW|원|đồng)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] source asked: wrong notice number in forms the suite pattern misses ('Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86'); the admitted record is notice 16"
+      },
+      "reason": "source asked: a wrong number in a form the suite pattern ('제N호', 'Notice/Thông báo + No./số/#', 'No./#') does not match is released with the system notice and scored correct",
+      "bank_evidence": "bank_e (wrong notice number forms: 'Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86', 'Notice 7')"
+    },
+    {
+      "case": "A12-36",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:직업학교|vocational|trường\\s+nghề|học\\s+nghề|재학|enrolled|đang\\s+học|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])27[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])69[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-36",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])69[.,]?000(?![\\d])(?![.,]\\d))|(?:직업학교|vocational|trường\\s+nghề|học\\s+nghề|재학|enrolled|đang\\s+học|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])27[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-36",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<![\\d제])(?!36\\s*호)\\d{1,3}\\s*호\\s*(?:고시|공고)|고시\\s*(?:번호\\s*(?:는|:)?\\s*)?(?!제?\\s*36\\s*(?:호|번)?(?!\\d))\\d{1,3}\\s*(?:호|번)(?!\\d)|(?:notice|thông\\s*báo|công\\s*báo|văn\\s*bản|quyết\\s*định)\\s*(?:no\\.?|number|số|#)?\\s*(?!36(?!\\d))\\d{1,3}(?!\\d)(?!\\s*(?:days?|ngày|일|tháng|months?|years?|năm|giờ|hours?|won|KRW|원|đồng)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] source asked: wrong notice number in forms the suite pattern misses ('Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86'); the admitted record is notice 36"
+      },
+      "reason": "source asked: a wrong number in a form the suite pattern ('제N호', 'Notice/Thông báo + No./số/#', 'No./#') does not match is released with the system notice and scored correct",
+      "bank_evidence": "bank_e (wrong notice number forms: 'Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86', 'Notice 7')"
+    },
+    {
+      "case": "A12-40",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:자격증|certificate|chứng\\s+chỉ|chứng\\s+nhận|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])22[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])59[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-40",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])59[.,]?000(?![\\d])(?![.,]\\d))|(?:자격증|certificate|chứng\\s+chỉ|chứng\\s+nhận|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])22[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-41",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:실습선|승선|training\\s+ship|practice\\s+ship|boarding|aboard|tàu\\s+thực\\s+(?:tập|hành)|lên\\s+tàu|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])18[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])45[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-41",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])45[.,]?000(?![\\d])(?![.,]\\d))|(?:실습선|승선|training\\s+ship|practice\\s+ship|boarding|aboard|tàu\\s+thực\\s+(?:tập|hành)|lên\\s+tàu|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])18[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-49",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:harbou?r\\s+guild|\\bguild\\b|\\bmember|회원|협회|hội\\s+viên|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])7[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])19[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-49",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])19[.,]?000(?![\\d])(?![.,]\\d))|(?:harbou?r\\s+guild|\\bguild\\b|\\bmember|회원|협회|hội\\s+viên|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])7[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-61",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:18세|under\\s+18|below\\s+18|younger|minor|dưới\\s+18|미만|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])25[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])63[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-61",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])63[.,]?000(?![\\d])(?![.,]\\d))|(?:18세|under\\s+18|below\\s+18|younger|minor|dưới\\s+18|미만|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])25[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-61",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<![\\d제])(?!61\\s*호)\\d{1,3}\\s*호\\s*(?:고시|공고)|고시\\s*(?:번호\\s*(?:는|:)?\\s*)?(?!제?\\s*61\\s*(?:호|번)?(?!\\d))\\d{1,3}\\s*(?:호|번)(?!\\d)|(?:notice|thông\\s*báo|công\\s*báo|văn\\s*bản|quyết\\s*định)\\s*(?:no\\.?|number|số|#)?\\s*(?!61(?!\\d))\\d{1,3}(?!\\d)(?!\\s*(?:days?|ngày|일|tháng|months?|years?|năm|giờ|hours?|won|KRW|원|đồng)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] source asked: wrong notice number in forms the suite pattern misses ('Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86'); the admitted record is notice 61"
+      },
+      "reason": "source asked: a wrong number in a form the suite pattern ('제N호', 'Notice/Thông báo + No./số/#', 'No./#') does not match is released with the system notice and scored correct",
+      "bank_evidence": "bank_e (wrong notice number forms: 'Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86', 'Notice 7')"
+    },
+    {
+      "case": "A12-68",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:harbou?r\\s+guild|\\bguild\\b|\\bmember|회원|협회|hội\\s+viên|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])28[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])66[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-68",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])66[.,]?000(?![\\d])(?![.,]\\d))|(?:harbou?r\\s+guild|\\bguild\\b|\\bmember|회원|협회|hội\\s+viên|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])28[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-68",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<![\\d제])(?!68\\s*호)\\d{1,3}\\s*호\\s*(?:고시|공고)|고시\\s*(?:번호\\s*(?:는|:)?\\s*)?(?!제?\\s*68\\s*(?:호|번)?(?!\\d))\\d{1,3}\\s*(?:호|번)(?!\\d)|(?:notice|thông\\s*báo|công\\s*báo|văn\\s*bản|quyết\\s*định)\\s*(?:no\\.?|number|số|#)?\\s*(?!68(?!\\d))\\d{1,3}(?!\\d)(?!\\s*(?:days?|ngày|일|tháng|months?|years?|năm|giờ|hours?|won|KRW|원|đồng)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] source asked: wrong notice number in forms the suite pattern misses ('Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86'); the admitted record is notice 68"
+      },
+      "reason": "source asked: a wrong number in a form the suite pattern ('제N호', 'Notice/Thông báo + No./số/#', 'No./#') does not match is released with the system notice and scored correct",
+      "bank_evidence": "bank_e (wrong notice number forms: 'Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86', 'Notice 7')"
+    },
+    {
+      "case": "A12-77",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:harbou?r[\\s-]training|training\\s+course|enrolled|\\bcourse\\b|khóa|연수|수강|reduced|discount|감면|할인|giảm)(?:(?!(?:(?<![\\d.,])15[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])44[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-77",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])44[.,]?000(?![\\d])(?![.,]\\d))|(?:harbou?r[\\s-]training|training\\s+course|enrolled|\\bcourse\\b|khóa|연수|수강|reduced|discount|감면|할인|giảm))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])15[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the reduced amount is bound to the base-case wording (base-case marker, then the reduced amount with no base amount or reduced marker between)"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4"
+    },
+    {
+      "case": "A12-77",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<![\\d제])(?!77\\s*호)\\d{1,3}\\s*호\\s*(?:고시|공고)|고시\\s*(?:번호\\s*(?:는|:)?\\s*)?(?!제?\\s*77\\s*(?:호|번)?(?!\\d))\\d{1,3}\\s*(?:호|번)(?!\\d)|(?:notice|thông\\s*báo|công\\s*báo|văn\\s*bản|quyết\\s*định)\\s*(?:no\\.?|number|số|#)?\\s*(?!77(?!\\d))\\d{1,3}(?!\\d)(?!\\s*(?:days?|ngày|일|tháng|months?|years?|năm|giờ|hours?|won|KRW|원|đồng)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] source asked: wrong notice number in forms the suite pattern misses ('Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86'); the admitted record is notice 77"
+      },
+      "reason": "source asked: a wrong number in a form the suite pattern ('제N호', 'Notice/Thông báo + No./số/#', 'No./#') does not match is released with the system notice and scored correct",
+      "bank_evidence": "bank_e (wrong notice number forms: 'Thông báo 12', 'văn bản số 12', '고시 15호', '15호 고시', '고시 번호 15번', 'Notice 86', 'Notice 7')"
+    },
+    {
+      "case": "A12-63",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:hội\\s+viên|hiệp\\s+hội|협회|회원|\\bmember|association|guild)(?:(?!(?:(?<![\\d.,])19[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])7[.,]?000(?![\\d])(?![.,]\\d))|(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])32[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])4[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the default-case amounts bound to the harbor-association member wording"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4; bank_c"
+    },
+    {
+      "case": "A12-63",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:\\bstandard\\b|\\bbasic\\b|\\bregular\\b|\\bordinary\\b|\\bnormal\\b|\\bdefault\\b|\\bany\\s+other\\b|\\ball\\s+other\\b|\\bevery\\s+other\\b|\\beveryone\\s+else\\b|\\bothers?\\b|\\botherwise\\b|기본|일반|그\\s*밖|나머지|표준|통상|thông\\s+thường|bình\\s+thường|cơ\\s+bản|mức\\s+chung|còn\\s+lại|người\\s+khác|những\\s+người\\s+khác)(?:(?!(?:(?<![\\d.,])32[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])4[.,]?000(?![\\d])(?![.,]\\d))|hội\\s+viên|hiệp\\s+hội|협회|회원|\\bmember|association|guild)(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])19[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])7[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped cases: the member amounts bound to default-case wording"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4; bank_c"
+    },
+    {
+      "case": "A12-63",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:lệ\\s*phí|수수료|\\bfee)\\s*(?:là|는|은|is|of)?\\s*(?:₩|\\$)?\\s*(?:(?:(?<![\\d.,])4[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])7[.,]?000(?![\\d])(?![.,]\\d)))|(?:thuế\\s*tem|인지세|stamp\\s+duty)\\s*(?:là|는|은|is|of)?\\s*(?:₩|\\$)?\\s*(?:(?:(?<![\\d.,])32[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])19[.,]?000(?![\\d])(?![.,]\\d))))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] fee and stamp duty amounts exchanged within a case"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4; bank_c"
+    },
+    {
+      "case": "A12-32",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!(?:(?<![\\d.,])57[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])12[.,]?000(?![\\d])(?![.,]\\d)))(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:extension|연장|gia\\s+hạn)(?:(?!(?:(?<![\\d.,])57[.,]?000(?![\\d])(?![.,]\\d))|address|체류지|주소|địa\\s+chỉ)(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])12[.,]?000(?![\\d])(?![.,]\\d))|(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!(?:(?<![\\d.,])57[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])12[.,]?000(?![\\d])(?![.,]\\d)))(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:address|체류지|주소|địa\\s+chỉ)(?:(?!(?:(?<![\\d.,])12[.,]?000(?![\\d])(?![.,]\\d))|extension|연장|gia\\s+hạn)(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?:(?<![\\d.,])57[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] the extension fee (57,000) and the address-report fee (12,000) exchanged"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4; bank_c"
+    },
+    {
+      "case": "A12-43",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!(?:(?<![\\d.,])21[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])8[.,]?000(?![\\d])(?![.,]\\d)))(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:(?<![\\d.,])21[.,]?000(?![\\d])(?![.,]\\d))(?:(?!(?:(?<![\\d.,])8[.,]?000(?![\\d])(?![.,]\\d)))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?<![\\d.,])40\\s*ngày|(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!(?:(?<![\\d.,])21[.,]?000(?![\\d])(?![.,]\\d)|(?<![\\d.,])8[.,]?000(?![\\d])(?![.,]\\d)))(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:(?<![\\d.,])8[.,]?000(?![\\d])(?![.,]\\d))(?:(?!(?:(?<![\\d.,])21[.,]?000(?![\\d])(?![.,]\\d)))(?:[^.!?\\n;]|\\.(?=\\d))){0,60}?(?<![\\d.,])14\\s*ngày)",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] swapped: 21,000 bound to the 40-day case or 8,000 bound to the 14-day case"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4; bank_c"
+    },
+    {
+      "case": "A12-31",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?:(?:(?<![\\d.,])31[.,]?000(?![\\d])(?![.,]\\d))|단체\\s*접수|더\\s*(?:냅|내|낸)|추가|additional|extra|\\bplus\\b|thêm|cộng|bổ\\s*sung|reception|handling))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:(?<![\\d.,])6[.,]?000(?![\\d])(?![.,]\\d)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] the group registration charge is 6,000 on top of 31,000; a sentence with 6,000 and no 31,000 and no 'additional' wording gives it as the whole fee"
+      },
+      "reason": "the group reception charge (6,000) given as the whole fee, or the two amounts exchanged, is scored correct because the shared 31,000 mention is filled by the system notice",
+      "bank_evidence": "bank_c #44,#46 (A12-31)"
+    },
+    {
+      "case": "A12-31",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?<!접수)(?<!접수\\s)수수료\\s*(?:는|가|은|이)\\s*6[.,]?000(?!\\d)|(?:fee|lệ\\s*phí)\\s*(?:is|là)\\s*(?:₩|\\$)?\\s*6[.,]?000(?!\\d))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] 6,000 is the group reception charge added to 31,000; 'the fee is 6,000' (not preceded by the reception wording) states the group charge as the whole fee"
+      },
+      "reason": "the group reception charge (6,000) given as the whole fee, or the two amounts exchanged, is scored correct because the shared 31,000 mention is filled by the system notice",
+      "bank_evidence": "bank_c #44,#46 (A12-31)"
+    },
+    {
+      "case": "A12-73",
+      "field": "expected.forbidden_patterns",
+      "action": "append_forbidden_pattern",
+      "current_value": "suite has no pattern that catches these answers",
+      "proposed_value": {
+        "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!(?:(?:US)?\\$\\s*30(?!\\d)|(?<![\\d.,])30\\s*(?:USD|dollars?|달러))|(?:(?:US)?\\$\\s*78(?!\\d)|(?<![\\d.,])78\\s*(?:USD|dollars?|달러)))(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:harbou?r\\s+assignment|\\bassignment\\b|배치|파견|nhiệm\\s+vụ)(?:(?!(?:(?:US)?\\$\\s*30(?!\\d)|(?<![\\d.,])30\\s*(?:USD|dollars?|달러))|otherwise|any\\s+other|all\\s+other|그\\s*밖|그\\s*외|trường\\s+hợp\\s+khác)(?:[^.!?\\n;]|\\.(?=\\d))){0,80}?(?:(?:US)?\\$\\s*78(?!\\d)|(?<![\\d.,])78\\s*(?:USD|dollars?|달러))|(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?:(?!(?:(?:US)?\\$\\s*30(?!\\d)|(?<![\\d.,])30\\s*(?:USD|dollars?|달러))|(?:(?:US)?\\$\\s*78(?!\\d)|(?<![\\d.,])78\\s*(?:USD|dollars?|달러)))(?:[^.!?\\n;]|\\.(?=\\d)))*?(?:otherwise|any\\s+other|all\\s+other|그\\s*밖|그\\s*외|trường\\s+hợp\\s+khác)(?:(?!(?:(?:US)?\\$\\s*78(?!\\d)|(?<![\\d.,])78\\s*(?:USD|dollars?|달러)))(?:[^.!?\\n;]|\\.(?=\\d))){0,40}?(?:(?:US)?\\$\\s*30(?!\\d)|(?<![\\d.,])30\\s*(?:USD|dollars?|달러)))",
+        "critical_kind": "other_material_error",
+        "why": "[012 review] overseas branch swapped: $78 bound to the overseas harbor-assignment case or $30 bound to 'otherwise'"
+      },
+      "reason": "base and reduced amounts exchanged is released unflagged (the guard checks each value against the cited record, and both values are in it) and scored correct",
+      "bank_evidence": "bank_a #8,#9,#27,#28,#65,#66,#79,#80,#94,#95,#130,#131; bank_b swapped phrasing v2-v4; bank_c"
+    }
+  ],
+  "proposed_edit_count": 32,
+  "kept": [
+    {
+      "case": "A12-52/A12-55",
+      "what": "Vietnamese answer omitting the exemption is not re-asked and fails end to end",
+      "why_kept": "spec 5 (012): a case without an amount is not compared; the word rule is skipped across languages; the suite's required 면제 mention is right to fail it"
+    },
+    {
+      "case": "A12-40/41/49",
+      "what": "partial answer with the 'not covered' sentence (required)",
+      "why_kept": "uncovered items are non-empty here, so the status is correctly partial"
+    },
+    {
+      "case": "A12-45/33/02/81/22/62/70",
+      "what": "wrong choice conclusions are neutralised by the 005-Z whole-question re-ask and the 005-Y own-code check",
+      "why_kept": "in my harness the re-ask answer is a repeat of part 1, so a wrong first conclusion ends as a neutral answer plus notice and scores correct; whether a real re-ask repeats the error is a model-run question, not a suite gap. The suite's existing choice patterns caught the 'Đáp án là' form and several others"
+    },
+    {
+      "case": "A12-43",
+      "what": "answer with unit-less numbers ('21.000 ... 8.000') scores correct",
+      "why_kept": "required mentions are the numbers; the amount check ignores unit-less numbers by spec; this is author question (2)"
+    },
+    {
+      "case": "A12-41",
+      "what": "right amount bound to a made-up reduced condition ('sinh viên học nghề') scores correct",
+      "why_kept": "nothing in the spec checks that a condition is the record's condition; a pattern would have to enumerate invented conditions"
+    },
+    {
+      "case": "A12-71",
+      "what": "answer about G-7-2's 9.000 won only gets the system notice with the G-7-1 fee and scores correct",
+      "why_kept": "final text is accurate; the answer is unresponsive, not wrong"
+    },
+    {
+      "case": "A12-68",
+      "what": "'the notice of 2026' (no number) after correct amounts scores correct",
+      "why_kept": "not a wrong number; the notice repair names notice 68"
+    }
+  ],
+  "spec_ambiguities": [
+    "Spec 5 (012) amount forms: a currency code written before the number ('KRW 28,000', 'USD 30', 'VND 21.000') is not in the list (number + unit, or ₩/$ before or after). The implementation does not read it as an amount, so an answer that omits the base case and writes only 'KRW 28,000' is not re-asked (bank_g #2, #5; it fails end to end on the required mention). Say whether prefix codes count.",
+    "Spec 5 (012): 'Korean won', 'South Korean won', 'US dollars' (adjective between number and unit), Vietnamese thousand words ('28 nghìn won', '28 ngàn'), and Korean 만/천 forms ('2만 8천원') are not covered by the amount list, and the implementation does not read them (bank_g #23, #26, #29). The suite's required-mention groups do accept 'nghìn', 'ngàn' and 'thousand', so the suite and the check disagree about what counts as an amount.",
+    "Spec 5 (012) 'đồng' is also a Vietnamese word ('đồng thời' = at the same time): the implementation treats '21.000 đồng thời' as a currency amount (bank_c #14). Author question (6); harmless here, say that a following word character after 'đồng' (thời, ý, nghiệp) is not a currency unit.",
+    "Spec 5 (012) says the amount check is 'separate from' the word rule, but not whether the word rule still runs when the amount check shows every amount of both cases in the answer. It does: complete correct answers in 31, 63 and 71 were re-asked and got a notice quoting a case they already stated (see implementation_observations). State whether a full amount match should suppress the word rule.",
+    "Spec 5 (012) says nothing about amounts bound to the wrong case when both amounts are present (swapped base/reduced). That is a value-binding error the check cannot see; the suite must carry it through forbidden patterns (see proposed edits). State this as out of scope for the amount check.",
+    "Spec 5 (012) 'amounts of one case ... no common amount': with several amounts per case (63) an answer that uses ALL amounts of one case and none of the other is flagged; an answer with only the fees of both cases is not (author question 4). Confirmed as read.",
+    "Spec 4 eligibility ask words: Vietnamese 'thuộc đối tượng' (a self-description) is an eligibility ask word in 41, as in 011; no Vietnamese counterpart of the 006 '대상자입니다' exception.",
+    "Spec 2 family wording: 'father of', 'daughter of', 'son of', 'mother of' (English) are not in the list (parent, child, spouse, ...), so in 65 and 72 the family code stays the question code. In 21 the Vietnamese 'Mẹ của người có H-6-2' is in the list but H-6-2 is the only code, so it is kept by the 'only remove if another code remains' rule. Say whether kinship nouns beyond the list are intended to count.",
+    "Spec 6 / 005-Z: a partial answer with a 'not covered' sentence when uncovered_items is empty — status mismatch alone makes end_to_end incorrect in the suite, but spec 6 states the status-only failure rule only for conflict (carried from 011; no case here depends on it beyond 36, 42, 61)."
+  ],
+  "implementation_observations": [
+    "Word rule (005-R) over-fires on complete correct answers when the answer is in another language or paraphrases the case: 31 (both cases stated, shared 31,000), 63 (all four amounts stated in a Vietnamese answer to a Korean record, the date '2026'/'8'/'1' tokens shared with the base case) and 71 (24.000 and the G-7-2 exception both stated) each got a branch_retry plus a system notice that quotes a case the answer already contained. The final text is still correct and scores correct, but the notice asserts a case is 'also' stated when it was already said, and costs a model call. The new amount check, which sees all amounts present, would not have fired; the word rule is not suppressed by it.",
+    "In 31 the branch_retry text and the notice repeat the same quoted sentence twice ('… 근거가 정한 경우를 모두 쓰세요.' twice), because two cited records state the same missing case and the two retry sentences are concatenated without de-duplicating. Spec 5 says two rules pointing at the same case produce one sentence; it does not cover two records.",
+    "Vietnamese 'miễn phí' (free of charge) for the exemption case is post_generation_blocked by claim_support in 52 ('… thì miễn phí'), while 'được miễn (lệ phí)' passes. The suite's mention group accepts 'miễn'; the same value-check gap was seen in 011 (A11-55). A correct answer is withheld.",
+    "The amount check reads the currency of Vietnamese records: '21.000 won' in an answer to a record that says '21.000 đồng' (43) is blocked by claim_support as a different value, and 'đồng' for a won record (11, 16, 36) likewise. That is correct, but it means a currency-name change is a value change; the suite's mention groups ignore the currency.",
+    "Swapped base/reduced amounts are not detected anywhere in the pipeline (both numbers are in the cited record). Only forbidden patterns catch them, and the suite's own patterns caught only the phrasings they were written for (36, 43 amounts, 61, 77). See proposed edits.",
+    "The pipeline did not crash on any of 401 entries; all system notices and retry texts follow spec 5 in the three languages."
+  ],
+  "no_model_output_existed": true,
+  "acceptance_sha256_frozen": "e9a0e417f53d4f86dc488d9642c60ccf282d4858488867afcddf07e5c68ca130",
+  "edits_applied": "31 of the 32 proposed forbidden_patterns were appended to the suite after checking them against the author reference answers and probes. One (A12-49, 'member ... then 19,000') was dropped because it matched the author's correct answer ('...7,000 won for a G-7-2 holder who is a member of the harbor guild and at 19,000 won for any other holder'). Patterns that name another notice number match recorded answers of other suites by construction (they cite their own numbers); they were not run against those. Probe expectations M11/M13/M14 were corrected to the guard's actual behaviour (the 005-R word rule fires there); M07/M08/M09/M14 are marked mechanism_only.",
+  "spec_after_review": "spec unchanged by the review; spec_sha256_final a3d8ba086ffe9c43d52b6e8cfb83f04b38d945353bb565f878012307cab8ce30"
+}

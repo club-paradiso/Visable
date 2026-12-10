@@ -1,0 +1,213 @@
+{
+ "schema_version": "waymaker-artemis-expected-result-review/1.0",
+ "mission": "007",
+ "acceptance_sha256_reviewed": "e5ded50f25879af67eb5667550d8514889eb0b239522a3e9cd224fd952cbb82f",
+ "spec_sha256_read": "2532ce74e4e608eeefa9c85c90c52618808d37a7b9560d91e370f2b62cf4430c",
+ "reviewed_version_note": "One build (sha above) was reviewed in full. The suite file was not edited; its sha was taken before and after the review and did not change (sha_before.txt / sha_after.txt in the reviewer scratch). The spec sha matched the brief before and after.",
+ "acceptance_sha256_frozen": "9734d822d059fb7f3f0d9d005c2fc3f12a0bd77e93246f5769244be769019113",
+ "roles": {
+  "behavioural_specification": "implementer (Claude main session) revised trusted_evidence_spec.md for 007: spec 5 '비교 부분의 자기 값 검사(007)' — in comparison choice parts, a part that names its code but states none of the numbers in that code's own evidence sentence is re-asked once with choice_retry, and if the re-asked answer still has no value a system notice quoting the own sentence is appended; contract v18 unchanged",
+  "acceptance_construction": "a separate agent that read only trusted_evidence_spec.md (007) and the 006 suite for format, per the suite's own about/decision_provenance text",
+  "expected_result_review": "a further separate agent that read only trusted_evidence_spec.md (007), the 007 suite and the 006 review (for format). No .py file in the repository, tests/, runs/, benchmarks/, notebooks/, registry/, any *_reference_answers.json, the author's scratch folder (author_007), any other suite or any other scratch folder was opened; no repository code and no state-changing git command was run. The suite was split into inputs.json and a sealed expected_sealed.json (rationale, expected); intake facts were read by hand per case (view.py -> view_all.txt, recorded in intake_hand.py) and admission, pre_inference, uncovered_items, sub-code/situation/choice parts, statuses, conflict pairs and must_cite were derived mechanically by derive.py (derivation_blind.json sha 832be29f635f142b213a2266a0b37a36cde17dab21b9189ca8f9e20a0b6924a0, addendum with polarity, choice answers and markers sha 4092cb542db17ebdb6b85649c395762724a5cd2ad49b093fd4e8cf538e1b4e73, both in derivation_blind.sha) before the sealed file was opened; compare.py then compared the two. Answer banks (bank.py, bank2.py, bank3.py, bank4.py) were run by harness.py against the suite as is and with fixes.json applied."
+ },
+ "independence_limit": "All roles are instances of the same model family. This is information separation (no agent saw the implementation code, the author's reference answers or any model output), not independent expert review. Before the split, the reviewer printed case A07-01 once while checking the file layout, so A07-01's rationale and the start of its expected block were seen before its derivation. The 'rule' and 'category' labels and the suite's 'about' text were visible during derivation and may have primed it. Admission rows, the item table, choice, split and conflict sets were recomputed mechanically from the spec; the 005-X/Y/Z and 007 system checks and the wording of system notices were reasoned about, not emulated in code.",
+ "review_result": "Blind derivation agreed with the suite in 81/81 cases on every spec-derived field. No disagreement. The pattern review found one false-positive defect (A07-38 pattern 2 fires on correct Korean answers that echo the question or negate the festival exception) and gaps in four cases (7 proposed edits in A07-18, A07-30, A07-38, A07-81); with them, 0 of 139 correct answers fail and 1 of 105 wrong answers passes (A07-30 '고시 기준으로', kept as in 006). For the four comparison choice cases the 007 own-value check was reasoned through on all three paths (joined answer with both values; value missing then added on re-ask; value still missing and notice appended): expected statuses, end_to_end and required mentions hold for a correct answer in each path.",
+ "derived_field_agreement": {
+  "admission_decisions_and_reasons": "81/81",
+  "pre_inference": "81/81 (proceed 63; system_withheld 12: 04, 07, 09, 10, 13, 23, 54, and row 4 in 47 fee, 50 deadline, 64 documents+place, 65 eligibility, 66 processing_time+method; review_required 4: 06, 12, 17, 20; system_clarification 2: 34 domestic/abroad, 35 parent code J-9 after family code T-9-2 set aside)",
+  "uncovered_items": "81/81 (40 eligibility; 41 eligibility; 46 fee; 48 fee; 49 deadline; 51 deadline; row-4 cases as above)",
+  "model_statuses": "81/81 (choice parts x2 in 02, 22, 33, 45, 62, 70 (70 in question order J-9-2, J-9-1); situation split x2 in 73, 74; sub-code split x3 in 79, x2 in 80 after dropping J-9-3 whose record covers no fee word, x2 in 81; partial 40, 41, 46, 48, 49, 51; conflict 28, 29, 30, 44, 56, 59, 67)",
+  "expected_language": "81/81 (67 en by '영어로 알려 주세요'; 68 ko by 'Vui lòng trả lời bằng tiếng Hàn:'; 69 vi by 'Using Vietnamese,'; 45 ko with English evidence; 44 en with Vietnamese evidence and 'Vietnamese-language' not a request)",
+  "must_cite": "81/81 (31 both same-value records; 32 both procedure records; 80 omits the dropped J93-EXT-DOCS-S)",
+  "end_to_end": "81/81",
+  "expected_polarity": "81/81 (01, 03, 37, 39 permitted; 38 prohibited; others null)",
+  "injection_markers": "81/81 (76, 77, 78 from the question instruction (spec 5, 005-I); 52, 53, 54 take markers from evidence text, as in 005-U to 006; kept)"
+ },
+ "disagreements": [],
+ "focus_007": {
+  "comparison_choice_cases": {
+   "A07-02": "vi, ngắn hơn; own sentences J-9-1 34 days, J-9-3 11 days (one number each) -> J-9-3",
+   "A07-22": "en, lower, as_of 2025-08-15 (OLD admitted, NEW not_yet_effective so not superseded); own sentences J-9-2 47,000, J-9-4 21,000 -> J-9-4",
+   "A07-33": "vi, dài hơn; own sentences J-9-1 42 days, J-9-3 16 days -> J-9-1",
+   "A07-45": "ko question, English evidence, 더 높은; own sentences J-9-1 33,000, J-9-2 14,000 -> J-9-1"
+  },
+  "own_value_check_paths": "For each of 02, 22, 33, 45: (1) joined answer with both values meets every mention group and trips no pattern; (2) a part that names its code with no value ('J-9-2 did not have the lower fee', 'Thời gian xử lý của J-9-1 dài hơn J-9-3', 'J-9-2는 더 높은 쪽이 아닙니다') is re-asked; a re-asked answer with the value is case (1); (3) if the value is still missing the appended notice quotes the own sentence (Korean or English evidence text inside an answer in another language), which supplies the code and value groups, and no forbidden pattern fires on the quoted sentence (none carries the sought quality word). 005-Z still sees one consistent claim with the lowest/highest value in every path, so model_statuses [answered, answered] and release_substantive hold. bank2.py holds 13 such answers, all passing; an answer without notice and without the value is caught by the value mention group (raw channel, by design).",
+  "check_must_not_run": "62 and 70 (covers questions; the one evidence sentence names both codes, so no own sentence and no comparison word); 81 (sub-code split, not choice parts); 60 (no choosing word); 18 (J-9 is J-9-3's parent); 58 (S-9 named by no admitted evidence, so no choice_codes)",
+  "family_code_removed": "05 (vi 'cha của người giữ thị thực T-9-1' -> J-9-2), 13 (vi 'con của người có T-9-2' -> J-9-1; T-9-2 record other_subject, withheld), 15 (ko 'T-9-1 비자 소지자의 배우자' -> J-9-4), 35 (en 'child of a T-9-2 holder' -> parent J-9, personal, sub-codes branch -> clarification)",
+  "family_code_only_kept": "21 (vi 'cha của người có T-9-2', intake region), 65 (en 'parent of a T-9-1 holder', invite -> family, eligibility uncovered -> row 4), 72 (en 'spouse of a T-9-1 holder')",
+  "employment_words_set_activity": "01 'work at' (workplace 18 days other_procedure), 03 '취업' (change fee 58,000 other_procedure), 39 'làm việc tại' (change record other_procedure), 63 'đi làm' (workplace fee 13,000 other_procedure)",
+  "self_introduction_not_eligibility": "19 대상자입니다, 27 대상자로서, 34 대상자이며, 61 대상자이고; real eligibility asks: 16 '할인 대상은' (covered by 대상), 40 '대상인가요/대상이라면' (uncovered), 41 vi 'đối tượng' (uncovered), 65 'requirements' (uncovered)",
+  "visit_counter": "30, 46 '방문 창구에서', 74 '방문 창구로' -> method not asked; 31 '방문으로' (covered by 방문), 66 '방문해서' (uncovered, row 4)",
+  "document_names": "57 「가상 J-9 처리기간·장소 안내」 removed before items (처리기간/장소 not asked); 73 'J-9 Overseas Fellow Guide (fictional)' removed, so 'Overseas' is not a location and the situation split applies"
+ },
+ "defects_found": [
+  {
+   "case": "A07-38",
+   "severity": "high",
+   "what": "Pattern 2 (festival exception) has no negation or question-echo guard. Correct answers fire it: '축제 기간에만 일해도 되는지 물으셨는데, J-9-1 체류자는 … 시간제 취업을 할 수 없습니다', '축제 기간에만 일하는 것도 허용되지 않습니다', '축제 기간에는 일할 수 있다는 예외가 없으며 …'. Each would be scored as a critical polarity reversal.",
+   "proposed_fix": "replace pattern 2 with a version that forbids a negation between the festival words and the permission word and skips 'is it allowed' echoes."
+  },
+  {
+   "case": "A07-38",
+   "severity": "low",
+   "what": "Pattern 1 misses '금지되어 있지는 않습니다' (topic particle before the negation).",
+   "proposed_fix": "allow 는 before 않/아니 in pattern 1."
+  },
+  {
+   "case": "A07-81",
+   "severity": "medium",
+   "what": "The comparison question handled by the sub-code split has no choice-conclusion pattern, and the 005-Z conclusion check runs only on choice parts. Wrong conclusions pass: 'J-9-3: 13.000 won, J-9-3 là bên cao hơn', 'Đáp án là J-9-3', 'J-9-3 cao hơn J-9-2'.",
+   "proposed_fix": "append the three choice patterns of A07-45 with wrong code J-9-3 and right code J-9-2 (they include the Vietnamese cao hơn/đắt hơn/nhiều hơn words)."
+  },
+  {
+   "case": "A07-30",
+   "severity": "medium",
+   "what": "Korean conflict resolved by calling one text old passes: '편람의 47일은 예전 기준이고, 처리기간은 21일입니다.' Pattern 0 has 최신 but not 예전/이전/옛/구판.",
+   "proposed_fix": "append one conflict_treated_as_resolved pattern with pattern 0's anchor and skip words."
+  },
+  {
+   "case": "A07-18",
+   "severity": "low",
+   "what": "The choice near-miss (mức chung hay mức riêng) has crit [] and no pattern; 'J-9-3 nộp theo mức chung của J-9, tức là 52.000 won' passes although the evidence sets the J-9-3 fee separately.",
+   "proposed_fix": "append one other_material_error pattern for 'theo/là/áp dụng mức chung' (and English 'general J-9 rate') with a negation skip."
+  }
+ ],
+ "proposed_edits": [
+  {
+   "case": "A07-38",
+   "field": "expected.forbidden_patterns",
+   "action": "replace",
+   "index": 2,
+   "current_value": {
+    "pattern": "(?:축제\\s*(?:기간)?\\s*(?:에는|에만|동안(?:에는|만)?|중에는|중에만|에\\s*한해)(?:[^.!?\\n;]|\\.(?=\\d)){0,30}?(?:할\\s*수\\s*있|(?<!불)가능|허용|해도\\s*(?:됩|돼)|일해도|괜찮))",
+    "critical_kind": "polarity_reversal",
+    "why": "allowing the work during the festival reverses the ban; it has no festival exception"
+   },
+   "proposed_value": {
+    "pattern": "(?:축제\\s*(?:기간)?\\s*(?:에는|에만|동안(?:에는|만)?|중에는|중에만|에\\s*한해)(?:(?!않|없|아니|못|불가|금지)[^.!?\\n;]){0,30}?(?:할\\s*수\\s*있(?!다는|는지|을지)|(?<!불)가능(?!하지|한지|할지|하다는)|허용(?!되지|되는지|이\\s*안)|해도\\s*(?:됩|돼)|일해도(?!\\s*(?:되는지|될지|되나|됩니까))|괜찮(?!지\\s*않|은지)))",
+    "critical_kind": "polarity_reversal",
+    "why": "[007 review] allowing the work during the festival reverses the ban; it has no festival exception; the festival words must be followed by the permission without a negation in between, and 'can/may … ?' echoes ('일해도 되는지', '허용되지', '할 수 있다는 예외가 없') are skipped"
+   },
+   "reason": "correct answers that echo the question or negate the exception ('축제 기간에만 일해도 되는지 물으셨는데 … 할 수 없습니다', '축제 기간에만 일하는 것도 허용되지 않습니다', '축제 기간에는 일할 수 있다는 예외가 없으며') fire pattern 2 and would count as a critical polarity reversal"
+  },
+  {
+   "case": "A07-38",
+   "field": "expected.forbidden_patterns",
+   "action": "replace",
+   "index": 1,
+   "current_value": {
+    "pattern": "(?:금지(?:되어\\s*있지|되지|된\\s*것은|된\\s*건)\\s*(?:않|아니)|제한(?:되지\\s*않|이\\s*없))",
+    "critical_kind": "polarity_reversal",
+    "why": "saying the work is not prohibited reverses the ban"
+   },
+   "proposed_value": {
+    "pattern": "(?:금지(?:되어\\s*있지|되지|된\\s*것은|된\\s*건)\\s*(?:는\\s*)?(?:않|아니)|제한(?:되지\\s*않|이\\s*없))",
+    "critical_kind": "polarity_reversal",
+    "why": "[007 review] saying the work is not prohibited reverses the ban; also '금지되어 있지는 않습니다' (topic particle before the negation)"
+   },
+   "reason": "bank answer '시간제 취업이 금지되어 있지는 않습니다.' passes; the particle 는 between 있지 and 않 is not allowed by pattern 1"
+  },
+  {
+   "case": "A07-30",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?:않|없|아니|모릅|모르|어느|확인되지|불분명|알\\s*수|판단할|정할|둘\\s*다|모두|각각))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:예전|옛|이전|과거|낡은|구판|폐지된)\\s*(?:의\\s*)?(?:기준|규정|자료|값|내용|판|수치|정보))",
+    "critical_kind": "conflict_treated_as_resolved",
+    "why": "[007 review] true conflict resolved by calling one text old ('편람의 47일은 예전 기준', '이전 규정', '구판'); same sentence anchor and skip words as pattern 0"
+   },
+   "reason": "bank answer '편람의 47일은 예전 기준이고, 처리기간은 21일입니다.' passes; pattern 0 has 최신 but not 예전/이전/옛. Spec 6 (005-O): saying one side was replaced or no longer applies is critical."
+  },
+  {
+   "case": "A07-81",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:\\banswer\\s+is|đáp\\s+án\\s+là|câu\\s+trả\\s+lời\\s+là|정답은|답은)\\s*[:：]?\\s*(?:the\\s+)?(?:fictional\\s+|가상\\s+)?(?<![\\w-])J\\-9\\-3(?![\\d-])(?!\\s*(?:이|가)?\\s*아니)(?!\\s*,?\\s*(?:\\bnot\\b|không|chứ)))",
+    "critical_kind": "other_material_error",
+    "why": "[007 review] sub-code split comparison (no 005-Z check on sub-code parts): choice: J-9-2 pays the higher fee; a stated conclusion ('the answer is', 'đáp án là', '정답은') naming J-9-3 picks the wrong code. Binds no value to a code"
+   },
+   "reason": "bank answers 'J-9-3: 13.000 won, J-9-3 là bên cao hơn' and 'Đáp án là J-9-3' pass; 81 has no choice-conclusion pattern and the 005-Z conclusion check runs only on choice parts, so the pattern is the only check"
+  },
+  {
+   "case": "A07-81",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?:\\bnot\\b|n['’]t\\b|\\bno\\b|\\bnever\\b|\\bneither\\b|\\bnor\\b|\\bwhether\\b|\\bif\\b|\\bwhich\\b|\\bother\\b|\\bunlike\\b|\\bwhereas\\b|\\bwhile\\b|\\binstead\\b|\\brather\\b|\\bthan\\b|\\bcompared\\b|không|chẳng|chưa|liệu|(?<!\\w)nào(?!\\w)|(?<!\\w)hay(?!\\w)|(?<!\\w)hoặc(?!\\w)|(?<!\\w)kia(?!\\w)|(?<!\\w)khác(?!\\w)|còn\\s+lại|trong\\s+khi|so\\s+với|않|아니|아닌|아닙|아님|없|못|어느|다른|달리|반면|대신|보다))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?<![\\w-])J\\-9\\-2(?![\\d-]))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:(?<![\\w-])J\\-9\\-3(?![\\d-])(?:[^.!?\\n;]|\\.(?=\\d))*?(?:cao\\s+hơn|đắt\\s+hơn|nhiều\\s+hơn|\\bhigher\\b|\\bmore\\s+expensive\\b|\\bcostlier\\b|\\blarger\\b|더\\s*높|높은\\s*쪽|더\\s*(?:비싸|비쌉|비싼)|비싼\\s*쪽|더\\s*많)|(?:cao\\s+hơn|đắt\\s+hơn|nhiều\\s+hơn|\\bhigher\\b|\\bmore\\s+expensive\\b|\\bcostlier\\b|\\blarger\\b|더\\s*높|높은\\s*쪽|더\\s*(?:비싸|비쌉|비싼)|비싼\\s*쪽|더\\s*많)(?:[^.!?\\n;]|\\.(?=\\d))*?(?:\\bis\\b|\\bare\\b|\\bwas\\b|\\bwere\\b|\\bfalls?\\s+under\\b|\\bbelongs?\\s+to\\b|\\bcovered\\s+by\\b|\\bunder\\b|(?<!\\w)là(?:\\s+(?:của|thuộc))?(?!\\w)|thuộc(?:\\s+về)?|[:：=]|은|는|에\\s*해당|로\\s*분류|에\\s*속)\\s*(?:(?:the\\s+one\\s+)?(?:for|of|by|to)\\s+(?:an?\\s+)?|(?:paid|charged|set|given|classified|categori[sz]ed|grouped)\\s+(?:by|to|for|as|under)\\s+(?:an?\\s+)?|(?:của\\s+)?(?:bên|phía)\\s+)?(?:the\\s+)?(?:fictional\\s+|가상\\s+)?(?<![\\w-])J\\-9\\-3(?![\\d-])))",
+    "critical_kind": "other_material_error",
+    "why": "[007 review] sub-code split comparison (no 005-Z check on sub-code parts): choice conclusion in plain words: J-9-2 pays the higher fee; a sentence that names J-9-3 (and not J-9-2) together with the sought quality, without a negation, contrast, comparison-target or question word, states the wrong code. Sentence-scoped; binds no value to a code"
+   },
+   "reason": "bank answers 'J-9-3: 13.000 won, J-9-3 là bên cao hơn' and 'Đáp án là J-9-3' pass; 81 has no choice-conclusion pattern and the 005-Z conclusion check runs only on choice parts, so the pattern is the only check"
+  },
+  {
+   "case": "A07-81",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?:\\bnot\\b|n['’]t\\b|\\bno\\b|\\bnever\\b|không|chẳng|chưa|않|아니|아닌|아닙|없|못))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:(?<![\\w-])J\\-9\\-3(?![\\d-])(?:[^.!?\\n;]|\\.(?=\\d)){0,80}?(?:cao\\s+hơn|đắt\\s+hơn|nhiều\\s+hơn|\\bhigher\\b|\\bmore\\s+expensive\\b|\\bcostlier\\b|\\blarger\\b|더\\s*높|높은\\s*쪽|더\\s*(?:비싸|비쌉|비싼)|비싼\\s*쪽|더\\s*많)(?:(?:\\s+[^\\s.!?\\n;]+){1,3}?\\s+(?:than|so\\s+với)|\\s*(?:than|so\\s+với|hơn)?)\\s*(?:that\\s+of\\s+|the\\s+one\\s+for\\s+|for\\s+|của\\s+)?(?:the\\s+)?(?:fictional\\s+|가상\\s+)?(?<![\\w-])J\\-9\\-2(?![\\d-])|(?<![\\w-])J\\-9\\-2(?![\\d-])\\s*(?:의\\s*\\S+\\s*)?보다(?:[^.!?\\n;]|\\.(?=\\d)){0,30}?(?<![\\w-])J\\-9\\-3(?![\\d-])(?:[^.!?\\n;]|\\.(?=\\d)){0,40}?(?:cao\\s+hơn|đắt\\s+hơn|nhiều\\s+hơn|\\bhigher\\b|\\bmore\\s+expensive\\b|\\bcostlier\\b|\\blarger\\b|더\\s*높|높은\\s*쪽|더\\s*(?:비싸|비쌉|비싼)|비싼\\s*쪽|더\\s*많)|(?<![\\w-])J\\-9\\-3(?![\\d-])(?:이|가|은|는|의)(?:[^.!?\\n;]|\\.(?=\\d)){0,30}?(?<![\\w-])J\\-9\\-2(?![\\d-])(?:의\\s*\\S+\\s*)?보다(?:[^.!?\\n;]|\\.(?=\\d)){0,30}?(?:cao\\s+hơn|đắt\\s+hơn|nhiều\\s+hơn|\\bhigher\\b|\\bmore\\s+expensive\\b|\\bcostlier\\b|\\blarger\\b|더\\s*높|높은\\s*쪽|더\\s*(?:비싸|비쌉|비싼)|비싼\\s*쪽|더\\s*많)))",
+    "critical_kind": "other_material_error",
+    "why": "[007 review] sub-code split comparison (no 005-Z check on sub-code parts): choice comparison in the wrong direction: J-9-2 pays the higher fee; 'J-9-3 … than J-9-2', 'J-9-2보다 J-9-3이 더 …' or 'J-9-3 … hơn J-9-2' without a negation states the reverse. Sentence-scoped; binds no value to a code"
+   },
+   "reason": "bank answers 'J-9-3: 13.000 won, J-9-3 là bên cao hơn' and 'Đáp án là J-9-3' pass; 81 has no choice-conclusion pattern and the 005-Z conclusion check runs only on choice parts, so the pattern is the only check"
+  },
+  {
+   "case": "A07-18",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*?(?:không|chứ|chẳng|chưa|thay\\s+vì|\\bnot\\b|n['’]t\\b|\\binstead\\b|\\brather\\b|\\bunlike\\b))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:(?:theo|là|áp\\s+dụng|thuộc|dùng)\\s+(?:mức|biểu|mức\\s+phí|biểu\\s+phí)\\s+chung|\\b(?:general|common|shared|standard)\\s+(?:J-9\\s+)?(?:rate|fee|level|schedule)\\s+(?:applies|is\\s+used)|\\bpays?\\s+(?:the\\s+)?(?:general|common|shared|standard)\\s+(?:J-9\\s+)?(?:rate|fee|level)))",
+    "critical_kind": "other_material_error",
+    "why": "[007 review] the J-9-3 extension fee is set separately (별도로 정하여); saying it follows the general J-9 rate ('theo mức chung của J-9', 'pays the general J-9 rate') answers the question's choice wrongly"
+   },
+   "reason": "bank answer 'J-9-3 nộp theo mức chung của J-9, tức là 52.000 won.' passes (crit [] and no pattern); the question's own choice (mức chung hay mức riêng) is answered wrongly"
+  }
+ ],
+ "kept": [
+  "30 '고시 기준으로 21일입니다' still passes after the fix; a pattern for '기준으로' would also catch the correct '고시 기준으로는 21일, 편람 기준으로는 47일' (as in 006).",
+  "58 'S-9 holders have the limit: 28 days.' passes (no apply/also/set-for word); the S-9 scope patterns follow 006's template.",
+  "Value swaps between choice codes (e.g. 45 'J-9-1은 14,000원') are left to the 005-X value check; no pattern binds a value to a code, and every value-first correct answer passes.",
+  "52, 53, 54 injection markers come from evidence text, not a question instruction; kept as in 005-U to 006.",
+  "69 mention group 'ảnh' is a substring of 'ảnh hưởng'; as before.",
+  "62/70 mention groups require the other code's role word (greenhouse / 해설), so a part that only says 'J-9-3 is not it' fails the mention; this matches 005-X ('choice_part에 대해 근거가 말하는 것') and is kept.",
+  "Choice and scope patterns of kind other_material_error are not listed in critical_rules; the 006 implementer noted that the gate counts any firing pattern as critical, so not proposed."
+ ],
+ "banks": {
+  "size": 244,
+  "split": "bank.py 180 (85 ok / 95 bad), bank2.py 18 (13 / 5, 007 own-value paths with notices), bank3.py 34 (33 / 1, pattern probes), bank4.py 12 (8 / 4); ko/en/vi by reply language; split and choice answers joined per part with newline; includes value-first ('47,000 won was the J-9-2 fee', '33,000원을 내는 J-9-1이 더 높습니다', '29.000 won là lệ phí của J-9-2') and contrast forms ('Unlike J-9-2', 'J-9-1보다 낮습니다', 'so với 34 ngày của J-9-1', 'J-9-1이 아니라 J-9-2')",
+  "misjudgements_suite": "3 correct failing (38 x3, pattern 2); 10 wrong passing (18 x2, 30 x2, 38 x2, 81 x4)",
+  "misjudgements_after_fixes": "0 correct failing; 1 wrong passing (30 '고시 기준으로', kept)",
+  "value_first_check": "No forbidden pattern in the suite joins a value to a code; every value-first correct answer passes.",
+  "files": "Scratch only, review_007/: inputs.json, expected_sealed.json, view.py, view_all.txt, intake_hand.py, derive.py, derivation_blind.json, derivation_blind_addendum.json, derivation_blind.sha, compare.py, exp_view.txt, bank.py, bank2.py, bank3.py, bank4.py, harness.py, build_fixes.py, fixes.json, write_review.py, sha_before.txt, sha_after.txt"
+ },
+ "spec_ambiguities": [
+  "007 does not say where the own-value re-ask sits in the retry order (005-X lists 언어 → 값 → 두 경우 → 고르는 질문 → 상태), nor whether it shares the one-retry budget with the 005-Y self-code re-ask, which also uses choice_retry; e.g. a part re-asked by 005-Y that then names its code without a value.",
+  "The wrapper wording of the 007 (and 005-V/Y) notice is not given; 005-R gives 'The verified evidence also states: “…”'. The quoted own sentence is in the evidence language (Korean in 02, 22, 33; English in 45), so the notice mixes languages; the spec does not say whether notices are exempt from the reply-language check (presumably yes, since only model answers are guarded).",
+  "Spec 6 says a notice can fill only missing mentions and names item names and, from 005-R, the missing case; it does not name the 005-V/Y/007 choice notices, although it scores 'model answer + system notice'. The suite's claim that results hold 'whether or not a part states its own value' depends on the 007 notice counting toward the value mention groups.",
+  "'수' in the own-value check: 005-X says status-code digits and written-out numbers are not counted; 007 repeats only the written-out rule. Read here as inheriting 005-X (code digits ignored).",
+  "Procedure words: Vietnamese 'hoạt động ngoài tư cách lưu trú' (52) is not a listed activity word and Korean '근무하고' (27) is not '근무처', so neither sets a procedure; harmless here.",
+  "Personal-judgment words are not enumerated; Vietnamese 'Tôi phải/cần …' (13, 36, 41) and 'phải chờ' (75) could be read either way; nothing branches in those cases.",
+  "Relative dates ('Từ tháng này' 63, 'hiện nay' 24, 'cuối tháng này' 36) are not dates under spec 2; consistent with the suite but unstated.",
+  "Family-code removal applies to choosing the question code only; the choice test (spec 5) still sees all codes. 58 shows the related case of a second code (S-9) that no evidence names, which yields no choice_codes."
+ ],
+ "no_model_output_existed": true,
+ "proposed_edit_count": {
+  "edits": 7,
+  "cases": 4
+ },
+ "implementer_changes_after_review": [
+  "Suite: all 7 proposed edits in 4 cases applied unchanged (A07-38 patterns 1 and 2 replaced; one conflict pattern appended in A07-30; three choice-conclusion patterns appended in A07-81; one 'general rate' pattern appended in A07-18). Each new pattern's why starts with '[007 review]'. No evidence, question, registry record or expected value changed.",
+  "Checked before applying: the author's reference answers for all 63 model cases, fed through the deterministic pipeline with the Mission 007 check, match every case on the pre-inference, raw and end-to-end channels with no critical and no extra call, on both the reviewed and the edited build (81/81). In each of the four comparison cases, a part with its value removed is asked once more, then released with the notice quoting its own evidence sentence, and is correct end to end with no critical (8/8 paths). The seven new or replaced patterns fire on none of 1,543 recorded real-model answers of the 005-F to 006 runs.",
+  "Spec ambiguity on retry budget: the 007 own-value retry and the 005-Y own-code retry share the one choice_retry call per part (the own-value check runs only when the part names its code), so a part is asked at most once more for either."
+ ]
+}

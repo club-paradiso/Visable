@@ -1581,8 +1581,8 @@
 '.ssc-title{font-size:1.15rem;font-weight:800;color:var(--t1,#202221);margin:0 0 .25rem;}' +
 '.ssc-sub{font-size:.85rem;color:var(--t2,#4f5552);margin:0 0 .7rem;word-break:keep-all;}' +
 '.ssc-badges{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.8rem;}' +
-'.ssc-badge{display:inline-block;font-size:.72rem;font-weight:700;padding:.18rem .55rem;border-radius:999px;border:1px solid var(--bd,#d1c6b4);color:var(--t2,#4f5552);background:var(--bg2,#f1ece2);}' +
-'.ssc-badge-refresh{border-color:var(--cWk,#E68A3A);color:var(--cWk,#a85f1c);background:transparent;}' +
+'.ssc-badge{display:inline-block;font-size:.75rem;font-weight:700;padding:.18rem .55rem;border-radius:999px;border:1px solid var(--bd,#d1c6b4);color:var(--t2,#4f5552);background:var(--bg2,#f1ece2);}' +
+'.ssc-badge-refresh{border-color:var(--cWk,#E68A3A);color:var(--t1,#1d2523);background:color-mix(in srgb,var(--cWk,#E68A3A) 28%,var(--bg1,#fff));}' +
 '.ssc-badge-ok{border-color:var(--cSt,#0EA37B);color:var(--cSt,#0a7a5c);background:transparent;}' +
 '.ssc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem .8rem;margin-bottom:.8rem;}' +
 '.ssc-field{display:flex;flex-direction:column;gap:.3rem;position:relative;}' +

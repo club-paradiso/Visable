@@ -1481,6 +1481,8 @@
     "groupStay": "Stay & daily life",
     "groupHelp": "Advice & offices",
     "toolEmpty": "No services match. Try another name or choose All results.",
+    "toolClear": "Clear search",
+    "toolAskWaymaker": "Ask Waymaker",
     "browseSub": "Elija un estatus y un trámite para encontrar la guía adecuada.",
     "shortSub": "Consulte las vías de entrada adecuadas para una visita corta.",
     "agenciesSub": "Encuentre una agencia de trámites registrada cerca de usted.",

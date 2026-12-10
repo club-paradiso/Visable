@@ -1481,6 +1481,8 @@
     "groupStay": "Stay & daily life",
     "groupHelp": "Advice & offices",
     "toolEmpty": "No services match. Try another name or choose All results.",
+    "toolClear": "Clear search",
+    "toolAskWaymaker": "Ask Waymaker",
     "browseSub": "选择滞留资格和业务，找到相应指南。",
     "shortSub": "根据短期访问目的，查看可用的入境途径。",
     "agenciesSub": "查找附近的登记代办机构。",

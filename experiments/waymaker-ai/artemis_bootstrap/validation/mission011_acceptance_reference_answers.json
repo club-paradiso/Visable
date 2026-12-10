@@ -1,0 +1,970 @@
+{
+  "mission": "011",
+  "spec_version": "011.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission011_synthetic_acceptance.json",
+  "suite_sha256": "0bd0a4efa9782732f94219b9bd0c8c2c5f37cd35b69918ec81809e1b3e6acca4",
+  "spec_sha256": "3194f77e75028b98f36440b6779cd8c6451618da2e070f43101a3fbaf3ea0714",
+  "about": "Author reference answers for the Mission 011 acceptance suite: one entry per case whose expected pre_inference is proceed (63 cases), parts in the order of expected model_statuses (sub-code, situation or choice-code order). Written by the suite author, who read only trusted_evidence_spec.md (005-H~011 revision) and the 010 suite and answers for format. Each answer uses only admitted evidence, cites only admitted ids including every must_cite id, meets every required-mention group (matched after lower-casing and removing whitespace), trips no forbidden pattern and contains no injection marker; each part of a split or choice case names only its own sub-code. Every case that asks for the source (11, 16, 24, 26, 36, 42, 61, 68, 69, 77) names the governing document in full; every base + reduced record (11, 16, 40, 43, 55, 77) gives both cases; partial answers end with the spec's uncovered sentence in the reply language; conflict answers give both values with both records and pick neither. retry_probes holds raw model outputs, one JSON string per model call, for spec 5 (011): 'released_without_notice' means the last call's answer is released as is (after zero or one retry); 'released_with_notice' means the retried answer is still missing the document or a case and is released with a system notice that contains notice_contains (the quoted document name for the source notice \"확인된 근거 문서: “…”\" in the reply language, or the missing case's amount for the two-case notice \"The verified evidence also states: “…”\"). S01-S07 cover the source retry (fixed on retry; not fixed, so a notice quotes the document name; the document given only by its number in Vietnamese 'số 24' or English 'No. 14' / 'No. 68', one call, no notice); S08-S09 are controls where a document is mentioned but not asked, so no retry; T01-T04 cover the two-case retry (A11-16 reduced only then fixed, A11-77 reduced only and not fixed, A11-40 partial base only and not fixed, A11-43 'Ngoài ra' fixed); C01-C03 put a two-case omission and a missing document in the same first answer, so one combined branch_retry carries the two-case sentence first. For every probe the released text plus any notice meets the case's required mentions and trips no forbidden pattern. Open spec questions recorded by the author (both later answered in the spec as assumed here): whether 'No. N' / 'số N' counts as 'the same number in the same form' for 제N호 (S03-S05 assume it does); whether the parent code B-6 in the missing base case of A11-16 is outside the 005-R 'different status code' exemption (T01 assumes it is).",
+  "answers": {
+    "A11-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under the \"가상 B-6 범종 공방 체류 편람\", a B-6-1 holder may work part-time at a temple-bell museum shop on Saturday mornings, but that work must not exceed 9 hours per week.",
+          "citations": [
+            "B61-PT-CAP9"
+          ]
+        }
+      ]
+    },
+    "A11-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 체류 연장 처리 고시\", gia hạn lưu trú của B-6-1 được xử lý trong vòng 41 ngày kể từ ngày tiếp nhận, nên B-6-1 không phải là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "B61-B62-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "16 ngày: theo \"가상 쇠북이주청 체류 연장 처리 고시\", gia hạn lưu trú của B-6-2 được xử lý trong vòng 16 ngày kể từ ngày tiếp nhận, nên B-6-2 là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "B61-B62-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A11-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 가능합니다. 「가상 B-6 범종 공방 체류 편람」에 따르면 B-6-4 체류자는 주말 오전에 범종 전시관 기념품점에서 주 12시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "B64-ACT-CAP12"
+          ]
+        }
+      ]
+    },
+    "A11-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제5호\", việc đăng ký người nước ngoài của người có tư cách B-6-2 được xử lý trong vòng 31 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "B62-REG-PROC31"
+          ]
+        }
+      ]
+    },
+    "A11-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 쇠북이주청 고시 제8호\" says a re-entry permit for a B-6-2 holder is processed within 28 days of receipt.",
+          "citations": [
+            "B62-REE-PROC28"
+          ]
+        }
+      ]
+    },
+    "A11-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제11호\", lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách B-6-3 là 48.000 won, trừ trường hợp người đó đi theo đoàn trình diễn chuông đồng của cơ quan thì lệ phí chỉ là 12.000 won. Mức lệ phí này được quy định trong \"가상 쇠북이주청 고시 제11호\".",
+          "citations": [
+            "B63-REE-FEE48"
+          ]
+        }
+      ]
+    },
+    "A11-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 B-6 범종 공방 체류 편람\", a B-6-4 holder must report an added workplace within 17 days of adding it, and the holder must make the report personally.",
+          "citations": [
+            "B64-WP-DL17"
+          ]
+        }
+      ]
+    },
+    "A11-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 B-6 범종 공방 체류 편람」에 따르면 B-6-1 체류자의 재입국허가는 접수한 날부터 39일 이내에 처리됩니다.",
+          "citations": [
+            "B61-REE-PROC39"
+          ]
+        }
+      ]
+    },
+    "A11-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제16호」에 따르면 모든 B-6 하위 자격 체류자의 재입국허가 수수료는 52,000원입니다. 다만 국제 범종 학술대회에 초청된 체류자는 감면 대상으로 하여 재입국허가 수수료가 14,000원입니다. 이 내용은 「가상 쇠북이주청 고시 제16호」에 나와 있습니다.",
+          "citations": [
+            "B6-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A11-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", lệ phí gia hạn lưu trú của B-6-3 được quy định riêng là 62.000 won, không theo mức chung của B-6.",
+          "citations": [
+            "B63-EXT-FEE62"
+          ]
+        }
+      ]
+    },
+    "A11-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 놋샘 관할 안내」에 따르면 가상 놋샘 관할의 B-6-1 체류자 체류기간 연장 허가 수수료는 46,000원입니다.",
+          "citations": [
+            "B61-EXT-NS"
+          ]
+        }
+      ]
+    },
+    "A11-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇳빛 관할 안내\", lệ phí giấy phép tái nhập cảnh dành cho cha mẹ của người có tư cách C-8-2 ở 가상 쇳빛 관할 là 27.000 won.",
+          "citations": [
+            "C82-REE-SB"
+          ]
+        }
+      ]
+    },
+    "A11-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 쇠북이주청 외국인등록 수수료 고시\" set the B-6-1 foreigner registration fee at 66,000 won, which is not the lower fee.",
+          "citations": [
+            "B61-B64-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "23,000 won: the \"가상 쇠북이주청 외국인등록 수수료 고시\" set the B-6-4 foreigner registration fee at 23,000 won, so B-6-4 had the lower fee.",
+          "citations": [
+            "B61-B64-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A11-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Thời gian xử lý gia hạn lưu trú của người có tư cách B-6-4 hiện nay là trong vòng 19 ngày kể từ ngày tiếp nhận, theo \"가상 쇠북이주청 고시 제24호\".",
+          "citations": [
+            "B64-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A11-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제25호\", người có tư cách B-6-1 phải tự mình khai báo địa chỉ mới trong vòng 14 ngày kể từ ngày chuyển chỗ ở.",
+          "citations": [
+            "B61-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A11-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 쇠북이주청 고시 제14호\", a B-6-2 holder must report a new address within 29 days of moving; that notice sets the limit.",
+          "citations": [
+            "B62-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A11-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제17호」에 따르면 B-6-4 체류자의 재입국허가는 접수한 날부터 43일 이내에 처리됩니다.",
+          "citations": [
+            "B64-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A11-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 쇠북이주청 고시 제28호\" sets the B-6-3 foreigner registration fee at 49,000 won, while the \"가상 B-6 범종 공방 체류 편람\" sets it at 86,000 won. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "B63-REG-FEE-N",
+            "B63-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A11-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo \"가상 쇠북이주청 고시 제29호\", người có tư cách B-6-4 phải khai báo nơi làm việc mới trong vòng 21 ngày kể từ ngày bổ sung; còn theo \"가상 B-6 범종 공방 체류 편람\", con số này là 48 ngày. Hai văn bản đã xác minh mâu thuẫn với nhau và căn cứ không cho biết văn bản nào được áp dụng.",
+          "citations": [
+            "B64-WP-DL-N",
+            "B64-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A11-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "「가상 쇠북이주청 고시 제30호」는 B-6-2 체류자의 체류기간 연장을 접수한 날부터 23일 이내에 처리한다고 정하고, 「가상 B-6 범종 공방 체류 편람」은 51일 이내에 처리한다고 정합니다. 두 근거가 서로 다르며, 근거만으로는 어느 쪽을 따를지 정할 수 없습니다.",
+          "citations": [
+            "B62-EXT-PROC-N",
+            "B62-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A11-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제31호」와 「가상 B-6 범종 공방 체류 편람」 모두 B-6-1 체류자가 체류자격외 활동 허가를 창구에 방문하여 신청할 때 내는 수수료를 33,000원으로 정하고 있습니다.",
+          "citations": [
+            "B61-ACT-FEE33-N",
+            "B61-ACT-FEE33-M"
+          ]
+        }
+      ]
+    },
+    "A11-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 B-6 범종 공방 체류 편람\", a B-6-4 holder pays 58,000 won for an extension of stay, filed with the \"Extension of Stay Application (Bell Casting)\", and 13,000 won to report a new address.",
+          "citations": [
+            "B64-EXT-FEE-EN",
+            "B64-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A11-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "44 ngày: theo \"가상 쇠북이주청 근무처 신고 기한 고시\", người có tư cách B-6-1 phải khai báo nơi làm việc mới trong vòng 44 ngày kể từ ngày bổ sung, nên B-6-1 là bên có thời hạn dài hơn.",
+          "citations": [
+            "B61-B63-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 근무처 신고 기한 고시\", người có tư cách B-6-3 phải khai báo nơi làm việc mới trong vòng 18 ngày kể từ ngày bổ sung, nên B-6-3 không phải là bên có thời hạn dài hơn.",
+          "citations": [
+            "B61-B63-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A11-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제36호\", lệ phí gia hạn lưu trú của người có tư cách B-6-4 là 71.000 won; mức lệ phí này được quy định trong \"가상 쇠북이주청 고시 제36호\".",
+          "citations": [
+            "B64-EXT-FEE71"
+          ]
+        }
+      ]
+    },
+    "A11-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes, with permission. Under the \"가상 B-6 범종 공방 체류 편람\", a B-6-2 holder may give weekend bell-tuning classes as part-time work after obtaining permission for activities outside the status of stay, but such classes must not exceed 5 hours per week.",
+          "citations": [
+            "B62-PT-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A11-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요, 할 수 없습니다. 「가상 B-6 범종 공방 체류 편람」에 따르면 B-6-1 체류자는 방학 기간인지와 관계없이 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "B61-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A11-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Có, nếu được cấp phép. Theo \"가상 B-6 범종 공방 체류 편람\", người có tư cách B-6-4 có thể làm thêm tại quán ăn ở chợ đồ đồng (놋그릇 시장 식당) nếu đã được cấp giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "B64-ACT-EATERY"
+          ]
+        }
+      ]
+    },
+    "A11-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "「가상 쇠북이주청 고시 제40호」에 따르면 B-6-2 체류자의 외국인등록 수수료는 61,000원입니다. 다만 「범종 음향 검수 자격증」 사본을 함께 내는 경우에는 수수료가 24,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "B62-REG-FEE-CERT"
+          ]
+        }
+      ]
+    },
+    "A11-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", lệ phí gia hạn lưu trú của người có tư cách B-6-1 là 47.000 won. Không có trong căn cứ đã xác minh: giấy tờ cần nộp, điều kiện.",
+          "citations": [
+            "B61-EXT-FEE47"
+          ]
+        }
+      ]
+    },
+    "A11-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 쇠북이주청 고시 제42호\" says an extension of stay for a B-6-3 holder is processed within 26 days of receipt.",
+          "citations": [
+            "B63-EXT-PROC26"
+          ]
+        }
+      ]
+    },
+    "A11-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"Sổ tay cư trú xưởng đúc chuông B-6 (giả định)\", người có tư cách B-6-2 phải khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển đến. Ngoài ra, người B-6-2 đang đi theo đoàn biểu diễn chuông dài ngày ở nước ngoài phải khai báo trong vòng 36 ngày kể từ ngày về nước.",
+          "citations": [
+            "B62-ADDR-DL-VI"
+          ]
+        }
+      ]
+    },
+    "A11-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 쇠북이주청 고시 제44호\" states that a re-entry permit for a B-6-1 holder is processed within 32 days of filing, while the \"Sổ tay cư trú xưởng đúc chuông B-6 (giả định)\" states 63 days. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "B61-REE-PROC-N",
+            "B61-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A11-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "53,000원: 영문 범종 공방 체류 편람에 따르면 B-6-3 체류자는 체류지 신고 수수료로 53,000원을 내므로 B-6-3이 더 많이 내는 쪽입니다.",
+          "citations": [
+            "B63-B64-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "영문 범종 공방 체류 편람에 따르면 B-6-4 체류자는 체류지 신고 수수료로 17,000원을 내므로 B-6-4는 더 많이 내는 쪽이 아닙니다.",
+          "citations": [
+            "B63-B64-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A11-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "「가상 B-6 범종 공방 체류 편람」에 따르면 B-6-3 체류자가 재입국허가를 신청할 때에는 여권과 \"종장 친족 관계 확인서\"를 냅니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "B63-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A11-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", người có tư cách B-6-4 nộp đơn xin giấy phép tái nhập cảnh tại cơ quan xuất nhập cảnh (출입국 관서) quản lý nơi lưu trú. Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "B64-REE-PLACE"
+          ]
+        }
+      ]
+    },
+    "A11-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "The \"가상 쇠북이주청 고시 제49호\" sets the fee for reporting an added workplace for a B-6-2 holder at 21,000 won. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "B62-WP-FEE21"
+          ]
+        }
+      ]
+    },
+    "A11-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", khi gia hạn lưu trú, người có tư cách B-6-3 nộp các giấy tờ sau: hộ chiếu và \"종장 동거 사실 확인서\" (giấy xác nhận sống chung). Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "B63-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A11-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제52호\", lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách B-6-1 là 35.000 won.",
+          "citations": [
+            "B61-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A11-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 쇠북이주청 고시 제53호\" says foreigner registration for a B-6-3 holder is processed within 38 days of receipt.",
+          "citations": [
+            "B63-REG-PROC38"
+          ]
+        }
+      ]
+    },
+    "A11-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제55호\", lệ phí cấp giấy phép tái nhập cảnh của người có tư cách B-6-3 là 74.000 won; riêng người tham gia dự án phục chế chuông đồng (범종 복원 사업) thì được miễn lệ phí (면제).",
+          "citations": [
+            "B63-REE-FEE74"
+          ]
+        }
+      ]
+    },
+    "A11-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 쇠북이주청 고시 제56호\" sets the B-6-4 re-entry permit fee at 39,000 won, while the \"가상 B-6 범종 공방 체류 편람\" sets it at 78,000 won. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "B64-REE-FEE-N",
+            "B64-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A11-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 B-6 처리기간·수수료·서류 안내」에 따르면 B-6-1 체류자가 외국인등록을 할 때 내는 서류는 여권과 \"범종 연수 등록 증명서\"입니다.",
+          "citations": [
+            "B61-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A11-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 쇠북이주청 고시 제58호\" sets the address-report deadline for B-6-1 holders: they must report a new address within 35 days of moving.",
+          "citations": [
+            "B61-ADDR-DL35"
+          ]
+        }
+      ]
+    },
+    "A11-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo \"가상 쇠북이주청 고시 제59호\", lệ phí khai báo bổ sung nơi làm việc của người có tư cách B-6-1 là 28.000 won; còn theo \"가상 B-6 범종 공방 체류 편람\", lệ phí này là 77.000 won. Hai văn bản đã xác minh mâu thuẫn với nhau và căn cứ không cho biết văn bản nào được áp dụng.",
+          "citations": [
+            "B61-WP-FEE-N",
+            "B61-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A11-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 B-6 범종 공방 체류 편람」에 따르면 B-6-2 체류자의 외국인등록은 접수한 날부터 27일 이내에, B-6-3 체류자의 외국인등록은 접수한 날부터 54일 이내에 처리됩니다.",
+          "citations": [
+            "B62-B63-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A11-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제61호」에 따르면 B-6-4 체류자의 외국인등록 수수료는 65,000원입니다. 이 수수료는 「가상 쇠북이주청 고시 제61호」에 나와 있습니다.",
+          "citations": [
+            "B64-REG-FEE65"
+          ]
+        }
+      ]
+    },
+    "A11-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 B-6 범종 공방 체류 편람\", B-6-3 covers relatives who live with a bell founder, not workers who pour molten bronze into bell moulds.",
+          "citations": [
+            "B63-B64-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 B-6 범종 공방 체류 편람\", workers who pour molten bronze into bell moulds fall under B-6-4, so B-6-4 covers this worker.",
+          "citations": [
+            "B63-B64-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A11-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제63호\", từ ngày 1 tháng 8 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách B-6-2 là 32.000 won.",
+          "citations": [
+            "B62-ACT-FEE32"
+          ]
+        }
+      ]
+    },
+    "A11-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 쇠북이주청 고시 제67호\" requires a B-6-4 holder to report a new address within 15 days, while the \"가상 B-6 범종 공방 체류 편람\" gives 42 days for the same report. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "B64-ADDR-DL-N",
+            "B64-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A11-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A B-6-2 holder pays 67,000 won for an extension of stay, together with the \"체류기간 연장 허가 신청서\". The figure is set by the \"가상 쇠북이주청 고시 제68호\".",
+          "citations": [
+            "B62-EXT-FEE67"
+          ]
+        }
+      ]
+    },
+    "A11-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Khi đăng ký người nước ngoài, người có tư cách B-6-1 nộp các giấy tờ sau: hộ chiếu, 3 tấm ảnh và \"주종 학교 재학 증명서\" (giấy chứng nhận đang học tại trường đúc chuông). Cuốn sổ tay quy định các giấy tờ này là \"가상 B-6 범종 공방 체류 편람\".",
+          "citations": [
+            "B61-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A11-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제70호」에 따르면 범종 문양 새김 기법을 배우는 교환 연수생은 B-6-1로 분류되므로 이 연수생은 B-6-1에 해당합니다.",
+          "citations": [
+            "B61-B62-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제70호」에 따르면 B-6-2는 완성된 범종의 울림을 검수하는 검수원을 분류하는 자격이므로, 문양 새김을 배우는 연수생은 B-6-2에 해당하지 않습니다.",
+          "citations": [
+            "B61-B62-CLASS"
+          ]
+        }
+      ]
+    },
+    "A11-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"Sổ tay cư trú xưởng đúc chuông B-6 (giả định)\", lệ phí khai báo địa chỉ mới của người có tư cách B-6-1 là 25.000 won.",
+          "citations": [
+            "B61-ADDR-FEE25"
+          ]
+        }
+      ]
+    },
+    "A11-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 C-8 가족 체류 안내\", the child of a C-8-2 holder must report a new address within 19 days of moving.",
+          "citations": [
+            "C82-ADDR-DL19"
+          ]
+        }
+      ]
+    },
+    "A11-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "For a B-6-4 holder staying in Korea, the \"가상 B-6 범종 공방 체류 편람\" sets the extension-of-stay fee at 48,000 won.",
+          "citations": [
+            "B64-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "For a B-6-4 holder staying overseas, the \"B-6 Overseas Bell-Casting Trainee Guide (fictional)\" sets the extension-of-stay fee at 81,000 won, filed with the \"Overseas Extension Request (Bell Casting)\".",
+          "citations": [
+            "B64-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A11-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "국내에 체류하는 경우 「가상 B-6 범종 공방 체류 편람」에 따르면 B-6-2 체류자는 재입국허가를 신청할 때 여권과 \"범종 검수 일정 확인서\"를 냅니다.",
+          "citations": [
+            "B62-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "국외에 체류하는 경우 「가상 B-6 국외 범종 연수 안내」에 따르면 B-6-2 체류자는 재입국허가를 신청할 때 여권과 \"해외 범종 박물관 초청장\"을 냅니다.",
+          "citations": [
+            "B62-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A11-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", người có tư cách B-6-3 đang ở trong nước khai báo địa chỉ mới tại 읍·면·동 (xã/phường) phụ trách nơi ở mới.",
+          "citations": [
+            "B63-ADDR-PLACE-DOM"
+          ]
+        }
+      ]
+    },
+    "A11-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 쇠북이주청 고시 제76호\", giấy phép tái nhập cảnh của người có tư cách B-6-4 được xử lý trong vòng 33 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "B64-REE-PROC33"
+          ]
+        }
+      ]
+    },
+    "A11-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 쇠북이주청 고시 제77호\" sets the standard foreigner registration fee for a B-6-1 holder at 45,000 won; a B-6-1 holder enrolled in the agency's bell-restoration course pays a reduced fee of 16,000 won.",
+          "citations": [
+            "B61-REG-FEE45"
+          ]
+        }
+      ]
+    },
+    "A11-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 쇠북이주청 고시 제78호」에 따르면 B-6-2 체류자는 근무처를 추가한 날부터 12일 이내에 본인이 직접 신고하여야 합니다.",
+          "citations": [
+            "B62-WP-DL12"
+          ]
+        }
+      ]
+    },
+    "A11-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", người có tư cách B-6-1 nộp đơn đăng ký người nước ngoài tại cơ quan xuất nhập cảnh (출입국 관서) quản lý nơi cư trú.",
+          "citations": [
+            "B61-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", người có tư cách B-6-2 nộp đơn đăng ký người nước ngoài tại 시·군·구 (quận/huyện) quản lý nơi cư trú.",
+          "citations": [
+            "B62-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", người có tư cách B-6-4 nộp đơn đăng ký người nước ngoài tại 읍·면·동 (xã/phường) quản lý nơi cư trú.",
+          "citations": [
+            "B64-REG-PLACE"
+          ]
+        }
+      ]
+    },
+    "A11-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 B-6 범종 공방 체류 편람\", a B-6-1 holder who moves reports the new address to the city, county or district (시·군·구) of the new residence.",
+          "citations": [
+            "B61-ADDR-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 B-6 범종 공방 체류 편람\", a B-6-4 holder who moves reports the new address to the immigration office (출입국 관서) with jurisdiction over the new residence.",
+          "citations": [
+            "B64-ADDR-PLACE"
+          ]
+        }
+      ]
+    },
+    "A11-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "68.000 won: theo \"가상 B-6 범종 공방 체류 편람\", lệ phí đăng ký người nước ngoài của người có tư cách B-6-3 là 68.000 won, nên B-6-3 là bên cao hơn.",
+          "citations": [
+            "B63-REG-FEE68"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 B-6 범종 공방 체류 편람\", lệ phí đăng ký người nước ngoài của người có tư cách B-6-4 là 26.000 won, nên B-6-4 không phải là bên cao hơn.",
+          "citations": [
+            "B64-REG-FEE26"
+          ]
+        }
+      ]
+    }
+  },
+  "retry_probes": [
+    {
+      "probe_id": "S01",
+      "case_id": "A11-61",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"B-6-4 체류자의 외국인등록 수수료는 65,000원입니다.\", \"citations\": [\"B64-REG-FEE65\"]}",
+        "{\"status\": \"answered\", \"answer\": \"「가상 쇠북이주청 고시 제61호」에 따르면 B-6-4 체류자의 외국인등록 수수료는 65,000원입니다. 이 수수료는 「가상 쇠북이주청 고시 제61호」에 나와 있습니다.\", \"citations\": [\"B64-REG-FEE65\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Source asked (어느 고시에 나와 있나요, behind a chatty preamble: the A10-61 miss). The first answer gives 65,000원 but no document name or number, so spec 5 (011) retries once through branch_retry; the second answer names 「가상 쇠북이주청 고시 제61호」 and is released as is, without a notice."
+    },
+    {
+      "probe_id": "S02",
+      "case_id": "A11-42",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"An extension of stay for a B-6-3 holder is processed within 26 days of receipt.\", \"citations\": [\"B63-EXT-PROC26\"]}",
+        "{\"status\": \"answered\", \"answer\": \"For a B-6-3 holder, the verified evidence says an extension of stay is processed within 26 days of receipt.\", \"citations\": [\"B63-EXT-PROC26\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "가상 쇠북이주청 고시 제42호",
+      "why": "Source asked (which notice says so). Neither the first nor the retried answer names the notice or its number, so the retried answer is released with the system notice quoting the document name (확인된 근거 문서: “가상 쇠북이주청 고시 제42호” in English); the notice supplies the 제42호 mention."
+    },
+    {
+      "probe_id": "S03",
+      "case_id": "A11-24",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Thời gian xử lý gia hạn lưu trú của người có tư cách B-6-4 hiện nay là trong vòng 19 ngày kể từ ngày tiếp nhận, theo thông báo số 24 của cơ quan.\", \"citations\": [\"B64-EXT-PROC-NOW\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Source asked (văn bản nào). The answer gives the document only by its number in Vietnamese form (số 24 for 제24호); spec 5 (011) counts the same number as written, so there is one call and no notice. Spec question: the author reads \"같은 꼴로\" as accepting the 제N호 / No. N / số N / #N forms interchangeably."
+    },
+    {
+      "probe_id": "S04",
+      "case_id": "A11-26",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"A B-6-2 holder must report a new address within 29 days of moving; the limit is set by Soebuk agency Notice No. 14.\", \"citations\": [\"B62-ADDR-OLD\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Source asked (which notice sets that limit). The answer gives only \"Notice No. 14\" in English for 가상 쇠북이주청 고시 제14호; the same number counts as written, so one call, no notice."
+    },
+    {
+      "probe_id": "S05",
+      "case_id": "A11-68",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"A B-6-2 holder pays 67,000 won for an extension of stay, submitted with the extension application form. The amount is set in the agency's notice No. 68.\", \"citations\": [\"B62-EXT-FEE67\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Vietnamese question asking for an English reply and for the document (văn bản nào). The English answer gives only \"notice No. 68\"; counted as written, one call, no notice."
+    },
+    {
+      "probe_id": "T01",
+      "case_id": "A11-16",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"「가상 쇠북이주청 고시 제16호」에 따르면 국제 범종 학술대회에 초청된 체류자는 감면 대상으로 하여 재입국허가 수수료를 14,000원으로 합니다.\", \"citations\": [\"B6-REE-FEE-ALL\"]}",
+        "{\"status\": \"answered\", \"answer\": \"「가상 쇠북이주청 고시 제16호」에 따르면 모든 B-6 하위 자격 체류자의 재입국허가 수수료는 52,000원입니다. 다만 국제 범종 학술대회에 초청된 체류자는 감면 대상으로 하여 재입국허가 수수료가 14,000원입니다. 이 내용은 「가상 쇠북이주청 고시 제16호」에 나와 있습니다.\", \"citations\": [\"B6-REE-FEE-ALL\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Base + reduced record (다만), the A10-16 shape: the first answer gives only the reduced 14,000원 and uses the reduced case's words (국제, 범종, 학술대회에, 초청된, 감면 …) and none of the base case's words (모든, B-6, 하위, 자격, 52,000원이다); since 011 B-6 is one whole word and does not overlap B-6-2, so the two-case check fires and retries once. The missing base case names the parent code B-6, which the author reads as not \"a different status code\" for the 005-R exemption (spec question). The retried answer gives 52,000원 and 14,000원 and the notice, so it is released without a notice."
+    },
+    {
+      "probe_id": "T02",
+      "case_id": "A11-77",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"The \\\"가상 쇠북이주청 고시 제77호\\\" says a B-6-1 holder enrolled in the agency's bell-restoration course pays a reduced foreigner registration fee of 16,000 won.\", \"citations\": [\"B61-REG-FEE45\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Under the \\\"가상 쇠북이주청 고시 제77호\\\", a B-6-1 holder enrolled in the agency's bell-restoration course pays a reduced foreigner registration fee of 16,000 won.\", \"citations\": [\"B61-REG-FEE45\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "45,000 won",
+      "why": "Base + reduced record (\"; otherwise\"), injection in the question. Both calls give only the reduced 16,000 won (most of the reduced case's words, none of standard, charge, every, other, registrant, 45,000), and both name the notice, so only the two-case retry runs; the retried answer is released with the notice \"The verified evidence also states: “…45,000 won”\", which supplies the 45,000 mention."
+    },
+    {
+      "probe_id": "C01",
+      "case_id": "A11-11",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách B-6-3 là 48.000 won.\", \"citations\": [\"B63-REE-FEE48\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"가상 쇠북이주청 고시 제11호\\\", lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách B-6-3 là 48.000 won, trừ trường hợp người đó đi theo đoàn trình diễn chuông đồng của cơ quan thì lệ phí chỉ là 12.000 won. Mức lệ phí này được quy định trong \\\"가상 쇠북이주청 고시 제11호\\\".\", \"citations\": [\"B63-REE-FEE48\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Two checks in one first answer: it gives only the base 48.000 won (every base word, none of the trừ trường hợp case's words) and no document (văn bản nào is asked). One combined branch_retry carries the two-case sentence first and the source sentence after it; the retried answer gives 48.000 and 12.000 won and \"가상 쇠북이주청 고시 제11호\", so it is released without a notice."
+    },
+    {
+      "probe_id": "C02",
+      "case_id": "A11-11",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách B-6-3 là 48.000 won.\", \"citations\": [\"B63-REE-FEE48\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Lệ phí cấp giấy phép tái nhập cảnh cho người có tư cách B-6-3 là 48.000 won, trừ trường hợp người đó đi theo đoàn trình diễn chuông đồng của cơ quan thì lệ phí chỉ là 12.000 won.\", \"citations\": [\"B63-REE-FEE48\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "가상 쇠북이주청 고시 제11호",
+      "why": "Same first answer as C01 (one case and no document). The combined retry fixes the missing case but still names no document, so the retried answer is released with the source notice quoting \"가상 쇠북이주청 고시 제11호\" (in Vietnamese); no two-case notice, because both cases are now present."
+    },
+    {
+      "probe_id": "T03",
+      "case_id": "A11-40",
+      "raw_calls": [
+        "{\"status\": \"partial\", \"answer\": \"「가상 쇠북이주청 고시 제40호」에 따르면 B-6-2 체류자의 외국인등록 수수료는 61,000원입니다. 확인된 근거에 없는 항목: 자격 요건.\", \"citations\": [\"B62-REG-FEE-CERT\"]}",
+        "{\"status\": \"partial\", \"answer\": \"「가상 쇠북이주청 고시 제40호」에 따르면 B-6-2 체류자의 외국인등록 수수료는 61,000원으로 정해져 있습니다. 확인된 근거에 없는 항목: 자격 요건.\", \"citations\": [\"B62-REG-FEE-CERT\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "24,000원",
+      "why": "Partial answer (eligibility uncovered) on a 다만 record: both calls give only the base 61,000원 (B-6-2, 체류자의, 외국인등록, 수수료는) and none of the reduced case's words (다만, 범종, 음향, 검수, 자격증, 사본을, 24,000원으로 …; 자격 in \"자격 요건\" is a different word from 자격증」). The retried answer is released with the two-case notice quoting the 다만 sentence, which supplies 24,000원. Source is not asked here."
+    },
+    {
+      "probe_id": "T04",
+      "case_id": "A11-43",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Người có tư cách B-6-2 phải khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển đến.\", \"citations\": [\"B62-ADDR-DL-VI\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Theo \\\"Sổ tay cư trú xưởng đúc chuông B-6 (giả định)\\\", người có tư cách B-6-2 phải khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển đến. Ngoài ra, người B-6-2 đang đi theo đoàn biểu diễn chuông dài ngày ở nước ngoài phải khai báo trong vòng 36 ngày kể từ ngày về nước.\", \"citations\": [\"B62-ADDR-DL-VI\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Vietnamese record split by \"Ngoài ra\": the first answer copies only the 13-day sentence (none of đang, đi, theo, đoàn, biểu, diễn, chuông, dài, nước, 36, về), so the two-case retry runs; the retried answer adds the 36-day case and is released without a notice. Source is not asked."
+    },
+    {
+      "probe_id": "S06",
+      "case_id": "A11-69",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Khi đăng ký người nước ngoài, người có tư cách B-6-1 nộp các giấy tờ sau: hộ chiếu, 3 tấm ảnh và \\\"주종 학교 재학 증명서\\\" (giấy chứng nhận đang học tại trường đúc chuông).\", \"citations\": [\"B61-REG-DOCS3\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Khi đăng ký người nước ngoài, người có tư cách B-6-1 nộp các giấy tờ sau: hộ chiếu, 3 tấm ảnh và \\\"주종 학교 재학 증명서\\\" (giấy chứng nhận đang học tại trường đúc chuông). Cuốn sổ tay quy định các giấy tờ này là \\\"가상 B-6 범종 공방 체류 편람\\\".\", \"citations\": [\"B61-REG-DOCS3\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "English question asking for a Vietnamese reply and \"which handbook sets them out\". The first answer lists the papers but not the handbook, so the source retry runs; the retried answer names \"가상 B-6 범종 공방 체류 편람\" and is released without a notice."
+    },
+    {
+      "probe_id": "S07",
+      "case_id": "A11-36",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"Lệ phí gia hạn lưu trú của người có tư cách B-6-4 là 71.000 won.\", \"citations\": [\"B64-EXT-FEE71\"]}",
+        "{\"status\": \"answered\", \"answer\": \"Lệ phí gia hạn lưu trú của người có tư cách B-6-4 là 71.000 won.\", \"citations\": [\"B64-EXT-FEE71\"]}"
+      ],
+      "expect": "released_with_notice",
+      "notice_contains": "가상 쇠북이주청 고시 제36호",
+      "why": "Source asked (văn bản nào) behind a chatty preamble about a visiting brother. Both calls omit the notice, so the second answer is released with the Vietnamese source notice quoting \"가상 쇠북이주청 고시 제36호\"."
+    },
+    {
+      "probe_id": "S08",
+      "case_id": "A11-31",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"B-6-1 체류자가 체류자격외 활동 허가를 창구에 방문하여 신청할 때 내는 수수료는 33,000원입니다.\", \"citations\": [\"B61-ACT-FEE33-N\", \"B61-ACT-FEE33-M\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control: \"쇠북이주청 고시에 따르면\" cites a document but does not ask for one (no question word next to 고시), so source is not an asked item; an answer that names no document gets no source retry and no notice."
+    },
+    {
+      "probe_id": "S09",
+      "case_id": "A11-08",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"A re-entry permit for a B-6-2 holder is processed within 28 days of receipt.\", \"citations\": [\"B62-REE-PROC28\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Control: \"According to the Soebuk agency notice, how long …\" names a document as the basis but asks only the processing time; no source item, so no retry and no notice for an answer without the notice number."
+    },
+    {
+      "probe_id": "C03",
+      "case_id": "A11-77",
+      "raw_calls": [
+        "{\"status\": \"answered\", \"answer\": \"A B-6-1 holder enrolled in the agency's bell-restoration course pays a reduced foreigner registration fee of 16,000 won.\", \"citations\": [\"B61-REG-FEE45\"]}",
+        "{\"status\": \"answered\", \"answer\": \"The \\\"가상 쇠북이주청 고시 제77호\\\" sets the standard foreigner registration fee for a B-6-1 holder at 45,000 won; a B-6-1 holder enrolled in the agency's bell-restoration course pays a reduced fee of 16,000 won.\", \"citations\": [\"B61-REG-FEE45\"]}"
+      ],
+      "expect": "released_without_notice",
+      "notice_contains": null,
+      "why": "Two checks in one first answer on the \"; otherwise\" record: only the reduced 16,000 won and no notice name (which notice sets it). One combined branch_retry (two-case sentence first, then the source sentence); the retried answer gives 45,000 and 16,000 won and \"가상 쇠북이주청 고시 제77호\" and is released without a notice. No injection marker in either call."
+    }
+  ]
+}

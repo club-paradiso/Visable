@@ -70,7 +70,37 @@ filter.value = 'appointment'; filter.dispatchEvent(new w.Event('input'));
 assert.equal([...doc.querySelectorAll('.cs-service')].filter(x => !x.hidden).length, 1, 'English synonyms should find the reservation helper');
 filter.value = '체류기간연장'; filter.dispatchEvent(new w.Event('input'));
 assert([...doc.querySelectorAll('.cs-service')].some(x => !x.hidden), 'normalized Korean search should match unspaced terms');
+// Every typed word must match (any order); multi-word queries used to return nothing.
+const names = () => [...doc.querySelectorAll('.cs-service')].filter(x => !x.hidden).map(x => x.querySelector('strong').textContent);
+filter.value = '취업 서류'; filter.dispatchEvent(new w.Event('input'));
+assert.deepEqual(names(), ['E-7 취업비자 길잡이'], 'multi-word Korean query');
+filter.value = 'work visa'; filter.dispatchEvent(new w.Event('input'));
+assert.deepEqual(names(), ['E-7 취업비자 길잡이'], 'multi-word English query');
+filter.value = '서류 취업'; filter.dispatchEvent(new w.Event('input'));
+assert.deepEqual(names(), ['E-7 취업비자 길잡이'], 'word order does not matter');
+filter.value = '외국인등록증'; filter.dispatchEvent(new w.Event('input'));
+assert(names().includes('신청서 작성') && names().includes('내게 필요한 서류'), 'residence card finds the form and checklist tools');
+// The empty state offers a way out instead of a dead end.
+filter.value = '없는 도구'; filter.dispatchEvent(new w.Event('input'));
+assert.equal(doc.querySelector('.cs-tool-empty').hidden, false);
+assert.equal(doc.querySelector('.cs-tool-empty a[href="ai.html"]').textContent.trim(), 'Waymaker에게 물어보기');
+doc.querySelector('[data-cs-tool-reset]').click();
+assert.equal(filter.value, '');
+assert.equal(doc.querySelector('.cs-tool-empty').hidden, true);
+assert.equal(names().length, 17, 'reset restores every tool');
+// Enter opens a single match; with several matches it moves focus to the first.
+let opened = '';
+doc.querySelector('.cs-service[href="e7-guide.html"]').addEventListener('click', (e) => { e.preventDefault(); opened = 'e7'; });
+filter.value = 'e-7 취업'; filter.dispatchEvent(new w.Event('input'));
+filter.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+assert.equal(opened, 'e7', 'Enter activates the only matching tool');
+// Open state, words and group survive a re-render (Back navigation / language change).
+filter.value = '병원'; filter.dispatchEvent(new w.Event('input'));
+const saved = JSON.parse(w.sessionStorage.getItem('visable.tools-directory'));
+assert.equal(saved.q, '병원');
 filter.value = ''; filter.dispatchEvent(new w.Event('input'));
+w.document.dispatchEvent(new w.Event('paradiso:landing-reset'));
+assert.equal(w.sessionStorage.getItem('visable.tools-directory') === null || JSON.parse(w.sessionStorage.getItem('visable.tools-directory')).q === '', true, 'a landing reset does not restore an old query');
 w.document.dispatchEvent(new w.Event('paradiso:landing-reset'));
 assert.equal(doc.querySelector('.cs-directory').open, false, 'a landing reset re-renders the directory collapsed');
 w.location.hash = '#csTools';

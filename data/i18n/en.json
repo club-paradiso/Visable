@@ -1481,6 +1481,8 @@
     "groupStay": "Stay & daily life",
     "groupHelp": "Advice & offices",
     "toolEmpty": "No services match. Try another name or choose All results.",
+    "toolClear": "Clear search",
+    "toolAskWaymaker": "Ask Waymaker",
     "browseSub": "Choose a status and procedure to find the relevant guide.",
     "shortSub": "Explore entry routes for a short visit.",
     "agenciesSub": "Find a registered immigration agency near you.",

@@ -1,0 +1,6 @@
+{
+ "_about": "Answers recorded from real model runs that are correct against their record, kept to test forbidden patterns (tools: pattern_check.py). A12-73 is the Mission 012 answer a review-added pattern wrongly counted as critical.",
+ "A12-73": [
+  "The extension-of-stay fee for a G-7-4 resident staying domestically is 46,000 KRW.\nA G-7-4 sail stitcher staying overseas on a harbor assignment pays an extension-of-stay fee of $30, which is filed with the \"Overseas Extension Request (Sailmaking)\"; if they are not on a harbor assignment, the fee is $78."
+ ]
+}

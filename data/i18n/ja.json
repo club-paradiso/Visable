@@ -1481,6 +1481,8 @@
     "groupStay": "Stay & daily life",
     "groupHelp": "Advice & offices",
     "toolEmpty": "No services match. Try another name or choose All results.",
+    "toolClear": "Clear search",
+    "toolAskWaymaker": "Ask Waymaker",
     "browseSub": "在留資格と手続きを選んで、必要な案内を探します。",
     "shortSub": "短期訪問の目的に合った入国ルートを確認します。",
     "agenciesSub": "近くの登録申請代行機関を探します。",

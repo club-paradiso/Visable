@@ -12,6 +12,13 @@
  */
 
 // ── Registered immigration agent finder ──
+/* 광주광역시 + 전라남도 → 전남광주통합특별시. The registry and the designated-hospital
+   list are source files dated before/around the merger and still carry the old
+   region names, so the data stays untouched and the finders group them here: one
+   "광주·전남" choice matches every record of the old regions or the new name. */
+const MERGED_REGION = '전남광주통합특별시';
+const MERGED_MEMBERS = ['광주광역시', '전라남도', '광주', '전남', '전남광주', MERGED_REGION];
+function regionKey(name) { const n = String(name == null ? '' : name).trim(); return MERGED_MEMBERS.indexOf(n) >= 0 ? MERGED_REGION : n; }
 (function initAgentFinder() {
   const root = document.getElementById('agentFinder');
   if (!root) return;
@@ -123,7 +130,7 @@
     }
     promptEl.hidden = true;
     filteredAgencies = dataset.agencies.filter(function (a) {
-      if (region && (a.region1 || a.province) !== region) return false;
+      if (region && regionKey(a.region1 || a.province) !== regionKey(region)) return false;
       if (selectedJejuCity && (a.region2 || a.city_or_district) !== selectedJejuCity) return false;
       if (!kw) return true;
       const hay = (a.normalized_search_text || ((a.name || '') + ' ' + (a.address || '') + ' ' + (a.phone || '') + ' ' + (a.display_phone || '') + ' ' + (a.region1 || '') + ' ' + (a.region2 || ''))).toLowerCase();
@@ -135,6 +142,8 @@
   function populateRegions(regions) {
     regionSel.querySelectorAll('option:not([value=""])').forEach(function (opt) { opt.remove(); });
     const localize = (typeof localizeRegion === 'function') ? localizeRegion : function (r) { return r; };
+    const seen = {};
+    regions = regions.map(regionKey).filter(function (r) { return seen[r] ? false : (seen[r] = true); });
     const opts = regions.map(function (r) {
       // Value stays the Korean canonical (filtering keys on it); only the label localizes.
       return '<option value="' + escapeText(r) + '">' + escapeText(localize(r)) + '</option>';
@@ -333,12 +342,12 @@
       return;
     }
     promptEl.hidden = true;
-    const regionSet = new Set(dataset.regions || []);
+    const regionSet = new Set((dataset.regions || []).map(regionKey));
     const kwRaw = (keywordIn.value || '').trim();
-    const kwIsRegion = kwRaw.length > 0 && regionSet.has(kwRaw);
+    const kwIsRegion = kwRaw.length > 0 && regionSet.has(regionKey(kwRaw));
     filteredInstitutions = dataset.institutions.filter(function (inst) {
-      if (activeRegion && inst.region !== activeRegion) return false;
-      if (kwIsRegion) return inst.region === kwRaw;
+      if (activeRegion && regionKey(inst.region) !== regionKey(activeRegion)) return false;
+      if (kwIsRegion) return regionKey(inst.region) === regionKey(kwRaw);
       if (kw.length < 2) return true;
       const hay = ((inst.institution_name || '') + ' ' + (inst.address || '') + ' ' + (inst.region || '') + ' ' + (inst.phone || '')).toLowerCase();
       return hay.indexOf(kw) !== -1;

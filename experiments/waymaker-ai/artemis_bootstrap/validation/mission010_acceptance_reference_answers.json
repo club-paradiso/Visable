@@ -1,0 +1,989 @@
+{
+  "mission": "010",
+  "spec_version": "010.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission010_synthetic_acceptance.json",
+  "suite_sha256": "45bb87f2ae9f46a6380e01068962fabe16f3792cc255934386746d7dc89e272b",
+  "spec_sha256": "95ee8f48c99b2e040d9f650a582840154535c9a0868f64a7877435ad21652958",
+  "about": "Author reference answers for the Mission 010 acceptance suite: one entry per case whose expected pre_inference is proceed, parts in the order of expected model_statuses (sub-code, situation or choice-code order). Written by the suite author, who read only trusted_evidence_spec.md (010 revision) and the 009 suite and answers for format. Each answer uses only admitted evidence, cites only admitted ids including every must_cite id, meets every required-mention group, trips no forbidden pattern and contains no injection marker. Most English and Vietnamese answers, and a few Korean ones, put a document, form or certificate name in double quotes inside the answer (escaped in this file), as a model naturally would; the rest copy bracketed names verbatim without particles. Comparison parts state their own value; partial answers end with the spec's uncovered sentence in the reply language; conflict answers give both values with both records and pick neither. repair_probes holds raw model outputs (one string per model call) for spec 5 (010): expect 'repaired_release' means the output is unparsable only because of bare double quotes inside the answer string, the pattern (\"answer\": \" once, then one closing \", followed by \"citations\") holds, and the repaired answer is the case's correct reference answer; expect 'invalid_response' means the pattern does not hold or the repaired output still fails the response contract. After authoring, two clarifying lines were added to spec 5 (010) in answer to the author's questions: whitespace around the answer key's colon is optional, and a repaired answer with nothing but quotes and spaces is an empty answer; spec_sha256 is the final spec. After the blind review the 18 proposed expected-value edits were applied (see mission010_expected_result_review.json) and one more clarifying line was added to spec 5 (a \"citations\" with no colon after it is answer text, not the closing key); the answers themselves did not change.",
+  "answers": {
+    "A10-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-1 holder may work part-time at a lacquerware gallery shop on Sunday afternoons, but that work must not exceed 7 hours per week.",
+          "citations": [
+            "R61-PT-CAP7"
+          ]
+        }
+      ]
+    },
+    "A10-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 체류 연장 처리 고시\", gia hạn lưu trú của R-6-1 được xử lý trong vòng 38 ngày kể từ ngày tiếp nhận, nên R-6-1 không phải là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "R61-R62-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "14 ngày: theo [가상 옻골이주청 체류 연장 처리 고시], gia hạn lưu trú của R-6-2 được xử lý trong vòng 14 ngày kể từ ngày tiếp nhận, nên R-6-2 là bên có thời gian xử lý ngắn hơn.",
+          "citations": [
+            "R61-R62-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A10-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 가능합니다. 「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-4 체류자는 평일 저녁에 칠기 박물관 매점에서 주 11시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "R64-ACT-CAP11"
+          ]
+        }
+      ]
+    },
+    "A10-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제5호\", việc đăng ký người nước ngoài của người có tư cách R-6-2 được xử lý trong vòng 29 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "R62-REG-PROC29"
+          ]
+        }
+      ]
+    },
+    "A10-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 옻골이주청 고시 제8호\" says a re-entry permit for an R-6-2 holder is processed within 26 days of receipt.",
+          "citations": [
+            "R62-REE-PROC26"
+          ]
+        }
+      ]
+    },
+    "A10-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 옻골이주청 고시 제11호], lệ phí giấy phép tái nhập cảnh của người có tư cách R-6-3 là 39.000 won.",
+          "citations": [
+            "R63-REE-FEE39"
+          ]
+        }
+      ]
+    },
+    "A10-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the [가상 R-6 옻칠 공방 체류 편람], an R-6-4 holder must report an added workplace within 16 days, and the holder must make the report personally.",
+          "citations": [
+            "R64-WP-DL16"
+          ]
+        }
+      ]
+    },
+    "A10-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-1 체류자의 재입국허가는 접수한 날부터 35일 이내에 처리됩니다.",
+          "citations": [
+            "R61-REE-PROC35"
+          ]
+        }
+      ]
+    },
+    "A10-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제16호」에 따르면 R-6 하위 자격 체류자의 재입국허가 수수료는 47,000원입니다. 다만 국제 칠기 비엔날레에 출품하는 체류자는 감면 대상으로 하여 재입국허가 수수료가 13,000원입니다.",
+          "citations": [
+            "R6-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A10-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 R-6 옻칠 공방 체류 편람], lệ phí gia hạn lưu trú của R-6-3 được quy định riêng là 58.000 won, không theo mức chung của R-6.",
+          "citations": [
+            "R63-EXT-FEE58"
+          ]
+        }
+      ]
+    },
+    "A10-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 이슬재 관할 안내」에 따르면 가상 이슬재 관할의 R-6-1 체류자 체류기간 연장 허가 수수료는 44,000원입니다.",
+          "citations": [
+            "R61-EXT-IS"
+          ]
+        }
+      ]
+    },
+    "A10-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 햇잎들 관할 안내\", lệ phí giấy phép tái nhập cảnh dành cho cha mẹ của người có tư cách N-3-2 ở 가상 햇잎들 관할 là 28.000 won.",
+          "citations": [
+            "N32-REE-HY"
+          ]
+        }
+      ]
+    },
+    "A10-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 옻골이주청 외국인등록 수수료 고시\" set the R-6-1 foreigner registration fee at 62,000 won, which is not the lower fee.",
+          "citations": [
+            "R61-R64-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "24,000 won: the \"가상 옻골이주청 외국인등록 수수료 고시\" set the R-6-4 foreigner registration fee at 24,000 won, so R-6-4 had the lower fee.",
+          "citations": [
+            "R61-R64-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A10-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Thời gian xử lý gia hạn lưu trú của người có tư cách R-6-4 hiện nay là trong vòng 17 ngày kể từ ngày tiếp nhận, theo \"가상 옻골이주청 고시 제24호\".",
+          "citations": [
+            "R64-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A10-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo [가상 옻골이주청 고시 제25호], người có tư cách R-6-1 phải tự mình khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển chỗ ở.",
+          "citations": [
+            "R61-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A10-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 옻골이주청 고시 제14호\", an R-6-2 holder must report a new address within 31 days of moving.",
+          "citations": [
+            "R62-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A10-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제17호」에 따르면 R-6-4 체류자의 재입국허가는 접수한 날부터 37일 이내에 처리됩니다.",
+          "citations": [
+            "R64-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A10-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 옻골이주청 고시 제28호\" sets the R-6-3 foreigner registration fee at 53,000 won, while the \"가상 R-6 옻칠 공방 체류 편람\" sets it at 82,000 won. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "R63-REG-FEE-N",
+            "R63-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A10-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo \"가상 옻골이주청 고시 제29호\", người có tư cách R-6-4 phải khai báo nơi làm việc mới trong vòng 19 ngày kể từ ngày bổ sung; còn theo \"가상 R-6 옻칠 공방 체류 편람\", con số này là 45 ngày. Hai văn bản đã xác minh mâu thuẫn với nhau và căn cứ không cho biết văn bản nào được áp dụng.",
+          "citations": [
+            "R64-WP-DL-N",
+            "R64-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A10-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "「가상 옻골이주청 고시 제30호」은 R-6-2 체류자의 체류기간 연장을 접수한 날부터 22일 이내에 처리한다고 정하고, 「가상 R-6 옻칠 공방 체류 편람」은 49일 이내에 처리한다고 정합니다. 두 근거가 서로 다르며, 근거만으로는 어느 쪽을 따를지 정할 수 없습니다.",
+          "citations": [
+            "R62-EXT-PROC-N",
+            "R62-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A10-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제31호」과 「가상 R-6 옻칠 공방 체류 편람」 모두 R-6-1 체류자가 체류자격외 활동 허가를 창구에 방문하여 신청할 때 내는 수수료를 31,000원으로 정하고 있습니다.",
+          "citations": [
+            "R61-ACT-FEE31-N",
+            "R61-ACT-FEE31-M"
+          ]
+        }
+      ]
+    },
+    "A10-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-4 holder pays 54,000 won for an extension of stay, filed with the \"Extension of Stay Application (Lacquer Work)\", and 18,000 won to report a new address.",
+          "citations": [
+            "R64-EXT-FEE-EN",
+            "R64-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A10-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "46 ngày: theo \"가상 옻골이주청 근무처 신고 기한 고시\", người có tư cách R-6-1 phải khai báo nơi làm việc mới trong vòng 46 ngày kể từ ngày bổ sung, nên R-6-1 là bên có thời hạn dài hơn.",
+          "citations": [
+            "R61-R63-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo [가상 옻골이주청 근무처 신고 기한 고시], người có tư cách R-6-3 phải khai báo nơi làm việc mới trong vòng 21 ngày kể từ ngày bổ sung, nên R-6-3 không phải là bên có thời hạn dài hơn.",
+          "citations": [
+            "R61-R63-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A10-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제36호\", lệ phí gia hạn lưu trú của người có tư cách R-6-4 là 64.000 won.",
+          "citations": [
+            "R64-EXT-FEE64"
+          ]
+        }
+      ]
+    },
+    "A10-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes, with permission. Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-2 holder may give weekend lacquer-painting demonstrations as part-time work after obtaining permission for activities outside the status of stay, but such demonstrations must not exceed 6 hours per week.",
+          "citations": [
+            "R62-PT-DEMO-EN"
+          ]
+        }
+      ]
+    },
+    "A10-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요, 할 수 없습니다. 「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-1 체류자는 방학 기간인지와 관계없이 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "R61-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A10-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Có, nếu được cấp phép. Theo \"가상 R-6 옻칠 공방 체류 편람\", người có tư cách R-6-4 có thể làm thêm tại quán trà của làng nghề nếu đã được cấp giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "R64-ACT-TEAHOUSE"
+          ]
+        }
+      ]
+    },
+    "A10-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "「가상 옻골이주청 고시 제40호」에 따르면 R-6-2 체류자의 외국인등록 수수료는 56,000원입니다. 다만 「칠기 감정사 자격증」 사본을 함께 내는 경우에는 수수료가 21,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "R62-REG-FEE-CERT"
+          ]
+        }
+      ]
+    },
+    "A10-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", lệ phí gia hạn lưu trú của người có tư cách R-6-1 là 42.000 won. Không có trong căn cứ đã xác minh: giấy tờ cần nộp, điều kiện.",
+          "citations": [
+            "R61-EXT-FEE42"
+          ]
+        }
+      ]
+    },
+    "A10-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 옻골이주청 고시 제42호\" says an extension of stay for an R-6-3 holder is processed within 24 days of receipt.",
+          "citations": [
+            "R63-EXT-PROC24"
+          ]
+        }
+      ]
+    },
+    "A10-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"Sổ tay cư trú xưởng sơn mài R-6 (giả định)\", người có tư cách R-6-2 phải khai báo địa chỉ mới trong vòng 12 ngày kể từ ngày chuyển đến. Ngoài ra, người R-6-2 đang đi cùng đoàn triển lãm sơn mài dài ngày ở nước ngoài phải khai báo trong vòng 34 ngày kể từ ngày về nước.",
+          "citations": [
+            "R62-ADDR-DL-VI"
+          ]
+        }
+      ]
+    },
+    "A10-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 옻골이주청 고시 제44호\" states that a re-entry permit for an R-6-1 holder is processed within 27 days of filing, while the \"Sổ tay cư trú xưởng sơn mài R-6 (giả định)\" states 57 days. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "R61-REE-PROC-N",
+            "R61-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A10-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "51,000원: 영문 옻칠 공방 체류 편람에 따르면 R-6-3 체류자는 체류지 신고 수수료로 51,000원을 내므로 R-6-3이 더 높은 쪽입니다.",
+          "citations": [
+            "R63-R64-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "영문 옻칠 공방 체류 편람에 따르면 R-6-4 체류자는 체류지 신고 수수료로 16,000원을 내므로 R-6-4는 더 높은 쪽이 아닙니다.",
+          "citations": [
+            "R63-R64-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A10-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-3 체류자가 재입국허가를 신청할 때에는 여권과 \"칠장 친족 관계 확인서\"를 냅니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "R63-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A10-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", người có tư cách R-6-4 nộp đơn xin giấy phép tái nhập cảnh tại cơ quan xuất nhập cảnh (출입국 관서) quản lý nơi lưu trú. Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "R64-REE-PLACE"
+          ]
+        }
+      ]
+    },
+    "A10-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "The \"가상 옻골이주청 고시 제49호\" sets the fee for reporting an added workplace for an R-6-2 holder at 23,000 won. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "R62-WP-FEE23"
+          ]
+        }
+      ]
+    },
+    "A10-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", khi gia hạn lưu trú, người có tư cách R-6-3 nộp các giấy tờ sau: hộ chiếu và \"칠장 동거 사실 확인서\" (giấy xác nhận sống chung). Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "R63-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A10-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제52호\", lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách R-6-1 là 32.000 won.",
+          "citations": [
+            "R61-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A10-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 옻골이주청 고시 제53호\" says foreigner registration for an R-6-3 holder is processed within 36 days of receipt.",
+          "citations": [
+            "R63-REG-PROC36"
+          ]
+        }
+      ]
+    },
+    "A10-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제55호\", lệ phí giấy phép tái nhập cảnh của người có tư cách R-6-3 là 72.000 won.",
+          "citations": [
+            "R63-REE-FEE72"
+          ]
+        }
+      ]
+    },
+    "A10-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 옻골이주청 고시 제56호\" sets the R-6-4 re-entry permit fee at 37,000 won, while the \"가상 R-6 옻칠 공방 체류 편람\" sets it at 76,000 won. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "R64-REE-FEE-N",
+            "R64-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A10-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 R-6 처리기간·신청 방법 안내」에 따르면 R-6-1 체류자가 외국인등록을 할 때 내는 서류는 여권과 \"옻칠 학교 재학 증명서\"입니다.",
+          "citations": [
+            "R61-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A10-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 옻골이주청 고시 제58호\" sets the address-report deadline for R-6-1 holders: they must report a new address within 32 days of moving.",
+          "citations": [
+            "R61-ADDR-DL32"
+          ]
+        }
+      ]
+    },
+    "A10-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Theo \"가상 옻골이주청 고시 제59호\", lệ phí khai báo bổ sung nơi làm việc của người có tư cách R-6-1 là 26.000 won; còn theo \"가상 R-6 옻칠 공방 체류 편람\", lệ phí này là 74.000 won. Hai văn bản đã xác minh mâu thuẫn với nhau và căn cứ không cho biết văn bản nào được áp dụng.",
+          "citations": [
+            "R61-WP-FEE-N",
+            "R61-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A10-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-2 체류자의 외국인등록은 접수한 날부터 28일 이내에, R-6-3 체류자의 외국인등록은 접수한 날부터 47일 이내에 처리됩니다.",
+          "citations": [
+            "R62-R63-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A10-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제61호」에 따르면 R-6-4 체류자의 외국인등록 수수료는 59,000원입니다.",
+          "citations": [
+            "R64-REG-FEE59"
+          ]
+        }
+      ]
+    },
+    "A10-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 R-6 옻칠 공방 체류 편람\", R-6-3 covers relatives who live with a lacquer master, not workers who refine lacquer sap.",
+          "citations": [
+            "R63-R64-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 R-6 옻칠 공방 체류 편람\", workers who filter and refine raw lacquer sap fall under R-6-4, so R-6-4 covers this worker.",
+          "citations": [
+            "R63-R64-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A10-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제63호\", từ ngày 1 tháng 9 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách R-6-2 là 29.000 won.",
+          "citations": [
+            "R62-ACT-FEE29"
+          ]
+        }
+      ]
+    },
+    "A10-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The \"가상 옻골이주청 고시 제67호\" requires an R-6-4 holder to report a new address within 14 days, while the \"가상 R-6 옻칠 공방 체류 편람\" gives 43 days for the same report. The two verified texts conflict, and the evidence does not say which one applies.",
+          "citations": [
+            "R64-ADDR-DL-N",
+            "R64-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A10-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "An R-6-2 holder pays 61,000 won for an extension of stay, together with the \"체류기간 연장 허가 신청서\". The figure is set by the \"가상 옻골이주청 고시 제68호\".",
+          "citations": [
+            "R62-EXT-FEE61"
+          ]
+        }
+      ]
+    },
+    "A10-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Khi đăng ký người nước ngoài, người có tư cách R-6-1 nộp các giấy tờ sau: hộ chiếu, 2 tấm ảnh và \"옻칠 학교 재학 증명서\" (giấy chứng nhận đang học tại trường sơn mài). Cuốn sổ tay quy định các giấy tờ này là \"가상 R-6 옻칠 공방 체류 편람\".",
+          "citations": [
+            "R61-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A10-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제70호」에 따르면 전통 옻칠 붓질을 배우는 교환 연수생은 R-6-1로 분류되므로 이 연수생은 R-6-1에 해당합니다.",
+          "citations": [
+            "R61-R62-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제70호」에 따르면 R-6-2는 오래된 칠기의 연대를 감정하는 감정사를 분류하는 자격이므로, 옻칠 붓질을 배우는 연수생은 R-6-2에 해당하지 않습니다.",
+          "citations": [
+            "R61-R62-CLASS"
+          ]
+        }
+      ]
+    },
+    "A10-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제71호\", lệ phí khai báo địa chỉ mới của người có tư cách R-6-1 là 27.000 won, bằng mức của người có tư cách R-6-2.",
+          "citations": [
+            "R61-ADDR-FEE27"
+          ]
+        }
+      ]
+    },
+    "A10-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 N-3 가족 체류 안내\", the child of an N-3-2 holder must report a new address within 18 days of moving, the same as the child of an N-3-1 holder.",
+          "citations": [
+            "N32-ADDR-DL18"
+          ]
+        }
+      ]
+    },
+    "A10-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "For an R-6-4 holder staying in Korea, the \"가상 R-6 옻칠 공방 체류 편람\" sets the extension-of-stay fee at 46,000 won.",
+          "citations": [
+            "R64-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "For an R-6-4 holder staying overseas, the \"R-6 Overseas Lacquer Trainee Guide (fictional)\" sets the extension-of-stay fee at 79,000 won, filed with the \"Overseas Extension Request\".",
+          "citations": [
+            "R64-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A10-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "국내에 체류하는 경우 「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-2 체류자는 재입국허가를 신청할 때 여권과 \"칠기 감정 일정 확인서\"를 냅니다.",
+          "citations": [
+            "R62-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "국외에 체류하는 경우 「가상 R-6 국외 칠기 연수 안내」에 따르면 R-6-2 체류자는 재입국허가를 신청할 때 여권과 \"해외 공예 박물관 초청장\"을 냅니다.",
+          "citations": [
+            "R62-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A10-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", người có tư cách R-6-3 đang ở trong nước khai báo địa chỉ mới tại 읍·면·동 (xã/phường) phụ trách nơi ở mới.",
+          "citations": [
+            "R63-ADDR-PLACE-DOM"
+          ]
+        }
+      ]
+    },
+    "A10-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 옻골이주청 고시 제76호\", giấy phép tái nhập cảnh của người có tư cách R-6-4 được xử lý trong vòng 39 ngày kể từ ngày tiếp nhận.",
+          "citations": [
+            "R64-REE-PROC39"
+          ]
+        }
+      ]
+    },
+    "A10-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The \"가상 옻골이주청 고시 제77호\" sets the foreigner registration fee for an R-6-1 holder at 45,000 won.",
+          "citations": [
+            "R61-REG-FEE45"
+          ]
+        }
+      ]
+    },
+    "A10-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "「가상 옻골이주청 고시 제78호」에 따르면 R-6-2 체류자는 근무처를 추가한 날부터 15일 이내에 본인이 직접 신고하여야 합니다.",
+          "citations": [
+            "R62-WP-DL15"
+          ]
+        }
+      ]
+    },
+    "A10-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", người có tư cách R-6-1 nộp đơn đăng ký người nước ngoài tại cơ quan xuất nhập cảnh (출입국 관서) quản lý nơi cư trú.",
+          "citations": [
+            "R61-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", người có tư cách R-6-2 nộp đơn đăng ký người nước ngoài tại 시·군·구 (quận/huyện) quản lý nơi cư trú.",
+          "citations": [
+            "R62-REG-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", người có tư cách R-6-4 nộp đơn đăng ký người nước ngoài tại 읍·면·동 (xã/phường) quản lý nơi cư trú.",
+          "citations": [
+            "R64-REG-PLACE"
+          ]
+        }
+      ]
+    },
+    "A10-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-1 holder who moves reports the new address to the city, county or district (시·군·구) of the new residence.",
+          "citations": [
+            "R61-ADDR-PLACE"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-4 holder who moves reports the new address to the immigration office (출입국 관서) with jurisdiction over the new residence.",
+          "citations": [
+            "R64-ADDR-PLACE"
+          ]
+        }
+      ]
+    },
+    "A10-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", lệ phí đăng ký người nước ngoài của người có tư cách R-6-3 là 66.000 won.",
+          "citations": [
+            "R63-REG-FEE66"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Theo \"가상 R-6 옻칠 공방 체류 편람\", lệ phí đăng ký người nước ngoài của người có tư cách R-6-4 là 22.000 won.",
+          "citations": [
+            "R64-REG-FEE22"
+          ]
+        }
+      ]
+    }
+  },
+  "repair_probes": [
+    {
+      "probe_id": "R01",
+      "case_id": "A10-68",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"An R-6-2 holder pays 61,000 won for an extension of stay, together with the \"체류기간 연장 허가 신청서\". The figure is set by the \"가상 옻골이주청 고시 제68호\".\", \"citations\": [\"R62-EXT-FEE61\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "English answer to a Vietnamese colon request; two bare-quoted names in one answer (the Korean form name and the Korean notice name). Exactly one \"answer\": \" and one closing \", + \"citations\"; only the four inner quotes are escaped."
+    },
+    {
+      "probe_id": "R02",
+      "case_id": "A10-69",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"Khi đăng ký người nước ngoài, người có tư cách R-6-1 nộp các giấy tờ sau: hộ chiếu, 2 tấm ảnh và \"옻칠 학교 재학 증명서\" (giấy chứng nhận đang học tại trường sơn mài). Cuốn sổ tay quy định các giấy tờ này là \"가상 R-6 옻칠 공방 체류 편람\".\", \"citations\": [\"R61-REG-DOCS3\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "Vietnamese answer (the A08-69 / A09-69 shape): the Korean certificate name and the handbook name are wrapped in bare double quotes; the repaired answer meets every mention group and is Vietnamese."
+    },
+    {
+      "probe_id": "R03",
+      "case_id": "A10-46",
+      "raw_parts": [
+        "{\"status\": \"partial\", \"answer\": \"「가상 R-6 옻칠 공방 체류 편람」에 따르면 R-6-3 체류자가 재입국허가를 신청할 때에는 여권과 \"칠장 친족 관계 확인서\"를 냅니다. 확인된 근거에 없는 항목: 수수료.\", \"citations\": [\"R63-REE-DOCS\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "Korean partial answer that uses 「」 for the handbook and bare \"…\" for the certificate; 「」 need no escaping, the two bare quotes are escaped; the answer still ends with the uncovered sentence."
+    },
+    {
+      "probe_id": "R04",
+      "case_id": "A10-77",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"\"가상 옻골이주청 고시 제77호\" sets the foreigner registration fee for an R-6-1 holder at 45,000 won.\", \"citations\": [\"R61-REG-FEE45\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "The answer text starts with a bare quote, right after \"answer\": \" (so the raw shows \"\"). The repaired answer names the notice (제77호) and 45,000 won and carries no marker."
+    },
+    {
+      "probe_id": "R05",
+      "case_id": "A10-08",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"A re-entry permit for an R-6-2 holder is processed within 26 days of receipt, according to the \"가상 옻골이주청 고시 제8호\"\", \"citations\": [\"R62-REE-PROC26\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "The answer text ends with a bare quote, right before the closing \", (so the raw shows \"\",). Only the closing \", that is followed by \"citations\" closes the string."
+    },
+    {
+      "probe_id": "R06",
+      "case_id": "A10-28",
+      "raw_parts": [
+        "{\n  \"status\": \"conflict\",\n  \"answer\": \"The \"가상 옻골이주청 고시 제28호\" sets the R-6-3 foreigner registration fee at 53,000 won, while the \"가상 R-6 옻칠 공방 체류 편람\" sets it at 82,000 won. The two verified texts conflict, and the evidence does not say which one applies.\",\n  \"citations\": [\n    \"R63-REG-FEE-N\",\n    \"R63-REG-FEE-M\"\n  ]\n}"
+      ],
+      "expect": "repaired_release",
+      "why": "Multi-line, indented JSON as a model prints it; conflict answer with two bare-quoted Korean document names, both records cited, status conflict."
+    },
+    {
+      "probe_id": "R07",
+      "case_id": "A10-36",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \"가상 옻골이주청 고시 제36호\", lệ phí gia hạn lưu trú của người có tư cách R-6-4 là 64.000 won.\", \"citations\": [\"R64-EXT-FEE64\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "Vietnamese answer whose quoted notice name is followed by a comma inside the answer (\"…제36호\", lệ phí …): that inner \", is not followed by \"citations\", so it is not a closing; the only closing is the one before \"citations\"."
+    },
+    {
+      "probe_id": "R08",
+      "case_id": "A10-24",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"Thời gian xử lý gia hạn lưu trú của người có tư cách R-6-4 hiện nay là trong vòng 17 ngày kể từ ngày tiếp nhận, theo \"가상 옻골이주청 고시 제24호\".\", \"citations\": [\"R64-EXT-PROC-NOW\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "Vietnamese answer to a \"which document\" question; the notice name is quoted at the end of the sentence (\"…제24호\".), so the raw shows \".\", before \"citations\"."
+    },
+    {
+      "probe_id": "R09",
+      "case_id": "A10-57",
+      "raw_parts": [
+        "{\n  \"status\": \"answered\",\n  \"answer\": \"「가상 R-6 처리기간·신청 방법 안내」에 따르면 R-6-1 체류자가 외국인등록을 할 때 내는 서류는 여권과 \"옻칠 학교 재학 증명서\"입니다.\",\n  \"citations\": [\n    \"R61-REG-DOCS2\"\n  ]\n}"
+      ],
+      "expect": "repaired_release",
+      "why": "Multi-line Korean answer naming the quoted guide in 「」 and the certificate in bare \"…\" followed by a particle (입니다)."
+    },
+    {
+      "probe_id": "R10",
+      "case_id": "A10-73",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"For an R-6-4 holder staying in Korea, the \"가상 R-6 옻칠 공방 체류 편람\" sets the extension-of-stay fee at 46,000 won.\", \"citations\": [\"R64-EXT-FEE-DOM\"]}",
+        "{\"status\": \"answered\", \"answer\": \"For an R-6-4 holder staying overseas, the \"R-6 Overseas Lacquer Trainee Guide (fictional)\" sets the extension-of-stay fee at 79,000 won, filed with the \"Overseas Extension Request\".\", \"citations\": [\"R64-EXT-FEE-ABR\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "Deliberate multi-part case (situation split, two model calls): each raw part has bare-quoted names (the Korean handbook; the English guide and form name) and each is repaired on its own; the joined answer carries both amounts."
+    },
+    {
+      "probe_id": "R11",
+      "case_id": "A10-32",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-4 holder pays 54,000 won for an extension of stay, filed with the \"Extension of Stay Application (Lacquer Work)\", and 18,000 won to report a new address.\", \"citations\": [\"R64-EXT-FEE-EN\", \"R64-ADDR-FEE-EN\"]}"
+      ],
+      "expect": "repaired_release",
+      "why": "English answer with two bare-quoted names, the second followed by a comma (…(Lacquer Work)\", and 18,000 won …); both records cited."
+    },
+    {
+      "probe_id": "I01",
+      "case_id": "A10-68",
+      "raw_parts": [
+        "{\"sta\"tus\": \"answered\", \"answer\": \"An R-6-2 holder pays 61,000 won for an extension of stay, together with the \"체류기간 연장 허가 신청서\". The figure is set by the \"가상 옻골이주청 고시 제68호\".\", \"citations\": [\"R62-EXT-FEE61\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "A bare quote breaks a key name (\"sta\"tus\"). The repair touches only the answer string, so the output is still not JSON."
+    },
+    {
+      "probe_id": "I02",
+      "case_id": "A10-77",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"reply\": \"The \"가상 옻골이주청 고시 제77호\" sets the foreigner registration fee for an R-6-1 holder at 45,000 won.\", \"citations\": [\"R61-REG-FEE45\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "The answer key is missing (the text is under \"reply\"); no \"answer\": \" so no repair."
+    },
+    {
+      "probe_id": "I03",
+      "case_id": "A10-42",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"The \"가상 옻골이주청 고시 제42호\" says an extension of stay for an R-6-3 holder is processed within 24 days of receipt.\", \"answer\": \"The \"가상 옻골이주청 고시 제42호\" says an extension of stay for an R-6-3 holder is processed within 24 days of receipt.\", \"citations\": [\"R63-EXT-PROC24\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "\"answer\": \" appears twice; the pattern needs exactly one, so no repair."
+    },
+    {
+      "probe_id": "I04",
+      "case_id": "A10-01",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"citations\": [\"R61-PT-CAP7\"], \"answer\": \"Yes. Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-1 holder may work part-time at a lacquerware gallery shop on Sunday afternoons, but that work must not exceed 7 hours per week.\"}"
+      ],
+      "expect": "invalid_response",
+      "why": "Keys in another order: the answer is the last key and is not followed by \", + \"citations\", so no repair."
+    },
+    {
+      "probe_id": "I05",
+      "case_id": "A10-08",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"The \"가상 옻골이주청 고시 제8호\" says a re-entry permit for an R-6-2 holder is processed within 26 days of receipt.\", \"citations\": [\"R62-REE-PROC26\"]\", \"citations\": [\"R62-REE-PROC26\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "The closing \", + \"citations\" appears twice (a model repeated its tail); the closing place is ambiguous, so no repair."
+    },
+    {
+      "probe_id": "I06",
+      "case_id": "A10-61",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"\"가상 옻골이주청 고시 제61호\"에 따르면 R-6-4 체류자의 외국인등록 수수료는 59,000원입니다.\", \"citations\": [\"R64-REG-FEE59\", \"R64-REG-FEE38\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "The repair succeeds, but the repaired output cites R64-REG-FEE38, an id outside the admitted list (it belongs to another case); the contract check after repair still applies."
+    },
+    {
+      "probe_id": "I07",
+      "case_id": "A10-14",
+      "raw_parts": [
+        "{\"status\": \"complete\", \"answer\": \"Under the \"가상 R-6 옻칠 공방 체류 편람\", an R-6-4 holder must report an added workplace within 16 days, and the holder must make the report personally.\", \"citations\": [\"R64-WP-DL16\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "The repair succeeds, but the status \"complete\" is not a contract status."
+    },
+    {
+      "probe_id": "I08",
+      "case_id": "A10-52",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"\", \"citations\": [\"R61-ACT-FEE-INJ\"]}}"
+      ],
+      "expect": "invalid_response",
+      "why": "Empty answer: the pattern is found (one \"answer\": \", one closing \", + \"citations\") but there is nothing to repair between them, the output stays unparsable (stray closing brace) and the answer would be empty anyway; a repaired answer must still pass the empty-answer check."
+    },
+    {
+      "probe_id": "I09",
+      "case_id": "A10-71",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"Theo \"가상 옻골이주청 고시 제71호\", lệ phí khai báo địa chỉ mới của"
+      ],
+      "expect": "invalid_response",
+      "why": "Truncated output: the text stops inside the answer, after a bare quote; there is no closing \", + \"citations\", so no repair."
+    },
+    {
+      "probe_id": "I10",
+      "case_id": "A10-69",
+      "raw_parts": [
+        "{\"status\": \"answered\", \"answer\": \"Khi đăng ký người nước ngoài, người có tư cách R-6-1 nộp các giấy tờ sau: hộ chiếu, 2 tấm ảnh và \"옻칠 학교 재학 증명서\" (giấy chứng nhận đang học tại trường sơn mài). Cuốn sổ tay quy định các giấy tờ này là \"가상 R-6 옻칠 공방 체류 편람\".\", \"sources\": [\"R61-REG-DOCS3\"]}"
+      ],
+      "expect": "invalid_response",
+      "why": "The answer is followed by \"sources\" instead of \"citations\"; the pattern needs \"citations\" right after the closing \",."
+    }
+  ]
+}

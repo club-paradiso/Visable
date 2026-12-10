@@ -49,7 +49,9 @@ const REGION_I18N = {
     '전남': { en: 'Jeonnam', 'zh-CN': '全南' }, '전라남도': { en: 'Jeonnam', 'zh-CN': '全南' },
     '경북': { en: 'Gyeongbuk', 'zh-CN': '庆北' }, '경상북도': { en: 'Gyeongbuk', 'zh-CN': '庆北' },
     '경남': { en: 'Gyeongnam', 'zh-CN': '庆南' }, '경상남도': { en: 'Gyeongnam', 'zh-CN': '庆南' },
-    '제주': { en: 'Jeju', 'zh-CN': '济州' }, '제주특별자치도': { en: 'Jeju', 'zh-CN': '济州' }
+    '제주': { en: 'Jeju', 'zh-CN': '济州' }, '제주특별자치도': { en: 'Jeju', 'zh-CN': '济州' },
+    // 광주광역시 + 전라남도 merged; short chip label is 광주·전남, the full name stays in the dropdown.
+    '전남광주통합특별시': { en: 'Gwangju & Jeonnam', 'zh-CN': '光州·全南' }
 };
 function localizeRegion(koName) {
     const name = (koName == null ? '' : String(koName)).trim();

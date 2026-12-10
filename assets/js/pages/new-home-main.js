@@ -190,10 +190,11 @@
     var stages = pick(content.pathwayPreview.stages) || [];
     wrap.innerHTML = '';
     stages.forEach(function (label, i) {
-      if (i > 0) wrap.appendChild(el('span', 'nh-journey-link'));
+      if (i > 0) { var link = el('span', 'nh-journey-link'); link.setAttribute('aria-hidden', 'true'); wrap.appendChild(link); }
       var step = el('span', 'nh-journey-step',
         '<span class="nh-journey-dot">' + (i + 1) + '</span>' +
         '<span class="nh-journey-label">' + esc(label) + '</span>');
+      step.setAttribute('role', 'listitem');
       wrap.appendChild(step);
     });
     observeJourney(wrap);
