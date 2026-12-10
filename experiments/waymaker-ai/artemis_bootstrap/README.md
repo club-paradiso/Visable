@@ -432,6 +432,12 @@ blind (81/81); 31 of 32 review edits applied, after checking them against the au
 word rule still asks once more about A12-63, a correct Vietnamese answer to a Korean record, because the two share date
 digits. Notebook `notebooks/artemis_mission012_colab.ipynb` (added after the freeze commit) runs the suite and gate v28,
 then DEV-20 v2 and held-out v3.
+Free T4 run (one model load, commit 9a934c1b): gate v28 **fail**, raw 53/63, end to end 78/81, one critical release, so
+DEV-20 v2 and held-out v3 were not run. The amount check fired on the real first answers of A12-11 and A12-49, where the
+word rule was silent, and both retried answers were correct. The gate failed on A12-73 (two branch amounts swapped; no
+check sees a swap), A12-63 (Vietnamese "miễn phí" read as a money mismatch, answer withheld) and A12-69 (language
+unresolved). Local re-scoring reproduces the results byte for byte. See the
+[Mission 012 report](runs/mission012/MISSION-012-REPORT.ko.md).
 
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is

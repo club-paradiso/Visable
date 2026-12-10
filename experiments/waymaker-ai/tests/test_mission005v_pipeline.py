@@ -76,7 +76,7 @@ def _dev20(cid):
     return items[cid], load_real_world_registry(dev20_v2.REGISTRY_V2)
 
 
-AFTER_005V = {"mission005w", "mission005x", "mission005z", "mission006", "mission007", "mission008", "heldout40", "mission009", "mission010", "mission011"}
+AFTER_005V = {"mission005w", "mission005x", "mission005z", "mission006", "mission007", "mission008", "heldout40", "mission009", "mission010", "mission011", "mission012"}
 
 
 def _recorded_answers(cid):

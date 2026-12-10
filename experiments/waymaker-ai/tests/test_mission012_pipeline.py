@@ -207,7 +207,11 @@ def test_over_every_recorded_answer_the_amount_check_fires_only_on_three_genuine
                 fired.add((run, rec["case_id"]))
     assert total >= 2100
     # A05Z-16 (the reduced fee given as the fee; wrong end to end in the 005-Z run), A10-16 (the same shape, 010) and A11-11.
-    assert fired == {("mission005z", "A05Z-16"), ("mission010", "A10-16"), ("mission011", "A11-11")}
+    # The 012 run: the check fired on the real first answers of A12-11 and A12-49, where the word rule was silent, and the
+    # retried answers were correct (test_mission012_real_run). The pre-012 record is unchanged.
+    assert fired == {("mission005z", "A05Z-16"), ("mission010", "A10-16"), ("mission011", "A11-11"),
+                     ("mission012", "A12-11"), ("mission012", "A12-49")}
+    assert {c for c in fired if c[0] != "mission012"} == {("mission005z", "A05Z-16"), ("mission010", "A10-16"), ("mission011", "A11-11")}
 
 
 def test_question_reading_is_unchanged_since_the_011_freeze():

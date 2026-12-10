@@ -136,7 +136,9 @@ def test_over_every_recorded_answer_the_check_fires_only_where_a_part_gave_no_va
     # In the 011 run A11-22 was the same shape (the R-6-1 style part named only the other code); the code retry ran
     # (test_mission011_real_run).
     assert fired == {("mission005y", "A05Y-45"), ("mission006", "A06-22"), ("mission008", "A08-45"), ("mission010", "A10-22"),
-                     ("mission011", "A11-22")}
+                     ("mission011", "A11-22"), ("mission012", "A12-22"), ("mission012", "A12-45")}
+    # The 012 run: two more parts that named only the other code (A12-22, A12-45); the code retry ran
+    # (test_mission012_real_run).
 
 
 @pytest.mark.parametrize("mission", ["006", "007"])

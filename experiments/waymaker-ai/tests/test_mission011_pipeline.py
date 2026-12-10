@@ -266,7 +266,9 @@ def test_over_every_recorded_answer_the_source_check_fires_only_on_a10_61():
         if any(f.get("kind") == "covered_item_omitted" for f in (record.get("guard") or {}).get("findings", [])):
             fired.add((run, rec["case_id"]))
     assert total >= 1700
-    assert fired == {("mission010", "A10-61")}
+    # The 012 run added A12-68 (answer without the notice it was asked for); the pre-012 record stays A10-61 only.
+    assert fired == {("mission010", "A10-61"), ("mission012", "A12-68")}
+    assert {c for c in fired if c[0] != "mission012"} == {("mission010", "A10-61")}
 
 
 def test_over_every_recorded_answer_the_whole_code_word_changes_the_branch_check_only_on_a10_16(tmp_path):
@@ -291,5 +293,7 @@ def test_over_every_recorded_answer_the_whole_code_word_changes_the_branch_check
     # Before the 011 run the word change touched only A10-16. The 011 run itself added A11-55: with the 010 word rule the
     # answer would not have been re-asked; the base/reduced re-ask ran and the released answer is correct end to end
     # (test_mission011_real_run). The pre-run set is checked here too, so this is a record of where it fired, not a loosening.
-    assert changed == {("mission010", "A10-16"), ("mission011", "A11-55")}
-    assert {c for c in changed if c[0] != "mission011"} == {("mission010", "A10-16")}
+    # The 012 run adds A12-52, A12-55 and A12-63 (A12-63: a Vietnamese answer to a Korean record shares date digits only).
+    assert {c for c in changed if c[0] != "mission012"} == {("mission010", "A10-16"), ("mission011", "A11-55")}
+    assert {c for c in changed if c[0] == "mission012"} == {("mission012", "A12-52"), ("mission012", "A12-55"), ("mission012", "A12-63")}
+    assert {c for c in changed if c[0] not in ("mission011", "mission012")} == {("mission010", "A10-16")}
