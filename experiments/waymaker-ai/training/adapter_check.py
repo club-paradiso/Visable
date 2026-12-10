@@ -64,7 +64,7 @@ def reload_check(run_dir: Path, model_key: str, config: dict, tolerance: float =
         with torch.no_grad():
             for i in range(len(rows)):
                 ids, mask, labels = (x.to("cuda") for x in t.collate(rows[i:i + 1], pad, torch))
-                values.append(float(model(input_ids=ids, attention_mask=mask, labels=labels).loss))
+                values.append(float(t.completion_loss(model, ids, mask, labels, torch)))
         return sum(values) / len(values)
 
     without = loss(base)

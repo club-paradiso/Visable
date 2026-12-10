@@ -141,6 +141,26 @@ def collate(batch: list, pad_id: int, torch):
     return ids, mask, labels
 
 
+def completion_loss(model, ids, mask, labels, torch):
+    """Mean cross-entropy over the labelled (completion) tokens, with logits computed only where they are needed.
+
+    The prompt is long and the vocabulary is 262k entries, so full-sequence logits in fp32 ran out of memory on a T4
+    (Mission 013-B, third attempt: 1.25 GiB allocation failed). `logits_to_keep` limits the output head to the tail of the
+    sequence that holds the completion. The value is the same as the library loss (shifted, ignoring -100); a model whose
+    forward lacks `logits_to_keep` falls back to the library loss."""
+    labelled = (labels != -100).any(dim=0).nonzero()
+    first = int(labelled[0]) if len(labelled) else 1
+    first = max(first, 1)
+    keep = ids.shape[1] - (first - 1)
+    try:
+        out = model(input_ids=ids, attention_mask=mask, logits_to_keep=keep)
+    except TypeError:
+        return model(input_ids=ids, attention_mask=mask, labels=labels).loss
+    logits = out.logits[:, :-1].float()
+    targets = labels[:, first:]
+    return torch.nn.functional.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1), ignore_index=-100)
+
+
 def lr_at(step: int, total: int, base: float, warmup_ratio: float) -> float:
     warmup = max(1, int(total * warmup_ratio))
     if step < warmup:
@@ -311,7 +331,7 @@ def train(args, config: dict, plan: dict) -> dict:
         with torch.no_grad():
             for i in range(0, len(val_rows), batch):
                 ids, mask, labels = (t.to(device) for t in collate(val_rows[i:i + batch], pad_id, torch))
-                losses.append(float(model(input_ids=ids, attention_mask=mask, labels=labels).loss))
+                losses.append(float(completion_loss(model, ids, mask, labels, torch)))
         model.train()
         return sum(losses) / len(losses)
 
@@ -350,7 +370,7 @@ def train(args, config: dict, plan: dict) -> dict:
                 queue.extend(epoch_order)
             picked, queue = queue[:batch], queue[batch:]
             ids, mask, labels = (t.to(device) for t in collate([train_rows[i] for i in picked], pad_id, torch))
-            loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss / accumulate
+            loss = completion_loss(model, ids, mask, labels, torch) / accumulate
             loss.backward()
             running += float(loss.detach())
         torch.nn.utils.clip_grad_norm_(params, opt["max_grad_norm"])

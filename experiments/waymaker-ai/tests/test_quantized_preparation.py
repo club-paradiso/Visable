@@ -52,3 +52,49 @@ def test_lora_targets_are_full_names_of_plain_linear_layers_outside_the_vision_a
     assert train_contract_lora.lora_target_names(Net(), ["q_proj", "k_proj"], torch) == ["language.q_proj"]
     with pytest.raises(train_contract_lora.Refused):
         train_contract_lora.lora_target_names(Net(), ["k_proj"], torch)
+
+
+def _tiny_lm(with_keep: bool):
+    class LM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            torch.manual_seed(0)
+            self.emb = torch.nn.Embedding(11, 6)
+            self.head = torch.nn.Linear(6, 11)
+            self.kept = None
+
+        def forward(self, input_ids, attention_mask=None, labels=None, **kw):
+            hidden = self.emb(input_ids)
+            if "logits_to_keep" in kw:
+                if not with_keep:
+                    raise TypeError("unexpected keyword argument 'logits_to_keep'")
+                self.kept = kw["logits_to_keep"]
+                hidden = hidden[:, -kw["logits_to_keep"]:]
+            logits = self.head(hidden)
+            out = type("Out", (), {})()
+            out.logits = logits
+            if labels is not None:
+                out.loss = torch.nn.functional.cross_entropy(logits[:, :-1].reshape(-1, 11), labels[:, 1:].reshape(-1), ignore_index=-100)
+            return out
+    return LM()
+
+
+def test_completion_loss_equals_the_library_loss_and_keeps_only_the_tail_logits():
+    ids = torch.randint(0, 11, (1, 12))
+    labels = torch.full((1, 12), -100)
+    labels[0, 8:] = ids[0, 8:]
+    mask = torch.ones_like(ids)
+    model = _tiny_lm(True)
+    reference = model(input_ids=ids, attention_mask=mask, labels=labels).loss
+    assert torch.allclose(train_contract_lora.completion_loss(model, ids, mask, labels, torch), reference, atol=1e-6)
+    assert model.kept == 5                      # positions 7..11: the one before the first label and the completion
+
+
+def test_completion_loss_falls_back_when_the_model_has_no_logit_limit():
+    ids = torch.randint(0, 11, (1, 12))
+    labels = torch.full((1, 12), -100)
+    labels[0, 8:] = ids[0, 8:]
+    model = _tiny_lm(False)
+    mask = torch.ones_like(ids)
+    assert torch.allclose(train_contract_lora.completion_loss(model, ids, mask, labels, torch),
+                          model(input_ids=ids, attention_mask=mask, labels=labels).loss)
