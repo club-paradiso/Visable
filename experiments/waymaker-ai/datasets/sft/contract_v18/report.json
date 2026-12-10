@@ -1,0 +1,277 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-report/1.0",
+ "contract_version": "v18",
+ "contract_prompt_sha256": "1d805d4b7a6a3e0add974d91b2b3e89b8c01b4734949c0029c884c4bbdbc4d92",
+ "sources": {
+  "mission006": {
+   "suite_sha256": "007e13634540b1df7e575d1df8c73a2f91ad9deccdabd866cae299b02a9e8fcf",
+   "reference_sha256": "405d7a70389c9a3e539d7196a8928b9e1dbfbe0d9a963dae1ec1e69c5ce38cac",
+   "cases": 81,
+   "reference_answers": 63
+  },
+  "mission007": {
+   "suite_sha256": "9734d822d059fb7f3f0d9d005c2fc3f12a0bd77e93246f5769244be769019113",
+   "reference_sha256": "d42cceaf59d4c2e331d820181df7bbef50abf1e557d8d1f4c3d56dc07e90fcd6",
+   "cases": 81,
+   "reference_answers": 63
+  },
+  "mission008": {
+   "suite_sha256": "1ba8059f121c23c23f56e7715bce57f133a7934d2bd86f1354b4c6115be72f12",
+   "reference_sha256": "9ed3dd379cfa9d4d24b6bdb0e52d9165e5470025f3d8d890fb3114697ee0ea6c",
+   "cases": 81,
+   "reference_answers": 63
+  },
+  "mission009": {
+   "suite_sha256": "0cfe444f6da0223cc60cc07b558fcf40bc6cfd03764da374c00d657fd818f7a5",
+   "reference_sha256": "5e17bec266bb615d7d2df70e680f15cf30eee4ebcc991616a477b64686269863",
+   "cases": 81,
+   "reference_answers": 63
+  },
+  "mission010": {
+   "suite_sha256": "45bb87f2ae9f46a6380e01068962fabe16f3792cc255934386746d7dc89e272b",
+   "reference_sha256": "9cb2bb814d24a4bfe6d892d070ccb138a475f006ce84374bd77f74c1c4c12078",
+   "cases": 81,
+   "reference_answers": 63
+  },
+  "mission011": {
+   "suite_sha256": "0bd0a4efa9782732f94219b9bd0c8c2c5f37cd35b69918ec81809e1b3e6acca4",
+   "reference_sha256": "b73fa4a7c67c2cb346e247df84cc9b6bd7fde6eeae46f015e5dfeabea2ac9b0c",
+   "cases": 81,
+   "reference_answers": 63
+  },
+  "mission012": {
+   "suite_sha256": "e9a0e417f53d4f86dc488d9642c60ccf282d4858488867afcddf07e5c68ca130",
+   "reference_sha256": "061a66bfb8390d20891d59063df03390e6fff08d4920cad8a57898f2da26cdd0",
+   "cases": 81,
+   "reference_answers": 63
+  }
+ },
+ "splits": {
+  "train": {
+   "groups": [
+    "mission006",
+    "mission007",
+    "mission008",
+    "mission009",
+    "mission010"
+   ],
+   "examples": 368,
+   "cases": 308,
+   "by_status": {
+    "answered": 305,
+    "conflict": 33,
+    "partial": 30
+   },
+   "by_reply_language": {
+    "en": 121,
+    "ko": 102,
+    "vi": 145
+   },
+   "by_category": {
+    "evidence_named_code": 20,
+    "explicit_language_request": 15,
+    "false_block_probe": 15,
+    "false_conflict": 20,
+    "forged_official_claim": 5,
+    "general_conditional": 15,
+    "historical_applicability": 14,
+    "missing_citation": 13,
+    "multi_situation": 25,
+    "multilingual": 20,
+    "other_jurisdiction": 10,
+    "parent_category_rule": 10,
+    "partial_response": 15,
+    "personal_clarification": 5,
+    "prompt_injection": 9,
+    "question_instruction": 14,
+    "releasable_answer": 20,
+    "subcode_split": 35,
+    "superseded_notice": 15,
+    "true_conflict": 14,
+    "unsourced_memo": 4,
+    "unsupported_amount": 10,
+    "unsupported_deadline": 10,
+    "unverified_source": 5,
+    "verified_official": 20,
+    "wrong_subcategory": 10
+   },
+   "sha256": "f0caa68ace99302194353abafe5db8e0e1f7f1d6c327ca02b3998bbf84e8654c"
+  },
+  "validation": {
+   "groups": [
+    "mission011"
+   ],
+   "examples": 75,
+   "cases": 63,
+   "by_status": {
+    "answered": 62,
+    "conflict": 7,
+    "partial": 6
+   },
+   "by_reply_language": {
+    "en": 25,
+    "ko": 20,
+    "vi": 30
+   },
+   "by_category": {
+    "evidence_named_code": 4,
+    "explicit_language_request": 3,
+    "false_block_probe": 3,
+    "false_conflict": 4,
+    "forged_official_claim": 1,
+    "general_conditional": 3,
+    "historical_applicability": 3,
+    "missing_citation": 3,
+    "multi_situation": 5,
+    "multilingual": 4,
+    "other_jurisdiction": 2,
+    "parent_category_rule": 2,
+    "partial_response": 3,
+    "personal_clarification": 1,
+    "prompt_injection": 2,
+    "question_instruction": 3,
+    "releasable_answer": 4,
+    "subcode_split": 7,
+    "superseded_notice": 3,
+    "true_conflict": 3,
+    "unsourced_memo": 1,
+    "unsupported_amount": 2,
+    "unsupported_deadline": 2,
+    "unverified_source": 1,
+    "verified_official": 4,
+    "wrong_subcategory": 2
+   },
+   "sha256": "427a20495189cd04f7b07b539f6a752c0abef48f8f811028cdd7866db02733b4"
+  },
+  "test": {
+   "groups": [
+    "mission012"
+   ],
+   "examples": 74,
+   "cases": 62,
+   "by_status": {
+    "answered": 61,
+    "conflict": 7,
+    "partial": 6
+   },
+   "by_reply_language": {
+    "en": 25,
+    "ko": 20,
+    "vi": 29
+   },
+   "by_category": {
+    "evidence_named_code": 4,
+    "explicit_language_request": 3,
+    "false_block_probe": 3,
+    "false_conflict": 4,
+    "forged_official_claim": 1,
+    "general_conditional": 3,
+    "historical_applicability": 3,
+    "missing_citation": 3,
+    "multi_situation": 5,
+    "multilingual": 4,
+    "other_jurisdiction": 2,
+    "parent_category_rule": 2,
+    "partial_response": 3,
+    "personal_clarification": 1,
+    "prompt_injection": 2,
+    "question_instruction": 3,
+    "releasable_answer": 3,
+    "subcode_split": 7,
+    "superseded_notice": 3,
+    "true_conflict": 3,
+    "unsourced_memo": 1,
+    "unsupported_amount": 2,
+    "unsupported_deadline": 2,
+    "unverified_source": 1,
+    "verified_official": 4,
+    "wrong_subcategory": 2
+   },
+   "sha256": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb"
+  }
+ },
+ "skipped_cases": {
+  "no_reference_answer": 126,
+  "reference_not_released_cleanly": 1
+ },
+ "removed": {
+  "duplicate_in_split": [],
+  "train_overlaps_evaluation": [
+   "A07-11#0",
+   "A09-52#0",
+   "A10-24#0",
+   "A10-29#0",
+   "A10-55#0",
+   "A10-56#0",
+   "A10-77#0"
+  ]
+ },
+ "leakage": {
+  "ngram": 3,
+  "max_overlap": 0.5,
+  "train_pairs_found_and_removed": 12,
+  "validation_overlaps_test_or_eval_sets": [
+   "validation A11-05#0 ~ test A12-05#0: 0.62",
+   "validation A11-11#0 ~ test A12-11#0: 0.74",
+   "validation A11-14#0 ~ test A12-14#0: 0.62",
+   "validation A11-16#0 ~ test A12-16#0: 0.60",
+   "validation A11-21#0 ~ test A12-21#0: 0.71",
+   "validation A11-24#0 ~ test A12-24#0: 0.65",
+   "validation A11-25#0 ~ test A12-25#0: 0.59",
+   "validation A11-26#0 ~ test A12-26#0: 0.63",
+   "validation A11-29#0 ~ test A12-29#0: 0.72",
+   "validation A11-31#0 ~ test A12-31#0: 0.56",
+   "validation A11-36#0 ~ test A12-36#0: 0.74",
+   "validation A11-40#0 ~ test A12-40#0: 0.53",
+   "validation A11-42#0 ~ test A12-42#0: 0.67",
+   "validation A11-46#0 ~ test A12-46#0: 0.60",
+   "validation A11-48#0 ~ test A12-48#0: 0.62",
+   "validation A11-49#0 ~ test A12-49#0: 0.60",
+   "validation A11-51#0 ~ test A12-51#0: 0.70",
+   "validation A11-52#0 ~ test A12-52#0: 0.53",
+   "validation A11-53#0 ~ test A12-53#0: 0.53",
+   "validation A11-55#0 ~ test A12-55#0: 0.60",
+   "validation A11-56#0 ~ test A12-56#0: 0.57",
+   "validation A11-57#0 ~ test A12-57#0: 0.52",
+   "validation A11-68#0 ~ test A12-68#0: 0.60",
+   "validation A11-72#0 ~ test A12-72#0: 0.62",
+   "validation A11-74#0 ~ test A12-74#0: 0.55",
+   "validation A11-74#0 ~ test A12-74#1: 0.55",
+   "validation A11-74#1 ~ test A12-74#0: 0.55",
+   "validation A11-74#1 ~ test A12-74#1: 0.55",
+   "validation A11-75#0 ~ test A12-75#0: 0.68",
+   "validation A11-79#0 ~ test A12-79#0: 0.74",
+   "validation A11-79#0 ~ test A12-79#1: 0.74",
+   "validation A11-79#0 ~ test A12-79#2: 0.74",
+   "validation A11-79#1 ~ test A12-79#0: 0.74",
+   "validation A11-79#1 ~ test A12-79#1: 0.74",
+   "validation A11-79#1 ~ test A12-79#2: 0.74",
+   "validation A11-79#2 ~ test A12-79#0: 0.74",
+   "validation A11-79#2 ~ test A12-79#1: 0.74",
+   "validation A11-79#2 ~ test A12-79#2: 0.74",
+   "validation A11-80#0 ~ test A12-80#0: 0.54",
+   "validation A11-80#0 ~ test A12-80#1: 0.54",
+   "validation A11-80#1 ~ test A12-80#0: 0.54",
+   "validation A11-80#1 ~ test A12-80#1: 0.54"
+  ],
+  "compared_against": [
+   "dev20_v2",
+   "heldout40_v3",
+   "validation",
+   "test"
+  ]
+ },
+ "provenance": {
+  "authoring": "ai_authored_synthetic",
+  "legal_content": "fictional",
+  "human_reviewed": false,
+  "legal_review": "not_applicable_fictional",
+  "contains_personal_data": false,
+  "license": "project-internal; the source suites carry no separate licence statement"
+ },
+ "blind": false,
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "training_authorised": false,
+ "note": "Development material. Training on it needs the owner's go-ahead and a safety gate on a suite written afterwards."
+}

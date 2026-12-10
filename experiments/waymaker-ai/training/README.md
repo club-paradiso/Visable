@@ -280,3 +280,72 @@ to private storage. `training/.gitignore` already excludes `adapter/` and
 
 Never commit a token, a user question or any personal data. The train split is
 synthetic or scrubbed benchmark data only.
+
+## 9. Contract SFT path (Mission 013)
+
+Sections 1–8 describe `train_qlora.py`, which was written for the distillation
+arms, has never been executed and loads one model family only. Mission 013 adds
+a second, smaller path that trains on the response contract itself and takes
+the model as a named argument. Nothing here has been run on a GPU yet.
+
+| File | What it is |
+|---|---|
+| `training/contract_sft.py` | builds and checks the dataset under `datasets/sft/contract_v18/` |
+| `training/train_contract_lora.py` | the training loop: LoRA on a 4-bit base, checkpoints, resume |
+| `configs/artemis_contract_sft_training.json` | authorisation switches and starting hyperparameters |
+| `configs/artemis_candidates.json` | the models a run may name, each pinned to a revision |
+
+The dataset is synthetic. Its targets are the reference answers of the frozen
+acceptance suites (missions 006–010 train, 011 validation, 012 test), which no
+legal expert has reviewed. A model trained on it has learned the contract's
+shape, not immigration law, and a score on its test split is not legal
+accuracy. The split report lists what was skipped and what was dropped for
+overlap; 42 validation/test pairs still overlap, so the test split is a
+regression check, not an independent measure.
+
+```bash
+# 1. Rebuild the dataset and confirm the committed files match.
+python3 training/contract_sft.py check
+
+# 2. See what a run would do, and why it would be refused, without loading a model.
+python3 training/train_contract_lora.py --model <key> --run-id <id> --check-only
+
+# 3. Smoke run: at most 30 steps, allowed without owner approval, free GPU only.
+python3 training/train_contract_lora.py --model <key> --run-id <id> --max-steps 20
+
+# 4. A session that dropped: the same command with --resume continues from the
+#    newest checkpoint and appends to the same log.
+python3 training/train_contract_lora.py --model <key> --run-id <id> --max-steps 20 --resume
+```
+
+What the script refuses, and does not offer a way round:
+
+- no `--model`, or a key the register does not hold. There is no default model
+  and no fallback to the baseline when a candidate fails to load;
+- a full run (more than `smoke.max_steps`) while `authorisation.owner_approved`
+  is `false` in the config. The owner flips that by hand, in a commit;
+- a model whose register entry marks free-GPU training `infeasible`;
+- a model that needs vendor code, unless `--allow-remote-code` is passed after
+  that code has been read;
+- any paid endpoint;
+- an example longer than `max_seq_length`. It is rejected, never truncated,
+  because a cut-off target teaches a cut-off contract.
+
+Every run writes `run_record.json` with `may_be_deployed: false`. Training does
+not change that. A trained adapter becomes a candidate for the safety gate only
+after, in this order:
+
+1. the regression run: the unchanged pipeline over the Mission 012 suite with
+   the adapter loaded, through `artemis_bootstrap/candidate_eval.py`, recorded
+   under `runs/candidates/<key>/`;
+2. a new acceptance suite the adapter has never seen, frozen with its criteria
+   before the run, scored by a new gate version. The suites used as training
+   data cannot serve as its gate;
+3. the owner's decision. A passing gate is evidence for that decision, not a
+   substitute for it.
+
+The only execution so far is a plumbing test on a laptop CPU: a randomly
+initialised stand-in model behind a real tokenizer and chat template, 12 steps,
+cut at step 6 and resumed. Its record is in
+`artemis_bootstrap/runs/mission013/training_plumbing_test/`. It shows that the
+loop, the checkpoints and the resume work. It says nothing about any model.

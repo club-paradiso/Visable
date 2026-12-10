@@ -26,7 +26,10 @@ EXCEPTIONS = {
     "artemis_bootstrap/WAYMAKER-ARTEMIS-LOCAL-CLEANUP-MANIFEST.json": "Recovery inventory and historical paths",
     "configs/artemis_candidates.json": "Mission 013 research-candidate register; selects nothing (guarded below)",
     "tests/test_model_candidates.py": "Mission 013 candidate-register and no-fallback tests",
+    "tests/test_candidate_eval_and_aib.py": "Mission 013 candidate harness tests (stand-in model, register keys)",
+    "tests/test_contract_sft.py": "Mission 013 training-gate tests (register keys)",
     "artemis_bootstrap/runs/mission013/chat_template_probe.json": "Mission 013 template probe record (no weights loaded)",
+    "artemis_bootstrap/runs/mission013/training_plumbing_test/run_record.json": "Mission 013 training plumbing record (random stand-in, no published weights)",
     "artemis_bootstrap/PR-726-REVIEW-COVERAGE.json": "Post-audit review inventory of the exact 78 baseline PR paths",
 }
 

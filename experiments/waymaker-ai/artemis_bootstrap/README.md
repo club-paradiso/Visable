@@ -446,6 +446,20 @@ two-case cases whose bank has no negation phrasing, the shape the 012 review mis
 freeze, and put real correct answers into the bank once a run exists. On the 012 suite it reproduces the A12-73 defect
 from the recorded answer; on the earlier suites it finds two matches in closed suites (A05G-35, A05M-50), left as they are.
 
+Mission 013 (2026-12-10, no GPU run): two tracks on one contract. Reliability: `pattern_check.py` now also rewrites each
+two-case record into negated and conditional phrasings (the 012 suite has seven cases whose forbidden patterns match a
+correct negated rewrite; earlier suites none), and `evaluator_replay.py` puts known-correct texts through the unchanged
+pipeline and the frozen gate v28 (reference answers 63/63; three negated rewrites counted critical, all three from 012
+forbidden patterns, so the defect is in the suite and not in the guard). Foundation: `configs/artemis_candidates.json`
+registers the baseline and five candidates at pinned revisions, `model_adapters.py` gives each its own chat template and
+thinking switch with no default model and no fallback, `candidate_eval.py` runs a named model through the same pipeline
+into `runs/candidates/<key>/` and never writes a gate decision, `aib.py` lays out the benchmark (15 domains, five result
+channels that are never pooled, no "Official Gold" without expert review). Training: `training/contract_sft.py` and
+`training/train_contract_lora.py` ([training/README.md](../training/README.md) section 9); full runs stay refused until
+the owner approves. Notebook `notebooks/artemis_mission013_candidates_colab.ipynb` is prepared and has not been run.
+Athena's foundation stays `FOUNDATION_UNDECIDED`. See the [Mission 013 report](runs/mission013/MISSION-013-REPORT.ko.md)
+and the [foundation reassessment](WAYMAKER-ARTEMIS-FOUNDATION-REASSESSMENT.ko.md).
+
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
 missing and disk/swap limits block loading. This is not a Gemma 4 accuracy result.
