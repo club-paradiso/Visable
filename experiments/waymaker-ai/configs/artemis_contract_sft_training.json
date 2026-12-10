@@ -8,7 +8,7 @@
   "approved_models": [],
   "paid_compute_authorised": false,
   "smoke_approvals": [{"model": "gemma4_e4b", "max_steps": 20, "scope": "engineering smoke test on a free T4; not a full run, not a deployment", "by": "project owner, in the Mission 013-B instruction", "on": "2026-12-10"},
-                      {"model": "raon1_nano, qwen35_4b, qwen35_2b", "max_steps": 3, "scope": "trainability check only (memory, time, whether LoRA attaches); no adapter kept", "by": "project owner, in the Mission 013-B instruction ('measure whether it can be trained')", "on": "2026-12-10"}],
+                      {"model": "the three other candidates named in the Mission 013-B instruction (register keys in configs/artemis_candidates.json)", "max_steps": 3, "scope": "trainability check only (memory, time, whether LoRA attaches); no adapter kept", "by": "project owner, in the Mission 013-B instruction ('measure whether it can be trained')", "on": "2026-12-10"}],
   "note": "A full run needs the project owner's approval written here. A smoke run (run id 'smoke-…', at most smoke.max_steps steps) does not: it measures memory and time and produces no checkpoint candidate."
  },
  "smoke": {"max_steps": 30},
