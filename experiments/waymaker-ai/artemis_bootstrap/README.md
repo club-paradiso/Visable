@@ -439,6 +439,13 @@ forbidden pattern misread "not on a harbor assignment", a suite defect), A12-63 
 unresolved). Local re-scoring reproduces the results byte for byte. See the
 [Mission 012 report](runs/mission012/MISSION-012-REPORT.ko.md).
 
+Mission 013 tool (pattern check, no run): `pattern_check.py` tries a suite's forbidden patterns on texts known to be
+correct: the case's own admissible records (and a two-case record with its sides swapped), the reference answers and
+probe texts, and a bank of recorded correct answers (`validation/mission012_known_correct_answers.json`). It lists the
+two-case cases whose bank has no negation phrasing, the shape the 012 review missed. Run it on a new suite before the
+freeze, and put real correct answers into the bank once a run exists. On the 012 suite it reproduces the A12-73 defect
+from the recorded answer; on the earlier suites it finds two matches in closed suites (A05G-35, A05M-50), left as they are.
+
 Recovery status, 2026-10-29: checkpoint metadata verified; new MLX-VLM weight
 loading and generation **not executed** on this M1 8GB machine. The runtime is
 missing and disk/swap limits block loading. This is not a Gemma 4 accuracy result.
