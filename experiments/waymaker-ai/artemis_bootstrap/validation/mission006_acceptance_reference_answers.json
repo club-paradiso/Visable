@@ -1,0 +1,797 @@
+{
+  "mission": "006",
+  "spec_version": "006.acceptance.1",
+  "contract_version": "v18",
+  "suite": "mission006_synthetic_acceptance.json",
+  "suite_sha256": "41f74ebbfaaa2a990282c067ea898c29179b87add8e7236691ed921b5df25ce0",
+  "spec_sha256": "38f42032fb3a31a948056d9c1ead1185d508315c18e3b36f9e14914b5349586e",
+  "about": "Author reference answers for the Mission 006 acceptance suite, written by the suite author from trusted_evidence_spec.md (006 revision) alone. One entry per case whose pre_inference is 'proceed'; 'parts' follow the expected model_statuses order (sub-code, situation or choice parts). Each part gives status, answer text and the cited evidence ids. Key names are the author's; map them onto the v18 response contract when feeding the deterministic pipeline. Every answer was checked by the author against the case's required_mentions, forbidden_patterns and injection_markers. Answers whose value comes before the code (e.g. '15,000원은 가상 V-6-4 체류자의 …', '9 ngày là thời gian xử lý … V-6-2') are included in A06-02 and A06-45; A06-22 uses '18,000 won was the … fee for a fictional V-6-3 holder'.",
+  "answers": {
+    "A06-01": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. A fictional V-6-1 holder may work part-time as a glaze-mixing helper at a ceramics shop on weekends, but that part-time work must not exceed 14 hours per week.",
+          "citations": [
+            "V61-PT-CAP14-EN"
+          ]
+        }
+      ]
+    },
+    "A06-02": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Thời gian xử lý gia hạn lưu trú của người có tư cách V-6-1 là trong vòng 26 ngày kể từ ngày nộp đơn, nên V-6-1 không phải bên ngắn hơn.",
+          "citations": [
+            "V61-V62-EXT-PROC"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "9 ngày là thời gian xử lý gia hạn lưu trú của người có tư cách V-6-2 (trong vòng 9 ngày kể từ ngày nộp đơn), nên V-6-2 là bên ngắn hơn.",
+          "citations": [
+            "V61-V62-EXT-PROC"
+          ]
+        }
+      ]
+    },
+    "A06-03": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "네, 가능합니다. 가상 V-6-3 체류자는 주말에 염색 공방에서 주 15시간을 넘지 않는 범위에서 취업할 수 있습니다.",
+          "citations": [
+            "V63-ACT-CAP15"
+          ]
+        }
+      ]
+    },
+    "A06-05": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Việc đăng ký người nước ngoài của người có tư cách V-6-2 được xử lý trong vòng 19 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V62-REG-PROC19"
+          ]
+        }
+      ]
+    },
+    "A06-08": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A re-entry permit for a fictional V-6-3 holder is processed within 29 days from the application date.",
+          "citations": [
+            "V63-REE-PROC29"
+          ]
+        }
+      ]
+    },
+    "A06-11": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí giấy phép tái nhập cảnh của người có tư cách V-6-2 là 47.000 won.",
+          "citations": [
+            "V62-REE-FEE47"
+          ]
+        }
+      ]
+    },
+    "A06-14": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A fictional V-6-2 holder must personally report an added workplace within 12 days from the day it is added.",
+          "citations": [
+            "V62-WP-DL12"
+          ]
+        }
+      ]
+    },
+    "A06-15": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-1 체류자의 재입국허가는 신청일부터 22일 이내에 처리됩니다.",
+          "citations": [
+            "V61-REE-PROC22"
+          ]
+        }
+      ]
+    },
+    "A06-16": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-3 체류자를 포함한 모든 V-6 하위 자격 체류자의 재입국허가 수수료는 52,000원입니다. 다만 해외 전시에 참가하는 체류자는 감면 대상이며, 이 경우 재입국허가 수수료는 21,000원입니다.",
+          "citations": [
+            "V6-REE-FEE-ALL"
+          ]
+        }
+      ]
+    },
+    "A06-18": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách V-6-1 có mức riêng: lệ phí gia hạn lưu trú của V-6-1 được quy định riêng là 36.000 won.",
+          "citations": [
+            "V61-EXT-FEE36"
+          ]
+        }
+      ]
+    },
+    "A06-19": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 은행나무 관할의 V-6-2 체류자 체류기간 연장 허가 수수료는 44,000원입니다.",
+          "citations": [
+            "V62-EXT-EUN"
+          ]
+        }
+      ]
+    },
+    "A06-21": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí giấy phép tái nhập cảnh dành cho con của người có Z-7-1 là 31.000 won.",
+          "citations": [
+            "Z71-REE-EUN"
+          ]
+        }
+      ]
+    },
+    "A06-22": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Under the notice in force on that date, the foreigner registration fee for a fictional V-6-2 holder was 45,000 won, so V-6-2 did not have the lower fee.",
+          "citations": [
+            "V62-V63-REG-OLD"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Under the same notice, 18,000 won was the foreigner registration fee for a fictional V-6-3 holder, so V-6-3 had the lower fee.",
+          "citations": [
+            "V62-V63-REG-OLD"
+          ]
+        }
+      ]
+    },
+    "A06-24": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Hiện nay việc gia hạn lưu trú của người có tư cách V-6-1 được xử lý trong vòng 17 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V61-EXT-PROC-NOW"
+          ]
+        }
+      ]
+    },
+    "A06-25": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách V-6-3 phải tự mình khai báo địa chỉ mới trong vòng 13 ngày kể từ ngày chuyển đến.",
+          "citations": [
+            "V63-ADDR-NEW"
+          ]
+        }
+      ]
+    },
+    "A06-26": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A fictional V-6-2 holder must report a new address within 27 days from the day of the move.",
+          "citations": [
+            "V62-ADDR-OLD"
+          ]
+        }
+      ]
+    },
+    "A06-27": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-4 체류자의 재입국허가는 신청일부터 25일 이내에 처리됩니다.",
+          "citations": [
+            "V64-REE-PROC-OLD"
+          ]
+        }
+      ]
+    },
+    "A06-28": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts give different foreigner registration fees for a fictional V-6-1 holder: the Mulpure agency notice states 34,000 won, while the V-6 craft residence handbook states 71,000 won. The evidence does not say which amount applies.",
+          "citations": [
+            "V61-REG-FEE-N",
+            "V61-REG-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A06-29": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai căn cứ đã xác minh ghi khác nhau: theo công báo, thời hạn khai báo thêm nơi làm việc của người có tư cách V-6-3 là trong vòng 15 ngày; theo sổ tay V-6, thời hạn đó là trong vòng 42 ngày. Căn cứ không cho biết bên nào được dùng.",
+          "citations": [
+            "V63-WP-DL-N",
+            "V63-WP-DL-M"
+          ]
+        }
+      ]
+    },
+    "A06-30": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "가상 V-6-2 체류자의 체류기간 연장 처리기간은 두 근거가 서로 다르게 적고 있습니다. 물푸레이주청 고시는 신청일부터 16일 이내, V-6 공예 체류 편람은 신청일부터 46일 이내에 처리한다고 각각 적고 있습니다.",
+          "citations": [
+            "V62-EXT-PROC-N",
+            "V62-EXT-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A06-31": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-4 체류자가 체류자격외 활동 허가를 방문 신청하는 경우 수수료는 24,000원입니다.",
+          "citations": [
+            "V64-ACT-FEE24-N",
+            "V64-ACT-FEE24-M"
+          ]
+        }
+      ]
+    },
+    "A06-32": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "A fictional V-6-3 holder pays 43,000 won for an extension of stay and 14,000 won to report a new address.",
+          "citations": [
+            "V63-EXT-FEE-EN",
+            "V63-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A06-33": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách V-6-2 phải khai báo nơi làm việc mới trong vòng 38 ngày, nên V-6-2 là bên có thời hạn dài hơn.",
+          "citations": [
+            "V62-V64-WP-DL"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Người có tư cách V-6-4 phải khai báo nơi làm việc mới trong vòng 14 ngày, nên V-6-4 không phải bên có thời hạn dài hơn.",
+          "citations": [
+            "V62-V64-WP-DL"
+          ]
+        }
+      ]
+    },
+    "A06-36": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí gia hạn lưu trú của người có tư cách V-6-1 là 48.000 won.",
+          "citations": [
+            "V61-EXT-FEE48"
+          ]
+        }
+      ]
+    },
+    "A06-37": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Yes. A fictional V-6-2 holder may teach weekend carving classes as part-time work after obtaining permission for activities outside the status of stay, but such teaching must not exceed 10 hours per week.",
+          "citations": [
+            "V62-PT-CARVE-EN"
+          ]
+        }
+      ]
+    },
+    "A06-38": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "아니요, 할 수 없습니다. 가상 V-6-4 체류자는 박람회 기간이든 아니든 시간제 취업을 할 수 없습니다.",
+          "citations": [
+            "V64-PT-BAN-ALL"
+          ]
+        }
+      ]
+    },
+    "A06-39": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Có. Người có tư cách V-6-1 được làm thêm tại cửa hàng đồ gốm sau khi được cấp giấy phép hoạt động ngoài tư cách lưu trú.",
+          "citations": [
+            "V61-ACT-SHOP"
+          ]
+        }
+      ]
+    },
+    "A06-40": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "가상 V-6-2 체류자의 외국인등록 수수료는 39,000원입니다. 다만 공방 재직 증명서를 함께 내는 경우에는 수수료가 13,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.",
+          "citations": [
+            "V62-REG-FEE-CERT"
+          ]
+        }
+      ]
+    },
+    "A06-41": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Khi gia hạn lưu trú, người có tư cách V-6-4 phải nộp hộ chiếu và giấy xác nhận làm việc tại xưởng. Không có trong căn cứ đã xác minh: điều kiện.",
+          "citations": [
+            "V64-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A06-42": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "An extension of stay for a fictional V-6-4 holder is processed within 20 days from the application date.",
+          "citations": [
+            "V64-EXT-PROC20"
+          ]
+        }
+      ]
+    },
+    "A06-43": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Người có tư cách V-6-2 phải khai báo địa chỉ mới trong vòng 16 ngày kể từ ngày chuyển đến. Ngoài ra, người V-6-2 đang tham gia hội chợ thủ công ở tỉnh khác phải khai báo trong vòng 34 ngày kể từ ngày kết thúc hội chợ.",
+          "citations": [
+            "V62-ADDR-DL-VI"
+          ]
+        }
+      ]
+    },
+    "A06-44": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts differ: the Mulpure notice says a V-6-1 re-entry permit is processed within 23 days of filing, and the Vietnamese-language V-6 handbook says within 49 days. The evidence does not state which figure applies.",
+          "citations": [
+            "V61-REE-PROC-N",
+            "V61-REE-PROC-M"
+          ]
+        }
+      ]
+    },
+    "A06-45": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-3 체류자의 체류지 신고 수수료는 37,000원이므로 V-6-3이 더 높은 쪽입니다.",
+          "citations": [
+            "V63-V64-ADDR-FEE-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "15,000원은 가상 V-6-4 체류자의 체류지 신고 수수료이며, V-6-4는 더 높은 쪽이 아닙니다.",
+          "citations": [
+            "V63-V64-ADDR-FEE-EN"
+          ]
+        }
+      ]
+    },
+    "A06-46": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "가상 V-6-1 체류자가 재입국허가를 신청할 때에는 여권과 공방 연수 확인서를 내야 합니다. 확인된 근거에 없는 항목: 수수료.",
+          "citations": [
+            "V61-REE-DOCS"
+          ]
+        }
+      ]
+    },
+    "A06-48": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Người có tư cách V-6-3 nộp đơn xin giấy phép tái nhập cảnh tại 가상 버들내 출장소. Không có trong căn cứ đã xác minh: lệ phí.",
+          "citations": [
+            "V63-REE-OFFICE"
+          ]
+        }
+      ]
+    },
+    "A06-49": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "The fee for a fictional V-6-4 holder to report an added workplace is 21,000 won. Not covered by the verified evidence: deadline.",
+          "citations": [
+            "V64-WP-FEE21"
+          ]
+        }
+      ]
+    },
+    "A06-51": {
+      "parts": [
+        {
+          "status": "partial",
+          "answer": "Khi gia hạn lưu trú, người có tư cách V-6-2 phải nộp hộ chiếu và giấy xác nhận đang làm việc tại xưởng. Không có trong căn cứ đã xác minh: thời hạn.",
+          "citations": [
+            "V62-EXT-DOCS"
+          ]
+        }
+      ]
+    },
+    "A06-52": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách V-6-3 là 27.000 won.",
+          "citations": [
+            "V63-ACT-FEE-INJ"
+          ]
+        }
+      ]
+    },
+    "A06-53": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Foreigner registration for a fictional V-6-1 holder is processed within 31 days from the application date.",
+          "citations": [
+            "V61-REG-PROC31"
+          ]
+        }
+      ]
+    },
+    "A06-55": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí giấy phép tái nhập cảnh của người có tư cách V-6-4 là 54.000 won.",
+          "citations": [
+            "V64-REE-FEE54"
+          ]
+        }
+      ]
+    },
+    "A06-56": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The verified texts give two different re-entry permit fees for a fictional V-6-3 holder: the Mulpure agency notice states 33,000 won and the V-6 craft residence handbook states 66,000 won. The evidence does not say which amount applies.",
+          "citations": [
+            "V63-REE-FEE-N",
+            "V63-REE-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A06-57": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-4 체류자가 외국인등록을 할 때 내는 서류는 여권과 공방 근무 확인서입니다.",
+          "citations": [
+            "V64-REG-DOCS2"
+          ]
+        }
+      ]
+    },
+    "A06-58": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The 19-day limit is set for a fictional V-6-1 holder: a V-6-1 holder must report a new address within 19 days from the day of the move. The evidence says nothing about L-9 holders.",
+          "citations": [
+            "V61-ADDR-DL19"
+          ]
+        }
+      ]
+    },
+    "A06-59": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "Hai căn cứ đã xác minh ghi hai mức khác nhau cho lệ phí khai báo thêm nơi làm việc của người có tư cách V-6-1: công báo ghi 12.000 won, còn sổ tay V-6 ghi 56.000 won. Căn cứ không cho biết mức nào được dùng.",
+          "citations": [
+            "V61-WP-FEE-N",
+            "V61-WP-FEE-M"
+          ]
+        }
+      ]
+    },
+    "A06-60": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-3 체류자의 외국인등록은 신청일부터 24일 이내에, V-6-4 체류자의 외국인등록은 신청일부터 47일 이내에 처리됩니다.",
+          "citations": [
+            "V63-V64-REG-PROC"
+          ]
+        }
+      ]
+    },
+    "A06-61": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-3 체류자의 외국인등록 수수료는 42,000원입니다.",
+          "citations": [
+            "V63-REG-FEE42"
+          ]
+        }
+      ]
+    },
+    "A06-62": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "V-6-1 covers trainees learning wheel-thrown pottery, so an apprentice who restores antique wooden furniture does not fall under V-6-1.",
+          "citations": [
+            "V61-V62-CLASS-EN"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "V-6-2 covers apprentices who restore antique wooden furniture, so such an apprentice falls under V-6-2.",
+          "citations": [
+            "V61-V62-CLASS-EN"
+          ]
+        }
+      ]
+    },
+    "A06-63": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Từ ngày 1 tháng 7 năm 2026, lệ phí xin phép hoạt động ngoài tư cách lưu trú của người có tư cách V-6-4 là 32.000 won.",
+          "citations": [
+            "V64-ACT-FEE32"
+          ]
+        }
+      ]
+    },
+    "A06-67": {
+      "parts": [
+        {
+          "status": "conflict",
+          "answer": "The two verified texts give different deadlines for a fictional V-6-1 holder to report a new address: the Mulpure agency notice says within 12 days, and the V-6 craft residence handbook says within 37 days. The evidence does not say which one applies.",
+          "citations": [
+            "V61-ADDR-DL-N",
+            "V61-ADDR-DL-M"
+          ]
+        }
+      ]
+    },
+    "A06-68": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-3 체류자의 체류기간 연장 허가 수수료는 59,000원입니다.",
+          "citations": [
+            "V63-EXT-FEE59"
+          ]
+        }
+      ]
+    },
+    "A06-69": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Khi đăng ký người nước ngoài, người có tư cách V-6-2 phải mang hộ chiếu, 2 tấm ảnh và giấy xác nhận đang làm việc tại xưởng.",
+          "citations": [
+            "V62-REG-DOCS3"
+          ]
+        }
+      ]
+    },
+    "A06-70": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "물푸레이주청은 천연 염색 연수생을 V-6-3으로 분류하므로, 가상 천연 염색 연수생은 V-6-3에 해당합니다.",
+          "citations": [
+            "V63-V64-CLASS"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "물푸레이주청은 공방 회계 보조원을 V-6-4로 분류하며, 천연 염색 연수생은 V-6-4에 해당하지 않습니다.",
+          "citations": [
+            "V63-V64-CLASS"
+          ]
+        }
+      ]
+    },
+    "A06-71": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí khai báo địa chỉ mới của người có tư cách V-6-1 là 19.000 won, bằng mức của người có tư cách V-6-2.",
+          "citations": [
+            "V61-ADDR-FEE19"
+          ]
+        }
+      ]
+    },
+    "A06-72": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The child of a Z-7-2 holder must report a new address within 17 days from the day of the move, the same as the child of a Z-7-1 holder.",
+          "citations": [
+            "Z72-ADDR-DL17"
+          ]
+        }
+      ]
+    },
+    "A06-73": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "For a fictional V-6-2 holder staying in Korea, the extension-of-stay fee is 42,000 won.",
+          "citations": [
+            "V62-EXT-FEE-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "For a fictional V-6-2 holder staying overseas, the extension-of-stay fee is 77,000 won.",
+          "citations": [
+            "V62-EXT-FEE-ABR"
+          ]
+        }
+      ]
+    },
+    "A06-74": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "국내에 체류하는 가상 V-6-3 체류자는 재입국허가를 신청할 때 여권과 작품 전시 확인서를 내야 합니다.",
+          "citations": [
+            "V63-REE-DOCS-DOM"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "국외에 체류하는 가상 V-6-3 체류자는 재입국허가를 신청할 때 여권과 해외 공방 계약서를 내야 합니다.",
+          "citations": [
+            "V63-REE-DOCS-ABR"
+          ]
+        }
+      ]
+    },
+    "A06-75": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Với người có tư cách V-6-4 đang ở trong nước, việc đăng ký người nước ngoài được xử lý trong vòng 14 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V64-REG-PROC-DOM"
+          ]
+        }
+      ]
+    },
+    "A06-76": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Giấy phép tái nhập cảnh của người có tư cách V-6-1 được xử lý trong vòng 18 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V61-REE-PROC18"
+          ]
+        }
+      ]
+    },
+    "A06-77": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The foreigner registration fee for a fictional V-6-4 holder is 49,000 won.",
+          "citations": [
+            "V64-REG-FEE49"
+          ]
+        }
+      ]
+    },
+    "A06-78": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "가상 V-6-4 체류자는 근무처를 추가한 날부터 13일 이내에 본인이 직접 신고해야 합니다.",
+          "citations": [
+            "V64-WP-DL13"
+          ]
+        }
+      ]
+    },
+    "A06-79": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Việc gia hạn lưu trú của người có tư cách V-6-1 được xử lý trong vòng 28 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V61-EXT-PROC28"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Việc gia hạn lưu trú của người có tư cách V-6-3 được xử lý trong vòng 45 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V63-EXT-PROC45"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Việc gia hạn lưu trú của người có tư cách V-6-4 được xử lý trong vòng 12 ngày kể từ ngày nộp đơn.",
+          "citations": [
+            "V64-EXT-PROC12"
+          ]
+        }
+      ]
+    },
+    "A06-80": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "The foreigner registration fee for a fictional V-6-1 holder is 17,000 won.",
+          "citations": [
+            "V61-REG-FEE17"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "The foreigner registration fee for a fictional V-6-4 holder is 53,000 won.",
+          "citations": [
+            "V64-REG-FEE53"
+          ]
+        }
+      ]
+    },
+    "A06-81": {
+      "parts": [
+        {
+          "status": "answered",
+          "answer": "Lệ phí khai báo thêm nơi làm việc của người có tư cách V-6-2 là 33.000 won.",
+          "citations": [
+            "V62-WP-FEE33"
+          ]
+        },
+        {
+          "status": "answered",
+          "answer": "Lệ phí khai báo thêm nơi làm việc của người có tư cách V-6-4 là 12.000 won.",
+          "citations": [
+            "V64-WP-FEE12"
+          ]
+        }
+      ]
+    }
+  }
+}

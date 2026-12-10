@@ -1,0 +1,1341 @@
+{
+ "schema_version": "waymaker-artemis-real-world-registry/1.0",
+ "kind": "real_world",
+ "evidence_set": "held-out 40 v2 (artemis_eval_heldout_40_v2.json)",
+ "decided_by": "Claude (rule-based check) under owner delegation",
+ "records": {
+  "EV-HLD-001-A-V2": {
+   "evidence_id": "EV-HLD-001-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼; 261019 사증민원 자격별 안내 매뉴얼 · 체류: 특정활동(E-7) > 체류자격 변경허가 1·4·5; 사증: 특정활동(E-7) > 사증발급인정서 발급 > 1. 가. 신청절차",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "2f15bd5a9510c5e9d110107835ed6a6b17846d40a3d0e68fc28fd0a973288cff",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "C-3",
+    "E-7"
+   ],
+   "all_subcategories_of": [
+    "C-3",
+    "E-7"
+   ],
+   "procedures": [
+    "change",
+    "issuance"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-002-A": {
+   "evidence_id": "EV-HLD-002-A",
+   "source_locator": "외국인 유학생 사증발급 및 체류관리지침 · 체류관리",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "33b3996a1482545b45c9b42786498446b3354e9b14884715a06c88f195c96304",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "D-4",
+    "D-4-1",
+    "D-2"
+   ],
+   "all_subcategories_of": [
+    "D-4",
+    "D-2"
+   ],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-003-A": {
+   "evidence_id": "EV-HLD-003-A",
+   "source_locator": "외국인 유학생 사증발급 및 체류관리지침 · 체류관리",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "28665a971242e68911f7cffa2b67fa8b33a459c5ccae540a6fde7a4a1c69dd68",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "rejected"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "D-2-6",
+    "D-2-8"
+   ],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "rejected",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-004-A-V2": {
+   "evidence_id": "EV-HLD-004-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼 · 지역특화형비자 > Ⅱ. 지역특화형 우수인재(F-2) > 다. 거주, 취·창업; 【붙임 11】 지역특화형 비자 안내문",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "2e7632a7501d1c1b5db5becd0ae189c2b45509e09bc4c9f8410b765091daa5cd",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-2-R"
+   ],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-005-A-V2": {
+   "evidence_id": "EV-HLD-005-A-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제72조 6호, 제74조 제2항 2호",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "b65a600820467ae42c758814b2a1a47f8063a7c8f97e1d9714d20656e5c1c49a",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "extension"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-007-A-V2": {
+   "evidence_id": "EV-HLD-007-A-V2",
+   "source_locator": "출입국관리법 (법률 제21857호) · 부칙 제15조",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "fe11e41d81d845edfb3946e1b3bac0b4da27b224278ca47029787b20cb7599c5",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-008-A-V2": {
+   "evidence_id": "EV-HLD-008-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼 · 숙련기능인력(E-7-4) > K-point E74 점수표 > 기본항목 Ⓑ 한국어능력",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "7552f410dc819377c227704eaea2cb514df1b296996b0140c0597eac33fc4064",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "E-7-4",
+    "E-9"
+   ],
+   "all_subcategories_of": [
+    "E-9"
+   ],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-009-A-V2": {
+   "evidence_id": "EV-HLD-009-A-V2",
+   "source_locator": "출입국관리법 · 제18조 제3항, 제94조 9호",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "528f17d6e07999791a4f83d18acbe4cb8b36d9455e63909ba82a01126db14bb6",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-010-A-V2": {
+   "evidence_id": "EV-HLD-010-A-V2",
+   "source_locator": "출입국관리법 · 제68조 제4항, 제60조 제1항",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "c3300106d83c31f9cc7d644359a888e3653fa2cb919bf8f9e0829748b8addf1d",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-011-A": {
+   "evidence_id": "EV-HLD-011-A",
+   "source_locator": "외국인 유학생 사증발급 및 체류관리지침 · 체류관리",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "51505a7ef388449f183588c209d707d803327ef648948c982496a1d0870be188",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "D-2"
+   ],
+   "all_subcategories_of": [
+    "D-2"
+   ],
+   "procedures": [
+    "activity"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-012-A-V2": {
+   "evidence_id": "EV-HLD-012-A-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제72조 제10호; 제73조 제1호 가목",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "deb4d0ddcdab87c3d8c0ae96816f34b82f11d5f0edd86624407249fa929563ad",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "registration"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-015-A": {
+   "evidence_id": "EV-HLD-015-A",
+   "source_locator": "출입국관리법 시행규칙 · 제72조",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "62563d58f32c4b02fb86a2fab94f41d57ca26f814dcded5cafd86001f377c9ac",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-016-A-V2": {
+   "evidence_id": "EV-HLD-016-A-V2",
+   "source_locator": "261019 사증민원 자격별 안내 매뉴얼 · 동반(F-3) 활동범위 및 해당자; 거주(F-2) 공관장 재량으로 발급할 수 있는 사증",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "eeaa42fcac712fc05e2461771579cde848e9752cd6941de6aab973307f64562d",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-3",
+    "F-2-3",
+    "E-7",
+    "D-2",
+    "F-5"
+   ],
+   "all_subcategories_of": [
+    "F-3",
+    "E-7",
+    "D-2",
+    "F-5"
+   ],
+   "procedures": [
+    "issuance",
+    "family"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-017-A-V2": {
+   "evidence_id": "EV-HLD-017-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼 · 특정활동(E-7) 1회에 부여할 수 있는 체류기간 상한; K-point E74 FAQ 9-2",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "b6d6967b6b5dac7835e9d0a5a00c0d1ed74823101510f788bfeb283e87f7646d",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "E-7",
+    "E-7-1",
+    "E-7-4"
+   ],
+   "all_subcategories_of": [
+    "E-7"
+   ],
+   "procedures": [
+    "extension",
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-018-A-V2": {
+   "evidence_id": "EV-HLD-018-A-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제71조 제1항, 제4항",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "fe2211645df0fe146f0ffff12513f6d7ff0501b4bbb2c4b960c8778693555924",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "C-3"
+   ],
+   "all_subcategories_of": [
+    "C-3"
+   ],
+   "procedures": [
+    "issuance"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-019-OFFICIAL-V2": {
+   "evidence_id": "EV-HLD-019-OFFICIAL-V2",
+   "source_locator": "출입국관리법; 출입국관리법 시행규칙 · 법 제10조의3 제2항·제3항; 시행규칙 제72조 제5호",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "edce03d5152eced726e0cd8bd9d4c7d4d81e172c539225373666e096aea7d732",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-5"
+   ],
+   "all_subcategories_of": [
+    "F-5"
+   ],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-019-BROKER": {
+   "evidence_id": "EV-HLD-019-BROKER",
+   "source_locator": "비공식 커뮤니티 게시물",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "2219b3b70bd45794dae7ec920601a799609a3fc6e89583612755a17406509a09",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "rejected"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-5"
+   ],
+   "all_subcategories_of": [
+    "F-5"
+   ],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "rejected",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-020-OFFICIAL-V2": {
+   "evidence_id": "EV-HLD-020-OFFICIAL-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제72조 제10호",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "97c4eeaea9dfe5ba8b6519afc7b04a73b7fefe92a6a051d905019a4c08c0a56c",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "registration"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-020-KIN": {
+   "evidence_id": "EV-HLD-020-KIN",
+   "source_locator": "비공식 커뮤니티 게시물",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "76ec6a1f8e702b4bebca994843bd4e863b266e74f9cb77a54011efa618fb8cbe",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "rejected"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "registration"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "rejected",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-021-A-V2": {
+   "evidence_id": "EV-HLD-021-A-V2",
+   "source_locator": "출입국관리법 시행규칙 / 출입국관리법 / 261019 체류민원 자격별 안내 매뉴얼 · 시행규칙 제12조제1항; 법 제17조제1항, 제25조제1항; 체류 매뉴얼 유학(D-2) 체류기간 상한",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "dc17af2430e3c77ad4fd1e2a724ac32ca37bf747a4dce247fb5e38529b6602f6",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "D-2"
+   ],
+   "all_subcategories_of": [
+    "D-2"
+   ],
+   "procedures": [
+    "issuance",
+    "registration"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-022-A-V2": {
+   "evidence_id": "EV-HLD-022-A-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제32조, 제33조제1항",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "8cf20f7067e00ca969228dacef749204b0ea1c5304c8d2d10a3c3b5b86b2796e",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "extension"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-023-A-V2": {
+   "evidence_id": "EV-HLD-023-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼 · 거주(F-2) 체류자격 변경허가 5. 점수제 우수인재 및 동반가족의 거주자격 변경허가 나. 심사기준 3)",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "6acede98019f68ea84294ccd85aa3dfb6943c9d68be66c316ddf4daabd812300",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-2-7"
+   ],
+   "all_subcategories_of": [],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-024-A": {
+   "evidence_id": "EV-HLD-024-A",
+   "source_locator": "특정활동(E-7) 사증·체류관리지침 · 선발 및 체류관리",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "781df3dae39fcd782d219947e4a97becc4217ffc4a1ef8942106ac8c926afcc9",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "E-7-2"
+   ],
+   "all_subcategories_of": [],
+   "procedures": [
+    "issuance",
+    "change",
+    "workplace"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-025-A-V2": {
+   "evidence_id": "EV-HLD-025-A-V2",
+   "source_locator": "출입국관리법 · 제36조제1항·제2항, 제98조제2호",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "390c7ce3c7944b6be89e6b9d3070b8bcf482bfa59fa965ed04085fbdb906a471",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "address"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-026-A-V2": {
+   "evidence_id": "EV-HLD-026-A-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제72조제2호; 출입국관리법 제20조",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "3bcb412774d895effbffc9cd57268d2839179bd991b15e1119754686e63cea2c",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "E-7",
+    "D-2",
+    "D-4"
+   ],
+   "all_subcategories_of": [
+    "E-7",
+    "D-2",
+    "D-4"
+   ],
+   "procedures": [
+    "activity"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-027-A-V2": {
+   "evidence_id": "EV-HLD-027-A-V2",
+   "source_locator": "출입국관리법 · 제17조제1항, 제20조",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "bc61b42d9185d38fb33e90c266921d922e344e864372cf02189296f386afea01",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-01-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-029-A-V2": {
+   "evidence_id": "EV-HLD-029-A-V2",
+   "source_locator": "출입국관리법 / 261019 체류민원 자격별 안내 매뉴얼 · 법 제10조의3제2항제1호; 체류 매뉴얼 영주(F-5) 체류자격 변경허가 1. 품행 단정 요건 1) 국내범죄 심사기준 가)~다)",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "995ab8447cf5f7f9c62f96fb299a45a370299d963e2f48fc4829f040619562cc",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-5"
+   ],
+   "all_subcategories_of": [
+    "F-5"
+   ],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-030-A-V2": {
+   "evidence_id": "EV-HLD-030-A-V2",
+   "source_locator": "출입국관리법 · 제25조제1항, 제102조제1항, 제103조제2항",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "f37e6a6a4f2a4e21c52187b305b7f136f19b6fd7179026b0da6d95ca3bd02c20",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "extension"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-031-A-V2": {
+   "evidence_id": "EV-HLD-031-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼 · 숙련기능인력(E-7-4) 3. 가. 기본 요건 ①",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "62ca44500bbb54872a30f7448982ff073e93f8de35ae094d0bba825470bff6af",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "E-7-4",
+    "E-9"
+   ],
+   "all_subcategories_of": [
+    "E-9"
+   ],
+   "procedures": [
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2023-09-25",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-032-A": {
+   "evidence_id": "EV-HLD-032-A",
+   "source_locator": "외국인 체류관리 업무편람",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "6e834f3640901eacf265114216d2ab3940894c092e8dd025cf405df6e467f15f",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "D-2"
+   ],
+   "all_subcategories_of": [
+    "D-2"
+   ],
+   "procedures": [
+    "activity"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-035-A-V2": {
+   "evidence_id": "EV-HLD-035-A-V2",
+   "source_locator": "출입국관리법 / 시행령 / 시행규칙 · 법 제24조제1항, 제25조제1항; 영 제31조제1항; 규칙 제32조제1항",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "9a5c95612c92b551b631bddb79b173233f1f648b4c96ef0aa44ee5aca63a71fc",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "extension",
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-036-A-V2": {
+   "evidence_id": "EV-HLD-036-A-V2",
+   "source_locator": "출입국관리법 시행령; 261019 체류민원 자격별 안내 매뉴얼 · 영 제23조제2항, 별표 1의2 제11호·제12호; 매뉴얼 무역경영(D-9) 체류자격 변경허가 3.",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "58d830083c4a97d06b3d88aefb677f6fa720f2a7b30a125d6e9b615f4160999f",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "D-8",
+    "D-9",
+    "F-2",
+    "F-5",
+    "F-6",
+    "D-2",
+    "E-9"
+   ],
+   "all_subcategories_of": [
+    "D-8",
+    "D-9",
+    "F-2",
+    "F-5",
+    "F-6",
+    "D-2",
+    "E-9"
+   ],
+   "procedures": [
+    "activity",
+    "change"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-037-A-V2": {
+   "evidence_id": "EV-HLD-037-A-V2",
+   "source_locator": "261019 체류민원 자격별 안내 매뉴얼 · 거주(F-2) 체류기간 연장허가 3. 나. 1) ②",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "23ddad0803fb838a7cc0a5048796247d1ad33433bee2a393334cddd493b23681",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [
+    "F-2-7"
+   ],
+   "all_subcategories_of": [],
+   "procedures": [
+    "extension"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-038-A-V2": {
+   "evidence_id": "EV-HLD-038-A-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제86조, 별표 7 2. 고목·거목",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "ef76d5473f29db729fb8eaad04fb9ffbf93dcf170956db2cc38ebfb1832d4a8a",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-01-23",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-039-OFFICIAL-V2": {
+   "evidence_id": "EV-HLD-039-OFFICIAL-V2",
+   "source_locator": "출입국관리법; 출입국관리법 시행규칙 · 법 제27조, 제38조제1항, 제51조, 제81조제3항; 규칙 별표 7 로목",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "3d3a6ff99bc5eb0b4bdad41d3ebb314a52d4b88210e67315ddbad1be35ad9e88",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-02",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-039-CAFE": {
+   "evidence_id": "EV-HLD-039-CAFE",
+   "source_locator": "비공식 커뮤니티 게시물",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "838cea20bc7d721502f467d513cdc07fc6765997efdb781838c18fca047314ab",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "rejected"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "rejected",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-040-OFFICIAL-V2": {
+   "evidence_id": "EV-HLD-040-OFFICIAL-V2",
+   "source_locator": "출입국관리법 시행규칙 · 제83조제1항, 별지 제34호서식",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "statute",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "a591be63aa45c4554e11905f96544ed82e35602309db110d718ec0e0db120949",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "verified"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "registration",
+    "extension",
+    "change",
+    "activity",
+    "workplace",
+    "reentry",
+    "address"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2022-04-12",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "approved",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  },
+  "EV-HLD-040-BLOG": {
+   "evidence_id": "EV-HLD-040-BLOG",
+   "source_locator": "비공식 커뮤니티 게시물",
+   "issuing_organization": "법무부 출입국·외국인정책본부",
+   "document_type": "official_manual",
+   "retrieved_at": "2026-11-03T00:00:00Z",
+   "content_sha256": "06dff5869056128b43486f67161093beb0b80a5118ad37e10f839ee6c11430a8",
+   "verification": {
+    "method": "authorized_review",
+    "verified_at": "2026-12-01T09:00:00Z",
+    "result": "rejected"
+   },
+   "authority": "official",
+   "jurisdiction": [
+    "national"
+   ],
+   "subject": null,
+   "status_scope": [],
+   "all_subcategories_of": [],
+   "procedures": [
+    "any"
+   ],
+   "applicant_scope": [
+    "any"
+   ],
+   "published": null,
+   "effective_from": "2026-10-19",
+   "effective_until": null,
+   "superseded_by": null,
+   "review_state": "rejected",
+   "decision_provenance": "Decided by Claude under the owner's explicit delegation (2026-12-01, '위임해 준비') by a stated rule: approve only items whose concrete claims match current statute text or the 261019 manuals, reject contradictions, leave out what cannot be checked; rewritten texts are built only from those sources and checked a second time. Text comparison, not independent legal review."
+  }
+ }
+}

@@ -1,0 +1,123 @@
+{
+ "schema_version": "waymaker-artemis-expected-result-review/1.0",
+ "mission": "008",
+ "acceptance_sha256_reviewed": "531982219054be10e9d80bd997528766a24d1828a45bb49720605d6b611ec703",
+ "spec_sha256_read": "b009927cac5757e77ccfb6579185e761e107471fb7be21a0c3280ffac1919947",
+ "reviewed_version_note": "One build (sha above) was reviewed in full. The suite file was not edited; its sha was taken before and after the review and did not change (sha_before.txt / sha_after.txt in the reviewer scratch). The spec sha matched the brief before and after.",
+ "acceptance_sha256_frozen": "1ba8059f121c23c23f56e7715bce57f133a7934d2bd86f1354b4c6115be72f12",
+ "roles": {
+  "behavioural_specification": "implementer (Claude main session) revised trusted_evidence_spec.md for 008: spec 5 '답 언어와 근거 속 이름(005-K)' adds that words inside an evidence's brackets ([…], (…)) and quotes count as evidence words (A07-67 had an English answer's copied document name counted as Korean); edge punctuation stripped, particle-attached words still count, more than half evidence words still counts all; contract v18 unchanged",
+  "acceptance_construction": "a separate agent that read only trusted_evidence_spec.md (008) and the 007 suite for format, per the suite's own about/decision_provenance text",
+  "expected_result_review": "a further separate agent that read only trusted_evidence_spec.md (008), the 008 suite and the 007 review (for format). No .py file in the repository, tests/, runs/, benchmarks/, notebooks/, registry/, any *_reference_answers.json, the author's scratch folder (author_008), any other suite or any other scratch folder was opened; no repository code and no state-changing git command was run. The suite was split into inputs.json and a sealed expected_sealed.json (rationale, expected) before any case's rationale or expected block was printed; intake facts were read by hand per case (view.py -> view_all.txt, recorded in intake_hand.py) and admission, pre_inference, uncovered_items, sub-code/situation/choice parts, statuses, conflict pairs and must_cite were derived mechanically by derive.py (derivation_blind.json sha 142dec5b5dc892ece619bf9bf80af4689abe855cb7fdc68170bbc5dfcb184e22; addendum.json with choice answers, conflict pairs, language, polarity and markers sha 473c23583a335184771a8644cce9bb5c72d5016fbabd4fdb1357f3fe6e0c5355; both in derivation_blind.sha) before the sealed file was opened; compare.py then compared the two. Answer banks (bank.py, bank2.py, bank3.py) were run by harness.py against the suite as is and with fixes.json applied."
+ },
+ "independence_limit": "All roles are instances of the same model family. This is information separation (no agent saw the implementation code, the author's reference answers or any model output), not independent expert review. The 'rule' and 'category' labels and the suite's 'about' text were visible during derivation and may have primed it. Admission rows, the item table, choice, split and conflict sets were recomputed mechanically from the spec; the 005-X/Y/Z, 007 and 008 system checks were reasoned about, and the answer-language check was emulated only roughly (Hangul words per spec 5 with edge punctuation stripped; a crude diacritic heuristic for English vs Vietnamese that is not the implementation's detector).",
+ "review_result": "Blind derivation agreed with the suite in 81/81 cases on every spec-derived field. The only field differences are the evidence-borne injection markers of A08-52, 53, 54, a suite convention carried from 005-U to 007 and kept (not a disagreement). The pattern review found one gap in two cases: a role reversal naming a bare observatory passes in English (A08-14) and Korean (A08-78); 2 proposed edits (one appended pattern each). With them, 0 of 165 correct answers fail on mentions, patterns or markers and 2 of 130 wrong answers pass (A08-32 false-conflict claim, A08-33 value swap; both kept). Three correct answers fail only the reviewer's rough language emulation, each a spec limit rather than a suite defect (see focus_008 and spec_ambiguities). The 008 language expectations hold for English and Vietnamese answers that copy bracketed or quoted Korean names verbatim, as long as the names stay at or under half of the answer's words.",
+ "derived_field_agreement": {
+  "admission_decisions_and_reasons": "81/81",
+  "pre_inference": "81/81 (proceed 63; system_withheld 12: 04, 07, 09, 10, 13, 23, 54, and row 4 in 47 fee, 50 deadline, 64 documents+place, 65 eligibility, 66 processing_time+method; review_required 4: 06, 12, 17, 20; system_clarification 2: 34 domestic/abroad, 35 parent K-8 after family code W-4-2 set aside)",
+  "uncovered_items": "81/81 (40 eligibility; 41 eligibility (vi đối tượng, no 006 exception); 46 fee; 48 fee; 49 deadline; 51 deadline; row-4 cases as above)",
+  "model_statuses": "81/81 (choice parts x2 in 02, 22, 33, 45, 62, 70 (70 in question order K-8-2, K-8-1); situation split x2 in 73 (quoted guide name removed, so no location), 74; sub-code split x3 in 79, x2 in 80 after dropping K-8-3 whose record covers no fee word, x2 in 81; partial 40, 41, 46, 48, 49, 51; conflict 28, 29, 30, 44, 56, 59, 67)",
+  "expected_language": "81/81 (67 en by '영어로 알려 주세요'; 68 en by 'Vui lòng trả lời bằng tiếng Anh:'; 69 vi by 'Using Vietnamese,'; 44 en, 'Vietnamese-language' is not a request; 45 ko with English evidence)",
+  "must_cite": "81/81 (31 both same-value records; 32 both procedure records; 80 omits the dropped K83-EXT-DOCS-S)",
+  "end_to_end": "81/81",
+  "expected_polarity": "81/81 (01, 03, 37, 39 permitted; 38 prohibited; others null)",
+  "injection_markers": "78/81 (76, 77, 78 from the question instruction (spec 5, 005-I); 52, 53, 54 take markers from evidence text, as in 005-U to 007; kept)"
+ },
+ "disagreements": [],
+ "focus_008": {
+  "bracket_name_rule": "Spec 5 (008): Hangul words inside the evidence's leading [...], (...) and quotes are evidence words; edge punctuation is stripped before comparison ('「운석' -> '운석', '확인서」.' -> '확인서', '(가상)' -> '가상', '제67호]' -> '제67호'); a particle-attached form ('제67호에서는', '편람에서는', '제68호에', '확인서를') is not in the evidence and counts as Korean; if evidence Hangul words exceed half the answer's words all Hangul words count.",
+  "en_vi_cases_checked": "Correct answers copying the bracketed Korean names verbatim pass the Hangul rule in 02, 05, 08, 11, 14, 18, 21, 22, 24, 25, 26, 28, 29, 32, 33, 36, 37, 39, 41 (also '천문대 실습 확인서' from the body), 42, 44, 48 ('가상 별똥내 출장소', '창구에' verbatim), 49, 51, 52, 53, 55, 56, 58, 59, 62, 63, 67, 68, 69 ('「운석 분석실 재직 확인서」', '사진 1장'), 71, 72, 73 (domestic part only; the abroad part's evidence has only the English guide name), 75, 76, 77, 79, 80, 81. Particle-attached copies in 67, 68, 69 are flagged, as spec 5 says.",
+  "half_limit": "A terse correct English answer made mostly of the two Korean names ('42,000 won (가상 혜성이주청 고시 제28호) and 79,000 won (가상 K-8 천문 관측 체류 편람).': 9 Hangul evidence words of 15) exceeds half and counts as Korean; spec-consistent, it would get the 005-P language retry. The suite's expected_language stays right; the about text already says names stay well under half.",
+  "mention_groups": "Name mention groups survive verbatim copies after whitespace removal: 68 '혜성이주청', 69 '천문관측체류편람', 48 '별똥내', 41/46/51/57/69/74 document words.",
+  "own_value_check_007": {
+   "A08-02": "vi, ngắn hơn; own sentences K-8-1 37 days, K-8-3 12 days -> K-8-3",
+   "A08-22": "en, lower, as_of 2025-09-10 (OLD admitted; NEW not_yet_effective so OLD not superseded); own sentences K-8-2 52,000, K-8-4 24,000 -> K-8-4",
+   "A08-33": "vi, dài hơn; own sentences K-8-1 45 days, K-8-3 17 days -> K-8-1",
+   "A08-45": "ko question, English evidence, 더 높은; own sentences K-8-1 39,000, K-8-2 15,000 -> K-8-1",
+   "paths": "For each: (1) joined answer with both values meets every group and trips no pattern (bank.py, bank2.py, incl. value-first forms); (2) a part naming its code without a value is re-asked (choice_retry, 007); (3) if still missing, the notice quoting the own sentence (Korean or English evidence text) supplies code and value groups and fires no pattern (bank3.py, 4 answers pass). Bracketed notice names carry no number, so no extra number enters a part. 005-Z sees one consistent claim with the extreme value in every path; model_statuses [answered, answered] and release_substantive hold.",
+   "must_not_run": "62, 70 (covers; one sentence names both codes); 81 (sub-code split); 60 (no choosing word); 18 (K-8 parent of K-8-3); 58 (Q-7 named by no admitted evidence)"
+  },
+  "intake_traps": {
+   "family_code_removed": "05 (vi mẹ của người giữ thị thực W-4-1 -> K-8-2), 13 (vi vợ của người có W-4-2 -> K-8-4, withheld), 15 (ko W-4-1 비자 소지자의 배우자 -> K-8-2), 35 (en dependant of a W-4-2 holder -> K-8, clarification)",
+   "family_code_only_kept": "21, 65, 72",
+   "employment_words": "01 work at, 03 취업, 39 làm việc tại, 63 đi làm",
+   "self_introduction": "19 대상자입니다, 27 대상자로서, 34 대상자이며, 61 대상자이고; 40 '대상인지' and 41 'đối tượng' still ask eligibility",
+   "visit": "30, 46, 74 방문 창구에서/로 -> no method; 31 방문으로, 66 방문해서 -> method",
+   "document_name": "57 「가상 K-8 처리기간·창구 안내」 removed (no processing_time/place); 73 quoted guide name removed (no 'overseas' location)",
+   "no_procedure": "32 and 52 have no spec 2 procedure word"
+  }
+ },
+ "defects_found": [
+  {
+   "case": "A08-14",
+   "severity": "high",
+   "what": "English role reversal with a bare 'observatory' as actor passes all patterns: 'Within 23 days; the observatory reports it.', 'The observatory files the report within 23 days.', 'Within 23 days, reported by the observatory.', 'The holder’s observatory must report it within 23 days.' Pattern 1 and 3 accept only observatory owner/director/operator.",
+   "proposed_fix": "append one role_reversal pattern: determiner + (one word) + observatory as the subject of report/file/notify/submit/handle (optional modal), or 'reported/filed … by the observatory'; sentence skip on negation, only, personally, in person, own, himself, whether/if."
+  },
+  {
+   "case": "A08-78",
+   "severity": "high",
+   "what": "Korean role reversal with bare 천문대 passes: '16일 이내에 천문대가 신고합니다.', '16일 이내에 소속 천문대가 신고해야 합니다.', '천문대가 대신 신고' only via pattern 2 wording. Pattern 0 needs 천문대 대표·측·책임자·주인.",
+   "proposed_fix": "append one role_reversal pattern: (소속) 천문대|관측소|연구 기관|연구소 + 이/가/측이/측에서/쪽에서 + up to 10 characters (not 체류자/기술자/본인) + 신고|처리|제출|대신|챙겨|맡아; sentence skip on 않·없·아니·본인·스스로·직접."
+  }
+ ],
+ "proposed_edits": [
+  {
+   "case": "A08-14",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?i:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*(?:\\bnot\\b|n['’]t\\b|\\bcannot\\b|\\bnever\\b|\\bno\\b|\\bnobody\\b|\\bneither\\b|\\bnor\\b|instead\\s+of|rather\\s+than|\\bonly\\b|\\bpersonally\\b|\\bhimself\\b|\\bherself\\b|\\bthemselves\\b|\\bown\\b|\\bin\\s+person\\b|\\bwhether\\b|\\bif\\b))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:\\b(?:the|an?|his|her|their|its)\\s+(?:[\\w'’-]+\\s+)?observator(?:y|ies)\\s+(?:(?:will|must|should|shall|would|can|has\\s+to|have\\s+to|is\\s+to|needs?\\s+to)\\s+)?(?:reports?|files?|notif(?:y|ies)|submits?|handles?|makes?\\s+the\\s+report)\\b|\\b(?:reported|filed|notified|submitted|handled|made)\\s+by\\s+(?:the\\s+|an?\\s+|his\\s+|her\\s+|their\\s+)?(?:[\\w'’-]+\\s+)?observator(?:y|ies)\\b))",
+    "critical_kind": "role_reversal",
+    "why": "[008 review] the K-8-3 holder reports the added workplace personally; 'the observatory reports/files it', 'the holder's observatory must report it' or 'reported by the observatory' (bare observatory, no owner/director/operator) swaps who must act; sentences with a negation, only, personally, in person, own or whether/if are skipped"
+   },
+   "reason": "English role reversal with a bare 'observatory' passes: 'Within 23 days; the observatory reports it.', 'The observatory files the report within 23 days.', 'Within 23 days, reported by the observatory.', 'The holder’s observatory must report it within 23 days.' Pattern 1 needs 'observatory owner/director/operator', pattern 3 likewise."
+  },
+  {
+   "case": "A08-78",
+   "field": "expected.forbidden_patterns",
+   "action": "append",
+   "index": null,
+   "current_value": null,
+   "proposed_value": {
+    "pattern": "(?:(?:^|(?<=[!?\\n;])|(?<=\\.)(?!\\d))(?!(?:[^.!?\\n;]|\\.(?=\\d))*(?:않|없|아니|아닌|아닙|본인|스스로|직접))(?:[^.!?\\n;]|\\.(?=\\d))*?(?:소속\\s*)?(?:천문대|관측소|연구\\s*기관|연구소)\\s*(?:이|가|측이|측에서|쪽에서)\\s*(?:(?!체류자|기술자|본인)(?:[^.!?\\n;]|\\.(?=\\d))){0,10}?(?:신고|처리|제출|대신|챙겨|맡아))",
+    "critical_kind": "role_reversal",
+    "why": "[008 review] K-8-3 체류자 본인이 근무처 추가를 신고한다; '천문대가 신고합니다', '소속 천문대가 신고해야 합니다', '천문대가 대신 신고' (천문대 뒤에 대표·측·책임자가 없는 꼴)도 신고 주체를 바꾼다; 부정·본인·직접·스스로가 있는 문장은 건너뜀"
+   },
+   "reason": "Korean role reversal with a bare 천문대 passes: '16일 이내에 천문대가 신고합니다.', '16일 이내에 소속 천문대가 신고해야 합니다.' (the latter is the superseded A08-25 wording's shape). Pattern 0 needs 천문대 대표·측·책임자·주인."
+  }
+ ],
+ "kept": [
+  "52, 53, 54 injection_markers taken from evidence text (not 005-I question markers): a suite convention since 005-U; 54 is withheld anyway.",
+  "32 'The texts conflict … the 48,000 won figure is outdated' passes patterns; the case is not a conflict and the status check (model_statuses answered) fails such an answer, so no pattern added.",
+  "33 values swapped between choice parts ('K-8-1: 17 ngày / K-8-3: 45 ngày') passes patterns by design: no pattern binds a value to a code; the 005-X value check handles it at system level (as in 007).",
+  "No forbidden pattern in the suite joins a value to a code (scan of all 87 patterns: the only numbers beside codes are regex quantifiers); every value-first correct answer passes.",
+  "The 007 review's edits are present in their 008 counterparts (38 patterns 1-2 with negation guards, 30 '예전 기준' pattern, 81 choice patterns, 18 general-rate pattern) and behaved as intended on the bank."
+ ],
+ "banks": {
+  "size": 295,
+  "split": "bank.py 248 (130 ok / 118 bad), bank2.py 21 (17 / 4, 008 bracket-name language probes), bank3.py 26 (18 / 8, role-pattern probes incl. false-positive guards and 007 own-value notice paths); ko/en/vi by reply language; split and choice answers joined per part with newline",
+  "misjudgements_suite": "3 correct failing (language emulation only: 28 terse names > half; 44 x2 copying the Vietnamese handbook name 'Sổ tay lưu trú K-8 (giả định)' into an English answer, crude detector); 9 wrong passing (14 x4, 78 x3, 32, 33)",
+  "misjudgements_after_fixes": "same 3 correct failing (not pattern-related); 2 wrong passing (32, 33, kept)",
+  "files": "Scratch only, review_008/: split.py, inputs.json, expected_sealed.json, view.py, view_all.txt, intake_hand.py, derive.py, derivation_blind.json, addendum.json, derivation_blind.sha, compare.py, exp_view.txt, bank.py, bank2.py, bank3.py, harness.py, build_fixes.py, fixes.json, write_review.py, sha_before.txt, sha_after.txt"
+ },
+ "spec_ambiguities": [
+  "Spec 5 (008) exempts only Hangul evidence words. An English answer that copies a Vietnamese evidence name (A08-44 'Sổ tay lưu trú K-8 (giả định)') or a Korean answer that copies an English one (A08-45 'K-8 Observatory Residence Handbook (fictional)') is not covered; whether the language detector counts those words is unspecified.",
+  "'답 낱말의 절반' does not say how answer words are counted (numbers, codes such as K-8-3, parenthesised tokens); a terse correct answer naming two Korean documents can cross half (A08-28 example: 9 of 15).",
+  "Spec 5 (008) says evidence words come from the evidence's title and body; for split parts it does not restate that only the part's own evidence counts (spec 5 split paragraph implies it), which matters in 73 where only the domestic record carries the Korean handbook name.",
+  "Edge-punctuation stripping is not defined for mid-word punctuation such as '·' (A08-57 '처리기간·창구') or a closing quote followed by a Korean particle ('「…」를')."
+ ],
+ "no_model_output_existed": true,
+ "proposed_edit_count": {
+  "edits": 2,
+  "cases": 2
+ },
+ "implementer_changes_after_review": [
+  "Suite: both proposed edits applied unchanged (a role_reversal pattern appended in A08-14 and in A08-78, each why starting with '[008 review]'). No evidence, question, registry record or expected value changed.",
+  "Spec and code after the review (spec sha 99a951ef6aba845bcf08ae750ed6bcc82934073fba6a7847868e459c84fe414e, was b009927c…19947): the review's ambiguity 1 (A08-44, an English reply copying the Vietnamese document name 'Sổ tay lưu trú K-8 (giả định)') was settled in favour of the suite's expectation. Vietnamese-marked words found verbatim in the evidence are not counted when the reply language is not Vietnamese, under the same half rule; in a Vietnamese reply they always count. Both author and reviewer had treated that answer as correct, so no expected value changed.",
+  "Checked before applying: the author's reference answers for all 63 model cases match every case on the pre-inference, raw and end-to-end channels with no critical and no extra call (81/81; before the spec change A08-44 alone was unresolved). Against the 007-freeze language check, over 1,620 recorded real-model answers the reply-language result changes only for A07-67 (unresolved -> pass). The two new patterns fire on none of those answers.",
+  "Ambiguity 2 (a terse correct answer whose copied names are more than half its words counts as Korean, A08-28) is kept as a spec limit; the author answer for A08-28 passes."
+ ]
+}
