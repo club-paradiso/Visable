@@ -10,3 +10,14 @@ Copied by hand from the notebook output (the run stopped before it wrote run_rec
   ValueError: Raon1NanoForCausalLM does not support gradient checkpointing.
 
 Model loaded and 996/996 weights initialised (NF4); the failure was before the first optimiser step. No adapter was written.
+
+--- Second attempt (code commit 6efea905c5afc6da4ba4678c3a322e6e5c86d334, which records the refusal and goes on without gradient checkpointing) ---
+Model loaded; the first forward pass of the first training step failed inside the model's own code
+(huggingface/modules/transformers_modules/KRAFTON/Raon_hyphen_1_hyph.../modeling_raon1_nano.py, per_layer_inputs):
+
+  F.linear(embeddings, self.embedding_projection).reshape(layers)
+  RuntimeError: expected mat1 and mat2 to have the same dtype, but got: c10::BFloat16 != f...   (end of the line cut off in the notebook view)
+
+Reading, not verified: prepare_quantized casts parameters up to 50 M elements to fp32, which includes embedding_projection, while the
+embeddings it multiplies stay bfloat16. No adapter was written. Whether a run with that cast left out (small_params=0) would train
+was NOT tried in this session.

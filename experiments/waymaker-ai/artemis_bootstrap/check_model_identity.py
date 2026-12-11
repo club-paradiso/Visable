@@ -30,6 +30,14 @@ EXCEPTIONS = {
     "tests/test_contract_sft.py": "Mission 013 training-gate tests (register keys)",
     "artemis_bootstrap/runs/mission013/chat_template_probe.json": "Mission 013 template probe record (no weights loaded)",
     "artemis_bootstrap/runs/mission013/training_plumbing_test/run_record.json": "Mission 013 training plumbing record (random stand-in, no published weights)",
+    "artemis_bootstrap/runs/mission013b/qwen35_2b/2026-12-11-colab-t4-before__generations.jsonl": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_2b/2026-12-11-colab-t4-before__results.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_2b/run_record.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_2b/summary.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_4b/2026-12-10-colab-t4-before__generations.jsonl": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_4b/2026-12-10-colab-t4-before__results.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_4b/run_record.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
+    "artemis_bootstrap/runs/mission013b/qwen35_4b/summary.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
     "artemis_bootstrap/PR-726-REVIEW-COVERAGE.json": "Post-audit review inventory of the exact 78 baseline PR paths",
 }
 
