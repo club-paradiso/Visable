@@ -1,0 +1,37 @@
+{
+ "schema_version": "waymaker-artemis-weights-manifest/1.0",
+ "run_id": "smoke-m014-gemma4-20",
+ "model_key": "gemma4_e4b",
+ "finished": false,
+ "steps": 10,
+ "checkpoint": "step-10",
+ "adapter_sha256": null,
+ "adapter_sha256_matches_run_record": null,
+ "tar": {
+  "name": "smoke-m014-gemma4-20.tar",
+  "size": 109260800,
+  "sha256": "a221466daa68884bf85db0aef59025b37d9c85c79e9c3f9ed609bafd83310372"
+ },
+ "files": [
+  {
+   "path": "checkpoints/step-10/adapter_state.pt",
+   "size": 36406723,
+   "sha256": "4833f7fec681697b0c9ff7e4b5333c44ec05b76a4663125f2f617998a34598f7"
+  },
+  {
+   "path": "checkpoints/step-10/trainer_state.pt",
+   "size": 72848907,
+   "sha256": "ef1e6eb1b95b4f1912777196b7a676090ccf27048441bb7cb6d7242669b821d3"
+  },
+  {
+   "path": "train_log.jsonl",
+   "size": 283,
+   "sha256": "19b51870adeefab1a2e7a51d4f3345200ae8ce87d1f7f6dab90280c9a438e7fe"
+  }
+ ],
+ "base_model_included": false,
+ "stored_at": "~/dev/artemis-weights/gemma4_e4b/smoke-m014-gemma4-20 (outside git, read-only)",
+ "session": "train1: Colab free T4, code commit d8ec2852780898493e71411227390636f8cbb6b2, cut at step 10 of 20 on purpose",
+ "bundle_sha256": "51f09b7c55ab4f83c37af60a20e1a17675e96a284adf240a1bdc8c806e342b5b",
+ "received_sha256_matches_runtime_print": true
+}
