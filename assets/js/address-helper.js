@@ -19,7 +19,7 @@ const $=id=>document.getElementById(id);
 const requestedLang=new URLSearchParams(location.search).get("lang");
 let lang="ko",selected=null,photoURL=null,drag=null;
 const t=k=>(OCR_COPY[lang]&&OCR_COPY[lang][k])||(dict[lang]&&dict[lang][k])||EN[k]||k;
-function translate(){document.documentElement.lang=lang;keys.textContent=hints[lang];crop.setAttribute("aria-label",t("cropHint"));document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));if(scanResults?.length)showOcrCandidates(scanResults);}
+function translate(){document.documentElement.lang=lang;keys.textContent=hints[lang]||hints.en;crop.setAttribute("aria-label",t("cropHint"));document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));if(scanResults?.length)showOcrCandidates(scanResults);}
 if(requestedLang&&Object.prototype.hasOwnProperty.call(dict,requestedLang))lang=requestedLang;
 $("language").addEventListener("change",e=>{lang=e.target.value;translate();});
 function status(id,value,kind=""){const el=$(id);el.hidden=!value;el.textContent=value||"";el.className="status"+(kind?" "+kind:"");}
@@ -81,24 +81,23 @@ async function installPhoto(file){
 }
 $("photo").addEventListener("change",e=>{void installPhoto(e.target.files[0]);});
 // Desktop: drop an image onto the upload area. Same checks as the file picker
-// (installPhoto validates type and size); only the first file is used.
+// (installPhoto validates type and size); only a single dropped file is accepted.
 (function(){
  const zone=document.querySelector("label.upload");if(!zone)return;
  const over=on=>zone.classList.toggle("is-drag",on);
  ["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();e.dataTransfer.dropEffect="copy";over(true);}}));
  ["dragleave","dragend"].forEach(ev=>zone.addEventListener(ev,()=>over(false)));
- zone.addEventListener("drop",e=>{over(false);const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();void installPhoto(f);});
+ zone.addEventListener("drop",e=>{
+  over(false);
+  const files=e.dataTransfer&&e.dataTransfer.files;
+  if(!files||!files.length)return;
+  e.preventDefault();
+  if(files.length===1)void installPhoto(files[0]);
+  else status("ocrStatus",t("imageError"),"error");
+ });
 })();
 $("galleryPhoto").addEventListener("change",e=>{void installPhoto(e.target.files[0]);});
 $("removePhoto").addEventListener("click",resetPhoto);
-const dropZone=document.querySelector(".upload");
-dropZone.addEventListener("dragover",e=>{e.preventDefault();});
-dropZone.addEventListener("drop",e=>{
- e.preventDefault();
- const files=e.dataTransfer?.files;
- if(files?.length===1)void installPhoto(files[0]);
- else status("ocrStatus",t("imageError"),"error");
-});
 const crop=$("crop"),frame=$("imageFrame");
 const hints={ko:"방향키로 이동 · Shift와 방향키로 크기 조절",en:"Arrow keys to move · Shift + arrows to resize",zh:"方向键移动 · Shift 加方向键调整大小",vi:"Phím mũi tên để di chuyển · Shift + mũi tên để đổi kích thước",id:"Panah untuk bergerak · Shift + panah untuk mengubah ukuran",hi:"तीर से खिसकाएँ · Shift और तीर से आकार बदलें"};
 crop.tabIndex=0;

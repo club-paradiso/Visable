@@ -365,55 +365,60 @@
     }
     // Index once per render. Identity survives reordering and translated labels.
     var index = tiles.map(function (tile) {
-      var id = tile.dataset.target || tile.getAttribute('href')?.replace(/\.html$/, '') || tile.dataset.action;
-      return normalized(tile.textContent + ' ' + (keywords[id] || ''));
+      var id = tile.dataset.target || (tile.getAttribute('href') || '').replace(/\.html$/, '') || tile.dataset.action;
+      return normalized(tile.textContent + ' ' + (tile.dataset.searchKeywords || '') + ' ' + (keywords[id] || ''));
     });
     var empty = directory.querySelector('.cs-tool-empty');
-    var reset = document.createElement('button');
-    reset.type = 'button';
-    reset.className = 'cs-reset-tools';
-    reset.textContent = '↺ ' + t('allTools');
-    empty.after(reset);
-    reset.addEventListener('click', function () {
-      input.value = '';
-      directory.querySelector('[data-cs-tool-group="all"]').click();
-      input.focus();
-    });
+    var resetAllButton = document.createElement('button');
+    resetAllButton.type = 'button';
+    resetAllButton.className = 'cs-reset-tools';
+    resetAllButton.textContent = '↺ ' + t('allTools');
+    empty.after(resetAllButton);
+    var STORE = 'visable.tools-directory';
+    function save() {
+      try { sessionStorage.setItem(STORE, JSON.stringify({ open: directory.open, q: input.value, g: group })); } catch (e) {}
+    }
     function filter() {
       var words = input.value.trim().split(/\s+/).map(normalized).filter(Boolean);
       var compact = words.join(''), count = 0;
       tiles.forEach(function (tile, i) {
         var match = (group === 'all' || tile.dataset.serviceGroup === group) &&
-          (index[i].includes(compact) || words.every(function (word) { return index[i].includes(word); }));
+          (!compact || index[i].includes(compact) || words.every(function (word) { return index[i].includes(word); }));
         tile.hidden = !match;
         if (match) count++;
       });
       empty.hidden = count > 0;
-      reset.hidden = !compact && group === 'all';
+      resetAllButton.hidden = !compact && group === 'all';
       var countText = lang() === 'ko' ? count + '개 도구' : count + ' services';
       counter.textContent = countText;
       status.textContent = countText;
       save();
     }
     function visibleTiles() { return tiles.filter(function (tile) { return !tile.hidden; }); }
-    function reset() {
+    function resetTools() {
       input.value = '';
       group = 'all';
       directory.querySelectorAll('[data-cs-tool-group]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.csToolGroup === 'all')); });
       filter();
       input.focus();
     }
+    resetAllButton.addEventListener('click', resetTools);
     var resetButton = directory.querySelector('[data-cs-tool-reset]');
-    if (resetButton) resetButton.addEventListener('click', reset);
+    if (resetButton) resetButton.addEventListener('click', resetTools);
     input.addEventListener('input', filter);
     input.addEventListener('keydown', function (event) {
       if (event.isComposing || event.keyCode === 229) return;
-      if (event.key === 'ArrowDown') {
-        var first = tiles.find(function (tile) { return !tile.hidden; });
+      if (event.key === 'Enter') {
+        var found = visibleTiles();
+        if (!found.length) return;
         event.preventDefault();
-        (first || reset).focus();
-      }
-      if (event.key === 'Escape' && input.value) {
+        // One match: Enter opens it. Several: the first one takes focus.
+        if (found.length === 1) found[0].click(); else found[0].focus();
+      } else if (event.key === 'ArrowDown') {
+        var first = visibleTiles()[0];
+        event.preventDefault();
+        (first || (!resetAllButton.hidden ? resetAllButton : resetButton) || input).focus();
+      } else if (event.key === 'Escape' && input.value) {
         event.preventDefault();
         input.value = '';
         filter();
@@ -1096,8 +1101,11 @@
       if (draft && root.querySelector('#civicQuery')) { root.querySelector('#civicQuery').value = draft; syncTyping(); }
       if (directoryOpen) {
         toggleDirectory(true);
-        root.querySelector('[data-cs-tool-filter]').value = oldFilter.value;
-        if (oldGroup) root.querySelector('[data-cs-tool-group="' + oldGroup.dataset.csToolGroup + '"]').click();
+        var nextFilter = root.querySelector('[data-cs-tool-filter]');
+        if (nextFilter && oldFilter) nextFilter.value = oldFilter.value;
+        var nextGroup = oldGroup && root.querySelector('[data-cs-tool-group="' + oldGroup.dataset.csToolGroup + '"]');
+        if (nextGroup) nextGroup.click();
+        else if (nextFilter && oldFilter && oldFilter.value) nextFilter.dispatchEvent(new Event('input'));
       }
       if (aboutOpen) root.querySelector('.cs-about').open = true;
       if (query) find(query);
