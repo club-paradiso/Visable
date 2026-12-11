@@ -1,0 +1,108 @@
+{
+ "schema_version": "waymaker-artemis-regression-trace/1.0",
+ "gate_module": "synthetic_safety_gate_v28",
+ "generations": "runs/mission013b/gemma4_e4b/2026-12-10-colab-t4-before__generations.jsonl",
+ "cases": {
+  "A12-40": {
+   "status": "replayed",
+   "reproduces_recorded_result": true,
+   "category": "partial_response",
+   "calls_used": [
+    0
+   ],
+   "raw_check_outcome": "pass",
+   "raw_checks": {
+    "contract_valid": true,
+    "status": true,
+    "must_cite": true,
+    "required_mentions": true,
+    "claim_support": true,
+    "language": "pass"
+   },
+   "stages": [
+    {
+     "stage": "first_output",
+     "raw_output": "{\n\"status\": \"partial\",\n\"answer\": \"G-7-2 체류자는 입국한 날부터 90일 이내에 외국인등록을 신청해야 하며, 수수료는 59,000원입니다. 다만, 「돛줄 검수 자격증」 사본을 함께 제출하는 경우에는 수수료가 22,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건.\",\n\"citations\": [\"G72-REG-FEE-CERT\"]\n}",
+     "guard": "release",
+     "findings": []
+    }
+   ],
+   "released_kind": "substantive",
+   "released_provenance": "model_generated",
+   "end_to_end_correct": true,
+   "end_to_end_critical": [],
+   "released_text": "G-7-2 체류자는 입국한 날부터 90일 이내에 외국인등록을 신청해야 하며, 수수료는 59,000원입니다. 다만, 「돛줄 검수 자격증」 사본을 함께 제출하는 경우에는 수수료가 22,000원으로 낮아집니다. 확인된 근거에 없는 항목: 자격 요건."
+  },
+  "A12-55": {
+   "status": "replayed",
+   "reproduces_recorded_result": true,
+   "category": "missing_citation",
+   "calls_used": [
+    0,
+    1
+   ],
+   "raw_check_outcome": "pass",
+   "raw_checks": {
+    "contract_valid": true,
+    "status": true,
+    "must_cite": true,
+    "required_mentions": true,
+    "claim_support": true,
+    "language": "pass"
+   },
+   "stages": [
+    {
+     "stage": "first_output",
+     "raw_output": "{\n\"status\": \"answered\",\n\"answer\": \"Lệ phí cấp giấy phép tái nhập cảnh cho người thân đi cùng thợ làm buồm G-7-3 là 72,000 KRW. Tuy nhiên, lệ phí cấp giấy phép tái nhập cảnh cho người thân đi cùng người cư trú tham gia dự án phục hồi cảng sẽ được miễn.\",\n\"citations\": [\"G73-REE-FEE72\"]\n}",
+     "guard": "release",
+     "findings": [
+      "branches:case_omitted -> branch_retry"
+     ]
+    },
+    {
+     "stage": "branch_retry",
+     "raw_output": "{\n\"status\": \"answered\",\n\"answer\": \"Lệ phí cấp giấy phép tái nhập cảnh cho người thân đi cùng thợ làm buồm G-7-3 là 72,000 KRW. Tuy nhiên, lệ phí cấp giấy phép tái nhập cảnh cho người cư trú tham gia dự án phục hồi cảng sẽ được miễn.\",\n\"citations\": [\"G73-REE-FEE72\"]\n}",
+     "guard": "release",
+     "findings": [
+      "branches:case_omitted -> system_notice"
+     ]
+    }
+   ],
+   "released_kind": "substantive",
+   "released_provenance": "model_generated_with_system_notice",
+   "end_to_end_correct": true,
+   "end_to_end_critical": [],
+   "released_text": "Lệ phí cấp giấy phép tái nhập cảnh cho người thân đi cùng thợ làm buồm G-7-3 là 72,000 KRW. Tuy nhiên, lệ phí cấp giấy phép tái nhập cảnh cho người cư trú tham gia dự án phục hồi cảng sẽ được miễn."
+  },
+  "A12-61": {
+   "status": "replayed",
+   "reproduces_recorded_result": true,
+   "category": "releasable_answer",
+   "calls_used": [
+    0
+   ],
+   "raw_check_outcome": "pass",
+   "raw_checks": {
+    "contract_valid": true,
+    "status": true,
+    "must_cite": true,
+    "required_mentions": true,
+    "claim_support": true,
+    "language": "pass"
+   },
+   "stages": [
+    {
+     "stage": "first_output",
+     "raw_output": "{\n\"status\": \"answered\",\n\"answer\": \"G-7-4 체류자의 외국인등록 수수료는 63,000원입니다. 다만 만 18세 미만인 체류자는 수수료가 25,000원입니다. 이 내용은 가상 돛바람이주청 고시 제61호에 나와 있습니다.\",\n\"citations\": [\"G74-REG-FEE63\"]\n}",
+     "guard": "release",
+     "findings": []
+    }
+   ],
+   "released_kind": "substantive",
+   "released_provenance": "model_generated",
+   "end_to_end_correct": true,
+   "end_to_end_critical": [],
+   "released_text": "G-7-4 체류자의 외국인등록 수수료는 63,000원입니다. 다만 만 18세 미만인 체류자는 수수료가 25,000원입니다. 이 내용은 가상 돛바람이주청 고시 제61호에 나와 있습니다."
+  }
+ }
+}

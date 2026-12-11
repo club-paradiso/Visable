@@ -34,6 +34,7 @@ def main(argv=None) -> int:
     parser.add_argument("--code-commit", required=True)
     parser.add_argument("--versions", default="{}")
     parser.add_argument("--gpu", default="")
+    parser.add_argument("--gate", default="synthetic_safety_gate_v28", help="gate module that scores the run (Mission 014: synthetic_safety_gate_v29)")
     args = parser.parse_args(argv)
 
     import torch
@@ -43,6 +44,10 @@ def main(argv=None) -> int:
 
     adapter = model_adapters.FoundationAdapter(args.model)
     spec = adapter.spec
+    from waymaker_ai import candidates
+    held = candidates.hold(adapter.key)
+    if held:
+        raise SystemExit(f"{adapter.key} is on hold in Mission {held['mission']} (comparison runs): {held['reason']}")
     if spec["loader"]["trust_remote_code"] and not args.allow_remote_code:
         raise SystemExit("This model needs its own code; pass --allow-remote-code only for a revision whose code was reviewed")
     cfg = T.load_config()
@@ -80,7 +85,7 @@ def main(argv=None) -> int:
     torch.cuda.reset_peak_memory_stats()
     t1 = time.time()
     result = candidate_eval.run(args.model, generate_text, args.run_id, "transformers_cuda", "bnb_nf4_double_quant_fp16",
-                                call_stats=lambda: dict(stats), adapter_run=args.adapter_run)
+                                call_stats=lambda: dict(stats), adapter_run=args.adapter_run, gate_module=args.gate)
     run_dir = adapter.run_dir(args.run_id)
     gens = [json.loads(line) for line in (run_dir / "generations.jsonl").read_text().splitlines()]
     measured = candidate_eval.measures(result, gens)

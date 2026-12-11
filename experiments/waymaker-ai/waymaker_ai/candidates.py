@@ -40,6 +40,7 @@ def configuration(path: Path = CONFIG_PATH) -> dict:
         raise ValueError("Run records must stay separate per model")
     if set(policy.get("candidates_may_not_run_as") or []) < {"production", "canonical_gate", "official_result"}:
         raise ValueError("A candidate may not be allowed to run as production, the canonical gate or an official result")
+    _validate_holds(policy.get("mission_holds"), doc.get("candidates") or {}, canonical)
     athena = doc.get("athena") or {}
     if athena.get("foundation_status") != ATHENA_STATUS or len(athena.get("selection_procedure") or []) != 7:
         raise ValueError("Athena's foundation must stay undecided, with its seven-step selection procedure")
@@ -54,6 +55,27 @@ def configuration(path: Path = CONFIG_PATH) -> dict:
     if (base["repo_id"], base["revision"]) != (upstream["upstream"], upstream["upstream_revision"]):
         raise ValueError("The baseline entry must be the audited foundation checkpoint and revision")
     return doc
+
+
+def _validate_holds(holds, candidates: Mapping, canonical: str) -> None:
+    """Mission 014: candidates parked for a mission. The baseline can never be parked, and a hold names real entries."""
+    if holds is None:
+        return
+    on_hold = holds.get("on_hold")
+    if not isinstance(on_hold, list) or not on_hold or canonical in on_hold or not set(on_hold) <= set(candidates):
+        raise ValueError("mission_holds.on_hold must name existing candidates and never the baseline")
+    if holds.get("baseline") != canonical:
+        raise ValueError("mission_holds.baseline must be the canonical foundation profile")
+    if set(holds.get("held_activities") or []) != {"further_comparison_runs", "training_runs"}:
+        raise ValueError("mission_holds.held_activities must be further_comparison_runs and training_runs")
+
+
+def hold(key: str, path: Path = CONFIG_PATH):
+    """The mission hold on a candidate (a dict), or None. A held candidate may not be compared further or trained."""
+    holds = (configuration(path)["policy"].get("mission_holds") or {})
+    if key in (holds.get("on_hold") or []):
+        return {"mission": holds["mission"], "reason": holds["reason"], "held_activities": holds["held_activities"]}
+    return None
 
 
 def _validate(key: str, c: Mapping) -> None:

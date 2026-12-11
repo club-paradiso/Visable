@@ -149,3 +149,32 @@ def test_the_identity_guard_still_passes_and_lists_the_register_as_a_permitted_m
     result = check_model_identity.audit()
     assert result["status"] == "PASS", result["violations"]
     assert "configs/artemis_candidates.json" in {p["path"] for p in result["permitted_mentions"]}
+
+
+def test_mission_014_hold_parks_the_other_candidates_and_never_the_baseline(tmp_path):
+    doc = candidates.configuration()
+    holds = doc["policy"]["mission_holds"]
+    assert holds["mission"] == "014" and holds["baseline"] == "gemma4_e4b" and "gemma4_e4b" not in holds["on_hold"]
+    assert set(holds["on_hold"]) == set(doc["candidates"]) - {"gemma4_e4b"}          # entries stay in the register
+    assert candidates.hold("gemma4_e4b") is None and candidates.hold("qwen35_4b")["mission"] == "014"
+    assert candidates.hold("raon1_nano")["held_activities"] == ["further_comparison_runs", "training_runs"]
+    assert doc["athena"]["foundation_status"] == "FOUNDATION_UNDECIDED"
+
+    def parks_baseline(d): d["policy"]["mission_holds"]["on_hold"].append("gemma4_e4b")
+    def parks_unknown(d): d["policy"]["mission_holds"]["on_hold"].append("qwen35_9b")
+    def holds_less(d): d["policy"]["mission_holds"]["held_activities"] = ["training_runs"]
+    for change in (parks_baseline, parks_unknown, holds_less):
+        with pytest.raises(ValueError):
+            candidates.configuration(_write(tmp_path, change))
+
+
+def test_a_held_candidate_is_refused_before_any_weight_is_loaded(capsys):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
+    import train_contract_lora as T
+    for model in ("qwen35_4b", "raon1_nano"):
+        with pytest.raises(T.Refused, match="on hold in Mission 014"):
+            T.refuse_held(model)
+        assert T.main(["--model", model, "--run-id", "smoke-x", "--max-steps", "1", "--check-only"]) == 1
+        assert "on hold in Mission 014" in capsys.readouterr().err
+    T.refuse_held("gemma4_e4b")
+    T.refuse_held(None)          # an unnamed model is refused later, by the gates, with their own message

@@ -69,9 +69,10 @@ def run(model_key: str, generate_text: Callable, run_id: str, runtime: str, quan
             # mean "the model was not run", and for a case split into parts the frozen guard does not handle that.)
             return cleaned if cleaned is not None else ""
 
-        record = grounding_guard.run_case(case["question"], case["intake"], case["evidence"],
-                                          gate.registry_for(case, "acceptance"),
-                                          case.get("as_of") or manifest["evaluation_date"], generate)
+        run_case = getattr(gate, "run_case", grounding_guard.run_case)     # v29 runs the guard under its own claim-support check
+        record = run_case(case["question"], case["intake"], case["evidence"],
+                          gate.registry_for(case, "acceptance"),
+                          case.get("as_of") or manifest["evaluation_date"], generate)
         row = gate.score_case(case, record)
         generations += calls
         rows.append({"case_id": case["id"], "category": case["category"], "model_called": record["model_called"],

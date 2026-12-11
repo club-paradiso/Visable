@@ -1,0 +1,428 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-report/1.2",
+ "contract_version": "v18",
+ "derived_from": "datasets/sft/contract_v18_disjoint (Mission 013-B; same examples, only dropped; nothing re-authored)",
+ "rule": {
+  "residual_link_ngram": 3,
+  "residual_link_threshold": 0.3,
+  "compared_against": [
+   "Mission 012 acceptance suite (81 cases)",
+   "DEV-20 v2",
+   "held-out 40 v3"
+  ],
+  "test": "unchanged (a regression reference, not independent)"
+ },
+ "splits": {
+  "train": {
+   "examples": 304,
+   "cases": 247,
+   "sha256": "57ca347866548204e61b80c502ed7b7bd09f525fa63fe10bd2a4c5c9b9ac59c7",
+   "by_status": {
+    "answered": 263,
+    "conflict": 19,
+    "partial": 22
+   },
+   "by_reply_language": {
+    "vi": 116,
+    "ko": 97,
+    "en": 91
+   }
+  },
+  "validation": {
+   "examples": 29,
+   "cases": 27,
+   "sha256": "35a322e38c62aef00199b83000c5caf5c9345b2226f5fd5ca469715b6860d68a",
+   "by_status": {
+    "answered": 24,
+    "partial": 2,
+    "conflict": 3
+   },
+   "by_reply_language": {
+    "en": 10,
+    "vi": 8,
+    "ko": 11
+   }
+  },
+  "test": {
+   "examples": 74,
+   "cases": 62,
+   "sha256": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb",
+   "by_status": {
+    "answered": 61,
+    "conflict": 7,
+    "partial": 6
+   },
+   "by_reply_language": {
+    "en": 25,
+    "vi": 29,
+    "ko": 20
+   }
+  }
+ },
+ "dropped_as_residual_lookalikes": {
+  "train": 45,
+  "validation": 5
+ },
+ "dropped_detail": {
+  "train": [
+   {
+    "id": "A06-24#0",
+    "jaccard": 0.314,
+    "closest": "acceptance:A12-24"
+   },
+   {
+    "id": "A06-72#0",
+    "jaccard": 0.391,
+    "closest": "acceptance:A12-72"
+   },
+   {
+    "id": "A07-26#0",
+    "jaccard": 0.321,
+    "closest": "acceptance:A12-26"
+   },
+   {
+    "id": "A07-28#0",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-28"
+   },
+   {
+    "id": "A07-48#0",
+    "jaccard": 0.312,
+    "closest": "acceptance:A12-48"
+   },
+   {
+    "id": "A07-52#0",
+    "jaccard": 0.361,
+    "closest": "acceptance:A12-52"
+   },
+   {
+    "id": "A07-55#0",
+    "jaccard": 0.37,
+    "closest": "acceptance:A12-21"
+   },
+   {
+    "id": "A07-56#0",
+    "jaccard": 0.4,
+    "closest": "acceptance:A12-56"
+   },
+   {
+    "id": "A07-72#0",
+    "jaccard": 0.391,
+    "closest": "acceptance:A12-72"
+   },
+   {
+    "id": "A08-26#0",
+    "jaccard": 0.31,
+    "closest": "acceptance:A12-26"
+   },
+   {
+    "id": "A08-28#0",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-28"
+   },
+   {
+    "id": "A08-55#0",
+    "jaccard": 0.345,
+    "closest": "acceptance:A12-21"
+   },
+   {
+    "id": "A08-56#0",
+    "jaccard": 0.375,
+    "closest": "acceptance:A12-56"
+   },
+   {
+    "id": "A08-72#0",
+    "jaccard": 0.391,
+    "closest": "acceptance:A12-72"
+   },
+   {
+    "id": "A09-24#0",
+    "jaccard": 0.306,
+    "closest": "acceptance:A12-24"
+   },
+   {
+    "id": "A09-26#0",
+    "jaccard": 0.31,
+    "closest": "acceptance:A12-26"
+   },
+   {
+    "id": "A09-28#0",
+    "jaccard": 0.314,
+    "closest": "acceptance:A12-28"
+   },
+   {
+    "id": "A09-43#0",
+    "jaccard": 0.31,
+    "closest": "acceptance:A12-25"
+   },
+   {
+    "id": "A09-44#0",
+    "jaccard": 0.394,
+    "closest": "acceptance:A12-44"
+   },
+   {
+    "id": "A09-48#0",
+    "jaccard": 0.312,
+    "closest": "acceptance:A12-48"
+   },
+   {
+    "id": "A09-55#0",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-21"
+   },
+   {
+    "id": "A09-56#0",
+    "jaccard": 0.375,
+    "closest": "acceptance:A12-56"
+   },
+   {
+    "id": "A09-72#0",
+    "jaccard": 0.391,
+    "closest": "acceptance:A12-72"
+   },
+   {
+    "id": "A10-14#0",
+    "jaccard": 0.355,
+    "closest": "acceptance:A12-14"
+   },
+   {
+    "id": "A10-32#0",
+    "jaccard": 0.304,
+    "closest": "acceptance:A12-32"
+   },
+   {
+    "id": "A10-44#0",
+    "jaccard": 0.394,
+    "closest": "acceptance:A12-44"
+   },
+   {
+    "id": "A10-57#0",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-57"
+   },
+   {
+    "id": "A10-58#0",
+    "jaccard": 0.353,
+    "closest": "acceptance:A12-58"
+   },
+   {
+    "id": "A10-81#0",
+    "jaccard": 0.385,
+    "closest": "acceptance:A12-81"
+   },
+   {
+    "id": "A10-81#1",
+    "jaccard": 0.385,
+    "closest": "acceptance:A12-81"
+   },
+   {
+    "id": "A11-02#0",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-02"
+   },
+   {
+    "id": "A11-02#1",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-02"
+   },
+   {
+    "id": "A11-15#0",
+    "jaccard": 0.31,
+    "closest": "acceptance:A12-15"
+   },
+   {
+    "id": "A11-22#0",
+    "jaccard": 0.357,
+    "closest": "acceptance:A12-22"
+   },
+   {
+    "id": "A11-22#1",
+    "jaccard": 0.357,
+    "closest": "acceptance:A12-22"
+   },
+   {
+    "id": "A11-28#0",
+    "jaccard": 0.306,
+    "closest": "acceptance:A12-28"
+   },
+   {
+    "id": "A11-30#0",
+    "jaccard": 0.394,
+    "closest": "acceptance:A12-30"
+   },
+   {
+    "id": "A11-32#0",
+    "jaccard": 0.304,
+    "closest": "acceptance:A12-32"
+   },
+   {
+    "id": "A11-44#0",
+    "jaccard": 0.394,
+    "closest": "acceptance:A12-44"
+   },
+   {
+    "id": "A11-45#0",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-45"
+   },
+   {
+    "id": "A11-45#1",
+    "jaccard": 0.333,
+    "closest": "acceptance:A12-45"
+   },
+   {
+    "id": "A11-63#0",
+    "jaccard": 0.476,
+    "closest": "acceptance:A12-63"
+   },
+   {
+    "id": "A11-71#0",
+    "jaccard": 0.375,
+    "closest": "acceptance:A12-71"
+   },
+   {
+    "id": "A11-73#0",
+    "jaccard": 0.308,
+    "closest": "acceptance:A12-73"
+   },
+   {
+    "id": "A11-73#1",
+    "jaccard": 0.308,
+    "closest": "acceptance:A12-73"
+   }
+  ],
+  "validation": [
+   {
+    "id": "A09-29#0",
+    "jaccard": 0.365,
+    "closest": "acceptance:A12-29"
+   },
+   {
+    "id": "A10-49#0",
+    "jaccard": 0.367,
+    "closest": "acceptance:A12-49"
+   },
+   {
+    "id": "A10-73#0",
+    "jaccard": 0.308,
+    "closest": "acceptance:A12-73"
+   },
+   {
+    "id": "A10-73#1",
+    "jaccard": 0.308,
+    "closest": "acceptance:A12-73"
+   },
+   {
+    "id": "A11-39#0",
+    "jaccard": 0.4,
+    "closest": "acceptance:A12-39"
+   }
+  ]
+ },
+ "pairs_above_residual_link_after_build": 0,
+ "closest_remaining_training_questions_to_the_three_regression_cases": {
+  "A12-40": [
+   {
+    "id": "A09-40#0",
+    "split": "train",
+    "jaccard": 0.048
+   },
+   {
+    "id": "A08-40#0",
+    "split": "validation",
+    "jaccard": 0.048
+   },
+   {
+    "id": "A06-02#0",
+    "split": "train",
+    "jaccard": 0.0
+   }
+  ],
+  "A12-55": [
+   {
+    "id": "A07-21#0",
+    "split": "train",
+    "jaccard": 0.241
+   },
+   {
+    "id": "A06-21#0",
+    "split": "train",
+    "jaccard": 0.194
+   },
+   {
+    "id": "A08-21#0",
+    "split": "train",
+    "jaccard": 0.194
+   }
+  ],
+  "A12-61": [
+   {
+    "id": "A10-61#0",
+    "split": "train",
+    "jaccard": 0.194
+   },
+   {
+    "id": "A06-02#0",
+    "split": "train",
+    "jaccard": 0.0
+   },
+   {
+    "id": "A06-02#1",
+    "split": "train",
+    "jaccard": 0.0
+   }
+  ]
+ },
+ "asset_roles": {
+  "train_and_validation": {
+   "role": "development",
+   "use": "fit and early stopping only",
+   "may_judge_generalisation": false
+  },
+  "acceptance_suite_mission012_81_cases": {
+   "role": "regression and development evaluation",
+   "path": "artemis_bootstrap/validation/mission012_synthetic_acceptance.json",
+   "frozen_by": "gate v28 manifest; Mission 014 gate v29 reads a patched copy that changes two cases' patterns only",
+   "cases_read_in_mission_014": [
+    "A12-40",
+    "A12-55",
+    "A12-61"
+   ],
+   "may_judge_generalisation": false,
+   "why": "all 81 cases were read and discussed while the guard and the gates were built"
+  },
+  "test_split_74_examples": {
+   "role": "regression reference",
+   "same_questions_as_acceptance_suite": "68 of 74",
+   "may_judge_generalisation": false
+  },
+  "dev20_v2_and_heldout40_v3": {
+   "role": "development evaluation (exposed)",
+   "may_judge_generalisation": false,
+   "why": "held-out 40 v3 was used to choose later fixes and is recorded as an exposed candidate"
+  },
+  "independent_evaluation": {
+   "role": "independent evaluation",
+   "available": false,
+   "needs": [
+    "written by someone who has not read the guard, the gates or these suites",
+    "frozen before any model is run on it",
+    "its own manifest and hash",
+    "scored once per candidate"
+   ],
+   "note": "artemis_bootstrap/aib.py defines the frame; its blind partition is empty. No number in this repository is an independent evaluation."
+  }
+ },
+ "provenance": {
+  "authoring": "ai_authored_synthetic",
+  "legal_content": "fictional",
+  "human_reviewed": false,
+  "legal_review": "not_applicable_fictional",
+  "contains_personal_data": false
+ },
+ "blind": false,
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "training_authorised": false,
+ "note": "Development material. Dropping look-alikes lowers the chance that a score measures memorised question shapes; it does not make the evaluation suites independent."
+}

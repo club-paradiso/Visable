@@ -20,7 +20,24 @@
    "free-compute training shown by a recorded run",
    "project owner approval"
   ],
-  "separate_run_records": true
+  "separate_run_records": true,
+  "mission_holds": {
+   "mission": "014",
+   "baseline": "gemma4_e4b",
+   "on_hold": [
+    "raon1_nano",
+    "raon1_mini",
+    "qwen35_2b",
+    "qwen35_4b",
+    "kanana2_3b"
+   ],
+   "held_activities": [
+    "further_comparison_runs",
+    "training_runs"
+   ],
+   "reason": "Mission 014 continues with Gemma 4 E4B as the baseline until the next prototype validation. The entries and every earlier run record stay as they are; the hold only stops new comparison and training runs for these candidates.",
+   "lifted_by": "a later mission brief that names the candidate and the activity; not by a code change"
+  }
  },
  "athena": {
   "foundation_status": "FOUNDATION_UNDECIDED",

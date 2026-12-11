@@ -45,6 +45,7 @@ sys.path.insert(0, str(ROOT / "artemis_bootstrap"))
 sys.path.insert(0, str(ROOT / "training"))
 import contract_sft
 import contract_sft_disjoint
+import contract_sft_m014
 import model_adapters
 from waymaker_ai import candidates
 
@@ -70,6 +71,16 @@ def load_config(path: Path = CONFIG) -> dict:
         if key not in config:
             raise Refused(f"Config is missing {key}")
     return config
+
+
+RESUME_TOLERANCE = 0.05       # same weights, same data: the loss agrees up to numeric noise (as in adapter_check)
+
+
+def refuse_held(model_key) -> None:
+    """Mission 014: a candidate parked for the mission is not trained. Checked on the command line, before the other gates."""
+    held = candidates.hold(model_key) if model_key in candidates.keys() else None
+    if held:
+        raise Refused(f"{model_key} is on hold in Mission {held['mission']} (training runs): {held['reason']}")
 
 
 def gates(args, config: dict) -> dict:
@@ -99,7 +110,7 @@ def gates(args, config: dict) -> dict:
                           "(owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.")
         if adapter.key not in auth["approved_models"]:
             raise Refused(f"The recorded approval does not cover {adapter.key}")
-    data = contract_sft_disjoint if getattr(args, "dataset", "disjoint") == "disjoint" else contract_sft
+    data = {"disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "suite": contract_sft}[getattr(args, "dataset", "disjoint")]
     different = data.check()
     if different:
         raise Refused(f"Dataset files differ from a fresh build: {different}. Rebuild with the dataset's build command.")
@@ -321,7 +332,7 @@ def train(args, config: dict, plan: dict) -> dict:
     total_steps = args.max_steps or steps_per_epoch * opt["num_train_epochs"]
     step, order_rng, log_path = 0, random.Random(seed), run_dir / "train_log.jsonl"
     run_dir.mkdir(parents=True, exist_ok=True)
-    resumed_from = None
+    resumed_from, restored_state, resume_check = None, None, None
     if args.resume and _latest_checkpoint(run_dir):
         checkpoint = _latest_checkpoint(run_dir)
         state = torch.load(checkpoint / "trainer_state.pt", map_location="cpu", weights_only=False)
@@ -332,6 +343,9 @@ def train(args, config: dict, plan: dict) -> dict:
         step, resumed_from = state["step"], checkpoint.name
         order_rng.setstate(state["order_rng"])
         torch.set_rng_state(state["torch_rng"])
+        if state.get("cuda_rng") is not None and device == "cuda":
+            torch.cuda.set_rng_state(state["cuda_rng"])
+        restored_state = state
 
     def validation_loss() -> float:
         model.eval()
@@ -343,12 +357,13 @@ def train(args, config: dict, plan: dict) -> dict:
         model.train()
         return sum(losses) / len(losses)
 
-    def save_checkpoint() -> None:
+    def save_checkpoint(validation=None) -> None:
         target = run_dir / "checkpoints" / f"step-{step}"
         target.mkdir(parents=True, exist_ok=True)
         torch.save(peft.get_peft_model_state_dict(model), target / "adapter_state.pt")
         torch.save({"step": step, "optimizer": optimizer.state_dict(), "order_rng": order_rng.getstate(),
-                    "torch_rng": torch.get_rng_state(), "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "seed": seed,
+                    "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state() if device == "cuda" else None,
+                    "validation_loss": validation, "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "seed": seed,
                     "model": [adapter.key, adapter.spec["revision"]]}, target / "trainer_state.pt")
         for old in sorted((run_dir / "checkpoints").glob("step-*"), key=lambda p: int(p.name.split("-")[1]))[:-config["optimization"]["keep_checkpoints"]]:
             for f in old.iterdir():
@@ -360,6 +375,16 @@ def train(args, config: dict, plan: dict) -> dict:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
     started = time.time()
+    if restored_state is not None and restored_state.get("validation_loss") is not None:
+        # Mission 014: the restored weights must reproduce the validation loss measured when the checkpoint was written.
+        again = validation_loss()
+        resume_check = {"checkpoint": resumed_from, "step": step, "validation_loss_at_save": restored_state["validation_loss"],
+                        "validation_loss_after_restore": again, "abs_difference": abs(again - restored_state["validation_loss"]),
+                        "tolerance": RESUME_TOLERANCE}
+        resume_check["ok"] = resume_check["abs_difference"] <= RESUME_TOLERANCE
+        log({"step": step, "resume_check": resume_check})
+        if not resume_check["ok"]:
+            raise RuntimeError(f"The restored checkpoint does not reproduce its validation loss: {resume_check}")
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
     model.train()
@@ -396,9 +421,13 @@ def train(args, config: dict, plan: dict) -> dict:
         if step % opt["log_every"] == 0 or "validation_loss" in entry:
             log(entry)
         if step % opt["save_every"] == 0 and step < total_steps:
-            save_checkpoint()
+            save_checkpoint(entry.get("validation_loss"))
         if args.stop_after and step >= args.stop_after:       # for tests of --resume: stop as a cut-off session would
-            save_checkpoint()
+            cut_val = entry.get("validation_loss")
+            if cut_val is None:
+                cut_val = validation_loss()                   # measured on the weights that are about to be saved
+            log({"step": step, "checkpoint_validation_loss": cut_val})
+            save_checkpoint(cut_val)
             return {"stopped_at": step, "run_dir": str(run_dir)}
 
     final_val = validation_loss()
@@ -423,7 +452,7 @@ def train(args, config: dict, plan: dict) -> dict:
         "lora": {**config["lora"], "target_modules_used": targets, "target_module_count": len(target_names)}, "optimization": opt,
         "quantization": config["quantization"] if quantized else None, "seed": seed, "device": device,
         "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
-        "steps": step, "resumed_from": resumed_from, "wall_seconds": round(time.time() - started, 1),
+        "steps": step, "resumed_from": resumed_from, "resume_check": resume_check, "wall_seconds": round(time.time() - started, 1),
         "parameters": {"total": total_params, "trainable": trainable, "trainable_share": round(trainable / total_params, 6)},
         "quantized_model_preparation": kbit_prep,
         "resolved_revision": getattr(getattr(base_model, "config", None), "_commit_hash", None),
@@ -487,8 +516,9 @@ def main(argv=None) -> int:
     parser.add_argument("--stop-after", type=int, help="stop after this step as a cut-off session would (tests of --resume)")
     parser.add_argument("--paid-endpoint", help="always refused")
     parser.add_argument("--save-every", type=int, help="override the config's checkpoint interval (a 20-step smoke run needs one below 20)")
-    parser.add_argument("--dataset", default="disjoint", choices=("disjoint", "suite"),
-                        help="disjoint: no question family in two splits (default); suite: the v18 split by suite")
+    parser.add_argument("--dataset", default="disjoint", choices=("disjoint", "m014", "suite"),
+                        help="disjoint: no question family in two splits (default); m014: also without look-alikes of the evaluation "
+                             "questions (Mission 014); suite: the v18 split by suite")
     args = parser.parse_args(argv)
     try:
         if args.paid_endpoint:
@@ -496,6 +526,7 @@ def main(argv=None) -> int:
         if args.local_model and not args.run_id.startswith("smoke-"):
             raise Refused("--local-model is for plumbing tests; use a run id starting 'smoke-'")
         config = load_config(Path(args.config))
+        refuse_held(args.model)
         plan = gates(args, config)
         if args.check_only:
             print(json.dumps({"ok": True, "model": plan["adapter"].key, "smoke": plan["smoke"],
