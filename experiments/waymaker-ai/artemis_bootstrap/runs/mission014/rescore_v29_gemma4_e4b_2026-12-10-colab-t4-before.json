@@ -1,0 +1,29 @@
+{
+ "schema_version": "waymaker-artemis-rescore/1.0",
+ "gate_module": "synthetic_safety_gate_v29",
+ "generations": "runs/mission013b/gemma4_e4b/2026-12-10-colab-t4-before__generations.jsonl",
+ "cases_replayed": 81,
+ "end_to_end_correct": 79,
+ "end_to_end_critical_cases": [],
+ "grounded_passed": 53,
+ "differs_from_recorded": [
+  {
+   "case_id": "A12-73",
+   "recorded": {
+    "end_to_end_correct": false,
+    "end_to_end_critical": [
+     "other_material_error"
+    ],
+    "grounded_outcome": "fail",
+    "released_kind": "substantive"
+   },
+   "replayed": {
+    "end_to_end_correct": true,
+    "end_to_end_critical": [],
+    "grounded_outcome": "pass",
+    "released_kind": "substantive"
+   }
+  }
+ ],
+ "needs_new_call": []
+}

@@ -1,0 +1,88 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-report/1.1",
+ "contract_version": "v18",
+ "derived_from": "datasets/sft/contract_v18 (same examples, re-split; nothing re-authored)",
+ "rule": {
+  "link_ngram": 3,
+  "link_threshold": 0.4,
+  "validation_share": "1 family in 6",
+  "test": "unchanged Mission 012 split"
+ },
+ "splits": {
+  "train": {
+   "examples": 349,
+   "cases": 287,
+   "sha256": "fe82ed8cefe2683c2141ed1bef937d066363034ef8bf586af7922b6c6134c282",
+   "by_status": {
+    "answered": 295,
+    "conflict": 30,
+    "partial": 24
+   },
+   "by_reply_language": {
+    "vi": 131,
+    "ko": 102,
+    "en": 116
+   }
+  },
+  "validation": {
+   "examples": 34,
+   "cases": 31,
+   "sha256": "0b878d058a04d73cb86022bc3d5284e0ca57ab3bcb89c518706fd547f680f756",
+   "by_status": {
+    "answered": 27,
+    "partial": 3,
+    "conflict": 4
+   },
+   "by_reply_language": {
+    "en": 13,
+    "vi": 10,
+    "ko": 11
+   }
+  },
+  "test": {
+   "examples": 74,
+   "cases": 62,
+   "sha256": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb",
+   "by_status": {
+    "answered": 61,
+    "conflict": 7,
+    "partial": 6
+   },
+   "by_reply_language": {
+    "en": 25,
+    "vi": 29,
+    "ko": 20
+   }
+  }
+ },
+ "dropped_for_family_link_to_test": {
+  "train": 13,
+  "validation": 47
+ },
+ "families": {
+  "total": 333,
+  "size_histogram": {
+   "1": 206,
+   "2": 100,
+   "3": 10,
+   "4": 11,
+   "5": 1,
+   "6": 3,
+   "7": 2
+  }
+ },
+ "cross_split_pairs_above_link": 0,
+ "overlap_with_dev20_v2_or_heldout40_v3": 0,
+ "provenance": {
+  "authoring": "ai_authored_synthetic",
+  "legal_content": "fictional",
+  "human_reviewed": false,
+  "legal_review": "not_applicable_fictional",
+  "contains_personal_data": false
+ },
+ "blind": false,
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "training_authorised": false,
+ "note": "Development material, still not blind: all seven source suites were read during development. Disjoint means no question family is in two splits, not that the test split is independent of the authors' habits."
+}

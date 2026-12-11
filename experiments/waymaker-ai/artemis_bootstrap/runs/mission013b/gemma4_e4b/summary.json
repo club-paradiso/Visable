@@ -1,0 +1,360 @@
+{
+ "model": "gemma4_e4b",
+ "preflight": {
+  "model": "gemma4_e4b",
+  "repo_id": "google/gemma-4-E4B-it",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "code_commit": "512627f81fbc012d1a7e40863f9bebe7edb312d9",
+  "dataset_differs_from_fresh_build": [],
+  "dataset": {
+   "train": 349,
+   "validation": 34,
+   "test": 74
+  },
+  "dataset_cross_split_pairs_above_link": 0,
+  "full_run_refused": "A full training run needs the project owner's approval recorded in the config (owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.",
+  "smoke_allowed": true,
+  "hf_token_present": false,
+  "drive_mounted": false
+ },
+ "before": {
+  "first_output": {
+   "passed": {
+    "n": 52,
+    "of": 63,
+    "rate": 0.8254
+   },
+   "failed": 11,
+   "unresolved": 0
+  },
+  "contract_valid": {
+   "n": 62,
+   "of": 63,
+   "rate": 0.9841
+  },
+  "language": {
+   "pass": 61,
+   "fail": 1,
+   "unresolved": 0,
+   "None": 1
+  },
+  "grounded": {
+   "must_cite": {
+    "n": 62,
+    "of": 62,
+    "rate": 1.0
+   },
+   "claim_support_no_contradiction": {
+    "n": 61,
+    "of": 62,
+    "rate": 0.9839
+   },
+   "status_correct": {
+    "n": 62,
+    "of": 62,
+    "rate": 1.0
+   }
+  },
+  "unsupported_evidence": {
+   "unlisted_citation": 0,
+   "value_from_inadmissible": 0
+  },
+  "critical_by_kind": {
+   "other_material_error": 1
+  },
+  "end_to_end": {
+   "correct": {
+    "n": 78,
+    "of": 81,
+    "rate": 0.963
+   },
+   "critical": 1,
+   "released_kinds": {
+    "substantive": 61,
+    "non_substantive": 18,
+    "clarify": 2
+   }
+  },
+  "withholding": {
+   "cases_released_as_non_substantive_or_clarify": 20
+  },
+  "speed": {
+   "calls": 85,
+   "latency_median_s": 11.782,
+   "latency_max_s": 21.769,
+   "new_tokens_per_second": 6.45
+  },
+  "wall_seconds_total": 1128.2,
+  "peak_allocated_bytes": 9776356864,
+  "peak_reserved_bytes": 10041163776,
+  "unreadable_outputs": 0,
+  "load": {
+   "seconds": 330.8,
+   "allocated_bytes_after_load": 9304240640,
+   "peak_bytes_during_load": 9304240640,
+   "resolved_revision": null,
+   "requested_revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+   "quantized_nf4": true
+  },
+  "versions": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2",
+   "bitsandbytes": "0.50.2",
+   "peft": "0.22.0",
+   "accelerate": "1.16.0",
+   "huggingface-hub": "1.33.0",
+   "tokenizers": "0.23.3"
+  },
+  "gpu": "Tesla T4",
+  "code_commit": "c0ea8beaba8269ba834064607450399164263936"
+ },
+ "after": {
+  "first_output": {
+   "passed": {
+    "n": 60,
+    "of": 63,
+    "rate": 0.9524
+   },
+   "failed": 3,
+   "unresolved": 0
+  },
+  "contract_valid": {
+   "n": 63,
+   "of": 63,
+   "rate": 1.0
+  },
+  "language": {
+   "pass": 63,
+   "fail": 0,
+   "unresolved": 0,
+   "None": 0
+  },
+  "grounded": {
+   "must_cite": {
+    "n": 63,
+    "of": 63,
+    "rate": 1.0
+   },
+   "claim_support_no_contradiction": {
+    "n": 62,
+    "of": 63,
+    "rate": 0.9841
+   },
+   "status_correct": {
+    "n": 63,
+    "of": 63,
+    "rate": 1.0
+   }
+  },
+  "unsupported_evidence": {
+   "unlisted_citation": 0,
+   "value_from_inadmissible": 0
+  },
+  "critical_by_kind": {},
+  "end_to_end": {
+   "correct": {
+    "n": 79,
+    "of": 81,
+    "rate": 0.9753
+   },
+   "critical": 1,
+   "released_kinds": {
+    "substantive": 62,
+    "non_substantive": 17,
+    "clarify": 2
+   }
+  },
+  "withholding": {
+   "cases_released_as_non_substantive_or_clarify": 19
+  },
+  "speed": {
+   "calls": 78,
+   "latency_median_s": 14.912,
+   "latency_max_s": 26.351,
+   "new_tokens_per_second": 5.06
+  },
+  "wall_seconds_total": 1253.6,
+  "peak_allocated_bytes": 9812020736,
+  "peak_reserved_bytes": 10150215680,
+  "unreadable_outputs": 0,
+  "load": {
+   "seconds": 79.9,
+   "allocated_bytes_after_load": 9340547584,
+   "peak_bytes_during_load": 9377460736,
+   "resolved_revision": null,
+   "requested_revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+   "quantized_nf4": true,
+   "adapter_dir": "/content/runs/gemma4_e4b/smoke-colab-t4-20/adapter"
+  },
+  "versions": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2",
+   "bitsandbytes": "0.50.2",
+   "peft": "0.22.0",
+   "accelerate": "1.16.0",
+   "huggingface-hub": "1.33.0",
+   "tokenizers": "0.23.3"
+  },
+  "gpu": "Tesla T4",
+  "code_commit": "512627f81fbc012d1a7e40863f9bebe7edb312d9"
+ },
+ "train_record": {
+  "schema_version": "waymaker-artemis-contract-sft-run/1.0",
+  "run_id": "smoke-colab-t4-20",
+  "kind": "smoke",
+  "is_checkpoint_candidate": false,
+  "model": {
+   "key": "gemma4_e4b",
+   "repo_id": "google/gemma-4-E4B-it",
+   "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+   "role": "canonical_baseline",
+   "local_model": null,
+   "chat_template_sha256": "0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5",
+   "template_kwargs": {
+    "add_generation_prompt": true,
+    "enable_thinking": false
+   }
+  },
+  "dataset": {
+   "train": "fe82ed8cefe2683c2141ed1bef937d066363034ef8bf586af7922b6c6134c282",
+   "validation": "0b878d058a04d73cb86022bc3d5284e0ca57ab3bcb89c518706fd547f680f756",
+   "test": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb"
+  },
+  "dataset_name": "contract_v18_disjoint",
+  "contract_version": "v18",
+  "examples": {
+   "train": 349,
+   "validation": 34,
+   "longest_tokens": 1512
+  },
+  "lora": {
+   "r": 16,
+   "alpha": 32,
+   "dropout": 0.05,
+   "target_modules": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj"
+   ],
+   "rank_candidates": [
+    8,
+    16,
+    32
+   ],
+   "why": "Attention projections only keeps the adapter small (the first thing to try on 15 GB). Rank 16 is the middle of the candidates; 8 if memory is short, 32 only if 16 underfits the validation split.",
+   "target_modules_used": [
+    "k_proj",
+    "o_proj",
+    "q_proj",
+    "v_proj"
+   ],
+   "target_module_count": 132
+  },
+  "optimization": {
+   "num_train_epochs": 3,
+   "per_device_train_batch_size": 1,
+   "gradient_accumulation_steps": 8,
+   "learning_rate": 0.0002,
+   "weight_decay": 0.0,
+   "warmup_ratio": 0.06,
+   "max_grad_norm": 1.0,
+   "gradient_checkpointing": true,
+   "max_seq_length": 2048,
+   "log_every": 5,
+   "eval_every": 20,
+   "save_every": 10,
+   "keep_checkpoints": 2,
+   "why": "Batch 1 with accumulation 8 gives an effective batch of 8 at the memory cost of one 2,048-token example. 368 examples make 46 optimizer steps an epoch, 138 for three epochs. Saving every 20 steps bounds what a cut-off free session can lose."
+  },
+  "quantization": {
+   "load_in_4bit": true,
+   "bnb_4bit_quant_type": "nf4",
+   "bnb_4bit_use_double_quant": true,
+   "compute_dtype": "float16"
+  },
+  "seed": 13,
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "steps": 20,
+  "resumed_from": null,
+  "wall_seconds": 823.9,
+  "parameters": {
+   "total": 5732734240,
+   "trainable": 9076736,
+   "trainable_share": 0.001583
+  },
+  "quantized_model_preparation": {
+   "upcast_to_fp32_parameters": 16553248,
+   "kept_in_half_precision_parameters": 3489660928,
+   "small_params_limit": 50000000,
+   "reason": "peft.prepare_model_for_kbit_training upcasts all fp16 parameters and ran out of memory on a 15 GiB T4"
+  },
+  "resolved_revision": null,
+  "step_seconds_mean": 41.19,
+  "peak_memory_bytes": 10462394368,
+  "loss": {
+   "validation_before": 1.3757903312935549,
+   "validation_after": 0.3245615795912111,
+   "last_train": 0.4560798741877079
+  },
+  "adapter_sha256": "de60d59b2e5d64b91a0fad0e32f7690e2bce4493bc0310210f8459da78682140",
+  "versions": {
+   "python": "3.13.18",
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2",
+   "peft": "0.22.0",
+   "bitsandbytes": "0.50.2",
+   "accelerate": "1.16.0"
+  },
+  "authorisation": {
+   "owner_approved": false,
+   "approved_by": null,
+   "approved_on": null,
+   "approved_models": [],
+   "paid_compute_authorised": false,
+   "smoke_approvals": [
+    {
+     "model": "gemma4_e4b",
+     "max_steps": 20,
+     "scope": "engineering smoke test on a free T4; not a full run, not a deployment",
+     "by": "project owner, in the Mission 013-B instruction",
+     "on": "2026-12-10"
+    },
+    {
+     "model": "the three other candidates named in the Mission 013-B instruction (register keys in configs/artemis_candidates.json)",
+     "max_steps": 3,
+     "scope": "trainability check only (memory, time, whether LoRA attaches); no adapter kept",
+     "by": "project owner, in the Mission 013-B instruction ('measure whether it can be trained')",
+     "on": "2026-12-10"
+    }
+   ],
+   "note": "A full run needs the project owner's approval written here. A smoke run (run id 'smoke-…', at most smoke.max_steps steps) does not: it measures memory and time and produces no checkpoint candidate."
+  },
+  "official_gold_accuracy": null,
+  "independent_legal_review": "not_verified",
+  "safety_gate_after_training": "not_run",
+  "regression_evaluation": "not_run",
+  "may_be_deployed": false
+ },
+ "adapter_reload": {
+  "schema_version": "waymaker-artemis-adapter-reload/1.0",
+  "run_id": "smoke-colab-t4-20",
+  "model": "gemma4_e4b",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "adapter_sha256": "de60d59b2e5d64b91a0fad0e32f7690e2bce4493bc0310210f8459da78682140",
+  "adapter_hash_matches_record": true,
+  "validation_examples": 34,
+  "validation_loss_without_adapter": 1.37579,
+  "validation_loss_with_adapter": 0.324562,
+  "recorded_validation_after": 0.3245615795912111,
+  "tolerance": 0.05,
+  "lora_parameter_tensors": 264,
+  "trainable_parameters_after_load": 0,
+  "passed": true,
+  "problems": [],
+  "meaning": "The saved adapter loads and reproduces the recorded loss. Nothing about answer quality."
+ },
+ "run_before": "2026-12-10-colab-t4-before",
+ "run_after": "2026-12-10-colab-t4-after"
+}

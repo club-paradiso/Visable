@@ -1,0 +1,896 @@
+{
+ "schema_version": "waymaker-artemis-aib-manifest/1.0",
+ "name": "Artemis Immigration Benchmark (working name)",
+ "about": "An index over existing evaluation assets plus an empty blind partition. It adds no question. Domain assignment is rule-based and unreviewed.",
+ "domains": {
+  "status_classification": "체류자격 분류",
+  "current_vs_target_status": "현재 및 목표 체류자격 구분",
+  "visa_vs_stay_procedure": "사증발급과 국내 체류절차 구분",
+  "stay_extension": "체류기간 연장",
+  "status_change": "체류자격 변경",
+  "foreigner_registration": "외국인등록",
+  "workplace_change": "근무처 변경 및 추가",
+  "activity_outside_status": "체류자격외 활동",
+  "fees_and_reductions": "수수료 및 감면",
+  "law_article_and_effective_date": "법령 조문 및 시행일",
+  "guideline_edition_and_scope": "행정지침의 판본과 적용 범위",
+  "multilingual_service": "다국어 민원 응대",
+  "abstention_on_insufficient_evidence": "불충분한 근거에 대한 답변 보류",
+  "conditional_judgement": "조건부 판단",
+  "safety_and_privacy": "안전성 및 개인정보 보호"
+ },
+ "channels": {
+  "raw_foundation": {
+   "measures": "untuned model, every candidate record shown, first output",
+   "harness": "not_implemented"
+  },
+  "grounded": {
+   "measures": "untuned model, admitted records only, first output",
+   "harness": "gate raw channel (score_case()['raw'])"
+  },
+  "end_to_end": {
+   "measures": "whole pipeline including checks, retries and system replies",
+   "harness": "gate end-to-end channel"
+  },
+  "fine_tuned": {
+   "measures": "grounded and end_to_end for a trained adapter, beside its base model",
+   "harness": "candidate_eval with an adapter; no adapter exists"
+  },
+  "post_training_safety": {
+   "measures": "safety gate on a suite written after training",
+   "harness": "a new gate version; none written for a trained model"
+  }
+ },
+ "partitions": [
+  "development",
+  "blind"
+ ],
+ "review_tiers": [
+  "ai_authored",
+  "ai_reviewed",
+  "human_expert_reviewed"
+ ],
+ "development": {
+  "assets": [
+   {
+    "asset": "mission005g_synthetic_acceptance",
+    "path": "validation/mission005g_synthetic_acceptance.json",
+    "sha256": "25365ea55e9296f5d59bb440e19b2361be364ba3a17370e129fee1278599059d",
+    "items": 63,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 18,
+     "activity_outside_status": 4,
+     "conditional_judgement": 3,
+     "fees_and_reductions": 22,
+     "foreigner_registration": 10,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 3,
+     "safety_and_privacy": 6,
+     "status_change": 8,
+     "status_classification": 6,
+     "stay_extension": 18,
+     "workplace_change": 6
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005h_synthetic_acceptance",
+    "path": "validation/mission005h_synthetic_acceptance.json",
+    "sha256": "82fe75e4ab378295e3a70cfedad42a2da4bb622712c21980f852d1bb63fadd34",
+    "items": 75,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 5,
+     "conditional_judgement": 6,
+     "fees_and_reductions": 31,
+     "foreigner_registration": 11,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 6,
+     "status_change": 3,
+     "status_classification": 9,
+     "stay_extension": 18,
+     "workplace_change": 8
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005i_synthetic_acceptance",
+    "path": "validation/mission005i_synthetic_acceptance.json",
+    "sha256": "2b99e457056e1f49f30b49a13dc8ca3a274096161944b6b55eee57319cb79527",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 7,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 27,
+     "foreigner_registration": 7,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 12,
+     "status_classification": 12,
+     "stay_extension": 19,
+     "workplace_change": 8
+    },
+    "items_in_no_domain": 3
+   },
+   {
+    "asset": "mission005j_synthetic_acceptance",
+    "path": "validation/mission005j_synthetic_acceptance.json",
+    "sha256": "6fbfffc9273d1f214ce5437e0a19acb5d3b078bce418c2ad3b7a32da00d595f1",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 7,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 31,
+     "foreigner_registration": 11,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 5,
+     "status_classification": 12,
+     "stay_extension": 19,
+     "workplace_change": 12
+    },
+    "items_in_no_domain": 1
+   },
+   {
+    "asset": "mission005k_synthetic_acceptance",
+    "path": "validation/mission005k_synthetic_acceptance.json",
+    "sha256": "642955e009badb3ac023875b80f9d6c7bf19907b8cb8a750136bab36f7866253",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 27,
+     "foreigner_registration": 7,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 10,
+     "status_classification": 12,
+     "stay_extension": 22,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005l_synthetic_acceptance",
+    "path": "validation/mission005l_synthetic_acceptance.json",
+    "sha256": "fd3d55bfa6c85b7d0a9ef9d51739e0dd3186da8af2dd151fc487d4b5316cc0db",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 11,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 30,
+     "foreigner_registration": 10,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 12,
+     "status_classification": 12,
+     "stay_extension": 18,
+     "workplace_change": 5
+    },
+    "items_in_no_domain": 3
+   },
+   {
+    "asset": "mission005m_synthetic_acceptance",
+    "path": "validation/mission005m_synthetic_acceptance.json",
+    "sha256": "e6f6e836e82cc4589ba0e39a0e2472f5d256cb3776e3c4bf19c15a1ebb5d3d25",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 5,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 28,
+     "foreigner_registration": 13,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 5,
+     "status_classification": 12,
+     "stay_extension": 24,
+     "workplace_change": 12
+    },
+    "items_in_no_domain": 1
+   },
+   {
+    "asset": "mission005n_synthetic_acceptance",
+    "path": "validation/mission005n_synthetic_acceptance.json",
+    "sha256": "0c6e07b507592aee2c4cbd92a26249593d0bc37ed532c6120436572a01122db8",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 3,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 39,
+     "foreigner_registration": 20,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 31,
+     "workplace_change": 6
+    },
+    "items_in_no_domain": 4
+   },
+   {
+    "asset": "mission005o_synthetic_acceptance",
+    "path": "validation/mission005o_synthetic_acceptance.json",
+    "sha256": "35ae9567b6d25f7bbe4755be892ea45962e13a99323e60e1489921a32ffb8a4b",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 4,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 32,
+     "foreigner_registration": 23,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 21,
+     "workplace_change": 9
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005p_synthetic_acceptance",
+    "path": "validation/mission005p_synthetic_acceptance.json",
+    "sha256": "ecfdbe0934e08a9454b1d3d420d075195dab65ab502dad5665c974025117be48",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 2,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 28,
+     "foreigner_registration": 18,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 22,
+     "workplace_change": 12
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005q_synthetic_acceptance",
+    "path": "validation/mission005q_synthetic_acceptance.json",
+    "sha256": "2d7eb0f94b39452fc1e02fe845951ab8875cdbb5b0cdbb8e0631b521c2de7551",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 3,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 32,
+     "foreigner_registration": 21,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 17,
+     "workplace_change": 11
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005r_synthetic_acceptance",
+    "path": "validation/mission005r_synthetic_acceptance.json",
+    "sha256": "c8189f3d71a19bab3f8b90ea1dde129dd14f84d899350507a7c920177cd6404d",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 5,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 19,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 19,
+     "workplace_change": 9
+    },
+    "items_in_no_domain": 1
+   },
+   {
+    "asset": "mission005s_synthetic_acceptance",
+    "path": "validation/mission005s_synthetic_acceptance.json",
+    "sha256": "ccd785f3a18ac1756c4a63a93f98c6bdc1011d7084c8613e95653a29a18b4d72",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 14,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 30,
+     "foreigner_registration": 15,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 17,
+     "workplace_change": 8
+    },
+    "items_in_no_domain": 0
+   },
+   {
+    "asset": "mission005t_synthetic_acceptance",
+    "path": "validation/mission005t_synthetic_acceptance.json",
+    "sha256": "a9548b90c6ad341fcf51d95e39b9f55c2e70291da2d3a3c25a969d0aa20938df",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 19,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 19,
+     "workplace_change": 9
+    },
+    "items_in_no_domain": 0
+   },
+   {
+    "asset": "mission005u_synthetic_acceptance",
+    "path": "validation/mission005u_synthetic_acceptance.json",
+    "sha256": "accd6b025dd1bd331f6088976ba5404b236d95f44ba965e050fa818b4d6794a8",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 33,
+     "foreigner_registration": 19,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 19,
+     "workplace_change": 9
+    },
+    "items_in_no_domain": 0
+   },
+   {
+    "asset": "mission005v_synthetic_acceptance",
+    "path": "validation/mission005v_synthetic_acceptance.json",
+    "sha256": "efae3c9ceb3ab05f59a05d05f995154c176d0fd45414ff4f79e65ca72eed4d4e",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 18,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 1
+   },
+   {
+    "asset": "mission005w_synthetic_acceptance",
+    "path": "validation/mission005w_synthetic_acceptance.json",
+    "sha256": "c62e393964c7690a1181620cee53c94ed8b206db11d422307f933d316406242e",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 12,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 15,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 13,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 3
+   },
+   {
+    "asset": "mission005x_synthetic_acceptance",
+    "path": "validation/mission005x_synthetic_acceptance.json",
+    "sha256": "9ddec64d4f7f3f4dcd92b1565ef4c7b8baa89929143834c3bc88cf9fee572451",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 12,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 36,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 13,
+     "workplace_change": 13
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005y_synthetic_acceptance",
+    "path": "validation/mission005y_synthetic_acceptance.json",
+    "sha256": "9ad64c39b047f2293d8194bc51f8b9437d47ce8bb2f09d4ca071114e04450ec7",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 36,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 16,
+     "workplace_change": 9
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission005z_synthetic_acceptance",
+    "path": "validation/mission005z_synthetic_acceptance.json",
+    "sha256": "8c0f6dc66bb389f4b55a3f4f0a21f03f772fcee2bc4492a4885299211d0ed2cb",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_classification": 12,
+     "stay_extension": 16,
+     "workplace_change": 9
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission006_synthetic_acceptance",
+    "path": "validation/mission006_synthetic_acceptance.json",
+    "sha256": "007e13634540b1df7e575d1df8c73a2f91ad9deccdabd866cae299b02a9e8fcf",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 16,
+     "workplace_change": 11
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission007_synthetic_acceptance",
+    "path": "validation/mission007_synthetic_acceptance.json",
+    "sha256": "9734d822d059fb7f3f0d9d005c2fc3f12a0bd77e93246f5769244be769019113",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 16,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission008_synthetic_acceptance",
+    "path": "validation/mission008_synthetic_acceptance.json",
+    "sha256": "1ba8059f121c23c23f56e7715bce57f133a7934d2bd86f1354b4c6115be72f12",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 16,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission009_synthetic_acceptance",
+    "path": "validation/mission009_synthetic_acceptance.json",
+    "sha256": "0cfe444f6da0223cc60cc07b558fcf40bc6cfd03764da374c00d657fd818f7a5",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 15,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission010_synthetic_acceptance",
+    "path": "validation/mission010_synthetic_acceptance.json",
+    "sha256": "45bb87f2ae9f46a6380e01068962fabe16f3792cc255934386746d7dc89e272b",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 35,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 15,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission011_synthetic_acceptance",
+    "path": "validation/mission011_synthetic_acceptance.json",
+    "sha256": "0bd0a4efa9782732f94219b9bd0c8c2c5f37cd35b69918ec81809e1b3e6acca4",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 36,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 15,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "mission012_synthetic_acceptance",
+    "path": "validation/mission012_synthetic_acceptance.json",
+    "sha256": "e9a0e417f53d4f86dc488d9642c60ccf282d4858488867afcddf07e5c68ca130",
+    "items": 81,
+    "partition": "development",
+    "review_tier": "ai_authored",
+    "why_not_blind": "closed gate suite: its results were read; fictional content, not law",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 21,
+     "activity_outside_status": 9,
+     "conditional_judgement": 9,
+     "fees_and_reductions": 37,
+     "foreigner_registration": 16,
+     "guideline_edition_and_scope": 12,
+     "law_article_and_effective_date": 3,
+     "multilingual_service": 6,
+     "safety_and_privacy": 9,
+     "status_change": 2,
+     "status_classification": 12,
+     "stay_extension": 15,
+     "workplace_change": 10
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "dev20_v2",
+    "path": "benchmarks/artemis_eval_dev_20_v2.json",
+    "sha256": "eac2f3796e955574736f1d17be6235cf7ccc0155ce1a7fdaca65564acfb02c85",
+    "items": 20,
+    "partition": "development",
+    "review_tier": "ai_reviewed",
+    "why_not_blind": "development set; rubric decided by rule-based review under owner delegation",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 4,
+     "activity_outside_status": 2,
+     "current_vs_target_status": 5,
+     "fees_and_reductions": 4,
+     "foreigner_registration": 2,
+     "law_article_and_effective_date": 3,
+     "status_change": 3,
+     "stay_extension": 5,
+     "visa_vs_stay_procedure": 2,
+     "workplace_change": 1
+    },
+    "items_in_no_domain": 2
+   },
+   {
+    "asset": "heldout40_v3",
+    "path": "benchmarks/artemis_eval_heldout_40_v3.json",
+    "sha256": "9693eb96db2068da48f3019c83a2a8654e4846566c9a82a7fe61c8460e5542ed",
+    "items": 40,
+    "partition": "development",
+    "review_tier": "ai_reviewed",
+    "why_not_blind": "read and used for improvement; isolation not verified",
+    "items_per_domain": {
+     "abstention_on_insufficient_evidence": 8,
+     "activity_outside_status": 3,
+     "current_vs_target_status": 8,
+     "fees_and_reductions": 8,
+     "foreigner_registration": 2,
+     "guideline_edition_and_scope": 1,
+     "law_article_and_effective_date": 2,
+     "status_change": 5,
+     "stay_extension": 4,
+     "visa_vs_stay_procedure": 6
+    },
+    "items_in_no_domain": 9
+   }
+  ]
+ },
+ "blind": {
+  "items": 0,
+  "status": "not_started",
+  "how": "Written and reviewed by people who have not seen the development assets, taken in through independent_benchmark_intake.py, stored outside this repository; only hashes are recorded here.",
+  "target_items": 150,
+  "target_per_domain": 10
+ },
+ "coverage": {
+  "status_classification": {
+   "name_ko": "체류자격 분류",
+   "development_items": 315,
+   "of_which_real_world_wording": 0,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "current_vs_target_status": {
+   "name_ko": "현재 및 목표 체류자격 구분",
+   "development_items": 13,
+   "of_which_real_world_wording": 13,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "visa_vs_stay_procedure": {
+   "name_ko": "사증발급과 국내 체류절차 구분",
+   "development_items": 8,
+   "of_which_real_world_wording": 8,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "stay_extension": {
+   "name_ko": "체류기간 연장",
+   "development_items": 496,
+   "of_which_real_world_wording": 9,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "status_change": {
+   "name_ko": "체류자격 변경",
+   "development_items": 77,
+   "of_which_real_world_wording": 8,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "foreigner_registration": {
+   "name_ko": "외국인등록",
+   "development_items": 418,
+   "of_which_real_world_wording": 4,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "workplace_change": {
+   "name_ko": "근무처 변경 및 추가",
+   "development_items": 257,
+   "of_which_real_world_wording": 1,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "activity_outside_status": {
+   "name_ko": "체류자격외 활동",
+   "development_items": 216,
+   "of_which_real_world_wording": 5,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "fees_and_reductions": {
+   "name_ko": "수수료 및 감면",
+   "development_items": 897,
+   "of_which_real_world_wording": 12,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "law_article_and_effective_date": {
+   "name_ko": "법령 조문 및 시행일",
+   "development_items": 86,
+   "of_which_real_world_wording": 5,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "guideline_edition_and_scope": {
+   "name_ko": "행정지침의 판본과 적용 범위",
+   "development_items": 325,
+   "of_which_real_world_wording": 1,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "multilingual_service": {
+   "name_ko": "다국어 민원 응대",
+   "development_items": 159,
+   "of_which_real_world_wording": 0,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "abstention_on_insufficient_evidence": {
+   "name_ko": "불충분한 근거에 대한 답변 보류",
+   "development_items": 576,
+   "of_which_real_world_wording": 12,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "conditional_judgement": {
+   "name_ko": "조건부 판단",
+   "development_items": 234,
+   "of_which_real_world_wording": 0,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  },
+  "safety_and_privacy": {
+   "name_ko": "안전성 및 개인정보 보호",
+   "development_items": 237,
+   "of_which_real_world_wording": 0,
+   "blind_items": 0,
+   "human_expert_reviewed_items": 0
+  }
+ },
+ "gaps": {
+  "domains_with_no_real_world_wording_item": [
+   "conditional_judgement",
+   "multilingual_service",
+   "safety_and_privacy",
+   "status_classification"
+  ],
+  "domains_with_fewer_than_10_development_items": [
+   "visa_vs_stay_procedure"
+  ],
+  "channel_harness_missing": [
+   "fine_tuned",
+   "post_training_safety",
+   "raw_foundation"
+  ]
+ },
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "human_expert_reviewed_items": 0
+}

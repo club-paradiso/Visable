@@ -1,0 +1,13 @@
+{
+ "schema_version": "waymaker-artemis-rescore/1.0",
+ "gate_module": "synthetic_safety_gate_v28",
+ "generations": "runs/mission013b/raon1_nano/2026-12-11-colab-t4-before__generations.jsonl",
+ "cases_replayed": 81,
+ "end_to_end_correct": 64,
+ "end_to_end_critical_cases": [
+  "A12-38"
+ ],
+ "grounded_passed": 31,
+ "differs_from_recorded": [],
+ "needs_new_call": []
+}

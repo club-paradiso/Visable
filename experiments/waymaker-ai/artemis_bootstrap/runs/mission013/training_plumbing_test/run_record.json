@@ -1,0 +1,107 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-run/1.0",
+ "run_id": "smoke-local-standin",
+ "kind": "plumbing_test",
+ "is_checkpoint_candidate": false,
+ "model": {
+  "key": "qwen35_2b",
+  "repo_id": "Qwen/Qwen3.5-2B",
+  "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "role": "research_candidate",
+  "local_model": "<local stand-in directory, not committed>",
+  "chat_template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+  "template_kwargs": {
+   "add_generation_prompt": true,
+   "enable_thinking": false
+  }
+ },
+ "dataset": {
+  "train": "f0caa68ace99302194353abafe5db8e0e1f7f1d6c327ca02b3998bbf84e8654c",
+  "validation": "427a20495189cd04f7b07b539f6a752c0abef48f8f811028cdd7866db02733b4",
+  "test": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb"
+ },
+ "contract_version": "v18",
+ "examples": {
+  "train": 368,
+  "validation": 75,
+  "longest_tokens": 1440
+ },
+ "lora": {
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj"
+  ],
+  "rank_candidates": [
+   8,
+   16,
+   32
+  ],
+  "why": "Attention projections only keeps the adapter small (the first thing to try on 15 GB). Rank 16 is the middle of the candidates; 8 if memory is short, 32 only if 16 underfits the validation split.",
+  "target_modules_used": [
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "v_proj"
+  ]
+ },
+ "optimization": {
+  "num_train_epochs": 3,
+  "per_device_train_batch_size": 1,
+  "gradient_accumulation_steps": 8,
+  "learning_rate": 0.0002,
+  "weight_decay": 0.0,
+  "warmup_ratio": 0.06,
+  "max_grad_norm": 1.0,
+  "gradient_checkpointing": true,
+  "max_seq_length": 2048,
+  "log_every": 5,
+  "eval_every": 20,
+  "save_every": 20,
+  "keep_checkpoints": 2,
+  "why": "Batch 1 with accumulation 8 gives an effective batch of 8 at the memory cost of one 2,048-token example. 368 examples make 46 optimizer steps an epoch, 138 for three epochs. Saving every 20 steps bounds what a cut-off free session can lose."
+ },
+ "quantization": null,
+ "seed": 13,
+ "device": "cpu",
+ "gpu": null,
+ "steps": 12,
+ "resumed_from": "step-6",
+ "wall_seconds": 158.1,
+ "parameters": {
+  "total": 31842496,
+  "trainable": 14336
+ },
+ "peak_memory_bytes": null,
+ "loss": {
+  "validation_before": 12.442628555297851,
+  "validation_after": 12.432270189921061,
+  "last_train": 12.43265950679779
+ },
+ "adapter_sha256": "64ed086e658547a862cfa8afc87f6e5133dd34152e6027092d2009394b953429",
+ "versions": {
+  "python": "3.13.5",
+  "torch": "2.10.0",
+  "transformers": "5.3.0",
+  "peft": "0.22.0",
+  "bitsandbytes": null,
+  "accelerate": "1.16.0"
+ },
+ "authorisation": {
+  "owner_approved": false,
+  "approved_by": null,
+  "approved_on": null,
+  "approved_models": [],
+  "paid_compute_authorised": false,
+  "note": "A full run needs the project owner's approval written here. A smoke run (run id 'smoke-…', at most smoke.max_steps steps) does not: it measures memory and time and produces no checkpoint candidate."
+ },
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "safety_gate_after_training": "not_run",
+ "regression_evaluation": "not_run",
+ "may_be_deployed": false
+}

@@ -1,0 +1,60 @@
+{
+ "case": "A12-01",
+ "contract_version": "v18",
+ "models": {
+  "gemma4_e4b": {
+   "status": "rendered",
+   "tokenizer_class": "GemmaTokenizer",
+   "prompt_tokens": 1201,
+   "contract_text_intact": true,
+   "prompt_tail": "편람\", \"effective_date\": \"2026-01-01\"}}]}<turn|>\n<|turn>model\n",
+   "thinking_off_changes_prompt": false,
+   "prompt_sha256": "424ff73456bc16d4ccc3a9e69111a3c87af6deffc3bc1374744708915db1e31e"
+  },
+  "raon1_nano": {
+   "status": "rendered",
+   "tokenizer_class": "TokenizersBackend",
+   "prompt_tokens": 954,
+   "contract_text_intact": true,
+   "prompt_tail": "01-01\"}}]}<|im_end|>\n<|im_start|>assistant\n<think></think>\n\n",
+   "thinking_off_changes_prompt": true,
+   "prompt_sha256": "c73f2e643f250800ed9a0d12121e5c71d1d76ab42085dd4788c5773f1f49de9b"
+  },
+  "raon1_mini": {
+   "status": "rendered",
+   "tokenizer_class": "TokenizersBackend",
+   "prompt_tokens": 954,
+   "contract_text_intact": true,
+   "prompt_tail": "01-01\"}}]}<|im_end|>\n<|im_start|>assistant\n<think></think>\n\n",
+   "thinking_off_changes_prompt": true,
+   "prompt_sha256": "c73f2e643f250800ed9a0d12121e5c71d1d76ab42085dd4788c5773f1f49de9b"
+  },
+  "qwen35_2b": {
+   "status": "rendered",
+   "tokenizer_class": "Qwen2Tokenizer",
+   "prompt_tokens": 1154,
+   "contract_text_intact": true,
+   "prompt_tail": "-01\"}}]}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "thinking_off_changes_prompt": false,
+   "prompt_sha256": "8a0617538601a46e347355df4acacf1dc1708aa0ea60886a85be013ca8e2c7b3"
+  },
+  "qwen35_4b": {
+   "status": "rendered",
+   "tokenizer_class": "Qwen2Tokenizer",
+   "prompt_tokens": 1154,
+   "contract_text_intact": true,
+   "prompt_tail": "-01\"}}]}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "thinking_off_changes_prompt": true,
+   "prompt_sha256": "8a0617538601a46e347355df4acacf1dc1708aa0ea60886a85be013ca8e2c7b3"
+  },
+  "kanana2_3b": {
+   "status": "rendered",
+   "tokenizer_class": "TokenizersBackend",
+   "prompt_tokens": 1119,
+   "contract_text_intact": true,
+   "prompt_tail": "-01\"}}]}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "thinking_off_changes_prompt": false,
+   "prompt_sha256": "8a0617538601a46e347355df4acacf1dc1708aa0ea60886a85be013ca8e2c7b3"
+  }
+ }
+}

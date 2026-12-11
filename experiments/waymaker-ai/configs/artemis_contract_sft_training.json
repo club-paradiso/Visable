@@ -1,0 +1,26 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-training/1.0",
+ "about": "Settings for training/train_contract_lora.py (Mission 013). Not a run: nothing here has been executed on a GPU. Hyper-parameters are starting values chosen to fit a free 15 GB GPU, to be revised after the first smoke run records memory and time.",
+ "authorisation": {
+  "owner_approved": false,
+  "approved_by": null,
+  "approved_on": null,
+  "approved_models": [],
+  "paid_compute_authorised": false,
+  "smoke_approvals": [{"model": "gemma4_e4b", "max_steps": 20, "scope": "engineering smoke test on a free T4; not a full run, not a deployment", "by": "project owner, in the Mission 013-B instruction", "on": "2026-12-10"},
+                      {"model": "the three other candidates named in the Mission 013-B instruction (register keys in configs/artemis_candidates.json)", "max_steps": 3, "scope": "trainability check only (memory, time, whether LoRA attaches); no adapter kept", "by": "project owner, in the Mission 013-B instruction ('measure whether it can be trained')", "on": "2026-12-10"}],
+  "note": "A full run needs the project owner's approval written here. A smoke run (run id 'smoke-…', at most smoke.max_steps steps) does not: it measures memory and time and produces no checkpoint candidate."
+ },
+ "smoke": {"max_steps": 30},
+ "quantization": {"load_in_4bit": true, "bnb_4bit_quant_type": "nf4", "bnb_4bit_use_double_quant": true, "compute_dtype": "float16"},
+ "lora": {"r": 16, "alpha": 32, "dropout": 0.05, "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
+          "rank_candidates": [8, 16, 32],
+          "why": "Attention projections only keeps the adapter small (the first thing to try on 15 GB). Rank 16 is the middle of the candidates; 8 if memory is short, 32 only if 16 underfits the validation split."},
+ "optimization": {
+  "num_train_epochs": 3, "per_device_train_batch_size": 1, "gradient_accumulation_steps": 8,
+  "learning_rate": 0.0002, "weight_decay": 0.0, "warmup_ratio": 0.06, "max_grad_norm": 1.0,
+  "gradient_checkpointing": true, "max_seq_length": 2048,
+  "log_every": 5, "eval_every": 20, "save_every": 20, "keep_checkpoints": 2,
+  "why": "Batch 1 with accumulation 8 gives an effective batch of 8 at the memory cost of one 2,048-token example. 368 examples make 46 optimizer steps an epoch, 138 for three epochs. Saving every 20 steps bounds what a cut-off free session can lose."
+ }
+}

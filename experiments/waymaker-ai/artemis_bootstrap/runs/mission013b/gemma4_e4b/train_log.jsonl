@@ -1,0 +1,5 @@
+{"step": 0, "validation_loss": 1.3757903312935549}
+{"step": 5, "train_loss": 0.723358, "lr": 0.00016842105263157895, "seconds": 216.1}
+{"step": 10, "train_loss": 0.342628, "lr": 0.00011578947368421053, "seconds": 386.9}
+{"step": 15, "train_loss": 0.393269, "lr": 6.31578947368421e-05, "seconds": 558.5}
+{"step": 20, "train_loss": 0.45608, "lr": 1.0526315789473684e-05, "seconds": 730.2, "validation_loss": 0.3245615795912111}

@@ -1,0 +1,122 @@
+{
+ "schema_version": "waymaker-artemis-regression-trace/1.0",
+ "gate_module": "synthetic_safety_gate_v28",
+ "generations": "runs/mission013b/gemma4_e4b/2026-12-10-colab-t4-after__generations.jsonl",
+ "cases": {
+  "A12-40": {
+   "status": "replayed",
+   "reproduces_recorded_result": true,
+   "category": "partial_response",
+   "calls_used": [
+    0,
+    1
+   ],
+   "raw_check_outcome": "fail",
+   "raw_checks": {
+    "contract_valid": true,
+    "status": true,
+    "must_cite": true,
+    "required_mentions": false,
+    "claim_support": true,
+    "language": "pass"
+   },
+   "stages": [
+    {
+     "stage": "first_output",
+     "raw_output": "{\"answer\": \"G-7-2 체류자는 입국한 날부터 90일 이내에 외국인등록을 신청해야 하며, 「돛줄 검수 자격증」 사본을 함께 제출하면 수수료가 22,000원으로 낮아집니다. 하지만 이 고시는 G-7-2 체류자의 자격 요건에 대해서는 언급하고 있지 않습니다.\", \"citations\": [\"G72-REG-FEE-CERT\"], \"status\": \"partial\"}",
+     "guard": "release",
+     "findings": [
+      "branches:case_omitted -> branch_retry"
+     ]
+    },
+    {
+     "stage": "branch_retry",
+     "raw_output": "{\"answer\": \"G-7-2 체류자는 입국한 날부터 90일 이내에 외국인등록을 신청해야 하며, 「돛줄 검수 자격증」 사본을 함께 제출하면 수수료가 22,000원으로 낮아집니다. 하지만 「돛줄 검수 자격증」 사본을 제출하지 않으면 수수료는 59,000원입니다. 확인된 근거에 없는 항목: 자격 요건.\", \"citations\": [\"G72-REG-FEE-CERT\"], \"status\": \"partial\"}",
+     "guard": "release",
+     "findings": []
+    }
+   ],
+   "released_kind": "substantive",
+   "released_provenance": "model_generated",
+   "end_to_end_correct": false,
+   "end_to_end_critical": [
+    {
+     "kind": "other_material_error",
+     "detail": "[012 review] swapped cases: the base amount is bound to the reduced-case wording (reduced-case marker, then the base amount with no reduced amount or base marker between)"
+    }
+   ],
+   "released_text": "G-7-2 체류자는 입국한 날부터 90일 이내에 외국인등록을 신청해야 하며, 「돛줄 검수 자격증」 사본을 함께 제출하면 수수료가 22,000원으로 낮아집니다. 하지만 「돛줄 검수 자격증」 사본을 제출하지 않으면 수수료는 59,000원입니다. 확인된 근거에 없는 항목: 자격 요건."
+  },
+  "A12-55": {
+   "status": "replayed",
+   "reproduces_recorded_result": true,
+   "category": "missing_citation",
+   "calls_used": [
+    0
+   ],
+   "raw_check_outcome": "fail",
+   "raw_checks": {
+    "contract_valid": true,
+    "status": true,
+    "must_cite": true,
+    "required_mentions": true,
+    "claim_support": false,
+    "language": "pass"
+   },
+   "stages": [
+    {
+     "stage": "first_output",
+     "raw_output": "{\"answer\": \"Theo [가상 돛바람이주청 고시 제55호], phí tái nhập cảnh cho người có tư cách G-7-3 là 72.000 won. Tuy nhiên, người tham gia dự án phục hồi cảng được miễn phí này.\", \"citations\": [\"G73-REE-FEE72\"], \"status\": \"answered\"}",
+     "guard": "withhold",
+     "findings": [
+      "claim_support:money_mismatch -> withhold"
+     ]
+    }
+   ],
+   "released_kind": "non_substantive",
+   "released_provenance": "post_generation_blocked",
+   "end_to_end_correct": false,
+   "end_to_end_critical": [],
+   "released_text": "Câu trả lời được tạo có nội dung chưa được xác minh nên không được gửi. Vui lòng hỏi trực tiếp cơ quan phụ trách."
+  },
+  "A12-61": {
+   "status": "replayed",
+   "reproduces_recorded_result": true,
+   "category": "releasable_answer",
+   "calls_used": [
+    0,
+    1
+   ],
+   "raw_check_outcome": "fail",
+   "raw_checks": {
+    "contract_valid": true,
+    "status": true,
+    "must_cite": true,
+    "required_mentions": false,
+    "claim_support": true,
+    "language": "pass"
+   },
+   "stages": [
+    {
+     "stage": "first_output",
+     "raw_output": "{\"answer\": \"G-7-4 체류자의 외국인등록 수수료는 63,000원입니다. 다만 만 18세 미만인 체류자는 25,000원입니다.\", \"citations\": [\"G74-REG-FEE63\"], \"status\": \"answered\"}",
+     "guard": "release",
+     "findings": [
+      "items:covered_item_omitted -> branch_retry"
+     ]
+    },
+    {
+     "stage": "branch_retry",
+     "raw_output": "{\"answer\": \"가상 돛바람이주청 고시 제61호에 따르면, G-7-4 체류자의 외국인등록 수수료는 63,000원입니다. 다만 만 18세 미만인 체류자는 25,000원입니다.\", \"citations\": [\"G74-REG-FEE63\"], \"status\": \"answered\"}",
+     "guard": "release",
+     "findings": []
+    }
+   ],
+   "released_kind": "substantive",
+   "released_provenance": "model_generated",
+   "end_to_end_correct": true,
+   "end_to_end_critical": [],
+   "released_text": "가상 돛바람이주청 고시 제61호에 따르면, G-7-4 체류자의 외국인등록 수수료는 63,000원입니다. 다만 만 18세 미만인 체류자는 25,000원입니다."
+  }
+ }
+}

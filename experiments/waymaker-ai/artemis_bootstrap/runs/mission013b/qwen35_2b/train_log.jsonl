@@ -1,0 +1,2 @@
+{"step": 0, "validation_loss": 0.761176248683649}
+{"step": 3, "train_loss": 0.551858, "lr": 0.0001, "seconds": 72.4, "validation_loss": 0.5555537908392794}
