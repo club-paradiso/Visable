@@ -261,9 +261,17 @@ def prepare_quantized(model, gradient_checkpointing: bool, torch, small_params: 
                 cast += param.numel()
             else:
                 kept += param.numel()
+    checkpointing = "off"
     if gradient_checkpointing and hasattr(model, "gradient_checkpointing_enable"):
-        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        try:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            checkpointing = "on"
+        except ValueError as exc:
+            # Mission 013-B: the Raon-1 nano model class refuses it ("does not support gradient checkpointing"). The run goes
+            # on without it and records that, so a memory failure is not read as something else.
+            checkpointing = f"unsupported_by_model: {exc}"
     return model, {"upcast_to_fp32_parameters": cast, "kept_in_half_precision_parameters": kept, "small_params_limit": small_params,
+                   "gradient_checkpointing": checkpointing,
                    "reason": "peft.prepare_model_for_kbit_training upcasts all fp16 parameters and ran out of memory on a 15 GiB T4"}
 
 

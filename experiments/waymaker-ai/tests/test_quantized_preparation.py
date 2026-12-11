@@ -98,3 +98,21 @@ def test_completion_loss_falls_back_when_the_model_has_no_logit_limit():
     mask = torch.ones_like(ids)
     assert torch.allclose(train_contract_lora.completion_loss(model, ids, mask, labels, torch),
                           model(input_ids=ids, attention_mask=mask, labels=labels).loss)
+
+
+def test_model_that_refuses_gradient_checkpointing_is_recorded_not_fatal():
+    import torch
+    import train_contract_lora as T
+
+    class Refuses(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = torch.nn.Parameter(torch.zeros(4, dtype=torch.float16))
+
+        def gradient_checkpointing_enable(self, **kwargs):
+            raise ValueError("Refuses does not support gradient checkpointing.")
+
+    model, info = T.prepare_quantized(Refuses(), True, torch)
+    assert info["gradient_checkpointing"].startswith("unsupported_by_model")
+    assert "does not support gradient checkpointing" in info["gradient_checkpointing"]
+    assert model.w.dtype == torch.float32

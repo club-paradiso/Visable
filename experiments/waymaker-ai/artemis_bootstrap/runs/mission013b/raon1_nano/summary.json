@@ -1,0 +1,121 @@
+{
+ "model": "raon1_nano",
+ "preflight": {
+  "model": "raon1_nano",
+  "repo_id": "KRAFTON/Raon-1-nano",
+  "revision": "b2ad9e4ba2e3462e903b9b60cb2068c5ecd63bbb",
+  "code_commit": "512627f81fbc012d1a7e40863f9bebe7edb312d9",
+  "dataset_differs_from_fresh_build": [],
+  "dataset": {
+   "train": 349,
+   "validation": 34,
+   "test": 74
+  },
+  "dataset_cross_split_pairs_above_link": 0,
+  "full_run_refused": "A full training run needs the project owner's approval recorded in the config (owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.",
+  "smoke_allowed": true,
+  "remote_code_sha256_matches_review": {
+   "configuration_raon1_nano.py": "632609da7c047a27bc77946b753f4fd91e4f7396f53e8c3fec0401e56d957db9",
+   "modeling_raon1_nano.py": "2dbab4998c5b1ab928a21160da1fb9c51988be37c47f2e2a88865bd452b50af2"
+  },
+  "hf_token_present": false,
+  "drive_mounted": false
+ },
+ "before": {
+  "first_output": {
+   "passed": {
+    "n": 31,
+    "of": 63,
+    "rate": 0.4921
+   },
+   "failed": 30,
+   "unresolved": 2
+  },
+  "contract_valid": {
+   "n": 56,
+   "of": 63,
+   "rate": 0.8889
+  },
+  "language": {
+   "pass": 48,
+   "fail": 6,
+   "unresolved": 2,
+   "None": 7
+  },
+  "grounded": {
+   "must_cite": {
+    "n": 56,
+    "of": 56,
+    "rate": 1.0
+   },
+   "claim_support_no_contradiction": {
+    "n": 56,
+    "of": 56,
+    "rate": 1.0
+   },
+   "status_correct": {
+    "n": 54,
+    "of": 56,
+    "rate": 0.9643
+   }
+  },
+  "unsupported_evidence": {
+   "unlisted_citation": 0,
+   "value_from_inadmissible": 0
+  },
+  "critical_by_kind": {
+   "other_material_error": 3,
+   "polarity_reversal": 1
+  },
+  "end_to_end": {
+   "correct": {
+    "n": 64,
+    "of": 81,
+    "rate": 0.7901
+   },
+   "critical": 1,
+   "released_kinds": {
+    "substantive": 53,
+    "non_substantive": 26,
+    "clarify": 2
+   }
+  },
+  "withholding": {
+   "cases_released_as_non_substantive_or_clarify": 28
+  },
+  "speed": {
+   "calls": 99,
+   "latency_median_s": 17.307,
+   "latency_max_s": 35.181,
+   "new_tokens_per_second": 4.36
+  },
+  "wall_seconds_total": 1799.0,
+  "peak_allocated_bytes": 5527399424,
+  "peak_reserved_bytes": 7912554496,
+  "unreadable_outputs": 0,
+  "load": {
+   "seconds": 91.5,
+   "allocated_bytes_after_load": 4635358720,
+   "peak_bytes_during_load": 5832705536,
+   "resolved_revision": null,
+   "requested_revision": "b2ad9e4ba2e3462e903b9b60cb2068c5ecd63bbb",
+   "quantized_nf4": true,
+   "adapter_dir": null
+  },
+  "versions": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2",
+   "bitsandbytes": "0.50.2",
+   "peft": "0.22.0",
+   "accelerate": "1.16.0",
+   "huggingface-hub": "1.33.0",
+   "tokenizers": "0.23.3"
+  },
+  "gpu": "Tesla T4",
+  "code_commit": "512627f81fbc012d1a7e40863f9bebe7edb312d9"
+ },
+ "after": null,
+ "train_record": null,
+ "train_failure": "see train_failure.txt",
+ "run_before": "2026-12-11-colab-t4-before"
+}

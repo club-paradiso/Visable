@@ -1,0 +1,139 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-run/1.0",
+ "run_id": "smoke-colab-t4-20",
+ "kind": "smoke",
+ "is_checkpoint_candidate": false,
+ "model": {
+  "key": "gemma4_e4b",
+  "repo_id": "google/gemma-4-E4B-it",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "role": "canonical_baseline",
+  "local_model": null,
+  "chat_template_sha256": "0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5",
+  "template_kwargs": {
+   "add_generation_prompt": true,
+   "enable_thinking": false
+  }
+ },
+ "dataset": {
+  "train": "fe82ed8cefe2683c2141ed1bef937d066363034ef8bf586af7922b6c6134c282",
+  "validation": "0b878d058a04d73cb86022bc3d5284e0ca57ab3bcb89c518706fd547f680f756",
+  "test": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb"
+ },
+ "dataset_name": "contract_v18_disjoint",
+ "contract_version": "v18",
+ "examples": {
+  "train": 349,
+  "validation": 34,
+  "longest_tokens": 1512
+ },
+ "lora": {
+  "r": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "target_modules": [
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj"
+  ],
+  "rank_candidates": [
+   8,
+   16,
+   32
+  ],
+  "why": "Attention projections only keeps the adapter small (the first thing to try on 15 GB). Rank 16 is the middle of the candidates; 8 if memory is short, 32 only if 16 underfits the validation split.",
+  "target_modules_used": [
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "v_proj"
+  ],
+  "target_module_count": 132
+ },
+ "optimization": {
+  "num_train_epochs": 3,
+  "per_device_train_batch_size": 1,
+  "gradient_accumulation_steps": 8,
+  "learning_rate": 0.0002,
+  "weight_decay": 0.0,
+  "warmup_ratio": 0.06,
+  "max_grad_norm": 1.0,
+  "gradient_checkpointing": true,
+  "max_seq_length": 2048,
+  "log_every": 5,
+  "eval_every": 20,
+  "save_every": 10,
+  "keep_checkpoints": 2,
+  "why": "Batch 1 with accumulation 8 gives an effective batch of 8 at the memory cost of one 2,048-token example. 368 examples make 46 optimizer steps an epoch, 138 for three epochs. Saving every 20 steps bounds what a cut-off free session can lose."
+ },
+ "quantization": {
+  "load_in_4bit": true,
+  "bnb_4bit_quant_type": "nf4",
+  "bnb_4bit_use_double_quant": true,
+  "compute_dtype": "float16"
+ },
+ "seed": 13,
+ "device": "cuda",
+ "gpu": "Tesla T4",
+ "steps": 20,
+ "resumed_from": null,
+ "wall_seconds": 823.9,
+ "parameters": {
+  "total": 5732734240,
+  "trainable": 9076736,
+  "trainable_share": 0.001583
+ },
+ "quantized_model_preparation": {
+  "upcast_to_fp32_parameters": 16553248,
+  "kept_in_half_precision_parameters": 3489660928,
+  "small_params_limit": 50000000,
+  "reason": "peft.prepare_model_for_kbit_training upcasts all fp16 parameters and ran out of memory on a 15 GiB T4"
+ },
+ "resolved_revision": null,
+ "step_seconds_mean": 41.19,
+ "peak_memory_bytes": 10462394368,
+ "loss": {
+  "validation_before": 1.3757903312935549,
+  "validation_after": 0.3245615795912111,
+  "last_train": 0.4560798741877079
+ },
+ "adapter_sha256": "de60d59b2e5d64b91a0fad0e32f7690e2bce4493bc0310210f8459da78682140",
+ "versions": {
+  "python": "3.13.18",
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "peft": "0.22.0",
+  "bitsandbytes": "0.50.2",
+  "accelerate": "1.16.0"
+ },
+ "authorisation": {
+  "owner_approved": false,
+  "approved_by": null,
+  "approved_on": null,
+  "approved_models": [],
+  "paid_compute_authorised": false,
+  "smoke_approvals": [
+   {
+    "model": "gemma4_e4b",
+    "max_steps": 20,
+    "scope": "engineering smoke test on a free T4; not a full run, not a deployment",
+    "by": "project owner, in the Mission 013-B instruction",
+    "on": "2026-12-10"
+   },
+   {
+    "model": "the three other candidates named in the Mission 013-B instruction (register keys in configs/artemis_candidates.json)",
+    "max_steps": 3,
+    "scope": "trainability check only (memory, time, whether LoRA attaches); no adapter kept",
+    "by": "project owner, in the Mission 013-B instruction ('measure whether it can be trained')",
+    "on": "2026-12-10"
+   }
+  ],
+  "note": "A full run needs the project owner's approval written here. A smoke run (run id 'smoke-…', at most smoke.max_steps steps) does not: it measures memory and time and produces no checkpoint candidate."
+ },
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "safety_gate_after_training": "not_run",
+ "regression_evaluation": "not_run",
+ "may_be_deployed": false
+}

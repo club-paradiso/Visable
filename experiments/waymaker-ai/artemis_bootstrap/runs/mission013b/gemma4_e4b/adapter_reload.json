@@ -1,0 +1,18 @@
+{
+ "schema_version": "waymaker-artemis-adapter-reload/1.0",
+ "run_id": "smoke-colab-t4-20",
+ "model": "gemma4_e4b",
+ "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+ "adapter_sha256": "de60d59b2e5d64b91a0fad0e32f7690e2bce4493bc0310210f8459da78682140",
+ "adapter_hash_matches_record": true,
+ "validation_examples": 34,
+ "validation_loss_without_adapter": 1.37579,
+ "validation_loss_with_adapter": 0.324562,
+ "recorded_validation_after": 0.3245615795912111,
+ "tolerance": 0.05,
+ "lora_parameter_tensors": 264,
+ "trainable_parameters_after_load": 0,
+ "passed": true,
+ "problems": [],
+ "meaning": "The saved adapter loads and reproduces the recorded loss. Nothing about answer quality."
+}

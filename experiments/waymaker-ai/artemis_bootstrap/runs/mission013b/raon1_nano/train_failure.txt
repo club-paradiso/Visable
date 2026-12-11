@@ -1,0 +1,12 @@
+Mission 013-B, Raon-1 nano, trainability check (3 steps), code commit 512627f81fbc012d1a7e40863f9bebe7edb312d9, free Colab T4, 2026-12-11.
+Copied by hand from the notebook output (the run stopped before it wrote run_record.json):
+
+  File ".../training/train_contract_lora.py", in train
+    model, kbit_prep = prepare_quantized(model, opt["gradient_checkpointing"], torch)
+  File ".../training/train_contract_lora.py", in prepare_quantized
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+  File ".../transformers/modeling_utils.py"
+    raise ValueError(f"{self.__class__.__name__} does not support gradient checkpointing.")
+  ValueError: Raon1NanoForCausalLM does not support gradient checkpointing.
+
+Model loaded and 996/996 weights initialised (NF4); the failure was before the first optimiser step. No adapter was written.
