@@ -39,6 +39,7 @@ EXCEPTIONS = {
     "artemis_bootstrap/runs/mission013b/qwen35_4b/run_record.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
     "artemis_bootstrap/runs/mission013b/qwen35_4b/summary.json": "Mission 013-B measured candidate-comparison record (unmodified export; names the candidate repository; selects nothing)",
     "artemis_bootstrap/runs/mission014/rescore_v28_qwen35_2b_2026-12-11-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
+    "artemis_bootstrap/runs/mission014/preflight_train1.json": "Mission 014 Colab preflight record naming the held candidates that the run refused (selects nothing)",
     "artemis_bootstrap/runs/mission014/rescore_v28_qwen35_4b_2026-12-10-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
     "artemis_bootstrap/runs/mission014/rescore_v29_qwen35_2b_2026-12-11-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
     "artemis_bootstrap/runs/mission014/rescore_v29_qwen35_4b_2026-12-10-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
