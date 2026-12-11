@@ -338,54 +338,88 @@
     counter.className = 'cs-result-count';
     directory.querySelector('.cs-directory-controls').appendChild(counter);
     var status = directory.querySelector('[data-cs-tool-status]');
+    // Synonyms are metadata for discovery, never a substitute for the actual tools.
+    var keywords = {
+      'form-helper': '서류 양식 pdf 신청서 paperwork form document 통합신청서 서식 다운로드 application 表格',
+      'address-helper': '주소 도로명 우편번호 영문주소 사진 인식 address road name zip postal ocr photo jusoyuno 우편 번호 翻译 地址',
+      'e7-guide': '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 work visa employment skilled worker hiring cap checklist 이칠 E74 特定活动',
+      'immigration-checklists': '준비서류 체류기간 연장 자격변경 등록 checklist documents 구비서류 체크리스트 清单',
+      'visaManualSection': '목적별 비자 유학 취업 결혼 이민 browse visa 자격별 目的',
+      'open-short-stay': '단기체류 무사증 입국 자격 여행 short stay visa waiver 무비자 제주 visa free 免签',
+      'open-hikorea-guide': '방문 예약 하이코리아 hikorea booking appointment 하이코리아 예약하기 预约',
+      'manual': '매뉴얼 원문 법무부 규정 manual official source pdf 지침 안내서 手册',
+      'open-jurisdiction-modal': '관할 출입국 사무소 청 위치 찾기 immigration office 관할청 출입국관리사무소 办事处',
+      'open-agent-finder': '행정사 대행 agency agent representative 대행사 사무소 代理',
+      'open-med-finder': '병원 의료기관 진료 hospital medical 건강검진 결핵 医院',
+      'open-jobcode-modal': '직종코드 고용 비자 e7 work job occupation 직업신고 산업분류 职业',
+      'pathwaySection': '체류자격 전환 진로 경로 visa pathway 생활 정착 生活',
+      'reminderSection': '체류기간 만료 일정 알림 reminder expiration 만료일 달력 캘린더 체류기한 到期',
+      'new-home': '귀화 국적 국적회복 naturalization citizenship 시민권 归化',
+      'enforcement': '사범 처분 위반 enforcement violation 범칙금 벌금 违规',
+      'ai': '상담 ai 복잡한 질문 상담사 waymaker assistant 웨이메이커 챗봇 咨询'
+    };
     var tiles = Array.prototype.slice.call(directory.querySelectorAll('[data-service-group]'));
     function normalized(value) {
       return String(value || '').normalize('NFKC').toLocaleLowerCase()
-        .replace(/[\s\-_/·.,()]/g, '');
+        .replace(/[\s_·.,()\/‐‑–—-]/g, '');
     }
-    // Every typed word must match somewhere in the tile (title, description or
-    // keywords), in any order: "취업 서류" and "visa work" find tools, while a
-    // single run-together word still matches as before.
-    function tokens(value) {
-      return String(value || '').normalize('NFKC').toLocaleLowerCase().split(/\s+/).map(normalized).filter(Boolean);
-    }
+    // Index once per render. Identity survives reordering and translated labels.
+    var index = tiles.map(function (tile) {
+      var id = tile.dataset.target || (tile.getAttribute('href') || '').replace(/\.html$/, '') || tile.dataset.action;
+      return normalized(tile.textContent + ' ' + (tile.dataset.searchKeywords || '') + ' ' + (keywords[id] || ''));
+    });
+    var empty = directory.querySelector('.cs-tool-empty');
+    var resetAllButton = document.createElement('button');
+    resetAllButton.type = 'button';
+    resetAllButton.className = 'cs-reset-tools';
+    resetAllButton.textContent = '↺ ' + t('allTools');
+    empty.after(resetAllButton);
     var STORE = 'visable.tools-directory';
     function save() {
       try { sessionStorage.setItem(STORE, JSON.stringify({ open: directory.open, q: input.value, g: group })); } catch (e) {}
     }
     function filter() {
-      var words = tokens(input.value), count = 0;
-      tiles.forEach(function (tile) {
-        var haystack = normalized(tile.textContent + ' ' + tile.dataset.searchKeywords);
-        var match = (group === 'all' || tile.dataset.serviceGroup === group) && words.every(function (w) { return haystack.indexOf(w) >= 0; });
+      var words = input.value.trim().split(/\s+/).map(normalized).filter(Boolean);
+      var compact = words.join(''), count = 0;
+      tiles.forEach(function (tile, i) {
+        var match = (group === 'all' || tile.dataset.serviceGroup === group) &&
+          (!compact || index[i].includes(compact) || words.every(function (word) { return index[i].includes(word); }));
         tile.hidden = !match;
         if (match) count++;
       });
-      directory.querySelector('.cs-tool-empty').hidden = count > 0;
+      empty.hidden = count > 0;
+      resetAllButton.hidden = !compact && group === 'all';
       var countText = lang() === 'ko' ? count + '개 도구' : count + ' services';
       counter.textContent = countText;
       status.textContent = countText;
       save();
     }
     function visibleTiles() { return tiles.filter(function (tile) { return !tile.hidden; }); }
-    function reset() {
+    function resetTools() {
       input.value = '';
       group = 'all';
       directory.querySelectorAll('[data-cs-tool-group]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.csToolGroup === 'all')); });
       filter();
       input.focus();
     }
+    resetAllButton.addEventListener('click', resetTools);
     var resetButton = directory.querySelector('[data-cs-tool-reset]');
-    if (resetButton) resetButton.addEventListener('click', reset);
+    if (resetButton) resetButton.addEventListener('click', resetTools);
     input.addEventListener('input', filter);
     input.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === 'ArrowDown') {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Enter') {
         var found = visibleTiles();
         if (!found.length) return;
         event.preventDefault();
         // One match: Enter opens it. Several: the first one takes focus.
-        if (event.key === 'Enter' && found.length === 1) found[0].click(); else found[0].focus();
+        if (found.length === 1) found[0].click(); else found[0].focus();
+      } else if (event.key === 'ArrowDown') {
+        var first = visibleTiles()[0];
+        event.preventDefault();
+        (first || (!resetAllButton.hidden ? resetAllButton : resetButton) || input).focus();
       } else if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
         input.value = '';
         filter();
         event.stopPropagation();
@@ -532,6 +566,10 @@
     panel.hidden = false; panel.setAttribute('data-track', track);
     // Content renders only when the track changes: re-opening the same track keeps the picker the user was in.
     if (previous !== next || opts.rerender) renderTrackContent(track);
+    if (previous === 'CLOSED' && opts.focus !== false && opts.scroll !== false) {
+      var activeTab = journeyTab(track);
+      if (activeTab) activeTab.focus({ preventScroll: true });
+    }
     if (opts.scroll !== false && previous === 'CLOSED' && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }
   function openJourney(track) {
@@ -1055,11 +1093,20 @@
       refreshLangButtons();
       if (uiLang() === homeLanguage) return;
       var draft = root.querySelector('#civicQuery') ? root.querySelector('#civicQuery').value : '';
+      var oldFilter = root.querySelector('[data-cs-tool-filter]');
+      var oldGroup = root.querySelector('[data-cs-tool-group][aria-pressed="true"]');
       var directoryOpen = root.querySelector('.cs-directory') && root.querySelector('.cs-directory').open;
       var aboutOpen = root.querySelector('.cs-about') && root.querySelector('.cs-about').open;
       home({ keepJourney: true });
       if (draft && root.querySelector('#civicQuery')) { root.querySelector('#civicQuery').value = draft; syncTyping(); }
-      if (directoryOpen) toggleDirectory(true);
+      if (directoryOpen) {
+        toggleDirectory(true);
+        var nextFilter = root.querySelector('[data-cs-tool-filter]');
+        if (nextFilter && oldFilter) nextFilter.value = oldFilter.value;
+        var nextGroup = oldGroup && root.querySelector('[data-cs-tool-group="' + oldGroup.dataset.csToolGroup + '"]');
+        if (nextGroup) nextGroup.click();
+        else if (nextFilter && oldFilter && oldFilter.value) nextFilter.dispatchEvent(new Event('input'));
+      }
       if (aboutOpen) root.querySelector('.cs-about').open = true;
       if (query) find(query);
     });

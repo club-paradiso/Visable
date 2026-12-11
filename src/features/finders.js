@@ -56,10 +56,15 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
         ta.style.position = 'absolute';
         ta.style.left = '-9999px';
         document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand && document.execCommand('copy');
-        document.body.removeChild(ta);
-        ok ? resolve() : reject(new Error('copy command failed'));
+        const previous = document.activeElement;
+        try {
+          ta.select();
+          const ok = document.execCommand && document.execCommand('copy');
+          ok ? resolve() : reject(new Error('copy command failed'));
+        } finally {
+          ta.remove();
+          previous?.focus({ preventScroll: true });
+        }
       } catch (err) { reject(err); }
     });
   }
@@ -264,10 +269,15 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
         ta.style.position = 'absolute';
         ta.style.left = '-9999px';
         document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand && document.execCommand('copy');
-        document.body.removeChild(ta);
-        ok ? resolve() : reject(new Error('copy command failed'));
+        const previous = document.activeElement;
+        try {
+          ta.select();
+          const ok = document.execCommand && document.execCommand('copy');
+          ok ? resolve() : reject(new Error('copy command failed'));
+        } finally {
+          ta.remove();
+          previous?.focus({ preventScroll: true });
+        }
       } catch (err) { reject(err); }
     });
   }

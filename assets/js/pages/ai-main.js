@@ -2179,7 +2179,8 @@
             const id = button.getAttribute('data-copy-id');
             const kind = button.getAttribute('data-copy-kind');
             const payload = COPY_PAYLOADS[id] && COPY_PAYLOADS[id][kind];
-            if (!payload) return;
+            if (!payload || button.disabled) return;
+            button.disabled = true;
             const original = button.textContent;
             try {
                 await navigator.clipboard.writeText(payload);
@@ -2190,8 +2191,8 @@
                     button.disabled = false;
                 }, 1400);
             } catch (err) {
-                button.textContent = button.textContent.includes('Copy') ? 'Copy failed' : '복사 실패';
-                setTimeout(() => { button.textContent = original; }, 1400);
+                button.disabled = false;
+                window.prompt(original, payload);
             }
         }
 

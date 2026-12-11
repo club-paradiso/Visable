@@ -115,6 +115,26 @@ doc.querySelector('#unit').value = '101동 202호';
 doc.querySelector('#copyComplete').click();
 await tick();
 assert.equal(clipboard, '제주특별자치도 제주시 중앙로 1 101동 202호', 'combined copy = base address + self-entered unit');
+// The old request may resolve even if AbortController is unavailable or ignored.
+let finish;
+w.fetch = () => new Promise(resolve => { finish = resolve; });
+doc.querySelector('#search').click();
+const keyword = doc.querySelector('#keyword');
+keyword.value = '새 주소';
+keyword.dispatchEvent(new w.Event('input'));
+assert.equal(doc.querySelector('#search').disabled, false);
+finish({ ok: true, json: async () => ({ results: [{ roadAddr: 'stale' }] }) });
+await tick(); await tick();
+assert.equal(doc.querySelector('#candidates').childElementCount, 0);
+assert.equal(doc.querySelector('#selected').hidden, true);
+assert.equal(keyword.value, '새 주소');
+const crop = doc.querySelector('#crop');
+crop.style.cssText = 'left:2%;top:2%;width:88%;height:50%';
+for (const key of ['ArrowLeft', 'ArrowUp']) crop.dispatchEvent(new w.KeyboardEvent('keydown', { key }));
+assert.equal(crop.style.left, '0%');
+assert.equal(crop.style.top, '0%');
+crop.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true }));
+assert.equal(crop.style.width, '90%');
 dom.window.close();
 
 console.log('Address helper passed: static wiring, civic registration in 14 packs, six-language rendering, NOT_CONFIGURED fallback, candidate → card → copy flow.');

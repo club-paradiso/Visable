@@ -756,8 +756,12 @@ function copyJobcodeMemo() {
         label.textContent = currentLanguage === 'zh-CN' ? '已复制' : jcEnLike() ? 'Copied' : '복사됨';
         setTimeout(() => { btn.classList.remove('copied'); label.textContent = original; }, 1600);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); });
-    else { fallbackCopy(text); done(); }
+    const manual = () => {
+        if (fallbackCopy(text)) return done();
+        window.prompt(currentLanguage === 'zh-CN' ? '请手动复制' : jcEnLike() ? 'Select and copy the memo' : '메모를 선택해 직접 복사하세요', text);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, manual);
+    else manual();
 }
 // --- Deterministic natural-language analyzer bridge (scripts/employment_code_analyzer.mjs) ---
 // The analyzer module attaches window.EmploymentCodeAnalyzer when loaded. We lazily

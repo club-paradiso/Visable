@@ -101,14 +101,23 @@
     return 'ok';
   }
 
+  // Calendar dates have no time zone. Never convert local midnight to UTC.
+  function exclusiveEnd(date) {
+    var next = new Date(date + 'T00:00:00Z');
+    next.setUTCDate(next.getUTCDate() + 1);
+    return next.toISOString().slice(0, 10).replace(/-/g, '');
+  }
+  function localDay() {
+    var now = new Date();
+    return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+  }
   function buildIcs(item) {
     var d = item.date.replace(/-/g, '');
-    var nextDay = new Date(item.date + 'T00:00:00');
-    nextDay.setDate(nextDay.getDate() + 1);
-    var dEnd = nextDay.toISOString().slice(0, 10).replace(/-/g, '');
+    var dEnd = exclusiveEnd(item.date);
     var stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     var summary = (typeLabel(item.type) || rtx('reminderFallbackLabel', '기한 알림')) + (item.memo ? ' - ' + item.memo : '');
     summary = summary.replace(/([,;\\])/g, '\\$1');
+    summary = summary.replace(/\r\n?|\n/g, '\\n');
     var lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -144,15 +153,14 @@
     a.href = url;
     a.download = 'paradiso-reminder-' + item.date + '.ics';
     document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    try { a.click(); } finally {
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    }
   }
   function googleCalUrl(item) {
     var d = item.date.replace(/-/g, '');
-    var nextDay = new Date(item.date + 'T00:00:00');
-    nextDay.setDate(nextDay.getDate() + 1);
-    var dEnd = nextDay.toISOString().slice(0, 10).replace(/-/g, '');
+    var dEnd = exclusiveEnd(item.date);
     var title = (typeLabel(item.type) || rtx('reminderFallbackLabel', '기한 알림')) + (item.memo ? ' - ' + item.memo : '');
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
       + '&text=' + encodeURIComponent(title)
@@ -256,7 +264,7 @@
 
   function showBanner() {
     if (!banner) return;
-    var today = new Date().toISOString().slice(0, 10);
+    var today = localDay();
     var dismissed = null;
     try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) { dismissed = null; }
     if (dismissed === today) { banner.hidden = true; return; }
@@ -275,7 +283,7 @@
 
   if (bannerClose) {
     bannerClose.addEventListener('click', function () {
-      var today = new Date().toISOString().slice(0, 10);
+      var today = localDay();
       try { localStorage.setItem(DISMISS_KEY, today); } catch (e) {}
       banner.hidden = true;
     });

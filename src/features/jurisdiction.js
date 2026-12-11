@@ -90,7 +90,7 @@ function showJurisdiction() {
     const sido = document.getElementById('jurSido').value, sigungu = document.getElementById('jurSigungu').value, card = document.getElementById('jurResultCard');
     if (!sido || !sigungu) { card.classList.remove('active'); return; }
     const officeName = JUR_DB[sido][sigungu], officeInfo = OFFICE_INFO[officeName];
-    if (!officeInfo) { showToast(tx('jurMissingInfo')); return; }
+    if (!officeInfo) { card.classList.remove('active'); showToast(tx('jurMissingInfo')); return; }
     document.getElementById('jurMsg').innerHTML = tx('jurResultMsg', { office: escapeHtml(officeName) });
     document.getElementById('jurOfficeName').textContent = officeName;
     document.getElementById('jurOfficeAddr').textContent = officeInfo.addr;

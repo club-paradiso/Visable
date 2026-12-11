@@ -98,11 +98,13 @@ function setLoading(active, title = '사례를 정리하고 있어요.', detail 
 
 function setBusy(form, active) {
   if (!form) return;
+  form.setAttribute('aria-busy', String(active));
   const submit = form.querySelector('button[type="submit"]');
   if (submit) submit.disabled = active;
 }
 
 function setError(target, message = '') {
+  target.setAttribute('role', 'alert');
   target.textContent = message;
   target.hidden = !message;
 }

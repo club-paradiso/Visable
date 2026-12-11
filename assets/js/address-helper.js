@@ -19,13 +19,30 @@ const $=id=>document.getElementById(id);
 const requestedLang=new URLSearchParams(location.search).get("lang");
 let lang="ko",selected=null,photoURL=null,drag=null;
 const t=k=>(OCR_COPY[lang]&&OCR_COPY[lang][k])||(dict[lang]&&dict[lang][k])||EN[k]||k;
-function translate(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));if(scanResults?.length)showOcrCandidates(scanResults);}
+function translate(){document.documentElement.lang=lang;keys.textContent=hints[lang]||hints.en;crop.setAttribute("aria-label",t("cropHint"));document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));if(scanResults?.length)showOcrCandidates(scanResults);}
 if(requestedLang&&Object.prototype.hasOwnProperty.call(dict,requestedLang))lang=requestedLang;
 $("language").addEventListener("change",e=>{lang=e.target.value;translate();});
 function status(id,value,kind=""){const el=$(id);el.hidden=!value;el.textContent=value||"";el.className="status"+(kind?" "+kind:"");}
 
 let scanResults=[],ocrGeneration=0;
+let lookupVersion=0, pendingLookup=null;
+function invalidateLookup(){
+ lookupVersion++;
+ pendingLookup?.abort();
+ pendingLookup=null;
+ $("search").disabled=false;
+ $("search").removeAttribute("aria-busy");
+ clear();
+ status("searchStatus","");
+}
+$("keyword").addEventListener("input",()=>{
+ // A manual correction wins over both an outstanding scan and an HTTP response.
+ ocrGeneration++;
+ invalidateLookup();
+ if($("runOcr").disabled)status("ocrStatus","");
+});
 function resetPhoto(){
+ invalidateLookup();
  ocrGeneration++;
  if(photoURL){URL.revokeObjectURL(photoURL);photoURL=null;}
  $("previewArea").hidden=true;$("photo").value="";$("galleryPhoto").value="";
@@ -35,17 +52,26 @@ function resetPhoto(){
 }
 async function installPhoto(file){
  if(!file)return;
- resetPhoto();
+ $("photo").value="";$("galleryPhoto").value="";
  const accepted=["image/jpeg","image/png","image/webp","image/heic","image/heif"];
- if(!accepted.includes(file.type)&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||"")){
+ if(file.type ? !accepted.includes(file.type) : !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||"")){
   status("ocrStatus",t("imageError"),"error");return;
  }
- if(file.size>12*1024*1024){status("ocrStatus",t("imageError"),"error");return;}
- const gen=ocrGeneration;photoURL=URL.createObjectURL(file);
+ if(!file.size||file.size>12*1024*1024){status("ocrStatus",t("imageError"),"error");return;}
+ if(typeof URL.createObjectURL!=="function"){status("ocrStatus",t("ocrImageDecodeError"),"error");return;}
+ resetPhoto();
+ const gen=ocrGeneration;
  const image=$("previewImage");
- image.src=photoURL;
  try{
-  await image.decode();
+  photoURL=URL.createObjectURL(file);
+  if(typeof image.decode==="function"){
+   image.src=photoURL;
+   await image.decode();
+  }else{
+   await new Promise((resolve,reject)=>{
+    image.onload=resolve;image.onerror=reject;image.src=photoURL;
+   });
+  }
   if(gen!==ocrGeneration)return;
   $("previewArea").hidden=false;
   const selection=$("crop");selection.style.cssText="left:6%;top:22%;width:88%;height:50%";
@@ -55,21 +81,50 @@ async function installPhoto(file){
 }
 $("photo").addEventListener("change",e=>{void installPhoto(e.target.files[0]);});
 // Desktop: drop an image onto the upload area. Same checks as the file picker
-// (installPhoto validates type and size); only the first file is used.
+// (installPhoto validates type and size); only a single dropped file is accepted.
 (function(){
  const zone=document.querySelector("label.upload");if(!zone)return;
  const over=on=>zone.classList.toggle("is-drag",on);
  ["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){e.preventDefault();e.dataTransfer.dropEffect="copy";over(true);}}));
  ["dragleave","dragend"].forEach(ev=>zone.addEventListener(ev,()=>over(false)));
- zone.addEventListener("drop",e=>{over(false);const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();void installPhoto(f);});
+ zone.addEventListener("drop",e=>{
+  over(false);
+  const files=e.dataTransfer&&e.dataTransfer.files;
+  if(!files||!files.length)return;
+  e.preventDefault();
+  if(files.length===1)void installPhoto(files[0]);
+  else status("ocrStatus",t("imageError"),"error");
+ });
 })();
 $("galleryPhoto").addEventListener("change",e=>{void installPhoto(e.target.files[0]);});
 $("removePhoto").addEventListener("click",resetPhoto);
 const crop=$("crop"),frame=$("imageFrame");
+const hints={ko:"방향키로 이동 · Shift와 방향키로 크기 조절",en:"Arrow keys to move · Shift + arrows to resize",zh:"方向键移动 · Shift 加方向键调整大小",vi:"Phím mũi tên để di chuyển · Shift + mũi tên để đổi kích thước",id:"Panah untuk bergerak · Shift + panah untuk mengubah ukuran",hi:"तीर से खिसकाएँ · Shift और तीर से आकार बदलें"};
+crop.tabIndex=0;
+crop.setAttribute("role","group");
+crop.setAttribute("aria-describedby","cropKeys");
+const keys=document.createElement("p");
+keys.id="cropKeys";keys.className="fine";
+frame.after(keys);
+crop.addEventListener("keydown",e=>{
+ const delta={ArrowUp:[0,-2],ArrowDown:[0,2],ArrowLeft:[-2,0],ArrowRight:[2,0]}[e.key];
+ if(!delta||e.altKey||e.ctrlKey||e.metaKey)return;
+ e.preventDefault();
+ const [dx,dy]=delta;
+ const [x,y,w,h]=["left","top","width","height"].map(k=>parseFloat(crop.style[k]));
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ if(e.shiftKey){
+  crop.style.width=clamp(w+dx,12,100-x)+"%";
+  crop.style.height=clamp(h+dy,10,100-y)+"%";
+ }else{
+  crop.style.left=clamp(x+dx,0,100-w)+"%";
+  crop.style.top=clamp(y+dy,0,100-h)+"%";
+ }
+});
 crop.addEventListener("pointerdown",e=>{
  const r=frame.getBoundingClientRect(),c=crop.getBoundingClientRect();
  drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,left:(c.left-r.left)/r.width*100,top:(c.top-r.top)/r.height*100,w:c.width/r.width*100,h:c.height/r.height*100,resize:e.clientX>=c.right-42&&e.clientY>=c.bottom-42};
- crop.setPointerCapture(e.pointerId);e.preventDefault();
+ crop.setPointerCapture?.(e.pointerId);e.preventDefault();
 });
 crop.addEventListener("pointermove",e=>{
  if(!drag||e.pointerId!==drag.pointer)return;
@@ -81,8 +136,8 @@ crop.addEventListener("pointermove",e=>{
 ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>crop.addEventListener(ev,()=>drag=null));
 function imageRegion(){
  const img=$("previewImage");
- const l=Math.max(0,Math.min(100,parseFloat(crop.style.left)||6));
- const top=Math.max(0,Math.min(100,parseFloat(crop.style.top)||22));
+ const l=Math.max(0,Math.min(100,parseFloat(crop.style.left)||0));
+ const top=Math.max(0,Math.min(100,parseFloat(crop.style.top)||0));
  const w=Math.max(1,Math.min(100-l,parseFloat(crop.style.width)||88));
  const h=Math.max(1,Math.min(100-top,parseFloat(crop.style.height)||50));
  const pixelW=Math.max(1,Math.round(img.naturalWidth*w/100));
@@ -121,6 +176,7 @@ function showOcrCandidates(items){
   const label=document.createElement("small");label.textContent=t("ocrOption")+(i===0?" · "+t("ocrLowConfidence"):"");
   button.append(number,word,label);
   button.addEventListener("click",()=>{
+   invalidateLookup();
    $("keyword").value=item.text;status("ocrStatus",t("ocrNotVerified"),"ok");
    $("keyword").focus();$("keyword").scrollIntoView({behavior:"smooth",block:"center"});
   });
@@ -162,6 +218,7 @@ async function waitForWorker(gen){
 $("runOcr").addEventListener("click",async()=>{
  const btn=$("runOcr"),img=$("previewImage");
  if(!img.naturalWidth||!window.Tesseract?.createWorker||!window.JusoOCRCore){status("ocrStatus",t("ocrError"),"error");return;}
+ invalidateLookup();
  const gen=ocrGeneration;btn.disabled=true;$("runOcr").setAttribute("aria-busy","true");
  showOcrCandidates([]);
  let worker=null;
@@ -200,20 +257,24 @@ $("runOcr").addEventListener("click",async()=>{
   btn.disabled=false;btn.removeAttribute("aria-busy");
  }
 });
-// Fetch the OCR engine while the user is still taking the photo, so recognition starts immediately.
-window.addEventListener("load",()=>setTimeout(preloadWorker,300),{once:true});
+// Manual address entry does not require a worker or language downloads.
 
 function clear(){selected=null;$("selected").hidden=true;$("candidates").hidden=true;$("candidates").replaceChildren();$("manualHelp").hidden=true;$("empty").hidden=false;}
 function choose(result){selected=result;$("candidates").hidden=true;$("selected").hidden=false;$("empty").hidden=true;$("krResult").textContent=result.roadAddr;$("enResult").textContent=result.engAddr||"—";$("zipResult").textContent=t("postal")+": "+result.zipNo;const extra=[result.buildingName,result.jibunAddr].filter(Boolean).join(" · ");const ex=$("extraResult");if(ex){ex.textContent=extra;ex.hidden=!extra;}status("searchStatus","");}
 // Tries each query in turn until JUSO returns something; photo lookups pass several OCR-tolerant queries.
 async function lookupOfficial(queries,fromPhoto){
- clear();
+ invalidateLookup();
+ const version=lookupVersion;
+ const controller=typeof AbortController==="function"?new AbortController():null;
+ pendingLookup=controller;
+ $("search").setAttribute("aria-busy","true");
  const btn=$("search");btn.disabled=true;status("searchStatus",t("searching"));
  try{
   for(let i=0;i<queries.length;i++){
    const keyword=queries[i],last=i===queries.length-1;
-   const res=await fetch("/api/address/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword}),cache:"no-store",credentials:"omit"});
+   const res=await fetch("/api/address/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword}),cache:"no-store",credentials:"omit",signal:controller?.signal});
    const data=await res.json();
+   if(version!==lookupVersion)return;
    if(data.code==="NOT_CONFIGURED"){status("searchStatus",t("unavailable"),"error");$("manualHelp").hidden=false;return;}
    if(data.code==="SENSITIVE_QUERY"){status("searchStatus",t("sensitive"),"error");return;}
    if(data.code==="JUSO_AUTH_FAILED"){status("searchStatus",t("authProblem"),"error");return;}
@@ -234,11 +295,11 @@ async function lookupOfficial(queries,fromPhoto){
    if(fromPhoto)$("result-title").scrollIntoView({behavior:"smooth",block:"start"});
    return;
   }
- }catch(_){status("searchStatus",t("network"),"error");$("manualHelp").hidden=false;}
- finally{btn.disabled=false;}
+ }catch(_){if(version!==lookupVersion)return;status("searchStatus",t("network"),"error");$("manualHelp").hidden=false;}
+ finally{if(version===lookupVersion){pendingLookup=null;btn.disabled=false;btn.removeAttribute("aria-busy");}}
 }
 $("search").addEventListener("click",()=>{const keyword=$("keyword").value.trim();if(keyword.length<2){clear();status("searchStatus",t("enter"),"error");return;}void lookupOfficial([keyword],false);});
-$("keyword").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("search").click();}});
+$("keyword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$("search").click();}});
 async function copy(s){try{await navigator.clipboard.writeText(s);status("searchStatus",t("copied"),"ok");}catch(_){status("searchStatus",t("copyError"),"error");}}
 $("copyKr").addEventListener("click",()=>{if(selected)copy(selected.roadAddr);});$("copyEn").addEventListener("click",()=>{if(selected&&selected.engAddr)copy(selected.engAddr);});$("copyComplete").addEventListener("click",()=>{if(selected)copy(selected.roadAddr+($("unit").value.trim()?" "+$("unit").value.trim():""));});$("copyInput").addEventListener("click",()=>{if($("keyword").value.trim())copy($("keyword").value.trim());});$("restart").addEventListener("click",()=>{resetPhoto();clear();$("keyword").value="";$("unit").value="";status("searchStatus","");window.scrollTo({top:0,behavior:"smooth"});});
 $("language").value=lang;
