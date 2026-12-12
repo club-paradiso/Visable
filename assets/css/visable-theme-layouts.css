@@ -363,3 +363,23 @@ body.civic-refresh.searched #hero .logo-area:not(#vt-a) { border: 0; border-radi
   :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-examples-label { text-align: center; }
   :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-hero > .cs-basis { margin-inline: auto; text-align: center; }
 }
+
+/* The static shell and its rotating examples must occupy the same tracks.
+   Longer translations can still grow; do not clip or hide the fifth link. */
+@media (min-width:920px) {
+  :root[data-vt="default"] #civicLanding .cs-hero:not(.cs-typing:focus-within) .cs-examples {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-auto-rows:minmax(44px,auto);
+    grid-template-rows:auto;
+    align-items:stretch;
+  }
+  :root[data-vt="default"] #civicLanding .cs-examples-label { grid-column:1/-1 }
+  :root[data-vt="default"] #civicLanding .cs-examples > :is(button,a) {
+    min-width:0;
+    justify-content:flex-start;
+    text-align:start;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+}
