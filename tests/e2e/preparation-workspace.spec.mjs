@@ -33,10 +33,12 @@ test('isolated dates, device consent, tab-only registration and explicit removal
   await page.selectOption('#kind','visa');
   await page.fill('#date','2028-02-29');
   await page.click('#apply-date');
-  await expect(page.locator('.date')).toContainText('2028-02-29');
+  await expect(page.locator('.date')).toContainText('체류기간 만료일 · 2028-02-29');
+  await expect(page.locator('#schedule details p')).toContainText('체류기간 만료일 / 2028-02-29');
   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:/ics/}).click()]);
   const ics=await readFile(await file.path(),'utf8');
   expect(ics).toContain('DTEND;VALUE=DATE:20280301');
+  expect(ics).toContain('SUMMARY:체류기간 만료일');
   expect(ics).not.toContain('D-2-1');
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
   await page.click('.manage summary');await page.click('#storage');
@@ -47,6 +49,7 @@ test('isolated dates, device consent, tab-only registration and explicit removal
   await page.locator('#documents a').click();
   await expect(page.locator('#fhStart')).toBeVisible();
   await page.click('#fhReturn');
+  await expect(page).toHaveURL(/prepare\.html/);
   await expect(page.locator('main h1')).toHaveText('외국인등록');
   await page.locator('button.task',{hasText:'체류기간 연장'}).click();
   await expect(page.locator('#date')).toHaveValue('2028-02-29');
@@ -99,4 +102,23 @@ test('import only exact old labels after checking the scenario, leave legacy dat
   await expect(page.locator('.item input:checked')).toHaveCount(1);
   await expect(page.locator('[id="check-extension.passport"]')).toBeChecked();
   expect(await page.evaluate(()=>localStorage.getItem('visable.checklists.checked.v1'))).toBe(prior);
+});
+
+test('appointment label matches the preview and the outgoing calendar title',async({page})=>{
+  // Handle the click locally without sending data to a calendar provider.
+  await page.route('https://calendar.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>Calendar test</title>'}));
+  await page.goto(start+'&lang=en');
+  await page.click('#review');
+  await page.selectOption('#kind','appointment');
+  await page.fill('#date','2028-01-31');
+  await page.click('#apply-date');
+  await expect(page.locator('.date')).toContainText('Appointment · 2028-01-31');
+  await page.click('#schedule summary');
+  await expect(page.locator('#schedule details p')).toContainText('Appointment / 2028-01-31');
+  const intercepted=page.waitForRequest(r=>r.url().startsWith('https://calendar.google.com/'));
+  await page.locator('#schedule details a').click();
+  const params=new URL((await intercepted).url()).searchParams;
+  expect(params.get('text')).toBe('Appointment');
+  expect(params.get('dates')).toBe('20280131/20280201');
+  expect(params.get('details')).toBe('My preparation');
 });

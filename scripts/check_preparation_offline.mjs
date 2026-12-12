@@ -169,18 +169,71 @@ try {
     assert.ok(await page.evaluate(() => document.querySelector('.bar img').naturalWidth > 0));
     assert.ok(await page.evaluate(() => Boolean(window.VisablePrep)));
     await page.locator('#review').click();
+    await page.locator('[id="check-extension.passport"]').check();
+    await page.selectOption('#kind','visa');
+    await page.fill('#date','2028-02-29');
+    await page.click('#apply-date');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('visable.preparation.v1')),null);
+    await page.click('.manage summary');
+    await page.click('#storage');
+    const tab=await context.newPage();
+    await tab.goto(origin+'/prepare.html');
+    await tab.waitForSelector('#date');
+    assert.equal(await tab.locator('#date').inputValue(),'2028-02-29');
+    assert.equal(await tab.locator('[id="check-extension.passport"]').isChecked(),true);
+    await tab.close();
+    await page.emulateMedia({media:'print'});
+    assert.match(await page.locator('.date').innerText(), /체류기간 만료일 · 2028-02-29/);
+    assert.doesNotMatch(await page.locator('#work').innerText(),/undefined/);
+    await page.emulateMedia({media:null});
     await page.evaluate(() => { window.print = () => { window.printCalled = true; }; });
     await page.locator('#print').click();
     assert.ok(await page.evaluate(() => window.printCalled));
     if (engine === chromium) {
       const pdf = await page.pdf({format:'A4'});
       assert.ok(pdf.byteLength > 5000);
+      if (process.env.CHECK_PREPARATION_PDF === '1') {
+        const {spawnSync} = await import('node:child_process');
+        const check = spawnSync('python3',['-c',`
+import sys, pymupdf
+doc = pymupdf.open(stream=sys.stdin.buffer.read(), filetype='pdf')
+text = ''.join(''.join(p.get_text().split()) for p in doc)
+assert '체류기간만료일·2028-02-29' in text and 'undefined' not in text
+assert '✓여권' in text and 'D-2-1' in text, repr(text[:160])
+assert all(p.get_text().strip() for p in doc), 'Blank print page'
+`],{input:pdf});
+        assert.equal(check.status,0,check.stderr?.toString());
+      }
     }
     await page.locator('.prep-offline summary').click();
     await pack('prepare').locator('[data-delete]').click();
+    assert.ok(await page.evaluate(()=>localStorage.getItem('visable.preparation.v1')));
+    disconnected=false;
+    if (engine === chromium) await context.setOffline(false);
+    assert.equal(await page.locator('#date').inputValue(),'2028-02-29');
+    await page.evaluate(()=>localStorage.setItem('unrelated','keep'));
+    page.on('dialog',d=>d.accept());
+    await page.click('#privacy button');
+    assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('visable.preparation.v1'),sessionStorage.getItem('visable.preparation.v1.tab'),localStorage.getItem('unrelated')]),[null,null,'keep']);
     await pack('prepare').locator('[data-delete]').waitFor({state:'hidden'});
   }
+  // Reproduce a stale read racing deletion. CacheStorage.open creates an
+  // empty cache if the verified name disappeared between has() and open().
+  await page.evaluate(() => {
+    const has = caches.has.bind(caches);
+    caches.has = async name => {
+      const found = await has(name);
+      if (found && name.startsWith('visable-public-v1-manual-') && !window.readStarted) {
+        window.readStarted = true;
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+      return found;
+    };
+    window.dispatchEvent(new Event('online'));
+  });
+  await page.waitForFunction(() => window.readStarted);
   await pack('manual').locator('[data-delete]').click();
+  await page.waitForTimeout(450);
   await pack('manual').locator('[data-delete]').waitFor({state:'hidden'});
   assert.equal(await pointer('manual'), undefined);
   assert.equal((await page.evaluate(() => caches.keys())).filter(n => n.includes('-manual-') || n.includes('-prepare-')).length, 0);

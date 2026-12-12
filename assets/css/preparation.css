@@ -93,13 +93,19 @@ footer{padding-bottom:6rem}
   .codes select{padding-inline:.4rem}
   main{margin-inline:-.45rem}
 }
+@page{margin:12mm}
 @media print{
   :root,body,body *{color:#111!important;background:white!important;box-shadow:none!important}
-  #tools,#privacy,#offline,aside,#notice,#announce,.screen,.meta,.codes,.applies,.vt-fab,button,details,.steps,.line,progress,#skip,section>a:not(.formlink){display:none!important}
+  #tools,footer,#privacy,#offline,aside,#notice,#announce,.screen,.meta,.codes,.applies,.vt-fab,button,details,.steps,.line,progress,#skip,section>a:not(.formlink){display:none!important}
   #shell,main,.bar{display:block;margin:0;padding:0;border:none}
   .paper{display:block}
   body{font-size:11pt;line-height:1.4}
-  section{padding:.7em 0}
+  .bar a{min-height:0}
+  h1{font-size:18pt;margin:.2em 0}
+  section{padding:.5em 0}
+  section h2{margin-bottom:.4em;font-size:13pt}
+  .conditions,.stat{margin:.4em 0}
+  #schedule,#sources{break-inside:avoid}
   .item,h2,.formlink,.conditions{break-inside:avoid}
   h2{break-after:avoid}
   .item,.formlink,.item label:first-child{min-height:0;padding-block:.25em}

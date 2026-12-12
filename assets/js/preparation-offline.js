@@ -59,6 +59,10 @@
     const hash = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
   }
+  // Readers check the published cache while an update downloads separately.
+  // Serialize only cleanup with those checks: opening a just-deleted cache
+  // would otherwise silently create an empty replacement.
+  const inventoryLock = pkg => prefix + 'inventory-' + pkg;
   async function read(pkg) {
     const response = await caches.match(marker(pkg), {cacheName:active});
     if (!response) return null;
@@ -70,7 +74,9 @@
     return meta;
   }
   async function cleanup(pkg, keep) {
-    for (const k of await caches.keys()) if (k.startsWith(prefix + pkg + '-') && k !== keep) await caches.delete(k);
+    await navigator.locks.request(inventoryLock(pkg), async () => {
+      for (const k of await caches.keys()) if (k.startsWith(prefix + pkg + '-') && k !== keep) await caches.delete(k);
+    });
   }
   async function waitForWorker(signal) {
     // The browser owns registration. Cancel only our wait and release the
@@ -270,7 +276,9 @@
       return async () => {
         const ticket = ++revision;
         let meta = null, damaged = false;
-        try { meta = await read(pkg); } catch { damaged = true; }
+        try {
+          meta = await navigator.locks.request(inventoryLock(pkg), {mode:'shared'}, () => read(pkg));
+        } catch { damaged = true; }
         if (controller || ticket !== revision) return;
         info.textContent = damaged ? t[15] : !meta ? t[8] :
           t[9] + ' ' + meta.date + ' (UTC) · ' + (meta.bytes / 1000000).toFixed(2) + ' MB' +

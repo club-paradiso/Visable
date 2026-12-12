@@ -217,7 +217,7 @@ function checklist(root,task,rows){
 }
 function documents(root,task){
   const s=section(root,'documents','03',t.documents);
-  el(s,'p',text('서식에서 주소 사진을 읽거나 직접 입력할 수 있어요. 나가기 전에 작성한 PDF를 내려받으세요.','Read an address image or enter it manually. Download the completed PDF before leaving.'));
+  el(s,'p',text('사진·PDF에서 주소를 읽거나 직접 입력할 수 있어요. 나가기 전에 작성한 PDF를 내려받으세요.','Read an address from a photo or PDF, or enter it manually. Download the completed PDF before leaving.'));
   const f4=/^F-4(?:-|$)/.test(task.current);
   const form=(name,query)=>{
     const a=link(s,name,'form-helper.html?from=prepare&lang='+lang+'&'+query,'formlink');
@@ -241,21 +241,24 @@ function documents(root,task){
 }
 function dates(root,task){
   const s=section(root,'schedule','04',t.schedule);
-  const cal=VisableCalendar.create(k=>t[k],(k,f)=>({reminderCalendarDesc:t.my,reminderBefore7:text('7일 전','7 days before'),reminderBefore1:text('1일 전','1 day before')})[k]||f);
+  // Saved kind IDs predate the UI keys. Use the same labels for the picker,
+  // printed summary, ICS subject and calendar disclosure.
+  const labels={prepare:t.prepare,visa:t.expiry,appointment:t.visit};
+  const cal=VisableCalendar.create(k=>labels[k],(k,f)=>({reminderCalendarDesc:t.my,reminderBefore7:text('7일 전','7 days before'),reminderBefore1:text('1일 전','1 day before')})[k]||f);
   const row=el(s,'form','','line screen');
-  const kind=select(row,t.schedule,[['prepare',t.prepare],['visa',t.expiry],['appointment',t.visit]],task.kind,'kind',()=>{});
+  const kind=select(row,t.schedule,Object.entries(labels),task.kind,'kind',()=>{});
   const date=el(el(row,'label',text('직접 입력한 날짜','Your date')),'input');
   date.type='date';date.id='date';date.value=task.date;date.required=true;date.max='9999-12-30';date.min='0001-01-01';
   row.onsubmit=e=>{e.preventDefault();if(VisableCalendar.valid(date.value))save({...task,date:date.value,kind:kind.value},'date');};
   btn(row,t.apply,null,'','apply-date').type='submit';
   if(task.date){
     const item={id:task.id,type:task.kind,date:task.date};
-    el(s,'strong',t[task.kind]+' · '+task.date+' · '+cal.ddayLabel(cal.daysUntil(task.date)),'date');
+    el(s,'strong',labels[task.kind]+' · '+task.date+' · '+cal.ddayLabel(cal.daysUntil(task.date)),'date');
     const bar=el(s,'div','','line screen');
     btn(bar,text('캘린더 파일 (.ics)','Calendar file (.ics)'),()=>cal.downloadIcs(item));
     btn(bar,text('날짜 삭제','Clear date'),()=>save({...task,date:''},'date'));
     const d=disclosure(s,'Google Calendar','screen');
-    el(d,'p',text('Google로 보낼 내용','To be sent to Google')+' · '+[t[task.kind],task.date,t.my].join(' / '));
+    el(d,'p',text('Google로 보낼 내용','To be sent to Google')+' · '+[labels[task.kind],task.date,t.my].join(' / '));
     const a=link(d,text('Google에서 열기','Open in Google'),'#');
     a.onclick=e=>{e.preventDefault();location.assign(cal.googleCalUrl(item));};
   }
