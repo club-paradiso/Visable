@@ -147,8 +147,10 @@ function safeRead(key) {
 function safeSave(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
+    return true;
   } catch (e) {
     window.alert('이 기기에는 저장할 수 없습니다. JSON을 먼저 내려받으세요.');
+    return false;
   }
 }
 
@@ -1091,10 +1093,23 @@ function renderBaselineChecklist(item) {
   // happens only after the user opens this exact scenario in the workspace.
   var previous = state.checked_docs[item.id];
   var checkedSet = new Set(Array.isArray(previous) ? previous.filter(function(x){return typeof x === 'string';}) : []);
-  if (['extension', 'registration'].includes(state.procedure) && /^[A-H]-[0-9]+(?:-[0-9A-Z]+)?$/.test(item.status_code)) {
-    var resume = element('a', 'checklist-form-helper-link', state.lang === 'ko' ? '내 준비로 가져오기' : 'Import into My preparation');
-    resume.href = 'prepare.html?' + new URLSearchParams({procedure:state.procedure, current:item.status_code, scenario:item.id, lang:state.lang});
-    container.appendChild(resume);
+  var scope = window.VisableEvidence && ['extension', 'registration'].includes(state.procedure)
+    && /^[er]-[0-9]{4}$/.test(item.id) && window.VisableEvidence.get(state.procedure, item.status_code);
+  var resume;
+  function showImport() {
+    if (!scope || !scope.supported) return;
+    var matches = scope.requirements.some(function (r) {
+      return r.kind === 'required' && checkedSet.has(r.labelKo) && String(item.required_text || '').includes(r.labelKo);
+    });
+    if (!matches) {
+      if (resume) resume.remove();
+      return;
+    }
+    if (!resume) {
+      resume = element('a', 'checklist-preparation-import', state.lang === 'ko' ? '내 준비로 가져오기' : 'Import into My preparation');
+      resume.href = 'prepare.html?' + new URLSearchParams({procedure:state.procedure, current:item.status_code, scenario:item.id, lang:state.lang});
+    }
+    if (!resume.isConnected) container.appendChild(resume);
   }
   var totalCount = docs.length;
   var checkedCount = 0;
@@ -1155,7 +1170,8 @@ function renderBaselineChecklist(item) {
         row.classList.remove('checked');
       }
       state.checked_docs[item.id] = Array.from(checkedSet);
-      safeSave(C_KEY, state.checked_docs);
+      if (safeSave(C_KEY, state.checked_docs)) showImport();
+      else if (resume) resume.remove();
       updateProgressBar(docs.filter(function(d){return checkedSet.has(d.label);}).length, totalCount);
     });
 
@@ -1167,6 +1183,7 @@ function renderBaselineChecklist(item) {
   legalNote.appendChild(pictogram('scale', 'legal-warning-icon'));
   legalNote.appendChild(element('p', '', t('legalWarningNote')));
   container.appendChild(legalNote);
+  showImport();
 
   updateProgressBar(checkedCount, totalCount);
 }

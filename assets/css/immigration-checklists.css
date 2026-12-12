@@ -1131,6 +1131,16 @@ main {
   color: var(--muted);
   text-decoration: line-through;
 }
+.checklist-preparation-import {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--green);
+  text-decoration: underline;
+}
+
 .checklist-form-helper-link {
   display: inline-flex;
   align-items: center;

@@ -1271,7 +1271,21 @@
   });
 
   // Deep link: ?q=... runs a search on load once the base app is ready.
+  var editedDuringBoot = false;
+  document.addEventListener('input', function (event) {
+    if (event.target && event.target.id === 'civicQuery') editedDuringBoot = true;
+  }, true);
   function bootFromUrl() {
+    if (editedDuringBoot) return;
+    // WebKit may retain the previous opaque key when navigating to the same
+    // home URL. Restore this tab's private text only on reload or traversal.
+    var nav = window.performance?.getEntriesByType?.('navigation')[0];
+    if (nav?.type === 'navigate' && window.history.state?.searchKey && !readQueryFromUrl(window.location.href)) {
+      var remaining = Object.assign({}, window.history.state);
+      delete remaining.searchKey;
+      window.history.replaceState(remaining, '', window.location.href);
+      return;
+    }
     var q = currentQuery();
     if (!q) return;
     var input = document.getElementById('q');

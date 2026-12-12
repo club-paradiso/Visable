@@ -46,3 +46,17 @@ test('an unmarked pair asks which status to check first', async ({page}) => {
   await expect(page.locator('.sg-interp-code').first()).toContainText('D-10');
   expect(await page.evaluate(()=>window.searchRoute)).toMatchObject({currentStatus:'D-10',needsRoleConfirmation:false});
 });
+
+test('a fresh navigation to the same home URL does not reapply a private search', async ({page}) => {
+  const input = page.locator('#civicQuery');
+  await input.fill('E-9 호텔');
+  await input.press('Enter');
+  await expect(page.locator('#sgQuestionTitle')).toBeVisible();
+  await page.goto('/index.html', {waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.VisableCivicSearch?.suggestions.state().ready);
+  await expect(input).toBeVisible();
+  await input.fill('D-2 연장');
+  await input.press('Enter');
+  await expect(page.locator('#sgAnswerTitle')).toContainText('D-2');
+  await expect(page.locator('#q')).toHaveValue('D-2 연장');
+});
