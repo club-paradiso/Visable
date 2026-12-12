@@ -5,13 +5,23 @@ const base = new URL(self.registration.scope);
 const generation = 'visable-public-v1-';
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
-async function saved(path, pkg) {
+async function saved(path, pkg, client) {
   const marker = await caches.match(new URL('.offline-' + pkg, base), {cacheName:generation + 'active'});
   if (!marker) return;
-  const {name, edition} = await marker.json();
+  const {name, edition, date} = await marker.json();
   if (typeof name !== 'string' || !name.startsWith(generation + pkg + '-')) return;
   const response = await caches.match(new URL(path, base), {cacheName:name});
-  if (!response || !path.startsWith('data/')) return response;
+  if (!response) return;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (path === pkg + '.html') {
+      // Mark only the actual fallback document. Neither the saved HTML nor the
+      // network response carries a query, user data or a generated script.
+      const html = (await response.text()).replace('<head>', '<head><meta name="visable-snapshot" content="' + date + '">');
+      return new Response(html, {headers:response.headers});
+    }
+    if (path.startsWith('data/')) client?.postMessage({type:'visable-snapshot', date});
+  }
+  if (!path.startsWith('data/')) return response;
   const headers = new Headers({'Content-Type':'application/json', 'X-Visable-Edition':edition});
   return new Response(response.body, {headers});
 }
@@ -31,19 +41,20 @@ self.addEventListener('fetch', event => {
     if (!asset && !/^data\/(manual-reader|manual-updates)\//.test(path)) return;
     if (url.search && !/^\?v=[\w.-]+$/.test(url.search)) return;
   }
-  event.respondWith(fetch(req).catch(async error => {
-    // Both pages can suppress Referrer. Resolve the requesting client only
-    // on network failure, and never persist or log client URLs.
-    let owner = path;
+  event.respondWith((async () => {
+    // HTTP failures resolve normally. Recover only transient service failures,
+    // never a missing, withdrawn or access-controlled resource.
+    const network = await fetch(req).catch(() => null);
+    if (network && ![500, 502, 503, 504].includes(network.status)) return network;
+    let owner = path, client;
     if (!navigation) {
-      if (!event.clientId) throw error;
-      const client = await self.clients.get(event.clientId);
-      if (!client) throw error;
+      if (!event.clientId) return network || Response.error();
+      client = await self.clients.get(event.clientId);
+      if (!client) return network || Response.error();
       owner = new URL(client.url).pathname.slice(base.pathname.length);
-      if (!['prepare.html','manual.html'].includes(owner)) throw error;
+      if (!['prepare.html','manual.html'].includes(owner)) return network || Response.error();
     }
-    const cached = await saved(path, owner === 'manual.html' ? 'manual' : 'prepare');
-    if (cached) return cached;
-    throw error;
-  }));
+    const cached = await saved(path, owner === 'manual.html' ? 'manual' : 'prepare', client).catch(() => null);
+    return cached || network || Response.error();
+  })());
 });

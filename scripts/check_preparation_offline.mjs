@@ -7,7 +7,7 @@ import { chromium, firefox, webkit } from 'playwright';
 
 const root = resolve(process.argv[2] || '.');
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
-let interrupt = false, disconnected = false;
+let interrupt = false, disconnected = false, corrupt = '', outage = 0;
 const requests = [];
 const server = createServer(async (req, res) => {
   if (disconnected) return req.socket.destroy();
@@ -16,7 +16,18 @@ const server = createServer(async (req, res) => {
   requests.push(url.pathname);
   if (!path.startsWith(root + sep) || (interrupt && url.pathname.endsWith('search.json'))) return res.writeHead(503).end();
   try {
-    const data = await readFile(path);
+    if (outage && ['/manual.html','/assets/js/manual-reader.js','/data/manual-reader/search.json'].includes(url.pathname))
+      return res.writeHead(outage, {'Content-Type':'text/plain'}).end('Unavailable');
+    let data = await readFile(path);
+    if (corrupt && url.pathname.endsWith('/manual-offline-index.json')) {
+      const index = JSON.parse(data);
+      if (corrupt === 'duplicate') index.files.push(index.files[0]);
+      if (corrupt === 'missing') index.files = index.files.filter(([p]) => !p.endsWith('/s/D-2.json'));
+      if (corrupt === 'image') index.files = index.files.filter(([p]) => !p.endsWith('.webp'));
+      if (corrupt === 'edition') index.editions[1] = '2000-01-01';
+      if (corrupt === 'digest') index.files[0][2] = '0'.repeat(64);
+      data = JSON.stringify(index);
+    }
     res.writeHead(200, {'Content-Type':types[extname(path)] || 'application/octet-stream','Cache-Control':'no-cache','Content-Security-Policy':"style-src 'self' 'unsafe-inline'"}).end(data);
   } catch { res.writeHead(404).end(); }
 });
@@ -25,8 +36,11 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   const engine = { firefox, webkit, chromium }[process.env.OFFLINE_BROWSER || 'chromium'];
-  browser = await engine.launch({executablePath:engine === chromium ? process.env.PARADISO_PW_EXECUTABLE || undefined : engine.executablePath()});
-  const context = await browser.newContext({locale:'ko-KR',viewport:{width:390,height:844}});
+  const executablePath = engine === chromium ? process.env.PARADISO_PW_EXECUTABLE || undefined : engine.executablePath();
+  const options = {locale:'ko-KR',viewport:{width:390,height:844}};
+  const persistent = process.env.OFFLINE_PERSISTENT === '1';
+  browser = persistent ? await engine.launchPersistentContext('', {executablePath, ...options}) : await engine.launch({executablePath});
+  const context = persistent ? browser : await browser.newContext(options);
 
   const page = await context.newPage();
   const errors = [];
@@ -64,12 +78,56 @@ try {
   await save('manual');
   await ready('manual');
   const snapshot = await pointer('manual');
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  // A connected browser can still receive a gateway failure. Respect 404s.
+  outage = 503;
+  assert.equal((await page.goto(origin + '/manual.html#c-D-2.s.extend')).status(), 200);
+  await page.waitForSelector('.sec-body');
+  assert.match(await page.locator('.prep-offline summary').textContent(), /저장일.*최신/);
+  await search();
+  outage = 404;
+  assert.equal((await page.goto(origin + '/manual.html?from=prepare')).status(), 404);
+  if (persistent) {
+    // Check a second service failure after leaving the application entirely.
+    outage = 503;
+    assert.equal((await page.goto(origin + '/manual.html#c-F-6.s.extend')).status(), 200);
+    await page.waitForSelector('.sec-body');
+    assert.match(await page.locator('.prep-offline summary').textContent(), /저장일.*최신/);
+    outage = 404;
+    assert.equal((await page.goto(origin + '/manual.html?from=prepare')).status(), 404);
+  }
+  outage = 0;
+  await page.goto(origin + '/manual.html#c-D-2.s.extend');
+  await page.waitForSelector('.sec-body');
+  assert.doesNotMatch(await page.locator('.prep-offline summary').textContent(), /저장일/);
+  await page.locator('.prep-offline summary').click();
+  await ready('manual');
   // A failed update cannot replace the previous verified corpus.
   interrupt = true;
   await save('manual');
   await page.locator('.prep-offline [role=status]').filter({hasText:'확인'}).waitFor();
   assert.equal(await pointer('manual'), snapshot);
   interrupt = false;
+  for (corrupt of ['duplicate','missing','image','edition','digest']) {
+    await save('manual');
+    await pack('manual').locator('[data-save]').filter({hasText:'갱신'}).waitFor();
+    assert.equal(await pointer('manual'), snapshot, 'Replaced a verified copy with an invalid manifest: ' + corrupt);
+  }
+  corrupt = '';
+  // Simulate a stalled browser registration while the last copy is still active.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.serviceWorker, 'ready', {configurable:true, get() {
+      window.waitingForWorker = true;
+      return new Promise(() => {});
+    }});
+  });
+  await save('manual');
+  await page.waitForFunction(() => window.waitingForWorker);
+  await save('manual');
+  await page.locator('.prep-offline [role=status]').filter({hasText:'취소'}).waitFor();
+  await pack('manual').locator('[data-save]').filter({hasText:'갱신'}).waitFor();
+  assert.equal(await pointer('manual'), snapshot);
+  await page.evaluate(() => { delete navigator.serviceWorker.ready; });
   await save('manual');
   await save('manual');
   await page.locator('.prep-offline [role=status]').filter({hasText:'취소'}).waitFor();
@@ -129,7 +187,7 @@ try {
   disconnected = false;
   if (engine === chromium) await context.setOffline(false);
   assert.deepEqual(errors, []);
-  console.log('PASS',engine.name(),browser.version(), links.length,'public cache entries; return, failure, cancellation, refresh, offline search, deletion. Prepare print:', includePrepare);
+  console.log('PASS',engine.name(),context.browser().version(), links.length,'public cache entries; return, HTTP fallback, manifest integrity, cancellation, refresh, offline search, deletion. Prepare print:', includePrepare);
 } finally {
   await browser?.close();
   server.close();

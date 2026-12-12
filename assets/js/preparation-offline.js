@@ -17,9 +17,33 @@
   function checkIndex(index) {
     if (index?.schema !== 1 || !Array.isArray(index.editions) || index.editions.length !== 2 ||
       !index.editions.every(d => iso.test(d)) || !Array.isArray(index.files) || !index.files.length || index.files.length > 512 ||
-      !index.files.every(f => Array.isArray(f) && allowedData.test(f[0]) && Number.isInteger(f[1]) && f[1] > 0 &&
+      !index.files.every(f => Array.isArray(f) && f.length === 3 && typeof f[0] === 'string' && allowedData.test(f[0]) && Number.isInteger(f[1]) && f[1] > 0 &&
         f[1] < 10000000 && /^[a-f0-9]{64}$/.test(f[2]))) throw Error('Invalid public corpus');
+    const paths = new Set(index.files.map(([path]) => path));
+    if (paths.size !== index.files.length || !['data/manual-updates/pending_revisions.json',
+      'data/manual-reader/catalog.json','data/manual-reader/search.json','data/manual-reader/editorial.json']
+      .every(path => paths.has(path))) throw Error('Incomplete public corpus');
     return index;
+  }
+  // The index may itself have been truncated or combined with a newer edition.
+  // Check its coverage against the verified content before publishing it.
+  function checkReferences(path, body, edition, paths) {
+    if (path === 'data/manual-reader/catalog.json') {
+      const catalog = JSON.parse(new TextDecoder().decode(body));
+      if ([catalog.sources.v.date, catalog.sources.s.date].join('/') !== edition ||
+          !Array.isArray(catalog.chapters) || !catalog.chapters.length) throw Error('Invalid catalog');
+      for (const chapter of catalog.chapters) {
+        for (const tab of ['v','s']) {
+          if (chapter[tab] && !paths.has('data/manual-reader/chapters/' + tab + '/' + chapter.key + '.json'))
+            throw Error('Missing chapter');
+        }
+      }
+    } else if (path.startsWith('data/manual-reader/chapters/')) {
+      const json = new TextDecoder().decode(body);
+      for (const [, id] of json.matchAll(/data-img=\\"([\w-]+)\\"/g)) {
+        if (!paths.has('assets/manual-reader/img/' + id + '.webp')) throw Error('Missing image');
+      }
+    }
   }
   async function get(path, signal) {
     const response = await fetch(path, {cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', signal});
@@ -48,10 +72,30 @@
   async function cleanup(pkg, keep) {
     for (const k of await caches.keys()) if (k.startsWith(prefix + pkg + '-') && k !== keep) await caches.delete(k);
   }
+  async function waitForWorker(signal) {
+    // The browser owns registration. Cancel only our wait and release the
+    // package lock even when serviceWorker.ready never settles.
+    signal.throwIfAborted();
+    let timer, abort;
+    const stopped = new Promise((_, reject) => {
+      abort = () => reject(signal.reason);
+      signal.addEventListener('abort', abort, {once:true});
+      timer = setTimeout(() => reject(Error('Worker not ready')), 30000);
+    });
+    try {
+      const registration = await Promise.race([stopped, navigator.serviceWorker.register('./preparation-sw.js', {
+        scope:'./', updateViaCache:'none'
+      })]);
+      await Promise.race([stopped, navigator.serviceWorker.ready]);
+      if (registration.waiting) throw Error('Update waiting');
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+  }
   async function replace(pkg, signal, show) {
-    const registration = await navigator.serviceWorker.register('./preparation-sw.js', {scope:'./', updateViaCache:'none'});
-    await navigator.serviceWorker.ready;
-    if (registration.waiting) throw Error('Update waiting');
+    await waitForWorker(signal);
+    signal.throwIfAborted();
     const page = pkg + '.html';
     const shell = await get(page, signal);
     const html = await shell.text();
@@ -59,7 +103,8 @@
     for (const key of ['Content-Security-Policy','Referrer-Policy','Permissions-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Embedder-Policy','X-Content-Type-Options','X-Frame-Options']) {
       if (shell.headers.has(key)) headers.set(key, shell.headers.get(key));
     }
-    if (!html.includes('assets/js/preparation-offline.js')) throw Error('Invalid app shell');
+    if (!html.includes('<head>') || !html.includes('assets/js/preparation-offline.js') ||
+        !html.includes(pkg === 'manual' ? 'assets/js/manual-reader.js' : 'assets/js/preparation-app.js')) throw Error('Invalid app shell');
     const paths = new Set(shared);
     for (const match of html.matchAll(/(?:src|href)="\/(assets\/visable-(?:wordmark(?:-white)?|favicon)-[\w-]{6,32}\.svg)"/g)) paths.add(match[1]);
     for (const match of html.matchAll(/(?:src|href)="(?:\.\/)?(assets\/(?:css|js)\/[^"?]+)(?:\?[^"]*)?"/g)) {
@@ -72,6 +117,7 @@
       edition = index.editions.join('/');
       files = index.files;
     }
+    const references = new Set(files.map(([path]) => path));
     const name = prefix + pkg + '-' + crypto.randomUUID();
     const cache = await caches.open(name);
     const queue = Array.from(paths, path => [path]).concat(files);
@@ -87,6 +133,7 @@
           const response = await get(path, signal);
           const body = await response.arrayBuffer();
           if (!body.byteLength || (checksum && (length !== body.byteLength || await digest(body) !== checksum))) throw Error('Edition incomplete');
+          if (checksum) checkReferences(path, body, edition, references);
           // Avoid persisting arbitrary response headers, cookies and redirects.
           const type = response.headers.get('Content-Type');
           await cache.put(path, new Response(body, {headers:{'Content-Type':type || 'application/octet-stream'}}));
@@ -101,6 +148,7 @@
       const date = new Date().toISOString().slice(0, 10);
       const metadata = {name, date, edition, bytes, count:count + 1};
       const store = await caches.open(active);
+      signal.throwIfAborted();
       await store.put(marker(pkg), new Response(JSON.stringify(metadata)));
     } catch (e) {
       await caches.delete(name);
@@ -126,6 +174,17 @@
     'zh-TW':['離線使用','我的準備 · 清單和列印','韓文手冊檢索（約 7 MB）','只儲存公開資料。請另行選擇在裝置上儲存進度。表格、諮詢及官方查詢需連線。','儲存','更新','刪除','取消','未儲存','儲存日期','簽證 / 居留版本','離線 · 無法確認是否最新。','線上','無法離線儲存。','請檢查儲存空間和網路後重試。更新時請關閉其他分頁。','儲存不完整。請更新或刪除。','其他分頁更改了副本。','預計可用空間','安裝應用程式','有更新。請完成工作後關閉所有分頁並重新開啟。','有新版本，請更新。'],
     ar:['الاستخدام دون اتصال','التحضير والطباعة','البحث في الدليل الكوري (حوالي 7 MB)','يتم حفظ المواد العامة فقط. اختر حفظ المهام على الجهاز بشكل منفصل. النماذج والاستشارات والتحقق الرسمي تتطلب اتصالاً.','حفظ','تحديث','حذف','إلغاء','غير محفوظ','تاريخ الحفظ','إصدارات التأشيرة والإقامة','دون اتصال · يتعذر التأكد من حداثة المعلومات.','متصل','التخزين غير متاح هنا.','تحقق من المساحة والشبكة وأعد المحاولة. أغلق علامات التبويب الأخرى عند التحديث.','نسخة ناقصة. حدّثها أو احذفها.','تغيرت النسخة في نافذة أخرى.','المساحة المتبقية المقدرة','تثبيت التطبيق','تحديث متاح. أكمل العمل ثم أغلق النوافذ وأعد فتحها.','يتوفر إصدار جديد. حدّث النسخة.']
   };
+  const copyNotice = {
+    ko:'저장본 · 최신 여부를 확인할 수 없습니다.', en:'Saved copy · freshness unknown.',
+    es:'Copia guardada · vigencia sin verificar.', fr:'Copie enregistrée · actualité non vérifiée.',
+    de:'Gespeicherte Kopie · Aktualität ungeprüft.', ja:'保存したデータ · 最新かどうか未確認です。',
+    id:'Salinan tersimpan · kebaruan belum diperiksa.', ru:'Сохранённая копия · актуальность не проверена.',
+    uk:'Збережена копія · актуальність не перевірено.', tr:'Kayıtlı kopya · güncelliği doğrulanmadı.',
+    tl:'Naka-save na kopya · hindi tiyak kung napapanahon.', vi:'Bản đã lưu · chưa xác minh tính cập nhật.',
+    'zh-CN':'已保存的副本 · 未确认是否为最新版本。','zh-TW':'已儲存的副本 · 未確認是否為最新版本。',
+    ar:'نسخة محفوظة · لم يتم التحقق من حداثتها.'
+  };
+  let snapshot = document.querySelector('meta[name="visable-snapshot"]')?.content;
   let install = null;
   const mounts = new Map();
   function visit(fn) {
@@ -134,6 +193,12 @@
       else fn(view);
     }
   }
+  navigator.serviceWorker?.addEventListener('message', event => {
+    if (event.source !== navigator.serviceWorker.controller || event.data?.type !== 'visable-snapshot' ||
+        !iso.test(event.data.date) || snapshot === event.data.date) return;
+    snapshot = event.data.date;
+    visit(view => view.status());
+  });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; visit(v => v.refresh()); });
   addEventListener('online', () => visit(v => v.refresh()));
   addEventListener('offline', () => visit(v => v.refresh()));
@@ -149,6 +214,12 @@
     panel.innerHTML = '<summary>' + t[0] + ' <span></span></summary><p>' + t[3] + '</p>' +
       '<div class="offline-packages"></div><p class="offline-storage"></p><p role="status"></p><button type="button" hidden>' + t[18] + '</button>';
     const summary = panel.querySelector('summary span');
+    summary.setAttribute('aria-live','polite');
+    function status() {
+      summary.textContent = navigator.onLine ? t[12] : t[11];
+      if (snapshot) summary.textContent += ' · ' + t[9] + ' ' + snapshot + ' (UTC)' +
+        (navigator.onLine ? ' · ' + (copyNotice[panel.lang] || copyNotice.en) : '');
+    }
     const message = panel.querySelector('[role=status]');
     const installButton = panel.querySelector('button');
     const box = panel.querySelector('.offline-packages');
@@ -168,9 +239,10 @@
       const del = row.querySelector('[data-delete]');
       del.setAttribute('aria-label', t[6] + ' · ' + t[i + 1]);
       const info = row.querySelector('small');
-      let controller = null;
+      let controller = null, revision = 0;
       async function run(remove) {
         if (controller) { controller.abort(); return; }
+        revision++;
         controller = new AbortController();
         message.textContent = '';
         save.textContent = t[7];
@@ -196,9 +268,10 @@
       save.onclick = () => run(false);
       del.onclick = () => run(true);
       return async () => {
+        const ticket = ++revision;
         let meta = null, damaged = false;
         try { meta = await read(pkg); } catch { damaged = true; }
-        if (controller) return;
+        if (controller || ticket !== revision) return;
         info.textContent = damaged ? t[15] : !meta ? t[8] :
           t[9] + ' ' + meta.date + ' (UTC) · ' + (meta.bytes / 1000000).toFixed(2) + ' MB' +
           (meta.edition ? ' · ' + t[10] + ' ' + meta.edition.split('/').join(' / ') : '');
@@ -209,13 +282,13 @@
         if (meta?.edition && navigator.onLine && panel.open) {
           try {
             const index = checkIndex(await (await get(manualIndex)).json());
-            if (index.editions.join('/') !== meta.edition) message.textContent = t[20];
+            if (ticket === revision && panel.open && index.editions.join('/') !== meta.edition) message.textContent = t[20];
           } catch { /* Offline state remains visible even if update check fails. */ }
         }
       };
     });
     async function refresh(changed) {
-      summary.textContent = navigator.onLine ? t[12] : t[11];
+      status();
       installButton.hidden = !install;
       if (changed) message.textContent = t[16];
       try {
@@ -230,7 +303,7 @@
       } catch { /* Optional estimate, no storage permission requested. */ }
     }
     host.replaceChildren(panel);
-    mounts.set(host, {panel, refresh});
+    mounts.set(host, {panel, refresh, status});
     panel.ontoggle = () => { if (panel.open) refresh(); };
     refresh();
   }
