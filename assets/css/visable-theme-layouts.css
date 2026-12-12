@@ -8,8 +8,7 @@
    link, control and disclaimer. Colours and shapes come from
    visable-theme-skins.css; this file decides where things sit.
 
-     Visable · Period  home: left-aligned headline, six task tiles with
-                        document preparation first
+     Visable · Period  home: search and preparation in parallel, then tool list
                         result: dark answer band, reading column + side column
      A · Stamp         home: booklet cover with the two manual dates as round
                         stamps beside the headline, tools as a table of
@@ -33,29 +32,55 @@
 /* ======================================================================= */
 /* VISABLE · PERIOD                                                         */
 /* ======================================================================= */
-:root[data-vt="default"] #civicLanding .cs-hero { text-align: left; max-width: 1100px; margin-inline: 0; }
-:root[data-vt="default"] #civicLanding .cs-hero h1 { font-size: clamp(40px, 6.4vw, 92px); font-weight: 800; letter-spacing: -.045em; line-height: 1.04; }
+:root[data-vt="default"] #civicLanding .cs-hero { text-align: start; max-width: 1100px; margin-inline: 0; }
+:root[data-vt="default"] #civicLanding .cs-hero h1 { font-size: clamp(30px, 4.2vw, 56px); font-weight: 800; letter-spacing: -.045em; line-height: 1.2; }
 :root[data-vt="default"] #civicLanding .cs-hero > p { margin-inline: 0; }
 :root[data-vt="default"] body:not(.cs-sheet) #civicLanding #civicSearchForm { max-width: 680px; margin-inline: 0; }
 :root[data-vt="default"] #civicLanding .cs-examples { justify-content: flex-start; }
-:root[data-vt="default"] #civicLanding .cs-examples-label { text-align: left; }
+:root[data-vt="default"] #civicLanding .cs-examples-label { text-align: start; }
 :root[data-vt="default"] #civicLanding .cs-hero > .cs-basis { margin-inline: 0; text-align: left; }
-/* Six tasks in reading order; document preparation keeps the accent colours. */
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; min-height: 120px; }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:nth-child(1):not(#vt-a) { background: #4E5FBA; border-color: #4E5FBA; }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:nth-child(2):not(#vt-a) { background: #0F1218; border-color: #0F1218; }
-:root[data-vt="default"] body[data-theme="dark"] #civicLanding .cs-tools-core .cs-tool:nth-child(2):not(#vt-a) { background: #23284A; border-color: #3A4796; }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:nth-child(-n+2) :is(strong, small) { color: #FFFFFF; }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:nth-child(-n+2) small { color: #E7E9F8; }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:nth-child(-n+2) .cs-icon-circle:not(#vt-a) { background: rgba(255,255,255,.16); }
-:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:nth-child(-n+2) .cs-icon { filter: brightness(0) invert(1); }
-@media (min-width: 1024px) {
-  :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(160px, auto); gap: 14px; }
-  :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool { padding: 24px; }
-  :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool strong { font-size: 20px; }
-}
 
+:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-grid { grid-template-columns: minmax(0,1fr); gap: 0; }
+:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:not(#vt-a) {
+  min-height: 70px;
+  align-items: center;
+  padding: 14px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-block-end: 1px solid var(--vs-line);
+  box-shadow: none;
+  transform: none;
+}
+:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body { flex: 1; }
+:root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body small { font-size: 15px; }
+:root[data-vt="default"] #civicLanding .cs-hero h1 em { color: var(--vs-ac-text); padding: 0; background: none; }
+:root[data-vt="default"] #statusGuidance .sg-answer a.cs-start-prep { background: #CDD4FF; color: #161F49; border: 0; }
+:root[data-vt="default"] #statusGuidance .cs-read-summary { color: #CDD4FF; }
+:root[data-vt="default"] #statusGuidance .sg-answer .cs-start-prep:focus-visible { outline-color: #CDD4FF; }
+@media (min-width: 920px) {
+  :root[data-vt="default"] #civicLanding .cs-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(288px, 1fr);
+    column-gap: clamp(48px, 7vw, 104px);
+    align-items: start;
+  }
+  :root[data-vt="default"] #civicLanding .cs-home > * { grid-column: 1 / -1; min-width: 0; }
+  :root[data-vt="default"] #civicLanding .cs-home .cs-hero { grid-column: 1; width: 100%; padding-block: 44px; }
+  :root[data-vt="default"] #civicLanding .cs-home .cs-prepare { grid-column: 2; margin-block: 44px; }
+  :root[data-vt="default"] #civicLanding .cs-hero > p { margin-bottom: 18px; }
+  :root[data-vt="default"] #civicLanding .cs-examples { gap: 4px 12px; }
+  :root[data-vt="default"] #civicLanding .cs-examples :is(button, a):not(#vt-a) { background: transparent; padding-inline: 0; box-shadow: none; border: 0; }
+  :root[data-vt="default"] #civicLanding .cs-examples :is(button, a):hover { text-decoration: underline; text-underline-offset: 4px; }
+  :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body {
+    display: grid;
+    grid-template-columns: minmax(210px, 30%) 1fr;
+    align-items: center;
+    gap: 24px;
+  }
+  :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body small { margin: 0; }
+}
 /* result: dark answer band, then column + side */
 :root[data-vt="default"] #statusGuidance .sg-answer { background: #0F1218; color: #F2F1EC; border-radius: 24px; padding: 28px 24px; }
 :root[data-vt="default"] body[data-theme="dark"] #statusGuidance .sg-answer { background: #161A21; border: 1px solid #272C37; }
@@ -64,12 +89,12 @@
 :root[data-vt="default"] #statusGuidance .sg-answer .sg-kicker { color: #9BA3E8; }
 :root[data-vt="default"] #statusGuidance .sg-answer .sg-code { color: #9BA3E8; font-family: var(--vs-mono); font-weight: 600; letter-spacing: -.05em; }
 :root[data-vt="default"] #statusGuidance .sg-answer .sg-facts { border-color: rgba(242,241,236,.16); }
-:root[data-vt="default"] #statusGuidance .sg-answer a:not(.sg-btn) { color: #C3C8F2; }
+:root[data-vt="default"] #statusGuidance .sg-answer a:not(.sg-btn, .cs-start-prep) { color: #C3C8F2; }
 :root[data-vt="default"] #statusGuidance .sg-answer .sg-btn-primary:not(#vt-a) { background: #9BA3E8; color: #0F1218; }
 :root[data-vt="default"] #statusGuidance .sg-answer .sg-btn:not(.sg-btn-primary):not(#vt-a) { background: transparent; color: #F2F1EC; border: 1px solid rgba(242,241,236,.4); }
 @media (min-width: 1024px) {
   :root[data-vt="default"] #statusGuidance .sg-answer { padding: 40px 44px; }
-  :root[data-vt="default"] #statusGuidance .sg-answer .sg-answer-title { font-size: clamp(40px, 4.4vw, 60px); }
+  :root[data-vt="default"] #statusGuidance .sg-answer .sg-answer-title { font-size: clamp(32px, 3.6vw, 48px); }
 }
 
 /* ======================================================================= */
@@ -329,12 +354,12 @@ body.civic-refresh.searched #hero .logo-area:not(#vt-a) { border: 0; border-radi
   html[dir="rtl"] body.civic-refresh.searched #hero .cs-header-settings:not(#vt-a) { right: auto; left: 20px; }
 }
 
-/* Centre the desktop home introduction within each theme's content area. */
+/* Alternate skins keep the centred introduction. */
 @media (min-width: 681px) {
-  :root[data-vt] #civicLanding .cs-hero { margin-inline: auto; text-align: center; }
-  :root[data-vt] #civicLanding .cs-hero > p { margin-inline: auto; }
-  :root[data-vt] body:not(.cs-sheet) #civicLanding #civicSearchForm { margin-inline: auto; }
-  :root[data-vt] #civicLanding .cs-examples { justify-content: center; }
-  :root[data-vt] #civicLanding .cs-examples-label { text-align: center; }
-  :root[data-vt] #civicLanding .cs-hero > .cs-basis { margin-inline: auto; text-align: center; }
+  :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-hero { margin-inline: auto; text-align: center; }
+  :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-hero > p { margin-inline: auto; }
+  :root[data-vt]:not([data-vt="default"]) body:not(.cs-sheet) #civicLanding #civicSearchForm { margin-inline: auto; }
+  :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-examples { justify-content: center; }
+  :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-examples-label { text-align: center; }
+  :root[data-vt]:not([data-vt="default"]) #civicLanding .cs-hero > .cs-basis { margin-inline: auto; text-align: center; }
 }

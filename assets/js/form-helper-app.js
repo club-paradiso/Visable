@@ -5,7 +5,7 @@
  * preview) → review → preview / export. Browser Back walks the same screens with
  * every value kept in memory. Nothing typed here leaves the browser: the only
  * network requests are the static data files, the template PDF, the font and the
- * two PDF libraries; there is no analytics call and no storage of form values.
+ * two PDF libraries and optional local OCR runtime; there is no analytics call and no storage of form values.
  *
  * All rendering, validation and PDF placement go through assets/js/form-engine.js
  * so the preview canvas and the exported PDF draw the identical operations.
@@ -26,6 +26,34 @@
   var st = { lang: 'ko', screen: 'home', formId: null, values: {}, stepIndex: 0, ops: [], issues: [], validation: [], query: '', from: null, zoom: 1, focusKey: null, pageImages: {}, fontReady: false, measure: null, glyphs: null, dirtyForms: {} };
   var app = {};
   var els = {};
+  var originTask = new URLSearchParams(location.search).get('from');
+  var returnPath = originTask === 'prepare' ? './prepare.html' : originTask === 'search' ? './index.html' : originTask === 'waymaker' ? './ai.html' : '';
+  var entry = document.referrer ? new URL(document.referrer) : null;
+  var canResume = entry && entry.origin === location.origin && history.length > 1 && (
+    (originTask === 'search' && /\/(?:index\.html)?$/.test(entry.pathname)) ||
+    (originTask === 'waymaker' && entry.pathname.endsWith('/ai.html')) ||
+    (originTask === 'prepare' && entry.pathname.endsWith('/prepare.html')));
+  function resumeTask(event) {
+    if (!canResume || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var depth = history.state && history.state.formDepth;
+    if (!Number.isInteger(depth) || depth < 0 || depth >= history.length - 1) return;
+    event.preventDefault();
+    history.go(-1 - depth);
+  }
+  var documents = window.VisableFormDocuments;
+  function addDocuments(parent) {
+    if (!documents || !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) return;
+    var id = st.formId;
+    var fd = documents.target(id, E.visibleFields(form(), values()));
+    if (!fd || (st.screen === 'edit' && st.stepIndex && currentSteps()[st.stepIndex].id !== fd.step)) return;
+    parent.appendChild(documents.button(id, st.lang, fd, L(fd.label), values()[fd.key], function (value) {
+      if (st.formId !== id || !E.visibleFields(form(), values()).includes(fd)) return;
+      setValue(fd, value);
+      go('edit', { stepIndex: currentSteps().findIndex(function (step) { return step.id === fd.step; }) });
+      var field = document.getElementById('f_' + fd.key);
+      if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
+    }));
+  }
 
   /* ── i18n ──────────────────────────────────────────────────────────────── */
   function packFor(lang) { return data.packs[lang === 'zh-TW' ? 'zh-CN' : lang] || data.packs.ko || {}; }
@@ -89,14 +117,15 @@
     if (s.formId) p.push('form=' + s.formId);
     if (s.screen && s.screen !== 'home') p.push('screen=' + s.screen);
     if (s.screen === 'edit') p.push('step=' + s.stepIndex);
-    return p.length ? '#' + p.join('&') : location.pathname;
+    return p.length ? '#' + p.join('&') : location.pathname + (returnPath ? '?from=' + originTask : '');
   }
   function go(screen, opts, replace) {
     opts = opts || {};
     if (opts.formId !== undefined) st.formId = opts.formId;
     if (opts.stepIndex !== undefined) st.stepIndex = opts.stepIndex;
     st.screen = screen;
-    var state = { screen: screen, formId: st.formId, stepIndex: st.stepIndex };
+    var state = { screen: screen, formId: st.formId, stepIndex: st.stepIndex,
+      formDepth: (history.state && history.state.formDepth || 0) + (replace ? 0 : 1) };
     try { history[replace ? 'replaceState' : 'pushState'](state, '', hashFor(state)); } catch (e) {}
     render();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -151,6 +180,8 @@
 
   /* ── render root ──────────────────────────────────────────────────────── */
   function render() {
+    stopExport();
+    if (documents) documents.close();
     document.documentElement.lang = st.lang;
     document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
     document.title = t('title') + ' — Visable';
@@ -165,7 +196,17 @@
     document.body.classList.toggle('fh-in-form', st.screen === 'edit');
   }
   function renderChrome() {
-    els.backLink.setAttribute('aria-label', t('back'));
+    var back = document.getElementById('fhReturn');
+    if (returnPath && back && documents) {
+      back.hidden = false;
+      back.textContent = originTask === 'prepare' ? documents.copy(st.lang, 'back') :
+        originTask === 'waymaker' ? 'Waymaker' : (packFor(st.lang).gwSearchTitle || t('back'));
+      back.setAttribute('href', returnPath);
+      back.onclick = resumeTask;
+      els.backLink.onclick = resumeTask;
+      els.backLink.href = back.href;
+    }
+    els.backLink.setAttribute('aria-label', returnPath && back ? back.textContent : t('back'));
     els.privacy.textContent = t('privacyShort');
     els.langSelect.setAttribute('aria-label', t('langLabel'));
     els.themeBtn.setAttribute('aria-label', t('themeToggle'));
@@ -339,6 +380,7 @@
         h('button', { 'class': 'fh-btn fh-btn-primary', type: 'button', id: 'fhNext', text: st.stepIndex === steps.length - 1 ? t('review') : t('next'), onclick: function () { if (st.stepIndex === steps.length - 1) go('review'); else go('edit', { stepIndex: st.stepIndex + 1 }); } }),
       ]),
     ]);
+    addDocuments(main.querySelector('.fh-editor-head'));
     var aside = h('aside', { 'class': 'fh-aside', 'aria-label': t('previewTitle') }, [
       h('div', { 'class': 'fh-aside-head' }, [h('strong', { text: t('previewTitle') }), h('span', { 'class': 'fh-muted fh-small', id: 'fhIssueBadge' })]),
       h('div', { 'class': 'fh-aside-body', id: 'fhAsidePreview', dir: 'ltr' }),
@@ -605,6 +647,7 @@
     ]);
     root.appendChild(head);
     var pages = h('div', { 'class': 'fh-preview-pages', dir: 'ltr', id: 'fhFullPreview' });
+    addDocuments(root);
     root.appendChild(pages);
     buildPreviewCanvases(pages, 'full');
     var status = h('p', { 'class': 'fh-status', id: 'fhExportStatus', role: 'status', 'aria-live': 'polite' });
@@ -614,6 +657,7 @@
       errs ? h('p', { 'class': 'fh-warn', text: t('errors') + ': ' + errs }) : null,
       h('div', { 'class': 'fh-actions' }, [
         h('button', { 'class': 'fh-btn fh-btn-primary', type: 'button', id: 'fhExport', text: t('export'), onclick: function () { if (st.issues.length) openExportDialog(); else exportPdf(); } }),
+        h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', id: 'fhCancelExport', hidden: true, text: t('cancel'), onclick: function () { stopExport(); setStatus(t('cancel')); } }),
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('toEdit'), onclick: function () { go('edit', { stepIndex: 0 }); } }),
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('reset'), onclick: openReset }),
       ]),
@@ -623,58 +667,58 @@
     ]));
     drawAllPreviews();
   }
-  var vendorsLoaded = null;
-  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error(src)); }; document.head.appendChild(s); }); }
-  function ensureVendors() {
-    if (!vendorsLoaded) vendorsLoaded = Promise.all([window.PDFLib ? null : loadScript(data.schemas.vendor.pdfLib), window.fontkit ? null : loadScript(data.schemas.vendor.fontkit)]);
-    return vendorsLoaded;
+  var pendingPDF = null, releasePDF = null;
+  function stopExport() {
+    if (pendingPDF) pendingPDF.abort();
+    if (releasePDF) releasePDF();
+    pendingPDF = releasePDF = null;
   }
+  window.addEventListener('pagehide', function () {
+    stopExport();
+    if (documents) documents.reset();
+    closeSheet();
+    // Discard in-memory values even if restored from the browser's back-forward cache.
+    if (data.defs) {
+      st.values = {}; st.dirtyForms = {}; st.ops = []; st.validation = []; st.issues = [];
+      st.measure = makeMeasure(); delete app.lastExport;
+      els.exportDialog.replaceChildren(); els.resetDialog.replaceChildren();
+      ['edit', 'review', 'preview'].forEach(function (name) { els[name].replaceChildren(); });
+      if (st.formId) ensureValues(st.formId);
+    }
+  });
+  window.addEventListener('pageshow', function (event) { if (event.persisted && data.defs) render(); });
   function setStatus(msg, cls) { var el = document.getElementById('fhExportStatus'); if (!el) return; el.textContent = msg; el.className = 'fh-status' + (cls ? ' fh-status-' + cls : ''); }
-  function exportPdf() {
-    var f = form(); var s = spec(); var btn = document.getElementById('fhExport'); if (btn && btn.disabled) return;
+  async function exportPdf() {
+    var f = form(), s = spec(), btn = document.getElementById('fhExport'), cancel = document.getElementById('fhCancelExport');
+    if (pendingPDF || (btn && btn.disabled)) return;
+    stopExport();
+    var controller = new AbortController(); pendingPDF = controller;
     if (btn) btn.disabled = true;
+    if (cancel) cancel.hidden = false;
     var filename = E.filename(f, values(), edition(), st.lang === 'ko' ? 'ko' : 'en');
     setStatus(t('exporting'), 'busy');
     var ops = st.ops.slice();
-    return ensureVendors().then(function () {
-      return Promise.all([
-        fetch(s.pdf).then(function (r) { if (!r.ok) throw new Error(t('pdfLoadFail')); return r.arrayBuffer(); }),
-        fetch(data.schemas.fontKorean).then(function (r) { if (!r.ok) throw new Error(t('fontLoadFail')); return r.arrayBuffer(); }),
-      ]);
-    }).then(function (res) {
-      var PDFLib = window.PDFLib;
-      return PDFLib.PDFDocument.load(res[0]).then(function (doc) {
-        doc.registerFontkit(window.fontkit);
-        return doc.embedFont(res[1]).then(function (font) {
-          var pages = doc.getPages(); var H = s.pageHeight;
-          var ink = PDFLib.rgb(s.ink[0] / 255, s.ink[1] / 255, s.ink[2] / 255); var white = PDFLib.rgb(1, 1, 1);
-          ops.forEach(function (op) {
-            var page = pages[op.page]; if (!page) return;
-            if (op.type === 'rect') { page.drawRectangle({ x: op.x0, y: H - op.y1, width: op.x1 - op.x0, height: op.y1 - op.y0, color: white }); return; }
-            if (op.type === 'check') {
-              var cx = op.cx, cy = H - op.cy, sz = op.s;
-              page.drawLine({ start: { x: cx - 0.45 * sz, y: cy + 0.02 * sz }, end: { x: cx - 0.12 * sz, y: cy - 0.38 * sz }, thickness: 1.1, color: ink });
-              page.drawLine({ start: { x: cx - 0.12 * sz, y: cy - 0.38 * sz }, end: { x: cx + 0.55 * sz, y: cy + 0.5 * sz }, thickness: 1.1, color: ink });
-              return;
-            }
-            page.drawText(op.text, { x: op.x, y: H - op.y, size: op.size, font: font, color: ink });
-          });
-          return doc.save();
-        });
-      });
-    }).then(function (bytes) {
-      var blob = new Blob([bytes], { type: 'application/pdf' }); var url = URL.createObjectURL(blob);
-      var a = document.createElement('a'); a.href = url; a.download = filename;
-      document.body.appendChild(a);
-      try { a.click(); } finally {
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      }
+    var timer = setTimeout(function () { controller.abort(); }, 60000);
+    try {
+      var bytes = await window.VisableFormPDF({ ops: ops, pdf: s.pdf, pageHeight: s.pageHeight, ink: s.ink }, controller.signal);
+      if (controller.signal.aborted) return;
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      var a = h('a', { href: url, download: filename, text: t('export'), 'class': 'fh-btn' });
       setStatus(t('exported'), 'ok');
-      app.lastExport = { filename: a.download, bytes: bytes.length, ops: ops.length };
-    }).catch(function (err) {
-      setStatus(t('exportFailed', { error: err && err.message ? err.message : String(err) }), 'err');
-    }).then(function () { if (btn) btn.disabled = false; });
+      var status = document.getElementById('fhExportStatus');
+      (status || document.body).appendChild(a);
+      var expiry = setTimeout(function () { if (releasePDF) releasePDF(); }, 60000);
+      releasePDF = function () { clearTimeout(expiry); a.remove(); URL.revokeObjectURL(url); releasePDF = null; };
+      a.click();
+      app.lastExport = { filename: filename, bytes: bytes.length, ops: ops.length };
+    } catch (err) {
+      if (pendingPDF === controller) setStatus(t('exportFailed', { error: t('pdfLoadFail') }), 'err');
+    } finally {
+      clearTimeout(timer);
+      if (pendingPDF === controller) pendingPDF = null;
+      if (btn) btn.disabled = false;
+      if (cancel) cancel.hidden = true;
+    }
   }
   function openExportDialog() {
     var d = els.exportDialog; d.innerHTML = '';
@@ -696,7 +740,7 @@
       h('h2', { text: t('resetTitle') }), h('p', { text: t('resetBody') }),
       h('div', { 'class': 'fh-actions' }, [h('button', { 'class': 'fh-btn fh-btn-ghost', value: 'cancel', text: t('cancel') }), h('button', { 'class': 'fh-btn fh-btn-danger', value: 'reset', text: t('resetConfirm') })]),
     ]));
-    d.onclose = function () { if (d.returnValue === 'reset') { delete st.values[st.formId]; delete st.dirtyForms[st.formId]; ensureValues(st.formId); st.ops = []; st.issues = []; go('explain', { stepIndex: 0 }); } };
+    d.onclose = function () { if (d.returnValue === 'reset') { if (documents) documents.reset(st.formId); delete st.values[st.formId]; delete st.dirtyForms[st.formId]; ensureValues(st.formId); st.ops = []; st.issues = []; go('explain', { stepIndex: 0 }); } };
     d.showModal();
   }
 
@@ -747,7 +791,7 @@
         if (initial.formId) { st.formId = initial.formId; ensureValues(st.formId); st.screen = initial.screen; st.stepIndex = initial.stepIndex; }
         if (target) { st.formId = target; var v = ensureValues(target); Object.keys(preset).forEach(function (k) { v[k] = preset[k]; }); st.screen = initial.formId ? initial.screen : 'explain'; }
         if (st.screen !== 'home' && !st.formId) st.screen = 'home';
-        try { history.replaceState({ screen: st.screen, formId: st.formId, stepIndex: st.stepIndex }, '', hashFor(st)); } catch (e) {}
+        try { history.replaceState({ screen: st.screen, formId: st.formId, stepIndex: st.stepIndex, formDepth: history.state && history.state.formDepth || 0 }, '', hashFor(st)); } catch (e) {}
         render();
         document.body.classList.add('fh-ready');
         return loadFont().then(function () { st.measure = makeMeasure(); if (st.formId) { recompute(); drawAllPreviews(); } });

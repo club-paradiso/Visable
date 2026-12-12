@@ -57,3 +57,5 @@
 @media (prefers-reduced-motion: reduce) {
   .vs-service-nav a { transition: none; }
 }
+.vs-service-nav a[data-preparation]{color:var(--vs-ac-text,#3a4796);font-weight:700}
+@media(max-width:600px){.vs-service-nav:has([data-preparation]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.vs-service-nav a{padding-inline:5px;white-space:normal;overflow-wrap:anywhere}}

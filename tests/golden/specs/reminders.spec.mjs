@@ -7,7 +7,7 @@ import { pack } from '../helpers/data.mjs';
 import { boot, bodyText, normalize } from '../helpers/page.mjs';
 
 const ko = pack('ko');
-const isoInDays = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const isoInDays = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return [d.getFullYear(), String(d.getMonth()+1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 const MEMO = '골든 테스트 메모';
 
 test('a saved reminder within 30 days shows the banner and is listed in the reminders dialog with its type, memo and D-day', async ({ page }) => {
@@ -61,6 +61,7 @@ test.describe('all-day export in Korea', () => {
     const dialog = page.locator('#reminderDialog');
     await expect(dialog).toBeVisible({ timeout: 30000 });
     const href = await dialog.locator('a[href*="calendar.google.com"]').first().getAttribute('href');
+    expect(decodeURIComponent(href)).not.toContain('검증,테스트');
     expect(new URL(href).searchParams.get('dates')).toBe('20320229/20320301');
     const [download] = await Promise.all([
       page.waitForEvent('download'),

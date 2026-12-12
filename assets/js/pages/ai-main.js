@@ -42,6 +42,7 @@
         let VISA_DATA = [];
         let CHAT_TURNS = [];
         let _abortController = null;
+        window.addEventListener('pagehide', () => _abortController?.abort());
         let _isConsentGranted = false;
         let _pendingConsentSubmit = false;
         let _lastUserQuestion = '';
@@ -110,8 +111,8 @@
                 const hist = document.getElementById('chatHistory');
                 if (!hist) return;
                 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                const behavior = reduce ? 'auto' : 'smooth';
                 const isAnswer = Boolean(target && target.classList && target.classList.contains('answer'));
+                const behavior = reduce || isAnswer ? 'instant' : 'smooth';
                 const docScroll = hist.scrollHeight <= hist.clientHeight + 1 || getComputedStyle(hist).overflowY === 'visible';
                 if (docScroll) {
                     (target || hist.lastElementChild || hist).scrollIntoView({ block: isAnswer ? 'start' : 'end', behavior });
@@ -164,7 +165,7 @@
         async function loadVisaData() {
             setStatus('매뉴얼 DB 로딩 중...');
             // Parse either a bare array or an {data:[...]} envelope.
-            const parse = (raw) => Array.isArray(raw) ? raw : (Array.isArray(raw && raw.data) ? raw.data : []);
+            const parse = (raw) => Array.isArray(raw) ? raw : (Array.isArray(raw?.visas) ? raw.visas : Array.isArray(raw?.data) ? raw.data : []);
             try {
                 if (!API_BASE) throw new Error("Local");
                 const res = await fetch(`${API_BASE}/api/visas`, { cache: 'no-store' });
@@ -212,12 +213,12 @@
             if (!raw) return null;
             if (raw === 'KSTAR' || raw === 'K-STAR') return 'K-STAR';
             if (raw.includes('-')) {
-                const hyphenated = raw.match(/^([A-H])-?(\d{1,2})(?:-([A-Z0-9]{1,3}))?$/);
+                const hyphenated = raw.match(/^([A-H])-?(\d{1,2})(?:-([A-Z0-9]{1,5}))?$/);
                 if (!hyphenated || !VISA_LETTERS.has(hyphenated[1])) return null;
                 return hyphenated[3] ? `${hyphenated[1]}-${hyphenated[2]}-${hyphenated[3]}` : `${hyphenated[1]}-${hyphenated[2]}`;
             }
             const compact = raw.replace(/[^A-Z0-9]/g, '');
-            const match = compact.match(/^([A-H])(\d{1,2})([A-Z0-9]{0,3})$/);
+            const match = compact.match(/^([A-H])(\d{1,2})([A-Z0-9]{0,5})$/);
             if (!match || !VISA_LETTERS.has(match[1])) return null;
             return match[3] ? `${match[1]}-${match[2]}-${match[3]}` : `${match[1]}-${match[2]}`;
         }
@@ -234,7 +235,7 @@
             }
             if (/\bK[\s-]*STAR\b/i.test(question)) add('K-STAR');
             // Match optional parentheses around normal single-letter visa codes and subcodes.
-            const re = /(^|[^A-Za-z0-9])\(?\s*([A-Za-z])\s*[-‐‑‒–—―−]?\s*(\d{1,2})(?:\s*[-‐‑‒–—―−]\s*([A-Za-z0-9]{1,3}))?\s*\)?/g;
+            const re = /(^|[^A-Za-z0-9])\(?\s*([A-Za-z])\s*[-‐‑‒–—―−]?\s*(\d{1,2})(?:\s*[-‐‑‒–—―−]\s*([A-Za-z0-9]{1,5}))?(?![A-Za-z0-9-])/g;
             let m;
             while ((m = re.exec(question)) !== null) {
                 const letter = m[2].toUpperCase();
@@ -382,29 +383,33 @@
             return findVisaRecordForQuestion(detectedCode || '', dataset);
         }
 
-        // The language the user chose in the Visable shell (index.html / New
-        // Home). Lets a Simplified/Traditional Chinese selection drive the answer
-        // language and resolve the Simplified-vs-Traditional ambiguity that short
-        // Chinese text cannot. 'zh-CN' | 'zh-TW' | 'en' | 'ko' | ''.
+        // Navigator locale keys are checked against the shared manifest in tests.
+        // A selected language is independent of the script of a quoted document.
+        function supportedLanguage(raw) {
+            const code = raw === 'zh' ? 'zh-CN' : raw;
+            const catalog = window.WaymakerNavigator?.STRINGS || {};
+            return code === 'zh-TW' || Object.hasOwn(catalog, code) ? code : '';
+        }
         function getChosenLang() {
-            try {
-                const u = (new URLSearchParams(location.search).get('lang') || '').trim();
-                if (u === 'zh-CN' || u === 'zh-TW' || u === 'en' || u === 'ko') return u;
-                const s = (localStorage.getItem('paradiso:language') || '').trim();
-                if (s === 'zh-CN' || s === 'zh-TW' || s === 'en' || s === 'ko') return s;
-            } catch (e) {}
-            return '';
+            const url = supportedLanguage(new URLSearchParams(location.search).get('lang'));
+            if (url) return url;
+            try { return supportedLanguage(localStorage.getItem('paradiso:language')); }
+            catch { return ''; }
         }
         function detectUserLang(text) {
-            const chosen = getChosenLang();
-            const chosenZh = chosen === 'zh-TW' ? 'zh-TW' : 'zh-CN';
-            if (!text) return chosen || 'ko';
-            // Hangul wins first (Korean text often mixes in Han/Hanja).
-            if (/[가-힯ᄀ-ᇿ㄰-㆏]/.test(text)) return 'ko';
-            // Han ideographs without Hangul → Chinese; honor the chosen variant.
-            if (/[一-鿿]/.test(text)) return chosen && chosen.indexOf('zh') === 0 ? chosen : chosenZh;
-            if (/[A-Za-z]/.test(text)) return 'en';
-            return chosen || 'ko';
+            const selected = supportedLanguage(document.getElementById('wmAnswerLanguage')?.value);
+            if (selected || getChosenLang()) return selected || getChosenLang();
+            const words = String(text || '').replace(/\b[A-H]-?\d{1,2}(?:-[A-Z0-9]{1,3})?\b/gi, '');
+            if (/[ぁ-ヿ]/.test(words)) return 'ja';
+            if (/[ء-ي]/.test(words)) return 'ar';
+            if (/[가-힣ᄀ-ᇿ㄰-㆏]/.test(words)) return 'ko';
+            if (/[一-鿿]/.test(words)) return 'zh-CN';
+            // A code or Latin characters alone do not imply English.
+            return /\b(what|when|how|where|can|should|need|please|documents?|extension)\b/i.test(words) ? 'en' : 'ko';
+        }
+        function languageRequest(lang) {
+            return 'Preferred reply language: ' + (supportedLanguage(lang) || 'ko') +
+                '. Keep exact status codes and official names. If unavailable, identify the fallback language.';
         }
 
         // Optional domain hint forwarded from the Visable New Home platform
@@ -492,11 +497,15 @@
             try { return window.VisableQuickAnswer.handoffContextLine(packet, String(lang).indexOf('en') === 0 ? 'en' : 'ko'); } catch (e) { return ''; }
         }
         function buildAskContext(lang) {
+            if (!['ko','en','zh-CN','zh-TW'].includes(lang)) {
+                return [languageRequest(lang), 'Use only grounded information. Separate confirmed facts, what to check, next step and source. Confirm with HiKorea or 1345.',
+                    nationalityContextLine('en'), interviewPrepContextLine('en'), scenarioContextLine('en'), quickAnswerContextLine('en')].filter(Boolean).join('\n');
+            }
             if (lang === 'zh-CN' || lang === 'zh-TW') {
                 const trad = lang === 'zh-TW';
                 const scriptLock = trad
-                    ? '[语言锁定] 用户使用中文提问。请务必只用【繁体中文】作答，不要使用简体字、韩文、日文、英文或其他语言（专有名词、机关名称、法令名称、签证代码可保留原文）。'
-                    : '[语言锁定] 用户使用中文提问。请务必只用【简体中文】作答，不要使用繁体字、韩文、日文、英文或其他语言（专有名词、机关名称、法令名称、签证代码可保留原文）。';
+                    ? '[语言锁定] 用户要求中文答复。请务必只用【繁体中文】作答，不要使用简体字、韩文、日文、英文或其他语言（专有名词、机关名称、法令名称、签证代码可保留原文）。'
+                    : '[语言锁定] 用户要求中文答复。请务必只用【简体中文】作答，不要使用繁体字、韩文、日文、英文或其他语言（专有名词、机关名称、法令名称、签证代码可保留原文）。';
                 return [
                     '[要求] 请根据韩国《出入境管理法》及实务手册，客观、有条理地诊断用户情况，并清晰列出所需材料和办理程序。',
                     scriptLock,
@@ -510,7 +519,7 @@
             if (lang === 'en') {
                 return [
                     '[Requirement] Diagnose the user\'s situation objectively based on the Korean Immigration Control Act and field manuals. Present required documents and procedures clearly.',
-                    '[Language lock] The user wrote in English. Respond strictly in English. Do not use Chinese, Japanese, or any other language. Do not insert Chinese characters such as 您 or 您的.',
+                    '[Language lock] English was requested. Respond strictly in English. Do not use Chinese, Japanese, or any other language. Do not insert Chinese characters such as 您 or 您的.',
                     '[Fallback] If the provided reference data is insufficient, acknowledge the detected visa code or topic, do not pretend the question is unrecognized, do not invent legal rules or specific numbers, and recommend the user confirm with the 1345 immigration call center, HiKorea (hikorea.go.kr), or the nearest immigration office.',
                     nationalityContextLine('en'),
                     interviewPrepContextLine('en'),
@@ -520,7 +529,7 @@
             }
             return [
                 '[요구사항] 출입국관리법 및 실무 매뉴얼에 근거하여 사용자 상황을 객관적이고 논리적으로 진단하고, 필요한 구비서류와 절차를 명확히 제시하십시오.',
-                '[언어 고정] 사용자가 한국어로 질문했습니다. 답변은 반드시 한국어로 작성하고, 중국어/일본어/기타 언어 및 중국식 한자(您, 您的 등)는 사용하지 마십시오.',
+                '[언어 고정] 한국어 답변을 요청했습니다. 답변은 반드시 한국어로 작성하고, 중국어/일본어/기타 언어 및 중국식 한자(您, 您的 등)는 사용하지 마십시오.',
                 '[데이터 부족 시] 참고 자료가 부족하더라도 감지된 비자 코드 또는 주제는 인지하고 있음을 밝히고, 질문 자체를 인식하지 못한 것처럼 응답하지 마십시오. 구체 수치나 법적 결론을 임의로 단정하지 말고, 1345 외국인종합안내센터, 하이코리아(hikorea.go.kr) 또는 관할 출입국·외국인청에서 최종 확인하도록 안내하십시오.',
                 nationalityContextLine('ko'),
                 interviewPrepContextLine('ko'),
@@ -532,11 +541,45 @@
         // ==========================================
         // Consent Modal Logic
         // ==========================================
+        let consentTrigger;
         function showConsent() {
             const m = document.getElementById('consentModal');
             if (m) {
+                consentTrigger = document.activeElement;
+                const lang = window.__waymakerNav?.getState()?.locale || SHELL_LANG;
+                const localized = {
+                    en: ['Privacy and disclaimer', 'To ask a question, please review this notice.',
+                    'Your input is processed temporarily for session context and system improvement. It is not stored permanently.',
+                    'Do not enter passport numbers, registration numbers, or other sensitive identifiers.',
+                    'AI answers based on the 2026 manuals are for reference and have no legal effect. The immigration office makes the final decision.',
+                    'Decline', 'Agree and continue'],
+                    zh: ['隐私与免责声明', '提问前，请阅读以下说明。',
+                    '输入的信息仅用于维持本次对话和改进系统，暂时处理，不会永久保存。','请勿填写护照号码、外国人登录号码等敏感身份信息。',
+                    '根据2026年手册生成的答复仅供参考，不具有法律效力。最终决定由管辖出入境机关作出。','不同意','同意并继续'],
+                    vi: ['Quyền riêng tư và miễn trừ trách nhiệm','Vui lòng đọc trước khi gửi câu hỏi.',
+                    'Dữ liệu chỉ được xử lý tạm thời để duy trì ngữ cảnh và cải thiện hệ thống, không lưu vĩnh viễn.',
+                    'Không nhập số hộ chiếu, số đăng ký người nước ngoài hoặc thông tin định danh nhạy cảm.',
+                    'Câu trả lời AI dựa trên sổ tay năm 2026 chỉ để tham khảo, không có hiệu lực pháp lý. Cơ quan xuất nhập cảnh có thẩm quyền quyết định cuối cùng.',
+                    'Từ chối','Đồng ý và tiếp tục'],
+                    ar: ['الخصوصية وإخلاء المسؤولية','اقرأ هذا الإشعار قبل إرسال سؤالك.',
+                    'تُعالج البيانات مؤقتًا للحفاظ على سياق الجلسة وتحسين النظام ولا تُحفظ بشكل دائم.',
+                    'لا تُدخل رقم جواز السفر أو رقم تسجيل الأجانب أو أي معرّفات حساسة.',
+                    'تستند إجابات الذكاء الاصطناعي إلى أدلة 2026 وهي للاستئناس فقط وليس لها أثر قانوني. القرار النهائي لدى مكتب الهجرة المختص.',
+                    'رفض','الموافقة والمتابعة']
+                };
+                const nodes = m.querySelectorAll('h2,.modal-body p,li,button');
+                localized.ko = Array.from(nodes, node => node.dataset.ko || (node.dataset.ko=node.textContent));
+                const copy = localized[lang.startsWith('zh') ? 'zh' : lang] || localized.en;
+                nodes.forEach((node,i) => { node.textContent = copy[i]; });
+                m.dir = lang === 'ar' ? 'rtl' : 'ltr';
                 m.classList.add('active');
-                // Focus trap
+                m.onkeydown = (event) => {
+                    if (event.key === 'Escape') handleConsent(false);
+                    if (event.key === 'Tab') {
+                        event.preventDefault();
+                        m.querySelector(document.activeElement.matches('.btn-agree') ? '.btn-cancel' : '.btn-agree').focus();
+                    }
+                };
                 const agreeBtn = m.querySelector('.btn-agree');
                 if (agreeBtn) agreeBtn.focus();
             }
@@ -551,19 +594,16 @@
                 const m = document.getElementById('consentModal');
                 if (m) m.classList.remove('active');
                 const inp = document.getElementById('aiQ');
-                if (inp) inp.focus();
+                if (shouldSubmit) inp?.focus();
+                else consentTrigger?.focus();
                 // The user's first Send action should remain a Send action. Once
                 // consent is granted, continue the pending request automatically
                 // instead of making the user discover that a second click is needed.
                 if (shouldSubmit) setTimeout(sendAi, 0);
             } else {
                 _pendingConsentSubmit = false;
-                // Canvas 샌드박스 호환을 위해 window.location.href 대신 history.back() 사용
-                if (window.history.length > 1) {
-                    window.history.back();
-                } else {
-                    alert('동의를 거부하셨습니다. 좌측 상단의 뒤로가기 버튼을 눌러 메인 화면으로 돌아가 주세요.');
-                }
+                document.getElementById('consentModal')?.classList.remove('active');
+                consentTrigger?.focus();
             }
         }
 
@@ -607,10 +647,10 @@
             row.className = `msg-row ${typeClass}`;
             
             const timeStr = formatTime();
-            const senderName = typeClass === 'user' ? '사용자' : (typeClass === 'sys-err' ? '시스템 오류' : 'Waymaker');
+            const senderName = typeClass === 'user' ? tt(SHELL_LANG, {ko:'사용자', en:'You', zh:'您', vi:'Bạn', ar:'أنت'}) : (typeClass === 'sys-err' ? '시스템 오류' : 'Waymaker');
 
             row.innerHTML = `
-                <div class="msg-bubble">${htmlContent}</div>
+                <div class="msg-bubble" dir="auto">${htmlContent}</div>
                 <div class="msg-time">${senderName} · ${timeStr}</div>
             `;
             hist.appendChild(row);
@@ -696,14 +736,10 @@
         }
 
         function t(lang, ko, en) {
-            return lang === 'en' ? en : ko;
+            return !lang || lang === 'ko' ? ko : en;
         }
 
-        // Four-language localized label helper for the answer shell. ai.html is
-        // primarily a ko/en surface (detectUserLang only returns ko/en), but the
-        // answer-shell source-semantics labels carry zh / zhHant variants so the
-        // shell is ready for Simplified/Traditional Chinese and so the labels are
-        // testable. Falls back en -> ko when a variant is missing.
+        // Prefer the selected locale, then English and the canonical Korean.
         function tt(lang, map) {
             const norm = String(lang || '').toLowerCase();
             if (norm === 'en') return map.en != null ? map.en : map.ko;
@@ -713,7 +749,7 @@
             if (norm === 'zh-tw' || norm === 'zh-hant' || norm === 'zh-hk' || norm === 'zh-mo') {
                 return map.zhHant != null ? map.zhHant : (map.zh != null ? map.zh : map.ko);
             }
-            return map.ko;
+            return map[lang] ?? (lang && lang !== 'ko' ? map.en : null) ?? map.ko;
         }
 
         /* ===== Easy Mode (쉬운 답변) shared i18n ==============================
@@ -812,13 +848,21 @@
         // Active chrome language (set by applyShellLanguage; 'ko' until then).
         let SHELL_LANG = 'ko';
         const SHELL_CHROME = {
-            titleSub: { ko: '공개 법령·매뉴얼 기반 안내 · 최종 판단은 HiKorea·1345', en: 'Guidance based on public law/manuals · Confirm finally with HiKorea·1345', zh: '基于公开法令·手册的指引 · 最终判断请向 HiKorea·1345 确认' },
+            titleSub: {
+                ko: '공개 법령·매뉴얼 기반 안내입니다. 답변은 법적 효력이 없으며, 최종 판단은 HiKorea·1345·관할 출입국기관에서 확인하세요.',
+                en: 'Answers have no legal effect. Confirm final decisions with HiKorea, 1345, or the competent immigration office.',
+                zh: '答复不具法律效力，最终判断请向 HiKorea·1345·管辖出入境机关确认。',
+                vi: 'Câu trả lời không có hiệu lực pháp lý. Hãy xác nhận với HiKorea, 1345 hoặc cơ quan xuất nhập cảnh có thẩm quyền.',
+                ar: 'لا أثر قانونيًا للإجابات. تأكد من القرار النهائي عبر HiKorea أو 1345 أو مكتب الهجرة المختص.'
+            },
             refChip: { ko: '참고용', en: 'Reference', zh: '仅供参考' },
             systemStatus: { ko: '시스템 대기 중', en: 'System ready', zh: '系统待机中' },
             welcome: {
-                ko: '<p class="wm-welcome-lead">안녕하세요. <strong>Waymaker</strong>는 공개 법령·매뉴얼을 기반으로 비자·체류 절차를 정리해 드리는 참고용 도우미입니다.</p><p class="wm-welcome-how">국적, 현재 체류자격, 상황을 가능한 한 상세히 적어주시면, 관련 출처를 함께 안내해 드립니다.</p><p class="wm-welcome-fine">답변은 법적 효력이 없으며, 최종 판단은 HiKorea·1345·관할 출입국기관에서 확인하세요.</p>',
-                en: '<p class="wm-welcome-lead">Hello. <strong>Waymaker</strong> is a reference helper that organizes visa/residence procedures based on public law and manuals.</p><p class="wm-welcome-how">Describe your nationality, current status, and situation in as much detail as possible, and we will point you to the relevant sources.</p><p class="wm-welcome-fine">Answers have no legal effect; confirm final decisions with HiKorea, 1345, or the competent immigration office.</p>',
-                zh: '<p class="wm-welcome-lead">您好。<strong>Waymaker</strong> 是一款基于公开法令·手册、为您梳理签证·居留程序的参考助手。</p><p class="wm-welcome-how">请尽可能详细地写明您的国籍、当前居留资格和情况，我们会一并为您指引相关出处。</p><p class="wm-welcome-fine">答复不具法律效力，最终判断请向 HiKorea·1345·管辖出入境机关确认。</p>'
+                ko: '<p class="wm-welcome-how">어떤 일을 준비하고 있나요? 체류자격과 할 일만 적어 주세요. 이름이나 여권번호는 입력하지 마세요.</p>',
+                en: '<p class="wm-welcome-how">What are you preparing for? Include your status and goal. Leave out names and passport numbers.</p>',
+                zh: '<p class="wm-welcome-how">您要办理什么手续？只需写明居留资格和目标，请勿填写姓名或护照号码。</p>',
+                vi: '<p lang="vi">Bạn cần làm thủ tục gì? Chỉ ghi tư cách lưu trú và mục tiêu. Không nhập tên hay số hộ chiếu.</p>',
+                ar: '<p lang="ar" dir="rtl">ما الإجراء الذي تستعد له؟ اذكر وضع إقامتك وهدفك فقط. لا تكتب اسمك أو رقم جواز السفر.</p>'
             },
             welcomeAria: { ko: '예시 질문', en: 'Example questions', zh: '示例问题' },
             msgTime: { ko: '시스템 메시지 · 예시 질문은 입력창에 자동으로 채워집니다.', en: 'System message · Example questions auto-fill the input box.', zh: '系统消息 · 示例问题会自动填入输入框。' },
@@ -827,15 +871,15 @@
             modeFastSub: { ko: '간단한 질문을 빠르게 · 필요하면 정밀 답변으로 전환', en: 'Fast for simple questions · switches to Thorough when needed', zh: '简单问题快速答复 · 必要时转为详细答复' },
             modeBasicSub: { ko: '자료를 더 꼼꼼히 확인 (권장)', en: 'Checks the sources more carefully (recommended)', zh: '更仔细地核对资料（推荐）' },
             inputLabel: { ko: '상황 분석 요청 입력창', en: 'Situation analysis request input', zh: '情况分析请求输入框' },
-            placeholder: { ko: '예: 미국 국적, 이태원 거주, D-10 비자 상태인데 E-7 취업을 희망합니다...', en: 'e.g. US national, living in Itaewon, on a D-10 visa and hoping to switch to E-7 employment...', zh: '例：美国国籍，居住在梨泰院，持 D-10 签证，希望转为 E-7 就业……' },
+            placeholder: { ko: '예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?', en: 'What should I check before changing from D-2-1 to D-10-1?', zh: '从 D-2-1 变更为 D-10-1 前应确认什么？' },
             sendAria: { ko: '분석 요청 전송', en: 'Send analysis request', zh: '发送分析请求' },
             send: { ko: '전송', en: 'Send', zh: '发送' },
             quotaLabel: { ko: '남은 분석 횟수', en: 'Remaining analyses', zh: '剩余分析次数' },
             modeLabel: { ko: '답변 방식', en: 'Answer style', zh: '答复方式' },
             composerDetect: {
-                ko: '질문에서 국적·현재 체류자격·목표를 자동 감지합니다.',
-                en: 'Nationality, current status and goal are detected from your question.',
-                zh: '系统会从您的提问中自动识别国籍·当前居留资格·目标。'
+                ko: '자격 코드나 절차가 다르면 질문을 수정하세요.',
+                en: 'Edit your question to correct the codes or procedure.',
+                zh: '可修改问题来更正资格代码或手续。'
             },
             brandTagline: { ko: '비자·체류 절차를 출처와 함께 정리해 드립니다.', en: 'Visa and residence procedures, organized with their sources.', zh: '为您梳理签证·居留程序，并附相关出处。' },
             // Workspace chrome (family bar, mode rail, context strip, composer).
@@ -860,7 +904,12 @@
             trustTitle: { ko: '출처가 보이는 답변', en: 'Answers that show their sources', zh: '可见出处的答复' },
             trustBody: { ko: '직접 근거, 맥락 근거, 후보 판례를 구분해 표시합니다.', en: 'Direct sources, contextual sources and candidate precedents are labelled separately.', zh: '区分标示直接依据、背景依据和候选判例。' },
             trustNote: { ko: '최종 판단은 HiKorea · 1345 · 관할 출입국기관에서 확인하세요.', en: 'Confirm final decisions with HiKorea, 1345 or the competent immigration office.', zh: '最终判断请向 HiKorea · 1345 · 管辖出入境机关确认。' },
-            ctxStatus: { ko: '현재 상태', en: 'Status', zh: '当前状态' },
+            ctxStatus: { ko: '질문 속 자격', en: 'Codes mentioned', zh: '提及的资格' },
+            answerLanguage: { ko: '답변 언어', en: 'Reply in', zh: '答复语言', vi: 'Ngôn ngữ trả lời', ar: 'لغة الرد' },
+            prepare: { ko: '내 준비', en: 'My preparation', zh: '我的准备', vi: 'Việc chuẩn bị', ar: 'تحضيراتي' },
+            tools: { ko: '전체 도구', en: 'All tools', zh: '所有工具', vi: 'Công cụ', ar: 'الأدوات' },
+            toolsDesc: { ko: 'Visable 서비스 둘러보기', en: 'Explore Visable', zh: '浏览 Visable' },
+            stop: { ko: '대기 중지', en: 'Stop waiting', zh: '停止等待', vi: 'Dừng chờ', ar: 'إيقاف الانتظار' },
             ctxGoal: { ko: '목표', en: 'Goal', zh: '目标' },
             ctxMissing: { ko: '확인 필요', en: 'Still needed', zh: '需确认' },
             composerHint: { ko: 'Enter 전송 · Shift+Enter 줄바꿈', en: 'Enter to send · Shift+Enter for a new line', zh: 'Enter 发送 · Shift+Enter 换行' },
@@ -878,7 +927,7 @@
             const n = String(lang || '').toLowerCase();
             if (n === 'en') return SHELL_CHIPS.en;
             if (n.indexOf('zh') === 0) return SHELL_CHIPS.zh;
-            return SHELL_CHIPS.ko;
+            return n === 'ko' ? SHELL_CHIPS.ko : SHELL_CHIPS.en;
         }
         // Apply the active UI language to the static chat-shell chrome.
         function applyShellLanguage(lang) {
@@ -2034,6 +2083,8 @@
             const feedback = buildAnswerFeedback(result, lang);
             const cardEl = row.querySelector('.answer-card');
             if (feedback && cardEl) cardEl.appendChild(feedback);
+            window.WaymakerWorkspace?.addTaskLinks(cardEl, _lastUserQuestion);
+            cardEl?.querySelector('.answer-body')?.setAttribute('dir','auto');
             hist.appendChild(row);
             rememberTurn('assistant', copyText);
             scrollConversationToEnd(row);
@@ -2196,26 +2247,25 @@
             }
         }
 
-        // Read a Server-Sent Events answer stream, render deltas live, then
-        // finalize into the full structured answer card (so disclaimers and the
-        // source panel are never lost). `meta` carries grounding/answer-mode
+        // Buffer deltas until a terminal frame confirms the complete answer.
+        // Render alongside the source panel and disclaimers. `meta` carries grounding/answer-mode
         // metadata; `model` the committed model; `delta` text chunks; `done`
         // ends a successful stream; `fallback` carries the deterministic note.
-        async function streamAiAnswer(response, lang, lid) {
+        async function streamAiAnswer(response, lang, lid, signal) {
             const loader = document.getElementById(lid);
             if (loader) loader.remove();
             const hist = document.getElementById('chatHistory');
             const liveRow = document.createElement('div');
             liveRow.className = 'msg-row ai answer';
-            liveRow.innerHTML = `<article class="msg-bubble answer-card"><div class="answer-body" data-live="1"></div></article>`;
             hist.appendChild(liveRow);
-            const liveBody = liveRow.querySelector('.answer-body');
+            liveRow.textContent = tt(SHELL_LANG, {ko:'답변 확인 중…', en:'Checking answer…', zh:'正在检查答复…'});
             setStatus('답변 생성 중...');
 
             let meta = {};
             let modelInfo = {};
             let acc = '';
             let finalized = false;
+            let delivered = false;
 
             const finalize = (extra) => {
                 if (finalized) return;
@@ -2224,6 +2274,7 @@
                 const result = Object.assign({}, meta, modelInfo, extra || {});
                 try {
                     appendAiAnswer(result, lang);
+                    delivered = true;
                     useQuota();
                     setStatus('분석 완료');
                 } catch (renderErr) {
@@ -2241,10 +2292,12 @@
             try {
                 while (true) {
                     const { done, value } = await reader.read();
+                    signal.throwIfAborted();
                     if (done) break;
                     buffer += decoder.decode(value, { stream: true });
                     let sep;
-                    while ((sep = buffer.indexOf('\n\n')) >= 0) {
+                    buffer = buffer.replace(/\r\n/g, '\n');
+                    while (!finalized && (sep = buffer.indexOf('\n\n')) >= 0) {
                         const frame = buffer.slice(0, sep);
                         buffer = buffer.slice(sep + 2);
                         let ev = 'message', data = '';
@@ -2268,40 +2321,31 @@
                             }
                         } else if (ev === 'delta') {
                             acc += (obj.text || '');
-                            liveBody.innerHTML = formatAnswerText(acc, lang);
-                            scrollConversationToEnd(liveRow);
+                            // Wait for the gated final frame before showing any model text.
                         } else if (ev === 'done') {
+                            if (!acc.trim()) throw new Error('empty stream');
                             finalize({ answer: acc });
                         } else if (ev === 'fallback') {
+                            if (typeof obj.answer !== 'string' || !obj.answer.trim()) throw new Error('Invalid fallback frame');
                             finalize({
-                                answer: obj.answer || acc,
+                                answer: obj.answer,
                                 deterministic_fallback_answer_used: true,
                                 provider_error_type: obj.provider_error_type,
                             });
                         }
                     }
+                    if (finalized) { reader.cancel().catch(() => {}); break; }
                 }
-            } catch (streamErr) {
-                // Aborted (new question / timeout) or transport drop. Keep any
-                // partial answer; otherwise let sendAi's catch handle it.
-                if (acc) { finalize({ answer: acc }); return; }
+            } finally {
+                reader.releaseLock();
                 liveRow.remove();
-                throw streamErr;
             }
-            // Stream closed without an explicit done/fallback frame.
-            if (!finalized) {
-                if (acc) {
-                    finalize({ answer: acc });
-                } else {
-                    liveRow.remove();
-                    const e = new Error('empty stream'); e.errorClass = 'provider';
-                    appendAiError(e, lang);
-                    setStatus('응답 없음 — 재시도 요망');
-                }
-            }
+            if (!finalized) throw new Error('Incomplete answer stream');
+            return delivered;
         }
 
         async function sendAi() {
+            if (_abortController) return;
             if (!_isConsentGranted) {
                 _pendingConsentSubmit = true;
                 return showConsent();
@@ -2319,8 +2363,17 @@
             
             if (!text || text.length > MAX_CHARS) return;
 
-            // Stop previous request if any
-            if (_abortController) _abortController.abort();
+            const userLang = detectUserLang(text);
+            if (!getChosenLang() && !document.getElementById('wmAnswerLanguage').value) applyShellLanguage(userLang);
+            const stop = document.getElementById('wmCancel');
+            const language = document.getElementById('wmAnswerLanguage');
+            stop.hidden = false;
+            btn.hidden = true;
+            language.disabled = true;
+            document.getElementById('wmShareTask').disabled = true;
+            // Remember only a completed exchange. A retry does not duplicate the
+            // failed turn in the request history.
+            const previousTurns = recentChatHistory();
 
             // Append User Msg
             appendMsg(escapeHtml(text).replace(/\n/g, '<br>'), 'user');
@@ -2338,6 +2391,8 @@
 
             _abortController = new AbortController();
             const _controller = _abortController;
+            stop.onclick = () => _controller.abort();
+            let delivered = false;
             // Timeout guard so the loader can never spin forever. `_didTimeout`
             // distinguishes a timeout-triggered abort from a user-initiated one
             // (sending a new question) in the catch block below.
@@ -2345,12 +2400,15 @@
             const _timeoutId = setTimeout(() => { _didTimeout = true; _controller.abort(); }, AI_REQUEST_TIMEOUT_MS);
 
             try {
-                const userLang = detectUserLang(text);
-                // Keep the static shell (footer disclaimer) in the user's language
-                // so English questions don't leave a Korean footer behind (Part E).
-                applyShellLanguage(userLang);
+                const task = window.WaymakerWorkspace?.sharedTask();
                 const visaPayload = buildVisaDataPayload(text, VISA_DATA);
-                const contextText = buildAskContext(userLang);
+                const roles = window.VisableSearchRouter?.statusRoles(text, new Set(window.VisablePrep?.codes || []));
+                if (roles?.statusCodes?.length > 1) {
+                    visaPayload.current_status = roles.currentStatus;
+                    visaPayload.target_status = roles.targetStatus;
+                    visaPayload.needs_role_confirmation = roles.needsRoleConfirmation;
+                }
+                const contextText = [buildAskContext(userLang), window.WaymakerWorkspace?.contextForAsk(text, task)].filter(Boolean).join('\n');
                 const response = await fetch(`${API_BASE}/api/ask`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -2371,7 +2429,9 @@
                         // fallback parity and is covered by live production smoke.
                         stream: false,
                         visa_data: visaPayload,
-                        history: recentChatHistory(),
+                        visa_code: task?.current || undefined,
+                        selected_procedure_key: task && task.procedure !== 'address' ? task.procedure : undefined,
+                        history: previousTurns,
                         // Selected-scenario handoff: only safe identifiers so the
                         // backend can narrow to the chosen variant. Never includes
                         // checklist/checkbox/reminder or any personal state.
@@ -2383,12 +2443,14 @@
                     signal: _controller.signal
                 });
 
+                _controller.signal.throwIfAborted();
                 if (!response.ok) {
                     let errPayload = null;
                     try { errPayload = await response.json(); } catch (jsonErr) { errPayload = null; }
                     // Rate limited (backend rate_limited envelope, HTTP 429): show the
                     // same calm daily-quota notice style instead of the alarming
                     // generic error card. The finally block re-enables the composer.
+                    _controller.signal.throwIfAborted();
                     if (response.status === 429) {
                         const loaderRL = document.getElementById(lid);
                         if (loaderRL) loaderRL.remove();
@@ -2415,12 +2477,10 @@
                     throw apiError;
                 }
 
-                // Streaming path (Server-Sent Events): render tokens live for a
-                // far snappier perceived response, then finalize into the full
-                // structured card (disclaimers + source panel preserved).
+                // Unexpected SSE transport: display only after a terminal event.
                 const ctype = (response.headers.get('content-type') || '').toLowerCase();
                 if (ctype.includes('text/event-stream') && response.body && response.body.getReader) {
-                    await streamAiAnswer(response, userLang, lid);
+                    delivered = await streamAiAnswer(response, userLang, lid, _controller.signal);
                     return;
                 }
 
@@ -2430,6 +2490,12 @@
                     result = await response.json();
                 } catch (jsonErr) {
                     result = null;
+                }
+                _controller.signal.throwIfAborted();
+                if (!result || !(typeof result.answer === 'string' && result.answer.trim() ||
+                        typeof result.copy_safe_answer === 'string' && result.copy_safe_answer.trim() ||
+                        result.safety_blocked || isStructuredDocumentAnswer(result.structured_answer))) {
+                    throw new Error('Invalid answer envelope');
                 }
                 const loader = document.getElementById(lid);
                 if (loader) loader.remove();
@@ -2441,6 +2507,7 @@
                 // does not silently consume a quota slot (quota-safety guarantee).
                 try {
                     appendAiAnswer(result || {}, userLang);
+                    delivered = true;
                     useQuota();
                 } catch (renderErr) {
                     const wrapped = new Error('frontend render error');
@@ -2460,7 +2527,7 @@
                 const loader = document.getElementById(lid);
                 if (loader) loader.remove();
                 if (err.name === 'AbortError' && !_didTimeout) {
-                    // User started a new question / navigated away — no error card.
+                    setStatus(tt(SHELL_LANG, {ko:'대기를 중지했습니다. 질문을 수정하거나 다시 보내세요.', en:'Stopped waiting. Edit or resend your question.', zh:'已停止等待，可以修改或重新发送问题。'}));
                     return;
                 }
                 if (err.name === 'AbortError' && _didTimeout) {
@@ -2476,10 +2543,20 @@
                 setStatus('오류 발생 — 재시도 요망');
             } finally {
                 clearTimeout(_timeoutId);
+                stop.hidden = true;
+                stop.onclick = null;
+                btn.hidden = false;
+                language.disabled = false;
+                document.getElementById('wmShareTask').disabled = false;
                 inp.disabled = false;
-                setSendLabel(btn, tt(detectUserLang(inp.value), SHELL_CHROME.send), false);
+                if (!delivered) {
+                    CHAT_TURNS = previousTurns;
+                    inp.value = text;
+                    inp.dispatchEvent(new Event('input'));
+                }
+                setSendLabel(btn, tt(SHELL_LANG, SHELL_CHROME.send), false);
                 updateCharCounter();
-                inp.focus();
+                if (!delivered || window.matchMedia('(min-width: 1024px)').matches) inp.focus({preventScroll:delivered});
                 _abortController = null;
             }
         }
@@ -2610,7 +2687,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            loadVisaData();
+            if (!document.body.classList.contains('wm-active')) loadVisaData();
             setupAiModeSelector();
             // Quick Answer handoff: bring the original question into the box so the user continues, not restarts.
             const handoffPacket = new URLSearchParams(location.search).get('handoff') === 'quick-answer' ? qaHandoff() : null;
@@ -2673,7 +2750,7 @@
             if (qEl) {
                 qEl.addEventListener('input', updateCharCounter);
                 qEl.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
                         e.preventDefault();
                         sendAi();
                     }
@@ -2713,7 +2790,7 @@
 
             // Consent check
             const prev = safeGet(STORE_KEYS.CONSENT, null);
-            if (prev && prev.agreed && (Date.now() - prev.at) < 24 * 60 * 60 * 1000) {
+            if (prev && prev.agreed === true && Number.isFinite(prev.at) && prev.at <= Date.now() && (Date.now() - prev.at) < 24 * 60 * 60 * 1000) {
                 _isConsentGranted = true;
             }
         });

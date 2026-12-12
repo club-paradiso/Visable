@@ -290,3 +290,47 @@ body.fh-sheet-open { overflow: hidden; }
 .fh-back, .fh-theme { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .fh-checklist-link { display: inline-flex; align-items: center; }
 .fh-search-input { min-height: 44px; }
+
+/* Source and form have different roles. Keep the original beside the editable
+   candidate on wide screens, and ahead of it on a small screen. */
+.fh-return { display:inline-flex; align-items:center; min-height:44px; font-weight:700; color:var(--cs-green); }
+.fh-open-docs { margin-block:12px; font-size:15px; color:var(--cs-green); }
+.fh-docs { width:min(1220px, 96vw); max-width:none; max-height:92vh; max-height:92dvh; padding:0; border:1px solid var(--cs-line); border-radius:12px; background:var(--cs-bg); color:var(--cs-ink); overscroll-behavior:contain; overflow:auto; overflow-wrap:anywhere; }
+.fh-docs::backdrop { background:rgba(15,21,39,.6); }
+.fh-docs header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid var(--cs-line); }
+.fh-docs h2, .fh-docs h3 { margin:0; font-weight:750; font-size:20px; letter-spacing:-.02em; }
+.fh-docs h3 { font-size:18px; }
+.fh-doc-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.45fr); }
+.fh-doc-grid > section { min-width:0; padding:20px; }
+.fh-doc-grid p { font-size:14px; line-height:1.6; margin:12px 0; }
+.fh-docs button, .fh-docs a { min-height:44px; max-width:100%; white-space:normal; font-size:15px; padding:8px 12px; line-height:1.45; }
+.fh-doc-grid label { display:flex; gap:10px; align-items:center; min-height:44px; cursor:pointer; }
+.fh-doc-grid input[type="checkbox"] { width:20px; height:20px; flex-shrink:0; accent-color:var(--cs-green); }
+.fh-doc-tools, .fh-doc-import { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px; }
+.fh-doc-list { padding:0; list-style:none; margin:0; }
+.fh-doc-list button, .fh-doc-choices button { width:100%; background:none; border:0; border-top:1px solid var(--cs-line); text-align:start; padding-block:12px; cursor:pointer; overflow-wrap:anywhere; }
+.fh-doc-list small { display:block; font-size:13px; color:var(--cs-muted); }
+.fh-doc-list button[aria-pressed="true"] { border-inline-start:4px solid var(--cs-green); background:var(--cs-soft); font-weight:700; }
+.fh-doc-source { background:var(--cs-soft); }
+.fh-doc-source canvas { display:block; width:100%; height:auto; border:1px solid var(--cs-line); margin-block:8px 16px; }
+.fh-doc-verify label + button { margin-block-start:12px; }
+.fh-doc-choices button:hover, .fh-doc-list button:hover { color:var(--cs-green); text-decoration:underline; }
+.fh-doc-verify [role="alert"], .fh-doc-status { font-weight:700; color:var(--cs-green); }
+.fh-doc-verify p:empty { margin:0; }
+.fh-docs :focus-visible { outline:3px solid var(--cs-green); outline-offset:2px; }
+.fh-docs :disabled { opacity:.55; cursor:default; }
+#fhExportStatus a { margin-inline-start:10px; }
+@media (max-width:920px) {
+  .fh-doc-grid { display:block; }
+  .fh-doc-grid > section, .fh-docs header { padding:14px 16px; }
+  .fh-doc-source canvas { max-height:60vh; object-fit:contain; }
+}
+@media print { .fh-docs, .fh-return, .fh-open-docs { display:none !important; } }
+.fh-doc-verify label[for="fhDocValue"] { font-weight:700; }
+.fh-doc-verify #fhDocValue { border-radius:6px; padding:10px; width:100%; font-size:16px; background:var(--cs-bg); border:1px solid var(--cs-muted); }
+@media (max-width:480px) {
+  .fh-in-form .vt-fab.vt-inline { display:inline-flex; margin-inline-start:0; }
+  .fh-in-form .vt-fab-narrow { display:none; }
+  .fh-in-form .fh-top-right { flex-wrap:wrap; }
+  .fh-in-form .fh-fields :is(input,textarea,select) { scroll-margin-block:96px; }
+}

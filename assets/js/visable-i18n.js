@@ -1391,7 +1391,7 @@
 
     applyTraditionalMode(normalized === 'zh-TW');
 
-    return loadPack(normalized).then(function () {
+    return (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-local-copy') ? Promise.resolve() : loadPack(normalized)).then(function () {
       // Dispatch events for all listeners
       if (typeof window !== 'undefined' && window.dispatchEvent) {
         var eventData = {
@@ -1432,7 +1432,7 @@
     document.documentElement.dir = cfg.dir;
     if (cfg.dir === 'rtl') document.body.classList.add('rtl-layout');
     applyTraditionalMode(currentLocale === 'zh-TW');
-    loadBaseline();
+    if (!document.documentElement.hasAttribute('data-local-copy')) loadBaseline();
   }
 
   var api = {

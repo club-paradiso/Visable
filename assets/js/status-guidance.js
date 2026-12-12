@@ -50,7 +50,7 @@
       answerTitle: '안내', period: '체류기간', timing: '신청 시기', channel: '신청 방법', filer: '신청 주체', conditions: '확인할 조건',
       docsTitle: '준비할 서류', docsPartial: '현재 확인된 기본 서류', docsClarify: '세부유형을 확인하면 정확한 서류 목록을 보여드릴 수 있어요.', docsPartialFlat: '원문 목록이 "등"으로 끝나거나 일부만 적혀 있어, 관서에서 서류를 더 요청할 수 있어요.', docsSourceOnly: '서류 목록은 원문에서 확인하세요.',
       docsCount: '필수 {n}개', docsCountCond: '조건부 {n}개',
-      grpRequired: '필수', grpConditional: '조건부', grpApplicable: '해당자만', grpAlternative: '대체 가능', grpOfficer: '추가 요청 가능', grpAdmin: '생략 가능 · 행정정보 공동이용 동의 시', grpPrev: '생략 가능 · 이미 제출한 경우', grpSource: '원문 언급 · 구조화 전', grpNA: '이번에는 해당 없음', grpLegacy: '기존 소지자만',
+      grpRecommended: '방문 준비 권장 · 제출 여부 확인', grpRequired: '필수', grpConditional: '조건부', grpApplicable: '해당자만', grpAlternative: '대체 가능', grpOfficer: '추가 요청 가능', grpAdmin: '생략 가능 · 행정정보 공동이용 동의 시', grpPrev: '생략 가능 · 이미 제출한 경우', grpSource: '원문 언급 · 구조화 전', grpNA: '이번에는 해당 없음', grpLegacy: '기존 소지자만',
       oneOf: '다음 중 하나', role: '준비하는 사람', where: '발급처', validity: '유효기간', apostille: '아포스티유·영사확인 필요', translation: '번역 필요', applies: '적용 조건', notApplies: '생략 조건', notes: '참고', source: '근거', page: '쪽',
       formTitle: '제출 형태', formCopies: '사본 {n}부', formReturned: '돌려받음', formKept: '반환되지 않음',
       formOriginalShown: '원본 제시 · 돌려받음', formOriginalKept: '원본 제출 · 반환되지 않음',
@@ -70,7 +70,7 @@
       localTitle: '관할 관서 정보', localNational: '전국 기준', localNationalBody: '위 안내는 법령과 법무부 공식 안내를 기준으로 한 전국 공통 기준이에요.', localDiffer: '관할 관서별로 실제 요구 서류나 절차가 조금 다를 수 있어요.', localPick: '내 관서 선택', localNone: '{office}에 대해 확인된 차이 정보가 없어요. 전국 기준을 따르세요.', localHas: '{office} · 최근 확인된 차이 있음',
       localKind: '정보 성격', localChecked: '최근 확인일', localUnchecked: '아직 확인되지 않음', localReports: '제보 {n}건', localBaseline: '전국 기준', localDetail: '자세히', localReport: '실제 방문 내용이 달랐나요?', localNotPolicy: '전국 기준을 바꾸는 정보가 아니에요. 서류는 전국 기준대로 준비하세요.',
       layers: { NATIONAL_OFFICIAL_BASELINE: '전국 공식 기준', OFFICIAL_LOCAL_GUIDANCE: '관서 공식 안내', VERIFIED_LOCAL_PRACTICE: '검토된 실무 정보', REVIEWED_USER_REPORT: '검토된 이용자 제보', UNVERIFIED_USER_REPORT: '확인되지 않은 이용자 제보', CONFLICTING_REPORTS: '제보 간 불일치', STALE_REPORT: '오래된 제보', UNKNOWN: '정보 없음' },
-      nextTitle: '다음 할 일', nextDocs: '준비 서류 {n}개 보기', nextReserve: '방문예약 안내', nextForms: '통합신청서 작성', nextCall: '1345 외국인종합안내센터', nextAi: '이어서 질문하기', nextLegacy: '기존 체류자격 카드 보기', nextFull: '전체 안내', nextEvidence: '근거 보기',
+      nextTitle: '다음 할 일', nextDocs: '준비 서류 {n}개 보기', nextReserve: '방문예약 안내', moveForm: '주민센터용 체류지 변경신고서', moveFormSub: '출입국관서용 통합신청서는 내 준비에서 선택하세요.', nextForms: '통합신청서 작성', nextCall: '1345 외국인종합안내센터', nextAi: '이어서 질문하기', nextLegacy: '기존 체류자격 카드 보기', nextFull: '전체 안내', nextEvidence: '근거 보기',
       evidenceTitle: '공식 근거', evidenceShow: '근거 보기', evidenceReview: '참고용 안내예요 · 신청 전 공식 원문을 확인하세요.', evidenceCount: '{n}건', evidenceBasis: '최신 기준일 {date}', evidenceRegulation: '법령', evidenceManual: '공식 안내', open: '본문 펼치기', original: '원문 보기', reviewState: '공식 원문', moreManual: '관련 원문 더 보기', lawChecked: '{date} 확인',
       stayManual: '외국인체류 안내매뉴얼', visaManual: '사증발급 안내매뉴얼',
       relatedTitle: '관련 절차', programTitle: '특별 제도', transitionTitle: '체류자격 변경 경로', currentStatus: '현재 체류자격', from: '현재', to: '목표',
@@ -119,7 +119,7 @@
       answerTitle: 'Guidance', period: 'Period of stay', timing: 'When to apply', channel: 'How to apply', filer: 'Who files', conditions: 'Conditions to check',
       docsTitle: 'Documents to prepare', docsPartial: 'Basic documents confirmed so far', docsClarify: 'Confirm the subtype to see the exact document list.', docsPartialFlat: 'The source list is open-ended ("etc.") or partial, so the office may ask for more.', docsSourceOnly: 'See the source for the document list.',
       docsCount: '{n} required', docsCountCond: '{n} conditional',
-      grpRequired: 'Required', grpConditional: 'Conditional', grpApplicable: 'Only if it applies to you', grpAlternative: 'Alternatives accepted', grpOfficer: 'May be requested', grpAdmin: 'May be skipped · with consent to administrative data sharing', grpPrev: 'May be skipped · if already submitted', grpSource: 'Mentioned in the source · not structured yet', grpNA: 'Not needed in your case', grpLegacy: 'Existing holders only',
+      grpRecommended: 'Suggested for your visit · confirm before submitting', grpRequired: 'Required', grpConditional: 'Conditional', grpApplicable: 'Only if it applies to you', grpAlternative: 'Alternatives accepted', grpOfficer: 'May be requested', grpAdmin: 'May be skipped · with consent to administrative data sharing', grpPrev: 'May be skipped · if already submitted', grpSource: 'Mentioned in the source · not structured yet', grpNA: 'Not needed in your case', grpLegacy: 'Existing holders only',
       oneOf: 'One of', role: 'Prepared by', where: 'Where to get it', validity: 'Validity', apostille: 'Apostille or consular confirmation required', translation: 'Translation required', applies: 'Applies when', notApplies: 'May be omitted when', notes: 'Notes', source: 'Source', page: 'p.',
       formTitle: 'How to submit', formCopies: '{n} copy', formReturned: 'returned to you', formKept: 'not returned',
       formOriginalShown: 'Original shown · returned to you', formOriginalKept: 'Original submitted · not returned',
@@ -139,7 +139,7 @@
       localTitle: 'Your immigration office', localNational: 'National baseline', localNationalBody: 'The guidance above is the nationwide baseline from the law and official Ministry of Justice guidance.', localDiffer: 'Individual offices may ask for slightly different documents or steps.', localPick: 'Choose your office', localNone: 'No confirmed differences are on record for {office}. Follow the national baseline.', localHas: '{office} · a recently reported difference',
       localKind: 'Type of information', localChecked: 'Last checked', localUnchecked: 'Not yet checked', localReports: '{n} report(s)', localBaseline: 'National baseline', localDetail: 'Details', localReport: 'Was your visit different?', localNotPolicy: 'This does not change the national baseline. Prepare documents per the baseline.',
       layers: { NATIONAL_OFFICIAL_BASELINE: 'National official baseline', OFFICIAL_LOCAL_GUIDANCE: 'Official local guidance', VERIFIED_LOCAL_PRACTICE: 'Verified local practice', REVIEWED_USER_REPORT: 'Reviewed user report', UNVERIFIED_USER_REPORT: 'Unverified user report', CONFLICTING_REPORTS: 'Conflicting reports', STALE_REPORT: 'Stale report', UNKNOWN: 'Unknown' },
-      nextTitle: 'Next steps', nextDocs: 'See the {n} documents', nextReserve: 'Visit reservation guide', nextForms: 'Fill in the application form', nextCall: 'Call 1345 (Immigration Contact Center)', nextAi: 'Ask a follow-up', nextLegacy: 'Open the existing status card', nextFull: 'Full guidance', nextEvidence: 'See evidence',
+      nextTitle: 'Next steps', nextDocs: 'See the {n} documents', nextReserve: 'Visit reservation guide', moveForm: 'Report a move at a community centre', moveFormSub: 'For an immigration office, choose Form 34 in My preparation.', nextForms: 'Fill in the application form', nextCall: 'Call 1345 (Immigration Contact Center)', nextAi: 'Ask a follow-up', nextLegacy: 'Open the existing status card', nextFull: 'Full guidance', nextEvidence: 'See evidence',
       evidenceTitle: 'Official evidence', evidenceShow: 'Show evidence', evidenceReview: 'Reference guidance · confirm with the official source before applying.', evidenceCount: '{n} sources', evidenceBasis: 'Latest basis {date}', evidenceRegulation: 'Regulation', evidenceManual: 'Official guidance', open: 'Read page text', original: 'Open original', reviewState: 'official source', moreManual: 'More source passages', lawChecked: 'checked {date}',
       stayManual: 'Residence manual', visaManual: 'Visa issuance manual',
       relatedTitle: 'Related procedures', programTitle: 'Special program', transitionTitle: 'Change-of-status path', currentStatus: 'Current status', from: 'From', to: 'To',
@@ -237,7 +237,8 @@
   }
   function interpret(query, bundle, opts) {
     opts = opts || {};
-    var q = positiveQuery(String(query || '').trim());
+    var q = positiveQuery(String(query || '').trim().replace(/[‐‑‒–—―−﹣－]/g, '-')
+      .replace(/[Ａ-Ｈａ-ｈ０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }));
     var lower = q.toLowerCase();
     var codes = bundle.codes;
     var out = { query: q, codes: [], unknownCodes: [], aliasCandidates: [], aliasQuestion: null, procedure: null, procedureCandidates: [], preAnswers: {}, confidence: 'LOW', program: null, keywords: [], route: null, office: null, conditions: {}, isQuestion: false, facet: null };
@@ -248,6 +249,7 @@
     var codeRe = /([A-Ha-h])\s?-?\s?(\d{1,2})(?:\s?-\s?([0-9A-Za-z]{1,6})|\s(\d{1,3}[A-Za-z]{0,3})(?!\s?(?:년|개월|달|일|주|세|살|시간|학기|번|회|명|원|years?|yrs?|months?|weeks?|days?|hours?|times?|semesters?)(?![A-Za-z]))|([0-9A-Za-z]{1,6}))?(?![A-Za-z0-9])/g;
     var m;
     while ((m = codeRe.exec(q))) {
+      if (m.index && /[A-Za-z0-9]/.test(q[m.index - 1])) continue;
       var token = m[0];
       var n = normalizeCode(token, codes);
       if (!n) continue;
@@ -271,27 +273,15 @@
     // status_change guidance is keyed by the target, so the target must come first;
     // without this the first-typed code (the current status) was answered as if
     // the user wanted to change INTO it.
-    var changeVerb = /변경|바꾸|바꿀|바꿔|바꿨|전환|->|→|\bchange\b|\bswitch\b|chuyển\s*đổi|chuyen\s*doi|ganti|ubah|变更|换签|換簽|変更|تغيير|смен|змін|changer|changement|cambiar|cambio|wechsel|ändern|değiş|degis|palit/i.test(q);
-    var distinctParents = out.codes.length >= 2 && out.codes.some(function (c) { return parentOf(c.code) !== parentOf(out.codes[0].code); });
-    if (changeVerb && distinctParents) {
-      var targetIdx = -1, fromIdx = -1;
-      out.codes.forEach(function (c, i) {
-        if (typeof c.at !== 'number') return;
-        var after = q.slice(c.end, c.end + 8), before = q.slice(Math.max(0, c.at - 8), c.at);
-        if (targetIdx < 0 && (/^\s*(?:으로|로|へ|への|に)(?![가-힣]*\s*(?:부터|에서))/.test(after) || /(?:->|→|\bto\b|\bsang\b|\bke\b|\binto\b)\s*$/i.test(before))) targetIdx = i;
-        else if (fromIdx < 0 && (/^\s*(?:에서|부터|から)/.test(after) || /(?:\b(?:from|từ|dari)|현재(?:는)?|지금(?:은)?)\s*$/i.test(before))) fromIdx = i;
-      });
-      // "D-2에서 D-10 변경": only the current status is marked (에서/from); with exactly
-      // two codes the other one is the target.
-      if (targetIdx < 0 && fromIdx >= 0 && out.codes.length === 2) targetIdx = fromIdx === 0 ? 1 : 0;
-      var fromCode = fromIdx >= 0 ? out.codes[fromIdx].code : null;
-      if (targetIdx > 0 && fromIdx !== targetIdx) {
+    var router = root.VisableSearchRouter;
+    if (router && router.statusRoles) {
+      out.roles = router.statusRoles(q, null, out);
+      if (out.roles.targetStatus) {
+        var targetIdx = out.codes.findIndex(function (c) { return c.code === out.roles.targetStatus; });
         var target = out.codes.splice(targetIdx, 1)[0];
+        target.role = 'target';
         out.codes.unshift(target);
-      }
-      if (targetIdx >= 0) {
-        out.codes[0].role = 'target';
-        out.transitionFrom = fromCode;
+        out.transitionFrom = out.roles.currentStatus;
       }
     }
     if (!out.codes.length) {
@@ -299,6 +289,8 @@
       bundle.aliases.forEach(function (a) {
         a.terms.forEach(function (t) {
           var tl = t.toLowerCase();
+          if (tl === 'pr' && !/(^|[^a-z])pr($|[^a-z])/.test(lower)) return;
+          if (tl === 'eps' && !/(^|[^a-z])eps($|[^a-z])/.test(lower)) return;
           if (lower.indexOf(tl) >= 0 && (!best || tl.length > best.term.length)) best = { term: tl, alias: a };
         });
       });
@@ -314,6 +306,7 @@
     bundle.procedures.forEach(function (p) {
       p.keywords.forEach(function (k) {
         var kl = k.toLowerCase();
+        if (kl === 'arc' && !/(^|[^a-z])arc($|[^a-z])/.test(lower)) return;
         if (lower.indexOf(kl) >= 0 && (!procHit || kl.length > procHit.len)) procHit = { id: p.id, len: kl.length, kw: k };
       });
     });
@@ -334,6 +327,10 @@
     if (!opts.noRouter && root.VisableSearchRouter && typeof root.VisableSearchRouter.route === 'function') {
       var r = root.VisableSearchRouter.route(q, bundle, { localPractice: bundle.local_practice || null });
       out.route = r;
+      if (r.needsRoleConfirmation) {
+        delete out.transitionFrom;
+        if (out.codes[0]) delete out.codes[0].role;
+      }
       if (r.procedureAmbiguous) { out.procedure = null; out.procedureCandidates = r.procedureCandidates.slice(); }
       else if (r.procedure) out.procedure = r.procedure;
       else if (r.hint === 'passport_reissue') { out.procedure = null; }
@@ -377,6 +374,7 @@
   function effectiveProcedure(state) { return state.procedure || (state.interp && state.interp.procedure) || null; }
   function effectiveStatus(state) {
     if (state.status) return state.status;
+    if (state.interp.route && state.interp.route.needsRoleConfirmation && state.interp.route.statusCodes.length > 1) return null;
     if (state.interp.codes.length) return state.interp.codes[0].code;
     var a = state.answers.__alias;
     if (a && state.interp.aliasQuestion) {
@@ -436,6 +434,16 @@
       return { kind: 'unresolved', reason: 'status', candidates: interp.aliasCandidates.map(function (c) { return { target: c }; }) };
     }
     var status = effectiveStatus(state);
+    if (!status && interp.route && interp.route.needsRoleConfirmation && interp.route.statusCodes.length > 1) {
+      var targetQuestion = procedure === 'status_change';
+      return { kind: 'question', dimension: '__status2', why: 'status', allowUnsure: false,
+        question_ko: targetQuestion ? '어떤 자격으로 변경하려고 하나요?' : '어떤 자격부터 확인할까요?',
+        question_en: targetQuestion ? 'Which status do you want to change to?' : 'Which status would you like to check first?',
+        options: interp.route.statusCodes.map(function (code) {
+          var entry = bundle.codes[code];
+          return { id: code, ko: code + ' ' + entry.name_ko, en: code + ' ' + (entry.name_en || entry.name_ko), targets: [code] };
+        }) };
+    }
     if (!status) {
       // Procedure-first: a known procedure is served from its context requirement, never discarded.
       if (procedure && statusFree && !state.askStatus) {
@@ -588,9 +596,9 @@
 
   /* --------------------------------------------------------------- compose -- */
   // Requirement groups, in reading order: 필수 · 조건부 · 해당자만 · 대체 가능 · 생략 가능 · 추가 요청 가능.
-  var GROUP_OF = { REQUIRED_BASELINE: 'required', CONDITIONAL_REQUIRED: 'conditional', ADDITIONAL_IF_APPLICABLE: 'applicable', ALTERNATIVE_DOCUMENT: 'alternative', MAY_BE_REQUESTED_BY_OFFICER: 'officer', ADMIN_INFO_CHECKABLE: 'admin', PREVIOUSLY_SUBMITTED_MAY_BE_OMITTED: 'prev', SOURCE_MENTIONS_BUT_NOT_STRUCTURED: 'source', NOT_APPLICABLE: 'na', LEGACY_ONLY: 'legacy' };
-  var GROUP_ORDER = ['required', 'conditional', 'applicable', 'alternative', 'admin', 'prev', 'officer', 'source', 'legacy', 'na'];
-  var GROUP_LABEL = { required: 'grpRequired', conditional: 'grpConditional', applicable: 'grpApplicable', alternative: 'grpAlternative', admin: 'grpAdmin', prev: 'grpPrev', officer: 'grpOfficer', source: 'grpSource', legacy: 'grpLegacy', na: 'grpNA' };
+  var GROUP_OF = { PREPARATION_RECOMMENDATION: 'recommended', REQUIRED_BASELINE: 'required', CONDITIONAL_REQUIRED: 'conditional', ADDITIONAL_IF_APPLICABLE: 'applicable', ALTERNATIVE_DOCUMENT: 'alternative', MAY_BE_REQUESTED_BY_OFFICER: 'officer', ADMIN_INFO_CHECKABLE: 'admin', PREVIOUSLY_SUBMITTED_MAY_BE_OMITTED: 'prev', SOURCE_MENTIONS_BUT_NOT_STRUCTURED: 'source', NOT_APPLICABLE: 'na', LEGACY_ONLY: 'legacy' };
+  var GROUP_ORDER = ['required', 'conditional', 'recommended', 'applicable', 'alternative', 'admin', 'prev', 'officer', 'source', 'legacy', 'na'];
+  var GROUP_LABEL = { recommended: 'grpRecommended', required: 'grpRequired', conditional: 'grpConditional', applicable: 'grpApplicable', alternative: 'grpAlternative', admin: 'grpAdmin', prev: 'grpPrev', officer: 'grpOfficer', source: 'grpSource', legacy: 'grpLegacy', na: 'grpNA' };
 
   // Fees are never documents: `fee` items are lifted out of the list and kept as fee evidence.
   function groupDocuments(entry, context) {
@@ -831,13 +839,13 @@
       var reissueDocs = (entry.documents || []).slice();
       if (!reissueDocs.some(function (d) { return d.ref === 'passport_original' || d.ref === 'passport'; })) {
         reissueDocs.push({ ref: 'passport_original', name_ko: '여권 원본', name_en: 'Original passport',
-          applicant_role: 'applicant', requirement_level: 'REQUIRED_BASELINE',
+          applicant_role: 'applicant', requirement_level: 'PREPARATION_RECOMMENDATION',
           notes_ko: '방문 시 신원 확인을 위해 원본을 지참하세요. 실무 준비 안내이며 제출 형태의 공식 근거는 관할관서에서 확인하세요.',
           notes_en: 'Bring the original for identity verification. Confirm the submission format with your immigration office.' });
       }
       if (!reissueDocs.some(function (d) { return d.ref === 'passport_copy'; })) {
         reissueDocs.push({ ref: 'passport_copy', name_ko: '여권 인적사항면 사본', name_en: 'Copy of passport bio-data page',
-          applicant_role: 'applicant', requirement_level: 'REQUIRED_BASELINE',
+          applicant_role: 'applicant', requirement_level: 'PREPARATION_RECOMMENDATION',
           notes_ko: '사진·성명·여권번호가 보이는 인적사항면을 복사해 준비하세요.',
           notes_en: 'Prepare a copy of the photo/bio-data page showing your name and passport number.' });
       }
@@ -921,8 +929,9 @@
     var office = model.localPractice && model.localPractice.office;
     var officeHtml = office ? ' <span class="sg-interp-office">· ' + esc(tr(lang, 'understoodOffice', { office: lang === 'en' ? office.name_en : office.name_ko })) + '</span>' : '';
     if (definitive && (status || procLabel)) {
+      var from = model.procedure === 'status_change' && interp.transitionFrom && status !== interp.transitionFrom ? interp.transitionFrom + ' → ' : '';
       var out = '<div class="sg-interp" role="status" aria-live="polite" data-sg-match="' + mk + '"><p class="sg-interp-text"><span class="sg-sr">' + esc(tr(lang, 'interpLabel')) + ': </span>' +
-        (status ? '<span class="sg-interp-code">' + esc(status) + '</span>' + (name ? ' <span class="sg-interp-name">' + esc(name) + '</span>' : '') : '') +
+        (status ? '<bdi dir="ltr" class="sg-interp-code">' + esc(from + status) + '</bdi>' + (name ? ' <span class="sg-interp-name">' + esc(name) + '</span>' : '') : '') +
         (procLabel ? (status ? ' <span class="sg-interp-sep" aria-hidden="true">·</span> ' : '') + '<span class="sg-interp-proc">' + esc(procLabel) + '</span>' : '') + officeHtml + '</p>';
       out += '<button type="button" class="sg-link" data-sg-action="edit" aria-expanded="' + (state.editing ? 'true' : 'false') + '" aria-controls="sgEditor">' + esc(tr(lang, state.editing ? 'done' : 'edit')) + '</button></div>';
       return out + interpEditor(model, state, bundle);
@@ -1353,10 +1362,16 @@
     function row(inner, cls) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</li>'; }
     function label(key, subKey, vars) { return '<span class="sg-action-body"><span class="sg-action-label">' + esc(tr(lang, key, vars)) + '</span><small>' + esc(tr(lang, subKey, vars)) + '</small></span>'; }
     var sourceOnly = !!(step && step.kind === 'source-only');
+    var linked = !sourceOnly && ['residence_report', 'extension', 'registration', 'card_reissue', 'status_change', 'registration_info_report'].indexOf(model.procedure) !== -1;
+    var formHref = linked ? 'form-helper.html?procedure=' + model.procedure + '&amp;from=search' : 'form-helper.html';
+    if (linked && /^F-4(?:-|$)/.test(model.target || model.status || '')) {
+      var type = { registration: 'overseas_reg', residence_report: 'move_report', card_reissue: 'card_reissue', extension: 'extension', status_change: 'status_change' }[model.procedure];
+      formHref = type ? 'form-helper.html?form=F04&amp;type=' + type + '&amp;from=search' : 'form-helper.html';
+    }
     var waymakerFollows = !!(step && WAYMAKER_RESOLVER_KINDS[step.kind]);
     return '<section class="sg-next" aria-labelledby="sgNextTitle"><h3 id="sgNextTitle">' + esc(tr(lang, 'nextTitle')) + '</h3><ul class="sg-actions">' +
       row('<button type="button" class="sg-action" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + label('nextReserve', 'nextReserveSub') + '</button>', sourceOnly ? '' : 'sg-action-primary') +
-      row('<a class="sg-action" href="form-helper.html">' + label('nextForms', 'nextFormsSub') + '</a>') +
+      row('<a class="sg-action" href="' + formHref + '">' + (formHref.includes('procedure=residence_report') ? label('moveForm', 'moveFormSub') : label('nextForms', 'nextFormsSub')) + '</a>') +
       row('<a class="sg-action" href="tel:1345">' + label('nextCall', 'nextCallSub') + '</a>') +
       (model.status ? row('<button type="button" class="sg-action" data-sg-action="legacy-card">' + label('nextLegacy', 'nextLegacySub', { status: model.status }) + '</button>') : '') +
       (waymakerFollows ? '' : row('<a class="sg-action" href="' + esc(aiHref(model)) + '" data-sg-action="followup">' + label('nextAi', 'nextAiSub') + '</a>', 'sg-next-ai')) + '</ul></section>';
@@ -1694,7 +1709,20 @@
   }
   function storageKey(q) { return 'visable.sg.' + q; }
   function saveState() { try { sessionStorage.setItem(storageKey(state.query), JSON.stringify({ answers: state.answers, procedure: state.procedure, status: state.status, history: state.history, variant: state.variant || null, office: state.office || null, fullOpen: !!state.fullOpen, askStatus: !!state.askStatus })); } catch (e) { /* ignore */ } }
-  function restoreState(q) { try { var raw = sessionStorage.getItem(storageKey(q)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function restoreState(q) {
+    try {
+      var raw = sessionStorage.getItem(storageKey(q));
+      var saved = raw && JSON.parse(raw);
+      function valid(s) {
+        return !!s && typeof s === 'object' && s.answers && typeof s.answers === 'object' && !Array.isArray(s.answers) &&
+          Object.values(s.answers).every(function (a) { return a == null || typeof a === 'string' || typeof a === 'boolean'; }) &&
+          (s.procedure == null || PROCEDURE_ORDER.indexOf(s.procedure) >= 0) &&
+          (s.status == null || (typeof s.status === 'string' && Object.prototype.hasOwnProperty.call(bundle.codes, s.status)));
+      }
+      if (!valid(saved) || (saved.history && (!Array.isArray(saved.history) || !saved.history.every(valid)))) return null;
+      return saved;
+    } catch (e) { return null; }
+  }
   function snapshot() { return { answers: JSON.parse(JSON.stringify(state.answers)), procedure: state.procedure, status: state.status, variant: state.variant || null, askStatus: !!state.askStatus }; }
 
   var lastKind = null;
@@ -1750,7 +1778,17 @@
     lastKind = step.kind;
     fillSourcePreview(h, state.lang);
     if (root.VisableQuickAnswer && typeof root.VisableQuickAnswer.afterRender === 'function' && out.model.quick) root.VisableQuickAnswer.afterRender(h, out.model, state, bundle);
-    document.dispatchEvent(new CustomEvent('visable:guidance-rendered', { detail: { query: state.query, kind: step.kind, target: step.target || null, procedure: step.procedure || null, quick: out.model.quick ? out.model.quick.mode : null, evidenceIntent: evidenceIntent(out.model, bundle) } }));
+    var route = state.interp.route;
+    // A user choice supersedes ambiguous mentions. Keep the interpretation
+    // immutable so Back can ask the original question again.
+    var chosen = state.status && out.model.procedure !== 'status_change';
+    var hint = codeState(bundle, out.model.status, out.model.procedure);
+    document.dispatchEvent(new CustomEvent('visable:guidance-rendered', { detail: {
+      route: route ? { currentStatus: chosen ? state.status : route.currentStatus, targetStatus: chosen ? null : route.targetStatus,
+        statusCodes: route.statusCodes.slice(), needsRoleConfirmation: !chosen && route.needsRoleConfirmation } : null,
+      state: out.model.state || (hint && hint.s) || null, status: out.model.status || null,
+      modelProcedure: out.model.procedure || null,
+      query: state.query, kind: step.kind, target: step.target || null, procedure: step.procedure || null, quick: out.model.quick ? out.model.quick.mode : null, evidenceIntent: evidenceIntent(out.model, bundle) } }));
   }
   /* Source-only answers: the cited manual page, verbatim, under its own heading. Only text that
    * is on that page is shown (no summarising); page footers and the 목차 marker are dropped and
@@ -1797,7 +1835,7 @@
   }
   function start(query) {
     query = String(query || '').trim();
-    if (!query) { state = null; if (host) host.innerHTML = ''; return; }
+    if (!query) { lastQuery = ''; state = null; if (host) host.innerHTML = ''; return; }
     var h = ensureHost();
     lastQuery = query;
     h.innerHTML = '<p class="sg-load" role="status">' + esc(tr(lang(), 'loading')) + '</p>';

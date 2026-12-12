@@ -1,0 +1,13 @@
+{
+  "name": "Visable · 내 준비",
+  "short_name": "Visable",
+  "start_url": "../../prepare.html",
+  "scope": "../../",
+  "display": "standalone",
+  "theme_color": "#4E5FBA",
+  "background_color": "#F7F4EF",
+  "icons": [
+    {"src":"visable-favicon.svg","sizes":"any","type":"image/svg+xml"},
+    {"src":"visable-favicon.png","sizes":"180x180","type":"image/png"}
+  ]
+}

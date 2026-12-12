@@ -1087,7 +1087,15 @@ function renderBaselineChecklist(item) {
     return;
   }
 
-  var checkedSet = new Set(state.checked_docs[item.id] || []);
+  // Preserve the original scenario and label keys. Migration to revisioned IDs
+  // happens only after the user opens this exact scenario in the workspace.
+  var previous = state.checked_docs[item.id];
+  var checkedSet = new Set(Array.isArray(previous) ? previous.filter(function(x){return typeof x === 'string';}) : []);
+  if (['extension', 'registration'].includes(state.procedure) && /^[A-H]-[0-9]+(?:-[0-9A-Z]+)?$/.test(item.status_code)) {
+    var resume = element('a', 'checklist-form-helper-link', state.lang === 'ko' ? '내 준비로 가져오기' : 'Import into My preparation');
+    resume.href = 'prepare.html?' + new URLSearchParams({procedure:state.procedure, current:item.status_code, scenario:item.id, lang:state.lang});
+    container.appendChild(resume);
+  }
   var totalCount = docs.length;
   var checkedCount = 0;
 
@@ -1128,7 +1136,7 @@ function renderBaselineChecklist(item) {
 
     if (docItem.isFormHelper) {
       var link = document.createElement('a');
-      link.href = 'form-helper.html' + (state.lang !== 'ko' ? ('?lang=' + encodeURIComponent(state.lang)) : '');
+      link.href = 'form-helper.html?' + new URLSearchParams({procedure:state.procedure === 'change' ? 'status_change' : state.procedure, lang:state.lang});
       link.className = 'checklist-form-helper-link';
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
@@ -1148,7 +1156,7 @@ function renderBaselineChecklist(item) {
       }
       state.checked_docs[item.id] = Array.from(checkedSet);
       safeSave(C_KEY, state.checked_docs);
-      updateProgressBar(checkedSet.size, totalCount);
+      updateProgressBar(docs.filter(function(d){return checkedSet.has(d.label);}).length, totalCount);
     });
 
     container.appendChild(row);

@@ -14,7 +14,8 @@
       checklists: "내게 필요한 서류", checklistsSub: '상황별 질문에 답하고 필요한 체류 서류를 확인해요.',
       directoryIntro: "필요한 일을 고르면, 바로 시작할 수 있어요.", toolSearch: "도구 이름이나 필요한 일을 검색하세요", groupPrepare: "신청·서류", groupStay: "체류·생활", groupHelp: "상담·기관", toolEmpty: "맞는 도구가 없어요. 다른 단어로 검색하거나 전체를 선택해 보세요.", toolClear: "검색 지우기", toolAskWaymaker: "Waymaker에게 물어보기", browseSub: "체류자격과 업무를 골라 필요한 안내를 찾아요.", shortSub: "단기 방문의 목적에 맞는 입국 경로를 살펴봐요.", agenciesSub: "가까운 등록 민원대행기관을 찾아요.", hospitalsSub: "법무부 지정 의료기관과 위치를 확인해요.", jobsSub: "실제 하는 일을 입력하고 직업·산업분류 코드 후보를 확인해요.", pathwaysSub: "한국 생활에서 필요한 절차를 상황별로 살펴봐요.", remindersSub: "체류 관련 날짜를 계산하고 알림을 준비해요.", enforcementSub: "사실을 확인한 뒤 법령 기준과 AI 예상을 구분해 살펴봐요.",
       search: '비자·체류 검색', forms: '서류 작성', about: '이용 안내', submit: '검색', preparing: '검색을 준비하고 있습니다.', unavailable: '안내 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.',
-      title: '답이 <em>보이는</em> 한국 생활.', sub: '비자 코드, 절차 이름, 지금 상황을 그대로 입력하세요.',
+      title: "비자와 체류 <em>안내</em>", prepTitle: "내 준비", prepSub: "서류와 일정을 한곳에서 확인하세요.", prepExtension: "체류기간 연장", prepResume: "이어서 준비하기", prepAction: "준비 목록 열기", dictate: "이 기기에서 음성 입력", dictationError: "음성을 인식하지 못했어요. 직접 입력해 주세요.", speak: "이 기기에서 읽기", stopSpeech: "중지", changeStatus: "체류자격 변경", lostCard: "외국인등록증 분실 재발급", changePassport: "여권 변경 신고", partTime: "시간제취업",
+      sub: '비자 코드, 절차 이름, 지금 상황을 그대로 입력하세요.',
       placeholder: '예: F-6 연장, 이사했어요', pre: '입국 전 · 사증 발급', post: '입국 후 · 체류 관리',
       browse: '목적별로 둘러보기', journeyClose: '닫기',
       waymakerPrompt: "어떤 절차부터 해야 할지 모르겠나요? 상황을 설명해 주세요.",
@@ -64,7 +65,8 @@
       checklists: "Documents for my situation", checklistsSub: 'Answer a few questions to find the residence documents for your situation.',
       directoryIntro: "Choose what you need to do. Start here.", toolSearch: "Search services or tasks", groupPrepare: "Applications & forms", groupStay: "Stay & daily life", groupHelp: "Advice & offices", toolEmpty: "No services match. Try another name or choose All results.", toolClear: "Clear search", toolAskWaymaker: "Ask Waymaker", browseSub: "Choose a status and procedure to find the relevant guide.", shortSub: "Explore entry routes for a short visit.", agenciesSub: "Find a registered immigration agency near you.", hospitalsSub: "Find Ministry of Justice designated medical institutions.", jobsSub: "Describe your work to find occupation and industry code candidates.", pathwaysSub: "Explore procedures for common situations in Korea.", remindersSub: "Calculate dates and prepare reminders for your stay.", enforcementSub: "Confirm the facts, then review legal criteria and AI estimates separately.",
       search: 'Visa & stay search', forms: 'Forms', about: 'About', submit: 'Search', preparing: 'Preparing your search…', unavailable: 'Could not load the guides. Please reload the page.',
-      title: 'Life in Korea, made <img class="cs-hero-wordmark" src="assets/brand/visable-wordmark-green.svg" alt="VISABLE">', sub: 'Type a visa code, a procedure, or just describe your situation.',
+      title: "Visa and stay <em>guidance</em>", prepTitle: "My tasks", prepSub: "Keep documents and dates together.", prepExtension: "Extend your stay", prepResume: "Continue", prepAction: "Open checklist", dictate: "Dictate on this device", dictationError: "Speech recognition failed. Type your search instead.", speak: "Read on this device", stopSpeech: "Stop", changeStatus: "Change of status", lostCard: "Replace a lost residence card", changePassport: "Report a new passport", partTime: "Part-time work",
+      sub: 'Type a visa code, a procedure, or just describe your situation.',
       placeholder: 'e.g. F-6 extension, I moved', pre: 'Before entry · Visa issuance', post: 'After entry · Managing your stay',
       browse: 'Browse by purpose', journeyClose: 'Close',
       waymakerPrompt: "Not sure where to start? Describe your situation.",
@@ -295,7 +297,11 @@
     group.querySelectorAll('button[data-cs-query]').forEach(function (button, i) {
       var example = EXAMPLE_POOL[selectedExamples[i]];
       button.setAttribute('data-cs-query', example[0]);
-      button.querySelector('span').textContent = lang() === 'ko' ? example[0] : example[1];
+      var id = selectedExamples[i], code = example[0].split(' ')[0];
+      var fixed = { 0: 'exF6Extension', 1: 'exRegistration', 2: 'exAddress', 3: 'exE7Workplace', 9: 'lostCard', 10: 'changePassport' };
+      var action = id === 11 ? 'partTime' : id === 12 || id === 13 ? 'changeStatus' : id === 14 ? 'exRegistration' : 'prepExtension';
+      button.querySelector('span').textContent = uiLang() === 'ko' ? example[0] : uiLang() === 'en' ? example[1] :
+        fixed[id] ? t(fixed[id]) : code + ' · ' + t(action);
       button.querySelector('span').setAttribute('lang', lang());
     });
   }
@@ -477,6 +483,193 @@
     return directory.open;
   }
 
+  // Verified procedure names are reused across the entry, in-progress work and results.
+  var prepLabels = { address: 'exAddress', extension: 'prepExtension', registration: 'exRegistration' };
+  function preparationHtml(T, locale) {
+    var bilingual = locale !== 'ko' ? '<button type="button" data-cs-bilingual aria-pressed="false" lang="ko">+ 한국어</button>' : '';
+    return '<section class="cs-prepare" aria-labelledby="csPrepTitle">' +
+      '<div class="cs-prep-heading"><h2 id="csPrepTitle"><a href="prepare.html">' + esc(T('prepTitle')) + icon('chevron-right') + '</a></h2>' + bilingual + '</div>' +
+      '<p class="cs-prep-intro">' + esc(T('prepSub')) + '</p>' +
+      '<a class="cs-resume" href="prepare.html" hidden></a>' +
+      '<ul>' + Object.keys(prepLabels).map(function (id) {
+        var key = prepLabels[id];
+        return '<li><a href="prepare.html?procedure=' + id + '"><span>' + esc(T(key)) +
+          (bilingual ? '<small lang="ko" dir="ltr" hidden>' + esc(copy.ko[key]) + '</small>' : '') +
+          '</span>' + icon('chevron-right') + '</a></li>';
+      }).join('') + '</ul></section>';
+  }
+
+  function refreshPreparation() {
+    var link = el('.cs-resume'), intro = el('.cs-prep-intro');
+    if (!link || !intro) return;
+    link.hidden = true;
+    link.onclick = null;
+    link.textContent = '';
+    intro.hidden = false;
+    try {
+      var tasks = window.VisablePrep && window.VisablePrep.summary();
+      var task = Array.isArray(tasks) && tasks.find(function (x) {
+        return x && x.stage === 'active' && Object.hasOwn(prepLabels, x.procedure);
+      });
+      if (!task) return;
+      var codes = [task.current, task.target].filter(validCode);
+      link.innerHTML = '<strong>' + esc(t('prepResume')) + '</strong><span>' + esc(t(prepLabels[task.procedure])) +
+        (codes.length ? ' <bdi dir="ltr">' + esc(codes.join(' → ')) + '</bdi>' : '') + '</span>';
+      if (tasks[0] !== task) link.onclick = function () { window.VisablePrep.select(task.id); };
+      intro.hidden = true;
+      link.hidden = false;
+    } catch (e) { /* denied storage leaves every direct action available */ }
+  }
+  function validCode(code) { return Boolean(code && window.VisablePrep && window.VisablePrep.code(code)); }
+  function bindPreparation() {
+    refreshPreparation();
+    var button = el('[data-cs-bilingual]');
+    if (!button) return;
+    function display(enabled) {
+      button.setAttribute('aria-pressed', String(enabled));
+      root.querySelectorAll('.cs-prepare small[lang="ko"]').forEach(function (label) { label.hidden = !enabled; });
+    }
+    try { display(sessionStorage.getItem('visable.civic.bilingual') === '1'); } catch (e) {}
+    button.addEventListener('click', function () {
+      var enabled = button.getAttribute('aria-pressed') !== 'true';
+      display(enabled);
+      try { sessionStorage.setItem('visable.civic.bilingual', enabled ? '1' : '0'); } catch (e) {}
+    });
+  }
+  // A marker on this history entry is enough. No question, document, or
+  // task identifier is needed to return focus to the selected action.
+  var pendingFocus = '';
+  function restorePreparedResult() {
+    if (history.state && history.state.prepReturn) {
+      pendingFocus = history.state.prepReturn;
+      var next = Object.assign({}, history.state);
+      delete next.prepReturn;
+      history.replaceState(next, '');
+    }
+    if (!pendingFocus) return;
+    // The desktop layout moves sections to columns on its next frame. Loading
+    // language and data can replace them again. Stop as soon as the user acts.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (!pendingFocus) return;
+        var selector = pendingFocus === 'form' ? '.sg-next a[href^="form-helper.html"]' : '.cs-start-prep';
+        var link = document.querySelector('#statusGuidance ' + selector);
+        if (!link || document.activeElement === link) return;
+        link.focus({ preventScroll: true });
+        link.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+    });
+  }
+  function prepareFromResult(d) {
+    var procedure = d.modelProcedure || d.procedure || (d.evidenceIntent && d.evidenceIntent.procedure);
+    if (procedure === 'residence_report') procedure = 'address';
+    var host = document.querySelector('#statusGuidance .sg-answer');
+    if (!host || !Object.hasOwn(prepLabels, procedure) || !['procedure', 'resolved'].includes(d.kind) ||
+        ['NOT_APPLICABLE', 'GENERALLY_NOT_PERMITTED', 'EXCEPTION_ONLY'].includes(d.state) ||
+        (d.route && d.route.needsRoleConfirmation)) return;
+    var url = new URLSearchParams({ procedure: procedure, from: 'search' });
+    var current = d.status || (d.evidenceIntent && d.evidenceIntent.status);
+    if (d.route && d.route.currentStatus && (!current || d.route.currentStatus.split('-').slice(0, 2).join('-') === current)) {
+      current = d.route.currentStatus;
+    }
+    if (validCode(current)) url.set('current', current);
+    if (d.route && validCode(d.route.targetStatus)) url.set('target', d.route.targetStatus);
+    var link = document.createElement('a');
+    link.className = 'cs-start-prep';
+    link.lang = currentLangCode();
+    link.dir = link.lang === 'ar' ? 'rtl' : 'ltr';
+    link.href = 'prepare.html?' + url.toString();
+    link.innerHTML = '<span>' + esc(t('prepTitle')) + '</span><strong>' + esc(t('prepAction')) + '</strong>' + icon('chevron-right');
+    var summary = host.querySelector('.sg-summary');
+    if (summary) summary.after(link); else host.appendChild(link);
+    bindReading(host, link);
+  }
+  function openPreparationTool() {
+    var tool = location.hash === '#prepare-office' ? 'office' : location.hash === '#prepare-visit' ? 'reservation' : '';
+    if (!tool || !document.body.classList.contains('landing')) return;
+    var button = el('.cs-tools-core [data-cs-tool="' + tool + '"]');
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    button.click();
+  }
+
+  // Never install a language pack or fall back to a network recognizer.
+  var recognition, utterance, readButton;
+  function stopAudio() {
+    if (recognition) { var active = recognition; recognition = null; active.abort(); }
+    if (utterance) { utterance = null; window.speechSynthesis.cancel(); }
+    if (readButton) { readButton.textContent = t('speak'); readButton = null; }
+    var mic = el('[data-cs-dictate]');
+    if (mic) { mic.textContent = t('dictate'); mic.setAttribute('aria-pressed', 'false'); }
+  }
+  function bindDictation() {
+    // Some headless shells expose the API without a speech service and kill
+    // the renderer on available(). No microphone or voice tests in those shells.
+    var api = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (/HeadlessChrome/.test(navigator.userAgent) || !api || !api.available || !('processLocally' in api.prototype) || !window.isSecureContext) return;
+    var input = el('#civicQuery'), locale = currentLangCode();
+    Promise.resolve().then(function () {
+      return api.available({ langs: [locale], processLocally: true });
+    }).then(function (availability) {
+      if (availability !== 'available' || !input.isConnected) return;
+      var mic = document.createElement('button');
+      mic.type = 'button';
+      mic.dataset.csDictate = '';
+      mic.textContent = t('dictate');
+      mic.setAttribute('aria-pressed', 'false');
+      mic.addEventListener('click', function () {
+        if (recognition) { stopAudio(); return; }
+        try {
+          var rec = new api();
+          rec.lang = locale;
+          rec.processLocally = true;
+          if (rec.processLocally !== true) return;
+          recognition = rec;
+          var oldValue = input.value;
+          rec.onresult = function (e) {
+            if (recognition !== rec || input.value !== oldValue) return;
+            var result = e.results[0] && e.results[0][0];
+            if (!result || !result.transcript) return;
+            input.value = (oldValue + ' ' + result.transcript).trim().slice(0, input.maxLength);
+            stopAudio();
+            input.focus();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          };
+          rec.onerror = function () { if (recognition === rec) { stopAudio(); homeStatus(t('dictationError')); } };
+          rec.onend = function () { if (recognition === rec) stopAudio(); };
+          rec.start();
+          mic.textContent = t('stopSpeech');
+          mic.setAttribute('aria-pressed', 'true');
+        } catch (e) { stopAudio(); homeStatus(t('dictationError')); }
+      });
+      input.addEventListener('input', function () { if (recognition) stopAudio(); });
+      el('#civicSearchForm').after(mic);
+    }).catch(function () { /* unsupported or blocked: ordinary text input */ });
+  }
+  function bindReading(host, link) {
+    var synth = window.speechSynthesis;
+    var text = host.querySelector('.sg-summary');
+    if (/HeadlessChrome/.test(navigator.userAgent) || !synth || !window.SpeechSynthesisUtterance || !text || !['ko', 'en'].includes(uiLang())) return;
+    var voice = synth.getVoices().find(function (v) { return v.localService && v.lang.split(/[-_]/)[0] === uiLang(); });
+    if (!voice) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cs-read-summary';
+    button.textContent = t('speak');
+    button.addEventListener('click', function () {
+      if (utterance) { stopAudio(); return; }
+      var speech = new SpeechSynthesisUtterance(text.textContent);
+      speech.voice = voice;
+      speech.lang = voice.lang;
+      utterance = speech;
+      readButton = button;
+      button.textContent = t('stopSpeech');
+      speech.onend = speech.onerror = function () { if (utterance === speech) stopAudio(); };
+      synth.speak(speech);
+    });
+    link.after(button);
+  }
+
   function homeHtml(T, ctx) {
     ctx = ctx || {};
     var langHtml = ctx.langButton || langButton('cs-lang-home', ctx.langCode, T);
@@ -484,7 +677,7 @@
     return '<header class="cs-nav"><a class="cs-brand" href="./" aria-label="Visable"><img src="assets/brand/visable-wordmark.svg" alt="Visable"></a>' +
       '<nav aria-label="' + esc(T('about')) + '"><button type="button" data-cs-focus>' + esc(T('search')) + '</button><a href="form-helper.html">' + esc(T('forms')) + '</a><a href="#civic-about">' + esc(T('about')) + '</a>' +
       '<span class="cs-languages">' + langHtml + themeButton('cs-theme-home', T) + '</span></nav></header>' +
-      '<main class="cs-home"><section class="cs-hero"><h1>' + T('title') + '</h1><p id="civicSearchSub">' + esc(T('sub')) + '</p>' +
+      '<main class="cs-home"><section class="cs-hero"><h1>' + esc(T('title')).replace(/&lt;(\/?em)&gt;/g, '<$1>') + '</h1><p id="civicSearchSub">' + esc(T('sub')) + '</p>' +
       '<form id="civicSearchForm" role="search" novalidate><label class="cs-sr" for="civicQuery">' + esc(T('search')) + '</label><div class="cs-searchbar">' + icon('search') +
       '<input id="civicQuery" type="search" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="civicSuggest" aria-describedby="civicSearchSub" placeholder="' + esc(T('placeholder')) + '">' +
       '<button type="button" class="cs-clear" data-cs-clear aria-label="' + esc(T('clear')) + '" hidden>' + icon('x') + '</button><button type="submit" class="cs-submit"><span class="cs-submit-label">' + esc(T('submit')) + '</span>' + icon('search') + '</button></div>' +
@@ -496,7 +689,7 @@
       '<div class="cs-examples" role="group" aria-labelledby="csExamplesLabel"><span class="cs-examples-label" id="csExamplesLabel">' + esc(T('examples')) + '</span>' +
       EXAMPLES.map(function (ex) { return '<button type="button" data-cs-query="' + esc(ex[0]) + '">' + icon('search') + '<span>' + esc(T(ex[1])) + '</span></button>'; }).join('') +
       '<a class="cs-example-link" href="form-helper.html">' + icon('file-text') + '<span>' + esc(T('exForms')) + '</span></a></div>' +
-      '</section>' +
+      '</section>' + preparationHtml(T, ctx.langCode) +
       '<section class="cs-tools cs-tools-core" aria-labelledby="csCoreTitle"><h2 id="csCoreTitle">' + esc(T('coreTools')) + '</h2><div class="cs-tool-grid">' +
       toolLink(T, 'form-helper.html', 'file-text', 'paperwork', 'paperworkSub', ' data-cs-tool="forms"') +
       toolButton(T, 'data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog" data-cs-tool="reminders"', 'calendar-days', 'reminders', 'remindersSub') +
@@ -595,8 +788,10 @@
     if (suggestIndex) return Promise.resolve(suggestIndex);
     if (suggestLoading) return suggestLoading;
     suggestLoading = fetch(SUGGEST_INDEX_URL).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (data) {
+      var engine = window.VisableSearchSuggest;
+      if (!engine || !engine.isIndex(data)) throw new Error('Invalid search index');
+      engine.hydrate(data);
       suggestIndex = data; suggestFailed = false;
-      if (window.VisableSearchSuggest) window.VisableSearchSuggest.hydrate(suggestIndex);
       return suggestIndex;
     }).catch(function (error) { suggestLoading = null; suggestFailed = true; throw error; });
     return suggestLoading;
@@ -819,6 +1014,8 @@
     var panel = journeyPanel();
     if (panel) panel.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && journey.state !== 'CLOSED') { e.preventDefault(); e.stopPropagation(); closeJourney(); } });
     bindSuggest();
+    bindPreparation();
+    bindDictation();
     rotateExamples();
     bindDirectory();
     mountJourneySection();
@@ -833,6 +1030,7 @@
   }
   function home(opts) {
     opts = opts || {};
+    stopAudio();
     homeLanguage = uiLang();
     syncMainRole();
     if (!journeySection) journeySection = document.getElementById('visaManualSection');
@@ -854,6 +1052,7 @@
     value = String(value || '').trim();
     if (!value) { root.querySelector('#civicQuery').focus(); return; }
     closeSuggest();
+    stopAudio();
     var assessment = window.VisableSearchRouter && window.VisableSearchRouter.assessComplexity(value);
     if (assessment && assessment.complex) {
       // Same-tab handoff; no question in URLs, analytics, or a provider call.
@@ -876,13 +1075,44 @@
     queuedQuery = '';
     if (typeof executeSearch === 'function') executeSearch();
   }
+  var catalogRequest, pageRequests = new Map();
+  function fetchJson(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function loadCatalog() {
+    if (!catalogRequest) catalogRequest = fetchJson('data/manual-corpus/catalog.json').then(function (data) {
+      if (!data || data.schema_version !== 1 || !Array.isArray(data.sources) || !data.sources.length ||
+          !data.sources.every(function (source) {
+            return source && source.approval_state === 'approved' && /^[a-z0-9_]+$/.test(source.id) &&
+              source.sections === 'data/manual-corpus/' + source.id + '.json' &&
+              /^docs\/source-manuals\/[\d-]+\/[\w-]+\.pdf$/.test(source.file) && Number.isInteger(source.pages);
+          })) throw new Error('Unknown manual catalog');
+      catalog = data;
+      return data.sources;
+    }).catch(function (error) { catalogRequest = null; throw error; });
+    return catalogRequest;
+  }
+  function pagesFor(source) {
+    if (!pageRequests.has(source.id)) {
+      var task = fetchJson(source.sections).then(function (pages) {
+        if (!Array.isArray(pages) || pages.length !== source.pages || !pages.every(function (page, i) {
+          return page && page.source_id === source.id && page.page === i + 1 &&
+            typeof page.text === 'string' && typeof page.heading === 'string';
+        })) throw new Error('Invalid manual page');
+        return pages;
+      }).catch(function (error) { pageRequests.delete(source.id); throw error; });
+      pageRequests.set(source.id, task);
+    }
+    return pageRequests.get(source.id);
+  }
   function load() {
     if (corpus) return Promise.resolve(corpus);
     if (loadPromise) return loadPromise;
-    function fetchJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
-    loadPromise = fetchJson('data/manual-corpus/catalog.json').then(function (data) {
-      catalog = data;
-      return Promise.all(data.sources.map(function (source) { return fetchJson(source.sections); }));
+    loadPromise = loadCatalog().then(function (sources) {
+      return Promise.all(sources.map(pagesFor));
     }).then(function (pages) {
       corpus = window.VisableManualSearch.prepare(catalog.sources, [].concat.apply([], pages)); return corpus;
     }).catch(function (error) { loadPromise = null; throw error; });
@@ -938,7 +1168,7 @@
       }).join('') + '</ol>' : '<div class="cs-empty"><h3>' + esc(t('empty')) + '</h3><p>' + esc(t('emptyHelp')) + '</p></div>') +
       (hits.length > shown ? '<button type="button" class="cs-more" data-cs-more>' + esc(t('more')) + '</button>' : '') + '<p class="cs-caveat">' + esc(t('caveat')) + '</p>';
     var select = panel.querySelector('select'); select.value = domain;
-    select.addEventListener('change', function () { domain = select.value; shown = 3; renderResults(); });
+    select.addEventListener('change', function () { domain = select.value; shown = 3; renderResults(); panel.querySelector('select').focus({ preventScroll: true }); });
   }
   /* Tool match on the result page: Enter on "벌금 계산" or "제주 무사증 국가" must not end on an empty
    * answer when an existing tool does the job. The same deterministic matcher as the suggestions
@@ -981,7 +1211,7 @@
     var q = String(queryValue || '').trim();
     renderToolMatch(q);
     if (!suggestIndex && q && !suggestFailed) loadSuggestIndex().then(function () { if (q === query) renderToolMatch(q); }).catch(function () {});
-    if (q !== query) intent = null;
+    if (q !== query) { intent = null; domain = ''; }
     if (nextIntent !== undefined) intent = nextIntent;
     query = q; shown = 3;
     var request = ++sequence;
@@ -989,6 +1219,14 @@
     if (!query) { panel.innerHTML = ''; rawSummary(null); raw.open = false; return; }
     rawSummary(null);
     panel.innerHTML = '<p class="cs-load" role="status">' + esc(t('loading')) + '</p>';
+    if (raw.open || raw.closest('#sgEvidence[open]')) searchEvidence(request);
+  }
+  // Loading two manual corpora for a closed disclosure delays the actual answer.
+  // Only source actions and visible evidence may request or re-rank those pages.
+  var evidenceRequest = 0;
+  function searchEvidence(request) {
+    if (!query || request === evidenceRequest) return;
+    evidenceRequest = request;
     load().then(function () { if (request === sequence) renderResults(); }).catch(function () {
       if (request !== sequence) return;
       panel.innerHTML = '<div class="cs-empty" role="status"><p>' + esc(t('error')) + '</p><button type="button" data-cs-retry>' + esc(t('retry')) + '</button><p>' + sourceLinks() + '</p></div>';
@@ -1001,19 +1239,27 @@
   }
   function showPage(index, origin) { var hit = hits[index]; if (hit) showHit(hit, origin); }
   // Page-level evidence bridge for other modules (status guidance): open a manual page by source id + page number.
+  function sourcePage(sourceId, pageNo) {
+    var n = Number(pageNo);
+    return loadCatalog().then(function (sources) {
+      var source = sources.find(function (s) { return s.id === sourceId; });
+      if (!source || !Number.isInteger(n) || n < 1 || n > source.pages) return null;
+      return pagesFor(source).then(function (pages) { return { source: source, page: pages[n - 1] }; });
+    });
+  }
+  var opening = 0;
   function openPage(sourceId, pageNo, origin) {
-    return load().then(function () {
-      var source = (catalog.sources || []).filter(function (s) { return s.id === sourceId; })[0];
-      var row = corpus.rows.filter(function (r) { return r.source && r.source.id === sourceId && r.page.page === Number(pageNo); })[0];
-      if (source && row) showHit({ source: source, page: row.page }, origin);
+    var id = ++opening;
+    return sourcePage(sourceId, pageNo).then(function (hit) {
+      if (hit && id === opening && (!origin || origin.isConnected)) showHit(hit, origin);
     }).catch(function () { /* the PDF link beside the button remains available */ });
   }
-  // The same page as data, for an inline preview: { title, date, file, page, heading, text } or null.
+  // Inline previews fetch only the cited edition, without normalizing a search index.
   function pageRow(sourceId, pageNo) {
-    return load().then(function () {
-      var source = (catalog.sources || []).filter(function (s) { return s.id === sourceId; })[0];
-      var row = corpus.rows.filter(function (r) { return r.source && r.source.id === sourceId && r.page.page === Number(pageNo); })[0];
-      return source && row ? { title: source.title, date: source.date, file: source.file, page: row.page.page, heading: row.page.heading, text: row.page.text } : null;
+    return sourcePage(sourceId, pageNo).then(function (hit) {
+      if (!hit) return null;
+      var source = hit.source, page = hit.page;
+      return { title: source.title, date: source.date, file: source.file, page: page.page, heading: page.heading, text: page.text };
     });
   }
   window.VisableCivicSearch = {
@@ -1035,15 +1281,36 @@
     document.body.classList.add('civic-refresh');
     if (!existing) document.body.insertBefore(root, document.getElementById('hero'));
     home({ reuse: Boolean(existing) });
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && window.VisablePrep && window.VisablePrep.reload) window.VisablePrep.reload();
+      refreshPreparation();
+      if (e.persisted) restorePreparedResult();
+    });
+    window.addEventListener('pagehide', stopAudio);
+    ['pointerdown', 'keydown', 'wheel', 'pagehide'].forEach(function (type) {
+      window.addEventListener(type, function () { pendingFocus = ''; }, { capture: true, passive: true });
+    });
+    document.addEventListener('visable:landing-actions-ready', openPreparationTool, { once: true });
+    document.addEventListener('toggle', function (e) {
+      if (e.target.open && (e.target === raw || (e.target.id === 'sgEvidence' && e.target.contains(raw)))) searchEvidence(sequence);
+    }, true);
     raw = document.createElement('details'); raw.id = 'civicRawSources'; raw.className = 'cs-raw';
     raw.innerHTML = '<summary></summary>';
     panel = document.createElement('section'); panel.id = 'civicManualResults'; panel.className = 'cs-manual-results'; panel.setAttribute('aria-label', t('manuals'));
     raw.append(panel); rawSummary(null);
     placeRaw();
     dialog = document.createElement('dialog'); dialog.id = 'civicPageDialog'; dialog.setAttribute('aria-labelledby', 'civicPageTitle'); document.body.append(dialog);
-    dialog.addEventListener('close', function () { if (dialogReturn && dialogReturn.isConnected) dialogReturn.focus(); });
+    dialog.addEventListener('close', function () {
+      if (dialogReturn && dialogReturn.isConnected) dialogReturn.focus({ preventScroll: true });
+      dialogReturn = null;
+    });
     mountSearchedLangButton();
     document.addEventListener('click', function (event) {
+      var action = event.target.closest('#statusGuidance .cs-start-prep, #statusGuidance .sg-next a[href^="form-helper.html"]');
+      if (action && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        var marker = action.classList.contains('cs-start-prep') ? 'task' : 'form';
+        history.replaceState(Object.assign({}, history.state, { prepReturn: marker }), '');
+      }
       var target = event.target.closest('button'); if (!target) return;
       if (target.hasAttribute('data-cs-lang-open')) { openLangDialog(target); return; }
       // Tabs inside the browse panel switch tracks; pressing the open tab again keeps it open.
@@ -1052,22 +1319,30 @@
       if (target.dataset.csQuery) searchFromHome(target.dataset.csQuery);
       if (target.hasAttribute('data-cs-page')) showPage(Number(target.dataset.csPage), target);
       if (target.hasAttribute('data-cs-close')) dialog.close();
-      if (target.hasAttribute('data-cs-more')) { shown += 12; renderResults(); }
+      if (target.hasAttribute('data-cs-more')) {
+        var next = shown;
+        shown += 12; renderResults();
+        var title = panel.querySelectorAll('.cs-result-title')[next];
+        if (title) title.focus();
+      }
       if (target.hasAttribute('data-cs-retry')) find(query);
     });
     document.addEventListener('paradiso:results-rendered', function (event) { find(event.detail.query); });
     // The guidance resolved the query: re-rank the raw sources by its intent and keep them under 공식 근거.
     document.addEventListener('visable:guidance-rendered', function (event) {
       var d = event.detail || {};
+      stopAudio();
+      prepareFromResult(d);
+      restorePreparedResult();
       placeRaw();
       if (String(d.query || '').trim() === query && JSON.stringify(d.evidenceIntent || null) !== JSON.stringify(intent)) find(query, d.evidenceIntent || null);
       if (rawFirst) { rawFirst = false; openRaw(); raw.scrollIntoView({ block: 'start' }); }
     });
-    // Back from the first result reaches the bare home URL: show the search home again instead of an
-    // empty result page. Forward from the home to a ?q= entry runs that search again. (Moving between
-    // two ?q= entries is unified-search.js's popstate.)
+    // Read the same opaque history entries and old bookmarks as the shared router.
     window.addEventListener('popstate', function () {
-      var q = ''; try { q = new URL(location.href).searchParams.get('q') || ''; } catch (e) { /* keep the page as is */ return; }
+      var q = '', router = window.ParadisoUnifiedSearch;
+      try { q = (router && router.currentQuery ? router.currentQuery() : new URL(location.href).searchParams.get('q')) || ''; }
+      catch (e) { return; }
       var searched = document.body.classList.contains('searched');
       if (!q.trim() && searched && typeof resetToLanding === 'function') resetToLanding();
       else if (q.trim() && !searched) searchFromHome(q);

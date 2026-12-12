@@ -342,7 +342,7 @@
     var cov = deriveCoverage(packet);
     return {
       domain: 'waymaker_packet_followup',
-      locale: state.locale || 'ko',
+      locale: state.tradCN ? 'zh-TW' : state.locale || 'ko',
       location: state.location || null,           // categorical: in_korea | outside | unsure
       statusCode: state.statusCode || null,
       exactStatusCode: state.exactStatusCode || state.statusCode || null,
@@ -1319,10 +1319,10 @@
         }
       } catch (e) {}
       try {
-        var wmStored = global.localStorage && global.localStorage.getItem(LOCALE_KEY);
-        if (isRawLocale(wmStored)) return wmStored;
         var g = global.localStorage && global.localStorage.getItem('paradiso:language');
         if (isRawLocale(g)) return g;
+        var wmStored = global.localStorage && global.localStorage.getItem(LOCALE_KEY);
+        if (isRawLocale(wmStored)) return wmStored;
       } catch (e) {}
       if (isRawLocale(global.PARADISO_LANG)) return global.PARADISO_LANG;
       var htmlLang = (doc.documentElement.getAttribute('lang') || '');
@@ -1386,10 +1386,11 @@
     }
 
     // ---- network: deterministic packet ----------------------------------
-    function fetchPacket(statusCode, procedureKey) {
+    var packetController = null;
+    function fetchPacket(statusCode, procedureKey, signal) {
       var url = apiBase + '/api/procedure-packet?status=' + encodeURIComponent(statusCode) +
         '&procedure=' + encodeURIComponent(procedureKey) + '&locale=' + encodeURIComponent(state.locale);
-      return fetch(url, { cache: 'no-store' }).then(function (res) {
+      return fetch(url, { cache: 'no-store', signal: signal }).then(function (res) {
         if (!res.ok) {
           return res.json().catch(function () { return {}; }).then(function (body) {
             // 400 unsupported / 503 unavailable -> synthesize a safe coverage-limited shell
@@ -1427,6 +1428,13 @@
     // =====================================================================
     function render() {
       if (!root) return;
+      if (options.cancelFollowup) options.cancelFollowup();
+      if (packetController && state.step !== 'loading') {
+        packetController.abort();
+        packetController = null;
+      }
+      root.lang = state.tradCN ? 'zh-TW' : state.locale;
+      root.dir = state.locale === 'ar' ? 'rtl' : 'ltr';
       clear(root);
       root.appendChild(renderHeader());
       var body = h('div', { class: 'wm-body' });
@@ -1528,7 +1536,8 @@
           var target = state.returnStep || 'location';
           setLocale(loc);
           track('waymaker_language_selected', { locale: loc });
-          goto(target === 'language' ? 'location' : target);
+          if (target === 'loading') generatePacket();
+          else goto(target === 'language' ? 'location' : target);
         });
       }
       var ko = langChip('한국어', 'ko');
@@ -1686,7 +1695,8 @@
       state.locale = contentLocale(loc);
       persistLocale();
       applyTradLayer(state.tradCN);
-      render();
+      if (state.step === 'loading') generatePacket();
+      else render();
     }
     function goto(step) { state.step = step; render(); }
     function restart() {
@@ -1776,7 +1786,9 @@
     // packet.titleKo …) and would throw on a null/non-object body, stranding
     // the user on the loading spinner. Guard against that shape here.
     function isRenderablePacket(packet) {
-      return !!packet && typeof packet === 'object';
+      return !!packet && typeof packet === 'object' && !Array.isArray(packet) &&
+        typeof packet.packetType === 'string' && typeof packet.statusCode === 'string' &&
+        !!packet.documents && typeof packet.documents === 'object';
     }
     // Route any generate failure — a 200 with a malformed body, or the render
     // path throwing — to the SAME safe coverage-limited shell that fetchPacket's
@@ -1788,9 +1800,15 @@
       goto('packet');
     }
     function generatePacket() {
+      if (packetController) packetController.abort();
+      var controller = new AbortController();
+      packetController = controller;
+      var timer = setTimeout(function () { controller.abort(); }, 30000);
       goto('loading');
       var code = state.exactStatusCode || state.statusCode;
-      fetchPacket(code, state.procedureKey).then(function (packet) {
+      fetchPacket(code, state.procedureKey, controller.signal).then(function (packet) {
+        if (controller !== packetController) return;
+        if (controller.signal.aborted) { generatePacketFailed(code); return; }
         if (!isRenderablePacket(packet)) { generatePacketFailed(code); return; }
         state.packet = packet;
         var cov = deriveCoverage(packet);
@@ -1798,7 +1816,9 @@
         track('waymaker_source_coverage_level', { coverageLevel: cov.level });
         if (cov.isLimited) track('waymaker_packet_limited', { locale: state.locale, procedureKey: state.procedureKey, coverageLevel: cov.level });
         goto('packet');
-      }).catch(function () { generatePacketFailed(code); });
+      }).catch(function () {
+        if (controller === packetController) generatePacketFailed(code);
+      }).finally(function () { clearTimeout(timer); });
     }
 
     // =====================================================================
@@ -1811,7 +1831,7 @@
     function ctx() {
       return {
         h: h, clear: clear, L: L, locale: state.locale, state: state, packet: state.packet,
-        track: track, openHiKorea: openHiKorea, onAskFollowup: onAskFollowup,
+        track: track, openHiKorea: openHiKorea, onAskFollowup: onAskFollowup, cancelFollowup: options.cancelFollowup,
         loadChecklist: loadChecklist, saveChecklist: saveChecklist, restart: restart,
         backToProcedure: function () { goto('procedure'); },
         retry: function () { generatePacket(); }
@@ -2223,6 +2243,10 @@
         else global.open('https://www.hikorea.go.kr', '_blank');
       } }, [c.L('hikoreaCta')]);
       bar.appendChild(hk);
+      if (['extension', 'registration'].indexOf(c.state.procedureKey) >= 0 && !cov.isLimited) {
+        var args = new URLSearchParams({procedure:c.state.procedureKey, current:c.state.exactStatusCode || c.state.statusCode, lang:c.state.tradCN ? 'zh-TW' : c.locale});
+        bar.appendChild(c.h('a', {class:'wm-btn wm-btn-secondary wm-btn-block', href:'prepare.html?' + args, text:c.L('checklistTitle') + ' →'}));
+      }
       var fh = packet.formHelper || {};
       if (fh.formId && fh.type) {
         var formUrl = 'form-helper.html?source=waymaker&visa=' + encodeURIComponent(packet.statusCode || '')
@@ -2252,6 +2276,7 @@
         'aria-expanded': 'false',
         onclick: function () {
           opened = !opened;
+          if (!opened && pending && c.cancelFollowup) c.cancelFollowup();
           panel.hidden = !opened;
           toggle.setAttribute('aria-expanded', opened ? 'true' : 'false');
           if (opened) { c.track('waymaker_ai_followup_opened', { locale: c.locale, procedureKey: c.state.procedureKey }); ta.focus(); }
@@ -2260,6 +2285,10 @@
       var ta = c.h('textarea', { class: 'wm-ai-input', rows: '3', placeholder: c.L('aiFollowupPlaceholder'), aria: { label: c.L('aiFollowupCta') } });
       var note = c.h('p', { class: 'wm-ai-note', text: c.L('aiPrivacyNote') });
       var out = c.h('div', { class: 'wm-ai-out', aria: { live: 'polite' } }, []);
+      var stop = c.h('button', {
+        class: 'wm-btn wm-btn-ghost', type:'button', hidden:'hidden',
+        onclick:function () { if (c.cancelFollowup) c.cancelFollowup(); }
+      }, [({ko:'대기 중지', 'zh-CN':'停止等待', vi:'Dừng chờ', ar:'إيقاف الانتظار'})[c.locale] || 'Stop waiting']);
       var pending = false; // in-flight guard: one /api/ask request at a time
       var send = c.h('button', { class: 'wm-btn wm-btn-primary', type: 'button', onclick: function () {
         if (pending) return; // ignore clicks while a request is in flight
@@ -2269,13 +2298,16 @@
         out.textContent = '…';
         if (typeof c.onAskFollowup === 'function') {
           pending = true;
+          if (c.cancelFollowup) stop.hidden = false;
+          ta.disabled = true;
           send.disabled = true;
           send.setAttribute('aria-busy', 'true');
           // Re-enable on BOTH success and failure so the button never sticks.
-          var done = function () { pending = false; send.disabled = false; send.removeAttribute('aria-busy'); };
+          var done = function () { pending = false; stop.hidden = true; ta.disabled = false; send.disabled = false; send.removeAttribute('aria-busy'); };
           Promise.resolve(c.onAskFollowup(context, q)).then(function (res) {
             done();
             c.clear(out);
+            if (res && res.cancelled) { if (opened && ta.isConnected) ta.focus(); return; }
             self.renderFollowupResult(c, out, res);
           }).catch(function () {
             done();
@@ -2287,6 +2319,7 @@
       panel.appendChild(note);
       panel.appendChild(ta);
       panel.appendChild(send);
+      panel.appendChild(stop);
       panel.appendChild(out);
       return c.h('div', { class: 'wm-ai-wrap' }, [toggle, panel]);
     },
