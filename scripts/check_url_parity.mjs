@@ -2,13 +2,14 @@
 // URL parity between the source tree and the Vite build output (Phase 2 exit criterion:
 // "no URL returns a different status than before"). Collects every relative URL the shipped
 // HTML and JS reference (pages, assets, data, scripts, docs, root JSON), serves both trees on
-// local ports and compares HTTP status codes. Read-only; exits 1 on any mismatch.
+// local ports and compares HTTP status codes. Fail on mismatches and missing targets, even if absent from both trees.
 //
 //   node scripts/check_url_parity.mjs            # source (.) vs dist/
 //   node scripts/check_url_parity.mjs --json     # machine-readable report
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, relative } from 'node:path';
+import { resolveCandidate, htmlPaths } from './check_public_links.mjs';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const dist = join(root, 'dist');
@@ -24,21 +25,33 @@ const sources = [...pages.map((p) => join(root, p)), ...walk(join(root, 'assets/
 const urlRe = /["'=](\.\/)?((?:assets|data|docs|scripts|agency-directory)\/[A-Za-z0-9_./@%+-]+|[A-Za-z0-9_-]+\.(?:html|json|md|pdf|svg|png|webp|jpg|ico|txt|xml))(?=["'?#\s])/g;
 const urls = new Set(pages.map((p) => '/' + p));
 urls.add('/');
+const required = new Set(urls);
+const source = htmlPaths(root, pages);
+const fragments = new Set();
+const built = htmlPaths(dist, pages);
+for (const name of Object.values(JSON.parse(readFileSync(join(root, 'data/i18n/manifest.json'))).files))
+  required.add('/data/i18n/' + name);
 for (const f of sources) {
   const text = readFileSync(f, 'utf8');
   for (const m of text.matchAll(urlRe)) {
     const u = m[2];
     if (/\$\{|\{|\}/.test(u)) continue;             // template expressions
     if (/^(data|docs|scripts|assets|agency-directory)\/$/.test(u)) continue;
-    urls.add('/' + u);
+    urls.add('/' + u); // retain original parity check for all raw matches
+    const targets = resolveCandidate(relative(root, f), text, m.index, u);
+    if (targets) fragments.add('/' + u);
+    for (const target of targets ?? [u]) required.add('/' + target);
   }
 }
-const list = [...urls].sort();
+// Vite rewrites module entry points and other HTML assets. Only the paths
+// actually used by both trees are required to keep the same HTTP status.
+for (const url of source) if (built.has(url)) required.add(url);
+const list = [...new Set([...urls, ...required])].sort();
 
 function walk(dir) { if (!existsSync(dir)) return []; const out = []; for (const e of readdirSync(dir)) { const p = join(dir, e); const s = statSync(p); if (s.isDirectory()) out.push(...walk(p)); else out.push(p); } return out; }
 function serve(dirPath, port) { return spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', dirPath], { stdio: 'ignore' }); }
 async function waitUp(port) { for (let i = 0; i < 100; i++) { try { const r = await fetch(`http://127.0.0.1:${port}/`, { method: 'HEAD' }); if (r.status) return; } catch {} await new Promise((r) => setTimeout(r, 100)); } throw new Error('server did not start on ' + port); }
-async function status(port, u) { try { const r = await fetch(`http://127.0.0.1:${port}${encodeURI(u)}`, { method: 'HEAD', redirect: 'manual' }); return r.status; } catch (e) { return 'ERR'; } }
+async function status(port, u) { try { const r = await fetch(`http://127.0.0.1:${port}${u}`, { method: 'HEAD', redirect: 'manual' }); return r.status; } catch (e) { return 'ERR'; } }
 
 const A = 4351, B = 4352;
 const sa = serve(root, A), sb = serve(dist, B);
@@ -47,13 +60,21 @@ try {
   const rows = [];
   for (const u of list) rows.push({ url: u, source: await status(A, u), dist: await status(B, u) });
   const mismatches = rows.filter((r) => r.source !== r.dist);
-  const missingInSource = rows.filter((r) => r.source === 404).length;
-  if (process.argv.includes('--json')) console.log(JSON.stringify({ checked: rows.length, mismatches }, null, 2));
-  else {
-    console.log(`checked ${rows.length} URLs referenced by the shipped HTML/JS (source vs dist)`);
-    console.log(`  already 404 in source (dead references): ${missingInSource}`);
-    console.log(`  status mismatches: ${mismatches.length}`);
-    for (const r of mismatches) console.log(`    ${r.url}  source=${r.source}  dist=${r.dist}`);
+  const missing = rows.filter(r => required.has(r.url) && (r.source !== 200 || r.dist !== 200));
+  const htmlOnly = [];
+  for (const [paths, port, tree] of [[source, A, 'source'], [built, B, 'dist']]) {
+    for (const url of paths) if (!required.has(url))
+      htmlOnly.push({ url, [tree]: await status(port, url) });
   }
-  process.exitCode = mismatches.length ? 1 : 0;
+  const missingHTML = htmlOnly.filter(r => (r.source ?? r.dist) !== 200);
+  const summary = { checked: rows.length, raw: urls.size, fragments: fragments.size,
+    required: required.size, htmlOnly: htmlOnly.length, mismatches, missing, missingHTML };
+  if (process.argv.includes('--json')) console.log(JSON.stringify(summary, null, 2));
+  else {
+    console.log(`checked ${rows.length} source vs dist URLs including all ${urls.size} raw candidates (${fragments.size} builder fragments)`);
+    console.log(`  required paths: ${required.size} shared + ${htmlOnly.length} tree-specific HTML targets`);
+    console.log(`  status mismatches: ${mismatches.length}, missing targets: ${missing.length + missingHTML.length}`);
+    for (const r of new Set([...mismatches, ...missing, ...missingHTML])) console.log(`    ${r.url}  source=${r.source ?? '—'}  dist=${r.dist ?? '—'}`);
+  }
+  process.exitCode = mismatches.length || missing.length || missingHTML.length ? 1 : 0;
 } finally { sa.kill(); sb.kill(); }
