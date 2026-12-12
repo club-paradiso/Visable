@@ -27,8 +27,15 @@ const urls = new Set(pages.map((p) => '/' + p));
 urls.add('/');
 const required = new Set(urls);
 const source = htmlPaths(root, pages);
+if (pages.includes('form-helper.html')) required.add('/assets/js/form-pdf-source.mjs');
 const fragments = new Set();
 const built = htmlPaths(dist, pages);
+if (pages.includes('form-helper.html')) {
+  for (const name of ['pdf.min.mjs','pdf.worker.min.mjs','pdf.renderer.min.mjs']) {
+    source.add('/node_modules/pdfjs-dist/legacy/build/' + name);
+    built.add('/assets/forms/ocr/' + name);
+  }
+}
 for (const name of Object.values(JSON.parse(readFileSync(join(root, 'data/i18n/manifest.json'))).files))
   required.add('/data/i18n/' + name);
 for (const f of sources) {
@@ -72,7 +79,7 @@ try {
   if (process.argv.includes('--json')) console.log(JSON.stringify(summary, null, 2));
   else {
     console.log(`checked ${rows.length} source vs dist URLs including all ${urls.size} raw candidates (${fragments.size} builder fragments)`);
-    console.log(`  required paths: ${required.size} shared + ${htmlOnly.length} tree-specific HTML targets`);
+    console.log(`  required paths: ${required.size} shared + ${htmlOnly.length} tree-specific targets`);
     console.log(`  status mismatches: ${mismatches.length}, missing targets: ${missing.length + missingHTML.length}`);
     for (const r of new Set([...mismatches, ...missing, ...missingHTML])) console.log(`    ${r.url}  source=${r.source ?? '—'}  dist=${r.dist ?? '—'}`);
   }

@@ -23,6 +23,12 @@ export function resolveCandidate(file, text, at, name) {
       if (/var FILES = \{[^}]*:\s*$/.test(before))
         return withBase(prefix(/var DATA_BASE = '([^']+)'/));
       break;
+    case 'assets/js/form-documents.js':
+      // Suggested download filename. The link target is a generated Blob.
+      if (name === 'attachments.txt' && before.endsWith("download:") &&
+          text.includes('manifestUrl = URL.createObjectURL(new Blob(') &&
+          text.includes('manifest.href = manifestUrl;')) return [];
+      break;
     case 'assets/js/manual-reader.js':
       if (before.endsWith('fetchJson(BASE + ')) return withBase(prefix(/const BASE = '([^']+)'/));
       break;

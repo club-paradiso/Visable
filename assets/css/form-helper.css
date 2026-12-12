@@ -323,7 +323,6 @@ body.fh-sheet-open { overflow: hidden; }
 @media (max-width:920px) {
   .fh-doc-grid { display:block; }
   .fh-doc-grid > section, .fh-docs header { padding:14px 16px; }
-  .fh-doc-source canvas { max-height:60vh; object-fit:contain; }
 }
 @media print { .fh-docs, .fh-return, .fh-open-docs { display:none !important; } }
 .fh-doc-verify label[for="fhDocValue"] { font-weight:700; }
@@ -334,3 +333,19 @@ body.fh-sheet-open { overflow: hidden; }
   .fh-in-form .fh-top-right { flex-wrap:wrap; }
   .fh-in-form .fh-fields :is(input,textarea,select) { scroll-margin-block:96px; }
 }
+.fh-doc-viewport { overflow:auto; max-height:56vh; }
+.fh-doc-viewport canvas { max-width:none; margin:0; }
+.fh-doc-pages { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; font-weight:650; margin-block-end:10px; }
+.fh-doc-pages label { flex-wrap:wrap; max-width:100%; }
+.fh-doc-pages select {
+  min-height:44px; min-width:7em; padding:6px 12px; font:inherit;
+  color:var(--cs-ink); background:var(--cs-bg); border:1px solid var(--cs-line); border-radius:6px;
+}
+/* Keep Close reachable when the page and verification fields scroll. */
+@media (min-height:480px) {
+  .fh-docs[open] { display:flex; flex-direction:column; }
+  .fh-docs header { flex-shrink:0; }
+  .fh-doc-grid { overflow:auto; scroll-padding:12px; }
+}
+.fh-doc-manifest summary { min-height:44px; line-height:1.5; padding-block:10px; cursor:pointer; font-weight:650; }
+.fh-doc-manifest p { white-space:pre-line; }

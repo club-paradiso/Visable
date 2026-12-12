@@ -13,6 +13,10 @@ export function copyFormOCR(root, out) {
     }
     for (const [source, target] of files) copyFileSync(join(src, source), join(dest, target));
   };
+  copy('pdfjs-dist', '6.5.438', [
+    ['LICENSE', 'PDF.js-LICENSE'],
+    ...['pdf.min.mjs','pdf.worker.min.mjs','pdf.renderer.min.mjs'].map(file => ['legacy/build/' + file, file])
+  ]);
   copy('tesseract.js', '6.0.1', [
     ['dist/worker.min.js', 'worker.min.js'],
     ['dist/worker.min.js.LICENSE.txt', 'worker.min.js.LICENSE.txt'],
@@ -24,6 +28,7 @@ export function copyFormOCR(root, out) {
   ]);
   copy('@tesseract.js-data/kor', '1.0.0', [['4.0.0_best_int/kor.traineddata.gz', 'kor.traineddata.gz']]);
   writeFileSync(join(dest, 'NOTICE.txt'), [
+    'PDF.js 6.5.438 (Mozilla), Apache-2.0. Only loaded for PDF scans.',
     'Tesseract.js 6.0.1 and tesseract.js-core 6.0.0, Apache-2.0 (licenses alongside).',
     'Korean trained data distributed by @tesseract.js-data/kor 1.0.0 (package MIT, https://github.com/naptha/tessdata).',
     'Tesseract language data: https://github.com/tesseract-ocr/tessdata_fast, Apache-2.0.'

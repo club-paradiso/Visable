@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "noImplicitAny": true, "moduleDetection": "legacy" },
-  "include": ["assets/js/preparation-store.js", "assets/js/preparation-calendar.js","assets/js/preparation-evidence.js"]
+  "include": ["assets/js/preparation-store.js", "assets/js/preparation-calendar.js","assets/js/preparation-evidence.js","assets/js/form-pdf-source.mjs"]
 }

@@ -1,0 +1,124 @@
+[
+  {
+    "browser": "158.0.8127.0",
+    "width": 1280,
+    "bytes": 14522,
+    "samples": [
+      {
+        "number": 1,
+        "previewMs": 266,
+        "previewTasks": [],
+        "heap": 5685216,
+        "ocrMs": 832,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 20,
+        "previewMs": 124,
+        "previewTasks": [],
+        "heap": 5983772,
+        "ocrMs": 871,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 3,
+        "previewMs": 125,
+        "previewTasks": [],
+        "heap": 6209972,
+        "ocrMs": 653,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 18,
+        "previewMs": 144,
+        "previewTasks": [],
+        "heap": 6424764,
+        "ocrMs": 709,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 7,
+        "previewMs": 135,
+        "previewTasks": [],
+        "heap": 5850908,
+        "ocrMs": 538,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 15,
+        "previewMs": 125,
+        "previewTasks": [],
+        "heap": 6043740,
+        "ocrMs": 602,
+        "ocrTasks": [],
+        "workers": 0
+      }
+    ]
+  },
+  {
+    "browser": "158.0.8127.0",
+    "width": 390,
+    "bytes": 14523,
+    "samples": [
+      {
+        "number": 1,
+        "previewMs": 177,
+        "previewTasks": [],
+        "heap": 5718756,
+        "ocrMs": 554,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 20,
+        "previewMs": 138,
+        "previewTasks": [],
+        "heap": 6019532,
+        "ocrMs": 610,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 3,
+        "previewMs": 137,
+        "previewTasks": [],
+        "heap": 6246024,
+        "ocrMs": 519,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 18,
+        "previewMs": 127,
+        "previewTasks": [],
+        "heap": 6460480,
+        "ocrMs": 519,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 7,
+        "previewMs": 123,
+        "previewTasks": [],
+        "heap": 5931736,
+        "ocrMs": 536,
+        "ocrTasks": [],
+        "workers": 0
+      },
+      {
+        "number": 15,
+        "previewMs": 128,
+        "previewTasks": [],
+        "heap": 6119144,
+        "ocrMs": 577,
+        "ocrTasks": [],
+        "workers": 0
+      }
+    ]
+  }
+]

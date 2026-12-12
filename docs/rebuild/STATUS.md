@@ -6,7 +6,7 @@ from the first unfinished step. Never redo a phase recorded as done and verified
 
 ## Last verified state · 2026-12-13 KST
 
-**검토용 브랜치** `codex/preparation-workspace` · 기준 `2d3a10cd03db3055e415ccfb863316efc1077215` · [초안 PR #800](https://github.com/club-paradiso/Visable/pull/800) · 제품 코드 `7fc5488` (동일한 로컬 트리 `6713f2b`). 아래 11월 기록은 이전 재구축 이력이다. 이 변경은 운영 배포나 main 병합을 포함하지 않는다.
+**검토용 브랜치** `codex/preparation-workspace` · 기준 `2d3a10cd03db3055e415ccfb863316efc1077215` · [초안 PR #800](https://github.com/club-paradiso/Visable/pull/800) · 추가 통합 기준 `61757e9`. 아래 11월 기록은 이전 재구축 이력이다. 이 변경은 운영 배포나 main 병합을 포함하지 않는다.
 
 기준 브랜치와 조사 SHA가 같았다. 당시 [운영 홈](https://visable-mu.vercel.app/) 응답은 HTTP 200이며 기준 빌드의 index.html과 SHA-256이 같았다. 다른 자산과 운영 API까지 같은 커밋임을 보증하지 않는다. 그룹별 로컬 커밋을 검토용 Git 커밋으로 묶고 Git 트리 해시를 대조했다.
 
@@ -15,7 +15,7 @@ from the first unfinished step. Never redo a phase recorded as done and verified
 1. 홈에서 **주소 변경 신고** 검색 → 바로 연결되는 F08 설명 또는 **내 준비** → 접수처와 조건 확인 → F01 또는 F08 → 준비 목록 → 검색으로 복귀. 이전에는 일반 목록에서 다시 서식을 찾아야 했다. 서식 선택과 실제 접수는 사용자가 결정한다.
 2. **체류기간 연장** → 예시 자격 D-2-1 → 항목 검토 → 조건 선택과 체크 → 직접 입력한 날짜와 D-day 확인 → ICS 파일 또는 전달 내용을 확인하고 Google Calendar 열기 → 서식 작성 → 준비 목록 인쇄. 한 업무에 날짜 한 건을 연결한다. 자체 푸시와 법정 기한 자동 계산은 제공하지 않는다.
 3. **외국인등록**을 별도 업무로 생성 → 연장과 등록의 조건·출처 비교 → 매뉴얼 위치 확인 → 원래 비교 화면으로 복귀 → 서식과 목록 출력. 기존 업무로 전환하면 체크와 일정이 별도로 유지된다.
-4. 주소를 지원하는 서식에서 합성 사진 선택 → 방향 확인과 인식 → 값을 수정하고 확인 → 현재 필드에 반영 → 검토·PDF 생성. 첨부 원본은 별도로 내려받는다. 준비 목록과 공식 서식은 별도 출력물이다.
+4. 주소를 지원하는 서식에서 합성 사진 또는 PDF 선택 → 쪽과 방향 확인 → 한글 주소 인식 → 값을 수정하고 확인 → 현재 필드에 반영 → 검토·PDF 생성. 첨부 원본은 별도로 내려받는다. 준비 목록과 공식 서식은 별도 출력물이다.
 
 ### 통합 상태와 화면 증거
 
@@ -26,7 +26,7 @@ from the first unfinished step. Never redo a phase recorded as done and verified
 | A | 통합 | 업무별 자격 쌍과 절차, 저장 스키마·날짜·근거에 엄격한 JSDoc 및 런타임 검사. 기존 페이지, classic script, Visable 연결 유지. [타입 검사 범위](../../tsconfig.preparation.json) |
 | B | 통합 | [내 준비 PC](preparation/task-ko-1280.png) · [모바일](preparation/task-ko-390.png). 생성·전환·완료·보관·삭제, 조건별 항목, 기존 체크 선택 이관, 일정과 인쇄. [동작 검사](../../tests/e2e/preparation-workspace.spec.mjs) |
 | C | 지원 범위 통합 | [홈·검색 전후](preparation/home.md) · [원문 전](preparation/manual-before-390.png) · [후](preparation/manual-after-390.png). 세부코드·방향 유지, 모호성 확인, 원문 지연 로드와 목록 복귀. 유사 입력을 확정 자격으로 바꾸지 않는다. |
-| D | 형식 제한 | [서식 전후·OCR·출력](preparation/form-documents.md). F01·F04·F06·F08·F12 한글 주소, 정적 PNG/JPEG 최대 3장, 각 8 MiB·16 MP·한 변 8,192px. PDF·HEIC 가져오기, 다중 페이지 인식, 병합 미지원. 직접 입력 가능. |
+| D | 형식 제한 | [서식 전후·OCR·출력](preparation/form-documents.md). F01·F04·F06·F08·F12 한글 주소, 사진(정적 PNG/JPEG 16 MP·한 변 8,192px)과 [스캔 PDF](preparation/scan-390.png)(최대 20쪽) 합계 3개, 파일당 8 MiB. 한 쪽씩 인식. HEIC·일괄 인식·병합 미지원. 직접 입력 가능. |
 | E | 자료 제한 | [비교 PC](preparation/compare-1280.png) · [모바일](preparation/compare-390.png). 등록·연장 공통 목록은 D-1, D-2 및 1~8, E-7 및 1~4, F-3 및 F-3-1. 체류지 변경은 조건 확인을 제공한다. 전환 자격을 판정하지 않는다. |
 | F | 일부 미검증 | UI 15종, [아랍어 PC](preparation/task-ar-1280.png) · [모바일](preparation/task-ar-390.png). 병기는 주요 준비 항목에 적용한다. 원문은 한국어, 일부 안내는 영어로 대체된다. 현지어 의미 감수와 실제 음성 입출력은 남았다. |
 | G | 범위 제한 통합 | [매뉴얼·오프라인 검사](preparation/manual-offline.md). 선택한 공개 묶음, 준비 상태와 인쇄 지원. 공식 조회·서식 작성·AI·일반 홈 전체는 연결 필요. |
@@ -87,7 +87,7 @@ done
 npm run preview
 ```
 
-- 로컬 build·typecheck, 생성 셸, 원본과 빌드 URL 333건 상태 불일치 0건을 확인했다. 기존 원본에도 404인 후보 47건은 남아 있다. Vite의 기존 classic script 번들 경고는 남겼다. 저장소 검증은 기준과 통합 단계에서 통과했다. Python 107개 테스트 모듈과 Waymaker 오프라인 69문항이 포함된다. 이후 홈 로딩을 변경해 빌드·타입·URL·번역·검색과 브라우저 검사를 다시 실행했다.
+- 로컬 build·typecheck, 생성 셸, 원본과 빌드 URL 333건 상태 불일치 0건을 확인했다. 기존 404 후보 47건은 [경로 조각과 표시하지 않는 자료명](preparation/links.md)으로 확인했다. Vite의 기존 classic script 번들 경고는 남겼다. 저장소 검증은 기준과 통합 단계에서 통과했다. Python 107개 테스트 모듈과 Waymaker 오프라인 69문항이 포함된다. 이후 홈 로딩을 변경해 빌드·타입·URL·번역·검색과 브라우저 검사를 다시 실행했다.
 - 체크리스트 647개 사례와 관서 26곳, 저장·일정·판본 검사, 258개 자격 코드 대조, 검색 제안 1,283건, 안내 언어 15종, Waymaker 404건 및 DOM 32건, 서식 2,492건과 PyMuPDF 20개 출력, 매뉴얼 2,185건 및 갱신 227건을 확인했다. 브라우저 회귀에서 재발급 권장 서류 2종이 필수 수에 더해지지 않는지 양쪽 목록을 따로 검증하고 한국 시간 기준 날짜 사례를 보완했다.
 - Chromium 두 묶음을 동시에 실행했을 때 탭이 종료된 사례가 있었다. 묶음을 분리해 관련 82건이 통과했다. 최종 dist에서 기존 동작 130건 통과, 6건 건너뜀. 두 화면 폭에서 각각 실제 Waymaker 응답, 사범처리 분석, 인증된 운영자 페이지가 제외됐다.
 - 320·390·640·768·844·1280px와 15개 UI 언어에서 준비 화면 가로 넘침을 확인했다. 640px은 1280px의 두 배 확대에 해당하는 폭을 모의한 것이다. 키보드 복귀, Escape와 인쇄 내용을 점검했고 한국어 준비 화면에서 axe의 WCAG 2 A·AA, 2.1 AA, 2.2 AA 태그 대상 자동 위반은 라이트·다크 각 0건이었다. 전체 WCAG 적합성, 화면 읽기 실사용, 원어민 의미 감수와 실제 iOS 검증은 남아 있다.
@@ -101,6 +101,12 @@ npm run preview
 - Chromium 홈·검색 확장 검사는 172건 통과, 화면 조건 4건 제외. 별도 재발급 검사 12건에서 권장 여권 서류 두 가지가 필수 그룹에 포함되지 않는지 검증했다. 매뉴얼은 선택된 버튼과 선택되지 않은 버튼을 구분하고, 전환 결과는 D-2 → D-10 방향과 D-10 세부 질문을 검증한다. 수정된 두 계약은 Chromium 6건과 WebKit 4건에서 통과했다.
 - [첫 화면 비교](https://github.com/club-paradiso/Visable/actions/runs/49006598014)에서 달라진 31개 캡처의 검색, 준비 목록, 서식, 매뉴얼과 공통 탐색 배치를 검토했다. [두 번째 비교](https://github.com/club-paradiso/Visable/actions/runs/49007656856)에서 기능 검사는 통과했고 시각 54건이 일치했다. 첫 화면 검사가 통과해야 실행되는 홈과 연장 안내의 전체 페이지 비교 4건도 해당 실행의 실제 이미지를 검토해 반영했다. 허용 오차는 유지했다. [최신 검사 상태](https://github.com/club-paradiso/Visable/pull/800/checks)는 이 기록과 별도로 확인한다.
 - 페이지 성능 표본은 `9a3d080`에서 측정했다. 이후 변경된 검색 복귀 처리는 새 탐색 시에만 적용되며 해당 표본을 최종 커밋 측정치로 간주하지 않는다.
+
+### PR #800 추가 통합 · 2026-12-13 KST
+
+- `61757e9`의 4개 GitHub 워크플로 통과를 확인하고 이어서 작업했다. 신규 통합 결과는 PR의 최신 커밋에서 확인한다. 이전 검사 수치와 합산하지 않는다.
+- [스캔 PDF](preparation/form-documents.md)의 선택한 쪽만 읽고 확대·회전·확인한 뒤 주소 필드에 반영한다. 모든 원본과 목록은 분리한다. 공식 템플릿이나 행정 원본, 운영 모델과 배포 설정은 변경하지 않았다. 이번 코드의 이전 상태는 `61757e9`이다.
+- 빌드, 타입, 준비·검색·근거 검사, 서식 검사, [URL 상태](preparation/links.md) 대조, 문서 E2E 25건과 [오프라인](preparation/manual-offline.md) 3개 엔진 검증을 실행했다. WebKit 격리 프로필의 404 직후 503 복원은 제한이 있다. 공개 자료는 저장일과 판본을 구분해 확인한다. 소스 서버와 빌드 모두에서 PDF.js 파일을 제공하려면 의존성 설치가 필요하다.
 
 ### 참조한 구현 문서
 
