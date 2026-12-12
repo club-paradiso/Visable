@@ -6,7 +6,7 @@ from the first unfinished step. Never redo a phase recorded as done and verified
 
 ## Last verified state · 2026-12-13 KST
 
-**검토용 브랜치** `codex/preparation-workspace` · 기준 `2d3a10cd03db3055e415ccfb863316efc1077215` · 제품 코드 `9a3d080` (동일한 로컬 트리 `5b1ef1b`). 아래 11월 기록은 이전 재구축 이력이다. 이 변경은 운영 배포나 main 병합을 포함하지 않는다.
+**검토용 브랜치** `codex/preparation-workspace` · 기준 `2d3a10cd03db3055e415ccfb863316efc1077215` · [초안 PR #800](https://github.com/club-paradiso/Visable/pull/800) · 제품 코드 `7fc5488` (동일한 로컬 트리 `6713f2b`). 아래 11월 기록은 이전 재구축 이력이다. 이 변경은 운영 배포나 main 병합을 포함하지 않는다.
 
 기준 브랜치와 조사 SHA가 같았다. 당시 [운영 홈](https://visable-mu.vercel.app/) 응답은 HTTP 200이며 기준 빌드의 index.html과 SHA-256이 같았다. 다른 자산과 운영 API까지 같은 커밋임을 보증하지 않는다. 그룹별 로컬 커밋을 검토용 Git 커밋으로 묶고 Git 트리 해시를 대조했다.
 
@@ -93,6 +93,14 @@ npm run preview
 - 320·390·640·768·844·1280px와 15개 UI 언어에서 준비 화면 가로 넘침을 확인했다. 640px은 1280px의 두 배 확대에 해당하는 폭을 모의한 것이다. 키보드 복귀, Escape와 인쇄 내용을 점검했고 한국어 준비 화면에서 axe의 WCAG 2 A·AA, 2.1 AA, 2.2 AA 태그 대상 자동 위반은 라이트·다크 각 0건이었다. 전체 WCAG 적합성, 화면 읽기 실사용, 원어민 의미 감수와 실제 iOS 검증은 남아 있다.
 - 오프라인 자료는 Chromium·Firefox·WebKit에서 서버 연결을 끊고 갱신 실패·취소·재개·삭제와 준비 출력 호출을 확인했다. Chromium은 브라우저 오프라인과 PDF 바이트 생성도 확인했다. 자세한 검증 범위는 항목별 기록을 참조한다.
 - 재개 시 GitHub의 브랜치와 CI 상태, 의도한 디자인 변경에 대한 시각 비교를 먼저 확인한다. 운영 백엔드·사업자 키·인증 토큰이 필요한 검증은 승인된 환경을 사용한다. 미병합 상태에서 되돌리려면 초안을 닫고 해당 브랜치를 사용하지 않으면 된다. main에 대한 강제 갱신이나 데이터 복구가 필요하지 않다.
+
+### PR 검증 후속 기록
+
+- [최초 검사](https://github.com/club-paradiso/Visable/actions/runs/49006598013)에서 전체 저장소 검증과 모바일 Chromium 확인은 통과했다. F-4-41에 나타난 불필요한 이관 링크는 같은 시나리오에서 실제 가져올 수 있는 항목이 있어야 보이도록 고쳤다. 320·390·768·1280px에서 체크리스트 및 준비 작업 72건 통과. [체크리스트 CI](https://github.com/club-paradiso/Visable/actions/runs/49007656875)와 라우터 해시 재생성 후 [실험 CI](https://github.com/club-paradiso/Visable/actions/runs/49007656867) 통과.
+- WebKit이 같은 주소로 다시 진입할 때 직전 비공개 검색 키를 유지해 새 입력을 덮는 현상을 재현했다. 새 탐색과 복귀·새로고침을 구분하고 새 입력을 우선한다. 모바일 WebKit 5개 프로필과 WebKit의 관련 시나리오 40건이 통과했다. 한국어 응답 모의 자료는 이전 화면의 아랍어 설정과 독립적으로 답변 언어를 선택하고 요청까지 확인한다.
+- Chromium 홈·검색 확장 검사는 172건 통과, 화면 조건 4건 제외. 별도 재발급 검사 12건에서 권장 여권 서류 두 가지가 필수 그룹에 포함되지 않는지 검증했다. 매뉴얼은 선택된 버튼과 선택되지 않은 버튼을 구분하고, 전환 결과는 D-2 → D-10 방향과 D-10 세부 질문을 검증한다. 수정된 두 계약은 Chromium 6건과 WebKit 4건에서 통과했다.
+- [첫 화면 비교](https://github.com/club-paradiso/Visable/actions/runs/49006598014)에서 달라진 31개 캡처의 검색, 준비 목록, 서식, 매뉴얼과 공통 탐색 배치를 검토했다. [두 번째 비교](https://github.com/club-paradiso/Visable/actions/runs/49007656856)에서 기능 검사는 통과했고 시각 54건이 일치했다. 첫 화면 검사가 통과해야 실행되는 홈과 연장 안내의 전체 페이지 비교 4건도 해당 실행의 실제 이미지를 검토해 반영했다. 허용 오차는 유지했다. [최신 검사 상태](https://github.com/club-paradiso/Visable/pull/800/checks)는 이 기록과 별도로 확인한다.
+- 페이지 성능 표본은 `9a3d080`에서 측정했다. 이후 변경된 검색 복귀 처리는 새 탐색 시에만 적용되며 해당 표본을 최종 커밋 측정치로 간주하지 않는다.
 
 ### 참조한 구현 문서
 

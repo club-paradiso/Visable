@@ -215,7 +215,8 @@ test.describe('structured and unknown results', () => {
     await page.goto(q('D-2에서 D-10 변경'));
     await page.waitForSelector('#statusGuidance[data-sg-kind]', { timeout: 30_000 });
     const sg = page.locator('#statusGuidance');
-    await expect(sg.locator('.sg-interp-code')).toHaveText('D-10');
+    await expect(sg.locator('.sg-interp-code')).toHaveText('D-2 → D-10');
+    await expect(sg.locator('#sgQuestionTitle')).toContainText('D-10');
     await expect(sg.locator('.sg-interp-proc')).toContainText('체류자격 변경');
   });
 

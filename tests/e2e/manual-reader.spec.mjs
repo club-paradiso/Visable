@@ -9,7 +9,9 @@ test('status + procedure deep link opens the matching manual section', async ({ 
   const section = page.locator('#secs > section.sec.hit, #secs > section.sec').filter({ has: page.locator('.orig', { hasText: '체류기간 연장허가' }) }).first();
   await expect(section).toBeVisible();
   await expect(section.locator('h2')).toHaveText('체류기간 늘리기');
-  await expect(page.locator('.tab[aria-selected="true"] b')).toHaveText('연장·변경·등록 등');
+  const sourceGroup = page.getByRole('group', {name: '매뉴얼 선택'});
+  await expect(sourceGroup.getByRole('button',{pressed:false})).toHaveCount(1);
+  await expect(sourceGroup.getByRole('button',{pressed:true}).locator('b')).toHaveText('연장·변경·등록 등');
   await expect(page.locator('.disc .state')).toHaveText('공식 원문 발췌');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -18,7 +20,9 @@ test('status + procedure deep link opens the matching manual section', async ({ 
 
 test('visa tab keeps 사증 sections apart from 체류 sections', async ({ page }) => {
   await page.goto('/manual.html#c-D-2.v');
-  await expect(page.locator('.tab[aria-selected="true"] b')).toHaveText('비자(사증) 받기');
+  const sourceGroup = page.getByRole('group', {name: '매뉴얼 선택'});
+  await expect(sourceGroup.getByRole('button',{pressed:false})).toHaveCount(1);
+  await expect(sourceGroup.getByRole('button',{pressed:true}).locator('b')).toHaveText('비자(사증) 받기');
   const origs = await page.locator('#secs .orig').allTextContents();
   expect(origs.some((t) => /사증발급인정서/.test(t))).toBe(true);
   expect(origs.some((t) => /체류기간 연장허가|외국인등록/.test(t))).toBe(false);
