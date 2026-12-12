@@ -117,3 +117,48 @@ test('mock local dictation waits for user action, permits cancellation, and neve
   await expect(page.locator('#civicQuery')).toHaveValue('주소 변경 신고');
   await expect(page.locator('body')).toHaveClass(/landing/);
 });
+
+test('directories stay out of startup, recover from failure and load once per successful open', async ({page}) => {
+  const fetched = [];
+  page.on('request', r => {
+    if (/agent_registry_|designated_medical_institutions_/.test(r.url())) fetched.push(r.url());
+  });
+  await page.route('**/agent_registry_*.json', r => r.fulfill({status:503}), {times:1});
+  await page.goto('/index.html?lang=ko');
+  await page.locator('#csTools summary').click();
+  expect(fetched).toEqual([]);
+  const open = page.locator('#csTools [data-action="open-agent-finder"]').first();
+  await open.click();
+  await expect(page.locator('#agentFinderError')).toBeVisible();
+  await page.locator('#agentFinderRetry').click();
+  await expect(page.locator('#agentFinderRegion option')).not.toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await open.click();
+  await expect(page.locator('#agentFinderRegion')).toBeVisible();
+  expect(fetched).toHaveLength(2);
+  expect(fetched[0]).toBe(fetched[1]);
+});
+
+test('late or failed translations do not replace a newer choice and can be retried', async ({page}) => {
+  const packs = [];
+  page.on('request', r => { if (/i18n\/(vi|ar|uk)\.json/.test(r.url())) packs.push(r.url()); });
+  await page.goto('/index.html?lang=ko');
+  await page.locator('#csTools summary').waitFor();
+  await page.waitForFunction(() => document.querySelector('#languageMenu [data-lang="vi"]'));
+  expect(packs).toEqual([]);
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/i18n/vi.json', async r => { await gate; await r.continue(); });
+  const delayed = page.evaluate(() => applyLanguage('vi'));
+  await expect.poll(() => packs.length).toBe(1);
+  await page.evaluate(() => applyLanguage('ar'));
+  release();
+  await delayed;
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+  await page.route('**/i18n/uk.json', r => r.fulfill({status:503}), {times:1});
+  await page.evaluate(() => applyLanguage('uk'));
+  await expect(page.locator('html')).toHaveAttribute('lang','ar');
+  await page.evaluate(() => applyLanguage('uk'));
+  await expect(page.locator('html')).toHaveAttribute('lang','uk');
+  expect(packs).toHaveLength(4);
+});
