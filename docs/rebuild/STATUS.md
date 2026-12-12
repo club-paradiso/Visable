@@ -4,7 +4,101 @@ This file is the resume point. A fresh session must read it first, verify the
 "Last verified state" against the real repo (branch, open PRs, CI), and continue
 from the first unfinished step. Never redo a phase recorded as done and verified.
 
-## Last verified state
+## Last verified state · 2026-12-13 KST
+
+**검토용 브랜치** `codex/preparation-workspace` · 기준 `2d3a10cd03db3055e415ccfb863316efc1077215` · 제품 코드 `9a3d080` (동일한 로컬 트리 `5b1ef1b`). 아래 11월 기록은 이전 재구축 이력이다. 이 변경은 운영 배포나 main 병합을 포함하지 않는다.
+
+기준 브랜치와 조사 SHA가 같았다. 당시 [운영 홈](https://visable-mu.vercel.app/) 응답은 HTTP 200이며 기준 빌드의 index.html과 SHA-256이 같았다. 다른 자산과 운영 API까지 같은 커밋임을 보증하지 않는다. 그룹별 로컬 커밋을 검토용 Git 커밋으로 묶고 Git 트리 해시를 대조했다.
+
+### 실제로 따라가 볼 경로
+
+1. 홈에서 **주소 변경 신고** 검색 → 바로 연결되는 F08 설명 또는 **내 준비** → 접수처와 조건 확인 → F01 또는 F08 → 준비 목록 → 검색으로 복귀. 이전에는 일반 목록에서 다시 서식을 찾아야 했다. 서식 선택과 실제 접수는 사용자가 결정한다.
+2. **체류기간 연장** → 예시 자격 D-2-1 → 항목 검토 → 조건 선택과 체크 → 직접 입력한 날짜와 D-day 확인 → ICS 파일 또는 전달 내용을 확인하고 Google Calendar 열기 → 서식 작성 → 준비 목록 인쇄. 한 업무에 날짜 한 건을 연결한다. 자체 푸시와 법정 기한 자동 계산은 제공하지 않는다.
+3. **외국인등록**을 별도 업무로 생성 → 연장과 등록의 조건·출처 비교 → 매뉴얼 위치 확인 → 원래 비교 화면으로 복귀 → 서식과 목록 출력. 기존 업무로 전환하면 체크와 일정이 별도로 유지된다.
+4. 주소를 지원하는 서식에서 합성 사진 선택 → 방향 확인과 인식 → 값을 수정하고 확인 → 현재 필드에 반영 → 검토·PDF 생성. 첨부 원본은 별도로 내려받는다. 준비 목록과 공식 서식은 별도 출력물이다.
+
+### 통합 상태와 화면 증거
+
+통합 표시는 아래 자료와 기기 범위에서의 로컬 통합을 뜻한다. 법률 적합성, 원어민 검수, 모든 실기기 지원을 의미하지 않는다.
+
+| 구분 | 상태 | 구현 범위와 확인 경로 |
+|---|---|---|
+| A | 통합 | 업무별 자격 쌍과 절차, 저장 스키마·날짜·근거에 엄격한 JSDoc 및 런타임 검사. 기존 페이지, classic script, Visable 연결 유지. [타입 검사 범위](../../tsconfig.preparation.json) |
+| B | 통합 | [내 준비 PC](preparation/task-ko-1280.png) · [모바일](preparation/task-ko-390.png). 생성·전환·완료·보관·삭제, 조건별 항목, 기존 체크 선택 이관, 일정과 인쇄. [동작 검사](../../tests/e2e/preparation-workspace.spec.mjs) |
+| C | 지원 범위 통합 | [홈·검색 전후](preparation/home.md) · [원문 전](preparation/manual-before-390.png) · [후](preparation/manual-after-390.png). 세부코드·방향 유지, 모호성 확인, 원문 지연 로드와 목록 복귀. 유사 입력을 확정 자격으로 바꾸지 않는다. |
+| D | 형식 제한 | [서식 전후·OCR·출력](preparation/form-documents.md). F01·F04·F06·F08·F12 한글 주소, 정적 PNG/JPEG 최대 3장, 각 8 MiB·16 MP·한 변 8,192px. PDF·HEIC 가져오기, 다중 페이지 인식, 병합 미지원. 직접 입력 가능. |
+| E | 자료 제한 | [비교 PC](preparation/compare-1280.png) · [모바일](preparation/compare-390.png). 등록·연장 공통 목록은 D-1, D-2 및 1~8, E-7 및 1~4, F-3 및 F-3-1. 체류지 변경은 조건 확인을 제공한다. 전환 자격을 판정하지 않는다. |
+| F | 일부 미검증 | UI 15종, [아랍어 PC](preparation/task-ar-1280.png) · [모바일](preparation/task-ar-390.png). 병기는 주요 준비 항목에 적용한다. 원문은 한국어, 일부 안내는 영어로 대체된다. 현지어 의미 감수와 실제 음성 입출력은 남았다. |
+| G | 범위 제한 통합 | [매뉴얼·오프라인 검사](preparation/manual-offline.md). 선택한 공개 묶음, 준비 상태와 인쇄 지원. 공식 조회·서식 작성·AI·일반 홈 전체는 연결 필요. |
+| H | 검토 경로 통합 | [판본 영향 CLI](preparation/evidence.md). 11월 2일 체류 PDF 기준, 12월 4일 읽기용 자료 검토 중. 내용이 변경된 항목만 재확인. 운영 승인·법령 재검토 및 원격 변경 확인은 별도다. |
+| I | 외부 응답 미검증 | [Waymaker 전후](preparation/waymaker.md). 동의한 범주와 선택 언어, 고정 행동, 대기 중단과 재시도. 답변 지시가 있는 언어는 한·영·중 간체·번체. 모델·검증 정책 유지. |
+| J | 화면 통합 | [홈 PC 전](preparation/home-1280-before.png) · [후](preparation/home-1280-after.png) · [검색 모바일 전](preparation/search-390-before.png) · [후](preparation/search-390-after.png). [디자인 기준](../../DESIGN.md). 실기기와 화면 읽기 도구 미검증. |
+| K | 측정 후 통합 | [검색 실험](../../experiments/search-kernel/README.md) · [페이지 원시값](../../experiments/preparation-page/samples.json) · [서버 측정](../../experiments/preparation-packets/). JS 색인과 계산 단축, OCR·PDF Worker, 첫 사용 시 명부 및 언어 로드. |
+| L | 로컬 확인, 외부 검증 대기 | 아래 재현 절차와 검사 결과 참고. 배포 승인 및 CI 시각 기준선 승인은 포함하지 않았다. |
+
+### 구조와 보존 계약
+
+- 동일 크기의 도구 타일은 전체 탐색에 유리하지만 진행 중 업무가 묻힌다. 첫 화면 문답식 설계는 탐색 중인 사람에게 불필요한 응답을 요구한다. 검색 옆에 진행 목록과 바로가기를 두는 구성을 채택했다. 모바일에서는 읽는 순서대로 쌓고 비교는 표, 서식은 원문과 확인 입력, 자료는 목차와 본문으로 구분했다. 기존 스킨과 서체를 사용한다.
+- 홈 셸의 원본은 civic-search.js의 homeHtml 및 번역이다. 변경 시 `node scripts/build_landing_shell.mjs`로 생성하고 `node scripts/check_landing_shell.mjs`로 대조한다. 검색 색인은 `node scripts/build_search_suggest_index.mjs`에서 생성한다. 보호 대상 visa_data.json, backend/data/visas.json, 양쪽 doc_master.json은 변경하지 않았다.
+- 업무는 기본적으로 탭 세션에 둔다. 선택 저장 시 업무 분류·자격 코드·단계·판본·체크·적용 여부·날짜·임의 ID만 저장한다. 저장 거부, 용량 초과, 손상과 다른 탭의 변경을 구분한다. 개별 삭제와 준비 데이터 삭제는 해당 키만 지운다. 이전 알림, 별도 체크리스트, 환경설정 및 공개 오프라인 자료는 독립적으로 관리한다.
+- 자유 검색어는 현재 탭 복귀용 세션 기록에 최대 10건, 복귀 조회 한도 30분으로 둔다. 이는 시간 경과 즉시 물리 삭제를 보장하지 않는다. 알려진 코드와 고정 절차는 링크로 공유할 수 있다. 사진, 인식 후보, 서식 값은 페이지 메모리에서만 다루고 재진입 시 복구하지 않는다. 채팅 전송은 입력 질문과 대화 내역, 사용자가 별도 확인한 범주로 제한한다. 요청 중단 후 서버 계산 종료 여부는 알 수 없다.
+
+### 측정과 채택 판단
+
+기준 빌드와 후보 빌드를 로컬 정적 서버 두 곳에서 번갈아 열었다. Linux x64, AMD EPYC 9V74, Chromium 158.0.8127.0, Node 24.24.0, 한국어, 각 조합 4회, 새 브라우저 컨텍스트, HTTP 캐시 비활성화, 외부 호스트 차단, CPU·망 제한 없음. 아래 값은 중앙값이다. 저장소의 [측정 스크립트](../../experiments/preparation-page/measure.mjs)를 실행하려면 기준 dist를 localhost 8111, 후보 dist를 8112에 python3 -m http.server로 제공한다.
+
+| 화면 | 홈 하위 리소스 MB | LCP 관측 ms | load 종료 ms | 입력 후 Enter부터 다음 행동 노출 ms | 입력 전 이동값 합 |
+|---|---:|---:|---:|---:|---:|
+| 390 × 844 기준 | 13.53 | 188 | 335 | 717 | 0.0058 |
+| 390 × 844 변경 | 8.20 | 178 | 277 | 527 | 0 |
+| 1280 × 900 기준 | 13.53 | 182 | 354 | 519 | 0.0013 |
+| 1280 × 900 변경 | 8.20 | 266 | 442 | 470 | 0 |
+
+- 하위 리소스는 load 후 500ms 시점의 ResourceTiming transferSize 합계다. 서버가 압축하지 않으며 최초 HTML은 제외한다. 대행기관·병원 명부와 나머지 언어 팩을 늦춰 5,324,252바이트 감소했다. 검색 후 근거를 펼치기 전까지 매뉴얼 본문 3,290,117바이트를 요청하지 않았다. 이는 홈 감소량과 별도다.
+- 데스크톱 표시 시간은 이번 측정에서 늘었다. 장기 작업은 모바일 합계 5→4회, 데스크톱 3→5회다. 공유 호스트의 소표본으로 지속적인 응답 속도 향상을 판단하지 않는다. 8.20MB에는 여전히 비자 데이터와 스크립트가 들어간다. 첫 방문의 저속망 비용과 문서 작업의 메모리 상한은 실기기에서 확인할 사항이다.
+- 예시 길이에 따라 도구 목록이 48px 이동하던 현상은 PC 예시 열을 고정해 수정했다. [수정 전](../../experiments/preparation-page/before-grid.json)과 [수정 후](../../experiments/preparation-page/after-grid.json)는 명부 최적화 전 별도 측정이다. 표의 이동값은 사용자 입력 직전까지의 합이다. 현장 CLS 세션 윈도우, INP 또는 실제 방문 p75가 아니다. LCP 2.5초·INP 200ms·CLS 0.1의 현장 달성 여부는 알 수 없다.
+- 자동완성 비교는 실제 색인과 합성 질의 24종, 후보별 콜드 6회·웜 144회다. 순서대로 기존 JS, 개선 JS, C++/WASM 조합의 첫 목록 표시 중앙값은 38.2 / 35.8 / 34.4ms, 반복 p50과 p95는 2.4·14.1 / 1.4·6.0 / 1.4·7.6ms다. Clang 19로 빌드한 538바이트 WASM 결과는 144건 모두 일치했다. 개선 JS 대비 20% 및 0.3ms 이상이라는 사전 기준에 못 미쳐 실험에만 남겼다. 별도의 Rust 구현은 만들지 않았다. OCR용 WASM은 서식에서 요청 시에만 사용한다.
+- Python 절차 자료 조회는 동일 직렬화 해시, 캐시 초기화 8회 중앙값 31.25→30.45ms, 재사용 100회 1.62→1.00ms다. DB 및 외부 추론이 없는 경로다. F08 PDF 2개 화면의 첫 실행과 반복 총 8회에서 50ms 이상 메인 스레드 작업이 매회 발생하다 Worker 적용 후 사라졌다. 반복 생성 자체는 더 오래 걸렸고 동시 부하에서는 1초를 넘겼다. OCR의 반복 인식은 합성 이미지 한 장으로 확인해 실물 정확도는 알 수 없다.
+
+### 재현과 인수
+
+저장소 루트에서 기존 백엔드 테스트 의존성과 Playwright 브라우저를 준비한다. 로컬 확인은 다음 명령을 사용한다.
+
+```sh
+npm install --ignore-scripts --package-lock=false
+npm run build
+npm run typecheck
+node scripts/check_url_parity.mjs
+node scripts/check_landing_shell.mjs
+npm run validate
+npm run test:preparation
+npm run test:immigration-checklists
+npm run test:i18n
+npm run test:unified-search
+npm run test:search-waymaker
+npm run test:waymaker-navigator
+node scripts/check_form_helper.mjs
+npm run test:manual-reader
+npx playwright test tests/e2e/preparation-*.spec.mjs tests/e2e/search-context.spec.mjs tests/e2e/waymaker-preparation.spec.mjs tests/e2e/form-documents.spec.mjs tests/e2e/bilingual-doc-names.spec.mjs tests/e2e/easy-mode.spec.mjs --project=mobile-390 --project=desktop-1280 --workers=2
+GOLDEN_SERVE_DIR=dist npm run test:golden -- --workers=3
+for engine in chromium firefox webkit; do
+  OFFLINE_BROWSER=$engine node scripts/check_preparation_offline.mjs dist || exit 1
+done
+npm run preview
+```
+
+- 로컬 build·typecheck, 생성 셸, 원본과 빌드 URL 333건 상태 불일치 0건을 확인했다. 기존 원본에도 404인 후보 47건은 남아 있다. Vite의 기존 classic script 번들 경고는 남겼다. 저장소 검증은 기준과 통합 단계에서 통과했다. Python 107개 테스트 모듈과 Waymaker 오프라인 69문항이 포함된다. 이후 홈 로딩을 변경해 빌드·타입·URL·번역·검색과 브라우저 검사를 다시 실행했다.
+- 체크리스트 647개 사례와 관서 26곳, 저장·일정·판본 검사, 258개 자격 코드 대조, 검색 제안 1,283건, 안내 언어 15종, Waymaker 404건 및 DOM 32건, 서식 2,492건과 PyMuPDF 20개 출력, 매뉴얼 2,185건 및 갱신 227건을 확인했다. 브라우저 회귀에서 재발급 권장 서류 2종이 필수 수에 더해지지 않는지 양쪽 목록을 따로 검증하고 한국 시간 기준 날짜 사례를 보완했다.
+- Chromium 두 묶음을 동시에 실행했을 때 탭이 종료된 사례가 있었다. 묶음을 분리해 관련 82건이 통과했다. 최종 dist에서 기존 동작 130건 통과, 6건 건너뜀. 두 화면 폭에서 각각 실제 Waymaker 응답, 사범처리 분석, 인증된 운영자 페이지가 제외됐다.
+- 320·390·640·768·844·1280px와 15개 UI 언어에서 준비 화면 가로 넘침을 확인했다. 640px은 1280px의 두 배 확대에 해당하는 폭을 모의한 것이다. 키보드 복귀, Escape와 인쇄 내용을 점검했고 한국어 준비 화면에서 axe의 WCAG 2 A·AA, 2.1 AA, 2.2 AA 태그 대상 자동 위반은 라이트·다크 각 0건이었다. 전체 WCAG 적합성, 화면 읽기 실사용, 원어민 의미 감수와 실제 iOS 검증은 남아 있다.
+- 오프라인 자료는 Chromium·Firefox·WebKit에서 서버 연결을 끊고 갱신 실패·취소·재개·삭제와 준비 출력 호출을 확인했다. Chromium은 브라우저 오프라인과 PDF 바이트 생성도 확인했다. 자세한 검증 범위는 항목별 기록을 참조한다.
+- 재개 시 GitHub의 브랜치와 CI 상태, 의도한 디자인 변경에 대한 시각 비교를 먼저 확인한다. 운영 백엔드·사업자 키·인증 토큰이 필요한 검증은 승인된 환경을 사용한다. 미병합 상태에서 되돌리려면 초안을 닫고 해당 브랜치를 사용하지 않으면 된다. main에 대한 강제 갱신이나 데이터 복구가 필요하지 않다.
+
+### 참조한 구현 문서
+
+[Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) · [Service Worker 수명](https://web.dev/articles/service-worker-lifecycle) · [세션 저장](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) · [TypeScript와 JS](https://www.typescriptlang.org/tsconfig/allowJs.html) · [WebAssembly 최적화](https://emscripten.org/docs/optimizing/Optimizing-Code.html) · [iCalendar](https://www.rfc-editor.org/rfc/rfc5545) · [Web Vitals](https://web.dev/articles/defining-core-web-vitals-thresholds) · [WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/)
+
+## Previous rebuild record
 - Date: 2026-11-03
 - Working branch: `claude/visable-frontend-rebuild-0289z4` (harness-designated; see DECISIONS.md ADR-001)
 - Base: `origin/main` @ 5082d9d (Merge PR #757, address helper tool)
