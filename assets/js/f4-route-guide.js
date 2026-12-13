@@ -41,6 +41,8 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  // A timed-out request can finish after a retry. Register browser handlers only once.
+  if (typeof window !== 'undefined' && window.ParadisoF4Guide && window.ParadisoF4Guide.showForSearch) return;
 
   var DATA_BASE = 'data/f4/';
   var FILES = {
@@ -3196,21 +3198,6 @@
   if (typeof document === 'undefined') return;
 
   /* ----------------------------------------------- search-result integration */
-  var F4_QUERY = /f-?4|재외동포|동포\s*비자/i;
-  var EXTRA_TRIGGERS = ['거소증', '국내거소', '거소신고', 'fbi', '범죄경력', '아포스티유', '영사확인',
-    '국적상실', '복수국적', '병역', '이중국적', '자격변경', '재외공관', '국내거소신고'];
-
-  function isF4Relevant(detail) {
-    var q = String((detail && detail.query) || '');
-    if (F4_QUERY.test(q)) return true;
-    var lower = q.toLowerCase();
-    for (var i = 0; i < EXTRA_TRIGGERS.length; i++) {
-      if (lower.indexOf(EXTRA_TRIGGERS[i]) !== -1) return true;
-    }
-    var codes = (detail && detail.codes) || [];
-    return codes[0] === 'F-4' || (detail && detail.primaryCode === 'F-4');
-  }
-
   // Detect a country mentioned in the query (e.g., "미국 F-4") to preselect.
   function detectCountry(query) {
     if (!state.data) return '';
@@ -3223,15 +3210,16 @@
     return hit;
   }
 
-  document.addEventListener('paradiso:results-rendered', function (e) {
+  api.clearSearch = function () {
     var section = document.getElementById('f4RouteGuide');
-    var detail = e.detail || {};
-    if (!isF4Relevant(detail)) {
-      if (section) { section.hidden = true; section.innerHTML = ''; }
-      hideStickyCta();
-      return;
-    }
-    loadAll().then(function (data) {
+    if (section) { section.hidden = true; section.replaceChildren(); }
+    hideStickyCta();
+  };
+
+  api.showForSearch = function (detail, current) {
+    var section = document.getElementById('f4RouteGuide');
+    return loadAll().then(function (data) {
+      if (!current()) return;
       var preselect = detectCountry(detail.query);
       // Prefer promoting the block to the TOP of the F-4 card; only fall back to
       // the standalone section when no F-4 card is present in the results.
@@ -3240,23 +3228,32 @@
       else if (section) { mountEntryPanel(section, data, preselect); }
       showStickyCta();
     }).catch(function () {
+      if (!current()) return;
       hideStickyCta();
       if (!section) return;
       injectStyles();
       section.hidden = false;
-      section.innerHTML = '<div class="f4g-hero"><div class="f4h-error">' + esc(STR.fetchFail) + '</div>' +
+      section.innerHTML = '<div class="f4g-hero"><div class="f4h-error" id="f4RouteGuideTitle" role="status">' + esc(STR.fetchFail) + '</div>' +
         '<div class="f4h-links" style="margin-top:.5rem;">' +
           '<a href="https://overseas.mofa.go.kr" target="_blank" rel="noopener noreferrer">' + esc(STR.linkMissionFinder) + '</a>' +
           '<a href="https://www.hikorea.go.kr" target="_blank" rel="noopener noreferrer">' + esc(STR.linkHikorea) + '</a>' +
           '<a href="tel:1345">' + esc(STR.link1345) + '</a>' +
         '</div></div>';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'vs-doc-open';
+      retry.textContent = window.VisableJourneyText?.().retry || 'Retry';
+      retry.addEventListener('click', function () {
+        if (!current() || retry.disabled) return;
+        retry.disabled = true;
+        api.showForSearch(detail, current);
+      });
+      section.querySelector('.f4h-links').prepend(retry);
     });
-  });
+  };
 
   document.addEventListener('paradiso:landing-reset', function () {
-    var section = document.getElementById('f4RouteGuide');
-    if (section) { section.hidden = true; section.innerHTML = ''; }
-    hideStickyCta();
+    api.clearSearch();
     if (state.modal && state.modal.classList.contains('open')) closeGuide();
   });
 

@@ -111,7 +111,8 @@ section('index.html stays lightweight (no embedded country lists)');
 const obscure = ['감비아', '상투메프린시페', '부르키나파소', '코트디브아르', '적도기니', '카보베르데', '모리타니', '시에라리온', '투르크메니스탄', '키리바시'];
 const embedded = obscure.filter(n => indexHtml.includes(n));
 ok(embedded.length === 0, 'no Jeju/expansion list countries embedded in index.html', embedded.join(','));
-ok(indexHtml.includes('assets/js/short-stay-checker.js'), 'index.html loads the deferred checker script');
+ok(indexHtml.includes('id="shortStayChecker" data-guide-script="assets/js/short-stay-checker.js"') &&
+   !indexHtml.includes('src="assets/js/short-stay-checker.js"'), 'index.html declares the on-demand checker script');
 ok(indexHtml.includes('id="shortStayChecker"'), 'index.html has the checker mount section');
 ok(indexHtml.includes('id="shortStayModalOverlay"'), 'index.html hosts the short-stay checker as a page popup (modal)');
 ok(/fetch\(RULES_URL/.test(checkerJs) && /data\/short-stay\/rules\.json/.test(checkerJs), 'checker JS fetches external rules.json');

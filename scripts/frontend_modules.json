@@ -13,6 +13,7 @@
     "src/boot.js",
     "src/i18n/runtime.js",
     "src/features/modals-ai.js",
+    "src/features/guide-loader.js",
     "src/search/results.js",
     "src/features/landing-animation.js",
     "src/features/finders.js",

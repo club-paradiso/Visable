@@ -14,6 +14,7 @@
  * Moved verbatim from index.html lines 16852-17947 (1096 lines; kept inline: none).
  * Exposed on window.Visable.boot; 12 inline stubs with the same names delegate here.
  */
+import {installGuideLoaders} from './features/guide-loader.js';
 import {bindToolNavigation} from './features/tool-navigation.js';
 
 function toggleTheme(){
@@ -355,6 +356,7 @@ async function readVisas(labelsReady) {
 // () => Visable.boot.onDomReady())`) so it keeps running before the parse-time shims' own handlers.
 async function onDomReady() {
     bindToolNavigation();
+    installGuideLoaders();
     ensureSearchDebugPanel();
     applyEditorialTheme();
     if (!window.ParadisoUnifiedSearch?.bookmarkQuery) bookmarkQuery();

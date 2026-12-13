@@ -231,7 +231,15 @@ ok(/COMPLEX_GUIDE_MIGRATED = \[[^\]]*'F-4'[^\]]*'F-6'[^\]]*'G-1'[^\]]*'E-7'[^\]]
   'index.html: legacy route-wizard suppressed for all seven');
 ok(/COMPLEX_GUIDE_OWNED = \[[^\]]*'F-4'[^\]]*'F-6'[^\]]*'G-1'[^\]]*'E-7'[^\]]*'F-5'[^\]]*'D-2'[^\]]*'D-4'/.test(read('assets/js/visa-route-guide.js')),
   'visa-route-guide: generic in-card CTA suppressed for all seven');
-ok(/<script defer src="assets\/js\/complex-status-guide\.js"><\/script>/.test(indexHtml) && /<script defer src="assets\/js\/f4-route-guide\.js"><\/script>/.test(indexHtml),
+const loader = read('src/features/guide-loader.js');
+ok(/<script defer src="assets\/js\/complex-status-guide\.js"><\/script>/.test(indexHtml) &&
+  indexHtml.includes('id="f4RouteGuide" data-guide-script="assets/js/f4-route-guide.js"') &&
+  read('src/boot.js').includes('installGuideLoaders();') &&
+  loader.includes("document.getElementById('f4RouteGuide')") &&
+  loader.includes("'f4-route-guide'") &&
+  loader.includes("document.addEventListener('paradiso:results-rendered'") &&
+  loader.includes('if (isF4Relevant(detail))') && loader.includes('api.showForSearch(detail, current)') &&
+  f4Src.includes('api.showForSearch = function (detail, current)'),
   'index.html loads both guide modules');
 
 /* ----------------------------------- 11. source-backed docs regression (#460) */

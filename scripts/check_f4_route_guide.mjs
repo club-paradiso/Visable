@@ -231,7 +231,8 @@ ok(bareFee.length === 0, 'no document row is a bare "수수료" (procedure conte
 section('UI integration & accessibility');
 ok(/data\/f4\/(base|diagnostic|faq|countries|country_overlays|sources)\.json/.test(guideJs) || /DATA_BASE/.test(guideJs),
   'guide JS fetches the external data/f4 files');
-ok(indexHtml.includes('assets/js/f4-route-guide.js'), 'index.html loads the deferred guide script');
+ok(indexHtml.includes('id="f4RouteGuide" data-guide-script="assets/js/f4-route-guide.js"') &&
+   !indexHtml.includes('src="assets/js/f4-route-guide.js"'), 'index.html declares the on-demand guide script');
 ok(indexHtml.includes('id="f4RouteGuide"'), 'index.html has the guide mount section');
 ok(/GENERIC_VISA_ISSUANCE_EXCLUDED_CODES\s*=\s*new Set\(\[\s*'F-4'/.test(indexHtml)
   && /function renderVisaIssuanceSection[\s\S]*?isGenericVisaIssuanceExcluded/.test(indexHtml),

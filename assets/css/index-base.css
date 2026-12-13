@@ -2554,6 +2554,17 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
 .doc-group-title { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.52rem; color: var(--t1); font-size: 0.77rem; font-weight: 700; letter-spacing: 0.01em; }
 .doc-group-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.6; flex-shrink: 0; }
 .doc-group-empty { border: 1px dashed var(--bd2); border-radius: 8px; padding: 0.75rem; color: var(--t3); font-size: 0.8rem; background: var(--bg0); }
+[data-guide-progress] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block: 12px;
+  gap: 0 16px;
+  font-size: max(1rem, 16px);
+  line-height: 1.6;
+}
+[data-guide-progress] [role="status"] { flex-basis: 100%; }
+[data-guide-progress] :is(a,button) { display: inline-flex; align-items: center; min-height: 44px; }
 .procedure-fee-box { border: 1px solid color-mix(in srgb, var(--ac) 24%, var(--bd2)); background: color-mix(in srgb, var(--ac) 7%, var(--bg1)); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; color: var(--t2); font-size: max(1rem, 16px); line-height: 1.55; }
 .procedure-fee-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin-bottom: 0.35rem; color: var(--t1); font-weight: 700; }
 .procedure-fee-amount { color: var(--ac); font-weight: 750; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }

@@ -19,6 +19,8 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  // A timed-out request can finish after a retry. Register browser handlers only once.
+  if (typeof window !== 'undefined' && window.ParadisoShortStay && window.ParadisoShortStay.showForSearch) return;
 
   var RULES_URL = 'data/short-stay/rules.json';
 
@@ -2039,25 +2041,6 @@
   }
 
   /* ------------------------------------------------ search-result integration */
-  var SHORT_STAY_CODE = /^(b-?1|b-?2(-?[12])?|c-?3(-?\d{1,2})?|k-?eta)$/i;
-  var SHORT_STAY_KEYWORDS = ['무사증', '무비자', '제주', 'k-eta', 'keta', '케이이티에이', '전자여행허가', '단기방문', '관광통과', '사증면제', '비자면제', '협정국', '단기 입국', '관광비자', '관광 비자'];
-
-  function queryIsShortStayRelevant(detail) {
-    var q = String((detail && detail.query) || '').toLowerCase();
-    var qNorm = q.replace(/\s+/g, '');
-    if (!q) return false;
-    var tokens = q.split(/\s+/);
-    for (var i = 0; i < tokens.length; i++) {
-      if (SHORT_STAY_CODE.test(tokens[i])) return true;
-    }
-    for (var j = 0; j < SHORT_STAY_KEYWORDS.length; j++) {
-      var kw = SHORT_STAY_KEYWORDS[j].replace(/\s+/g, '');
-      if (qNorm.indexOf(kw) !== -1) return true;
-    }
-    var codes = (detail && detail.codes) || [];
-    return codes.indexOf('B-1') !== -1 || codes.indexOf('B-2') !== -1 || codes.indexOf('C-3') !== -1;
-  }
-
   function mountIfNeeded() {
     var section = document.getElementById('shortStayChecker');
     if (!section) return null;
@@ -2144,13 +2127,11 @@
     }
   }
 
-  document.addEventListener('paradiso:results-rendered', function (e) {
+  api.showForSearch = function (detail) {
     if (!document.getElementById('shortStayChecker')) return;
-    /* Pre-render the form on a relevant search so the popup opens instantly, but
-       never auto-expand the landing page — entry is via the CTA / utility button. */
-    if (queryIsShortStayRelevant(e.detail || {})) mountIfNeeded();
-    injectCardCta(e.detail || {});
-  });
+    mountIfNeeded();
+    injectCardCta(detail);
+  };
   document.addEventListener('paradiso:landing-reset', closeShortStayUI);
 
   // Live language switch: re-render the form chrome in the active language (the

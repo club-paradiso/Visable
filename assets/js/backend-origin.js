@@ -96,24 +96,12 @@
    * gets its own bridge here. Both record exactly one intent and replay it;
    * neither runs a handler early, so nothing acts on data that has not loaded.
    *
-   * 1. The delegated click listener that owns EVERY [data-action] on the
-   *    landing is installed inside index.html's DOMContentLoaded callback,
-   *    after `await loadI18nTranslations()`. Deferred scripts — civic-search.js
-   *    among them — render the interactive landing while that await is still
-   *    pending, so the whole utility directory is visible and clickable before
-   *    its owner exists, and a tap in that window is dropped with nothing to
-   *    retry it. The recorder below keeps the first such tap and replays it
-   *    when index.html announces `visable:landing-actions-ready`.
+   * The delegated click listener becomes ready after the labels. A fast
+   * tap on the static shell is replayed once, including taps on the
+   * short-stay checker. Deferring the checker itself is now the job of
+   * src/features/guide-loader.js. No second queue or global setter.
    *
-   * 2. The short-stay module is deferred and can finish after a fast mobile
-   *    user taps the restored button. The delegated action intentionally calls
-   *    window.ParadisoShortStay.open(), so install a tiny readiness bridge
-   *    before that module loads. If the user taps early, the bridge records the
-   *    intent; when the real module assigns window.ParadisoShortStay, the
-   *    setter replays exactly one open.
-   *
-   * These are UI readiness only and do not touch entry rules. No shim
-   * participates in backend-origin resolution.
+   * This is UI readiness only and does not touch backend resolution.
    */
   try {
     var doc = global.document;
@@ -129,59 +117,7 @@
       doc.head.appendChild(utilityStyles);
     }
 
-    if (isRootLanding && (!global.ParadisoShortStay || typeof global.ParadisoShortStay.open !== 'function')) {
-      var pendingShortStayOpen = false;
-      var shortStayBootstrap = {
-        __visableBootstrap: true,
-        open: function () {
-          pendingShortStayOpen = true;
-        }
-      };
-
-      function replayPendingShortStayOpen(realApi, attemptsLeft) {
-        if (!pendingShortStayOpen) return;
-        if (realApi && typeof realApi.open === 'function') {
-          pendingShortStayOpen = false;
-          try { realApi.open(); } catch (e) { /* keep page usable if popup setup fails */ }
-          return;
-        }
-        if (attemptsLeft > 0) {
-          global.setTimeout(function () {
-            replayPendingShortStayOpen(realApi, attemptsLeft - 1);
-          }, 25);
-        }
-      }
-
-      Object.defineProperty(global, 'ParadisoShortStay', {
-        configurable: true,
-        enumerable: true,
-        get: function () {
-          return shortStayBootstrap;
-        },
-        set: function (realApi) {
-          Object.defineProperty(global, 'ParadisoShortStay', {
-            configurable: true,
-            enumerable: true,
-            writable: true,
-            value: realApi
-          });
-
-          if (pendingShortStayOpen) {
-            // short-stay-checker.js publishes its API before the browser-only
-            // DOM layer attaches api.open. Defer the replay until the current
-            // script turn completes, with a small bounded retry for slow setup.
-            global.setTimeout(function () {
-              replayPendingShortStayOpen(realApi, 20);
-            }, 0);
-          }
-        }
-      });
-    }
-
     if (isRootLanding) {
-      // Race 1. Runs whether or not the short-stay module is present: the tap
-      // that is lost here is any landing action whose owning delegation has not
-      // been installed yet, not only the short-stay one.
       var pendingLandingAction = null;
       var landingActionsReady = false;
       // Conservative: only identifier-shaped values are rebuilt into a
@@ -227,17 +163,7 @@
         if (!action) return;
         // Reminders are local-only and their dialog can act before visa data loads.
         if (action === 'reveal-home-section' && target.getAttribute('data-target') === 'reminderSection' && global.VisableReminderDialog) return;
-        // While the short-stay bootstrap is installed, race 2 owns this tap and
-        // replays it on module publish without needing the delegation. Keeping
-        // the two disjoint is what stops the checker opening twice.
-        if (action === 'open-short-stay'
-            && global.ParadisoShortStay && global.ParadisoShortStay.__visableBootstrap) {
-          global.ParadisoShortStay.open();
-          return;
-        }
-        // Only the first tap is kept, matching the one-intent contract the
-        // short-stay bridge already set. A page that is still loading should
-        // honour what the user asked for once, not replay a queue at them.
+        // Keep only the first tap while the delegation is starting.
         pendingLandingAction = {
           element: target,
           action: action,

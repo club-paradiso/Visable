@@ -38,6 +38,8 @@
  * ========================================================================== */
 (function () {
   'use strict';
+  // A timed-out request can finish after a retry. Register browser handlers only once.
+  if (typeof window !== 'undefined' && window.ParadisoReservationHelper && window.ParadisoReservationHelper.computeReservationPath) return;
 
   /* --------------------------------------------------------------- escaping */
   function esc(s) {

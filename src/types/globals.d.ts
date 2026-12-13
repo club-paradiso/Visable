@@ -38,6 +38,8 @@ interface Window {
   ParadisoDocumentHelp?: any;
   ParadisoRoute?: any;
   ParadisoShortStay?: any;
+  ParadisoF4Guide?: any;
+  VisableJourneyText?: () => Record<string, string>;
   VisableReminderDialog?: any;
   VisableCivicSearch?: any;
   ParadisoUnifiedSearch?: any;

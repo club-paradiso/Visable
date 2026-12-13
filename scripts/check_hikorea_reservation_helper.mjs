@@ -295,7 +295,8 @@ ok(src.includes('회원가입은 필수가 아니에요.') && src.includes('An a
 
 /* ----------------------------------------------------------- index wiring */
 section('index.html wiring');
-ok(indexHtml.includes('assets/js/hikorea-reservation-helper.js'), 'index.html loads the deferred helper module');
+ok(indexHtml.includes('id="hikoreaGuideBody" data-guide-script="assets/js/hikorea-reservation-helper.js"') &&
+   !indexHtml.includes('src="assets/js/hikorea-reservation-helper.js"'), 'index.html declares the on-demand helper module');
 ok(/window\.ParadisoReservationHelper\s*=/.test(src) && /open:\s*open/.test(src) && /computeReservationPath:\s*computeReservationPath/.test(src),
   'window.ParadisoReservationHelper exposes open() + computeReservationPath()');
 ok(indexHtml.includes("openModal('hikoreaGuideOverlay')"), 'reuses the modal shell (focus trap / Escape / focus restore)');

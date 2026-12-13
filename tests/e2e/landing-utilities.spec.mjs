@@ -51,6 +51,7 @@ test('restored short-stay entry opens the existing checker instead of a dead she
   await expect(modal).toHaveClass(/active/);
   await expect(modal).toHaveAttribute('aria-hidden', 'false');
   await expect(modal.locator('#shortStayChecker')).toBeVisible();
+  await expect(modal.locator('#shortStayChecker input[name=country]')).toBeVisible();
   await expect(modal).toContainText(/국적별 단기입국 경로 확인|Short-stay entry/);
 });
 
@@ -70,6 +71,7 @@ test('an early short-stay tap is replayed after the deferred checker becomes rea
   await expect(modal).toHaveClass(/active/, { timeout: 10_000 });
   await expect(modal).toHaveAttribute('aria-hidden', 'false');
   await expect(modal.locator('#shortStayChecker')).toBeVisible();
+  await expect(modal.locator('#shortStayChecker input[name=country]')).toBeVisible();
 });
 
 test('a utility tap before the action delegation is installed is replayed, not dropped', async ({ page }) => {
@@ -117,6 +119,7 @@ test('an early short-stay tap opens the checker exactly once', async ({ page }) 
   await expect(modal).toHaveClass(/active/, { timeout: 15_000 });
   await expect(modal).toHaveAttribute('aria-hidden', 'false');
   await expect(modal.locator('#shortStayChecker')).toBeVisible();
+  await expect(modal.locator('#shortStayChecker input[name=country]')).toBeVisible();
   // Give any second replay time to land, then confirm it did not close or
   // re-toggle the modal.
   await page.waitForTimeout(1000);

@@ -966,7 +966,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
          The short-stay checker opens as a page popup (modal) so it never stretches
          the landing page; the F-4 route guide stays inline until a relevant search
          (F-4/재외동포/거소증/FBI) makes it useful. -->
-    <section id="f4RouteGuide" class="f4-route-guide" aria-labelledby="f4RouteGuideTitle" hidden></section>
+    <section id="f4RouteGuide" data-guide-script="assets/js/f4-route-guide.js" class="f4-route-guide" aria-labelledby="f4RouteGuideTitle" hidden></section>
 </main>
 
 <!-- 확정 시안(507:1407)의 푸터. 배경 #ECE5D6, 위쪽 경계 #D1C6B4.
@@ -1060,7 +1060,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             <button type="button" class="modal-close" data-action="close-short-stay-modal" aria-label="닫기"><span class="pg pg-x pg-solo" aria-hidden="true"></span></button>
         </div>
         <div class="modal-body">
-            <section id="shortStayChecker" class="short-stay-checker"></section>
+            <section id="shortStayChecker" data-guide-script="assets/js/short-stay-checker.js" class="short-stay-checker"></section>
         </div>
     </div>
 </div>
@@ -1653,7 +1653,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             </div>
             <button type="button" class="modal-close close-btn" data-action="close-hikorea-guide" aria-label="닫기"><span class="pg pg-x pg-solo" aria-hidden="true"></span></button>
         </div>
-        <div class="modal-body" id="hikoreaGuideBody" aria-live="polite"></div>
+        <div class="modal-body" id="hikoreaGuideBody" data-guide-script="assets/js/hikorea-reservation-helper.js" aria-live="polite"></div>
     </div>
 </div>
 
@@ -2487,10 +2487,8 @@ document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.instal
      surfaces (job-code analyzer, fees, doc guide, form checklist) that would
      otherwise leak Korean. Only the selected language fetches additional terms. -->
 <script defer src="assets/js/index-i18n-fallback.js"></script>
-<!-- Guided tools: country data + route data stay in external JSON (data/short-stay/,
-     data/f4/) and load lazily — index.html never embeds country lists. -->
-<script defer src="assets/js/short-stay-checker.js"></script>
-<script defer src="assets/js/f4-route-guide.js"></script>
+<!-- Short stay, F-4 and HiKorea keep their script addresses on their
+     hosts. The guide loader fetches each tool only when it is needed. -->
 <!-- Unified search layer: renders the interpretation strip, the AI Overview slot
      and the official-source panel ABOVE #rlist. It reacts to the existing
      `paradiso:results-rendered` event rather than owning search, so organic
@@ -2509,12 +2507,6 @@ document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.instal
      detail (ParadisoRoute) for the actual documents. Reuses the F-4 UX pattern
      without touching the F-4 reference module. (window.ParadisoStatusGuide) -->
 <script defer src="assets/js/complex-status-guide.js"></script>
-<!-- 하이코리아 예약 도우미 / HiKorea Reservation Helper: a friendly, mobile-first,
-     one-question-at-a-time flow (purpose → card → location → status → expiry) →
-     a single result card (what to click · prepare · check · if it fails).
-     Deterministic + testable (window.ParadisoReservationHelper.computeReservationPath);
-     never calls Waymaker/any LLM. (scripts/check_hikorea_reservation_helper.mjs) -->
-<script defer src="assets/js/hikorea-reservation-helper.js"></script>
 <!-- HiKorea 취업정보 신고용 직종·업종 자연어 분석기. Module sets window.EmploymentCodeAnalyzer;
      the job-code modal degrades gracefully if it fails to load. Single source of
      truth shared with the Node CLI/tests (scripts/check_employment_code_analyzer.mjs). -->
