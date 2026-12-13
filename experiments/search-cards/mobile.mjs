@@ -1,11 +1,13 @@
 // Serve a clean build of cfb356a at :4784, and this branch's dist at :4785.
+// With --search-home, serve the prior mobile release 9aac01c at :4784.
 // Measurements use only public labels and stay on loopback. Each new context
 // loads its own cold and warm navigation. Alternate variant order per pair.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {writeFileSync} from 'node:fs';
 const b=await chromium.launch({executablePath:process.env.PARADISO_PW_EXECUTABLE});
-const out='docs/rebuild/preparation/easy/';
+const simplified=process.argv.includes('--search-home');
+const out='docs/rebuild/preparation/easy/'+(simplified?'search-':'');
 const report={browser:b.version(),samples:[]};
 try{
  for(const width of [390,1280])for(let trial=0;trial<5;trial++){
@@ -56,7 +58,7 @@ try{
       await page.screenshot({path:out+variant+'Result'+width+'.png'});
     }
     await page.goBack();
-    if(variant==='after'){
+    if(simplified || variant==='after'){
      await page.locator('.cs-guide-entry').waitFor();
      result.steps=await page.evaluate(async()=>{
        const elapsed=[];
@@ -76,5 +78,5 @@ try{
    await context.close();
   }
  }
- writeFileSync('experiments/search-cards/mobile.json',JSON.stringify(report,null,2)+'\n');
+ writeFileSync('experiments/search-cards/'+(simplified?'search-home':'mobile')+'.json',JSON.stringify(report,null,2)+'\n');
 }finally{await b.close()}

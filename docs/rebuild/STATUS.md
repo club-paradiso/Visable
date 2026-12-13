@@ -4,7 +4,14 @@ This file is the resume point. A fresh session must read it first, verify the
 "Last verified state" against the real repo (branch, open PRs, CI), and continue
 from the first unfinished step. Never redo a phase recorded as done and verified.
 
-## Last verified state · 2026-12-13 KST · 검색어 없이 시작하기
+## Last verified state · 2026-12-13 KST · 검색 중심 모바일 홈
+
+[초안 PR #801](https://github.com/club-paradiso/Visable/pull/801) · `codex/easy-start` · 이번 비교 기준 `9aac01c` · 홈과 검색 `3c8b595` · 터치 영역 `a27df64` · Linux 시각 기준선 `c3366f7`. 병합·운영 배포는 하지 않는다.
+
+- 검색창, 질문으로 시작하는 경로, 펼치는 전체 도구 목록을 남겼다. 도구명 일부를 입력해도 바로 찾을 수 있다. 테마 선택 화면을 닫고 기본 Visable Blue의 밝게·어둡게만 공개한다. 기존 테마 설정값은 지우지 않는다.
+- [전후 화면·실측·재현](preparation/easy/README.md) · 빌드, 타입, 로컬 검증, 15개 언어 도구명과 홈 터치 영역 확인. CI 실행 `49060435644`의 변경된 화면을 검토해 반영했다. 최종 커밋의 검사 결과는 [PR 검사](https://github.com/club-paradiso/Visable/pull/801/checks)를 확인한다.
+
+## 이전 작업 · 2026-12-13 KST · 검색어 없이 시작하기
 
 [초안 PR #801](https://github.com/club-paradiso/Visable/pull/801) · `codex/easy-start` · 기준 `cfb356a` (PR #800 병합 후) · 제품 코드 `cd8bdc4` · 측정 및 출력 검사 `20ab89e`. 이번 작업에는 main 병합과 운영 배포가 포함되지 않는다.
 
