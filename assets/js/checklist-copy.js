@@ -161,6 +161,23 @@
     'ar': ["إصدار الدليل", "لم يتم تأكيد إصدار الدليل", "تاريخ التجميع", "الجدول المرجعي الأصلي"],
     'tr': ["Kılavuz sürümü", "Kılavuz sürümü doğrulanmadı", "Derleme tarihi", "İlk referans tablosu"],
   });
+  group('backToResults', {
+    'ko': ["← 검색 결과로"],
+    'en': ["← Back to results"],
+    'zh-CN': ["← 返回搜索结果"],
+    'zh-TW': ["← 返回搜尋結果"],
+    'vi': ["← Về kết quả tìm kiếm"],
+    'id': ["← Kembali ke hasil"],
+    'ja': ["← 検索結果へ戻る"],
+    'tl': ["← Balik sa mga resulta"],
+    'ru': ["← К результатам"],
+    'ar': ["العودة إلى النتائج →"],
+    'fr': ["← Retour aux résultats"],
+    'es': ["← Volver a resultados"],
+    'de': ["← Zurück zur Liste"],
+    'tr': ["← Sonuçlara dön"],
+    'uk': ["← До результатів"],
+  });
   for (const row of Object.values(copy)) Object.freeze(row);
   root.VisableChecklistText = lang => copy[lang] || copy.en;
 })(window);

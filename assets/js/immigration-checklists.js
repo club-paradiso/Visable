@@ -743,6 +743,7 @@ function getNoteTitle(key) {
 function card(original, search) {
   var item = activeRow(original);
   var cardEl = element('article', 'doc-card');
+  cardEl.dataset.scenario = original.id;
   var lang = state.lang || 'ko';
 
   var head = element('div', 'card-head');
@@ -831,10 +832,7 @@ function card(original, search) {
   quickBtn.type = 'button';
   quickBtn.setAttribute('aria-label', quickBtnText + ' · ' + item.status_code + ' ' + item.scenario);
   quickBtn.addEventListener('click', function () {
-    state.status_code = item.status_code;
-    state.selected_item = original;
-    state.scenario_id = original.id;
-    setStep(4);
+    openListItem(original, quickBtn);
   });
 
   details.appendChild(prov);
@@ -856,7 +854,7 @@ function filtered(search) {
   return searchChecklistsByDocQuery(state.query, data.items, state.lang, activeRow, search);
 }
 
-function render() {
+function render(appendFrom) {
   var search = lookupWords(state.query,state.lang);
   var results = filtered(search);
   var target = $('cards');
@@ -865,7 +863,14 @@ function render() {
   var lang = state.lang || 'ko';
   renderEdition(dataset,lang);
 
+  // Append a page only while the prefix is still current. Keep open
+  // disclosures and the DOM the reader is using intact.
+  var start = appendFrom && target.childElementCount === appendFrom &&
+    Array.from(target.children).every(function (el, i) {
+      return el.dataset.scenario === results[i]?.id;
+    }) ? appendFrom : 0;
   target.setAttribute('aria-busy', 'true');
+  target.dataset.procedure = state.procedure;
   var frag = document.createDocumentFragment();
 
   if (!results.length) {
@@ -878,12 +883,13 @@ function render() {
     ]);
     frag.appendChild(empty);
   } else {
-    results.slice(0, state.limit).forEach(function (i) {
+    results.slice(start, state.limit).forEach(function (i) {
       frag.appendChild(card(i,search));
     });
   }
 
-  target.replaceChildren(frag);
+  if (start) target.appendChild(frag);
+  else target.replaceChildren(frag);
   target.setAttribute('aria-busy', 'false');
 
   var labels=window.VisableChecklistText(lang);
@@ -924,16 +930,20 @@ function renderNotes() {
 var walkKey = 'visable.checklists.navigation.v1';
 var routeReady = false;
 var restoring = false;
+var memoryWalk = [];
+var listOrigins = [];
+var directReturn = null;
 function readWalk() {
   try {
+    if (memoryWalk.length) return memoryWalk;
     var data = JSON.parse(sessionStorage.getItem(walkKey) || '[]');
     return Array.isArray(data) ? data.filter(function(x) {
       return x && /^[a-f0-9]{24}$/.test(x.key) && [1,2,3,4].includes(x.step) &&
         ['change','registration','extension'].includes(x.procedure) &&
         typeof x.code==='string' && x.code.length<=40 &&
         typeof x.id==='string' && (!x.id || /^[erc]-[0-9]{4}$/.test(x.id));
-    }) : [];
-  } catch {return [];}
+    }) : memoryWalk;
+  } catch {return memoryWalk;}
 }
 function rememberStep(replace) {
   if (!routeReady || restoring || state.preview || state.operator_mode) return;
@@ -941,12 +951,93 @@ function rememberStep(replace) {
     var key=Array.from(crypto.getRandomValues(new Uint8Array(12)),function(n){return n.toString(16).padStart(2,'0');}).join('');
     var rows=readWalk().slice(-39);
     rows.push({key:key,procedure:state.procedure,step:state.step,code:state.step>=3 ? state.status_code : '',id:state.scenario_id});
-    sessionStorage.setItem(walkKey,JSON.stringify(rows));
+    memoryWalk = rows;
+    try { sessionStorage.setItem(walkKey,JSON.stringify(rows)); } catch { /* This document only. */ }
     var next = Object.assign({},history.state,{checklistWalk:key});
     if (replace) history.replaceState(next,'');
     else history.pushState(next,'',location.pathname+'?lang='+encodeURIComponent(state.lang));
-  } catch { /* The stepper and direct links still work without storage. */ }
+    return key;
+  } catch { /* The stepper and direct links still work without history. */ }
 }
+
+// A direct list and a guided route occupy different parts of this same
+// page. Keep return positions for this document only. No free text, office
+// or progress goes in a URL, sessionStorage or history.state.
+function openListItem(item, trigger) {
+  var origin = {
+    key: rememberStep(true),
+    top: trigger.getBoundingClientRect().top,
+    id: item.id,
+    query: state.query,
+    limit: state.limit,
+    open: Array.from($('cards').querySelectorAll('details[open]'), function (detail) {
+      return detail.closest('.doc-card').dataset.scenario;
+    })
+  };
+  var alreadyOpen = state.step === 4;
+  state.status_code = item.status_code;
+  state.selected_item = item;
+  state.scenario_id = item.id;
+  setStep(4);
+  if (alreadyOpen) rememberStep(false);
+  origin.next = history.state?.checklistWalk;
+  if (origin.key && origin.next && origin.next !== origin.key) {
+    listOrigins = listOrigins.slice(-9);
+    listOrigins.push(origin);
+  }
+  showListReturn(origin);
+}
+
+function showListReturn(origin) {
+  directReturn = origin || null;
+  $('ic-list-back').hidden = !directReturn;
+  var t = window.VisableI18n?.t;
+  $('step-4-back').textContent = directReturn
+    ? (t?.('stepperStep3') || '세부 상황')
+    : (t?.('step4BackBtn') || '← 이전: 세부 상황 변경');
+}
+
+function returnToList(origin) {
+  var currentKey = history.state?.checklistWalk;
+  var changed = $('cards').dataset.procedure !== state.procedure ||
+    state.limit !== origin.limit || state.query !== origin.query;
+  state.query = $('query').value = origin.query;
+  state.limit = origin.limit;
+  if (changed) render();
+  var trigger;
+  Array.from($('cards').children).forEach(function (row) {
+    var id = row.dataset.scenario;
+    if (id) row.querySelector('details').open = origin.open.includes(id);
+    if (id === origin.id) trigger = row.querySelector('.card-quick-cta');
+  });
+  // popstate runs before the browser restores scroll and form controls.
+  // Do not steal focus if a newer navigation has already replaced the list.
+  requestAnimationFrame(function () {
+    if ((trigger && !trigger.isConnected) || history.state?.checklistWalk !== currentKey) return;
+    if (!trigger) {
+      $('query').focus();
+      return;
+    }
+    trigger.focus({preventScroll:true});
+    alignListButton(trigger, origin);
+  });
+}
+
+function alignListButton(trigger, origin) {
+  var rect = trigger.getBoundingClientRect();
+  var top = Math.max(0, Math.min(origin.top, innerHeight - rect.height));
+  if (Math.abs(rect.top - top) >= 1) window.scrollBy({top:rect.top - top,behavior:'instant'});
+}
+
+// WebKit can jump to #search-section *after* restoring the previous scroll
+// position. Correct just that traversal, and only if focus hasn't moved.
+window.addEventListener('hashchange', function () {
+  var trigger = document.activeElement;
+  if (!location.hash || !trigger?.matches?.('.card-quick-cta')) return;
+  var list = listOrigins.find(function (origin) { return origin.key === history.state?.checklistWalk; });
+  if (list && trigger.closest('.doc-card')?.dataset.scenario === list.id) alignListButton(trigger, list);
+});
+
 function restoreStep() {
   if (!history.state?.checklistWalk || state.preview || state.operator_mode) return false;
   var point=readWalk().find(function(x){return x.key===history.state.checklistWalk;});
@@ -964,17 +1055,20 @@ function restoreStep() {
     state.scenario_id=point.step===4?point.id:'';
     state.unsure_code='';
     document.querySelector('[name="procedure"][value="'+state.procedure+'"]').checked=true;
-    if (point.step>=3) {
-      $('step-3-code-pill').textContent=point.code;
-      $('step-3-name-label').textContent=getVisaInfo(point.code,state.lang).name;
+    var list = listOrigins.find(function (origin) { return origin.key === point.key; });
+    setStep(point.step, !!list);
+    if (list) returnToList(list);
+    else if ($('cards').dataset.procedure !== state.procedure) render();
+    if (point.step === 4) {
+      showListReturn(listOrigins.find(function (origin) { return origin.next === point.key; }));
     }
-    setStep(point.step);
-    render();
   } finally {restoring=false;}
   return true;
 }
 window.addEventListener('popstate',function(){
-  if (!routeReady || state.preview || state.operator_mode || location.hash) return;
+  if (!routeReady || state.preview || state.operator_mode) return;
+  rememberLocale(state.lang, true);
+  if (location.hash && !history.state?.checklistWalk) return;
   if (!restoreStep()) {
     restoring=true;
     try {setStep(1);} finally {restoring=false;}
@@ -986,6 +1080,7 @@ window.addEventListener('pageshow',function(e){
 
 function setStep(stepNumber, keepPosition) {
   var from=state.step;
+  showListReturn(null);
   state.step = stepNumber;
   $('guided-discovery').dataset.step = String(stepNumber);
   if (stepNumber === 1) {
@@ -999,6 +1094,7 @@ function setStep(stepNumber, keepPosition) {
     $('baseline-docs-list').replaceChildren();
     if (stepNumber < 3) state.status_code = '';
   }
+  if (stepNumber >= 3) updateScenarioStatus();
   var items = document.querySelectorAll('.stepper-item');
   items.forEach(function (el) {
     var s = Number(el.getAttribute('data-step'));
@@ -1184,9 +1280,6 @@ function matchesStatus(actual, code) {
 function selectStatusCode(code, items) {
   state.unsure_code = '';
   state.status_code = code;
-  $('step-3-code-pill').textContent = code;
-  var info = getVisaInfo(code, state.lang);
-  $('step-3-name-label').textContent = info.name;
 
   // A lone parent-tagged row can be just one special case (E-7).
   if (items.length === 1 && items[0].status_code === code && /^[A-H]-\d{1,2}-[A-Z0-9]+$/.test(code)) {
@@ -1196,6 +1289,11 @@ function selectStatusCode(code, items) {
   } else {
     setStep(3);
   }
+}
+
+function updateScenarioStatus() {
+  $('step-3-code-pill').textContent = state.status_code;
+  $('step-3-name-label').textContent = getVisaInfo(state.status_code, state.lang).name;
 }
 
 function renderGuidedStep3() {
@@ -2209,12 +2307,13 @@ function updateLanguage(locale, deferList) {
   // Step 3
   var step3Back = $('step-3-back');
   if (step3Back) step3Back.textContent = t('step3BackBtn', null, '← 이전: 체류자격 변경');
+  if (state.step >= 3) updateScenarioStatus();
   var scenarioDisclaimer = document.querySelector('.scenario-disclaimer-note span');
   if (scenarioDisclaimer) scenarioDisclaimer.textContent = PrepScope.copy(loc).scope;
 
   // Step 4
-  var step4Back = $('step-4-back');
-  if (step4Back) step4Back.textContent = t('step4BackBtn', null, '← 이전: 세부 상황 변경');
+  $('ic-list-back').textContent = c.backToResults;
+  showListReturn(directReturn);
   var guidedResetBtn = $('guided-reset-btn');
   if (guidedResetBtn) guidedResetBtn.textContent = t('startOverBtn', null, '처음부터 다시 찾기 ↺');
   var step4Title = $('step-4-title');
@@ -2568,8 +2667,6 @@ function handleUrlParams() {
       state.selected_item = found;
       state.scenario_id = found.id;
       state.status_code = found.status_code;
-      $('step-3-code-pill').textContent=found.status_code;
-      $('step-3-name-label').textContent=getVisaInfo(found.status_code,state.lang).name;
       setStep(4);
     }
   }
@@ -2712,6 +2809,16 @@ $('scenario-unsure').addEventListener('click', function () {
 $('step-3-back').addEventListener('click', function () { setStep(2); });
 
 // Step 4: Back button & Reset
+$('ic-list-back').addEventListener('click', function () {
+  var origin = directReturn;
+  if (!origin) return;
+  if (origin.key && origin.next !== origin.key && history.state?.checklistWalk === origin.next) {
+    history.back();
+    return;
+  }
+  showListReturn(null);
+  returnToList(origin);
+});
 $('step-4-back').addEventListener('click', function () { setStep(3); });
 $('guided-reset-btn').addEventListener('click', function () {
   state.status_code = '';
@@ -2810,6 +2917,7 @@ $('office').addEventListener('change', function (e) {
 });
 
 $('reset').addEventListener('click', function () {
+  listOrigins = [];
   state.query = '';
   state.office = '';
   $('query').value = '';
@@ -2822,8 +2930,14 @@ $('reset').addEventListener('click', function () {
 });
 
 $('show-more').addEventListener('click', function () {
+  var start = state.limit;
   state.limit += 30;
-  render();
+  render(start);
+  var first = $('cards').children[start];
+  if (first) {
+    first.querySelector('summary')?.focus({preventScroll:true});
+    first.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
 });
 
 $('draft-toggle').addEventListener('click', function () {
@@ -2844,14 +2958,17 @@ $('edit-form').addEventListener('submit', saveDraft);
 $('export-drafts').addEventListener('click', exportNational);
 $('export-office-drafts').addEventListener('click', exportOffice);
 
-// Language select & synchronization (R4)
+// Back/Forward should not change the language on the next reload.
+function rememberLocale(lang, existingOnly) {
+  if (state.operator_mode || state.preview) return;
+  var url = new URL(location.href);
+  if (url.searchParams.get('lang') === lang || (existingOnly && !url.searchParams.has('lang'))) return;
+  url.searchParams.set('lang', lang);
+  try { history.replaceState(history.state, '', url.href); } catch { /* The UI can still switch. */ }
+}
 $('lang-select').addEventListener('change', function (e) {
   var newLang = e.target.value;
-  if (!state.operator_mode && !state.preview) {
-    var url = new URL(location.href);
-    url.searchParams.set('lang',newLang);
-    history.replaceState(history.state,'',url.href);
-  }
+  rememberLocale(newLang);
   if (window.VisableI18n) {
     window.VisableI18n.setLocale(newLang);
   } else {
