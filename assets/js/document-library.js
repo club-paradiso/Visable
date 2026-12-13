@@ -40,7 +40,7 @@
     clinic:'health tb medical'
   };
   const hints=new Map(Object.entries(groups).flatMap(([key,list])=>list.split(' ').map(name=>['doc_'+name,key])));
-  let words={}, language='';
+  let words={}, language='', savedDate='';
   const translations=new Map();
   function terms(lang) {
     if (!translations.has(lang)) translations.set(lang,records('data/document_terms/'+lang+'.json').then(data=>{
@@ -120,6 +120,8 @@
     try {
       const response = await fetch(path,{...options,signal:pending.signal});
       if (!response.ok) throw Error('library');
+      const snapshot=response.headers?.get('X-Visable-Snapshot-Date');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(snapshot) && (!savedDate||savedDate>snapshot)) savedDate=snapshot;
       return await response.json();
     } finally { clearTimeout(timer); }
   }
@@ -412,6 +414,8 @@
     if (doc) button(header,(locale()==='ar'?'→ ':'← ')+t.back,()=>render('',filter,true,null,position));
     const heading=node(header,'h2',t.docs);heading.id='libraryTitle';
     button(header,t.close,()=>modal.close());
+    const saved=window.VisableOffline?.notice?.(locale(),savedDate);
+    if (saved) node(modal,'p',saved,'dl-snapshot').setAttribute('role','note');
     if (incomplete || (id && !doc)) {
       const note=node(modal,'div','','dl-condition');
       note.setAttribute('role','status');

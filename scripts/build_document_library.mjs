@@ -67,3 +67,31 @@ else writeFileSync(resolve(base, path), content);
 console.log(
   `Document library: ${forms.length} form families, ${verified}/${seen.size} editions with verified blank pages.`,
 );
+
+// Text only, for readers who explicitly save either public reference package.
+// No form image, filled PDF, identity document, query, or user data.
+const locales = 'ko en zh-CN zh-TW vi id ja tl ru fr es ar de tr uk'.split(' ');
+const dictionary = [
+  'doc_master.json',
+  'data/doc_guide.json',
+  'data/document_help.json',
+  'data/document_forms.json',
+  ...locales.map((lang) => 'data/document_terms/' + lang + '.json'),
+];
+const files = dictionary.map((name) => {
+  const body = read(name);
+  JSON.parse(body.toString());
+  return [name, body.length, createHash('sha256').update(body).digest('hex')];
+});
+const inventory = 'assets/js/document-offline-index.json';
+const manifest = JSON.stringify({ schema: 1, files }, null, 2) + '\n';
+if (process.argv.includes('--check'))
+  assert.equal(read(inventory).toString(), manifest, 'Run node scripts/build_document_library.mjs');
+else writeFileSync(resolve(base, inventory), manifest);
+console.log(
+  '[document_offline]',
+  files.length,
+  'public text files,',
+  files.reduce((sum, item) => sum + item[1], 0),
+  'bytes',
+);

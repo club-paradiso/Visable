@@ -3,6 +3,10 @@
 'use strict';
 const base = new URL(self.registration.scope);
 const generation = 'visable-public-v1-';
+const dictionary = new Set([
+  'doc_master.json','data/doc_guide.json','data/document_help.json','data/document_forms.json',
+  ...'ko en zh-CN zh-TW vi id ja tl ru fr es ar de tr uk'.split(' ').map(lang=>'data/document_terms/'+lang+'.json')
+]);
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
 async function saved(path, pkg, client) {
@@ -19,10 +23,11 @@ async function saved(path, pkg, client) {
       const html = (await response.text()).replace('<head>', '<head><meta name="visable-snapshot" content="' + date + '">');
       return new Response(html, {headers:response.headers});
     }
-    if (path.startsWith('data/')) client?.postMessage({type:'visable-snapshot', date});
+    if (path.startsWith('data/') || dictionary.has(path)) client?.postMessage({type:'visable-snapshot', date});
   }
-  if (!path.startsWith('data/')) return response;
+  if (!path.startsWith('data/') && !dictionary.has(path)) return response;
   const headers = new Headers({'Content-Type':'application/json', 'X-Visable-Edition':edition});
+  if (dictionary.has(path) && /^\d{4}-\d{2}-\d{2}$/.test(date)) headers.set('X-Visable-Snapshot-Date',date);
   return new Response(response.body, {headers});
 }
 
@@ -38,7 +43,8 @@ self.addEventListener('fetch', event => {
   } else {
     // No fallback for other pages, external fonts, forms, AI, API, or arbitrary query strings.
     const asset = /^assets\/(?:visable-(?:wordmark(?:-white)?|favicon)-[\w-]{6,32}\.svg|brand\/|manual-reader\/|(?:css|js)\/(?:checklist-(?:copy|progress)\.js$|document-library|document-help|journey-copy|preparation|manual-|visable-|ui-|service-navigation|anchored-overlay|tokens))/.test(path);
-    if (!asset && !/^data\/(manual-reader|manual-updates)\//.test(path)) return;
+    if (!asset && !dictionary.has(path) && !/^data\/(manual-reader|manual-updates)\//.test(path)) return;
+    if (dictionary.has(path) && url.search) return;
     if (url.search && !/^\?v=[\w.-]+$/.test(url.search)) return;
   }
   event.respondWith((async () => {

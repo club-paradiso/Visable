@@ -19,6 +19,14 @@ const server = createServer(async (req, res) => {
     if (outage && ['/manual.html','/assets/js/manual-reader.js','/data/manual-reader/search.json'].includes(url.pathname))
       return res.writeHead(outage, {'Content-Type':'text/plain'}).end('Unavailable');
     let data = await readFile(path);
+    if (corrupt.startsWith('dictionary-') && url.pathname.endsWith('/document-offline-index.json')) {
+      const index=JSON.parse(data);
+      if (corrupt==='dictionary-missing') index.files.pop();
+      if (corrupt==='dictionary-path') index.files[2][0]='api/ask';
+      if (corrupt==='dictionary-repeat') index.files[3]=index.files[0];
+      if (corrupt==='dictionary-integrity') index.files[0][2]='0'.repeat(64);
+      data=Buffer.from(JSON.stringify(index));
+    }
     if (corrupt && url.pathname.endsWith('/manual-offline-index.json')) {
       const index = JSON.parse(data);
       if (corrupt === 'duplicate') index.files.push(index.files[0]);
@@ -108,7 +116,7 @@ try {
   await page.locator('.prep-offline [role=status]').filter({hasText:'확인'}).waitFor();
   assert.equal(await pointer('manual'), snapshot);
   interrupt = false;
-  for (corrupt of ['duplicate','missing','image','edition','digest']) {
+  for (corrupt of ['duplicate','missing','image','edition','digest','dictionary-missing','dictionary-path','dictionary-repeat','dictionary-integrity']) {
     await save('manual');
     await pack('manual').locator('[data-save]').filter({hasText:'갱신'}).waitFor();
     assert.equal(await pointer('manual'), snapshot, 'Replaced a verified copy with an invalid manifest: ' + corrupt);
@@ -151,6 +159,10 @@ try {
   });
   if (process.env.DEBUG_PACK) console.log(await page.evaluate(async () => Promise.all((await caches.keys()).map(async k => [k,(await (await caches.open(k)).keys()).length]))));
   assert.ok(links.length > 100);
+  assert.equal(links.filter(url=>url.includes('/data/document_terms/')).length,15*(includePrepare?2:1));
+  assert.equal(links.filter(url=>url.endsWith('/doc_master.json')).length,includePrepare?2:1);
+  assert.equal(links.filter(url=>/\/assets\/forms\/|form_schemas|\/api\//.test(url)).length,0);
+  assert.ok(!requests.includes('/api/ask'));
   assert.equal((await page.evaluate(() => caches.keys())).length, includePrepare ? 3 : 2);
   assert.equal(links.filter(url => new URL(url).search || /\/api\/|\/ai\.html|form-helper|\/docs\//.test(url)).length, 0);
   disconnected = true;
@@ -163,6 +175,13 @@ try {
   await page.locator('.prep-offline summary').click();
   if (engine === chromium) assert.ok((await page.locator('.prep-offline summary').textContent()).includes('최신'));
   assert.ok((await pack('manual').textContent()).includes('2026-12-04'));
+  await page.evaluate(()=>window.VisableDocuments.open('doc_address'));
+  await page.locator('#documentLibrary[open] .dl-tip').waitFor();
+  assert.match(await page.locator('#documentLibrary .dl-snapshot').innerText(),/UTC/);
+  assert.match(await page.locator('#documentLibrary .dl-title').innerText(),/체류지/);
+  assert.equal(await page.evaluate(async()=>fetch('doc_master.json?x=1').then(r=>r.ok,()=>false)),false);
+  await page.keyboard.press('Escape');
+  await page.locator('#documentLibrary').waitFor({state:'hidden'});
   if (includePrepare) {
     await page.goto(origin + '/prepare.html?procedure=extension&current=D-2-1');
     await page.waitForSelector('#review');
@@ -171,6 +190,12 @@ try {
     assert.ok(await page.evaluate(() => Boolean(window.VisableChecklistProgress && window.VisableChecklistText?.('ko')?.cardDate)));
     assert.ok(await page.locator('#stay-head').isVisible());
     await page.locator('#review').click();
+    await page.locator('#checklist button[aria-label^="여권"]').first().click();
+    await page.locator('#documentLibrary[open] .dl-tip').waitFor();
+    assert.match(await page.locator('#documentLibrary .dl-tip').innerText(),/국적/);
+    assert.match(await page.locator('#documentLibrary .dl-snapshot').innerText(),/UTC/);
+    await page.locator('#documentLibrary .dl-notes summary').first().click();
+    await page.keyboard.press('Escape');
     await page.locator('[id="check-extension.passport"]').check();
     await page.selectOption('#kind','visa');
     await page.fill('#date','2028-02-29');

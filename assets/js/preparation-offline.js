@@ -5,6 +5,20 @@
   const marker = pkg => '.offline-' + pkg;
   const active = prefix + 'active';
   const manualIndex = 'assets/js/manual-offline-index.json';
+  const dictionaryIndex = 'assets/js/document-offline-index.json';
+  const dictionary = new Set([
+    'doc_master.json','data/doc_guide.json','data/document_help.json','data/document_forms.json',
+    ...'ko en zh-CN zh-TW vi id ja tl ru fr es ar de tr uk'.split(' ').map(lang=>'data/document_terms/'+lang+'.json')
+  ]);
+  // Only the known public texts, never URLs or paths supplied by the reader.
+  function dictionaryFiles(index) {
+    const required = new Set(dictionary);
+    if (index?.schema !== 1 || !Array.isArray(index.files) || index.files.length !== required.size ||
+        !index.files.every(f => Array.isArray(f) && f.length === 3 && required.delete(f[0]) &&
+          Number.isSafeInteger(f[1]) && f[1] > 0 && f[1] <= 256*1024 &&
+          typeof f[2]==='string' && /^[a-f0-9]{64}$/.test(f[2]))) throw Error('Invalid document set');
+    return index.files;
+  }
   const shared = [
     'assets/brand/preparation.webmanifest','assets/brand/visable-favicon.svg','assets/brand/visable-favicon.png',
     'assets/brand/visable-wordmark.svg','assets/brand/visable-wordmark-white.svg','assets/brand/logos/visable-wordmark-blue.svg',
@@ -123,6 +137,9 @@
       edition = index.editions.join('/');
       files = index.files;
     }
+    if (paths.has('assets/js/document-library.js')) {
+      files = files.concat(dictionaryFiles(await (await get(dictionaryIndex,signal)).json()));
+    }
     const references = new Set(files.map(([path]) => path));
     const name = prefix + pkg + '-' + crypto.randomUUID();
     const cache = await caches.open(name);
@@ -139,7 +156,8 @@
           const response = await get(path, signal);
           const body = await response.arrayBuffer();
           if (!body.byteLength || (checksum && (length !== body.byteLength || await digest(body) !== checksum))) throw Error('Edition incomplete');
-          if (checksum) checkReferences(path, body, edition, references);
+          if (dictionary.has(path)) JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));
+          else if (checksum) checkReferences(path, body, edition, references);
           // Avoid persisting arbitrary response headers, cookies and redirects.
           const type = response.headers.get('Content-Type');
           await cache.put(path, new Response(body, {headers:{'Content-Type':type || 'application/octet-stream'}}));
@@ -310,10 +328,21 @@
         if (Number.isFinite(quota - usage)) panel.querySelector('.offline-storage').textContent = t[17] + ' ' + Math.floor((quota - usage) / 1000000) + ' MB';
       } catch { /* Optional estimate, no storage permission requested. */ }
     }
+    const docs=window.VisableJourneyText?.(lang)?.docs;
+    if (docs) {
+      const available = document.createElement('p');
+      available.textContent = docs+' · '+t[0]+' (≈ 250 KB)';
+      panel.querySelector('p').after(available);
+    }
     host.replaceChildren(panel);
     mounts.set(host, {panel, refresh, status});
     panel.ontoggle = () => { if (panel.open) refresh(); };
     refresh();
   }
-  window.VisableOffline = {mount};
+  function notice(lang,date) {
+    const t=Object.hasOwn(translations, lang) ? translations[lang] : translations.en;
+    const saved=iso.test(date)?date:snapshot;
+    return saved ? t[9]+' '+saved+' (UTC) · '+t[3] : '';
+  }
+  window.VisableOffline = {mount,notice};
 })();
