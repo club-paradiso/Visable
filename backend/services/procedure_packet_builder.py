@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -47,9 +48,10 @@ try:  # pragma: no cover - import shim
 except Exception:  # pragma: no cover
     _sr = None  # type: ignore
 from . import document_labels as _document_labels
+from .structured_answer import is_conditional_document
 
 
-PROCEDURE_PACKET_VERSION = "2026-06-procedure-packet-and-application-helper-v1"
+PROCEDURE_PACKET_VERSION = "2026-12-procedure-packet-and-application-helper-v2"
 
 # ---------------------------------------------------------------------------
 # Procedure-key mappings
@@ -212,13 +214,18 @@ def _parent_code(status_code: str) -> str:
 
 
 def _visa_record(status_code: str) -> Optional[Dict[str, Any]]:
-    """Resolve a visa record by exact code, then by parent code."""
+    """Only use a parent for an actual, enumerated member of the family."""
     index = _load_visa_index()
     code = (status_code or "").strip().upper()
     if code in index:
         return index[code]
-    parent = _parent_code(code)
-    return index.get(parent)
+    parent = index.get(_parent_code(code))
+    if parent and any(
+        isinstance(item, dict) and item.get("code") == code
+        for key in ("subCodes", "subcodes") for item in (parent.get(key) or [])
+    ):
+        return parent
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -297,7 +304,9 @@ def _is_placeholder(text: str) -> bool:
 
 
 def _is_official_form(text: str) -> bool:
-    return any(marker in (text or "") for marker in _OFFICIAL_FORM_MARKERS)
+    return any(marker in (text or "") for marker in _OFFICIAL_FORM_MARKERS) or bool(
+        re.search(r"신청서\s*\(\s*별지\s*(?:제\s*)?34\s*호", text or "")
+    )
 
 
 def _looks_conditional(text: str) -> bool:
@@ -308,15 +317,13 @@ def _is_common_doc(text: str) -> bool:
     return any(marker in (text or "") for marker in _COMMON_DOC_MARKERS)
 
 
-def _classify_group(text: str, *, requiredness: str = "required", condition_ko: str = "") -> str:
-    """Group a document into common / required / conditional / additional."""
-    if requiredness in ("conditional",) or condition_ko or _looks_conditional(text):
-        return "conditionalDocs"
-    if _is_common_doc(text):
-        return "commonDocs"
-    if requiredness in ("optional", "additional"):
+def _classify_group(text: str, *, requiredness: str = "required") -> str:
+    """Use the same rule as sourced chat answers for verified documents."""
+    if requiredness in ("optional", "additional", "may_request"):
         return "additionalDocs"
-    return "requiredDocs"
+    if is_conditional_document(text, requiredness):
+        return "conditionalDocs"
+    return "commonDocs" if _is_common_doc(text) else "requiredDocs"
 
 
 def _make_document(
@@ -379,17 +386,21 @@ def _documents_from_sr_entries(entries: List[Dict[str, Any]]) -> Tuple[Dict[str,
             )
             if packet_doc is None:
                 continue
-            key = (packet_doc["nameKo"],)
+            group = _classify_group(text, requiredness=str(doc.get("requiredness") or "required"))
+            key = (group, packet_doc["nameKo"], packet_doc.get("conditionKo"), packet_doc.get("noteKo"))
             if key in seen:
+                existing = next(d for d in groups[group] if (
+                    d["nameKo"], d.get("conditionKo"), d.get("noteKo")
+                ) == key[1:])
+                _add_unique_source(existing["sourceRefs"], ref)
                 continue
             seen.add(key)
-            groups[_classify_group(text, requiredness=str(doc.get("requiredness") or "required"),
-                                   condition_ko=str(doc.get("conditionKo") or ""))].append(packet_doc)
+            groups[group].append(packet_doc)
     return groups, sources
 
 
 def _documents_from_visa_groups(
-    required_docs: Dict[str, Any], source_refs: List[Dict[str, Any]]
+    required_docs: Dict[str, Any], source_refs: List[Dict[str, Any]], *, issuance_summary: Optional[str] = None
 ) -> Dict[str, List[Dict[str, Any]]]:
     """Documents from visa_data procedure.requiredDocs (already grouped strings)."""
     groups = _empty_doc_groups()
@@ -398,6 +409,15 @@ def _documents_from_visa_groups(
         for item in (required_docs.get(group_key) or []):
             if not isinstance(item, str):
                 continue
+            # These are contextual extracts, not verified fee schedules.
+            # The F-5 note describes the *list*, not a document to prepare.
+            if re.search(r"(?:수입인지|수수료).{0,15}\d[\d,]*\s*만?\s*원", item) or item.startswith("위 항목은 영주증"):
+                continue
+            # The generic doc_app_form ID resolves to the domestic Form 34.
+            # Use an explicit name from the issuance procedure itself (C-3)
+            # or keep the uncertainty visible. Never substitute a domestic form.
+            if issuance_summary is not None and item == "doc_app_form":
+                item = "사증발급신청서" if "사증발급신청서" in issuance_summary else "신청서 (서식은 재외공관에 문의)"
             packet_doc = _make_document(
                 item,
                 requiredness="conditional" if group_key == "conditionalDocs" else "required",
@@ -410,11 +430,11 @@ def _documents_from_visa_groups(
             if key in seen:
                 continue
             seen.add(key)
-            # Respect the source grouping, but re-route official form / common
-            # docs to commonDocs and conditional-marked docs to conditionalDocs.
+            # Preserve optional/additional groups. A common-looking word in a
+            # qualification must not promote its whole row to a universal item.
             target = group_key
-            if group_key in ("requiredDocs", "additionalDocs"):
-                if _looks_conditional(item):
+            if group_key in ("requiredDocs", "commonDocs"):
+                if _looks_conditional(item) or is_conditional_document(item, ""):
                     target = "conditionalDocs"
                 elif _is_common_doc(item):
                     target = "commonDocs"
@@ -446,23 +466,12 @@ def _build_fees(record: Optional[Dict[str, Any]], packet_type: str) -> Dict[str,
             "sourceBacked": False,
             "limitationKo": "이 절차의 수수료는 현재 공식근거로 확정 표시할 수 없습니다. 면제·감면·온라인 신청 여부에 따라 달라질 수 있어 1345/HiKorea/관할기관에서 확인하세요.",
         }
-    items = []
-    for it in block["items"]:
-        if not isinstance(it, dict):
-            continue
-        label = str(it.get("name") or block.get("labelKo") or "수수료")
-        amount = str(it.get("display") or (f"{it.get('amountKRW'):,}원" if it.get("amountKRW") else ""))
-        items.append({
-            "labelKo": label,
-            "amountKo": amount,
-            "sourceBacked": False,  # feeInfo is verified:false -> display metadata only
-            "sourceRefs": [],
-        })
-    # feeInfo is explicitly verified:false / needsManualReview -> contextual at best.
+    # The defaults in feeInfo are explicitly unverified. Do not hand an
+    # amount to older clients that render each item without checking its flag.
     return {
-        "items": items,
+        "items": [],
         "sourceBacked": False,
-        "limitationKo": caution or "표시용 기본 수수료이며 최종 금액은 관할기관/1345/HiKorea에서 확인하세요.",
+        "limitationKo": caution or "수수료는 1345, HiKorea 또는 관할기관에서 확인하세요.",
     }
 
 
@@ -575,6 +584,55 @@ _HELPER_WARNINGS_KO = [
 ]
 
 
+def _visa_application_guide(helper_id: str, groups: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """A limited preparation guide for Form 17, sections 1 and 3 only.
+
+    Checked against rule_1106_full.txt lines 4137–4225, PDF pp.119–120.
+    This describes the held edition. It is not a verified current template.
+    """
+    caveat = "2026년 1월 23일 시행규칙 수록본의 일부 항목입니다. 적용 서식과 최신 판본은 관할 재외공관에서 확인하세요."
+    selected = []
+    for group in groups:
+        if group["groupId"] not in ("applicant_identity", "passport_arc_reference"):
+            continue
+        group["limitationKo"] = caveat
+        if group["groupId"] == "passport_arc_reference":
+            group["labelKo"] = "여권정보"
+            group["purposeKo"] = "여권에 기재된 정보를 확인하세요."
+        for field in group["fields"]:
+            if field["fieldId"] == "full_name":
+                field["labelKo"] = "여권에 기재된 영문 성명"
+        selected.append(group)
+    source = _packet_source(
+        source_family="law", source_name_ko="출입국관리법 시행규칙 (법무부령 제1106호)",
+        evidence_level="contextual", version_date="2026-01-23", page_range="pp. 119-120",
+        article="별지 제17호서식",
+    )
+    return {
+        "helperId": helper_id,
+        "titleKo": "사증발급신청서 작성 준비",
+        "procedureType": "visa_issuance",
+        "mode": "typing_guide_only",
+        "privacyMode": "no_storage_no_llm_for_personal_data",
+        "referencesOfficialForm": {
+            "nameKo": "사증발급신청서(별지 제17호 서식)",
+            "nameEn": "Visa Application Form",
+            "basisKo": source["sourceNameKo"],
+            "noteKo": caveat,
+        },
+        "fieldGroups": selected,
+        "preparationNotes": [caveat, "개인정보는 관할 재외공관이 안내하는 공식 서식에 직접 입력하세요."],
+        "sourceLens": {
+            "overallLevel": "limited",
+            "overallLabelKo": SOURCE_LENS_LABELS_KO["limited"],
+            "sources": [source],
+            "limitationKo": caveat,
+        },
+        "warnings": ["작성 준비용 안내입니다. 실제 신청서를 작성하거나 제출하지 않습니다.", *_HELPER_WARNINGS_KO[1:3]],
+        "finalAgencyNoteKo": "사증발급 여부와 신청서 접수 기준은 관할 재외공관에 확인하세요.",
+    }
+
+
 def build_application_typing_helper(
     packet_type: str,
     *,
@@ -616,6 +674,9 @@ def build_application_typing_helper(
                 for f in group["fields"]
             ],
         })
+    helper_id = f"typing-helper.{packet_type}" + (f".{status_code}" if status_code else "")
+    if packet_type == "visa_issuance":
+        return _visa_application_guide(helper_id, field_groups)
     preparation_notes = [
         "공식 통합신청서(별지 제34호 서식)는 정부 공식 양식을 사용해 직접 작성합니다.",
         "이 도우미는 작성 전에 어떤 정보를 준비하면 되는지 안내만 합니다.",
@@ -626,7 +687,6 @@ def build_application_typing_helper(
             0,
             "이 절차의 준비 서류 목록에 통합신청서(별지 제34호 서식)가 공식 서류로 포함되어 있습니다.",
         )
-    helper_id = f"typing-helper.{packet_type}" + (f".{status_code}" if status_code else "")
     return {
         "helperId": helper_id,
         "titleKo": f"{title_ko} 통합신청서 작성 준비 도우미",
@@ -752,11 +812,11 @@ def _decision_support(packet_type: str, status_code: str) -> Dict[str, Any]:
     return {"titleKo": "판단 전에 정리할 정보", "factsKo": facts, "officialQuestionsKo": questions}
 
 
-def _next_actions(packet_type: str, has_docs: bool) -> List[str]:
+def _next_actions(packet_type: str, has_docs: bool, status_code: str) -> List[str]:
     actions: List[str] = []
     if packet_type == "workplace_change":
         return [
-            "정확한 E-7 세부코드·승인 직종과 새 사업장의 업종·직무를 나란히 정리하세요.",
+            f"정확한 {status_code} 세부코드·승인 직종과 새 사업장의 업종·직무를 나란히 정리하세요.",
             "기존 회사 퇴사일과 새 회사 근무 시작 예정일을 확인하세요.",
             "새 근무를 시작하기 전에 1345 또는 관할 출입국기관에 허가·신고 유형을 확인하세요.",
             "확인된 유형에 맞춰 통합신청서와 공식 제출서류를 준비하세요.",
@@ -765,7 +825,8 @@ def _next_actions(packet_type: str, has_docs: bool) -> List[str]:
         actions.append("준비 서류 목록을 공식 기준에 맞춰 하나씩 확인·준비하세요.")
     else:
         actions.append("필요 서류는 1345/HiKorea/관할 출입국·외국인관서에서 공식 목록을 확인하세요.")
-    actions.append("통합신청서(별지 제34호 서식) 작성 항목을 미리 확인하고, 개인정보는 공식 서식에 직접 작성하세요.")
+    if packet_type in _FORM_HELPER_TYPE_BY_PACKET:
+        actions.append("통합신청서(별지 제34호 서식)가 필요한지 확인한 뒤 개인정보는 공식 서식에 직접 작성하세요.")
     actions.append("HiKorea 예약 또는 관할 출입국·외국인관서 방문 가능 여부를 확인하세요.")
     actions.append("정확한 수수료·신청 시점·관할기관은 1345 또는 HiKorea에서 확인하세요.")
     return actions
@@ -787,6 +848,36 @@ def _risk_flags(packet_type: str) -> List[Dict[str, Any]]:
             "severity": "reminder",
         })
     return flags
+
+
+def _confirmed_entries(
+    parent: str, exact: str, packet_type: str
+) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """Match the scope of the source, never widen it to make a full packet.
+
+    A family selection cannot merge lists restricted to individual subcodes.
+    Return those codes separately so the user can select the relevant one.
+    """
+    procedure = _SR_PROCEDURE_TYPE_BY_PACKET.get(packet_type)
+    if _sr is None or not procedure:
+        return [], []
+    try:
+        entries = _sr.get_source_confirmed_structured_requirements(
+            parent, {"procedureType": procedure, "subCode": exact if exact != parent else None}
+        )
+    except Exception:  # pragma: no cover - continue with contextual data only
+        return [], []
+    if exact != parent:
+        return entries, []
+    general, choices = [], []
+    for entry in entries:
+        codes = ([entry["subCode"]] if entry.get("subCode") else []) + (entry.get("subCodesCovered") or [])
+        if not codes:
+            general.append(entry)
+        for code in codes:
+            if code not in choices and _parent_code(code) == parent and _visa_record(code):
+                choices.append(code)
+    return general, choices
 
 
 def build_procedure_packet(
@@ -829,23 +920,31 @@ def build_procedure_packet(
         }
 
     record = _visa_record(exact_code)
+    # A family record can identify a known subtype, but its fees, documents,
+    # timing and booking metadata are not evidence for this exact subtype.
+    exact_record = record if record and record.get("code") == exact_code else None
     procedure_vd_key = PROCEDURE_KEY_BY_PACKET_TYPE.get(packet_type, "")
-    procedure_obj = ((record or {}).get("procedures") or {}).get(procedure_vd_key) if record else None
-    procedure_available = bool(isinstance(procedure_obj, dict) and procedure_obj.get("available"))
+    procedure_obj = ((exact_record or {}).get("procedures") or {}).get(procedure_vd_key)
+    sr_entries, choices = _confirmed_entries(parent, exact_code, packet_type) if record else ([], [])
+    procedure_available = bool(
+        sr_entries or (isinstance(procedure_obj, dict) and procedure_obj.get("available"))
+    )
+    family_reference = bool(record and not exact_record and not sr_entries)
+    select_subtype = bool(choices and not sr_entries)
+    scope = {
+        "knownStatus": bool(record),
+        "relatedStatusCodes": choices or ([parent] if family_reference else []),
+    }
+    if not record:
+        scope["kind"] = "unknown"
+    elif select_subtype:
+        scope["kind"] = "selectSubtype"
+    elif family_reference:
+        scope["kind"] = "familyReference"
+    else:
+        scope["kind"] = "subtype" if exact_code != parent else "family"
 
     # --- documents: prefer source-confirmed structured requirements ---------
-    sr_type = _SR_PROCEDURE_TYPE_BY_PACKET.get(packet_type)
-    sr_entries: List[Dict[str, Any]] = []
-    if _sr is not None and sr_type:
-        try:
-            sr_entries = _sr.get_source_confirmed_structured_requirements(
-                parent, {"procedureType": sr_type, "subCode": exact_code if exact_code != parent else None}
-            )
-            if not sr_entries and exact_code != parent:  # parent-level entries (subCode None) still apply
-                sr_entries = _sr.get_source_confirmed_structured_requirements(parent, {"procedureType": sr_type})
-        except Exception:  # pragma: no cover - defensive
-            sr_entries = []
-
     doc_sources: List[Dict[str, Any]] = []
     doc_limitation = ""
     if sr_entries:
@@ -856,9 +955,18 @@ def build_procedure_packet(
         doc_groups = _empty_doc_groups()
         documents_level = "unavailable"
         documents_source_backed = False
-        if procedure_available and isinstance(procedure_obj.get("requiredDocs"), dict):
+        if select_subtype:
+            documents_level = "limited"
+            doc_limitation = "확인된 서류 목록은 일부 세부코드에만 적용됩니다. 해당 세부코드를 먼저 선택하세요."
+        elif family_reference:
+            documents_level = "limited"
+            doc_limitation = "선택한 세부코드에 적용되는 서류를 확인할 수 없습니다. 상위 자격 안내는 참고용입니다."
+        elif procedure_available and isinstance(procedure_obj.get("requiredDocs"), dict):
             visa_sources = _manual_source_from_visa_refs(procedure_obj.get("manualRefs"))
-            doc_groups = _documents_from_visa_groups(procedure_obj["requiredDocs"], visa_sources)
+            doc_groups = _documents_from_visa_groups(
+                procedure_obj["requiredDocs"], visa_sources,
+                issuance_summary=str(procedure_obj.get("summary") or "") if packet_type == "visa_issuance" else None,
+            )
             if _doc_count(doc_groups) > 0:
                 doc_sources = visa_sources
                 documents_level = "contextual"
@@ -893,7 +1001,7 @@ def build_procedure_packet(
 
     # --- applicability ------------------------------------------------------
     summary_ko = ""
-    if isinstance(procedure_obj, dict) and procedure_obj.get("summary"):
+    if not select_subtype and isinstance(procedure_obj, dict) and procedure_obj.get("summary"):
         summary_ko = str(procedure_obj.get("summary"))
     applicability = {
         "summaryKo": summary_ko or f"{title_ko} 절차 준비 안내입니다.",
@@ -906,22 +1014,24 @@ def build_procedure_packet(
         "sourceBacked": False,
         "limitationKo": "정확한 신청 가능 시점·기한은 공식근거로 확정 표시할 수 없습니다. 1345/HiKorea/관할기관에서 확인하세요.",
     }
-    if packet_type == "extension":
+    permanent_card = parent == "F-5" and packet_type == "extension" and bool(record)
+    issuance = packet_type == "visa_issuance"
+    if packet_type == "extension" and procedure_available and not permanent_card:
         timing["triggerEventKo"] = "체류기간 만료 전"
-    if isinstance(record, dict) and record.get("period"):
-        timing["stayPeriodHintKo"] = str(record.get("period"))
+    if exact_record and not permanent_card and not issuance and exact_record.get("period"):
+        timing["stayPeriodHintKo"] = str(exact_record.get("period"))
 
     # --- fees ---------------------------------------------------------------
-    fees = _build_fees(record, packet_type)
+    fees = _build_fees(exact_record if not permanent_card else None, packet_type)
 
     # --- channels -----------------------------------------------------------
     channels: Dict[str, Any] = {
         "immigrationOfficeVisit": {"availableKo": "관할 출입국·외국인관서 방문", "sourceBacked": False},
         "limitationKo": "예약 필요 여부·온라인 신청 가능 여부는 HiKorea/1345/관할기관에서 확인하세요.",
     }
-    if isinstance(record, dict) and record.get("hikorea_task_type"):
+    if exact_record and not permanent_card and not issuance and exact_record.get("hikorea_task_type"):
         channels["hikoreaReservation"] = {
-            "taskTypeKo": str(record.get("hikorea_task_type")),
+            "taskTypeKo": str(exact_record.get("hikorea_task_type")),
             "noteKo": "HiKorea 전자민원 또는 방문예약 가능 여부를 확인하세요.",
             "sourceBacked": False,
         }
@@ -939,6 +1049,36 @@ def build_procedure_packet(
         packet_type, status_code=exact_code, has_official_form_document=has_official_form, locale=locale,
     )
 
+    # Avoid directing people to a domestic Form 34 or an extension appointment
+    # when the selected subject is a visa abroad or permanent residence card.
+    related_form = _FORM_HELPER_TYPE_BY_PACKET.get(packet_type)
+    jurisdiction = {
+        "summaryKo": "체류지에 따른 관할 출입국·외국인관서를 확인하세요.",
+        "limitationKo": "정확한 관할 기관은 체류지에 따라 다르므로 HiKorea/1345에서 확인하세요.",
+    }
+    actions = _next_actions(packet_type, _doc_count(doc_groups) > 0, exact_code)
+    support = _decision_support(packet_type, exact_code)
+    risks = _risk_flags(packet_type)
+    if not record or permanent_card or issuance:
+        related_form, risks, support = None, [], None
+        if not issuance or not record:
+            helper = None
+        if not record:
+            scope["noticeKo"] = "이 체류자격 코드를 확인하지 못했습니다. 자격과 세부코드를 먼저 확인하세요."
+        elif permanent_card:
+            scope["kind"] = "permanentCard"
+            title_ko, title_en = "영주증 재발급 확인", "Permanent residence card reissue"
+            scope["noticeKo"] = "영주자격은 일반 체류기간 연장 대상이 아닙니다. 영주증 유효기간과 재발급 절차를 확인하세요."
+        else:
+            scope["noticeKo"] = "사증발급은 국내 체류절차와 다릅니다. 관할 재외공관에서 신청 경로와 서류를 확인하세요."
+        actions = [scope["noticeKo"]]
+        channels = {"limitationKo": actions[0]}
+        jurisdiction = {"summaryKo": actions[0], "limitationKo": actions[0]}
+        applicability["summaryKo"] = summary_ko or actions[0]
+    elif select_subtype or family_reference:
+        scope["noticeKo"] = doc_limitation
+        actions = [doc_limitation, "정확한 적용 조건은 1345 또는 관할기관에서 확인하세요."]
+        related_form = None
     packet_id = f"packet.{exact_code}.{packet_type}"
     return {
         "packetId": packet_id,
@@ -954,11 +1094,9 @@ def build_procedure_packet(
         "documents": documents_block,
         "fees": fees,
         "channels": channels,
-        "officeAndJurisdiction": {
-            "summaryKo": "관할 출입국·외국인관서(체류지 기준)에서 처리됩니다.",
-            "limitationKo": "정확한 관할 기관은 체류지에 따라 다르므로 HiKorea/1345에서 확인하세요.",
-        },
-        "riskFlags": _risk_flags(packet_type),
+        "officeAndJurisdiction": jurisdiction,
+        "scope": scope,
+        "riskFlags": risks,
         "sourceLens": source_lens,
         "coverageSummary": _coverage_summary(
             overall_level=overall,
@@ -966,14 +1104,14 @@ def build_procedure_packet(
             procedure_available=procedure_available,
         ),
         "applicationTypingHelper": helper,
-        "nextActions": _next_actions(packet_type, _doc_count(doc_groups) > 0),
-        "decisionSupport": _decision_support(packet_type, exact_code),
-        "formHelper": {
-            "formId": "F01",
-            "type": _FORM_HELPER_TYPE_BY_PACKET.get(packet_type, ""),
-        } if packet_type in _FORM_HELPER_TYPE_BY_PACKET else None,
-        "finalAgencyNoteKo": FINAL_AGENCY_NOTE_KO,
-        "finalAgencyNoteEn": FINAL_AGENCY_NOTE_EN,
+        "nextActions": actions,
+        "decisionSupport": support,
+        "formHelper": {"formId": "F01", "type": related_form} if related_form else None,
+        "finalAgencyNoteKo": helper["finalAgencyNoteKo"] if issuance and helper else FINAL_AGENCY_NOTE_KO,
+        "finalAgencyNoteEn": (
+            "Confirm visa issuance and application requirements with the responsible Korean mission."
+            if issuance else FINAL_AGENCY_NOTE_EN
+        ),
         "version": PROCEDURE_PACKET_VERSION,
     }
 
@@ -1043,6 +1181,6 @@ def build_available_packets_for_status(status_code: str, locale: str = "ko") -> 
                 k: len(packet["documents"][k])
                 for k in ("commonDocs", "requiredDocs", "conditionalDocs", "additionalDocs")
             },
-            "hasApplicationTypingHelper": "applicationTypingHelper" in packet,
+            "hasApplicationTypingHelper": bool(packet.get("applicationTypingHelper")),
         })
     return summaries

@@ -200,6 +200,15 @@ def _split_document(text: str) -> Dict[str, str]:
     return {"label": label, "examples": examples, "source_text": raw}
 
 
+def is_conditional_document(text: str, requiredness: str) -> bool:
+    """Qualification in a verified line is distinct from examples and notes.
+
+    conditionKo can describe substitutions, exemptions and even packaging
+    instructions for a *required* item. Keep the whole note with the line.
+    """
+    return requiredness == "conditional" or bool(_CONDITIONAL_MARKER_RE.search(text))
+
+
 def bucket_documents(documents: Sequence[Any]) -> Dict[str, List[Dict[str, str]]]:
     """Bucket canonical document entries without changing membership.
 
@@ -224,7 +233,7 @@ def bucket_documents(documents: Sequence[Any]) -> Dict[str, List[Dict[str, str]]
             item["condition"] = condition
         if requiredness in {"optional", "additional", "may_request"}:
             buckets["additional"].append(item)
-        elif requiredness == "conditional" or _CONDITIONAL_MARKER_RE.search(item["source_text"]):
+        elif is_conditional_document(item["source_text"], requiredness):
             buckets["conditional"].append(item)
         elif item["label"].split(" (", 1)[0].strip() in _BASE_DOCUMENTS:
             buckets["common"].append(item)

@@ -100,6 +100,117 @@ class PacketModelTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # 2. Document grouping
 # ---------------------------------------------------------------------------
+class ScopeTests(unittest.TestCase):
+    def test_only_source_covered_subtypes_receive_a_confirmed_list(self):
+        select = ppb.build_procedure_packet("D-4", "extension")
+        self.assertTrue(select["coverageSummary"]["isLimited"])
+        self.assertEqual(select["scope"]["kind"], "selectSubtype")
+        self.assertEqual(select["scope"]["relatedStatusCodes"], ["D-4-1", "D-4-7"])
+        self.assertEqual(_all_doc_rows(select), [])
+        for code in ("D-4-1", "D-4-7"):
+            covered = ppb.build_procedure_packet(code, "extension")
+            self.assertTrue(covered["documents"]["sourceBacked"])
+            self.assertTrue(_all_doc_rows(covered))
+            self.assertEqual(covered["scope"]["kind"], "subtype")
+        specific = ppb.build_procedure_packet("D-4-2K", "extension")
+        self.assertFalse(specific["documents"]["sourceBacked"])
+        self.assertIn("D-4-2K", specific["applicability"]["summaryKo"])
+        self.assertTrue(_all_doc_rows(specific))
+
+    def test_never_certifies_parent_evidence_for_an_exact_subtype(self):
+        for code in ("D-2-1", "D-2-2", "D-4-3", "E-7-1", "F-6-1"):
+            p = ppb.build_procedure_packet(code, "extension")
+            self.assertEqual(p["scope"]["kind"], "familyReference")
+            self.assertEqual(p["scope"]["relatedStatusCodes"], [p["parentStatusCode"]])
+            self.assertTrue(p["coverageSummary"]["isLimited"])
+            self.assertFalse(p["coverageSummary"]["procedureAvailable"])
+            self.assertEqual(_all_doc_rows(p), [])
+            self.assertNotIn("hikoreaReservation", p["channels"])
+            self.assertNotIn("stayPeriodHintKo", p["timing"])
+            self.assertIsNone(p["formHelper"])
+
+    def test_unknown_subtype_does_not_inherit_records(self):
+        for code in ("F-6-99", "D-2-999", "E-7-4-X"):
+            p = ppb.build_procedure_packet(code, "extension")
+            self.assertFalse(p["scope"]["knownStatus"])
+            self.assertEqual(p["scope"]["relatedStatusCodes"], [])
+            self.assertEqual(p["coverageSummary"]["level"], "unavailable")
+            self.assertEqual(_all_doc_rows(p), [])
+            self.assertFalse(p["applicationTypingHelper"])
+            self.assertNotIn("triggerEventKo", p["timing"])
+            self.assertEqual(ppb.build_available_packets_for_status(code), [])
+
+    def test_examples_and_instructions_are_not_independent_conditions(self):
+        p = ppb.build_procedure_packet("D-2", "extension")
+        self.assertEqual(len(p["documents"]["requiredDocs"]), 3)
+        self.assertEqual(len(p["documents"]["conditionalDocs"]), 1)
+        for key in ("D-2", "D-4-1", "E-7"):
+            docs = ppb.build_procedure_packet(key, "extension")["documents"]
+            self.assertFalse(any("(예:" in d["nameKo"] for d in docs["conditionalDocs"]))
+            self.assertTrue(any("(예:" in d["nameKo"] for d in docs["requiredDocs"]))
+            self.assertEqual(len(docs["conditionalDocs"]), 1)
+        registration = ppb.build_procedure_packet("D-2", "registration")["documents"]
+        self.assertFalse(registration["conditionalDocs"])
+        self.assertTrue(any("대체서류" in row.get("conditionKo", "") for row in registration["requiredDocs"]))
+        health = ppb.build_procedure_packet("E-10", "registration")["documents"]
+        self.assertTrue(any("밀봉" in row.get("conditionKo", "") for row in health["requiredDocs"]))
+
+    def test_all_confirmed_entries_retain_every_line_and_condition(self):
+        from services.structured_answer import bucket_documents
+
+        for code, entries in ppb._sr._load_raw()["by_status"].items():
+            for entry in entries:
+                if not ppb._sr.is_source_confirmed(entry):
+                    continue
+                with self.subTest(code=code, procedure=entry["procedureType"]):
+                    docs = entry["documents"]
+                    groups, sources = ppb._documents_from_sr_entries([entry])
+                    actual = [row for rows in groups.values() for row in rows]
+                    self.assertEqual(len(actual), len(docs))
+                    self.assertTrue(all(row["sourceRefs"] == sources for row in actual))
+                    self.assertCountEqual(
+                        [(row["nameKo"], row.get("conditionKo", "")) for row in actual],
+                        [(d["textKo"].strip(), d.get("conditionKo") or "") for d in docs],
+                    )
+                    self.assertCountEqual(
+                        [d["nameKo"] for d in groups["conditionalDocs"]],
+                        [row["source_text"] for row in bucket_documents(docs)["conditional"]],
+                    )
+
+    def test_only_verified_fee_amounts_may_be_returned(self):
+        for code in ppb._load_visa_index():
+            for key in ppb.PACKET_TYPE_BY_PROCEDURE_KEY:
+                p = ppb.build_procedure_packet(code, key)
+                if not p["fees"]["sourceBacked"]:
+                    self.assertEqual(p["fees"]["items"], [])
+                    self.assertTrue(p["fees"]["limitationKo"])
+                for d in _all_doc_rows(p):
+                    if not d["sourceBacked"]:
+                        self.assertNotRegex(d["nameKo"], r"(수수료|수입인지).*\d[\d,]*\s*만?\s*원")
+
+    def test_permanent_residence_card_is_not_a_stay_extension(self):
+        p = ppb.build_procedure_packet("F-5", "extension")
+        self.assertIn("영주증 재발급", p["titleKo"])
+        self.assertNotIn("triggerEventKo", p["timing"])
+        self.assertFalse(p["formHelper"])
+        self.assertFalse(p["riskFlags"])
+        self.assertFalse(any("위 항목" in row["nameKo"] for row in _all_doc_rows(p)))
+
+    def test_issuance_stays_separate_from_in_country_procedures(self):
+        for code in ("C-3", "D-2"):
+            p = ppb.build_procedure_packet(code, "visaIssuance")
+            self.assertNotIn("hikoreaReservation", p["channels"])
+            self.assertFalse(p["formHelper"])
+            guide = p["applicationTypingHelper"]
+            self.assertEqual(guide["mode"], "typing_guide_only")
+            self.assertIn("제17호", guide["referencesOfficialForm"]["nameKo"])
+            self.assertIn("2026-01-23", guide["sourceLens"]["sources"][0]["versionDate"])
+            self.assertNotIn("제34호", json.dumps(p, ensure_ascii=False))
+            self.assertTrue(all(not row["isOfficialForm"] for row in _all_doc_rows(p)))
+            self.assertTrue(any("사증발급" in row["nameKo"] for row in _all_doc_rows(p)))
+            self.assertTrue(all(field["doNotStore"] for group in guide["fieldGroups"] for field in group["fields"]))
+
+
 class DocumentGroupingTests(unittest.TestCase):
     def test_source_confirmed_groups_documents(self):
         p = ppb.build_procedure_packet("D-2", "extension")
@@ -347,6 +458,17 @@ class ProcedurePacketEndpointTests(unittest.TestCase):
     def setUp(self):
         if self.client is None:
             self.skipTest(f"FastAPI TestClient unavailable: {getattr(self, '_skip_reason', '')}")
+
+    def test_packet_status_is_a_public_category_only(self):
+        invalid = "not-a-code-private-input"
+        for url in ("/api/procedure-packet", f"/api/visas/{invalid}/packets"):
+            resp = self.client.get(url, params={"status": invalid, "procedure": "extension"})
+            self.assertEqual(resp.status_code, 400)
+            self.assertNotIn(invalid, resp.text.lower())
+        for code in ("D-2-2", "E-7-91FTA", "K-STAR", "REGION-S", "YOUTH-STAY"):
+            resp = self.client.get("/api/procedure-packet", params={"status": code, "procedure": "extension"})
+            self.assertEqual(resp.status_code, 200, code)
+            self.assertTrue(resp.json()["scope"]["knownStatus"])
 
     def test_valid_status_procedure_returns_packet(self):
         resp = self.client.get("/api/procedure-packet", params={"status": "D-2", "procedure": "extension"})

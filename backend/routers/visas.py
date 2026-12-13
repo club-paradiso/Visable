@@ -8,9 +8,19 @@ No ``from __future__ import annotations`` here on purpose: FastAPI must see the 
 objects (``pb.X`` is a closure variable of the factory, not a module global).
 """
 
+import re
 from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
+
+
+def _packet_status(value: str) -> str:
+    # Only category codes can be reflected into packet IDs and labels. Do not
+    # echo arbitrary text or personal field values in responses, even errors.
+    code = value.strip().upper()
+    if not re.fullmatch(r"(?:[A-Z]-\d{1,2}(?:-[A-Z0-9]{1,8})?|K-STAR|REGION-S|YOUTH-STAY|REGIONAL-[DE]-[27])", code):
+        raise HTTPException(status_code=400, detail={"error": "invalid_status"})
+    return code
 
 
 def build_router(pb) -> APIRouter:
@@ -110,7 +120,7 @@ def build_router(pb) -> APIRouter:
                 detail={"error": "missing_parameters",
                         "message": "Provide non-empty 'status' and 'procedure'."},
             )
-        packet = pb._build_procedure_packet(status_code, procedure_key, locale=locale or "ko")
+        packet = pb._build_procedure_packet(_packet_status(status_code), procedure_key, locale=locale or "ko")
         if packet.get("packetType") == "unknown":
             raise HTTPException(
                 status_code=400,
@@ -126,6 +136,7 @@ def build_router(pb) -> APIRouter:
         status_code: str, locale: str = "ko"
     ) -> Dict[str, Any]:
         """List preparation packets buildable for a status (deterministic, no LLM)."""
+        status_code = _packet_status(status_code)
         if pb._build_available_packets_for_status is None:
             return {"statusCode": status_code, "available": False, "packets": []}
         summaries = pb._build_available_packets_for_status(status_code, locale=locale or "ko")
