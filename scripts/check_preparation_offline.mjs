@@ -162,6 +162,8 @@ try {
   assert.equal(links.filter(url=>url.includes('/data/document_terms/')).length,15*(includePrepare?2:1));
   assert.equal(links.filter(url=>url.endsWith('/doc_master.json')).length,includePrepare?2:1);
   assert.equal(links.filter(url=>/\/assets\/forms\/|form_schemas|\/api\//.test(url)).length,0);
+  assert.equal(links.filter(url=>url.endsWith('/assets/js/waymaker-progress.js')).length,includePrepare?1:0);
+  assert.equal(links.filter(url=>/\/assets\/js\/waymaker-(?!progress\.js$)/.test(url)).length,0);
   assert.ok(!requests.includes('/api/ask'));
   assert.equal((await page.evaluate(() => caches.keys())).length, includePrepare ? 3 : 2);
   assert.equal(links.filter(url => new URL(url).search || /\/api\/|\/ai\.html|form-helper|\/docs\//.test(url)).length, 0);
@@ -188,6 +190,7 @@ try {
     assert.ok(await page.evaluate(() => document.querySelector('.bar img').naturalWidth > 0));
     assert.ok(await page.evaluate(() => Boolean(window.VisablePrep)));
     assert.ok(await page.evaluate(() => Boolean(window.VisableChecklistProgress && window.VisableChecklistText?.('ko')?.cardDate)));
+    assert.ok(await page.evaluate(() => typeof window.VisablePacketProgress?.matches === 'function'));
     assert.ok(await page.locator('#stay-head').isVisible());
     await page.locator('#review').click();
     await page.locator('#checklist button[aria-label^="여권"]').first().click();

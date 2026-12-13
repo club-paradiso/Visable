@@ -42,7 +42,7 @@ self.addEventListener('fetch', event => {
     if (!['prepare.html', 'manual.html'].includes(path)) return;
   } else {
     // No fallback for other pages, external fonts, forms, AI, API, or arbitrary query strings.
-    const asset = /^assets\/(?:visable-(?:wordmark(?:-white)?|favicon)-[\w-]{6,32}\.svg|brand\/|manual-reader\/|(?:css|js)\/(?:checklist-(?:copy|progress)\.js$|document-library|document-help|journey-copy|preparation|manual-|visable-|ui-|service-navigation|anchored-overlay|tokens))/.test(path);
+    const asset = /^assets\/(?:visable-(?:wordmark(?:-white)?|favicon)-[\w-]{6,32}\.svg|brand\/|manual-reader\/|(?:css|js)\/(?:checklist-(?:copy|progress)\.js$|waymaker-progress\.js$|document-library|document-help|journey-copy|preparation|manual-|visable-|ui-|service-navigation|anchored-overlay|tokens))/.test(path);
     if (!asset && !dictionary.has(path) && !/^data\/(manual-reader|manual-updates)\//.test(path)) return;
     if (dictionary.has(path) && url.search) return;
     if (url.search && !/^\?v=[\w.-]+$/.test(url.search)) return;
