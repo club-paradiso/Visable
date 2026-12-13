@@ -14,7 +14,7 @@
     pendingRestore = function () {
       restoreFrame = 0;
       pendingRestore = null;
-      if (!previous.locked) document.documentElement.classList.remove('vs-reminder-open');
+      if (!previous.locked) document.documentElement.classList.remove('vs-reminder-open', 'vs-reminder-gutter');
       var opener = previous.opener && previous.opener.isConnected ? previous.opener : document.querySelector('.cs-tools-core [data-cs-tool="reminders"]');
       if (opener) {
         if (!previous.suggestion) opener.setAttribute('aria-expanded', 'false');
@@ -43,7 +43,11 @@
     };
     document.documentElement.style.scrollBehavior = 'auto';
     window.scrollTo({ left: state.x, top: state.y, behavior: 'instant' });
-    document.documentElement.classList.add('vs-reminder-open');
+    // A forced gutter on an overlay scrollbar narrows the directory and
+    // changes the point saved by the browser when opening a history entry.
+    var root = document.documentElement;
+    if (!state.locked) root.classList.toggle('vs-reminder-gutter', window.innerWidth > root.clientWidth);
+    root.classList.add('vs-reminder-open');
     dialog.showModal();
     dialog.dispatchEvent(new CustomEvent('visable:open', { detail: { opener: state.opener } }));
     if (state.opener && !state.suggestion) state.opener.setAttribute('aria-expanded', 'true');

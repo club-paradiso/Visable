@@ -1306,7 +1306,11 @@ function modalFocusables(modal) {
         .filter(el => el.tabIndex !== -1 && !el.hidden && !el.closest('[inert]') && el.getClientRects().length > 0);
 }
 function syncModalScrollLock() {
-    document.documentElement.classList.toggle('vs-overlay-open', !!activeModal || !!document.querySelector('.modal-overlay.active') || document.body.classList.contains('drawer-open'));
+    const root = document.documentElement;
+    const open = !!activeModal || !!document.querySelector('.modal-overlay.active') || document.body.classList.contains('drawer-open');
+    if (open === root.classList.contains('vs-overlay-open')) return;
+    root.classList.toggle('vs-overlay-gutter', open && window.innerWidth > root.clientWidth);
+    root.classList.toggle('vs-overlay-open', open);
 }
 function trapModalFocus(e) {
     if (e.defaultPrevented || e.key !== 'Tab' || !activeModal || document.querySelector('dialog[open]')) return;

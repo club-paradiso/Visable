@@ -54,6 +54,7 @@ test('reminder popup restores focus, scrolling and logo geometry after repeated 
   const trigger = await reminder(page);
   await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const before = await geometry(page);
+  const anchor = await trigger.evaluate(el => el.getBoundingClientRect().top + window.scrollY);
   for (const method of ['button', 'escape', 'backdrop', 'button']) {
     // Pointer activation avoids the test driver's own automatic scrolling.
     const target = await trigger.boundingBox();
@@ -61,6 +62,8 @@ test('reminder popup restores focus, scrolling and logo geometry after repeated 
     const popup = page.locator('#reminderDialog');
     await expect(popup).toBeVisible();
     await expect(page.locator('#reminderForm')).toHaveCount(1);
+    // Opening the layer must not reflow rows in the underlying catalogue.
+    expect(Math.abs(await trigger.evaluate(el => el.getBoundingClientRect().top + window.scrollY) - anchor)).toBeLessThanOrEqual(1);
     const bounds = await popup.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
