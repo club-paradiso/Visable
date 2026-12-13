@@ -285,49 +285,103 @@ function findDocumentAliases(query) {
   return matchedCanonicals;
 }
 
-function filterStatusCandidatesByQuery(candidateCodes, query, lang) {
-  var q = normalize(query);
-  if (!q) return candidateCodes.slice();
-  // A complete code is an identifier. D-1 must not match D-10, and
-  // E-7-1 must not match the prefix of E-7-10 or unrelated descriptions.
-  var typed = q.toUpperCase().replace(/^([A-H])(\d)/, '$1-$2');
-  if (/^[A-H]-\d{1,2}(?:-[A-Z0-9]+)?$/.test(typed)) {
-    return candidateCodes.filter(function (code) {
-      return code === typed || code.startsWith(typed + '-');
-    });
-  }
-  return candidateCodes.filter(function (code) {
-    var rawEntry = VISA_DESCRIPTIONS[code] || {};
-    var info = getVisaInfo(code, lang);
-    var combined = normalize(
-      code + ' ' +
-      info.name + ' ' +
-      (info.name_ko || '') + ' ' +
-      info.en + ' ' +
-      (rawEntry.name || '') + ' ' + (rawEntry.en || '') + ' ' +
-      (rawEntry['zh-CN'] || '') + ' ' +
-      (rawEntry.vi || '') + ' ' +
-      (rawEntry.id || '') + ' ' +
-      (rawEntry.ja || '') + ' ' +
-      (rawEntry.ar || '') + ' ' +
-      info.desc
-    );
-    return combined.includes(q);
+// Only a *whole* code is an identifier. Search every named member of a
+// grouped row, but always present and select the original group as a unit.
+function codeQuery(query) {
+  if (!query || String(query).length > 48) return '';
+  var value = String(query || '').normalize('NFKC').trim().toUpperCase()
+    .replace(/[‐‑‒–—―−－]/g,'-').replace(/\s*-\s*/g,'-')
+    .replace(/^([A-H])\s+(?=\d)/,'$1').replace(/(\d)\s+(?=\d)/g,'$1-');
+  if (/^[A-H]\d{1,5}(?:[A-Z]\d{0,2})?$/.test(value)) return value;
+  var match = /^([A-H])-?(\d{1,2})(-[A-Z0-9]{1,8})?$/.exec(value);
+  return match ? match[1]+'-'+match[2]+(match[3] || '') : '';
+}
+
+function splitQuery(query) {
+  var single = codeQuery(query);
+  if (single) return {codes:[single], words:''};
+  // Match a code and a document independently. A match for “passport”
+  // elsewhere in the corpus must not override the requested status.
+  var codes = [];
+  var words = [];
+  String(query || '').normalize('NFKC').split(/\s+/).forEach(function (term) {
+    var code = codeQuery(term);
+    if (code) codes.push(code);
+    else if (term) words.push(term);
+  });
+  return {codes:codes, words:words.join(' ')};
+}
+
+function codeMembers(rawCode) {
+  return String(rawCode || '').split('·').map(function (s) {
+    var code = s.trim();
+    return code === 'F-5 전체' ? 'F-5' : code;
   });
 }
 
-function searchChecklistsByDocQuery(query, items) {
+function codeMatch(rawCode, typed) {
+  return codeMembers(rawCode).some(function (code) {
+    if (!/^[A-H]-\d{1,2}(?:-[A-Z0-9]{1,8})?$/.test(code)) return false;
+    var parent = code.split('-').slice(0,2).join('-');
+    // Explicit dashes always constrain the boundaries (F-21 is not F-2-1).
+    if (typed.includes('-')) return code === typed || parent === typed;
+    return code.replace(/-/g,'') === typed || parent.replace('-','') === typed;
+  });
+}
+
+// Expand a compact handoff only when one status in this procedure matches.
+// Never turn a partial, unknown or grouped code into a specific scenario.
+function procedureCode(value, rows) {
+  var typed = codeQuery(value);
+  if (!typed || typed.includes('-')) return typed;
+  var matches = new Set();
+  rows.forEach(function (item) {
+    codeMembers(item.status_code).forEach(function (code) {
+      if (!codeMatch(code, typed)) return;
+      var parent = code.split('-').slice(0,2).join('-');
+      matches.add(parent.replace('-','')===typed ? parent : code);
+    });
+  });
+  return matches.size === 1 ? matches.values().next().value : typed;
+}
+
+function statusWords(code, lang, includeDescription) {
+  var record = Object.hasOwn(VISA_DESCRIPTIONS, code) ? VISA_DESCRIPTIONS[code] : {};
+  var info = getVisaInfo(code, lang);
+  var names = window.VisableStatusDirectory?.names(info.code) || {};
+  return [code,info.name_ko,info.localized_name,info.en,record.name,record.en,
+    record['zh-CN'],record.vi,record.id,record.ja,record.ar,
+    ...Object.values(names),includeDescription ? info.desc : ''].filter(Boolean)
+    .map(searchTerm).join('\n');
+}
+
+function searchTerm(value) {
+  return normalize(value).replace(/[’‘]/g,"'");
+}
+
+function filterStatusCandidatesByQuery(candidateCodes, query, lang) {
+  var parts = splitQuery(query);
+  var q = searchTerm(parts.words);
+  return candidateCodes.filter(function (code) {
+    return parts.codes.every(function (typed) { return codeMatch(code, typed); })
+      && (!q || statusWords(code, lang, true).includes(q));
+  });
+}
+
+function searchChecklistsByDocQuery(query, items, lang, readRow) {
   var pool = items || (getDataset() && getDataset().items) || [];
-  var q = normalize(query);
-  if (!q) return pool;
-  var docAliases = findDocumentAliases(query);
-  return pool.filter(function (i) {
-    var itemMeta = normalize(meta(i));
-    if (itemMeta.includes(q)) return true;
-    for (var a = 0; a < docAliases.length; a++) {
-      if (itemMeta.includes(normalize(docAliases[a]))) return true;
-    }
-    return false;
+  var parts = splitQuery(query);
+  var q = searchTerm(parts.words);
+  var aliases = q ? findDocumentAliases(parts.words).map(normalize) : [];
+  var names = new Map();
+  return pool.filter(function (original) {
+    var code = original.status_code;
+    if (!parts.codes.every(function (typed) { return codeMatch(code, typed); })) return false;
+    if (!q) return true;
+    var content = searchTerm(meta(readRow ? readRow(original) : original));
+    if (content.includes(q) || aliases.some(function (alias) { return content.includes(alias); })) return true;
+    if (!names.has(code)) names.set(code, statusWords(code, lang, false));
+    return names.get(code).includes(q);
   });
 }
 
@@ -683,22 +737,8 @@ function card(original) {
 function filtered() {
   var data = getDataset();
   if (!data || !Array.isArray(data.items)) return [];
-  var rawQ = state.query;
-  var q = normalize(rawQ);
-  if (!q) return data.items;
-
-  var docAliases = findDocumentAliases(rawQ);
-
-  return data.items.filter(function (i) {
-    var rawEntry = VISA_DESCRIPTIONS[i.status_code] || {};
-    var extra = ' ' + (rawEntry.en || '') + ' ' + (rawEntry['zh-CN'] || '') + ' ' + (rawEntry.vi || '') + ' ' + (rawEntry.id || '') + ' ' + (rawEntry.ja || '') + ' ' + (rawEntry.ar || '');
-    var itemMeta = normalize(meta(activeRow(i)) + extra);
-    if (itemMeta.includes(q)) return true;
-    for (var a = 0; a < docAliases.length; a++) {
-      if (itemMeta.includes(normalize(docAliases[a]))) return true;
-    }
-    return false;
-  });
+  if (!state.query) return data.items;
+  return searchChecklistsByDocQuery(state.query, data.items, state.lang, activeRow);
 }
 
 function render() {
@@ -2372,19 +2412,18 @@ function handleUrlParams() {
   // Search-result handoff: jump directly to the matching procedure and its
   // status/scenario choices. Never auto-pick an ambiguous checklist scenario.
   if (!state.selected_item && proc && ['extension', 'change', 'registration'].includes(proc)) {
-    var selectedCode = String(code || '').trim().toUpperCase();
-    var validCode = /^[A-H]-\d{1,2}(?:-[0-9A-Z]{1,8})?$/.test(selectedCode);
-    var dataset = state.datasets[proc];
-    if (validCode && dataset && Array.isArray(dataset.items)) {
-      var matchingItems = dataset.items.filter(function (item) { return matchesStatus(item.status_code, selectedCode); });
-      if (matchingItems.length) selectStatusCode(selectedCode, matchingItems);
-      else {
-        setStep(2);
+    var rows = state.datasets[proc]?.items || [];
+    var selectedCode = procedureCode(code, rows);
+    var matchingItems = selectedCode && selectedCode.includes('-') ? rows.filter(function (item) {
+      return matchesStatus(item.status_code, selectedCode);
+    }) : [];
+    if (matchingItems.length) selectStatusCode(selectedCode, matchingItems);
+    else {
+      setStep(2);
+      if (selectedCode) {
         $('status-picker-input').value = selectedCode;
         renderStatusCandidates();
       }
-    } else {
-      setStep(2);
     }
   }
 
