@@ -1623,5 +1623,16 @@
     "dirty": "devam ediyor"
   },
   "medE2UpdateTitle": "E-2: 6 maddelik uyuşturucu testi · 2 Kasım 2026'dan itibaren alınan başvurular",
-  "medE2UpdateText": "2 Kasım 2026 veya sonrasında alınan E-2 vize ya da Vize Veriliş Onayı başvuruları için yabancı kaydı sırasında 6 maddeyi (MA, THC, COC, OPI, MDMA, KET) kapsayan işe giriş sağlık raporu sunulmalıdır. Sonuçlar, sonuç tarihinden itibaren 4 ay geçerlidir. Esas alınan tarih yabancı kaydı değil, vize/onay başvurusunun alınma tarihidir. Gitmeden önce sağlık kurumunda 6 testin yapıldığını doğrulayın."
+  "medE2UpdateText": "2 Kasım 2026 veya sonrasında alınan E-2 vize ya da Vize Veriliş Onayı başvuruları için yabancı kaydı sırasında 6 maddeyi (MA, THC, COC, OPI, MDMA, KET) kapsayan işe giriş sağlık raporu sunulmalıdır. Sonuçlar, sonuç tarihinden itibaren 4 ay geçerlidir. Esas alınan tarih yabancı kaydı değil, vize/onay başvurusunun alınma tarihidir. Gitmeden önce sağlık kurumunda 6 testin yapıldığını doğrulayın.",
+  "jurArea": "Sadece şehir, ilçe veya ofis adı",
+  "jurNoArea": "Eşleşme yok. Aşağıdan bölge seçin.",
+  "jurScope": "İkamet işlemleri içindir. Vatandaşlık, ihlal ve sığınma birimleri farklı olabilir. Gitmeden yetkili birimi ve randevu yerini doğrulayın.",
+  "jurSource": "Adalet Bakanlığı yetki alanları ve adresler",
+  "jurSites": "Hizmete göre bina",
+  "medPurpose": "Hangi muayene gerekli?",
+  "medEmployment": "İşe giriş muayenesi",
+  "medHealth": "Sağlık muayenesi",
+  "medScope": "Listede her kurumun testleri yoktur. Telefonla teyit edin.",
+  "medAsk": "Hizmet, randevu, ücret ve gerekenleri sorun.",
+  "finderNoPhone": "İletişim bilgilerini doğrulayın"
 }

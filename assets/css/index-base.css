@@ -1181,21 +1181,21 @@ body.searched .ft { opacity: 1; }
 .jur-list { list-style: none; padding: 0; margin: 0.3rem 0 0 0; }
 .jur-list li { padding: 0.35rem 0 0.35rem 1.2rem; position: relative; font-size: 0.85rem; color: var(--t1); line-height: 1.5; }
 .jur-list li::before { content: '•'; position: absolute; left: 0.3rem; color: var(--ac); font-weight: 700; }
-.jur-search-box { background: var(--bg0); border: 1px solid var(--bd); padding: 1.2rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid var(--ac); }
+.jur-search-box { margin-bottom: 1rem; }
 .jur-select-group { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .jur-select { flex: 1; min-width: 140px; padding: 0.7rem; border: 1px solid var(--bd); border-radius: 6px; background: var(--bgI); color: var(--t1); font-family: var(--ff) !important; font-size: 0.85rem; outline: none; font-weight: 600; transition: border-color 0.2s; }
 .jur-select:focus { border-color: var(--ac); box-shadow: var(--shG); }
 .jur-select:disabled { background: var(--bg2); cursor: not-allowed; opacity: 0.7; }
-.jur-result-card { background: var(--acL); padding: 1.2rem; border-radius: 8px; display: none; margin-top: 0.5rem; }
-.jur-result-card.active { display: block; animation: cIn 0.3s ease; }
+.jur-result-card { border-block-start: 1px solid var(--bd); padding-block: 1rem; display: none; margin-top: .5rem; }
+.jur-result-card.active { display: block; }
 .jur-msg { font-size: 0.85rem; font-weight: 700; color: var(--t1); margin-bottom: 0.8rem; line-height: 1.5; }
-.jur-msg b { color: var(--color-error); font-weight: 700; font-size: 0.95rem; }
+.jur-msg b { color: var(--t1); font-weight: 700; font-size: 0.95rem; }
 .jur-office-name { font-size: 1.15rem; font-weight: 700; color: var(--ac); margin-bottom: 0.3rem; letter-spacing: -0.02em; }
 .jur-office-addr { font-size: 0.82rem; color: var(--t2); margin-bottom: 1rem; font-weight: 600; word-break: keep-all; }
 .jur-map-btns { display: flex; gap: var(--sp-2); }
 .jur-map-btn { flex: 1; text-align: center; min-height: var(--btn-h-md); padding: 0 var(--sp-4); border-radius: var(--btn-r-md); font-size: 0.85rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); transition: var(--btn-tr); line-height: 1.2; }
 .jur-map-btn:hover { filter: brightness(0.95); transform: translateY(-1px); }
-.btn-naver { background: #03c75a; color: #fff; box-shadow: 0 2px 4px rgba(3,199,90,0.2); }
+.btn-naver { background: #03c75a; color: #062c17; box-shadow: 0 2px 4px rgba(3,199,90,0.2); }
 .btn-kakao { background: #fee500; color: #000; box-shadow: 0 2px 4px rgba(254,229,0,0.2); }
 
 /* Brand Hero & Feature Styles (Figma) */
@@ -6137,7 +6137,7 @@ body:not(.searched) #visaManualSection::before {
 .p-agent-finder__official-link { color: inherit; text-decoration: underline; }
 .p-agent-finder__controls {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(220px, 2fr);
+  grid-template-columns: repeat(auto-fit,minmax(min(198px,100%),1fr));
   gap: 0.6rem;
 }
 .p-agent-finder__controls select,
@@ -6282,6 +6282,103 @@ body:not(.searched) #visaManualSection::before {
   border-color: var(--color-primary);
   color: var(--color-primary-ink);
 }
+
+
+/* One result column per narrow dialog. Keep regions and raw search terms
+   in the open dialog only. Native details expose the long lists on demand. */
+.jur-search-box .jur-select, .p-med-finder .jur-select {
+  font-size:1rem;
+  width:100%;
+  min-height:48px;
+  line-height:1.4;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:.6rem .7rem;
+  scroll-margin-block-start:1rem;
+}
+.jur-search-box .jur-select-group .jur-select { flex:1 1 10rem }
+.jur-search-box .jur-sub, .jur-service-location .jur-sub {font-size:.94rem;color:var(--t2);line-height:1.55}
+.jur-search-box .jur-office-addr {font-size:1rem;line-height:1.55;overflow-wrap:anywhere}
+.jur-search-box :is(.jur-btn-primary,.jur-map-btn,.jur-source) {
+  display:flex;align-items:center;justify-content:center;
+  box-sizing:border-box;min-height:46px;
+  padding:.6rem;line-height:1.45;font-size:.95rem;
+  text-align:center;
+}
+.jur-search-box .jur-source {color:var(--ac);text-underline-offset:.18em; margin-bottom:.5rem}
+.jur-search-box .jur-btn-primary {width:100%;margin:.7rem 0 0;cursor:pointer;border:0}
+.jur-areas {max-height:28vh;overflow:auto;overscroll-behavior:contain}
+.jur-areas:not(:empty) {margin-block:.3rem 1rem}
+.jur-areas button {
+  display:block; width:100%; text-align:start; min-height:46px;
+  background:transparent; border:0; border-block-end:1px solid var(--bd);
+  padding:.6rem .2rem; line-height:1.5; font-size:1rem; color:var(--t1);
+  cursor:pointer;overflow-wrap:anywhere;
+}
+.jur-areas button:is(:hover,:focus-visible){background:var(--acL);color:var(--ac);outline-offset:-2px}
+#jurAreaCount {margin-block:.5rem}
+#jurAreaCount:empty {margin-block:.6rem}
+.vs-area-label { display:block; font-size:.95rem; line-height:1.4; color:var(--t1); font-weight:600; margin-block-end:.4rem }
+.vs-area-actions {display:flex; align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.vs-area-actions a, .vs-area-actions button, .vs-region-picker summary,
+.p-med-finder__e2-update summary {
+  display:block;
+  box-sizing:border-box;
+  padding-block:.6rem;
+  line-height:1.5;
+  width:auto;
+  min-height:44px;
+  font:inherit;
+  font-size:.95rem;
+  color:var(--ac);
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:.18rem;
+}
+.vs-region-picker summary, .p-med-finder__e2-update summary {
+  display:list-item;
+  font-weight:650;
+  text-decoration:none;
+}
+.vs-area-actions button[hidden] {display:none}
+.vs-area-scope, .p-med-finder__call {margin:0;line-height:1.55;color:var(--t2);font-size:.95rem}
+.p-med-finder__call:empty {display:none}
+.p-med-finder__card-source summary {display:list-item;min-height:44px;padding-block:.7rem;cursor:pointer}
+@media(max-width:560px){
+  html:not([lang=ko]) .jur-search-box .jur-select-group {display:grid;grid-template-columns:100%}
+  :is(#agentFinder,#medFinder) :is(.p-agent-finder__actions,.p-med-finder__actions) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  :is(#agentFinder,#medFinder) :is(.p-agent-finder__actions,.p-med-finder__actions) :is(a,button){
+    text-align:center;white-space:normal; overflow-wrap:anywhere;
+  }
+}
+.vs-region-picker .jeju-region-pill, .p-med-finder__chips .p-med-finder__chip {min-height:44px}
+.p-med-finder .jur-select {flex:none}
+.p-med-finder .vs-area-label {margin-block-end:0}
+.p-med-finder__list .p-med-finder__region {align-self:flex-start}
+#medFinder, #agentFinder {gap:.6rem}
+#medFinder .p-med-finder__list, #agentFinder .p-agent-finder__list {
+  display:block; min-width:0;
+}
+#medFinder .p-med-finder__card, #agentFinder .p-agent-finder__card {
+  background:transparent;border:0;
+  padding:1rem 0;
+  border-radius:0;
+  border-block-start:1px solid var(--bd);
+  overflow-wrap:anywhere; min-width:0;
+}
+:is(#agentFinder,#medFinder) :is(input[type=search],select) {font-size:1rem;min-width:0;min-height:46px}
+:is(#agentFinder,#medFinder) :is(h3,address) {font-size:1rem;line-height:1.5}
+:is(#agentFinder,#medFinder) :is(.p-agent-finder__actions,.p-med-finder__actions) :is(button,a) {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;line-height:1.4;padding:.45rem .72rem;border-radius:.45rem;
+}
+:is(#agentFinder,#medFinder) a[href^="tel:"] {color:var(--ac);font-weight:650;direction:ltr;unicode-bidi:isolate}
+:is(#agentFinder,#medFinder) :is(.p-agent-finder__card,.p-med-finder__card) h3:focus {outline:2px solid var(--ac);outline-offset:4px}
 
 /* Ministry of Justice designated medical institution finder */
 .p-med-finder { display: flex; flex-direction: column; gap: 0.9rem; }

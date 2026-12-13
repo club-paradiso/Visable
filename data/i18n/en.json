@@ -1623,5 +1623,16 @@
     "dirty": "in progress"
   },
   "medE2UpdateTitle": "E-2: six-panel drug screening · applications received from Nov 2, 2026",
-  "medE2UpdateText": "For E-2 visa or Confirmation of Visa Issuance applications received on or after Nov 2, 2026, an employment medical certificate covering six substances (MA, THC, COC, OPI, MDMA, KET) is required when registering as a foreigner. Results are valid for four months from the result date. Eligibility is based on the visa/CVI application receipt date, not the registration date. Confirm six-panel testing with the clinic before visiting."
+  "medE2UpdateText": "For E-2 visa or Confirmation of Visa Issuance applications received on or after Nov 2, 2026, an employment medical certificate covering six substances (MA, THC, COC, OPI, MDMA, KET) is required when registering as a foreigner. Results are valid for four months from the result date. Eligibility is based on the visa/CVI application receipt date, not the registration date. Confirm six-panel testing with the clinic before visiting.",
+  "jurArea": "Enter a district, city or office name only",
+  "jurNoArea": "No match. Choose an area below.",
+  "jurScope": "For stay services. Nationality, enforcement and asylum services may use different counters. Check the jurisdiction and your appointment location before you travel.",
+  "jurSource": "Ministry directory and addresses",
+  "jurSites": "Building by service",
+  "medPurpose": "Which check do you need?",
+  "medEmployment": "Employment physical",
+  "medHealth": "Health examination",
+  "medScope": "The directory does not list each clinic’s tests. Call to check this service.",
+  "medAsk": "Ask about availability, booking, costs and what to bring.",
+  "finderNoPhone": "Confirm contact details"
 }

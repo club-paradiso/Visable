@@ -1332,6 +1332,10 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             <div class="jur-search-box">
                 <div class="jur-label-accent" data-pg="search" data-i18n="jurSearchHeading">나의 관할 출입국관서 정확히 찾기</div>
                 <div class="jur-sub jur-sub-margin" data-i18n="jurSearchSub">현재 거주 중인 체류지(외국인등록증 상의 주소)를 선택하세요.</div>
+                <label for="jurArea" class="vs-area-label" data-i18n="jurArea">시·군·구 또는 관서 이름만 입력하세요</label>
+                <input id="jurArea" class="jur-select" type="search" placeholder="강서구 · Suwon-si · Seoul Mapo-gu" aria-controls="jurAreas" maxlength="60" enterkeyhint="search" autocomplete="off" spellcheck="false">
+                <p id="jurAreaCount" class="jur-sub" role="status"></p>
+                <div id="jurAreas" class="jur-areas"></div>
                 <div class="jur-select-group">
                     <label for="jurSido" class="sr-only" data-i18n="jurSidoLabel">시·도 선택</label>
                     <select id="jurSido" class="jur-select">
@@ -1346,21 +1350,22 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                     <div class="jur-msg" id="jurMsg"></div>
                     <div class="jur-office-name" id="jurOfficeName" data-pg="building"></div>
                     <div class="jur-office-addr" id="jurOfficeAddr" data-pg="map-pin"></div>
-                    <p class="jur-sub" style="margin-top:0.65rem">체류민원 방문 안내입니다. 업무(국적·사범·난민 등)에 따라 접수 장소가 다를 수 있어요. 출발 전에 공식 관할구역과 예약 접수처를 확인하세요.</p>
-                    <a id="jurOfficialSource" href="https://www.immigration.go.kr/immigration/2057/subview.do" target="_blank" rel="noopener noreferrer" class="jur-btn-primary" style="display:inline-flex; margin-top:0.65rem">법무부 관할구역·주소 원문 확인 ↗</a>
+                    <p class="jur-sub" data-i18n="jurScope">체류민원 방문 안내입니다. 업무(국적·사범·난민 등)에 따라 접수 장소가 다를 수 있어요. 출발 전에 공식 관할구역과 예약 접수처를 확인하세요.</p>
+                    <a id="jurOfficialSource" href="https://www.immigration.go.kr/immigration/2057/subview.do" target="_blank" rel="noopener noreferrer" class="jur-source" data-i18n="jurSource">법무부 관할구역·주소 원문</a>
                     <div class="jur-map-btns">
-                        <a href="#" id="jurNaver" target="_blank" rel="noopener" class="jur-map-btn btn-naver">
+                        <a href="#" id="jurNaver" target="_blank" rel="noopener noreferrer" class="jur-map-btn btn-naver">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16.08 11.25L7.92 1.34H1.4v21.32h6.53v-9.91l8.16 9.91h6.51V1.34h-6.52v9.91z"/></svg> <span data-i18n="jurNaverMap">네이버 지도</span>
                         </a>
-                        <a href="#" id="jurKakao" target="_blank" rel="noopener" class="jur-map-btn btn-kakao">
+                        <a href="#" id="jurKakao" target="_blank" rel="noopener noreferrer" class="jur-map-btn btn-kakao">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-5.52 0-10 3.58-10 8 0 2.87 1.84 5.4 4.67 6.84-.44 1.63-1.6 5.86-1.63 5.96-.05.18.06.33.22.36.13.02.26-.03.35-.13.1-.11 4.54-3.08 6.03-4.13.12.01.24.01.36.01 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg> <span data-i18n="jurKakaoMap">카카오맵</span>
                         </a>
                     </div>
+                    <button id="jurVisit" class="jur-btn-primary" type="button" data-i18n="hikoreaCTABtn">예약 도우미 열기</button>
                 </div>
             </div>
             <div class="jur-section">
                 <div class="jur-label" data-pg="phone" data-i18n="jurCenterLabel">외국인종합안내센터</div>
-                <div class="jur-big">1345</div>
+                <a class="jur-big" href="tel:1345">1345</a>
                 <div class="jur-sub" data-i18n="jurCenterHours">평일 09:00~18:00 · 20개 언어 지원 · 무료</div>
             </div>
             <div class="jur-section">
@@ -1410,7 +1415,8 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                     <span id="agentFinderDisclaimerText">Visable은 특정 기관을 추천하거나 업무 결과를 보증하지 않습니다. 방문 또는 의뢰 전 전화 확인, 상담 범위 및 수수료 확인을 권장합니다.</span>
                     <a class="p-agent-finder__official-link" href="https://www.hikorea.go.kr/cvlappl/CvlapplAgentInfo.pt" target="_blank" rel="noopener noreferrer" data-i18n="agentOfficialLink">하이코리아 공식 조회</a>
                 </p>
-                <!-- TASK 2: 전국 광역자치단체 region filter pills -->
+                <details class="vs-region-picker">
+                    <summary data-i18n="agentRegionFilterAria">광역자치단체 지역 필터</summary>
                 <div class="jeju-region-filter" id="jejuRegionFilter" role="group" aria-label="광역자치단체 지역 필터" data-i18n-attr="aria-label:agentRegionFilterAria">
                     <button type="button" class="jeju-region-pill jeju-pill-active" data-region="" aria-pressed="true">전체</button>
                     <button type="button" class="jeju-region-pill" data-region="서울특별시" aria-pressed="false">서울</button>
@@ -1430,14 +1436,18 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                     <button type="button" class="jeju-region-pill" data-region="경상남도" aria-pressed="false">경남</button>
                     <button type="button" class="jeju-region-pill" data-region="제주특별자치도" aria-pressed="false">제주</button>
                 </div>
-
+                </details>
                 <div class="p-agent-finder__controls" role="search" aria-controls="agentFinderList">
                     <label class="sr-only" for="agentFinderRegion">지역</label>
                     <select id="agentFinderRegion" aria-label="지역 선택">
                         <option value="">전체 지역</option>
                     </select>
                     <label class="sr-only" for="agentFinderKeyword">키워드</label>
-                    <input id="agentFinderKeyword" type="search" placeholder="지역명·사무소명·주소로 검색" autocomplete="off" />
+                    <input id="agentFinderKeyword" type="search" maxlength="80" enterkeyhint="search" placeholder="지역명·사무소명·주소로 검색" autocomplete="off" />
+                </div>
+                <div class="vs-area-actions">
+                    <a id="allOffices" href="agency-directory/index.html">대행기관 전체 목록</a>
+                    <button id="agentFinderClear" type="button" hidden data-i18n="medClearAria">검색 초기화</button>
                 </div>
                 <p class="p-agent-finder__prompt" id="agentFinderPrompt">지역 선택 후 키워드를 입력하면 더 빠르게 찾을 수 있습니다. 예: 서울, 제주, 강릉</p>
                 <p class="p-agent-finder__loading" id="agentFinderLoading" hidden>목록을 불러오는 중이에요.</p>
@@ -1466,10 +1476,18 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                 <p class="p-med-finder__source" id="medFinderSourceNote">
                     출처: 법무부지정 채용신체검사 및 건강진단 의료기관 현황, 2026.11.02.
                 </p>
-                <aside class="p-med-finder__e2-update" id="medFinderE2Update" role="note" aria-labelledby="medFinderE2UpdateTitle" style="margin:0.75rem 0 1rem;padding:0.9rem 1rem;border:1px solid var(--p-border, #d1d5db);border-radius:0.75rem;background:var(--p-surface, transparent);">
-                    <strong id="medFinderE2UpdateTitle">E-2 마약검사 6종 확대 (2026.11.2. 접수분부터)</strong>
+                <label for="medPurpose" class="vs-area-label" data-i18n="medPurpose">어떤 검사가 필요한가요?</label>
+                <select id="medPurpose" class="jur-select" autocomplete="off">
+                    <option value="" data-i18n="jobCodeIncomeNone">선택 안 함</option>
+                    <option value="employment" data-i18n="medEmployment">채용 신체검사</option>
+                    <option value="health" data-i18n="medHealth">건강진단</option>
+                    <option value="e2">E-2 · MA / THC / COC / OPI / MDMA / KET</option>
+                </select>
+                <p id="medReminder" role="status" class="vs-area-scope" hidden></p>
+                <details class="p-med-finder__e2-update" id="medFinderE2Update">
+                    <summary id="medFinderE2UpdateTitle">E-2 마약검사 6종 확대 (2026.11.2. 접수분부터)</summary>
                     <p id="medFinderE2UpdateText" style="margin:0.4rem 0 0;line-height:1.65;">2026년 11월 2일 이후 접수된 E-2 사증발급인정서 또는 비자 신청자는 외국인등록 시 6종(MA, THC, COC, OPI, MDMA, KET) 마약검사가 포함된 채용신체검사서를 제출해야 합니다. 결과 유효기간은 판정일로부터 4개월이며, 적용 기준은 외국인등록일이 아닌 사증발급인정서·비자 신청 접수일입니다. 병원에 6종 검사 가능 여부를 먼저 확인하세요.</p>
-                </aside>
+                </details>
                 <p class="p-med-finder__disclaimer" id="medFinderDisclaimer">
                     <span id="medFinderDisclaimerText">방문 전 반드시 전화로 검사 가능 여부, 예약 필요 여부, 검사 항목, 준비물을 확인하세요. Visable은 의료기관을 추천하거나 검사 가능 여부를 보장하지 않습니다.</span>
                 </p>
@@ -1483,9 +1501,13 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                     <button type="button" class="p-med-finder__chip" data-med-region="전남광주통합특별시" aria-pressed="false">광주·전남</button>
                     <button type="button" class="p-med-finder__chip" data-med-region="대전" aria-pressed="false">대전</button>
                 </div>
+                <label class="sr-only" for="medFinderRegion" data-i18n="agentRegionLabel">지역</label>
+                <select id="medFinderRegion" class="jur-select" disabled>
+                    <option value="" data-i18n="agentRegionAll">전체 지역</option>
+                </select>
                 <div class="p-med-finder__controls" role="search" aria-controls="medFinderList">
                     <label class="sr-only" for="medFinderKeyword">검색어</label>
-                    <input id="medFinderKeyword" type="search" placeholder="지역·기관명·주소로 검색" autocomplete="off" />
+                    <input id="medFinderKeyword" type="search" maxlength="80" enterkeyhint="search" placeholder="지역·기관명·주소로 검색" autocomplete="off" />
                     <button type="button" id="medFinderClear" class="p-med-finder__clear" hidden aria-label="검색 초기화"><span class="pg pg-x pg-solo" aria-hidden="true"></span></button>
                 </div>
                 <p class="p-med-finder__prompt" id="medFinderPrompt">지역 버튼을 누르거나 2자 이상 입력하면 검색됩니다. 예: 제주, 한라병원, 강남</p>

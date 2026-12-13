@@ -42,7 +42,7 @@ const sandbox = {
     }
   },
   document: {
-    documentElement: { lang: 'ko', dir: 'ltr', setAttribute: () => {}, getAttribute: () => null, removeAttribute: () => {} },
+    documentElement: { lang: 'ko', dir: 'ltr', hasAttribute: () => false, setAttribute: () => {}, getAttribute: () => null, removeAttribute: () => {} },
     body: {
       setAttribute: () => {},
       getAttribute: () => null,

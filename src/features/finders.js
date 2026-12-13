@@ -11,6 +11,32 @@
  * tests/golden/specs/finders.spec.mjs.
  */
 
+import {directoryText, makeMatcher, regionAliases, telephone} from '../../assets/js/area-lookup.js';
+
+function districtFromAddress(address) {
+  return String(address || '').trim().split(/\s+/)[1] || '';
+}
+function nextResult(list, index) {
+  const heading=list.children[index]?.querySelector('h3');
+  if (!heading) return;
+  heading.tabIndex=-1;
+  heading.focus();
+  heading.scrollIntoView({block:'nearest'});
+}
+function bindResultKey(input, list) {
+  input.addEventListener('keydown', event=>{
+    if (!event.isComposing && event.key==='Enter' && list.childElementCount) {
+      event.preventDefault();
+      nextResult(list,0);
+    }
+  });
+}
+function regionLabel(region) {
+  const local = typeof localizeRegion==='function' ? localizeRegion(region) : region;
+  const hint = regionAliases(region)[2];
+  return local===region && hint && document.documentElement.lang!=='ko' ? hint+' · '+region : local;
+}
+
 // ── Registered immigration agent finder ──
 /* 광주광역시 + 전라남도 → 전남광주통합특별시. The registry and the designated-hospital
    list are source files dated before/around the merger and still carry the old
@@ -37,7 +63,9 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
   const PAGE_SIZE = 12;
   let filteredAgencies = [];
   let visibleCount = 0;
-  let selectedJejuCity = '';
+  const reset = document.getElementById('agentFinderClear');
+  const directory = document.getElementById('allOffices');
+  const searchable = new WeakMap();
 
   function escapeText(s) {
     return String(s == null ? '' : s)
@@ -74,13 +102,13 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     const address = a.address ? escapeText(a.address) : '';
     const phone = (a.phone || '').trim();
     const displayPhone = (a.display_phone || phone).trim();
-    const phoneSafe = phone.replace(/[^0-9+\-]/g, '');
+    const phoneSafe = telephone(phone);
     const q = encodeURIComponent(a.map_query || a.address || a.name || '');
     const naverHref = 'https://map.naver.com/p/search/' + q;
     const kakaoHref = 'https://map.kakao.com/link/search/' + q;
-    const phoneBtn = phone
+    const phoneBtn = phoneSafe
       ? '<a href="tel:' + escapeText(phoneSafe) + '" rel="nofollow">' + escapeText(tx('agentPhone', { phone: displayPhone })) + '</a>'
-      : '';
+      : '<span>' + escapeText([displayPhone,tx('finderNoPhone')].filter(Boolean).join(' · ')) + '</span>';
     const copyBtn = address
       ? '<button type="button" data-agent-copy="' + escapeText(a.address) + '">' + escapeText(tx('agentCopyAddress')) + '</button>'
       : '';
@@ -120,7 +148,13 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     if (!dataset.agencies.length) return;
     const region = regionSel.value;
     const kw = (keywordIn.value || '').trim().toLowerCase();
-    const hasSearch = !!(region || kw || selectedJejuCity);
+    const hasSearch = !!(region || kw);
+    reset.hidden = !hasSearch;
+    for (const pill of jejuFilterEl?.querySelectorAll('[data-region]') || []) {
+      const selected = pill.dataset.region === region;
+      pill.setAttribute('aria-pressed', String(selected));
+      pill.classList.toggle('jeju-pill-active', selected);
+    }
     if (!hasSearch) {
       promptEl.hidden = false;
       listEl.innerHTML = '';
@@ -130,24 +164,24 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       return;
     }
     promptEl.hidden = true;
-    filteredAgencies = dataset.agencies.filter(function (a) {
-      if (region && regionKey(a.region1 || a.province) !== regionKey(region)) return false;
-      if (selectedJejuCity && (a.region2 || a.city_or_district) !== selectedJejuCity) return false;
+    const matches = makeMatcher(kw);
+    filteredAgencies = dataset.agencies.filter(a => {
+      const province = a.region1 || a.province;
+      if (region && regionKey(province) !== regionKey(region)) return false;
       if (!kw) return true;
-      const hay = (a.normalized_search_text || ((a.name || '') + ' ' + (a.address || '') + ' ' + (a.phone || '') + ' ' + (a.display_phone || '') + ' ' + (a.region1 || '') + ' ' + (a.region2 || ''))).toLowerCase();
-      return hay.indexOf(kw) !== -1;
+      if (!searchable.has(a)) searchable.set(a, directoryText(province, a.region2 || a.city_or_district || districtFromAddress(a.address), a.name, a.address, a.phone, a.normalized_search_text));
+      return matches(searchable.get(a));
     });
     visibleCount = PAGE_SIZE;
     renderSlice();
   }
   function populateRegions(regions) {
     regionSel.querySelectorAll('option:not([value=""])').forEach(function (opt) { opt.remove(); });
-    const localize = (typeof localizeRegion === 'function') ? localizeRegion : function (r) { return r; };
     const seen = {};
     regions = regions.map(regionKey).filter(function (r) { return seen[r] ? false : (seen[r] = true); });
     const opts = regions.map(function (r) {
       // Value stays the Korean canonical (filtering keys on it); only the label localizes.
-      return '<option value="' + escapeText(r) + '">' + escapeText(localize(r)) + '</option>';
+      return '<option value="' + escapeText(r) + '">' + escapeText(regionLabel(r)) + '</option>';
     }).join('');
     regionSel.insertAdjacentHTML('beforeend', opts);
   }
@@ -156,7 +190,12 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       const allOption = regionSel.querySelector('option[value=""]');
       if (allOption) allOption.textContent = tx('agentRegionAll');
     }
-    if (typeof localizeFinderRegions === 'function') localizeFinderRegions();
+    for (const option of regionSel.options) if (option.value) option.textContent=regionLabel(option.value);
+    if (directory) {
+      const locale=document.documentElement.lang;
+      directory.textContent=window.VisableJourneyText?.().offices || tx('agentTitle');
+      directory.href='agency-directory/index.html'+(locale && locale!=='ko'?'?lang='+encodeURIComponent(locale):'');
+    }
     if (dataset.agencies.length) applyFilter();
   };
   function showError() {
@@ -183,22 +222,24 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
   showMoreBtn.addEventListener('click', function () {
     visibleCount += PAGE_SIZE;
     renderSlice();
+    nextResult(listEl, visibleCount-PAGE_SIZE);
   });
   regionSel.addEventListener('change', applyFilter);
   keywordIn.addEventListener('input', applyFilter);
-  window.addEventListener('paradiso-language-applied', applyFilter);
+  bindResultKey(keywordIn, listEl);
+  reset.addEventListener('click', () => {
+    regionSel.value='';
+    keywordIn.value='';
+    applyFilter();
+    keywordIn.focus();
+  });
   const jejuFilterEl = document.getElementById('jejuRegionFilter');
   if (jejuFilterEl) {
     jejuFilterEl.addEventListener('click', function (ev) {
       const pill = ev.target.closest('.jeju-region-pill');
       if (!pill) return;
       const province = pill.dataset.region || '';
-      selectedJejuCity = '';
       regionSel.value = province;
-      jejuFilterEl.querySelectorAll('.jeju-region-pill').forEach(function (p) {
-        p.classList.toggle('jeju-pill-active', p === pill);
-        p.setAttribute('aria-pressed', p === pill ? 'true' : 'false');
-      });
       applyFilter();
     });
   }
@@ -211,7 +252,8 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     errorEl.hidden = true;
     Visable.data.fetchJsonWithTimeout('data/agent_registry_2026-04-30.json', 20000, { cache: 'no-cache' })
       .then(function (json) {
-        if (!Array.isArray(json?.regions) || !Array.isArray(json?.agencies) || !json.agencies.length) {
+        if (!Array.isArray(json?.regions) || !Array.isArray(json?.agencies) || !json.agencies.length ||
+            json.agencies.some(row => !row?.name || !(row.region1 || row.province))) {
           throw new Error('Invalid directory');
         }
         loadingEl.hidden = true;
@@ -222,7 +264,6 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
         regionSel.hidden = false;
         jejuFilterEl?.querySelectorAll('button').forEach(button => { button.disabled = false; });
         window.updateAgentFinderLanguage();
-        applyFilter();
       })
       .catch(function () {
         loadingEl.hidden = true;
@@ -255,6 +296,24 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
   let filteredInstitutions = [];
   let visibleCount = 0;
   let activeRegion = '';
+  const searchable = new WeakMap();
+  const regionSelect = document.getElementById('medFinderRegion');
+  const purpose = document.getElementById('medPurpose');
+  const reminder = document.getElementById('medReminder');
+  // The source has no per-hospital exam availability. This selector changes
+  // what to ask on the call, never which institutions are on the official list.
+  function showPurpose() {
+    reminder.hidden=!purpose.value;
+    reminder.textContent=purpose.value ? tx('medScope')+' '+purpose.selectedOptions[0].textContent+' · '+tx('medAsk') : '';
+    const note=document.getElementById('medFinderE2Update');
+    if (purpose.value==='e2') note.open=true;
+    for (const label of listEl.querySelectorAll('.p-med-finder__call')) label.textContent=callNote();
+  }
+  function callNote() {
+    return purpose.value ? purpose.selectedOptions[0].textContent+' · '+tx('medAsk') : '';
+  }
+  purpose.addEventListener('change',showPurpose);
+  regionSelect.addEventListener('change',()=>setActiveChip(regionSelect.value));
 
   function escapeText(s) {
     return String(s == null ? '' : s)
@@ -290,13 +349,13 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     const region = escapeText(inst.region);
     const address = inst.address ? escapeText(inst.address) : '';
     const phone = (inst.phone || '').trim();
-    const phoneSafe = phone.replace(/[^0-9+\-]/g, '');
+    const phoneSafe = telephone(phone);
     const mapQuery = encodeURIComponent((inst.institution_name || '') + ' ' + (inst.address || ''));
     const naverHref = 'https://map.naver.com/p/search/' + mapQuery;
     const kakaoHref = 'https://map.kakao.com/link/search/' + mapQuery;
     const phoneBtn = phoneSafe
       ? '<a href="tel:' + escapeText(phoneSafe) + '" rel="nofollow">' + escapeText(tx('medPhone', { phone: phone })) + '</a>'
-      : '';
+      : '<span>' + escapeText([phone,tx('finderNoPhone')].filter(Boolean).join(' · ')) + '</span>';
     const copyBtn = address
       ? '<button type="button" data-med-copy="' + escapeText(inst.address) + '">' + escapeText(tx('medCopyAddress')) + '</button>'
       : '';
@@ -311,7 +370,9 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       +     '<a href="' + naverHref + '" target="_blank" rel="noopener noreferrer">' + escapeText(tx('agentNaver')) + '</a>'
       +     '<a href="' + kakaoHref + '" target="_blank" rel="noopener noreferrer">' + escapeText(tx('agentKakao')) + '</a>'
       +   '</div>'
-      +   '<p class="p-med-finder__card-source">' + escapeText(tx('medSourceNote')) + '</p>'
+      +   '<p class="p-med-finder__call">' + escapeText(callNote()) + '</p>'
+      +   '<details class="p-med-finder__card-source"><summary>' + escapeText([window.VisableJourneyText?.().source, inst.source_date].filter(Boolean).join(' · ')) + '</summary>'
+      +   escapeText(tx('medSourceNote')) + '</details>'
       + '</li>';
   }
   function renderSlice() {
@@ -350,18 +411,20 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     const regionSet = new Set((dataset.regions || []).map(regionKey));
     const kwRaw = (keywordIn.value || '').trim();
     const kwIsRegion = kwRaw.length > 0 && regionSet.has(regionKey(kwRaw));
-    filteredInstitutions = dataset.institutions.filter(function (inst) {
+    const matches = makeMatcher(kw);
+    filteredInstitutions = dataset.institutions.filter(inst => {
       if (activeRegion && regionKey(inst.region) !== regionKey(activeRegion)) return false;
       if (kwIsRegion) return regionKey(inst.region) === regionKey(kwRaw);
       if (kw.length < 2) return true;
-      const hay = ((inst.institution_name || '') + ' ' + (inst.address || '') + ' ' + (inst.region || '') + ' ' + (inst.phone || '')).toLowerCase();
-      return hay.indexOf(kw) !== -1;
+      if (!searchable.has(inst)) searchable.set(inst, directoryText(inst.region, districtFromAddress(inst.address), inst.institution_name, inst.address, inst.phone));
+      return matches(searchable.get(inst));
     });
     visibleCount = PAGE_SIZE;
     renderSlice();
   }
   function setActiveChip(region) {
     activeRegion = region;
+    regionSelect.value=region;
     if (chipsEl) {
       chipsEl.querySelectorAll('.p-med-finder__chip').forEach(function (btn) {
         btn.setAttribute('aria-pressed', btn.getAttribute('data-med-region') === region ? 'true' : 'false');
@@ -370,6 +433,8 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     applyFilter();
   }
   window.updateMedFinderLanguage = function () {
+    for (const option of regionSelect.options) if(option.value) option.textContent=regionLabel(option.value);
+    showPurpose();
     if (dataset.institutions.length) applyFilter();
   };
   function showError() {
@@ -393,6 +458,7 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     clearBtn.addEventListener('click', function () {
       keywordIn.value = '';
       setActiveChip('');
+      keywordIn.focus();
     });
   }
   listEl.addEventListener('click', function (ev) {
@@ -411,10 +477,11 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     showMoreBtn.addEventListener('click', function () {
       visibleCount += PAGE_SIZE;
       renderSlice();
+      nextResult(listEl,visibleCount-PAGE_SIZE);
     });
   }
   keywordIn.addEventListener('input', applyFilter);
-  window.addEventListener('paradiso-language-applied', applyFilter);
+  bindResultKey(keywordIn, listEl);
 
   function loadDataset() {
     loadingEl.hidden = false;
@@ -422,14 +489,18 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     errorEl.hidden = true;
     Visable.data.fetchJsonWithTimeout('data/designated_medical_institutions_2026_11_02.json', 20000, { cache: 'no-cache' })
       .then(function (json) {
-        if (!Array.isArray(json?.regions) || !Array.isArray(json?.institutions) || !json.institutions.length) {
+        if (!Array.isArray(json?.regions) || !Array.isArray(json?.institutions) || !json.institutions.length ||
+            json.institutions.some(row => !row?.institution_name || !row.region)) {
           throw new Error('Invalid directory');
         }
         loadingEl.hidden = true;
         dataset.meta = json && json._meta ? json._meta : {};
         dataset.institutions = Array.isArray(json && json.institutions) ? json.institutions : [];
-        dataset.regions = Array.isArray(json && json.regions) ? json.regions : [];
-        applyFilter();
+        dataset.regions = json.regions;
+        regionSelect.options.length=1;
+        for (const region of new Set(dataset.regions.map(regionKey))) regionSelect.add(new Option(regionLabel(region),region));
+        regionSelect.disabled=false;
+        setActiveChip(activeRegion);
       })
       .catch(function () {
         loadingEl.hidden = true;

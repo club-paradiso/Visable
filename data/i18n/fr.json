@@ -1623,5 +1623,16 @@
     "dirty": "en cours"
   },
   "medE2UpdateTitle": "E-2 : dépistage de 6 substances · demandes reçues dès le 2 novembre 2026",
-  "medE2UpdateText": "Pour les demandes de visa E-2 ou de confirmation de délivrance de visa reçues à partir du 2 novembre 2026, un certificat médical d'embauche incluant 6 substances (MA, THC, COC, OPI, MDMA, KET) doit être présenté lors de l'enregistrement de l'étranger. Les résultats sont valables 4 mois à compter de leur date d'émission. La date déterminante est celle de réception de la demande de visa/confirmation, non celle de l'enregistrement. Confirmez les 6 analyses auprès de l'établissement."
+  "medE2UpdateText": "Pour les demandes de visa E-2 ou de confirmation de délivrance de visa reçues à partir du 2 novembre 2026, un certificat médical d'embauche incluant 6 substances (MA, THC, COC, OPI, MDMA, KET) doit être présenté lors de l'enregistrement de l'étranger. Les résultats sont valables 4 mois à compter de leur date d'émission. La date déterminante est celle de réception de la demande de visa/confirmation, non celle de l'enregistrement. Confirmez les 6 analyses auprès de l'établissement.",
+  "jurArea": "Nom de ville, de district ou de bureau uniquement",
+  "jurNoArea": "Aucun résultat. Choisissez une région ci-dessous.",
+  "jurScope": "Pour le séjour. Les services de nationalité, de contrôle et d’asile peuvent se trouver ailleurs. Vérifiez la compétence et le lieu du rendez-vous avant de partir.",
+  "jurSource": "Ressorts et adresses du ministère de la Justice",
+  "jurSites": "Bâtiment par service",
+  "medPurpose": "Quel examen faut-il ?",
+  "medEmployment": "Examen à l’embauche",
+  "medHealth": "Bilan de santé",
+  "medScope": "La liste ne précise pas les examens par établissement. Appelez pour vérifier.",
+  "medAsk": "Renseignez-vous sur les examens, la réservation, les frais et les pièces à apporter.",
+  "finderNoPhone": "Coordonnées à vérifier"
 }

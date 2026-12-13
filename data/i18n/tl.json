@@ -1623,5 +1623,16 @@
     "dirty": "ginagawa"
   },
   "medE2UpdateTitle": "E-2: 6-panel drug test · para sa mga aplikasyong natanggap mula Nob 2, 2026",
-  "medE2UpdateText": "Para sa mga aplikasyon ng E-2 visa o Confirmation of Visa Issuance na natanggap noong o pagkatapos ng Nob 2, 2026, kailangan sa foreigner registration ang employment health certificate na may 6 na drug test (MA, THC, COC, OPI, MDMA, KET). Balido ang resulta nang 4 na buwan mula sa petsa ng resulta. Ang batayan ay ang petsa ng pagtanggap ng visa/CVI application, hindi ang registration date. Kumpirmahin muna sa klinika kung available ang 6-panel test."
+  "medE2UpdateText": "Para sa mga aplikasyon ng E-2 visa o Confirmation of Visa Issuance na natanggap noong o pagkatapos ng Nob 2, 2026, kailangan sa foreigner registration ang employment health certificate na may 6 na drug test (MA, THC, COC, OPI, MDMA, KET). Balido ang resulta nang 4 na buwan mula sa petsa ng resulta. Ang batayan ay ang petsa ng pagtanggap ng visa/CVI application, hindi ang registration date. Kumpirmahin muna sa klinika kung available ang 6-panel test.",
+  "jurArea": "Pangalan lang ng lungsod, distrito o tanggapan",
+  "jurNoArea": "Walang tugma. Pumili ng lugar sa ibaba.",
+  "jurScope": "Para sa paninirahan ito. Maaaring iba ang tanggapan para sa pagkamamamayan, paglabag at asylum. Tiyakin ang sakop at lugar ng appointment bago pumunta.",
+  "jurSource": "Mga sakop at address ng Ministry of Justice",
+  "jurSites": "Gusali ayon sa serbisyo",
+  "medPurpose": "Anong pagsusuri ang kailangan?",
+  "medEmployment": "Eksaminasyon sa trabaho",
+  "medHealth": "Pagsusuri sa kalusugan",
+  "medScope": "Hindi nakalista ang mga pagsusuri ng bawat klinika. Tumawag muna.",
+  "medAsk": "Itanong kung may pagsusuri, kailangan ng appointment, magkano at ano ang dadalhin.",
+  "finderNoPhone": "Tiyakin ang detalye ng kontak"
 }

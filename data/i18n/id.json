@@ -1623,5 +1623,16 @@
     "dirty": "sedang diisi"
   },
   "medE2UpdateTitle": "E-2: tes narkoba 6 jenis · permohonan diterima sejak 2 Nov 2026",
-  "medE2UpdateText": "Untuk permohonan visa E-2 atau Confirmation of Visa Issuance yang diterima pada atau setelah 2 November 2026, saat pendaftaran orang asing harus menyerahkan sertifikat pemeriksaan kesehatan kerja yang mencakup 6 zat (MA, THC, COC, OPI, MDMA, KET). Hasil berlaku 4 bulan sejak tanggal hasil diterbitkan. Penentunya adalah tanggal penerimaan permohonan visa/CVI, bukan tanggal pendaftaran. Konfirmasikan ketersediaan tes 6 zat kepada fasilitas medis."
+  "medE2UpdateText": "Untuk permohonan visa E-2 atau Confirmation of Visa Issuance yang diterima pada atau setelah 2 November 2026, saat pendaftaran orang asing harus menyerahkan sertifikat pemeriksaan kesehatan kerja yang mencakup 6 zat (MA, THC, COC, OPI, MDMA, KET). Hasil berlaku 4 bulan sejak tanggal hasil diterbitkan. Penentunya adalah tanggal penerimaan permohonan visa/CVI, bukan tanggal pendaftaran. Konfirmasikan ketersediaan tes 6 zat kepada fasilitas medis.",
+  "jurArea": "Hanya nama kota, distrik, atau kantor",
+  "jurNoArea": "Tidak ditemukan. Pilih wilayah di bawah.",
+  "jurScope": "Untuk layanan izin tinggal. Loket kewarganegaraan, penindakan dan suaka bisa berbeda. Periksa wilayah dan lokasi janji temu sebelum berangkat.",
+  "jurSource": "Wilayah dan alamat Kementerian Kehakiman",
+  "jurSites": "Gedung sesuai layanan",
+  "medPurpose": "Pemeriksaan apa yang diperlukan?",
+  "medEmployment": "Pemeriksaan untuk bekerja",
+  "medHealth": "Pemeriksaan kesehatan",
+  "medScope": "Daftar tidak merinci tes setiap klinik. Hubungi untuk memastikan.",
+  "medAsk": "Tanyakan ketersediaan, reservasi, biaya dan yang perlu dibawa.",
+  "finderNoPhone": "Periksa kontak"
 }

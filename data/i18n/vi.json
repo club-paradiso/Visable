@@ -1623,5 +1623,16 @@
     "dirty": "đang điền"
   },
   "medE2UpdateTitle": "E-2: mở rộng xét nghiệm ma túy lên 6 chất · hồ sơ tiếp nhận từ 02/11/2026",
-  "medE2UpdateText": "Người có đơn xin xác nhận cấp thị thực hoặc thị thực E-2 được tiếp nhận từ ngày 02/11/2026 phải nộp giấy khám sức khỏe tuyển dụng có xét nghiệm 6 chất (MA, THC, COC, OPI, MDMA, KET) khi đăng ký người nước ngoài. Kết quả có hiệu lực 4 tháng kể từ ngày có kết quả. Tiêu chí áp dụng là ngày tiếp nhận hồ sơ thị thực/xác nhận, không phải ngày đăng ký. Hãy gọi cơ sở y tế để xác nhận đủ 6 xét nghiệm."
+  "medE2UpdateText": "Người có đơn xin xác nhận cấp thị thực hoặc thị thực E-2 được tiếp nhận từ ngày 02/11/2026 phải nộp giấy khám sức khỏe tuyển dụng có xét nghiệm 6 chất (MA, THC, COC, OPI, MDMA, KET) khi đăng ký người nước ngoài. Kết quả có hiệu lực 4 tháng kể từ ngày có kết quả. Tiêu chí áp dụng là ngày tiếp nhận hồ sơ thị thực/xác nhận, không phải ngày đăng ký. Hãy gọi cơ sở y tế để xác nhận đủ 6 xét nghiệm.",
+  "jurArea": "Chỉ nhập tên thành phố, quận hoặc cơ quan",
+  "jurNoArea": "Không tìm thấy. Hãy chọn khu vực bên dưới.",
+  "jurScope": "Dành cho thủ tục cư trú. Quốc tịch, xử lý vi phạm và tị nạn có thể ở địa điểm khác. Kiểm tra thẩm quyền và nơi hẹn trước khi đi.",
+  "jurSource": "Địa bàn và địa chỉ của Bộ Tư pháp",
+  "jurSites": "Tòa nhà theo thủ tục",
+  "medPurpose": "Bạn cần khám gì?",
+  "medEmployment": "Khám tuyển dụng",
+  "medHealth": "Khám sức khỏe",
+  "medScope": "Danh sách không ghi từng xét nghiệm của mỗi cơ sở. Hãy gọi để xác nhận.",
+  "medAsk": "Hỏi về dịch vụ, lịch hẹn, chi phí và những thứ cần mang.",
+  "finderNoPhone": "Xác nhận thông tin liên hệ"
 }

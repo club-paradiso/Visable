@@ -1623,5 +1623,16 @@
     "dirty": "en curso"
   },
   "medE2UpdateTitle": "E-2: prueba de 6 sustancias · solicitudes recibidas desde el 2 de noviembre de 2026",
-  "medE2UpdateText": "Para solicitudes de visa E-2 o de confirmación de expedición de visa recibidas desde el 2 de noviembre de 2026, al registrarse como extranjero se debe presentar un certificado médico laboral con pruebas de 6 sustancias (MA, THC, COC, OPI, MDMA, KET). Los resultados son válidos durante 4 meses desde su emisión. La fecha determinante es la recepción de la solicitud de visa/confirmación, no el registro. Consulte al centro si ofrece las 6 pruebas."
+  "medE2UpdateText": "Para solicitudes de visa E-2 o de confirmación de expedición de visa recibidas desde el 2 de noviembre de 2026, al registrarse como extranjero se debe presentar un certificado médico laboral con pruebas de 6 sustancias (MA, THC, COC, OPI, MDMA, KET). Los resultados son válidos durante 4 meses desde su emisión. La fecha determinante es la recepción de la solicitud de visa/confirmación, no el registro. Consulte al centro si ofrece las 6 pruebas.",
+  "jurArea": "Solo el nombre de la ciudad, distrito u oficina",
+  "jurNoArea": "Sin resultados. Seleccione una zona abajo.",
+  "jurScope": "Para trámites de estancia. Nacionalidad, infracciones y asilo pueden atenderse en otro lugar. Confirme la jurisdicción y la sede de la cita antes de ir.",
+  "jurSource": "Jurisdicción y direcciones del Ministerio de Justicia",
+  "jurSites": "Edificio según el trámite",
+  "medPurpose": "¿Qué examen necesita?",
+  "medEmployment": "Examen para el empleo",
+  "medHealth": "Chequeo médico",
+  "medScope": "La lista no especifica las pruebas de cada centro. Llame para confirmar.",
+  "medAsk": "Pregunte por disponibilidad, cita, coste y qué llevar.",
+  "finderNoPhone": "Verifique los datos de contacto"
 }

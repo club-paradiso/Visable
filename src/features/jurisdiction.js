@@ -5,20 +5,93 @@
  * window.Visable.features.jurisdiction; the inline stubs with the same names delegate here.
  * Covered by tests/golden/specs/jurisdiction.spec.mjs.
  */
+import { districtHint, districtMatches, regionAliases } from '../../assets/js/area-lookup.js';
 import { JUR_DB, OFFICE_INFO, JUR_SOURCE_URL } from './jurisdiction-data.js';
 
 function initJurisdictionSelects() {
     const sidoSel = document.getElementById('jurSido');
     if (!sidoSel || sidoSel.options.length > 1) return;
+    initDistrictSearch(sidoSel);
     sidoSel.innerHTML = `<option value="">${escapeHtml(tx('jurSidoPlaceholder'))}</option>`;
-    Object.keys(JUR_DB).forEach(sido => { const opt = document.createElement('option'); opt.value = sido; opt.textContent = sido; sidoSel.appendChild(opt); });
+    Object.keys(JUR_DB).forEach(sido => { const opt = document.createElement('option'); opt.value = sido; opt.textContent = regionTitle(sido); sidoSel.appendChild(opt); });
+}
+function regionTitle(province) {
+    const name = regionAliases(province)[2];
+    return !name || document.documentElement.lang === 'ko' ? province : name + ' · ' + province;
+}
+function districtTitle(district) {
+    const hint = districtHint(district);
+    return !hint || document.documentElement.lang === 'ko' ? district : hint + ' · ' + district;
+}
+function initDistrictSearch(province) {
+    const query = document.getElementById('jurArea');
+    if (!query) return;
+    const select = document.getElementById('jurSigungu');
+    const list = document.getElementById('jurAreas');
+    const status = document.getElementById('jurAreaCount');
+    const card = document.getElementById('jurResultCard');
+    function clear() {
+        query.value = '';
+        status.textContent = '';
+        list.replaceChildren();
+    }
+    function matches() {
+        list.replaceChildren();
+        status.textContent = '';
+        if (!query.value.trim()) return;
+        const results = districtMatches(JUR_DB, query.value);
+        if (!results.length) status.textContent = tx('jurNoArea');
+        else status.textContent = tx('jurSigunguLabel') + ' · ' + results.length;
+        for (const row of results) {
+            const choice = document.createElement('button');
+            choice.type = 'button';
+            choice.textContent = regionTitle(row.province) + ' · ' + districtTitle(row.district);
+            if (document.documentElement.lang === 'ko' && /[A-Za-z]/.test(query.value)) {
+                choice.textContent += ' (' + row.hint + ')';
+            }
+            choice.addEventListener('click', () => {
+                clear();
+                province.value = row.province;
+                updateSigungu();
+                select.value = row.district;
+                showJurisdiction();
+                const name = document.getElementById('jurOfficeName');
+                name.tabIndex = -1;
+                name.focus({preventScroll:true});
+                select.scrollIntoView({block:'start'});
+            });
+            list.appendChild(choice);
+        }
+    }
+    query.addEventListener('input', () => {
+        province.value = '';
+        updateSigungu();
+        matches();
+    });
+    query.addEventListener('keydown', event => {
+        if (!event.isComposing && /^(Enter|ArrowDown)$/.test(event.key)) {
+            event.preventDefault();
+            list.firstElementChild?.focus();
+        }
+    });
+    province.addEventListener('change', clear);
+    document.getElementById('jurVisit').addEventListener('click', () => {
+        closeModal('jurisdictionModalOverlay');
+        openHikoreaGuide();
+    });
+    window.addEventListener('paradiso-language-applied', () => {
+        for (const option of province.options) option.textContent = option.value ? regionTitle(option.value) : tx('jurSidoPlaceholder');
+        for (const option of select.options) option.textContent = option.value ? districtTitle(option.value) : tx('jurSigunguPlaceholder');
+        matches();
+        if (card.classList.contains('active')) showJurisdiction();
+    });
 }
 function updateSigungu() {
     const sido = document.getElementById('jurSido').value, sigunguSel = document.getElementById('jurSigungu'), card = document.getElementById('jurResultCard');
     card.classList.remove('active'); sigunguSel.innerHTML = `<option value="">${escapeHtml(tx('jurSigunguPlaceholder'))}</option>`;
     if (!sido) { sigunguSel.disabled = true; return; }
     sigunguSel.disabled = false;
-    Object.keys(JUR_DB[sido]).forEach(sigungu => { const opt = document.createElement('option'); opt.value = sigungu; opt.textContent = sigungu; sigunguSel.appendChild(opt); });
+    Object.keys(JUR_DB[sido]).forEach(sigungu => { const opt = document.createElement('option'); opt.value = sigungu; opt.textContent = districtTitle(sigungu); sigunguSel.appendChild(opt); });
 }
 /**
  * Show physical service counters separately from the competent office name.
@@ -49,7 +122,7 @@ function renderServiceLocations(officeInfo) {
     const ko = (document.documentElement.lang || 'ko').toLowerCase().startsWith('ko');
     const heading = document.createElement('div');
     heading.className = 'jur-sub';
-    heading.textContent = ko ? '업무별 방문 청사' : 'Building by service';
+    heading.textContent = tx('jurSites');
     heading.style.margin = '0.85rem 0 0.3rem';
     container.appendChild(heading);
 

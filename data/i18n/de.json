@@ -1623,5 +1623,16 @@
     "dirty": "in Arbeit"
   },
   "medE2UpdateTitle": "E-2: Drogentest auf 6 Substanzen · Anträge ab 2. November 2026",
-  "medE2UpdateText": "Bei E-2-Visumanträgen oder Anträgen auf Bestätigung der Visaerteilung, die am oder nach dem 2. November 2026 eingegangen sind, ist bei der Ausländerregistrierung ein Einstellungs-Gesundheitszeugnis mit Tests auf 6 Substanzen (MA, THC, COC, OPI, MDMA, KET) einzureichen. Die Ergebnisse gelten 4 Monate ab Ergebnisdatum. Maßgeblich ist das Eingangsdatum des Visum-/Bestätigungsantrags, nicht das Registrierungsdatum. Bitte vor dem Besuch die 6 Tests bei der Klinik erfragen."
+  "medE2UpdateText": "Bei E-2-Visumanträgen oder Anträgen auf Bestätigung der Visaerteilung, die am oder nach dem 2. November 2026 eingegangen sind, ist bei der Ausländerregistrierung ein Einstellungs-Gesundheitszeugnis mit Tests auf 6 Substanzen (MA, THC, COC, OPI, MDMA, KET) einzureichen. Die Ergebnisse gelten 4 Monate ab Ergebnisdatum. Maßgeblich ist das Eingangsdatum des Visum-/Bestätigungsantrags, nicht das Registrierungsdatum. Bitte vor dem Besuch die 6 Tests bei der Klinik erfragen.",
+  "jurArea": "Nur Orts-, Bezirks- oder Amtsname",
+  "jurNoArea": "Kein Treffer. Unten eine Region wählen.",
+  "jurScope": "Für Aufenthaltsfragen. Für Staatsangehörigkeit, Verstöße und Asyl können andere Stellen zuständig sein. Vor dem Besuch Zuständigkeit und Terminort prüfen.",
+  "jurSource": "Bezirke und Adressen des Justizministeriums",
+  "jurSites": "Gebäude nach Anliegen",
+  "medPurpose": "Welche Untersuchung brauchen Sie?",
+  "medEmployment": "Einstellungsuntersuchung",
+  "medHealth": "Gesundheitsuntersuchung",
+  "medScope": "Die Liste nennt keine Tests je Klinik. Bitte telefonisch prüfen.",
+  "medAsk": "Nach Angebot, Termin, Kosten und Unterlagen fragen.",
+  "finderNoPhone": "Kontaktdaten prüfen"
 }
