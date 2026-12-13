@@ -16,7 +16,7 @@
       search: '비자·체류 검색', forms: '서류 작성', about: '이용 안내', submit: '검색', preparing: '검색을 준비하고 있습니다.', unavailable: '안내 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.',
       title: "비자와 체류 <em>안내</em>", prepTitle: "내 준비", prepSub: "서류와 일정을 한곳에서 확인하세요.", prepExtension: "체류기간 연장", prepResume: "이어서 준비하기", prepAction: "준비 목록 열기", dictate: "이 기기에서 음성 입력", dictationError: "음성을 인식하지 못했어요. 직접 입력해 주세요.", speak: "이 기기에서 읽기", stopSpeech: "중지", changeStatus: "체류자격 변경", lostCard: "외국인등록증 분실 재발급", changePassport: "여권 변경 신고", partTime: "시간제취업",
       sub: '비자 코드, 절차 이름, 지금 상황을 그대로 입력하세요.',
-      placeholder: '예: F-6 연장, 이사했어요', pre: '입국 전 · 사증 발급', post: '입국 후 · 체류 관리',
+      placeholder: '비자, 도구, 내 상황 검색', pre: '입국 전 · 사증 발급', post: '입국 후 · 체류 관리',
       browse: '목적별로 둘러보기', journeyClose: '닫기',
       waymakerPrompt: "어떤 절차부터 해야 할지 모르겠나요? 상황을 설명해 주세요.",
       officialResources: "공식 자료 확인",
@@ -32,7 +32,7 @@
       visa: '사증 안내', stay: '체류 안내', original: '원문 보기', sourceLabel: '체류자격별 매뉴얼',
       language: '언어', languageTitle: '언어 선택', languageSearch: '언어 검색', languageNone: '일치하는 언어가 없어요.',
       disclaimer: 'Visable은 공식 정부 서비스가 아닙니다. 제공 정보는 참고용이며 법적 효력이 없습니다. 최종 판단은 HiKorea·1345·관할 출입국·외국인관서에서 확인하세요.',
-      allTools: '전체 도구 보기', theme: '화면 테마', easyModeEasy: '쉬운 안내', guide: '체류자격 안내', all: '전체', sourceTab: '원문',
+      allTools: '전체 도구 보기', theme: '밝기', easyModeEasy: '쉬운 안내', guide: '체류자격 안내', all: '전체', sourceTab: '원문',
       manualTitle: '관련 공식 원문', sourceNote: '2026년 10월판 공식 안내 원문에서 찾은 구절이에요. 위 안내와 판본이 다를 수 있어요.',
       review: '공식 원문 발췌', caveat: '표·이미지의 내용과 적용 조건은 원문 페이지에서 확인하세요. 발췌문은 개별 요건을 확정하는 안내가 아닙니다.',
       page: '쪽', pages: '건', excerpt: '본문 펼치기', close: '닫기', loading: '공식 원문을 불러오는 중입니다.',
@@ -67,7 +67,7 @@
       search: 'Visa & stay search', forms: 'Forms', about: 'About', submit: 'Search', preparing: 'Preparing your search…', unavailable: 'Could not load the guides. Please reload the page.',
       title: "Visa and stay <em>guidance</em>", prepTitle: "My tasks", prepSub: "Keep documents and dates together.", prepExtension: "Extend your stay", prepResume: "Continue", prepAction: "Open checklist", dictate: "Dictate on this device", dictationError: "Speech recognition failed. Type your search instead.", speak: "Read on this device", stopSpeech: "Stop", changeStatus: "Change of status", lostCard: "Replace a lost residence card", changePassport: "Report a new passport", partTime: "Part-time work",
       sub: 'Type a visa code, a procedure, or just describe your situation.',
-      placeholder: 'e.g. F-6 extension, I moved', pre: 'Before entry · Visa issuance', post: 'After entry · Managing your stay',
+      placeholder: 'Visa, tool or situation', pre: 'Before entry · Visa issuance', post: 'After entry · Managing your stay',
       browse: 'Browse by purpose', journeyClose: 'Close',
       waymakerPrompt: "Not sure where to start? Describe your situation.",
       officialResources: "Check official sources",
@@ -83,7 +83,7 @@
       visa: 'Visa guidance', stay: 'Stay guidance', original: 'Open original', sourceLabel: 'Official basis updated',
       language: 'Language', languageTitle: 'Choose language', languageSearch: 'Search languages', languageNone: 'No matching language.',
       disclaimer: 'Visable is not a government service. Information is for reference and has no legal effect. Confirm with HiKorea, 1345 or the relevant immigration office.',
-      allTools: 'All services', theme: 'Theme', easyModeEasy: 'Easy Mode', guide: 'Status guides', all: 'All results', sourceTab: 'Sources',
+      allTools: 'All services', theme: 'Brightness', easyModeEasy: 'Easy Mode', guide: 'Status guides', all: 'All results', sourceTab: 'Sources',
       manualTitle: 'Related official sources', sourceNote: 'Passages from the official guidance as of October 2026. The guidance above may cite a different edition.',
       review: 'Official source excerpt', caveat: 'Check tables, images and applicable conditions on the original page. Excerpts do not establish individual requirements.',
       page: 'page', pages: 'passages', excerpt: 'Read page text', close: 'Close', loading: 'Loading official source text…',
@@ -166,19 +166,11 @@
     var cur = langOptions().filter(function (o) { return o.code === want; })[0] || langOptions()[0];
     return '<button type="button" class="cs-lang ' + (cls || '') + '" data-cs-lang-open aria-haspopup="dialog" aria-expanded="false" aria-controls="csLangDialog" aria-label="' + esc(T('language')) + ': ' + esc(cur.name) + '"><span class="cs-lang-code" aria-hidden="true">' + esc(cur.short) + '</span><span class="cs-lang-name" lang="' + esc(cur.html) + '">' + esc(cur.name) + '</span></button>';
   }
-  // Active Civic headers open the canonical four-skin picker from visable-theme.js.
-  // Brightness remains a separate setting and is never the header button action.
-  // The button shows the active theme's coin (the canvas "logo coin").
-  function currentSkin() {
-    var de = document.documentElement;
-    var v = de && typeof de.getAttribute === 'function' ? de.getAttribute('data-vt') : null;
-    return /^(default|stamp|chrome|neon)$/.test(v || '') ? v : 'default';
-  }
-  function themeButton(cls, T) {
-    T = T || t;
-    var label = esc(T('theme'));
-    return '<button type="button" class="cs-theme-toggle ' + (cls || '') + '" data-vt-open aria-haspopup="dialog" aria-expanded="false" aria-controls="vtCivicPop" aria-label="' + label + '" title="' + label + '">' +
-      '<span class="vt-coin" data-c="' + esc(currentSkin()) + '" aria-hidden="true"></span><span class="cs-theme-label">' + label + '</span></button>';
+  function brightnessButton(cls, T) {
+    var label = esc((T || t)('theme'));
+    return '<button type="button" class="cs-theme-toggle ' + cls + '" data-vt-open aria-haspopup="dialog" aria-expanded="false" aria-controls="vtCivicPop" aria-label="' + label + '" title="' + label + '">' +
+      '<svg class="cs-theme-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0 0 18Z"/></svg>' +
+      '<span class="cs-theme-label">' + label + '</span></button>';
   }
   var langDialog = null, langOpener = null, langTrack = null, langChoicePending = false;
   function langPopover() { return window.matchMedia ? window.matchMedia('(min-width: 681px)').matches : window.innerWidth > 680; }
@@ -242,7 +234,7 @@
   function mountSearchedLangButton() {
     var header = document.querySelector('#hero .header-inner'); if (!header || header.querySelector('.cs-header-settings')) return;
     var tmp = document.createElement('div');
-    tmp.innerHTML = '<div class="cs-header-settings">' + langButton('cs-lang-searched') + themeButton('cs-theme-searched') + '</div>';
+    tmp.innerHTML = '<div class="cs-header-settings">' + langButton('cs-lang-searched') + brightnessButton('cs-theme-searched') + '</div>';
     header.append(tmp.firstChild);
   }
 
@@ -440,9 +432,9 @@
         filter();
       });
     });
-    // The directory is a native <details> that starts closed. Only its own
-    // summary opens it on the home; direct #csTools deep links also expand it.
-    // The active header reserves its space for language and theme controls.
+    // The directory is a native <details> that starts closed. Its own
+    // summary, a catalogue search or a direct #csTools link opens it.
+    // The active header reserves its space for language and brightness controls.
     // A language re-render preserves the visitor's intentional expansion.
     directory.addEventListener('toggle', function () { syncDirectoryLink(); save(); });
     // Coming back from a tool with the Back button restores the open state, the
@@ -684,9 +676,9 @@
     ctx = ctx || {};
     var langHtml = ctx.langButton || langButton('cs-lang-home', ctx.langCode, T);
     var sourceLinksHtml = '<a href="' + VISA_PDF + '" target="_blank" rel="noopener">' + esc(T('visa')) + ' PDF</a> · <a href="' + STAY_PDF + '" target="_blank" rel="noopener">' + esc(T('stay')) + ' PDF</a>';
-    return '<header class="cs-nav"><a class="cs-brand" href="./" aria-label="Visable"><img src="assets/brand/visable-wordmark.svg" alt="Visable"></a>' +
+    return '<header class="cs-nav"><a class="cs-mobile-prep" href="prepare.html">' + esc(T('prepTitle')) + '</a><a class="cs-brand" href="./" aria-label="Visable"><img src="assets/brand/logos/visable-wordmark-blue.svg" width="4097" height="1233" alt="Visable"></a>' +
       '<nav aria-label="' + esc(T('about')) + '"><button type="button" data-cs-focus>' + esc(T('search')) + '</button><a href="form-helper.html">' + esc(T('forms')) + '</a><a href="#civic-about">' + esc(T('about')) + '</a>' +
-      '<span class="cs-languages">' + langHtml + themeButton('cs-theme-home', T) + '</span></nav></header>' +
+      '<span class="cs-languages">' + langHtml + brightnessButton('cs-theme-home', T) + '</span></nav></header>' +
       '<main class="cs-home"><section class="cs-hero"><h1>' + esc(T('title')).replace(/&lt;(\/?em)&gt;/g, '<$1>') + '</h1><p id="civicSearchSub">' + esc(T('sub')) + '</p>' +
       '<form id="civicSearchForm" role="search" novalidate><label class="cs-sr" for="civicQuery">' + esc(T('search')) + '</label><div class="cs-searchbar">' + icon('search') +
       '<input id="civicQuery" type="search" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="civicSuggest" aria-describedby="civicSearchSub" placeholder="' + esc(T('placeholder')) + '">' +
@@ -880,6 +872,24 @@
     if (hero) hero.classList.toggle('cs-typing', has);
     if (clear) clear.hidden = !(input && input.value);
   }
+  // A catalogue request is local navigation, including without the search index.
+  function asksForDirectory(input) {
+    var key = function (s) { return s.toLowerCase().replace(/\s+/g, ''); };
+    var queryKey = key(input);
+    return [t('allTools'), '전체 도구', '도구', '도구 모음', '모든 도구', 'tools', 'all tools', 'services', '工具', 'ツール', 'công cụ', 'أدوات', 'herramientas', 'outils', 'werkzeuge', 'alat', 'mga tool', 'araçlar', 'инструменты', 'інструменти'].some(function (name) {
+      return key(name) === queryKey;
+    });
+  }
+  function showDirectory() {
+    closeSuggest();
+    closeSheet();
+    var dir = el('#csTools');
+    dir.open = true;
+    var reset = dir.querySelector('.cs-reset-tools');
+    if (reset && !reset.hidden) reset.click();
+    dir.querySelector('summary').focus({ preventScroll: true });
+    dir.scrollIntoView({ block: 'start' });
+  }
   function renderSuggest() {
     var input = el('#civicQuery'), box = el('.cs-suggest'), list = el('#civicSuggest');
     if (!input || !box || !list) return;
@@ -897,6 +907,10 @@
     if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
     var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
+    if (asksForDirectory(value)) {
+      result.items = [{ kind: 'tool', tool: 'directory', labelKey: 'allTools', match: 'tool', sub: [{ key: 'directoryIntro' }] }];
+      result.notes = [];
+    }
     if (!suggestIndex && !result.items.length) { closeSuggest(); return; }
     sugg.items = result.items; sugg.active = -1; sugg.renderedKey = renderKey;
     var note = el('.cs-suggest-note'), foot = el('.cs-suggest-foot');
@@ -925,6 +939,7 @@
     var item = sugg.items[i], input = el('#civicQuery');
     if (!item || !input) return;
     if (item.kind === 'tool') {
+      if (item.tool === 'directory') { showDirectory(); return; }
       closeSuggest();
       // The phone search sheet would otherwise stay pinned over the dialog that opens.
       if (item.action) { document.body.classList.remove('cs-sheet'); input.blur(); }
@@ -1114,6 +1129,7 @@
     closeSuggest();
     stopAudio();
     var router = window.VisableSearchRouter;
+    if (asksForDirectory(value)) { showDirectory(); return; }
     if (guideRequest(value)) return;
     var assessment = router && router.assessComplexity(value);
     // Keep the ordinary search usable if same-tab handoff storage is blocked.
@@ -1481,6 +1497,11 @@
       langChoicePending = false;
       if (langDialog && langDialog.open) langDialog.close();
       refreshLangButtons();
+      document.querySelectorAll('[data-vt-open]').forEach(function (b) {
+        b.title = t('theme');
+        b.setAttribute('aria-label', b.title);
+        b.querySelector('.cs-theme-label').textContent = b.title;
+      });
       if (uiLang() === homeLanguage) { if (guide) guide.refresh(); return; }
       var draft = root.querySelector('#civicQuery') ? root.querySelector('#civicQuery').value : '';
       var oldFilter = root.querySelector('[data-cs-tool-filter]');

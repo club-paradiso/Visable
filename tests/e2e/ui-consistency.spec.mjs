@@ -13,7 +13,14 @@ async function home(page) {
   await page.waitForFunction(() => typeof VISA_DATA !== 'undefined' && VISA_DATA.length > 10);
   await page.evaluate(() => document.fonts.ready);
 }
-const reminder = page => page.locator('.cs-tools-core [data-cs-tool="reminders"]');
+async function utility(page, selector) {
+  const core = page.locator('.cs-tools-core ' + selector);
+  if (await core.isVisible()) return core;
+  const dir = page.locator('#csTools');
+  if (!await dir.evaluate(d => d.open)) await dir.locator('summary').click();
+  return dir.locator(selector);
+}
+const reminder = page => utility(page, '[data-target="reminderSection"]');
 const geometry = page => page.evaluate(() => {
   const logo = document.querySelector('.cs-nav .cs-brand img').getBoundingClientRect();
   return { x: logo.x, y: logo.y + scrollY, width: logo.width, height: logo.height, scroll: scrollY, overflow: document.documentElement.scrollWidth - innerWidth };
@@ -29,14 +36,14 @@ test('an early reminder tap opens once and stays closed after deferred data arri
   });
   await page.goto('/', { waitUntil: 'commit' });
   await page.waitForFunction(() => !!window.VisableReminderDialog);
-  await reminder(page).click();
+  await (await reminder(page)).click();
   await expect(page.locator('#reminderDialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#reminderDialog')).not.toBeVisible();
   release();
   await page.waitForFunction(() => typeof VISA_DATA !== 'undefined' && VISA_DATA.length > 10);
   await expect(page.locator('#reminderDialog')).not.toBeVisible();
-  await reminder(page).click();
+  await (await reminder(page)).click();
   await expect(page.locator('#reminderDialog')).toBeVisible();
   await expect(page.locator('#reminderForm')).toHaveCount(1);
   await page.keyboard.press('Escape');
@@ -44,7 +51,7 @@ test('an early reminder tap opens once and stays closed after deferred data arri
 
 test('reminder popup restores focus, scrolling and logo geometry after repeated closes', async ({ page }) => {
   await home(page);
-  const trigger = reminder(page);
+  const trigger = await reminder(page);
   await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const before = await geometry(page);
   for (const method of ['button', 'escape', 'backdrop', 'button']) {
@@ -76,7 +83,7 @@ test('reminder popup restores focus, scrolling and logo geometry after repeated 
 
 test('reminders save, edit, export and delete in one persistent popup form', async ({ page }) => {
   await home(page);
-  await reminder(page).click();
+  await (await reminder(page)).click();
   await page.locator('#reminderType').selectOption('visa');
   await page.locator('#reminderDate').fill('2031-12-31');
   await page.locator('#reminderMemo').fill('QA calendar check');
@@ -84,7 +91,7 @@ test('reminders save, edit, export and delete in one persistent popup form', asy
   const item = page.locator('#reminderItems > li');
   await expect(item).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await reminder(page).click();
+  await (await reminder(page)).click();
   await expect(item).toContainText('QA calendar check');
   const download = page.waitForEvent('download');
   await item.locator('button').filter({ hasText: /캘린더|Calendar/ }).click();
@@ -101,15 +108,18 @@ test('reminders save, edit, export and delete in one persistent popup form', asy
   await expect(page.locator('#civicQuery')).toBeVisible();
 });
 
-test('reminder fields remain readable across all themes and brightness modes', async ({ page }) => {
+test('reminder fields remain readable in both brightness modes with dormant preferences', async ({ page }) => {
   await home(page);
   for (const theme of ['default', 'stamp', 'chrome', 'neon']) {
-    for (const mode of ['라이트', '다크']) {
+    await page.evaluate(s => localStorage.setItem('visable:theme', s), theme);
+    await home(page);
+    await expect(page.locator('html')).toHaveAttribute('data-vt', 'default');
+    for (const mode of ['light', 'dark']) {
       await page.locator('.cs-theme-home').click();
-      await page.locator('#vt-civic-' + theme).click();
-      await page.locator('#vtCivicPop button').filter({ hasText: new RegExp('^' + mode + '$') }).click();
+      await page.locator('#vtCivicPop [data-bright="' + mode + '"]').click();
+      await expect(page.locator('#vtCivicPop [data-bright="' + mode + '"]')).toHaveAttribute('aria-pressed', 'true');
       await page.locator('#vtCivicPop button[aria-label="닫기"]').click();
-      await reminder(page).click();
+      await (await reminder(page)).click();
       const contrasts = await page.locator('#reminderDialog input, #reminderDialog select').evaluateAll(fields => {
         const luminance = color => {
           const channels = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(c => {
@@ -134,7 +144,7 @@ test('reminder fields remain readable across all themes and brightness modes', a
 test('pictograms survive utility opens, language rerenders and a search round trip', async ({ page }) => {
   await home(page);
   for (const action of ['open-jobcode-modal', 'open-jurisdiction-modal', 'open-hikorea-guide']) {
-    await page.locator('.cs-tools-core [data-action="' + action + '"]').click();
+    await (await utility(page, '[data-action="' + action + '"]')).click();
     await expect(page.locator('.modal-overlay.active')).toBeVisible();
     // Pictograms ship in two forms (pictograms.css): inline <svg> — the
     // job-code/jurisdiction modals and emoji converted by ui-pictograms.js —
@@ -160,7 +170,7 @@ test('pictograms survive utility opens, language rerenders and a search round tr
   await page.locator('.cs-lang-home').click();
   await page.locator('#csLangDialog [data-lang="en"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await reminder(page).click();
+  await (await reminder(page)).click();
   await expect(page.locator('#reminderDialog')).toContainText('Save reminder');
   await page.keyboard.press('Escape');
   await page.locator('.cs-lang-home').click();
@@ -171,7 +181,7 @@ test('pictograms survive utility opens, language rerenders and a search round tr
   await expect(page.locator('#statusGuidance')).toBeVisible();
   await page.locator('#hero .logo-area').click();
   await expect(page.locator('#civicQuery')).toBeVisible();
-  await reminder(page).click();
+  await (await reminder(page)).click();
   await page.keyboard.press('Escape');
   const size = await geometry(page);
   expect(size.width).toBeGreaterThan(60);

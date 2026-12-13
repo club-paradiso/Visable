@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-editorial-theme="civic_editorial">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -12,22 +12,7 @@
     <!-- Waymaker procedure navigator (optional guided surface). The public
          default is the unified chat workspace; ?nav=1 opens this navigator. -->
     <link rel="stylesheet" href="assets/css/waymaker-navigator.css?v=20260628-mobile">
-    <!-- Editorial interface theme parity with index.html. Reads the SAME
-         persistence key (paradiso:editorial-theme) and exposes the choice as
-         data-editorial-theme so the workspace can restyle for Editorial-pop
-         (archive_diary) while the civic default follows the Visable palette. -->
-    <script>
-    (function () {
-        var KEY = 'paradiso:editorial-theme';
-        var ALLOWED = ['civic_editorial', 'archive_diary'];
-        var theme = 'civic_editorial';
-        try {
-            var stored = localStorage.getItem(KEY);
-            if (stored && ALLOWED.indexOf(stored) !== -1) theme = stored;
-        } catch (e) {}
-        document.documentElement.setAttribute('data-editorial-theme', theme);
-    })();
-    </script>
+
     <!-- Styles: the shared Visable product system first, then the civic
          (landing) palette, then the Waymaker surface. waymaker-workspace.css
          is the single stylesheet that owns this page; the procedure navigator

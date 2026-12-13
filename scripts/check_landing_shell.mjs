@@ -50,7 +50,8 @@ ok(/body\.civic-refresh #topCtrls[^{]*\{[^}]*display:\s*none\s*!important/.test(
 // and the civic stylesheet link by the visual baselines (tests/golden/specs/visual.spec.mjs home states).
 ok(current.includes('class="cs-boot-failed" role="alert"') && current.includes('<noscript>'), 'shell carries the reload row and the <noscript> fallback');
 const googleFontLinks = [...head.matchAll(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/g)];
-ok(googleFontLinks.length > 0 && googleFontLinks.every((m) => /media="print" onload=/.test(m[0]) || head.slice(Math.max(0, m.index - 12), m.index).includes('<noscript>')), 'decorative Google Fonts are not render-blocking (media=print swap or <noscript> only)');
+ok(googleFontLinks.length === 0, 'public home does not load private skin fonts');
+ok(googleFontLinks.every((m) => /media="print" onload=/.test(m[0]) || head.slice(Math.max(0, m.index - 12), m.index).includes('<noscript>')), 'decorative Google Fonts are not render-blocking (media=print swap or <noscript> only)');
 
 // packs
 const packsDir = join(ROOT, 'data/i18n');

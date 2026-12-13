@@ -59,7 +59,7 @@ test.describe('search-first hierarchy', () => {
     await expect(page.locator('.cs-source-strip a')).toHaveCount(2);
     const layout = await page.evaluate(() => {
       const bar = document.querySelector('.cs-searchbar').getBoundingClientRect();
-      const tools = document.querySelector('.cs-tools').getBoundingClientRect();
+      const tools = document.querySelector('#csTools summary').getBoundingClientRect();
       return { overflow: document.documentElement.scrollWidth - innerWidth, barAboveTools: bar.bottom < tools.top, barInFirstScreen: bar.bottom <= innerHeight };
     });
     expect(layout.overflow).toBeLessThanOrEqual(1);
@@ -327,7 +327,7 @@ test.describe('combobox behaviour', () => {
     await typeQuery(page, 'F-6');
     await expect(options(page).first()).toBeVisible();
     // outside the field and the panel (the headline and examples fold away while typing)
-    await page.locator('#csCoreTitle').click();
+    await page.locator('#civicLanding .cs-home').click({ position: { x: 3, y: 6 } });
     await expect(page.locator('.cs-suggest')).toBeHidden();
   });
 

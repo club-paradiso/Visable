@@ -1159,3 +1159,135 @@ body[data-theme="dark"] #civicLanding :is(.cs-guide-entry, .cs-discover summary,
 #easyStart .es-choices button, #easyStart p, #easyStart h1 { word-break: normal; }
 :lang(ko) #easyStart :is(.es-choices button,p,h1) { word-break: keep-all; }
 #easyStart #esTitle:focus { outline-offset: 6px; }
+
+/* On phones the search field is the front door. Reuse the same search,
+   directory and examples; the wide layout keeps its task shortcuts. */
+.cs-mobile-prep { display: none; }
+#vtCivicPop .vt-bright { border: 0; padding: 0; }
+#vtCivicPop .vt-seg { flex: 1; min-width: 0; }
+#vtCivicPop .vt-seg button { flex: 1; min-height: 44px; overflow-wrap: anywhere; padding: 6px 10px; }
+@media (max-width: 680px) {
+  body.landing:not(.cs-sheet,.cs-guiding) #civicLanding { display: flex; flex-direction: column; min-height: 100svh; }
+  #civicLanding .cs-home { width: 100%; display: flex; flex-direction: column; flex-grow: 1; }
+  body.landing:not(.cs-sheet,.cs-guiding) #civicLanding .cs-nav {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+    height: auto;
+    padding: max(10px,env(safe-area-inset-top)) 20px 0;
+  }
+  #civicLanding .cs-mobile-prep {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    justify-self: start;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  body.cs-guiding #civicLanding .cs-mobile-prep { display: none; }
+  #civicLanding .cs-nav nav { grid-area: 1 / 2; }
+  body.landing:not(.cs-guiding) #civicLanding .cs-brand {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: center;
+    margin-top: clamp(32px, 17svh, 180px);
+  }
+  body.landing:not(.cs-guiding) #civicLanding .cs-brand img { width: clamp(160px, 49vw, 218px); height: auto; }
+  body[data-theme="dark"] #civicLanding .cs-brand img { filter: brightness(0) invert(1); }
+  :root[data-vt] #civicLanding .cs-nav .cs-languages > .cs-theme-toggle {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+  }
+  #civicLanding .cs-nav .cs-theme-label { display: none; }
+  #civicLanding .cs-nav .cs-languages { gap: 2px; }
+  #civicLanding .cs-nav .cs-languages .cs-lang-home {
+    width: auto;
+    max-width: 45vw;
+    gap: 6px;
+  }
+  #civicLanding .cs-nav .cs-lang-home .cs-lang-code { display: none; }
+  #civicLanding .cs-nav .cs-lang-home .cs-lang-name {
+    display: inline;
+    font-size: 14px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #civicLanding .cs-lang-home::before {
+    content: "";
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url("../icons/civic/globe.svg") center / contain no-repeat;
+  }
+  :root[data-vt] #civicLanding .cs-nav .cs-languages .cs-lang-home { background: transparent; border-color: transparent; }
+  :root[data-vt] #civicLanding .cs-nav .cs-languages :is(.cs-theme-toggle,.cs-lang-home):hover { background: var(--cs-soft); }
+  :root[data-vt="default"] body:not(.cs-sheet) #civicLanding .cs-hero { padding: 12px 0; text-align: center; }
+  :root[data-vt="default"] body #civicLanding .cs-hero h1 {
+    margin: 0 auto 24px;
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 550;
+    letter-spacing: -.015em;
+    color: var(--cs-muted);
+  }
+  :root[data-vt="default"] body #civicLanding .cs-hero h1 em { color: inherit; }
+  #civicLanding #civicSearchSub { display: none; } /* still the accessible description */
+  #civicLanding .cs-hero #civicSearchForm {
+    --vf-bar-sh: 0 2px 7px rgb(18 30 68 / 8%);
+    --vf-bar-bd: 1px solid var(--cs-line);
+  }
+  body.cs-sheet #civicLanding #civicSearchForm { background: var(--vs-bg,var(--cs-bg)); }
+  #civicLanding .cs-hero .cs-searchbar {
+    min-height: 54px;
+    padding-block: 4px;
+    padding-inline: 20px 5px;
+  }
+  #civicLanding .cs-hero .cs-searchbar:focus-within {
+    outline: 2px solid var(--vs-ac-text,var(--cs-green));
+    outline-offset: 1px;
+  }
+  #civicLanding .cs-searchbar > .cs-icon { display: none; }
+  #civicLanding .cs-searchbar > .cs-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    width: 44px;
+    padding: 0;
+  }
+  #civicLanding .cs-submit .cs-submit-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #civicLanding .cs-submit > .cs-icon { display: block; width: 21px; height: 21px; filter: brightness(0) invert(1); }
+  body[data-theme="dark"] #civicLanding .cs-submit > .cs-icon { filter: brightness(0); }
+  #civicLanding .cs-hero .cs-guide-entry {
+    gap: 8px;
+    padding: 10px 0;
+    min-height: 48px;
+    justify-content: center;
+    margin-top: 10px;
+    background: none;
+    border: 0;
+  }
+  #civicLanding .cs-guide-entry > span { flex: initial; }
+  #civicLanding .cs-guide-entry strong { font-size: 16px; font-weight: 650; }
+  #civicLanding .cs-guide-entry:hover strong, #civicLanding .cs-mobile-prep:hover { text-decoration: underline; }
+  #civicLanding .cs-guide-entry :is(.cs-icon:first-child,small) { display: none; }
+  #civicLanding .cs-guide-entry > .cs-icon:last-child { width: 16px; height: 16px; }
+  #civicLanding .cs-discover { justify-content: center; column-gap: 24px; margin: 0; }
+  #civicLanding .cs-discover > details > summary { font-size: 14px; font-weight: 500; color: var(--cs-muted); gap: 4px; }
+  #civicLanding .cs-discover > details[open] > summary { justify-content: center; }
+  /* All five quick actions and Waymaker are already in the catalogue. */
+  #civicLanding .cs-home > :is(.cs-tools-core,.cs-waymaker-entry) { display: none; }
+  #civicLanding .cs-home:not(:has(#csTools[open])) > :is(.cs-references,.cs-source-strip,.cs-about:not([open],:target)),
+  #civicLanding .cs-home:not(:has(#csTools[open])) .cs-prepare > :not(.cs-resume) { display: none; }
+  #civicLanding .cs-home:not(:has(#csTools[open])) .cs-prepare { margin: 0; padding: 0; border: none; }
+  #civicLanding .cs-home .cs-footer { margin: auto 0 0; padding: 28px 0 max(20px,env(safe-area-inset-bottom)); align-items: center; }
+  #civicLanding .cs-home .cs-footer img { display: none; }
+  body.cs-sheet #civicLanding .cs-footer { display: none; }
+  #civicLanding .cs-footer > p { text-align: center; text-wrap: pretty; font-size: 13px; }
+  body.landing:not(.cs-sheet,.cs-guiding) #civicLanding:has(.cs-discover details[open]) .cs-brand { margin-top: 14px; }
+  body.landing:not(.cs-sheet,.cs-guiding) #civicLanding:has(.cs-discover details[open]) .cs-brand img { width: 120px; }
+}

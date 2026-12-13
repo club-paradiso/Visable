@@ -36,6 +36,7 @@ test('address search defers manual text, opens evidence and restores focus after
 
 test('the task list resumes only active work and bilingual labels do not change the UI language', async ({ page }) => {
   await page.goto('/index.html?lang=vi');
+  if (page.viewportSize().width <= 680) await page.locator('#csTools summary').click();
   const bilingual = page.locator('[data-cs-bilingual]');
   await expect(bilingual).toHaveAttribute('aria-pressed', 'false');
   await bilingual.click();
@@ -43,7 +44,9 @@ test('the task list resumes only active work and bilingual labels do not change 
   await expect(page.locator('html')).toHaveAttribute('lang','vi');
   await page.evaluate(() => window.VisablePrep.add('extension','D-2-1'));
   await page.reload();
+  await expect(page.locator('.cs-resume')).toBeVisible();
   await expect(page.locator('.cs-resume')).toContainText('D-2-1');
+  if (page.viewportSize().width <= 680) await page.locator('#csTools summary').click();
   await expect(page.locator('.cs-prepare small:visible')).toHaveCount(3);
   await page.evaluate(() => {
     const { task } = window.VisablePrep.get();

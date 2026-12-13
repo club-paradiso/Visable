@@ -77,3 +77,11 @@ export async function noHorizontalScroll(page) {
 export const storage = (page, key) => page.evaluate((k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, key);
 
 export const jsonRoute = (status, body) => (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+// The phone layout puts utility buttons inside the same catalogue that
+// supplements desktop shortcuts. Locate the actual visible launcher.
+export async function clickHomeTool(page, name) {
+  const button = page.getByRole('button', { name }).first();
+  if (!await button.isVisible()) await page.locator('#csTools summary').click();
+  await button.click();
+}

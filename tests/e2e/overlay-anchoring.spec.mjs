@@ -163,7 +163,7 @@ test('Arabic (RTL): the panel aligns to the mirrored button', async ({ page }) =
   await expectAnchored(page, again.opener, again.panel, 'rtl');
 });
 
-test('the theme picker shares the anchoring, and the language panel stays anchored in every theme', async ({ page }) => {
+test('brightness and language panels stay anchored with old preferences', async ({ page }) => {
   await boot(page);
   for (const skin of ['stamp', 'chrome', 'neon', 'default']) {
     const themeBtn = page.locator('[data-vt-open]:visible').first();
@@ -172,8 +172,9 @@ test('the theme picker shares the anchoring, and the language panel stays anchor
     await expect(pop).toBeVisible();
     const vp = await viewport(page);
     if (vp.w > 600) await expectAnchored(page, themeBtn, pop, `theme picker (${skin})`);
-    await pop.locator(`.vt-opt[data-vt-value="${skin}"]`).click();
-    await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute("data-vt"))).toBe(skin);
+    await expect(pop.locator('.vt-opt')).toHaveCount(0);
+    await page.evaluate(s => window.VisableTheme.set(s), skin);
+    await expect(page.locator('html')).toHaveAttribute('data-vt','default');
     await page.keyboard.press('Escape');
     await expect(pop).toHaveCount(0);
     const { opener, panel } = await openLang(page);

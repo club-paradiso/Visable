@@ -21,9 +21,12 @@ for (const locale of LOCALES) {
     const text = normalize(await bodyText(page));
     if (textual) {
       expect(text).toContain(normalize(stripTags(c.title)));
-      expect(text).toContain(normalize(c.sub));
+      await expect(page.locator('#civicQuery')).toHaveAccessibleDescription(c.sub);
       expect(text).toContain(normalize(c.examples));
-      expect(text).toContain(normalize(c.coreTools));
+      if (page.viewportSize().width <= 680) {
+        await expect(page.locator('.cs-tools-core')).toBeHidden();
+        await expect(page.locator('.cs-mobile-prep')).toHaveText(c.prepTitle);
+      } else expect(text).toContain(normalize(c.coreTools));
       // Checklist entry is intentionally not a primary home tool anymore.
       // Its label remains reachable through the full tools directory.
       expect(text).toContain(normalize(c.allTools));
@@ -70,7 +73,8 @@ for (const locale of ['ko', 'en']) {
     const c = pack(locale).civic;
     await boot(page, { query: { lang: locale } });
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(locale);
-    await expect(page.getByText(normalize(c.coreTools), { exact: false }).first()).toBeVisible();
+    if (page.viewportSize().width <= 680) await page.locator('#csTools summary').click();
+    else await expect(page.getByText(normalize(c.coreTools), { exact: false }).first()).toBeVisible();
     const text = normalize(await bodyText(page));
     // Five primary tools; the detailed checklist is preserved in the directory.
     for (const key of ['paperwork', 'manuals', 'allTools']) expect(text, key).toContain(normalize(c[key]));

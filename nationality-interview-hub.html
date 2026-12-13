@@ -8,12 +8,10 @@
 <title>국적민원·귀화면접 준비 — New Home</title>
 <link rel="icon" type="image/svg+xml" href="assets/brand/visable-favicon.svg?v=1">
 
-<!-- Editorial/brightness theme bootstrap (shared with new-home.html). Runs before paint. -->
+<!-- Brightness theme bootstrap (shared with new-home.html). Runs before paint. -->
 <script>
 (function () {
   try {
-    var t = localStorage.getItem('paradiso:editorial-theme');
-    if (t === 'civic_editorial' || t === 'archive_diary') document.documentElement.setAttribute('data-theme', t);
     var b = localStorage.getItem('paradiso:brightness');
     if (b === 'dark' || (b === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       // Brightness lives on <body> (see the brightToggle handler in

@@ -218,10 +218,13 @@ test.describe('Waymaker and New Home entries', () => {
     await bootHome(page);
     await expect(page.locator('.cs-tools-core .cs-tool strong')).toHaveText(['신청서 작성', '체류 기한 계산·알림', '방문예약 안내', '관할 출입국 찾기', '직업신고 코드 찾기']);
     await expect(page.locator('.cs-directory')).not.toHaveAttribute('open', /.*/);
-    const waymaker = page.locator('.cs-waymaker-entry');
+    const phone = page.viewportSize().width <= 680;
+    const waymaker = page.locator(phone ? '#csTools .cs-service[href="ai.html"]' : '.cs-waymaker-entry');
     const newHome = page.locator('.cs-directory a[href="new-home.html"]');
-    const forms = page.locator('.cs-tools-core .cs-tool[data-cs-tool="forms"]');
-    await expect(waymaker).toBeVisible();
+    const forms = page.locator(phone ? '#csTools a[href="form-helper.html"]' : '.cs-tools-core .cs-tool[data-cs-tool="forms"]');
+    if (phone) await expect(waymaker).toBeHidden();
+    else await expect(waymaker).toBeVisible();
+    await expect(page.locator("#civicQuery")).toBeInViewport();
     await page.locator('.cs-directory summary').click();
     await expect(page.locator('.cs-tools-core [data-cs-tool="checklists"]')).toHaveCount(0);
     await expect(page.locator('.cs-directory a[href="immigration-checklists.html"]')).toBeVisible();
@@ -240,17 +243,21 @@ test.describe('Waymaker and New Home entries', () => {
     // search stays the primary control: it is in the first screen, above every tool, and its headline is larger
     const sizes = await page.evaluate(() => {
       const bar = document.querySelector('.cs-searchbar').getBoundingClientRect();
-      const tools = [...document.querySelectorAll('.cs-tools .cs-tool')].map((t) => t.getBoundingClientRect());
+      const tools = [...document.querySelectorAll(innerWidth <= 680 ? '#csTools .cs-service' : '.cs-tools .cs-tool')].map((t) => t.getBoundingClientRect());
       return { search: parseFloat(getComputedStyle(document.querySelector('.cs-hero h1')).fontSize), tool: parseFloat(getComputedStyle(document.querySelector('.cs-tools-core .cs-tool strong')).fontSize), barAbove: tools.every((t) => bar.bottom <= t.top), barInFirstScreen: bar.bottom <= innerHeight };
     });
-    expect(sizes.search).toBeGreaterThan(sizes.tool);
+    if (phone) expect(sizes.search).toBeGreaterThanOrEqual(16);
+    else expect(sizes.search).toBeGreaterThan(sizes.tool);
     expect(sizes.barAbove).toBe(true);
     expect(sizes.barInFirstScreen).toBe(true);
   });
 
   test('Waymaker opens the Waymaker workspace and Back restores the landing', async ({ page }) => {
     await bootHome(page);
-    await page.locator('.cs-waymaker-entry').click();
+    if (page.viewportSize().width <= 680) {
+      await page.locator('#csTools summary').click();
+      await page.locator('#csTools .cs-service[href="ai.html"]').click();
+    } else await page.locator('.cs-waymaker-entry').click();
     await expect(page).toHaveURL(/ai\.html$/);
     await expect(page.locator('body')).toHaveClass(/product-waymaker/);
     await expect(page.locator('.vf-product-wordmark.product-wordmark-light')).toBeVisible();

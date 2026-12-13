@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 // Storage key contract: paradisoReminders (phase0-inventory.md §B) — returning users keep them.
 import { test, expect } from '@playwright/test';
 import { pack } from '../helpers/data.mjs';
-import { boot, bodyText, normalize } from '../helpers/page.mjs';
+import { clickHomeTool, boot, bodyText, normalize } from '../helpers/page.mjs';
 
 const ko = pack('ko');
 const isoInDays = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return [d.getFullYear(), String(d.getMonth()+1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
@@ -19,7 +19,7 @@ test('a saved reminder within 30 days shows the banner and is listed in the remi
   const bannerText = `${ko.reminderTypeLabels[0]} (${MEMO}) — ${ko.reminderBannerDaysLeft.replace('{days}', '10')}.`;
   await expect(page.getByText(bannerText, { exact: false }).first()).toBeVisible({ timeout: 30_000 });
   // Open the reminders tool from the home.
-  await page.getByRole('button', { name: normalize(ko.civic.reminders) }).first().click();
+  await clickHomeTool(page, normalize(ko.civic.reminders));
   const dialog = page.getByRole('dialog').filter({ hasText: MEMO }).first();
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   const text = normalize(await dialog.innerText());
@@ -34,7 +34,7 @@ test('a saved reminder within 30 days shows the banner and is listed in the remi
 
 test('saving a new reminder stores it under the legacy key and renders it', async ({ page }) => {
   await boot(page);
-  await page.getByRole('button', { name: normalize(ko.civic.reminders) }).first().click();
+  await clickHomeTool(page, normalize(ko.civic.reminders));
   const dialog = page.locator('#reminderDialog');
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   await dialog.locator('#reminderType').selectOption('arc');
@@ -57,7 +57,7 @@ test.describe('all-day export in Korea', () => {
       { id: 'r_leap', type: 'visa', date: '2032-02-29', memo: '검증,테스트' }
     ])));
     await boot(page);
-    await page.getByRole('button', { name: normalize(ko.civic.reminders) }).first().click();
+    await clickHomeTool(page, normalize(ko.civic.reminders));
     const dialog = page.locator('#reminderDialog');
     await expect(dialog).toBeVisible({ timeout: 30000 });
     const href = await dialog.locator('a[href*="calendar.google.com"]').first().getAttribute('href');

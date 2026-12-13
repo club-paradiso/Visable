@@ -74,47 +74,24 @@ function localizeFinderRegions() {
     });
 }
 
-/* ── Editorial style theme (civic_editorial / archive_diary) ──────────────
-   Lives on the root <html data-theme> element, independent of the body-level
-   light/dark brightness toggle. Persisted in localStorage; default civic. */
+// Retain the classic bridge without activating or rewriting private themes.
 const EDITORIAL_THEME_STORAGE_KEY = 'paradiso:editorial-theme';
-const EDITORIAL_THEMES = ['civic_editorial', 'archive_diary'];
-// Theme toggle labels live in the locale packs (editorialThemeCivic /
-// editorialThemeKitsch / editorialThemeAria) — no inline dictionaries here.
-
-function getStoredEditorialTheme() {
-    try {
-        const stored = Visable.state.read(EDITORIAL_THEME_STORAGE_KEY);
-        return EDITORIAL_THEMES.includes(stored) ? stored : 'civic_editorial';
-    } catch (e) { return 'civic_editorial'; }
-}
-
-function currentEditorialTheme() {
-    const t = document.documentElement.getAttribute('data-theme');
-    return EDITORIAL_THEMES.includes(t) ? t : 'civic_editorial';
-}
-
+const EDITORIAL_THEMES = ['civic_editorial'];
+function getStoredEditorialTheme() { return 'civic_editorial'; }
+function currentEditorialTheme() { return 'civic_editorial'; }
 function updateEditorialThemeLabel() {
-    const theme = currentEditorialTheme();
-    const textEl = document.querySelector('.editorial-theme-btn-text');
-    if (textEl) textEl.textContent = tx(theme === 'archive_diary' ? 'editorialThemeKitsch' : 'editorialThemeCivic');
-    const aria = tx('editorialThemeAria');
-    setAttr('#editorialThemeBtn', 'aria-label', aria);
-    setAttr('#editorialThemeBtn', 'title', aria);
+    const label = tx('globalSettingsTitle');
+    const text = document.querySelector('.editorial-theme-btn-text');
+    if (text) text.textContent = label;
+    setAttr('#editorialThemeBtn', 'aria-label', label);
+    setAttr('#editorialThemeBtn', 'title', label);
 }
-
-function applyEditorialTheme(theme, { persist = true } = {}) {
-    if (!EDITORIAL_THEMES.includes(theme)) theme = 'civic_editorial';
-    document.documentElement.setAttribute('data-theme', theme);
-    if (persist) Visable.state.write(EDITORIAL_THEME_STORAGE_KEY, theme);
+function applyEditorialTheme() {
+    document.documentElement.setAttribute('data-theme', currentEditorialTheme());
     updateEditorialThemeLabel();
     updateThemeColorMeta();
 }
-
-function toggleEditorialTheme() {
-    const next = currentEditorialTheme() === 'civic_editorial' ? 'archive_diary' : 'civic_editorial';
-    applyEditorialTheme(next);
-}
+function toggleEditorialTheme() { applyEditorialTheme(); }
 
 function toggleAccordions(c){document.querySelectorAll('.vc,.su').forEach(el=>{if(c)el.classList.remove('open');else el.classList.add('open');});}
 
@@ -336,7 +313,7 @@ async function loadVisaData() {
 // () => Visable.boot.onDomReady())`) so it keeps running before the parse-time shims' own handlers.
 async function onDomReady() {
     ensureSearchDebugPanel();
-    applyEditorialTheme(getStoredEditorialTheme(), { persist: false });
+    applyEditorialTheme();
     await loadI18nTranslations();
     renderLanguageMenu();
     applyLanguage(getInitialLanguage(), { silent: true });

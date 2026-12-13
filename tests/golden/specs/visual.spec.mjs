@@ -15,7 +15,7 @@ const withStorage = (page, entries) => page.addInitScript((e) => { for (const [k
 test('home (ko)', async ({ page }) => {
   await boot(page, { routes: blockFonts });
   await page.waitForTimeout(500);
-  await expect(page).toHaveScreenshot('home-ko.png', { fullPage: false });
+  await expect.soft(page).toHaveScreenshot('home-ko.png', { fullPage: false });
   await expect(page).toHaveScreenshot('home-ko-full.png', shot());
 });
 
@@ -36,16 +36,18 @@ test('home, archive_diary theme (ko)', async ({ page }) => {
   await withStorage(page, [['paradiso:editorial-theme', 'archive_diary']]);
   await boot(page, { routes: blockFonts });
   await page.waitForTimeout(500);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'civic_editorial');
   await expect(page).toHaveScreenshot('home-ko-archive-full.png', shot());
 });
 
-// The three optional skins (assets/js/visable-theme.js THEMES, stored under `visable:theme`, applied as
-// html[data-vt]); the default skin is every other state. Added for the design-led CSS pass (owner decision 6).
+// Keep snapshots for returning users with previous preferences. They must
+// now see the public default, without losing their saved choices.
 for (const skin of ['stamp', 'chrome', 'neon']) {
   test(`home, ${skin} skin (ko)`, async ({ page }) => {
     await withStorage(page, [['visable:theme', skin]]);
     await boot(page, { routes: blockFonts });
-    await expect(page.locator('html')).toHaveAttribute('data-vt', skin);
+    await expect(page.locator('html')).toHaveAttribute('data-vt', 'default');
+    expect(await page.evaluate(() => localStorage.getItem('visable:theme'))).toBe(skin);
     await page.waitForTimeout(500);
     await expect(page).toHaveScreenshot(`home-ko-${skin}-full.png`, shot());
   });
@@ -55,6 +57,7 @@ for (const skin of ['stamp', 'chrome', 'neon']) {
     await withStorage(page, [['visable:theme', skin]]);
     await boot(page, { routes: blockFonts });
     await search(page, 'D-2');
+    await expect(page.locator('html')).toHaveAttribute('data-vt', 'default');
     await expect(guidanceHeading(page, 'D-2')).toBeVisible();
     await page.waitForTimeout(500);
     await expect(page).toHaveScreenshot(`d2-extension-ko-${skin}-full.png`, shot());
@@ -112,7 +115,7 @@ test('D-2 extension guidance (ko)', async ({ page }) => {
   await search(page, 'D-2 체류기간 연장');
   await expect(guidanceHeading(page, 'D-2 체류기간 연장')).toBeAttached();
   await page.waitForTimeout(500);
-  await expect(page).toHaveScreenshot('d2-extension-ko.png', { fullPage: false });
+  await expect.soft(page).toHaveScreenshot('d2-extension-ko.png', { fullPage: false });
   await expect(page).toHaveScreenshot('d2-extension-ko-full.png', shot());
 });
 
@@ -131,6 +134,7 @@ test('D-2 legacy status card, extension tab (ko)', async ({ page }) => {
 test('employment code finder open (ko)', async ({ page }) => {
   await boot(page, { routes: blockFonts });
   // The guide entry also mentions codes. Open the actual occupation tool.
+  if (page.viewportSize().width <= 680) await page.locator('#csTools summary').click();
   await page.locator('[data-action="open-jobcode-modal"]:visible').first().click();
   const field = page.locator('#jcSearchInput');
   await expect(field).toBeVisible();

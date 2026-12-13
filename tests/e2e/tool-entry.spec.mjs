@@ -151,3 +151,36 @@ test('a slow status lookup never displaces an exact tool or asks for a visa code
   await tool.press('Enter');
   await expect(page).toHaveURL(/prepare\.html$/);
 });
+
+test('partial tool names work from autocomplete and Enter without a visa code', async ({ page }) => {
+  const input = await search(page, '신 청');
+  const first = page.locator('#civicSuggest [role="option"]').first();
+  await expect(first.locator('.cs-sug-label')).toHaveText(civic.paperwork);
+  await first.click();
+  await expect(page).toHaveURL(/form-helper\.html/);
+  await page.goBack();
+  await expect(input).toBeVisible();
+  await input.fill('웨이');
+  await expect(first.locator('.cs-sug-label')).toHaveText('Waymaker');
+  await input.press('Enter');
+  const go = page.locator('#csToolMatch a[href^="ai.html"]');
+  await expect(go).toBeVisible();
+  await go.click();
+  await expect(page).toHaveURL(/ai\.html$/);
+});
+
+test('the catalogue itself can be searched for, with a failed suggestion index', async ({ page }) => {
+  await page.route('**/search-suggest-index.json*', r => r.abort());
+  const input = await search(page, '도구');
+  const option = page.locator('#civicSuggest [role="option"]').first();
+  await expect(option.locator('.cs-sug-label')).toHaveText(civic.allTools);
+  await option.click();
+  const summary = page.locator('#csTools summary');
+  await expect(summary).toBeFocused();
+  await expect(page.locator('#csTools .cs-service').first()).toBeVisible();
+  await summary.click();
+  await input.fill('all tools');
+  await input.press('Enter');
+  await expect(page.locator('#csTools .cs-service[href="ai.html"]')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/cs-sheet/);
+});
