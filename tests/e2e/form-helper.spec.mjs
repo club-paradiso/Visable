@@ -262,9 +262,11 @@ test('mobile form: fit the sheet, zoom, restore focus and preserve edits on the 
   await trigger.click();
   const sheet = page.locator('#fhSheet');
   await expect(page.locator('#fhSheetClose')).toBeFocused();
+  await expect.poll(() => page.locator('.vt-fab').evaluateAll(btns=>btns.every(b=>b.getClientRects().length===0||getComputedStyle(b).visibility==='hidden'))).toBe(true);
   await expect(page.locator('#fhMain')).toHaveJSProperty('inert',true);
   const pane = sheet.locator('.fh-sheet-body');
   const overflow = () => pane.evaluate(node=>node.scrollWidth-node.clientWidth);
+  await expect.poll(() => pane.locator('canvas').first().evaluate(c=>innerWidth-c.getBoundingClientRect().width)).toBeLessThanOrEqual(40);
   await expect.poll(overflow).toBeLessThanOrEqual(1);
   const zoom = sheet.locator('.fh-zoom button');
   await expect(zoom.first()).toBeDisabled();

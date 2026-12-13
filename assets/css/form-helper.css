@@ -214,6 +214,7 @@ dialog.fh-dialog-root::backdrop { background: rgba(23, 37, 33, .45); }
 .fh-sheet-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: var(--cs-row); border-radius: 10px; padding: 8px; }
 .fh-sheet-body .fh-page canvas { width: auto; max-width: none; }
 body.fh-sheet-open { overflow: hidden; }
+body.fh-sheet-open .vt-fab { visibility:hidden; }
 
 /* footer */
 .fh-footer { max-width: 1240px; margin: 0 auto; padding: 24px 20px 40px; border-top: 1px solid var(--cs-line); font-size: 13px; color: var(--cs-muted); }
@@ -460,6 +461,7 @@ body.fh-sheet-open { overflow: hidden; }
   .fh-compact .fh-preview-pages { margin:14px 0 0; padding:0; }
   .fh-compact .fh-sheet-head { flex-wrap:wrap; }
   .fh-compact .fh-sheet { padding-inline:var(--fh-edge); }
+  .fh-compact .fh-sheet-body { padding-inline:0; border-radius:4px; }
   .fh-compact .fh-sheet-body canvas { margin-inline:auto; }
   .fh-compact .fh-btn-small { min-height:44px; min-width:44px; }
   .fh-compact .fh-zoom button { background:var(--cs-bg); font-size:20px; }
