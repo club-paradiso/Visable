@@ -257,7 +257,7 @@ function assertInvariants(id, st) {
 ;globalThis.__R = {
   renderEmploymentChecklist, renderEmploymentWeakHelp, renderEmploymentInterpretation,
   renderEmploymentRefine, renderJobcodeList, getScoredJobcodeRows, getJobcodeSearchTerms,
-  jcApplyFlow, jcDismissClarification,
+  jcApplyFlow, jcDismissClarification, jcRowsFromAnalysis,
   setData(d){ _jobcodeData=d; },
   set(a, occ, ind){ _jcAnalysis=a; _jcResultCounts={occupation:occ, industry:ind}; _jcSelected={occupation:null,industry:null}; _jcClarificationAnswered=false; _jcFlow={state:'analyzing',revealed:false}; },
   select(t,c){ _jcSelected[t]={code:c,name:'x'}; },
@@ -309,8 +309,16 @@ function assertInvariants(id, st) {
       expect('render', jb.innerHTML.includes('jc2-conf'), 'cards carry a confidence chip');
       expect('render', jb.innerHTML.includes('공식 분류 코드'), 'cards carry an official-source label');
       if (occRows.length > 2) expect('render', jb.innerHTML.includes('더 보기'), 'extra candidates hide behind 더 보기');
-      // non-ambiguous → "가장 가까운 후보"
+      // A keyword scorer has no calibrated confidence, even when there is no open question.
       R.renderJobcodeList(occRows, jb, 'occupation', '청소', R.getJobcodeSearchTerms('청소'), { collapse: true, ambiguous: false });
+      expect('render', !jb.innerHTML.includes('가장 가까운 후보') && jb.innerHTML.includes('몇 가지 가능성이 있어요'),
+        'fallback keywords alone cannot establish a closest candidate');
+      expect('render', jb.innerHTML.includes('is-low'), 'keyword fallbacks have low confidence');
+      // Use the actual analyzer and the same resolution to official rows as the browser.
+      const strong = R.jcRowsFromAnalysis(rGood.occupationCandidates, []);
+      expect('render', strong.length && strong[0]._confidence === 'high' && !rGood.clarificationRequired,
+        'barista job description must yield a real high-confidence result, no question pending');
+      R.renderJobcodeList(strong, jb, 'occupation', '바리스타', R.getJobcodeSearchTerms('바리스타'), { collapse: true, ambiguous: false });
       expect('render', jb.innerHTML.includes('가장 가까운 후보'), 'high-confidence list shows "가장 가까운 후보"');
 
       // --- guided flow: an employer-only question does not hide candidates ---
