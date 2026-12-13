@@ -59,6 +59,7 @@ from services import unified_search as _unified_search
 from services import manual_search as _manual_search
 from services import manual_registry as _manual_registry
 from services import manual_locator as _manual_locator
+from services.guide_selection import GuideSelection, clarification_text
 from services import manual_evidence as _manual_evidence
 from services import manual_answer_checks as _manual_answer_checks
 from services import statute_citation_guard as _statute_guard
@@ -631,6 +632,8 @@ class AskRequest(BaseModel):
     selected_procedure_key: Optional[str] = None
     selected_procedure_variant_id: Optional[str] = None
     context: Optional[str] = None
+    # Only this closed vocabulary can convey easy-guide answers to a provider.
+    guide: Optional[GuideSelection] = None
     lang: Optional[str] = None
     consent: Optional[bool] = None
     history: Optional[List[Dict[str, Any]]] = None
@@ -5685,8 +5688,13 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     if safety_decision.action == safety_guardrails.ACTION_WARN:
         safety_meta["safety_notice"] = safety_guardrails.warn_caution(safety_decision)
 
+    guide = req.guide
+    if guide:
+        if not req.consent or any((req.visa_code, req.visa_data, req.selected_procedure_key, req.selected_procedure_variant_id)):
+            raise HTTPException(status_code=400, detail={"error": "invalid_guide_context"})
+    selected_code = guide.current if guide else req.visa_code
     visa_code_detected, visa_sub_code_detected = _detect_visa_codes(
-        req.visa_code, req.visa_data, prompt
+        selected_code, req.visa_data, prompt
     )
     task_type_detected = _detect_task_type(prompt)
     risk_level_detected = _risk_level_for_task(task_type_detected)
@@ -5695,7 +5703,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     # This gate applies to streamed and buffered /api/ask requests alike.
     from services.classification_safety import assess_classification
     classification_block = assess_classification(
-        prompt, payload_code=req.visa_code, visa_data=req.visa_data, lang=req.lang,
+        prompt, payload_code=selected_code, visa_data=req.visa_data, lang=req.lang,
         detected_top=visa_code_detected, detected_subcode=visa_sub_code_detected,
     )
     if classification_block is not None:
@@ -5708,6 +5716,17 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
             requires_official_confirmation=True, grounded_answer_limited=True,
             source_panel_status="needs_clarification",
         )
+    if guide:
+        reason = guide.clarification(prompt, task_type_detected)
+        if reason:
+            return AskResponse(
+                answer=clarification_text(reason, req.lang),
+                provider="deterministic", model="classification_guard", grounding_used=False,
+                visa_code_detected=None, visa_sub_code_detected=None,
+                answer_quality_mode="source_unavailable", source_confidence_level="none",
+                requires_official_confirmation=True, grounded_answer_limited=True,
+                source_panel_status=reason, **safety_meta,
+            )
     grounding = _select_grounding(
         visa_code_detected, task_type_detected, visa_sub_code_detected
     )
@@ -6234,6 +6253,9 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     if structured_answer is not None:
         final_prompt += "\n\n" + _structured_answer_prompt_directive(req.lang)
 
+    if guide:
+        final_prompt += guide.directive()
+
     # Trust & Safety "warn" steer: the request touched a sensitive enforcement
     # theme but explicitly asked for the lawful route. Keep the answer strictly
     # within lawful options and never provide evasion/concealment techniques.
@@ -6260,7 +6282,10 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     _exact_current = _detected_facts.get("current_status")
     public_visa_code_detected = visa_code_detected
     public_visa_sub_code_detected = visa_sub_code_detected
-    if _exact_sub and not public_visa_sub_code_detected:
+    if guide:
+        # Facts extracted from free text are never substitutes for missing answers.
+        public_visa_code_detected, public_visa_sub_code_detected = _split_visa_code(guide.current) if guide.current else (None, None)
+    elif _exact_sub and not public_visa_sub_code_detected:
         public_visa_code_detected = (
             _detected_facts.get("current_parent_status")
             or public_visa_code_detected

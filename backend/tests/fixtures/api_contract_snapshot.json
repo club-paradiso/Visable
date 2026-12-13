@@ -56,6 +56,16 @@
        ],
        "title": "Diagnostics"
       },
+      "guide": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/GuideSelection"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
       "history": {
        "anyOf": [
         {
@@ -871,6 +881,62 @@
       "resolution_status"
      ],
      "title": "GapUpdate",
+     "type": "object"
+    },
+    "GuideSelection": {
+     "additionalProperties": false,
+     "properties": {
+      "branch": {
+       "maxLength": 10,
+       "title": "Branch",
+       "type": "string"
+      },
+      "current": {
+       "maxLength": 16,
+       "title": "Current",
+       "type": "string"
+      },
+      "forOther": {
+       "title": "Forother",
+       "type": "boolean"
+      },
+      "goal": {
+       "enum": [
+        "stay",
+        "work",
+        "job",
+        "move",
+        "papers",
+        "unsure"
+       ],
+       "title": "Goal",
+       "type": "string"
+      },
+      "status": {
+       "enum": [
+        "parent",
+        "exact",
+        "unknown",
+        "unset"
+       ],
+       "title": "Status",
+       "type": "string"
+      },
+      "target": {
+       "maxLength": 16,
+       "title": "Target",
+       "type": "string"
+      }
+     },
+     "required": [
+      "goal",
+      "branch",
+      "status",
+      "current",
+      "target",
+      "forOther"
+     ],
+     "title": "GuideSelection",
      "type": "object"
     },
     "HTTPValidationError": {

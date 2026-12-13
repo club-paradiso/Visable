@@ -139,7 +139,7 @@
             </div>
             <div class="msg-bubble">
                 <p class="wm-welcome-lead">안녕하세요. <strong>Waymaker</strong>는 공개 법령·매뉴얼을 기반으로 비자·체류 절차를 정리해 드리는 참고용 도우미입니다.</p>
-                <p class="wm-welcome-how">어떤 일을 준비하고 있나요? 체류자격과 할 일만 적어 주세요. 이름이나 여권번호는 입력하지 마세요.</p>
+                <p class="wm-welcome-how">어떤 일을 준비하고 있나요? 코드를 몰라도 상황을 적어 주세요. 이름이나 여권번호는 입력하지 마세요.</p>
                 <p class="wm-welcome-fine">답변은 법적 효력이 없으며, 최종 판단은 HiKorea·1345·관할 출입국기관에서 확인하세요.</p>
                 <div class="ai-welcome-chips" role="group" aria-label="예시 질문">
                     <button type="button" class="ai-welcome-chip" data-chip-text="D-2 연장에 필요한 서류는?">D-2 연장 서류</button>
@@ -170,8 +170,15 @@
     </div>
 
     <div class="wm-task-bar" id="wmTaskBar" hidden>
+        <section id="wmGuide" hidden aria-labelledby="wmGuideTitle">
+            <div class="wm-guide-header">
+                <strong id="wmGuideTitle"></strong>
+                <a id="wmGuideEdit" href="index.html#easy-start"></a>
+            </div>
+            <p id="wmGuideSummary"></p>
+        </section>
         <a id="wmPrepare" href="prepare.html" data-shell="prepare">내 준비</a>
-        <label id="wmShare" hidden><input type="checkbox" id="wmShareTask"><span id="wmShareText"></span></label>
+        <label id="wmShare" hidden><input type="checkbox" id="wmShareTask" autocomplete="off"><span id="wmShareText"></span></label>
         <label class="wm-language"><span data-shell="answerLanguage">답변 언어</span>
             <select id="wmAnswerLanguage" data-s2t="off"></select>
         </label>
@@ -361,6 +368,7 @@
     <script defer src="assets/js/legal-source-search.js?v=20260628-mobile"></script>
     <script src="assets/js/pages/ai-navigator-handoff.js?v=20261104-p5"></script>
     <script src="assets/js/pages/ai-surface-switcher.js?v=20261104-p5"></script>
-    <script src="assets/js/waymaker-workspace.js?v=20260703-chat-first"></script>
+    <script src="assets/js/easy-start-copy.js"></script>
+    <script src="assets/js/waymaker-workspace.js?v=20261213-guide"></script>
 </body>
 </html>

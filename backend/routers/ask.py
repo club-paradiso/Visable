@@ -57,6 +57,10 @@ def build_router(pb) -> APIRouter:
                 result.body_iterator = pb._public_sse_stream(result.body_iterator)
             return result
         payload = result.model_dump() if isinstance(result, pb.BaseModel) else dict(result or {})
+        if req.guide:
+            # Newer clients can distinguish review of the selected categories
+            # from a legacy response for the question alone. Never echo answers.
+            payload["guide_accepted"] = True
         if answer_ref:
             payload["answer_ref"] = answer_ref
         pb._log_ask_routing_telemetry(payload, req=req, status_code=200, latency_ms=latency_ms)
