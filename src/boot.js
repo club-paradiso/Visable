@@ -409,6 +409,8 @@ async function onDomReady() {
     });
 
     document.addEventListener('click', (e) => {
+        // Library actions own the click even inside a collapsible result.
+        if (e.target.closest('[data-library]')) return;
         const documentHelpTrigger = e.target.closest('.document-help-trigger');
         if (documentHelpTrigger) {
             e.preventDefault();

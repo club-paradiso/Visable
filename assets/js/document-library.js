@@ -685,7 +685,7 @@
       const secondary=node(modal,'p',ko()?doc.en:doc.ko,'dl-canonical');
       secondary.lang=ko()?'en':'ko';secondary.dir='auto';
     }
-    if (context) {
+    if (context && (context.item || context.condition || context.task || context.source)) {
       // Apply the task rule only to the opened item. Following a dictionary
       // link never carries applicability to a different document.
       rule(modal,context);
@@ -828,6 +828,9 @@
           condition:row.querySelector('.sg-doc-cond')?.textContent,
           language:b.dataset.libraryLanguage
         };
+      }
+      if (!context && b.dataset.library==='doc_form_f04' && b.dataset.libraryProcedure) {
+        context={procedure:b.dataset.libraryProcedure};
       }
       open(b.dataset.library,b,context);
     }

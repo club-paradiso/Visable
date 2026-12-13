@@ -40,27 +40,32 @@ function renderProcedureVariant(visaCode, procedureKey, variant, keywords, selec
 }
 
 // --- In-screen scenario picker popup -------------------------------------
-// The scenario choices live in a modal dialog (#scenarioPickerOverlay) populated
-// on demand from the originating selector's hidden variant cards. Picking a
-// scenario reveals only that card; everything else stays hidden.
+// Keep the choices inside their originating status. The native dialog puts
+// them above transformed and clipped cards, even over the mobile backdrop.
+// Older engines temporarily paint the same panel at the body level.
 let scenarioPickerActiveSelector = null;
 let scenarioPickerActivePanel = null;
+let disposePicker = null;
 
 function closeScenarioPicker() {
     const panel = scenarioPickerActivePanel;
+    const trigger = scenarioPickerActiveSelector?.querySelector('.scenario-picker-trigger');
+    scenarioPickerActivePanel = null;
+    scenarioPickerActiveSelector = null;
+    disposePicker?.();
+    disposePicker = null;
     if (panel) {
-        if (panel._escHandler) { document.removeEventListener('keydown', panel._escHandler); panel._escHandler = null; }
-        if (panel._outsideHandler) { document.removeEventListener('pointerdown', panel._outsideHandler, true); panel._outsideHandler = null; }
+        if (panel.open && typeof panel.close === 'function') panel.close();
+        panel.removeAttribute('open');
         panel.hidden = true;
-    }
-    if (scenarioPickerActiveSelector) {
-        const trigger = scenarioPickerActiveSelector.querySelector('.scenario-picker-trigger');
-        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        window.VisableOverlay?.clear(panel);
     }
     const bd = document.getElementById('scenarioPickerBackdrop');
     if (bd) bd.classList.remove('is-active');
-    scenarioPickerActivePanel = null;
-    scenarioPickerActiveSelector = null;
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+        if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    }
 }
 
 function openScenarioPicker(trigger) {
@@ -91,7 +96,7 @@ function openScenarioPicker(trigger) {
             const code = (card.querySelector('.manual-subcode-code')?.textContent || '').trim();
             const preview = (card.querySelector('.manual-subcode-desc')?.textContent || '').trim();
             const pressed = id === selectedId ? 'true' : 'false';
-            return `<button type="button" class="scenario-choice scenario-picker-choice" role="listitem" data-action="choose-scenario-variant" data-variant-id="${escapeHtml(id)}" aria-pressed="${pressed}">
+            return `<button type="button" class="scenario-choice scenario-picker-choice" data-action="choose-scenario-variant" data-variant-id="${escapeHtml(id)}" aria-pressed="${pressed}">
                 <span class="scenario-choice-marker" aria-hidden="true"><span class="scenario-choice-num">${i + 1}</span></span>
                 <span class="scenario-choice-body">
                     <span class="scenario-choice-main"><span class="scenario-picker-choice-label">${escapeHtml(label)}</span>${code ? `<span class="manual-subcode-code">${escapeHtml(code)}</span>` : ''}</span>
@@ -102,30 +107,67 @@ function openScenarioPicker(trigger) {
         }).join('');
         const firstBtn = choicesHost.querySelector('button');
         if (!firstBtn) throw new Error('no scenario choices to render');
+        const native = typeof panel.showModal === 'function';
+        const parent = panel.parentElement;
+        let stopTracking;
+        const detached = new MutationObserver(() => {
+            if (!trigger.isConnected || !panel.isConnected) closeScenarioPicker();
+        });
+        const dismiss = e => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeScenarioPicker();
+        };
+        const outside = e => {
+            if (e.target === panel) {
+                const box = panel.getBoundingClientRect();
+                if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dismiss(e);
+            } else if (!native && !panel.contains(e.target) && !trigger.contains(e.target)) dismiss(e);
+        };
+        const keys = e => {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeScenarioPicker(); trigger.focus();
+            } else if (e.key === 'Tab') {
+                const buttons = panel.querySelectorAll('button:not([disabled])');
+                const start = buttons[0], end = buttons[buttons.length - 1];
+                if (document.activeElement === (e.shiftKey ? start : end)) {
+                    e.preventDefault();
+                    (e.shiftKey ? end : start).focus();
+                }
+            }
+        };
+        disposePicker = () => {
+            stopTracking?.();
+            detached.disconnect();
+            panel.removeEventListener('cancel', dismiss);
+            document.removeEventListener('keydown', keys, true);
+            document.removeEventListener('click', outside, true);
+            if (!native && panel.parentElement !== parent) parent.append(panel);
+        };
         panel.hidden = false;
-        // Guard against a stranded dark overlay: if the panel has no layout box
-        // (e.g. its procedure tab is not the active/visible one), close instead
-        // of darkening the page behind an invisible dialog.
+        if (native) panel.showModal();
+        else {
+            document.body.append(panel);
+            panel.setAttribute('open', '');
+        }
+        // Short landscape windows need the available height, not a narrow
+        // slice above or below the trigger. CSS centres the panel there.
+        const anchor = { when: () => matchMedia('(min-width: 541px) and (min-height: 600px)').matches };
+        window.VisableOverlay?.place(panel, trigger, anchor);
+        stopTracking = window.VisableOverlay?.track(panel, trigger, anchor);
         const rect = panel.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) throw new Error('scenario picker panel is not visible');
         trigger.setAttribute('aria-expanded', 'true');
-        // 모바일 백드롭 표시 (CSS gates display to ≤540px; harmless on desktop).
         const bd = document.getElementById('scenarioPickerBackdrop');
         if (bd) bd.classList.add('is-active');
-        // 첫 번째 선택지로 포커스
-        requestAnimationFrame(() => firstBtn.focus());
-        // Escape 키로 닫기
-        const escHandler = e => { if (e.key === 'Escape') { closeScenarioPicker(); trigger.focus(); } };
-        panel._escHandler = escHandler;
-        document.addEventListener('keydown', escHandler);
-        // 외부 클릭 시 닫기 (약간 지연해 현재 클릭 이벤트 제외)
-        const outsideHandler = e => {
-            if (!panel.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) {
-                closeScenarioPicker();
-            }
-        };
-        panel._outsideHandler = outsideHandler;
-        setTimeout(() => document.addEventListener('pointerdown', outsideHandler, true), 100);
+        panel.addEventListener('cancel', dismiss);
+        document.addEventListener('keydown', keys, true);
+        document.addEventListener('click', outside, true);
+        detached.observe(document.body, { childList:true, subtree:true });
+        (choicesHost.querySelector('button[aria-pressed="true"]') || firstBtn).focus();
     } catch (err) {
         if (typeof console !== 'undefined' && console.warn) console.warn('[scenario-picker] open failed:', err && err.message);
         // Reset all open/backdrop state so the page is never left dark.
@@ -143,7 +185,10 @@ function chooseScenarioVariant(button) {
 
 function clearScenarioSelection(button) {
     const selector = button.closest('[data-procedure-variant-selector]');
-    if (selector) applyScenarioSelection(selector, '');
+    if (selector) {
+        applyScenarioSelection(selector, '');
+        selector.querySelector('.scenario-picker-trigger')?.focus();
+    }
 }
 
 function applyScenarioSelection(selector, selectedId) {
@@ -201,15 +246,15 @@ function renderProcedureVariants(v, proc, keywords, alreadyShownDocs = null) {
                 <span class="scenario-picker-trigger-caret" aria-hidden="true">▾</span>
             </button>
             <button type="button" class="scenario-picker-clear" data-action="clear-procedure-variant" hidden>${escapeHtml(tx('scenarioPickerClear'))}</button>
-            <div class="scenario-picker-panel" hidden role="dialog" aria-label="${escapeHtml(title)}">
+            <dialog class="scenario-picker-panel" hidden aria-modal="true" aria-label="${Visable.render.escapeAttr(title)}">
                 <div class="scenario-picker-panel-inner">
                     <div class="scenario-picker-panel-head">
                         <span class="scenario-picker-panel-title">${escapeHtml(title)}</span>
                         <button type="button" class="scenario-picker-panel-x" data-action="close-scenario-picker" aria-label="${escapeHtml(tx('closeModal'))}"><span class="pg pg-x pg-solo" aria-hidden="true"></span></button>
                     </div>
-                    <div class="scenario-picker-panel-choices" role="list"></div>
+                    <div class="scenario-picker-panel-choices"></div>
                 </div>
-            </div>
+            </dialog>
         </div>
         <p class="scenario-picker-empty-hint">${escapeHtml(tx('scenarioPickerEmptyHint'))}</p>
         <div class="manual-subcode-grid manual-subcode-grid--docs">${cardsHtml}</div>
@@ -271,7 +316,7 @@ function renderScenarioChecklist(visaCode, procedureKey, variant) {
             const text = paradisoCanonicalAppFormText(textBase, procedureKey, normalizeVisaCode(visaCode));
             const storageKey = scenarioChecklistItemStorageKey(visaCode, procedureKey, variantId, group.key, rawText);
             const checked = scenarioChecklistStoreGet(storageKey) === '1' ? ' checked' : '';
-            const helpButton = renderDocumentHelpButton(rawText, text);
+            const helpButton = renderDocumentHelpButton(rawText, text, '', visaCode, procedureKey);
             return `<li class="scenario-checklist-row">
                 <label class="scenario-checklist-label">
                     <input type="checkbox" class="scenario-checklist-checkbox" data-scenario-checklist-item data-storage-key="${escapeHtml(storageKey)}"${checked}>

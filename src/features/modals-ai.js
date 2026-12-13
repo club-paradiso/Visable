@@ -419,7 +419,7 @@ function openDocModal(visaCode, type, subIdx) {
     }
     for (const row of body.querySelectorAll('.doc-chk-item[data-doc-ref]')) {
         const name = row.querySelector('span');
-        if (!name) continue;
+        if (!name || row.querySelector('[data-library]')) continue;
         const detail = document.createElement('button');
         detail.type = 'button';
         detail.dataset.library = row.dataset.docRef;
@@ -1111,7 +1111,34 @@ function findDocumentHelp(...candidates) {
     return documentHelpMatcher ? documentHelpMatcher.find(...candidates) : null;
 }
 
-function renderDocumentHelpButton(docKey, label, className = '') {
+// Some old status records share a key for different statutory forms. Match
+// an exact form before the help matcher can find a generic substring.
+// undefined delegates to normal help; '' means the context rules it out.
+function scopedFormId(key, label, status, procedure) {
+    const generic = ['doc_app_form', 'doc_unified_application_form', 'doc_unified_application_form_change'].includes(key);
+    const visa = procedure === 'visaIssuance';
+    if (key === 'doc_visa_application_form' || (visa && /^(?:사증발급신청서)(?:\s*\(별지\s*제?17호\s*서식\))?$/.test(key))) {
+        return 'doc_visa_application_form';
+    }
+    if (visa && generic) return '';
+    if (!/^F-4(?:-|$)/i.test(status || '')) return undefined;
+    if (!visa && label && (label === tx('f4ApplicationForm') ||
+        window.VisableDocuments?.reference?.(label, status) === 'doc_form_f04')) return 'doc_form_f04';
+    if (generic) return '';
+}
+
+function scopedFormButton(ref, procedure) {
+    if (!ref || !window.VisableDocuments || !window.VisableJourneyText) return '';
+    const type = ref === 'doc_form_f04'
+        ? ({ extension:'extension', registration:'registration', statusChange:'status_change' })[procedure]
+        : '';
+    const preset = typeof type === 'string' && type ? ` data-library-procedure="${type}"` : '';
+    return `<button type="button" class="vs-doc-open" data-library="${ref}"${preset} aria-haspopup="dialog">${escapeHtml(window.VisableJourneyText().docs)}</button>`;
+}
+
+function renderDocumentHelpButton(docKey, label, className = '', status = '', procedure = '') {
+    const form = scopedFormId(docKey, label, status, procedure);
+    if (form !== undefined) return scopedFormButton(form, procedure);
     if (!helpSettled) return pendingHelp(docKey, label);
     const record = findDocumentHelp(docKey, label);
     if (!record || !window.ParadisoDocumentHelp) return '';
@@ -1241,6 +1268,9 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
     // here (rendered as a note) instead of being shown as a fake checklist tile.
     const relocatedNotes = [];
     const tagsHtml = cleanKeys.map(key => {
+        // The C-3 consular summary names 사증발급신청서. Raw legacy data
+        // shares the stay form key. The issuance source still owns the list.
+        if (key === 'doc_app_form' && visaCode === 'C-3' && procedureKey === 'visaIssuance') key = 'doc_visa_application_form';
         // Resolve every doc id through DOC_DICT (kept in sync with doc_master.json).
         // Unknown ids must never surface their raw machine id to users — show a
         // friendly "문서 정의 필요" label and stash the raw id in a debug-only
@@ -1281,7 +1311,8 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
         // nothing, falls back to the same text/family-based lookup the
         // Standard 구비서류 tabs and Easy Mode use, so the identical document
         // reads the same bilingual way wherever it appears on the site.
-        if (!isUnresolvedId) {
+        const form = scopedFormId(key, officialName, visaCode, procedureKey);
+        if (!isUnresolvedId && form === undefined) {
             const beforeGlossary = officialName;
             if (typeof key === 'string' && key.startsWith('doc_') && typeof annotateOfficialDocLabel === 'function') {
                 officialName = annotateOfficialDocLabel(key, officialName);
@@ -1307,7 +1338,7 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
         }
         const library = typeof window !== 'undefined' && window.VisableDocuments;
         let ref = !isUnresolvedId && library ? (String(key).startsWith('doc_') ? key : library.reference(key, visaCode)) : '';
-        if (ref === 'doc_app_form' && (procedureKey === 'visaIssuance' || /^F-4(?:-|$)/.test(visaCode))) ref = '';
+        if (form !== undefined) ref = form;
         const debugAttr = isUnresolvedId ? ` data-doc-id="${Visable.render.escapeAttr(key)}"` : ref ? ` data-doc-ref="${Visable.render.escapeAttr(ref)}"` : '';
         const isCritical = ['doc_health', 'doc_crim', 'doc_tb'].includes(key);
         const criticalClass = isCritical ? ' critical' : '';
@@ -1315,9 +1346,11 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
         // one grid cell — flag them so CSS can let them span the full row.
         const blockClass = String(officialName).length > 80 ? ' doc-chk-item--block' : '';
         const iconHtml = isCritical ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
-        const documentHelpBtnHtml = helpSettled && !isUnresolvedId ? renderDocumentHelpButton(key, officialName) : '';
-        const pending = !isUnresolvedId && !documentHelpBtnHtml && (!helpSettled || !guidesSettled);
-        const guideAvailable = !documentHelpBtnHtml && !isUnresolvedId && !pending && docGuideData && Object.prototype.hasOwnProperty.call(docGuideData, key);
+        const allowGeneric = !isUnresolvedId && form === undefined;
+        const documentHelpBtnHtml = form !== undefined ? scopedFormButton(form, procedureKey)
+            : helpSettled && allowGeneric ? renderDocumentHelpButton(key, officialName) : '';
+        const pending = allowGeneric && !documentHelpBtnHtml && (!helpSettled || !guidesSettled);
+        const guideAvailable = !documentHelpBtnHtml && allowGeneric && !pending && docGuideData && Object.prototype.hasOwnProperty.call(docGuideData, key);
         const guideBtnHtml = documentHelpBtnHtml || (pending ? pendingHelp(key, officialName, visaCode || '', procedureKey) : guideAvailable ? guideToggle() : '');
         const guideDrawerHtml = guideAvailable ? buildDocGuideDrawer(key, visaCode, procedureKey) : '';
         return `<div class="doc-chk-item${criticalClass}${blockClass}${isUnresolvedId ? ' doc-chk-item--undefined' : ''}"${debugAttr}>${iconHtml}<span>${hl(officialName, keywords)}</span>${guideBtnHtml}</div>${guideDrawerHtml}`;

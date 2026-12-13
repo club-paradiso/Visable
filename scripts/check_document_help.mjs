@@ -61,9 +61,11 @@ for (const marker of [
   'id="documentHelpOverlay"',
   'loadDocumentHelp();',
   'renderDocumentHelpButton(key, officialName)',
-  'renderDocumentHelpButton(rawText, text)',
-  'renderDocumentHelpButton(rawName, rawName)',
-  'renderDocumentHelpButton(label, label)',
+  "renderDocumentHelpButton(rawText, text, '', visaCode, procedureKey)",
+  "renderDocumentHelpButton(rawName, rawName, '', v?.code, cfg.key === 'initial' ? 'visaIssuance' : cfg.key)",
+  "renderDocumentHelpButton(label, label, '', '', 'visaIssuance')",
+  'scopedFormId(key, officialName, visaCode, procedureKey)',
+  'scopedFormButton(form, procedureKey)',
   '!focusable.includes(document.activeElement)'
 ]) {
   assert.ok(indexHtml.includes(marker), `index integration marker missing: ${marker}`);

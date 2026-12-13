@@ -2207,23 +2207,35 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
 .scenario-needs-pick.has-selection .scenario-picker-empty-hint { display: none; }
 /* Scenario picker modal choice list */
 .scenario-picker-choice-list { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.2rem; }
-.scenario-picker-choice { min-height: 66px; }
+.scenario-picker-choice { min-height: 66px; text-align: start; }
+.scenario-picker-choice .scenario-choice-main { font-size: max(1rem, 16px); overflow-wrap: anywhere; }
+.scenario-picker-choice .scenario-choice-preview { font-size: max(.9375rem, 15px); overflow-wrap: anywhere; }
+[dir="rtl"] .scenario-picker-choice .scenario-choice-go { transform: scaleX(-1); }
 /* ── 인라인 시나리오 픽커 팝업 패널 (화면내 팝업) ─────────────────────────────
    트리거 버튼 바로 아래 앵커링된 떠있는 카드로 표시.
    전체화면 모달 오버레이를 대체해 컨텍스트를 유지. */
 .scenario-picker-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
+  position: fixed;
+  inset: 0;
+  width: min(34rem, calc(100vw - 32px));
+  max-width: 100%;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  color: var(--t1);
+  text-align: start;
   z-index: 1200;
   background: var(--bg1);
   border: 1.5px solid color-mix(in srgb, var(--ac) 40%, var(--bd2));
   border-radius: 16px;
   box-shadow: 0 20px 60px -16px rgba(0,0,0,0.24), 0 4px 16px -4px rgba(0,0,0,0.10);
-  transform-origin: top center;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
+.scenario-picker-panel[data-placement] { margin: 0; }
+.scenario-picker-panel::backdrop { background: transparent; }
 .scenario-picker-panel[hidden] { display: none; }
 .scenario-picker-panel:not([hidden]) { animation: __sppIn 0.2s cubic-bezier(0.22,1,0.36,1); }
 @keyframes __sppIn {
@@ -2250,7 +2262,7 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
   flex-shrink: 0;
 }
 .scenario-picker-panel-title {
-  font-size: 0.82rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--t2);
   word-break: keep-all;
@@ -2261,8 +2273,8 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   background: none;
   border: 1px solid var(--bd2);
@@ -2277,7 +2289,7 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
 .scenario-picker-panel-x:focus-visible {
   background: color-mix(in srgb, var(--t3) 12%, var(--bg1));
   color: var(--t1);
-  outline: none;
+  outline: 3px solid var(--ac); outline-offset: 2px;
 }
 .scenario-picker-panel-choices {
   display: flex;
@@ -2287,6 +2299,8 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
 /* 모바일: 하단 시트 */
 @media (max-width: 540px) {
   .scenario-picker-panel {
+    margin: 0;
+    width: 100%;
     position: fixed;
     top: auto;
     left: 0;
@@ -2540,11 +2554,11 @@ body.searched .qb { height: 26px; padding: 0 0.65rem; font-size: 0.68rem; backgr
 .doc-group-title { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.52rem; color: var(--t1); font-size: 0.77rem; font-weight: 700; letter-spacing: 0.01em; }
 .doc-group-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.6; flex-shrink: 0; }
 .doc-group-empty { border: 1px dashed var(--bd2); border-radius: 8px; padding: 0.75rem; color: var(--t3); font-size: 0.8rem; background: var(--bg0); }
-.procedure-fee-box { border: 1px solid color-mix(in srgb, var(--ac) 24%, var(--bd2)); background: color-mix(in srgb, var(--ac) 7%, var(--bg1)); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; color: var(--t2); font-size: 0.8rem; line-height: 1.55; }
-.procedure-fee-title { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; color: var(--t1); font-weight: 700; }
-.procedure-fee-amount { color: var(--ac); font-weight: 950; white-space: nowrap; }
-.procedure-fee-list { margin: 0.35rem 0 0; padding-left: 1.05rem; }
-.procedure-fee-note { margin-top: 0.35rem; color: var(--t3); font-size: 0.76rem; }
+.procedure-fee-box { border: 1px solid color-mix(in srgb, var(--ac) 24%, var(--bd2)); background: color-mix(in srgb, var(--ac) 7%, var(--bg1)); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; color: var(--t2); font-size: max(1rem, 16px); line-height: 1.55; }
+.procedure-fee-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin-bottom: 0.35rem; color: var(--t1); font-weight: 700; }
+.procedure-fee-amount { color: var(--ac); font-weight: 750; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.procedure-fee-list { margin: 0.35rem 0 0; padding-inline-start: 1.05rem; }
+.procedure-fee-note { margin-top: 0.35rem; color: var(--t3); font-size: max(.9375rem, 15px); overflow-wrap: anywhere; }
 .manual-warning-box, .manual-source-box { border-radius: 8px; padding: 0.9rem; font-size: 0.8rem; line-height: 1.65; }
 .manual-warning-box { border: 1px solid color-mix(in srgb, var(--color-warning) 28%, var(--bd)); background: color-mix(in srgb, var(--color-warning) 9%, var(--bg1)); color: var(--t2); }
 .manual-source-box { border: 1px solid var(--bd2); background: var(--bg0); color: var(--t2); }
@@ -11390,13 +11404,41 @@ button[data-keyword]:focus-visible {
 @media (min-width: 640px) {
   .manual-result .doc-checklist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.manual-result .doc-chk-item { box-shadow: none; padding: 8px 12px; align-items: flex-start; }
+.manual-result .doc-chk-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 8px;
+  box-shadow: none;
+  padding: 10px;
+  font-size: max(1rem, 16px);
+  font-weight: 600;
+}
+.manual-result .doc-chk-item > :is(button,.document-help-trigger,.doc-guide-toggle) {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 44px;
+  width: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: max(.9375rem, 15px);
+}
+.manual-result :is(.doc-guide-drawer,.doc-guide-chip,.doc-checklist-notes li,.doc-guide-source) {
+  font-size: max(.9375rem, 15px);
+}
 .manual-result .doc-chk-item > span { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.manual-result .doc-chk-item > span mark.h {
+  display: inline-block;
+  vertical-align: baseline;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .manual-result .doc-chk-item--block {
   grid-column: 1 / -1;
   font-weight: 600;
   background: var(--bg0);
-  font-size: 0.8rem;
   line-height: 1.55;
 }
 

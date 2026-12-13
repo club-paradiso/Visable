@@ -557,7 +557,7 @@ function renderIssuanceDocList(items, keywords) {
     if (!Array.isArray(items) || !items.length) return '';
     return `<ul class="issuance-doc-list">${items.map(item => {
         const label = String(item || '');
-        return `<li><span>${hl(escapeHtml(label), keywords || [])}</span>${renderDocumentHelpButton(label, label)}</li>`;
+        return `<li><span>${hl(escapeHtml(label), keywords || [])}</span>${renderDocumentHelpButton(label, label, '', '', 'visaIssuance')}</li>`;
     }).join('')}</ul>`;
 }
 

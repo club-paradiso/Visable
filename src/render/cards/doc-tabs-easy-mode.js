@@ -127,7 +127,7 @@ function renderDocumentTabPanel(v, cfg, isActive) {
                     : '';
             }
             const noteIsMissing = !rawNote || rawNote === 'DATA_MISSING';
-            const helpButton = renderDocumentHelpButton(rawName, rawName);
+            const helpButton = renderDocumentHelpButton(rawName, rawName, '', v?.code, cfg.key === 'initial' ? 'visaIssuance' : cfg.key);
             // helpButton keeps the pure Korean rawName for its own lookup;
             // only the visible label gets the glossary-verified translation.
             const nameHtml = `<div class="docs-list-name-row"><div class="docs-list-name">${renderAnnotatedDocLabel(rawName)}</div>${helpButton}</div>`;
