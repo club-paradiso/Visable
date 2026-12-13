@@ -303,6 +303,8 @@ test.describe('localized layout', () => {
     test(`the ${lang} headline, search copy, examples and tool text wrap inside the viewport`, async ({ page }) => {
       await bootHome(page, '/index.html?lang=' + lang);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await page.locator('.cs-samples summary').click();
+      await expect(page.locator('.cs-example-link')).toBeVisible();
       const clipped = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
         return [...document.querySelectorAll('.cs-hero h1, .cs-hero > p, .cs-examples button, .cs-example-link, .cs-tool strong, .cs-tool small')]

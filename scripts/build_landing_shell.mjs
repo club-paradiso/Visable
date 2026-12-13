@@ -33,6 +33,8 @@ export function loadCivic() {
     matchMedia: () => ({ matches: false })
   };
   sandbox.window = sandbox;
+  const copy = readFileSync(join(ROOT, 'assets/js/easy-start-copy.js'), 'utf8');
+  new Function('window', copy)(sandbox);
   const fn = new Function('window', 'document', 'location', src + '\nreturn window.VisableCivicSearch;');
   return fn(sandbox, sandbox.document, sandbox.location);
 }

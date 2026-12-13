@@ -71,7 +71,8 @@
       "codeReview": "검색어에서 찾은 코드예요. 현재와 희망 체류자격이 맞는지 확인해 주세요.",
       "clear": "지우기",
       "sourceDate": "자료 기준",
-      "query": "검색어"
+      "query": "검색어",
+      "optional": "선택 사항"
     },
     "en": {
       "start": "Answer a few questions",
@@ -141,7 +142,8 @@
       "codeReview": "We found these codes in your search. Check which status you have now and which you want.",
       "clear": "Clear",
       "sourceDate": "Source date",
-      "query": "Search terms"
+      "query": "Search terms",
+      "optional": "Optional"
     },
     "zh-CN": {
       "start": "回答问题找指引",
@@ -211,7 +213,8 @@
       "codeReview": "这些代码来自您的搜索。请核对目前的居留资格和希望获得的资格。",
       "clear": "清除",
       "sourceDate": "资料日期",
-      "query": "搜索词"
+      "query": "搜索词",
+      "optional": "选填"
     },
     "zh-TW": {
       "start": "回答問題找指引",
@@ -281,7 +284,8 @@
       "codeReview": "這些代碼來自您的搜尋。請核對目前的居留資格和希望取得的資格。",
       "clear": "清除",
       "sourceDate": "資料日期",
-      "query": "搜尋字詞"
+      "query": "搜尋字詞",
+      "optional": "選填"
     },
     "vi": {
       "start": "Trả lời câu hỏi để tìm hướng dẫn",
@@ -351,7 +355,8 @@
       "codeReview": "Các mã này có trong tìm kiếm của bạn. Hãy kiểm tra tư cách hiện tại và tư cách mong muốn.",
       "clear": "Xóa",
       "sourceDate": "Ngày tài liệu",
-      "query": "Từ khóa"
+      "query": "Từ khóa",
+      "optional": "Không bắt buộc"
     },
     "ar": {
       "start": "أجب عن أسئلة للعثور على الإرشادات",
@@ -421,7 +426,8 @@
       "codeReview": "هذه رموز وردت في بحثك. تحقق من نوع إقامتك الحالي والنوع المطلوب.",
       "clear": "مسح",
       "sourceDate": "تاريخ المصدر",
-      "query": "كلمات البحث"
+      "query": "كلمات البحث",
+      "optional": "اختياري"
     },
     "ja": {
       "start": "質問に答えて探す",
@@ -491,7 +497,8 @@
       "codeReview": "検索語に含まれるコードです。現在の在留資格と希望する在留資格が合っているか確認してください。",
       "clear": "消去",
       "sourceDate": "資料の基準日",
-      "query": "検索語"
+      "query": "検索語",
+      "optional": "任意"
     },
     "id": {
       "start": "Cari lewat pertanyaan",
@@ -561,7 +568,8 @@
       "codeReview": "Kode ini ditemukan dalam pencarian Anda. Periksa status Anda saat ini dan status yang diinginkan.",
       "clear": "Hapus",
       "sourceDate": "Tanggal sumber",
-      "query": "Kata kunci"
+      "query": "Kata kunci",
+      "optional": "Opsional"
     },
     "tl": {
       "start": "Sumagot sa mga tanong",
@@ -631,7 +639,8 @@
       "codeReview": "Nakita ang mga code na ito sa hinanap mo. Suriin kung alin ang kasalukuyan at ang gusto mong katayuan.",
       "clear": "Burahin",
       "sourceDate": "Petsa ng sanggunian",
-      "query": "Mga salita sa paghahanap"
+      "query": "Mga salita sa paghahanap",
+      "optional": "Opsyonal"
     },
     "fr": {
       "start": "Répondre à des questions",
@@ -701,7 +710,8 @@
       "codeReview": "Ces codes figurent dans votre recherche. Vérifiez votre statut actuel et celui que vous souhaitez obtenir.",
       "clear": "Effacer",
       "sourceDate": "Date de la source",
-      "query": "Termes de recherche"
+      "query": "Termes de recherche",
+      "optional": "Facultatif"
     },
     "es": {
       "start": "Responde preguntas para orientarte",
@@ -771,7 +781,8 @@
       "codeReview": "Estos códigos aparecen en tu búsqueda. Revisa el tipo de estancia actual y el que deseas obtener.",
       "clear": "Borrar",
       "sourceDate": "Fecha de la fuente",
-      "query": "Términos de búsqueda"
+      "query": "Términos de búsqueda",
+      "optional": "Opcional"
     },
     "de": {
       "start": "Mit Fragen zum Ziel",
@@ -841,7 +852,8 @@
       "codeReview": "Diese Codes stammen aus Ihrer Suche. Prüfen Sie, welcher Ihr aktueller und welcher Ihr gewünschter Status ist.",
       "clear": "Löschen",
       "sourceDate": "Stand der Quelle",
-      "query": "Suchbegriffe"
+      "query": "Suchbegriffe",
+      "optional": "Optional"
     },
     "tr": {
       "start": "Soruları yanıtlayarak ilerle",
@@ -911,7 +923,8 @@
       "codeReview": "Bu kodlar aramanızda bulundu. Mevcut ve istediğiniz kalış statülerini kontrol edin.",
       "clear": "Temizle",
       "sourceDate": "Kaynak tarihi",
-      "query": "Arama sözcükleri"
+      "query": "Arama sözcükleri",
+      "optional": "İsteğe bağlı"
     },
     "ru": {
       "start": "Ответить на вопросы",
@@ -981,7 +994,8 @@
       "codeReview": "Эти коды есть в вашем запросе. Проверьте, какой статус у вас сейчас и какой вы хотите получить.",
       "clear": "Очистить",
       "sourceDate": "Дата источника",
-      "query": "Поисковый запрос"
+      "query": "Поисковый запрос",
+      "optional": "Необязательно"
     },
     "uk": {
       "start": "Відповісти на запитання",
@@ -1051,7 +1065,8 @@
       "codeReview": "Ці коди є у вашому запиті. Перевірте нинішній та бажаний статус перебування.",
       "clear": "Очистити",
       "sourceDate": "Дата джерела",
-      "query": "Пошуковий запит"
+      "query": "Пошуковий запит",
+      "optional": "Необов’язково"
     }
   };
 

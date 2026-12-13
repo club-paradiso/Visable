@@ -14,6 +14,10 @@ for (const locale of LOCALES) {
     const textual = locale !== 'zh-TW';
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(locale);
     expect(await page.evaluate(() => document.documentElement.dir || 'ltr')).toBe(RTL.has(locale) ? 'rtl' : 'ltr');
+    await expect(page.locator('.cs-guide-entry')).toBeVisible();
+    await expect(page.locator('.cs-samples')).toHaveJSProperty('open', false);
+    await page.locator('.cs-samples summary').click();
+    await expect(page.locator('#csExamplesLabel')).toBeVisible();
     const text = normalize(await bodyText(page));
     if (textual) {
       expect(text).toContain(normalize(stripTags(c.title)));

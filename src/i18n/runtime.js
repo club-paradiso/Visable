@@ -475,6 +475,17 @@ function applyLanguage(code, options = {}) {
         });
     }
     selectedLocale = code;
+    // After a choice, the original deep link must not override it on Back
+    // from another page. Keep opaque search and guided-history entries intact.
+    if (!options.silent) {
+        try {
+            const url = new URL(location.href);
+            if (url.searchParams.has('lang') && url.searchParams.get('lang') !== code) {
+                url.searchParams.set('lang', code);
+                history.replaceState(history.state, '', url);
+            }
+        } catch (_) { /* the selected UI and in-memory answers remain available */ }
+    }
     // Content renders in the content locale (zh-TW → zh-CN); the Traditional
     // script conversion is applied to the rendered DOM by zh-traditional.js.
     currentLanguage = contentLocaleFor(code);

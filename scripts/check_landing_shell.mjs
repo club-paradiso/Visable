@@ -55,6 +55,18 @@ ok(googleFontLinks.length > 0 && googleFontLinks.every((m) => /media="print" onl
 // packs
 const packsDir = join(ROOT, 'data/i18n');
 const manifest = JSON.parse(readFileSync(join(packsDir, 'manifest.json'), 'utf8'));
+// The shared guide and the one-question Waymaker review use their own
+// small dictionary. Check the actual packs before lookup can mask gaps.
+const guideScript = readFileSync(join(ROOT, 'assets/js/easy-start-copy.js'), 'utf8');
+const guidePacks = JSON.parse(guideScript.slice(guideScript.indexOf('const copy = ') + 'const copy = '.length,guideScript.indexOf(';\n\n  window.VisableEasyText')));
+const guideKeys = Object.keys(guidePacks.ko).sort();
+for (const locale of Object.keys(manifest.localeLabels)) {
+  const pack = guidePacks[locale] || {};
+  const nums = s => (s.match(/[0-9]+/g) || []).join('|');
+  ok(JSON.stringify(Object.keys(pack).sort()) === JSON.stringify(guideKeys)
+    && guideKeys.every(k => typeof pack[k]==='string' && pack[k].trim() && nums(pack[k])===nums(guidePacks.ko[k]))
+    && pack.unknown!==pack.unsure && pack.current!==pack.target, locale+' guided choices, status roles and numbers');
+}
 const keys = Object.keys(civic.copy.ko).sort();
 ok(JSON.stringify(Object.keys(civic.copy.en).sort()) === JSON.stringify(keys), 'bootstrap copy: en has exactly the ko keys');
 for (const locale of manifest.supportedLocales) {
@@ -91,7 +103,7 @@ ok(/class="cs-tool" data-action="reveal-home-section" data-target="reminderSecti
 const core = current.slice(at('class="cs-tools cs-tools-core"'), at('class="cs-waymaker-entry"'));
 ok(JSON.stringify([...core.matchAll(/data-cs-tool="([^"]+)"/g)].map(m => m[1])) === JSON.stringify(['forms', 'reminders', 'reservation', 'office', 'jobs']), 'five core tools prioritize distinct tasks');
 ok((current.match(/class="cs-tool"/g) || []).length === 5, 'five tools in the core grid');
-ok(/<a class="cs-waymaker-entry" href="ai.html"/.test(current) && at('class="cs-waymaker-entry"') < at('class="cs-directory"'), 'Waymaker remains directly accessible below the core tools');
+ok(/<a class="cs-waymaker-entry" href="ai.html"/.test(current) && at('class="cs-waymaker-entry"') > at('id="csCoreTitle"'), 'Waymaker remains directly accessible below the core tools');
 ok(/<a href="new-home.html" class="cs-service"/.test(current), 'nationality guidance remains available in the full directory');
 ok(/class="cs-references"[\s\S]*data-cs-manual[\s\S]*href="manual.html"/.test(current), 'official source search and manual reader share a reference section');
 ok(at('<h1>') < at('id="civicSearchForm"') && at('id="civicSearchForm"') < at('class="cs-examples"') && at('class="cs-examples"') < at('id="csCoreTitle"') && at('id="csCoreTitle"') < at('class="cs-source-strip"') && at('class="cs-source-strip"') < at('class="cs-footer"'), 'hierarchy: headline → search → examples → tools → sources → disclaimer');
@@ -101,6 +113,8 @@ ok(/<section id="civicBrowsePanel" class="cs-browse" aria-labelledby="csBrowseTi
 ok(/<button type="button" data-action="reveal-home-section" data-target="visaManualSection" aria-controls="civicBrowsePanel" aria-expanded="false"[^>]*>/.test(current), 'the directory entry still reaches the purpose pickers (reveal-home-section → browse panel)');
 ok((current.match(/<button type="button" data-cs-journey="(pre|post)" aria-pressed="false">/g) || []).length === 2, 'browse panel tabs switch tracks (aria-pressed)');
 
+ok(at('id="civicSearchForm"') < at('data-guide-start') && at('data-guide-start') < at('class="cs-samples"') && at('class="cs-directory"') < at('class="cs-prepare"'), 'guided start and full directory immediately follow search');
+ok(current.includes('질문에 답하며 찾기') && current.includes('검색어나 비자 코드를 몰라도'), 'guided entry explains how to start without codes');
 // suggestion engine wiring
 const suggestTag = html.indexOf('<script defer src="assets/js/search-suggest.js"></script>');
 ok(suggestTag > 0 && suggestTag < html.indexOf('<script defer src="assets/js/civic-search.js'), 'search-suggest.js loads (deferred) before civic-search.js');

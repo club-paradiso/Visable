@@ -238,6 +238,9 @@
     var quickTitle = document.getElementById('vtCivicTitle');
     if (quickTitle) quickTitle.textContent = c.title;
     document.querySelectorAll('[data-vt-open]').forEach(function (btn) {
+      // Civic landing controls already carry a locale-specific label. The
+      // generic theme picker currently has fewer translated languages.
+      if (btn.closest('#civicLanding') && btn.querySelector('.cs-theme-label')) return;
       btn.setAttribute('aria-label', c.title);
       btn.setAttribute('title', c.title);
       var label = btn.querySelector('.cs-theme-label');

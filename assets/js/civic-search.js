@@ -572,7 +572,8 @@
     if (d.route && d.route.currentStatus && (!current || d.route.currentStatus.split('-').slice(0, 2).join('-') === current)) {
       current = d.route.currentStatus;
     }
-    if (validCode(current)) url.set('current', current);
+    if (d.statusUnknown) url.set('status', 'unknown');
+    else if (!d.statusInferred && validCode(current)) url.set('current', current);
     if (d.route && validCode(d.route.targetStatus)) url.set('target', d.route.targetStatus);
     var link = document.createElement('a');
     link.className = 'cs-start-prep';
@@ -670,6 +671,15 @@
     link.after(button);
   }
 
+  function guideLabel(locale, key) {
+    return window.VisableEasyText ? window.VisableEasyText(locale, key) : '';
+  }
+  function guideEntry(locale) {
+    if (!window.VisableEasyText) return '';
+    return '<button type="button" class="cs-guide-entry" data-guide-start>' + icon('route') +
+      '<span><strong>' + esc(guideLabel(locale, 'start')) + '</strong><small>' + esc(guideLabel(locale, 'hint')) + '</small></span>' +
+      icon('chevron-right') + '</button>';
+  }
   function homeHtml(T, ctx) {
     ctx = ctx || {};
     var langHtml = ctx.langButton || langButton('cs-lang-home', ctx.langCode, T);
@@ -686,10 +696,12 @@
       '<p class="cs-sr" role="status" aria-live="polite" data-cs-suggest-status></p></form>' +
       '<div class="cs-boot-failed" role="alert"><span>' + esc(T('bootFailed')) + '</span> <button type="button" class="cs-boot-reload" onclick="location.reload()">' + esc(T('reload')) + '</button><span class="cs-boot-links">' + esc(T('bootLinks')) + ' ' + sourceLinksHtml + ' · <a href="form-helper.html">' + esc(T('paperwork')) + '</a> · <a href="ai.html">Waymaker</a> · <a href="new-home.html">New Home</a></span></div>' +
       '<noscript><p class="cs-noscript">' + esc(T('noscript')) + ' ' + sourceLinksHtml + '</p></noscript>' +
+      guideEntry(ctx.langCode || 'ko') +
+      '<div class="cs-discover"><details class="cs-samples"><summary>' + esc(guideLabel(ctx.langCode || 'ko', 'examples') || T('examples')) + icon('chevron-down') + '</summary>' +
       '<div class="cs-examples" role="group" aria-labelledby="csExamplesLabel"><span class="cs-examples-label" id="csExamplesLabel">' + esc(T('examples')) + '</span>' +
       EXAMPLES.map(function (ex) { return '<button type="button" data-cs-query="' + esc(ex[0]) + '">' + icon('search') + '<span>' + esc(T(ex[1])) + '</span></button>'; }).join('') +
       '<a class="cs-example-link" href="form-helper.html">' + icon('file-text') + '<span>' + esc(T('exForms')) + '</span></a></div>' +
-      '</section>' + preparationHtml(T, ctx.langCode) +
+      '</details>' + directoryHtml(T) + '</div></section>' + preparationHtml(T, ctx.langCode) +
       '<section class="cs-tools cs-tools-core" aria-labelledby="csCoreTitle"><h2 id="csCoreTitle">' + esc(T('coreTools')) + '</h2><div class="cs-tool-grid">' +
       toolLink(T, 'form-helper.html', 'file-text', 'paperwork', 'paperworkSub', ' data-cs-tool="forms"') +
       toolButton(T, 'data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog" data-cs-tool="reminders"', 'calendar-days', 'reminders', 'remindersSub') +
@@ -700,7 +712,6 @@
       '<section class="cs-references" aria-labelledby="csReferenceTitle"><h2 id="csReferenceTitle">' + esc(T('officialResources')) + '</h2><div class="cs-reference-links">' +
       '<button type="button" data-cs-focus data-cs-manual data-cs-tool="manuals">' + icon('search') + '<span>' + esc(T('manuals')) + '</span>' + icon('chevron-right') + '</button>' +
       '<a href="manual.html" data-cs-tool="reader">' + icon('book-open') + '<span>' + esc(T('reader')) + '</span>' + icon('chevron-right') + '</a></div></section>' +
-      directoryHtml(T) +
       '<div class="cs-source-strip"><span class="cs-source-strip-label">' + esc(T('sourceLabel')) + '</span><a href="' + VISA_PDF + '" target="_blank" rel="noopener">' + icon('file-text') + '<span>' + esc(T('visa')) + ' · 2026.10.19</span>' + icon('external-link') + '</a>' +
       '<a href="' + STAY_PDF + '" target="_blank" rel="noopener">' + icon('file-text') + '<span>' + esc(T('stay')) + ' · 2026.11.02</span>' + icon('external-link') + '</a></div>' +
       '<footer class="cs-footer"><img src="assets/brand/visable-wordmark.svg" alt="Visable"><p>' + esc(T('disclaimer')) + '</p></footer>' +
@@ -805,19 +816,30 @@
     return esc(label.slice(0, i)) + '<mark>' + esc(label.slice(i, i + q.length)) + '</mark>' + esc(label.slice(i + q.length));
   }
   var KIND_KEY = { status: 'kindStatus', substatus: 'kindSubstatus', status_procedure: 'kindProcedure', procedure: 'kindProcedure', tool: 'kindTool' };
-  var SAFE_TOOL_HREF = /^(form-helper|ai|new-home|manual|enforcement|immigration-checklists)\.html$/;
+  var SAFE_TOOL_HREF = /^(address-helper|e7-guide|prepare|form-helper|ai|new-home|manual|enforcement|immigration-checklists)\.html$/;
   var SAFE_TOOL_ACTION = { 'open-hikorea-guide': true, 'open-jurisdiction-modal': true, 'open-short-stay': true, 'open-jobcode-modal': true, 'open-agent-finder': true, 'open-med-finder': true, 'reveal-home-section': true };
   var SAFE_TOOL_TARGET = { reminderSection: true, pathwaySection: true, visaManualSection: true };
+  function toolHref(href) {
+    var code = currentLangCode();
+    return code && code !== 'ko' ? href + '?lang=' + encodeURIComponent(code) : href;
+  }
   // data-action attributes for a tool row: index.html's delegated click handler opens the dialog.
   function toolActionAttrs(item) {
     if (!item.action || !SAFE_TOOL_ACTION[item.action]) return '';
     if (item.action === 'reveal-home-section') return item.target && SAFE_TOOL_TARGET[item.target] ? ' data-action="reveal-home-section" data-target="' + esc(item.target) + '"' : '';
     return ' data-action="' + esc(item.action) + '"';
   }
+  function askBeforeWorkplace(item, query) {
+    return item.procedure === 'workplace_change' && guide && guide.intent(query, window.VisableSearchRouter) === 'job';
+  }
   function optionHtml(item, i, query) {
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
     var labelLang = item.kind === 'tool' ? '' : ' lang="' + (item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
+    if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
+      label += '?';
+      sub = esc(window.VisableEasyText(currentLangCode(), 'jobQ'));
+    }
     // Phones fold the type badge into the sub line, so a row is one label and one quiet line.
     var kindText = esc(t(KIND_KEY[item.kind] || 'kindTool'));
     var subHtml = '<span class="cs-sug-sub"><span class="cs-sug-kind-inline">' + kindText + '</span>' + (sub ? '<span class="cs-sug-sep" aria-hidden="true"> · </span>' + sub : '') + '</span>';
@@ -867,17 +889,15 @@
     var engine = window.VisableSearchSuggest;
     // The engine script itself failed to load: suggestions are off for this page view (no retry loop).
     if (!engine) { suggestFailed = true; closeSuggest(); return; }
-    if (!suggestIndex) {
-      if (!suggestFailed) loadSuggestIndex().then(function () { scheduleSuggest(); }).catch(function () { /* the plain search keeps working */ });
-      return;
-    }
+    if (!suggestIndex && !suggestFailed) loadSuggestIndex().then(scheduleSuggest, scheduleSuggest);
     // A late render for the text already shown (a compositionend timer, the index promise) must not
     // rebuild the list: that resets the option picked with the arrow keys, and the Enter that follows
     // would run a plain search instead of opening the picked tool.
     var renderKey = lang() + '|' + value;
     if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
-    var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7 });
+    var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
+    if (!suggestIndex && !result.items.length) { closeSuggest(); return; }
     sugg.items = result.items; sugg.active = -1; sugg.renderedKey = renderKey;
     var note = el('.cs-suggest-note'), foot = el('.cs-suggest-foot');
     var noteText = result.notes.map(function (n) { return fmt(t(n.key), n.vars); }).join(' ');
@@ -908,10 +928,27 @@
       closeSuggest();
       // The phone search sheet would otherwise stay pinned over the dialog that opens.
       if (item.action) { document.body.classList.remove('cs-sheet'); input.blur(); }
-      if (item.href && SAFE_TOOL_HREF.test(item.href)) location.href = item.href;
+      if (item.ask) {
+        if (handoffQuestion(input.value, 'ask')) return;
+        // Storage is blocked. Leave the question selectable in the input
+        // and offer a clean new tab rather than taking the draft away.
+        closeSheet();
+        var note = document.createElement('p');
+        note.className = 'cs-home-status'; note.setAttribute('role', 'status');
+        var retry = document.createElement('a');
+        retry.href = toolHref('ai.html'); retry.target = '_blank'; retry.rel = 'noopener';
+        retry.textContent = t('waymaker');
+        note.append((window.VisableEasyText ? window.VisableEasyText(currentLangCode(), 'failed') : t('unavailable')) + ' ', retry);
+        el('#civicSearchForm').after(note);
+        retry.focus();
+        input.addEventListener('focus', function () { note.remove(); }, { once: true });
+        return;
+      }
+      if (item.href && SAFE_TOOL_HREF.test(item.href)) location.href = toolHref(item.href);
       // data-action tools are handled by index.html's delegated click handler on the option itself.
       return;
     }
+    if (askBeforeWorkplace(item, input.value)) { startGuide('job', input.value); return; }
     input.value = item.query;
     closeSuggest(); syncTyping();
     searchFromHome(item.query);
@@ -1048,20 +1085,39 @@
     if (!status) { status = document.createElement('p'); status.className = 'cs-home-status'; status.setAttribute('role', 'status'); root.querySelector('form').after(status); }
     status.textContent = message;
   }
+  var guide;
+  function handoffQuestion(value, reason, answers) {
+    try {
+      sessionStorage.setItem('visable.search-handoff', JSON.stringify({
+        version: 1, at: Date.now(), query: value.slice(0, 300), lang: currentLangCode(), reason: reason, guide: answers
+      }));
+      location.href = 'ai.html?handoff=search&lang=' + encodeURIComponent(currentLangCode());
+      return true;
+    } catch (e) { return false; }
+  }
+  function startGuide(goal, value) {
+    if (!guide) { homeStatus(t('unavailable')); return; }
+    closeSheet();
+    closeSuggest();
+    stopAudio();
+    guide.start(goal, value);
+  }
+  function guideRequest(value) {
+    var goal = guide && guide.intent(value, window.VisableSearchRouter);
+    if (!goal) return false;
+    startGuide(goal, value);
+    return true;
+  }
   function searchFromHome(value) {
     value = String(value || '').trim();
     if (!value) { root.querySelector('#civicQuery').focus(); return; }
     closeSuggest();
     stopAudio();
-    var assessment = window.VisableSearchRouter && window.VisableSearchRouter.assessComplexity(value);
-    if (assessment && assessment.complex) {
-      // Same-tab handoff; no question in URLs, analytics, or a provider call.
-      try {
-        sessionStorage.setItem('visable.search-handoff', JSON.stringify({ version: 1, at: Date.now(), query: value.slice(0, 300), lang: uiLang(), reason: assessment.reason }));
-        location.href = 'ai.html?handoff=search&lang=' + encodeURIComponent(uiLang());
-        return;
-      } catch (e) { /* blocked storage: keep the question in ordinary search */ }
-    }
+    var router = window.VisableSearchRouter;
+    if (guideRequest(value)) return;
+    var assessment = router && router.assessComplexity(value);
+    // Keep the ordinary search usable if same-tab handoff storage is blocked.
+    if (assessment && assessment.complex && handoffQuestion(value, assessment.reason)) return;
     document.body.classList.remove('cs-sheet');
     document.getElementById('q').value = value;
     document.body.classList.remove('landing', 'launching', 'searching');
@@ -1172,38 +1228,78 @@
   }
   /* Tool match on the result page: Enter on "벌금 계산" or "제주 무사증 국가" must not end on an empty
    * answer when an existing tool does the job. The same deterministic matcher as the suggestions
-   * (VisableSearchSuggest.matchTools) offers at most two tools above the guidance, and only when the
-   * query names no status code (a code's own guidance stays the answer). Navigation only: the tool
-   * owns its sources and cautions. Home sections hidden on the result page are not offered. */
-  var TOOL_ICON = { forms: 'file-text', reservation: 'calendar-check', enforcement: 'scale', short: 'plane', jobs: 'briefcase', reminders: 'calendar-days', office: 'landmark', agencies: 'users', hospitals: 'hospital', checklists: 'clipboard-list', reader: 'book-open', newhome: 'flag', waymaker: 'compass' };
+   * (VisableSearchSuggest.matchTools) offers at most two tools. An exact title like
+   * "E-7 work visa guide" can include a code. A plain code stays with status guidance.
+   * Navigation only: the tool owns its sources and cautions. */
+  var TOOL_ICON = { address: 'house', e7guide: 'briefcase', prepare: 'clipboard-list', pathways: 'route', browse: 'layout-grid', forms: 'file-text', reservation: 'calendar-check', enforcement: 'scale', short: 'plane', jobs: 'briefcase', reminders: 'calendar-days', office: 'landmark', agencies: 'users', hospitals: 'hospital', checklists: 'clipboard-list', reader: 'book-open', newhome: 'flag', waymaker: 'compass' };
   function toolMatchItems(q) {
     var engine = window.VisableSearchSuggest;
     if (!q || !engine || typeof engine.matchTools !== 'function') return [];
-    var SG = window.VisableStatusGuidance;
-    if (suggestIndex && SG && typeof SG.interpret === 'function') {
-      try { var I = SG.interpret(q, suggestIndex); if (I.codes && I.codes.length) return []; } catch (e) { return []; }
-    } else if (/\b[A-Ha-h]\s?-?\s?\d{1,2}\b/.test(q)) return [];
-    return engine.matchTools(q).map(function (hit) { return hit.tool; }).filter(function (tool) {
+    var matches = engine.matchTools(q, suggestIndex, t);
+    if (!matches.length) return [];
+    if (!matches[0].exactTitle) {
+      var SG = window.VisableStatusGuidance;
+      if (suggestIndex && SG && typeof SG.interpret === 'function') {
+        try {
+          var I = SG.interpret(q, suggestIndex);
+          if ((I.codes && I.codes.length) || (I.unknownCodes && I.unknownCodes.length)) return [];
+        } catch (e) { return []; }
+      } else if (/\b[A-Ha-h]\s?-?\s?\d{1,2}\b/.test(q)) return [];
+    }
+    return matches.map(function (hit) { return hit.tool; }).filter(function (tool) {
       if (!TOOL_ICON[tool.id]) return false;
       if (tool.href) return SAFE_TOOL_HREF.test(tool.href);
-      return SAFE_TOOL_ACTION[tool.action] && (tool.action !== 'reveal-home-section' || tool.target === 'reminderSection');
+      return SAFE_TOOL_ACTION[tool.action] && (tool.action !== 'reveal-home-section' || SAFE_TOOL_TARGET[tool.target]);
     }).slice(0, 2);
   }
   function placeToolMatch(box) {
     var results = document.getElementById('mainContent'); if (!results) return;
     var sg = document.getElementById('statusGuidance');
-    if (sg && sg.parentNode === results) { if (sg.previousElementSibling !== box) results.insertBefore(box, sg); }
-    else if (results.firstElementChild !== box) results.prepend(box);
+    if (sg && sg.parentNode === results) {
+      if (sg.previousElementSibling === box) return;
+      // The late guidance host is prepended. Moving the live tool instead
+      // would blur its button or interrupt a tap already in progress.
+      if (box.parentNode === results && !sg.contains(document.activeElement)) { box.after(sg); placeRaw(); }
+      else results.insertBefore(box, sg);
+    } else if (box.parentNode !== results) results.prepend(box);
+  }
+  function openHomeTool(event) {
+    var button = event.target.closest('[data-cs-home-target]');
+    if (!button) return;
+    var target = button.dataset.csHomeTarget;
+    if (target !== 'visaManualSection' && target !== 'pathwaySection') return;
+    // These two tools are part of the landing itself. Return there first,
+    // preserving the previous opaque search entry for browser Back.
+    try { history.pushState(null, '', location.href); } catch (e) { /* still open in place */ }
+    resetToLanding();
+    if (target === 'visaManualSection') {
+      openJourney('pre');
+    } else {
+      var section = document.getElementById(target);
+      var opener = el('.cs-directory [data-target="pathwaySection"]');
+      if (!section || !opener) return;
+      if (!section.classList.contains('is-home-revealed')) opener.click();
+      else section.scrollIntoView({ block: 'start' });
+      section.tabIndex = -1;
+      section.focus({ preventScroll: true });
+    }
   }
   function renderToolMatch(q) {
     var box = document.getElementById('csToolMatch');
     var tools = toolMatchItems(q);
     if (!tools.length) { if (box) box.remove(); return; }
-    if (!box) { box = document.createElement('section'); box.id = 'csToolMatch'; box.className = 'cs-tool-match'; box.setAttribute('aria-labelledby', 'csToolMatchTitle'); }
+    if (!box) { box = document.createElement('section'); box.id = 'csToolMatch'; box.addEventListener('click', openHomeTool); box.className = 'cs-tool-match'; box.setAttribute('aria-labelledby', 'csToolMatchTitle'); }
+    // Guidance, language and index readiness may re-emit the same result
+    // between pointerdown and click. Keep the actual focused button alive.
+    var key = JSON.stringify([currentLangCode(), tools.map(function (tool) { return [tool.id, t(tool.label), t(tool.sub)]; })]);
+    if (box.dataset.toolSet === key) { placeToolMatch(box); return; }
+    box.dataset.toolSet = key;
     box.innerHTML = '<h2 id="csToolMatchTitle">' + esc(t('coreTools')) + '</h2><div class="cs-tool-match-list">' + tools.map(function (tool) {
       var inner = '<span class="cs-service-icon">' + icon(TOOL_ICON[tool.id]) + '</span><span><strong>' + esc(t(tool.label)) + '</strong><small>' + esc(t(tool.sub)) + '</small></span>' + icon('chevron-right');
-      if (tool.href) return '<a class="cs-service" href="' + esc(tool.href) + '" data-cs-tool-match="' + esc(tool.id) + '">' + inner + '</a>';
-      return '<button type="button" class="cs-service"' + toolActionAttrs(tool) + ' data-cs-tool-match="' + esc(tool.id) + '">' + inner + '</button>';
+      if (tool.href) return '<a class="cs-service" href="' + esc(toolHref(tool.href)) + '" data-cs-tool-match="' + esc(tool.id) + '">' + inner + '</a>';
+      var attrs = tool.target === 'visaManualSection' || tool.target === 'pathwaySection'
+        ? ' data-cs-home-target="' + esc(tool.target) + '"' : toolActionAttrs(tool);
+      return '<button type="button" class="cs-service"' + attrs + ' data-cs-tool-match="' + esc(tool.id) + '">' + inner + '</button>';
     }).join('') + '</div>';
     placeToolMatch(box);
   }
@@ -1263,6 +1359,7 @@
     });
   }
   window.VisableCivicSearch = {
+    guideRequest: guideRequest,
     load: load, openPage: openPage, pageRow: pageRow, homeHtml: homeHtml, copy: copy, langButton: langButton, selectExamples: selectExamples, examplePool: EXAMPLE_POOL,
     journey: { open: openJourney, close: closeJourney, toggle: toggleJourney, state: function () { return journey.state; } },
     directory: { toggle: toggleDirectory, isOpen: function () { var d = directoryEl(); return !!(d && d.open); } },
@@ -1281,6 +1378,13 @@
     document.body.classList.add('civic-refresh');
     if (!existing) document.body.insertBefore(root, document.getElementById('hero'));
     home({ reuse: Boolean(existing) });
+    if (window.VisableEasyStart && window.VisableEasyText) {
+      guide = window.VisableEasyStart({ root: root, lang: currentLangCode, t: t, esc: esc, icon: icon, handoff: handoffQuestion });
+      guide.restore();
+    } else {
+      var entry = root.querySelector('[data-guide-start]');
+      if (entry) entry.replaceWith(t('unavailable'));
+    }
     window.addEventListener('pageshow', function (e) {
       if (e.persisted && window.VisablePrep && window.VisablePrep.reload) window.VisablePrep.reload();
       refreshPreparation();
@@ -1306,6 +1410,11 @@
     });
     mountSearchedLangButton();
     document.addEventListener('click', function (event) {
+      if (event.target.closest('[data-guide-start]')) {
+        var field = document.getElementById(document.body.classList.contains('searched') ? 'q' : 'civicQuery');
+        startGuide('', field.value);
+        return;
+      }
       var action = event.target.closest('#statusGuidance .cs-start-prep, #statusGuidance .sg-next a[href^="form-helper.html"]');
       if (action && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
         var marker = action.classList.contains('cs-start-prep') ? 'task' : 'form';
@@ -1333,6 +1442,7 @@
       var d = event.detail || {};
       stopAudio();
       prepareFromResult(d);
+      if (guide) guide.offer(d);
       restorePreparedResult();
       placeRaw();
       if (String(d.query || '').trim() === query && JSON.stringify(d.evidenceIntent || null) !== JSON.stringify(intent)) find(query, d.evidenceIntent || null);
@@ -1340,6 +1450,7 @@
     });
     // Read the same opaque history entries and old bookmarks as the shared router.
     window.addEventListener('popstate', function () {
+      if (guide && guide.restore()) return;
       var q = '', router = window.ParadisoUnifiedSearch;
       try { q = (router && router.currentQuery ? router.currentQuery() : new URL(location.href).searchParams.get('q')) || ''; }
       catch (e) { return; }
@@ -1366,13 +1477,14 @@
       langChoicePending = false;
       if (langDialog && langDialog.open) langDialog.close();
       refreshLangButtons();
-      if (uiLang() === homeLanguage) return;
+      if (uiLang() === homeLanguage) { if (guide) guide.refresh(); return; }
       var draft = root.querySelector('#civicQuery') ? root.querySelector('#civicQuery').value : '';
       var oldFilter = root.querySelector('[data-cs-tool-filter]');
       var oldGroup = root.querySelector('[data-cs-tool-group][aria-pressed="true"]');
       var directoryOpen = root.querySelector('.cs-directory') && root.querySelector('.cs-directory').open;
       var aboutOpen = root.querySelector('.cs-about') && root.querySelector('.cs-about').open;
       home({ keepJourney: true });
+      if (guide) guide.refresh();
       if (draft && root.querySelector('#civicQuery')) { root.querySelector('#civicQuery').value = draft; syncTyping(); }
       if (directoryOpen) {
         toggleDirectory(true);
