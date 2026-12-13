@@ -1666,5 +1666,10 @@
   "pathCheck": "Voir les conditions",
   "pathSame": "Vous avez choisi le même statut. Consultez ses démarches pour une prolongation ou un changement de sous-type.",
   "pathOther": "En cas de doute, choisissez votre objectif",
-  "pathChoose": "Choisissez le statut souhaité ou un objectif ci-dessous."
+  "pathChoose": "Choisissez le statut souhaité ou un objectif ci-dessous.",
+  "docPreEntry": "Documents pour le visa avant l’entrée",
+  "docConsulateFees": "Vérifiez les frais et les justificatifs supplémentaires auprès du consulat où vous déposerez la demande.",
+  "docOtherSteps": "Documents pour les autres démarches",
+  "docProxyCheck": "Vous faites appel à un représentant ?",
+  "docProxyNote": "Demandez au service compétent si vous devez vous présenter et qui peut vous représenter. Vérifiez les règles concernant la procuration, l’identité du représentant, la preuve de parenté ou d’emploi, la signature, les originaux et les copies."
 }

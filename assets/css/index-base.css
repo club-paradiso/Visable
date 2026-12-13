@@ -10454,56 +10454,68 @@ body.drawer-open { overflow: hidden; }
   .visa-drawer-body { padding: 0.7rem 0.85rem 1rem; }
 }
 
-/* ─── Document checklist modal polish (additive only) ─── */
-#docModalOverlay .modal-box { max-width: 680px; }
-#docModalOverlay .modal-header {
-  background: color-mix(in srgb, #085E48 4%, transparent);
-  position: sticky;
-  top: 0;
-  z-index: 1;
+/* One filing procedure at a time. These rows are references, not completed tasks. */
+#docModalOverlay .modal-header { background:var(--bg1); gap:0.75rem; }
+#docModalTitle { font-size:1.15rem; line-height:1.4; overflow-wrap:anywhere; }
+#docModalOverlay .modal-body { overflow-wrap:anywhere; font-size:1rem; line-height:1.58; }
+#docModalDesc { margin:0 0 0.75rem; padding:0; border:0; color:var(--t2); font-size:0.96rem; }
+#docModalChecklist p { margin:0.7rem 0; }
+#docModalChecklist .stage-notes { padding-inline-start:1.15rem; margin:0.65rem 0 1rem; }
+#docModalChecklist .stage-notes li + li { margin-top:0.4rem; }
+#docModalChecklist .stage-gap {
+  padding-inline-start:0.9rem;
+  border-inline-start:3px solid var(--color-warning);
+  margin:1.25rem 0;
 }
-body[data-theme="dark"] #docModalOverlay .modal-header { background: rgba(255, 255, 255, 0.04); }
-#docModalChecklist .doc-checklist {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.45rem;
-  margin-top: 0.2rem;
+#docModalChecklist details { border-block-start:1px solid var(--bd2); }
+#docModalChecklist details[open] { padding-block-end:0.7rem; }
+#docModalChecklist summary {
+  color:var(--ac2); cursor:pointer; padding:0.9rem 0;
+  min-height:46px; font-weight:600; line-height:1.45;
 }
+#docModalChecklist .doc-group {
+  display:block; border:0; background:transparent; padding:0;
+  box-shadow:none; margin:0 0 1.5rem;
+}
+#docModalChecklist :is(h3,h4) { font-weight:680; color:var(--t1); font-size:1.05rem; margin:1.35rem 0 0.45rem; }
+#docModalChecklist .doc-group-title::before { content:none; }
+#docModalChecklist .doc-checklist { display:block; }
 #docModalChecklist .doc-chk-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.72rem;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, #085E48 14%, transparent);
-  background: rgba(255, 255, 255, 0.72);
-  font-size: 0.86rem;
-  line-height: 1.35;
-  color: #08221B;
-  word-break: keep-all;
+  display:flex; align-items:center; gap:0.3rem; padding:0; background:none;
+  border-radius:0; border:0; border-top:1px solid var(--bd2);
+  font-weight:450; font-size:1rem; line-height:1.5; color:var(--t1);
+  word-break:normal; overflow-wrap:anywhere; min-height:46px;
 }
-#docModalChecklist .doc-chk-item svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: #0EA37B;
+#docModalChecklist .doc-chk-item > span { padding:0.68rem 0; flex:1 1 auto; }
+#docModalChecklist .doc-chk-item:not(.critical) > svg { display:none; }
+#docModalChecklist .doc-chk-item.critical { border-inline-start:3px solid var(--color-error); padding-inline-start:0.45rem; }
+#docModalChecklist :is(.stage-actions,.stage-other) :is(a,button),
+#docModalChecklist .doc-chk-item button {
+  color:var(--ac2); font:inherit; font-weight:550; margin:0;
+  min-height:46px; cursor:pointer; text-align:start; background:transparent;
+  border:0; padding:0.55rem 0;
 }
-#docModalChecklist .doc-chk-item.critical {
-  background: color-mix(in srgb, #FF8C7A 12%, transparent);
-  border-color: color-mix(in srgb, #FF8C7A 40%, transparent);
-  color: #8E3A2C;
+#docModalChecklist .doc-chk-item [data-library] {
+  display:flex; align-items:center; justify-content:space-between; width:100%; gap:1rem;
 }
-#docModalChecklist .doc-chk-item.critical svg { color: #B5503F; }
-body[data-theme="dark"] #docModalChecklist .doc-chk-item {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #F1ECDE;
+#docModalChecklist .doc-chk-item [data-library]::after {
+  content:""; width:7px; height:7px; flex:none;
+  border-inline-end:1.8px solid; border-top:1.8px solid;
+  transform:rotate(45deg); margin-inline-end:6px;
 }
-body[data-theme="dark"] #docModalChecklist .doc-chk-item.critical {
-  background: rgba(255, 140, 122, 0.16);
-  border-color: rgba(255, 140, 122, 0.4);
-  color: #FFB8AC;
+[dir="rtl"] #docModalChecklist .doc-chk-item [data-library]::after { transform:rotate(-45deg); }
+#docModalChecklist .doc-chk-item :is(.document-help-trigger,.doc-guide-toggle) { font-size:0.93rem; width:auto; }
+#docModalChecklist :is(.doc-checklist-notes, .doc-checklist-notes li, .stage-source, .procedure-fee-note) {
+  font-size:0.94rem; color:var(--t2); line-height:1.6;
 }
+#docModalChecklist .doc-checklist-notes { border:0; border-radius:0; background:var(--bg2); }
+#docModalChecklist .stage-source { margin:0.5rem 0; }
+#docModalChecklist .stage-actions { display:flex; align-items:center; flex-wrap:wrap; gap:0.2rem 1.2rem; margin:0.8rem 0; }
+#docModalChecklist .stage-other button { display:block; width:100%; }
+#docModalChecklist .procedure-fee-title { display:block; font-size:1rem; }
+#docModalChecklist .procedure-fee-amount { display:block; white-space:normal; }
+#docModalChecklist .procedure-fee-list { font-size:0.94rem; }
+#docModalChecklist :is(a,button,summary):hover { text-decoration:underline; }
 #docModalChecklist .subcode-warning {
   display: inline-block;
   margin-bottom: 0.7rem;

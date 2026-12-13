@@ -87,6 +87,9 @@
     ['외국인등록증','id'],['통합신청서','app_form'],['통합신청서(신고서)','app_form'],
     ['신원보증서','guarantee'],['고용계약서','emp_contract'],['근로계약서','emp_contract'],
     ['체류지입증서류','address'],['거주숙소제공확인서','accom'],['재학증명서','enroll'],
+    ['사증발급신청서','visa_application_form'],['초청장','invitation'],
+    ['표준규격사진 1매','standard_photo_one'],['사진 1매','photo'],['여권용 사진','photo'],
+    ['재정입증서류','finance'],['재정능력 입증서류','finance'],['결핵진단서','tb'],['결핵진단서(해당자)','tb'],
     ['사진','photo'],['증명사진','photo'],['가족관계증명서','fam_rel'],
     ['혼인관계증명서','mar_rel'],['기본증명서','basic'],['소득금액증명원','inc_proof']
   ].map(([name,id])=>[normalize(name),'doc_'+id]));

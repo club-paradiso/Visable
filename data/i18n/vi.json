@@ -1666,5 +1666,10 @@
   "pathCheck": "Kiểm tra điều kiện",
   "pathSame": "Bạn đã chọn cùng tư cách. Xem thủ tục của tư cách này để gia hạn hoặc đổi loại chi tiết.",
   "pathOther": "Chưa biết tư cách? Hãy chọn mục đích",
-  "pathChoose": "Chọn tư cách mong muốn hoặc mục đích bên dưới."
+  "pathChoose": "Chọn tư cách mong muốn hoặc mục đích bên dưới.",
+  "docPreEntry": "Giấy tờ xin thị thực trước khi nhập cảnh",
+  "docConsulateFees": "Hỏi cơ quan đại diện nơi nộp đơn về lệ phí và giấy tờ bổ sung.",
+  "docOtherSteps": "Giấy tờ cho thủ tục khác",
+  "docProxyCheck": "Nhờ người khác nộp thay?",
+  "docProxyNote": "Hãy hỏi cơ quan phụ trách xem bạn có phải trực tiếp đến và ai được đại diện. Xác nhận về giấy ủy quyền, giấy tờ tùy thân của người đại diện, bằng chứng quan hệ gia đình hoặc việc làm, chữ ký, bản gốc và bản sao."
 }

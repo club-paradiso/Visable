@@ -1666,5 +1666,10 @@
   "pathCheck": "Lihat persyaratan",
   "pathSame": "Status yang dipilih sama. Lihat prosedur status ini untuk perpanjangan atau perubahan subjenis.",
   "pathOther": "Belum tahu status? Mulai dari tujuan",
-  "pathChoose": "Pilih status tujuan atau tujuan di bawah."
+  "pathChoose": "Pilih status tujuan atau tujuan di bawah.",
+  "docPreEntry": "Dokumen visa sebelum masuk Korea",
+  "docConsulateFees": "Konfirmasikan biaya dan dokumen tambahan di perwakilan Korea tempat Anda mendaftar.",
+  "docOtherSteps": "Dokumen untuk proses lain",
+  "docProxyCheck": "Diwakili orang lain?",
+  "docProxyNote": "Tanyakan apakah Anda harus hadir sendiri dan siapa yang bisa mewakili Anda. Pastikan ketentuan surat kuasa, identitas wakil, bukti hubungan keluarga atau kerja, tanda tangan, dokumen asli dan salinan."
 }

@@ -1666,5 +1666,10 @@
   "pathCheck": "Koşulları incele",
   "pathSame": "Aynı statüyü seçtiniz. Uzatma veya alt tür değişikliği için bu statünün işlemlerini kontrol edin.",
   "pathOther": "Statüyü bilmiyorsanız amacınızı seçin",
-  "pathChoose": "Hedef statü veya aşağıdan bir amaç seçin."
+  "pathChoose": "Hedef statü veya aşağıdan bir amaç seçin.",
+  "docPreEntry": "Giriş öncesi vize belgeleri",
+  "docConsulateFees": "Ücretleri ve ek belgeleri başvuracağınız dış temsilcilikten teyit edin.",
+  "docOtherSteps": "Diğer işlemlerin belgeleri",
+  "docProxyCheck": "Bir temsilci aracılığıyla mı başvuracaksınız?",
+  "docProxyNote": "Şahsen gitmeniz gerekip gerekmediğini ve sizi kimin temsil edebileceğini ilgili kuruma sorun. Vekâletname, temsilci kimliği, aile veya iş ilişkisi kanıtı, imza, asıl belge ve kopya koşullarını kontrol edin."
 }

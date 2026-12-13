@@ -37,6 +37,7 @@ function closeModal(id) {
         modal.setAttribute('aria-hidden', 'true');
     }
     if (wasActive && modal) modal.dispatchEvent(new Event('visable:close'));
+    if (id === 'docModalOverlay') activeDocumentView = null;
     if (id === 'faqModalOverlay') {
         activeFaq = null;
         document.getElementById('faqModalBody')?.replaceChildren();
@@ -241,52 +242,148 @@ function handleScenarioAiHandoff(btn, promptKey = 'selectedScenarioAiPrompt') {
 }
 
 // --- Doc Modal ---
+// The quick view is a reference for one procedure. Collecting documents from
+// other procedures would turn independent requirements into a false checklist.
+let activeDocumentView = null;
+function translateDocumentView() {
+    const root = document.getElementById('docModalOverlay');
+    if (!activeDocumentView || !root?.classList.contains('active')) return;
+    const scroll = root.querySelector('.modal-body').scrollTop;
+    const states = Array.from(root.querySelectorAll('details'), d => d.open);
+    openDocModal(...activeDocumentView);
+    root.querySelectorAll('details').forEach((d,i) => { d.open = !!states[i]; });
+    root.querySelector('.modal-body').scrollTop = scroll;
+}
+window.addEventListener('paradiso-language-applied', translateDocumentView);
+const documentProcedures = {
+    new: { key: 'visaIssuance', title: 'docPreEntry', manual: 'visa_issuance' },
+    ext: { key: 'extension', title: 'docModalTitleExt', manual: 'extension' },
+    change: { key: 'statusChange', title: 'docModalTitleChange', manual: 'status_change' }
+};
+function stageSources(refs, modeSource) {
+    const lines = (refs || []).filter(Boolean).map(ref => [
+        ref.manualName, ref.manualVersion || ref.version, ref.sourceDate, ref.pageRange,
+        ref.needsManualReview ? tx('manualNeedsReview') : ''
+    ].filter(Boolean).join(' · '));
+    if (modeSource) {
+        const range = Array.isArray(modeSource.pages) ? modeSource.pages.join('–') : '';
+        lines.push([tx('docPreEntry'), modeSource.sourceRevisionDate, range].filter(Boolean).join(' · '));
+    }
+    return [...new Set(lines.filter(Boolean))].map(line => `<p class="stage-source" dir="auto">${escapeHtml(line)}</p>`).join('');
+}
+function stageNotes(items) {
+    const notes = (items || []).map(text => stripManualArtifacts(text)).filter(Boolean);
+    return notes.length ? `<ul class="stage-notes">${notes.map(n => `<li dir="auto">${escapeHtml(n)}</li>`).join('')}</ul>` : '';
+}
+function stageIssuance(mode) {
+    const language = currentLanguage === 'ko' ? 'Ko' : 'En';
+    return {
+        label: mode['label' + language] || mode.labelKo,
+        scenario: mode['appliesTo' + language] || mode.appliesToKo,
+        docs: normalizeDocGroups(mode.documents),
+        notes: mode.warnings || [],
+        manualRefs: (mode.sourceRefs || []).map(ref => ({
+            manualName: ref.sectionTitle,
+            sourceDate: ref.sourceRevisionDate,
+            pageRange: [ref.pageStart, ref.pageEnd].filter(Boolean).join('–')
+        }))
+    };
+}
+function stageVariant(visa, procedure, variant) {
+    const scenario = stripManualArtifacts(variant.scenario);
+    const label = paradisoStripInternalReviewArtifacts(variant.label) || variant.statusCode;
+    const docs = variant.available === false ? '' : renderProcedureDocGroups(
+        variant.docs, [], variant.statusCode || visa.code, procedure.key
+    );
+    return `<details class="stage-variant"><summary dir="auto">${escapeHtml(label || tx('manualDetailToggle'))}</summary>
+        ${scenario ? `<p dir="auto">${escapeHtml(scenario)}</p>` : ''}
+        ${stageNotes(variant.notes)}
+        ${docs || `<p>${escapeHtml(tx('docReviewFallback'))}</p>`}
+        ${stageSources(variant.manualRefs)}</details>`;
+}
+function stageAlternatives(visa, type) {
+    const other = Object.entries(documentProcedures).filter(([id, descriptor]) => {
+        if (type === id) return false;
+        const proc = getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === descriptor.key));
+        return proc.available && (flattenDocGroups(proc.docs).length || proc.variants.length || proc.issuanceModes.length);
+    });
+    if (!other.length) return '';
+    return `<details class="stage-other"><summary>${escapeHtml(tx('docOtherSteps'))}</summary>${other.map(([id, item]) =>
+        `<button type="button" data-action="open-doc-modal" data-vcode="${escapeHtml(visa.code)}" data-type="${id}">${escapeHtml(tx(item.title))}</button>`
+    ).join('')}</details>`;
+}
 function openDocModal(visaCode, type, subIdx) {
     const visa = VISA_DATA.find(v => v.code === visaCode);
-    if (!visa) return;
-    let title = '', docs = [];
-    let stageNote = '';
-    let targetCode = visa.code;
-    const isFaq = ['faq', 'scn', 'nhis'].includes(visa.cat);
-
-    if (type === 'new') {
-        title = tx('docModalTitleNew');
-        docs = flattenDocGroups(getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === 'visaIssuance')).docs);
-    } else if (type === 'ext') {
-        title = tx('docModalTitleExt');
-        docs = flattenDocGroups(getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === 'extension')).docs);
-    } else if (type === 'change') {
-        title = tx('docModalTitleChange');
-        docs = flattenDocGroups(getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === 'statusChange')).docs);
-        if (!docs.length) {
-            docs = [
-                ...flattenDocGroups(getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === 'extension')).docs),
-                ...flattenDocGroups(getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === 'visaIssuance')).docs)
-            ];
-            docs = dedupeDocs(docs);
-            if (docs.length) stageNote = tx('docModalTitleChangeNote');
-        }
-    } else if (type === 'sub' && subIdx != null) {
-        const sIdx = parseInt(subIdx, 10);
-        const subcodes = getVisaSubcodes(visa);
-        if (!isNaN(sIdx) && subcodes[sIdx]) {
-            const sub = subcodes[sIdx];
-            title = tx('docModalTitleSub', { name: sub.name || tx('docModalTitleSubFallbackName') }); docs = flattenDocGroups(normalizeDocGroups(null, sub, { additionalDocs: ['addReqDocs', 'addReq'] })); targetCode = sub.code;
-        } else { title = tx('docModalTitleSubGeneric'); }
+    const item = Object.prototype.hasOwnProperty.call(documentProcedures, type) && documentProcedures[type];
+    if (!visa || (!item && type !== 'sub')) return;
+    activeDocumentView = [visaCode, type, subIdx];
+    const overlay = document.getElementById('docModalOverlay');
+    const titleEl = document.getElementById('docModalTitle');
+    const body = document.getElementById('docModalChecklist');
+    const desc = document.getElementById('docModalDesc');
+    const lang = encodeURIComponent(document.documentElement.lang);
+    const copy = window.VisableJourneyText();
+    const gap = `<p class="stage-gap" role="note">${escapeHtml(tx('docReviewFallback'))}</p>`;
+    let code = visa.code, title, content, review = false;
+    if (item) {
+        title = tx(item.title);
+        const proc = getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === item.key));
+        const variants = proc.available ? proc.variants.concat(proc.issuanceModes.map(stageIssuance)) : [];
+        review = proc.needsManualReview;
+        const docs = proc.available && !proc.issuanceModes.length ? renderProcedureDocGroups(proc.docs, [], code, item.key) : '';
+        const choices = variants.length ? `<h3>${escapeHtml(tx('scenarioSelectorTitle'))}</h3>
+            ${currentLanguage !== 'ko' && proc.variants.length ? `<p>${escapeHtml(tx('scenarioOfficialLabelsKoNote'))}</p>` : ''}
+            ${variants.map(v => stageVariant(visa, proc, v)).join('')}` : '';
+        const fees = proc.available && (docs || choices) && renderModalFeeBox(visa, type, proc);
+        const proxy = type !== 'new' && proc.available ?
+            `<details><summary>${escapeHtml(tx('docProxyCheck'))}</summary><p>${escapeHtml(tx('docProxyNote'))}</p></details>` : '';
+        content = `${stageNotes(proc.notes)}${docs || choices ? docs + choices : gap}
+            ${fees ? `<details class="stage-fees"><summary>${escapeHtml(tx('feeDefaultLabel'))}</summary>${fees}</details>` : ''}${proxy}
+            ${stageSources(proc.manualRefs, proc.issuanceModeSource)}`;
+    } else {
+        const sub = getVisaSubcodes(visa)[Number(subIdx)];
+        title = sub ? tx('docModalTitleSub', { name: getLocalizedSubcodeName(sub) || tx('docModalTitleSubFallbackName') })
+            : tx('docModalTitleSubGeneric');
+        code = sub?.code || code;
+        const docs = sub ? flattenDocGroups(normalizeDocGroups(null, sub, { additionalDocs: ['addReqDocs', 'addReq'] })) : [];
+        content = docs.length ? renderDocTags(docs, [], true, code) + stageSources(sub.manualRefs) : gap;
     }
-    document.getElementById('docModalTitle').innerHTML = `${escapeHtml(visa.code)} - ${escapeHtml(title)}${stageNote ? ` <span style="font-size:0.8em;color:var(--color-warning);">(${escapeHtml(tx('docStageReference'))})</span>` : ''}`;
-    const descEl = document.getElementById('docModalDesc');
-    const docDisclaimer = currentLanguage === 'zh-CN'
-        ? `🚨 <strong>实务注意事项</strong>：本清单为法令中明示的基本通用材料。审查官可依裁量判断，在出入境实务现场要求补充额外的证明材料。<br><div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--bd); color:var(--t2);">🤝 <strong>代理人（家属、雇主等）代为访问申请须知</strong><br>• <strong>代理资格：</strong>仅限因疾病、未满 17 周岁等不得已事由者，或配偶/直系亲属、邀请人/雇主（含所属员工）。（※ 永住（F-5）等必须本人出席的民愿除外）<br>• <strong>必备携带：</strong>除上述基本材料外，须务必携带 <strong>① 委托书（指定格式）② 代理人身份证（核对原件及复印件）③ 关系证明材料（家庭关系证明书、在职证明书等）</strong>，且综合申请书下方须有代理人签名。</div>`
-        : currentLanguage === 'en'
-        ? `<strong>Practice note</strong>: This checklist covers basic common documents stated in laws and manuals. Immigration reviewers may request additional supporting materials in practice.<br><div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--bd); color:var(--t2);"><strong>Proxy visit note</strong><br>Proxy filing is limited to permitted cases such as unavoidable illness, minors under 17, spouse/direct relatives, inviter/employer, or employees of the employer. Bring the required base documents plus a power of attorney, proxy ID, and relationship proof where applicable.</div>`
-        : `🚨 <strong>실무 주의사항</strong>: 본 체크리스트는 법령에 명시된 기본 공통 서류입니다. 심사관의 재량적 판단에 따라 출입국 실무 현장에서 추가 소명 자료가 징구될 수 있습니다.<br><div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--bd); color:var(--t2);">🤝 <strong>대리인(가족, 고용주 등) 방문 대리 신청 안내</strong><br>• <strong>대리 자격:</strong> 질병, 만 17세 미만 등 부득이한 사유가 있거나, 배우자/직계친족, 초청자/고용주(소속 직원 포함)에 한함. (※ 영주(F-5) 등 본인 출석 필수 민원은 예외)<br>• <strong>필수 지참:</strong> 위 기본 서류 외에 <strong>① 위임장(소정 양식) ② 대리인 신분증(원본 대조 및 사본) ③ 관계 입증 서류(가족관계증명서, 재직증명서 등)</strong>를 반드시 지참해야 하며, 통합신청서 하단에 대리인 서명이 필수입니다.</div>`;
-    descEl.innerHTML = `${stageNote ? `<div class="text-desc" style="margin-bottom:0.6rem;">${stageNote}</div>` : ''}${renderModalFeeBox(visa, type)}${docDisclaimer}`;
-    descEl.style.display = 'block';
-    document.getElementById('docModalChecklist').innerHTML = docs.length
-        ? renderDocTags(docs, [], type === 'sub', targetCode) + renderDocGroupingSourceNote()
-        : `<div class="text-desc">${escapeHtml(tx('docReviewFallback'))}</div>`;
+    const manualBase = 'manual.html?lang=' + lang;
+    const manual = window.VisableManualReaderRoute?.href(code, item?.manual, { base: manualBase }) || manualBase;
+    titleEl.textContent = code + ' · ' + title;
+    desc.textContent = (review ? tx('manualReviewNeededShort') + ' · ' : '') +
+        tx(type === 'new' ? 'docConsulateFees' : 'cautionText');
+    desc.style.display = 'block';
+    body.innerHTML = `${content}
+        <div class="stage-actions">
+            <a href="${escapeHtml(manual)}">${escapeHtml(copy.source)}</a>
+            <button type="button" data-library="" aria-haspopup="dialog">${escapeHtml(copy.docs)}</button>
+            <a href="tel:1345">1345</a>
+        </div>
+        ${stageAlternatives(visa, type)}`;
+    // Reuse the card renderer without inheriting its card heading depth.
+    for (const h of body.querySelectorAll('.doc-group-title')) {
+        const heading = document.createElement(h.closest('details') ? 'h4' : 'h3');
+        heading.textContent = h.textContent;
+        heading.className = h.className;
+        h.replaceWith(heading);
+    }
+    for (const row of body.querySelectorAll('.doc-chk-item[data-doc-ref]')) {
+        const name = row.querySelector('span');
+        if (!name) continue;
+        const detail = document.createElement('button');
+        detail.type = 'button';
+        detail.dataset.library = row.dataset.docRef;
+        detail.setAttribute('aria-haspopup', 'dialog');
+        detail.setAttribute('aria-label', name.textContent + ' · ' + copy.detail);
+        name.replaceWith(detail);
+        detail.append(name);
+    }
+    const open = overlay.classList.contains('active');
     openModal('docModalOverlay');
+    overlay.querySelector('.modal-body').scrollTop = 0;
+    // A change of scope inside this same dialog also replaces the triggering button.
+    if (open) { titleEl.tabIndex = -1; titleEl.focus({preventScroll:true}); }
 }
 
 // --- Subcode Detail Modal ---
@@ -307,7 +404,7 @@ function renderSubcodeProcedureVariants(visa, sub) {
             const scenarioLabel = paradisoStripInternalReviewArtifacts(variant.labelKo || variant.label || '');
             const scenario = stripManualArtifacts(variant.scenarioKo || variant.scenario || '');
             const vDocs = flattenDocGroups(normalizeDocGroups(variant.requiredDocs || null, variant));
-            const docsHtml = vDocs.length ? renderDocTags(vDocs, [], true, sub.code) : '';
+            const docsHtml = vDocs.length ? renderDocTags(vDocs, [], true, sub.code, procKey) : '';
             const notes = Array.isArray(variant.notes) ? variant.notes.map(n => stripManualArtifacts(n)).filter(Boolean) : [];
             const notesHtml = notes.length ? `<ul class="subcode-modal-vnotes">${notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : '';
             blocks.push(`<div class="subcode-modal-variant"><div class="subcode-modal-variant-head"><span class="subcode-modal-variant-proc">${escapeHtml(procLabel)}</span>${scenarioLabel ? `<span class="subcode-modal-variant-label">${escapeHtml(scenarioLabel)}</span>` : ''}</div>${scenario ? `<p class="subcode-modal-text">${escapeHtml(scenario)}</p>` : ''}${docsHtml}${notesHtml}</div>`);
@@ -369,7 +466,7 @@ function buildSubcodeModalView(visa, sub) {
     const refs = Array.isArray(sub.manualRefs) ? sub.manualRefs : [];
     const sourceHtml = refs.length
         ? `<ul class="subcode-modal-source">${refs.map(ref => {
-            const bits = [ref.manualName || tx('sourceManualFallback'), ref.manualVersion || ref.version || '2026.9', ref.pageRange || tx('pageNeedsReview'), `${tx('confidenceLabel')}: ${ref.confidence || tx('confidenceNeedsReview')}`];
+            const bits = [ref.manualName || tx('sourceManualFallback'), ref.manualVersion || ref.version || ref.sourceDate || tx('manualNeedsReview'), ref.pageRange || tx('pageNeedsReview'), `${tx('confidenceLabel')}: ${ref.confidence || tx('confidenceNeedsReview')}`];
             return `<li>${bits.map(escapeHtml).join(' · ')}</li>`;
         }).join('')}</ul>`
         : `<p class="subcode-modal-gap">${escapeHtml(tx('subcodeModalSourceGap'))}</p>`;
@@ -405,32 +502,13 @@ function openSubcodeModal(parentCode, subCode) {
     if (titleEl) titleEl.focus();
 }
 
-function renderModalFeeBox(visa, type) {
-    const procedureKeyByType = { ext: 'extension', change: 'statusChange' };
-    const key = procedureKeyByType[type];
-    if (key) return renderProcedureFeeBox(getProcedureFeeInfo(visa, key));
-    if (type === 'new') {
-        return renderProcedureFeeBox({
-            label: currentLanguage === 'zh-CN' ? '新申请居留资格相关手续费' : currentLanguage === 'en' ? 'New status-related fees' : '신규 체류자격 관련 수수료',
-            revenueStamp: null,
-            cardIssueFee: 35000,
-            notes: currentLanguage === 'zh-CN' ? [
-                '在韩国境内申请赋予居留资格时，政府收入印花 80,000 韩元为基本标准。',
-                '入境后属于外国人登录对象者，另需缴纳外国人登录证发放手续费 35,000 韩元。',
-                '驻外公馆的签证签发手续费可能因国籍·签证种类·公馆标准而有所不同。'
-            ] : currentLanguage === 'en' ? [
-                'When applying for grant of status in Korea, a KRW 80,000 revenue stamp is the usual baseline.',
-                'People subject to foreigner registration after entry have a separate KRW 35,000 registration card fee.',
-                'Consular visa issuance fees may vary by nationality, visa type, and mission.'
-            ] : [
-                '국내에서 체류자격 부여를 신청하는 경우 정부수입인지 80,000원이 기본입니다.',
-                '입국 후 외국인등록 대상자는 외국인등록증 발급 수수료 35,000원이 별도입니다.',
-                '재외공관 사증발급 수수료는 국적·사증 종류·공관 기준에 따라 달라질 수 있습니다.'
-            ],
-            sourceNote: STAY_FEE_SOURCE_NOTE
-        });
-    }
-    return '';
+function renderModalFeeBox(visa, type, procedure) {
+    // Overseas visa issuance and domestic grant/registration are separate fee
+    // regimes. Only present the existing reference in its own stay procedure.
+    if (type !== 'ext' && type !== 'change') return '';
+    const fee = procedure?.feeInfo || getProcedureFeeInfo(visa, documentProcedures[type].key);
+    if (!fee || fee.needsManualReview || procedure?.available === false) return '';
+    return renderProcedureFeeBox(fee);
 }
 
 // --- FAQ Modal ---
@@ -1064,8 +1142,11 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
         // Unknown ids must never surface their raw machine id to users — show a
         // friendly "문서 정의 필요" label and stash the raw id in a debug-only
         // data attribute so developers can still trace it.
-        const isUnresolvedId = typeof key === 'string' && key.startsWith('doc_') && !DOC_DICT[key];
-        let officialName = DOC_DICT[key] || (isUnresolvedId ? (tx('docDefinitionNeeded') || '문서 정의 필요') : key);
+        // A literal source label is already a complete statement. In particular,
+        // expanding "여권" via a legacy alias would silently require a copy too.
+        const isId = typeof key === 'string' && key.startsWith('doc_');
+        const isUnresolvedId = isId && !Object.prototype.hasOwnProperty.call(DOC_DICT, key);
+        let officialName = isUnresolvedId ? (tx('docDefinitionNeeded') || '문서 정의 필요') : (isId ? DOC_DICT[key] : key);
         // Split off prose / over-long example text so only the concise document
         // name renders as a checklist tile (source wording preserved as a note).
         if (!isUnresolvedId) {
@@ -1121,7 +1202,10 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
                 ? 'The foreign-resident occupation/income report is filed online via HiKorea (hikorea.go.kr).'
                 : '외국인 직업·연간소득 신고는 하이코리아(hikorea.go.kr) 온라인으로 처리합니다 (외국인 취업정보 온라인 신고제).');
         }
-        const debugAttr = isUnresolvedId ? ` data-doc-id="${escapeHtml(key)}"` : '';
+        const library = typeof window !== 'undefined' && window.VisableDocuments;
+        let ref = !isUnresolvedId && library ? (String(key).startsWith('doc_') ? key : library.reference(key, visaCode)) : '';
+        if (ref === 'doc_app_form' && (procedureKey === 'visaIssuance' || /^F-4(?:-|$)/.test(visaCode))) ref = '';
+        const debugAttr = isUnresolvedId ? ` data-doc-id="${escapeHtml(key)}"` : ref ? ` data-doc-ref="${escapeHtml(ref)}"` : '';
         const isCritical = ['doc_health', 'doc_crim', 'doc_tb'].includes(key);
         const criticalClass = isCritical ? ' critical' : '';
         // Long manual excerpts shouldn't become an oversized card squeezed into
@@ -1157,14 +1241,14 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
 let lastFocusedElement = null;
 let activeModal = null;
 function modalFocusables(modal) {
-    return Array.from(modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+    return Array.from(modal.querySelectorAll('summary, button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
         .filter(el => !el.hidden && !el.closest('[inert]') && el.getClientRects().length > 0);
 }
 function syncModalScrollLock() {
     document.documentElement.classList.toggle('vs-overlay-open', !!document.querySelector('.modal-overlay.active') || document.body.classList.contains('drawer-open'));
 }
 function trapModalFocus(e) {
-    if (e.key !== 'Tab' || !activeModal) return;
+    if (e.key !== 'Tab' || !activeModal || document.querySelector('dialog[open]')) return;
     const focusables = modalFocusables(activeModal);
     if (!focusables.length) return;
     const first = focusables[0];

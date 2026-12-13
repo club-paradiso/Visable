@@ -1666,5 +1666,10 @@
   "pathCheck": "Check requirements",
   "pathSame": "You chose the same status. Check its procedures for an extension or a change of subtype.",
   "pathOther": "Unsure of the status? Start with your goal",
-  "pathChoose": "Select a target status or choose a goal below."
+  "pathChoose": "Select a target status or choose a goal below.",
+  "docPreEntry": "Visa documents before entry",
+  "docConsulateFees": "Check fees and any extra documents with the mission where you will apply.",
+  "docOtherSteps": "Documents for other procedures",
+  "docProxyCheck": "Applying through someone else?",
+  "docProxyNote": "Ask the office whether you must appear in person and who can represent you. Check the rules for authorization, the representative’s ID, evidence of family or employment ties, signatures, originals and copies."
 }

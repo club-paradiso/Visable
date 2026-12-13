@@ -434,6 +434,15 @@ function getVisaIssuanceModeDocGroups(v) {
     if (!record) return null;
     const modes = Array.isArray(record.issuanceModes) ? record.issuanceModes : [];
     const groups = { commonDocs: [], requiredDocs: [], additionalDocs: [], conditionalDocs: [] };
+    if (modes.length > 1) {
+        // A student parent's proof of relationship cannot become a requirement
+        // for every seasonal worker. Keep only the exact intersection up front.
+        const first = modes[0]?.documents?.common;
+        if (Array.isArray(first)) groups.commonDocs = first.filter(name =>
+            typeof name === 'string' && modes.every(m => Array.isArray(m?.documents?.common) && m.documents.common.includes(name))
+        );
+        return mergeDocGroups(groups);
+    }
     for (const mode of modes) {
         const docs = mode && mode.documents;
         if (!docs) continue;
@@ -469,7 +478,23 @@ function getProcedure(v, cfg) {
     // scenario/status-specific requirements into the basic/common section.
     const emptyLegacyDocs = { commonDocs: [], requiredDocs: [], additionalDocs: [], conditionalDocs: [] };
     let docs;
-    if (hasProcedureScopedDocs) {
+    // A domestic Form 34 ID in a consular record is a stage conflict (C-3).
+    // Never send someone to the stay form or turn flight OR itinerary into two
+    // required items. Use only this status's issuance source, or show a gap.
+    const issuanceConflict = cfg.key === 'visaIssuance' &&
+        flattenDocGroups(rawDocs).some(d => d === 'doc_app_form' || d === 'doc_unified_application_form_change');
+    const record = !hidden && cfg.key === 'visaIssuance' ? getVisaIssuanceRecord(v.code) : null;
+    const issuanceModes = Array.isArray(record?.issuanceModes) && record.issuanceModes.length > 1
+        ? record.issuanceModes : [];
+    let issuanceModeSource = null;
+    if (issuanceConflict) {
+        if (hasAnyDocs(structuredDocs)) {
+            docs = mergeDocGroups(structuredDocs);
+        } else {
+            docs = getVisaIssuanceModeDocGroups(v) || emptyLegacyDocs;
+            issuanceModeSource = record?.manualSource || null;
+        }
+    } else if (hasProcedureScopedDocs) {
         docs = mergeDocGroups(structuredDocs, rawDocs, emptyLegacyDocs);
     } else if (cfg.key === 'visaIssuance') {
         // H-5: 사증발급 탭/모달은 레거시 최상위 newReqDocs/initialReqDocs(체류 절차용
@@ -478,6 +503,7 @@ function getProcedure(v, cfg) {
         // 두어 렌더러가 기존 '확인 필요/공식 출처에서 확인' 안내를 노출하게 합니다.
         const issuanceDocs = getVisaIssuanceModeDocGroups(v);
         docs = mergeDocGroups(structuredDocs, rawDocs, issuanceDocs || emptyLegacyDocs);
+        if (issuanceDocs) issuanceModeSource = record?.manualSource || null;
     } else {
         docs = mergeDocGroups(structuredDocs, rawDocs, legacyDocs);
     }
@@ -493,6 +519,9 @@ function getProcedure(v, cfg) {
         variants: normalizeProcedureVariants(raw?.variants),
         feeInfo: getProcedureFeeInfo(v, cfg.key),
         manualRefs: mergeManualRefs(structuredRefs, raw?.manualRefs || []),
+        issuanceModes, issuanceModeSource,
+        needsManualReview: !!(raw?.needsManualReview || issuanceConflict || issuanceModeSource ||
+            raw?.manualRefs?.some?.(ref => ref?.needsManualReview)),
         sourceConfirmed: hasAnyDocs(structuredDocs)
     };
 }
@@ -565,7 +594,14 @@ function toDocArray(value) {
             const v = value.trim();
             return v && !isDocPlaceholder(v) ? [v] : [];
         }
-        return value.split(/\n|;|·/)
+        // A middle dot often joins parts of ONE term ("국내·외", "석·박사",
+        // "근무처변경·추가 신고서"). Split only obvious lists of entire items.
+        return value.split(/\n|;/)
+            .flatMap(line => {
+                if (!line.includes('·')) return [line];
+                const parts = line.split('·').map(part => part.trim());
+                return parts.every(part => /^(?:doc_[a-z0-9_]+|여권|사진|외국인등록증|신청서|통합신청서|수수료)$/.test(part)) ? parts : [line];
+            })
             .map(v => v.trim())
             .filter(v => v && !isDocPlaceholder(v))
             .flatMap(v => paradisoSplitCompoundDocRow(v) || [v]);

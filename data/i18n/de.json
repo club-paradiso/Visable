@@ -1666,5 +1666,10 @@
   "pathCheck": "Bedingungen prüfen",
   "pathSame": "Sie haben denselben Status gewählt. Prüfen Sie dort die Verfahren zur Verlängerung oder Änderung der Unterart.",
   "pathOther": "Status unbekannt? Wählen Sie Ihr Ziel",
-  "pathChoose": "Wählen Sie den gewünschten Status oder unten ein Ziel."
+  "pathChoose": "Wählen Sie den gewünschten Status oder unten ein Ziel.",
+  "docPreEntry": "Visumunterlagen vor der Einreise",
+  "docConsulateFees": "Fragen Sie bei der zuständigen Auslandsvertretung nach Gebühren und weiteren Unterlagen.",
+  "docOtherSteps": "Unterlagen für andere Verfahren",
+  "docProxyCheck": "Möchten Sie sich vertreten lassen?",
+  "docProxyNote": "Fragen Sie die Behörde, ob Sie persönlich erscheinen müssen und wer Sie vertreten darf. Klären Sie die Vorgaben für Vollmacht, Ausweis der Vertretung, Familien- oder Beschäftigungsnachweis, Unterschriften, Originale und Kopien."
 }

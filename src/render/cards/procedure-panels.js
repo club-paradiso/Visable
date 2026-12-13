@@ -493,7 +493,7 @@ function renderProcedurePanel(v, proc, keywords, isActive) {
     // still carries the documents so nothing is lost. Scenario-guide panels let the
     // popup own the documents (suppressModeDocuments:false).
     const issuanceHtml = proc.key === 'visaIssuance'
-        ? renderVisaIssuanceSection(v, keywords, { embedded: true, suppressModeDocuments: issuanceOwnsPanel ? false : !!docsHtml })
+        ? renderVisaIssuanceSection(v, keywords, { embedded: true, suppressModeDocuments: issuanceOwnsPanel || proc.issuanceModes?.length ? false : !!docsHtml })
         : '';
     return `<div class="procedure-panel${isActive ? ' active' : ''}" data-procedure-panel="${proc.key}">
         ${renderProcedureHeader(v, proc)}
