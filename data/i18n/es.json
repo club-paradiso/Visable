@@ -1634,5 +1634,12 @@
   "medHealth": "Chequeo médico",
   "medScope": "La lista no especifica las pruebas de cada centro. Llame para confirmar.",
   "medAsk": "Pregunte por disponibilidad, cita, coste y qué llevar.",
-  "finderNoPhone": "Verifique los datos de contacto"
+  "finderNoPhone": "Verifique los datos de contacto",
+  "visitPlan": "Anotar una cita ya reservada en Mi estancia",
+  "visitNotice": "Esta guía no reserva citas. Consulte o cambie su cita en HiKorea.",
+  "visitSave": "Guardar solo los pasos marcados en este dispositivo",
+  "visitUnsave": "¿Borrar las marcas guardadas en este dispositivo?",
+  "visitFailed": "No se cambió la opción. Revise los permisos de almacenamiento.",
+  "visitInvalid": "Escriba solo un código como D-2 o elija «No sé».",
+  "visitTemporary": "Solo esta pestaña"
 }

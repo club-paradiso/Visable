@@ -1634,5 +1634,12 @@
   "medHealth": "Sağlık muayenesi",
   "medScope": "Listede her kurumun testleri yoktur. Telefonla teyit edin.",
   "medAsk": "Hizmet, randevu, ücret ve gerekenleri sorun.",
-  "finderNoPhone": "İletişim bilgilerini doğrulayın"
+  "finderNoPhone": "İletişim bilgilerini doğrulayın",
+  "visitPlan": "Alınmış randevuyu İkametim bölümüne kaydet",
+  "visitNotice": "Bu rehber randevu almaz. HiKorea üzerinden kontrol edin veya değiştirin.",
+  "visitSave": "Yalnızca işaretlenen adımları bu cihaza kaydet",
+  "visitUnsave": "Bu cihazdaki kayıtlı adım işaretleri silinsin mi?",
+  "visitFailed": "Ayar değişmedi. Depolama iznini kontrol edin.",
+  "visitInvalid": "Yalnızca D-2 gibi bir kod girin veya emin değilim seçeneğini seçin.",
+  "visitTemporary": "Sadece bu sekmede"
 }

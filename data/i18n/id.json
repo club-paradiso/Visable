@@ -1634,5 +1634,12 @@
   "medHealth": "Pemeriksaan kesehatan",
   "medScope": "Daftar tidak merinci tes setiap klinik. Hubungi untuk memastikan.",
   "medAsk": "Tanyakan ketersediaan, reservasi, biaya dan yang perlu dibawa.",
-  "finderNoPhone": "Periksa kontak"
+  "finderNoPhone": "Periksa kontak",
+  "visitPlan": "Catat janji yang sudah dibuat di Izin tinggal",
+  "visitNotice": "Panduan ini tidak membuat janji. Periksa atau ubah janji di HiKorea.",
+  "visitSave": "Simpan hanya langkah yang dicentang di perangkat ini",
+  "visitUnsave": "Hapus tanda langkah yang tersimpan di perangkat ini?",
+  "visitFailed": "Periksa izin penyimpanan. Pengaturan tidak dapat diubah.",
+  "visitInvalid": "Masukkan hanya kode seperti D-2 atau pilih tidak tahu.",
+  "visitTemporary": "Hanya tab ini"
 }

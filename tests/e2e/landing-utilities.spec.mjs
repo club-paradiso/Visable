@@ -7,7 +7,8 @@ const DIRECT_ACTIONS = [
   'open-jurisdiction-modal',
   'open-agent-finder',
   'open-med-finder',
-  'open-hikorea-guide'
+  'open-hikorea-guide',
+  'open-faq-modal'
 ];
 
 const JOURNEY_TARGETS = [

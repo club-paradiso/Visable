@@ -1634,5 +1634,12 @@
   "medHealth": "Pagsusuri sa kalusugan",
   "medScope": "Hindi nakalista ang mga pagsusuri ng bawat klinika. Tumawag muna.",
   "medAsk": "Itanong kung may pagsusuri, kailangan ng appointment, magkano at ano ang dadalhin.",
-  "finderNoPhone": "Tiyakin ang detalye ng kontak"
+  "finderNoPhone": "Tiyakin ang detalye ng kontak",
+  "visitPlan": "Itala ang nagawang appointment sa Pagtira ko",
+  "visitNotice": "Hindi nagbu-book ang gabay. Tingnan o baguhin ang appointment sa HiKorea.",
+  "visitSave": "I-save lang ang mga hakbang na may tsek sa device na ito",
+  "visitUnsave": "Alisin ang na-save na tsek sa device na ito?",
+  "visitFailed": "Suriin ang pahintulot sa pag-save. Hindi nabago ang setting.",
+  "visitInvalid": "Ilagay lang ang code gaya ng D-2 o piliin ang hindi sigurado.",
+  "visitTemporary": "Sa tab na ito lang"
 }

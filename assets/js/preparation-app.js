@@ -363,7 +363,11 @@ if(store.procedure(entry)){
 render();
 
 window.VisableOffline?.mount($('offline'),lang);
-if(location.hash)go(location.hash.slice(1),true);
+if(location.hash==='#stay-appointment') {
+  // Only open a blank, user-editable date. This does not book a visit.
+  history.replaceState(history.state,'',location.pathname+location.search+'#stay-schedule');
+  go('stay-kind',true);
+} else if(location.hash)go(location.hash.slice(1),true);
 function connection(){
   $('announce').textContent=navigator.onLine?'':text('오프라인 · 최신 자료 확인과 외부 조회는 연결 후 이용하세요.','Offline. Reconnect to verify sources and access external services.');
 }

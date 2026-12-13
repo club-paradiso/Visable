@@ -167,8 +167,10 @@
       var d = new Date(expiry + 'T00:00:00');
       if (!isNaN(d.getTime())) {
         var today = new Date();
-        today.setHours(0, 0, 0, 0);
-        var diff = Math.floor((d.getTime() - today.getTime()) / 86400000);
+        // Compare local calendar dates. A DST transition can make a civil day
+        // shorter than 24 hours without bringing the expiry a day closer.
+        var diff = (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) -
+          Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000;
         if (diff < 0) {
           expiryStatus = 'expired';
           warnings.push('expired');
@@ -213,6 +215,7 @@
   var PRH_SUPPORTED = ['ko', 'en', 'zh-CN', 'ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
   function prhLang() {
     var l = (typeof currentLanguage !== 'undefined' && currentLanguage) ? currentLanguage : 'ko';
+    if (l === 'zh-TW') return 'zh-CN';
     return PRH_SUPPORTED.indexOf(l) !== -1 ? l : 'ko';
   }
 
@@ -1407,9 +1410,20 @@
       '#hikoreaGuideBody .prh-tx-block p{margin:0;font-size:.86rem;line-height:1.6;color:var(--t2);word-break:keep-all;}',
       '#hikoreaGuideBody .prh-tx-block .prh-step-label{color:var(--t3);}',
       '#hikoreaGuideBody .prh-tx-block.is-fix .prh-step-label{color:var(--ac2,var(--ac));}',
-      '#hikoreaGuideBody .prh-lightbox{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:rgba(0,0,0,.78);}',
-      '#hikoreaGuideBody .prh-lightbox img{max-width:96vw;max-height:84vh;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.5);}',
-      '#hikoreaGuideBody .prh-lightbox-close{position:absolute;top:1rem;right:1rem;min-height:44px;padding:.55rem 1rem;border-radius:999px;border:1.5px solid #fff;background:rgba(0,0,0,.5);color:#fff;font-family:inherit;font-weight:800;cursor:pointer;}',
+      '#hikoreaGuideBody .prh-shot-open{display:block;padding:0;width:100%;border:0;background:transparent;cursor:zoom-in;}',
+      '#hikoreaGuideBody .prh-lightbox{padding:0;border:0;width:min(98vw,1280px);max-width:98vw;background:var(--bg1);color:var(--t1);border-radius:10px;}',
+      '#hikoreaGuideBody .prh-lightbox::backdrop{background:rgba(0,0,0,.78);}',
+      '#hikoreaGuideBody .prh-image-controls{display:flex;gap:.6rem;justify-content:space-between;padding:.65rem;}',
+      '#hikoreaGuideBody .prh-image-controls button{font:inherit;min-height:44px;color:var(--t1);background:var(--bg1);border:1px solid var(--bd2);border-radius:6px;padding:.4rem .9rem;cursor:pointer;}',
+      '#hikoreaGuideBody .prh-image-controls button[aria-pressed=true]{background:var(--ac);color:var(--vs-ac-ink,#fff);}',
+      '#hikoreaGuideBody .prh-image-pane{overflow:auto;overscroll-behavior:contain;max-height:77vh;max-height:calc(96dvh - 80px);}',
+      '#hikoreaGuideBody .prh-image-pane img{display:block;width:100%;height:auto;}',
+      '#hikoreaGuideBody .prh-image-pane.magnified img{max-width:none;width:max(150%,960px);}',
+      '#hikoreaGuideBody .prh-save-preference{display:flex;align-items:center;gap:.5rem;min-height:44px;line-height:1.4;font-size:.94rem;cursor:pointer;}',
+      '#hikoreaGuideBody .prh-save-preference input{width:20px;height:20px;flex:none;accent-color:var(--ac);}',
+      '#hikoreaGuideBody .prh-remember-state,#hikoreaGuideBody .prh-next-visit p{font-size:.92rem;line-height:1.5;color:var(--t2);}',
+      '#hikoreaGuideBody .prh-inline-error{color:var(--t1);padding:.75rem;border-inline-start:3px solid var(--color-error);}',
+      '#hikoreaGuideBody .prh-next-visit a{display:inline-flex;align-items:center;min-height:46px;font-size:1rem;}',
       /* ---- restored account-preparation tools ---- */
       '#hikoreaGuideBody .prh-account-prep{display:flex;flex-direction:column;gap:.8rem;border:1px solid var(--bd2);border-radius:var(--radius-lg,14px);background:var(--bg0);padding:1rem;}',
       '#hikoreaGuideBody .prh-account-prep-head{display:flex;flex-direction:column;gap:.25rem;}',
@@ -1461,22 +1475,71 @@
     tab: 'overview',
     view: 'guide',     // reservation tab sub-view: 'guide' | 'wizard' | 'result'
     done: {},
-    zoom: '',
+    zoom: null,
     idCandidate: '',
     generatedPassword: '',
     accountToolsOpen: false
   };
 
+  // Only source-backed guide step IDs are eligible for persistence. No
+  // wizard answers, account ID or generated password share this data path.
+  var doneKeys = new Set(Object.values(GUIDE_STEPS).flat().map(function (step) { return step.id; }));
+  var kept = false;
+  var storageProblem = false;
+  var deviceSnapshot = null;
+  function visitCopy(key) {
+    return typeof tx === 'function' ? tx(key) : key;
+  }
   function loadDone() {
+    storageProblem = false;
+    kept = false;
     try {
-      var raw = window.localStorage && window.localStorage.getItem(DONE_KEY);
-      state.done = raw ? (JSON.parse(raw) || {}) : {};
-    } catch (e) { state.done = {}; }
+      deviceSnapshot = window.localStorage.getItem(DONE_KEY);
+      var raw = deviceSnapshot || window.sessionStorage.getItem(DONE_KEY);
+      var checked = raw ? JSON.parse(raw) : {};
+      if (!checked || typeof checked !== 'object' || Array.isArray(checked) ||
+          Object.entries(checked).some(function (entry) { return !doneKeys.has(entry[0]) || entry[1] !== true; })) {
+        storageProblem = true;
+        return;
+      }
+      kept = deviceSnapshot !== null;
+      state.done = checked;
+    } catch (_) { storageProblem = true; }
   }
-  function persistDone() {
-    try { if (window.localStorage) window.localStorage.setItem(DONE_KEY, JSON.stringify(state.done)); } catch (e) { /* noop */ }
+  function persistDone(onDevice) {
+    if (storageProblem) return false;
+    try {
+      if (window.localStorage.getItem(DONE_KEY) !== deviceSnapshot) throw new Error('changed');
+      var payload = JSON.stringify(state.done);
+      var store = onDevice ? window.localStorage : window.sessionStorage;
+      store.setItem(DONE_KEY, payload);
+      if (store.getItem(DONE_KEY) !== payload) throw new Error('unavailable');
+      if (onDevice) {
+        deviceSnapshot = payload;
+        window.sessionStorage.removeItem(DONE_KEY);
+      } else if (kept) {
+        window.localStorage.removeItem(DONE_KEY);
+        deviceSnapshot = null;
+      }
+      kept = onDevice;
+      return true;
+    } catch (_) {
+      storageProblem = true;
+      return false;
+    }
   }
-
+  function progressSetting() {
+    return '<label class="prh-save-preference"><input type="checkbox" data-prh-keep' +
+      (kept ? ' checked' : '') + (storageProblem ? ' disabled' : '') + '>' +
+      esc(visitCopy('visitSave')) + '</label>' +
+      '<div class="prh-remember-state" role="status">' + esc(storageProblem ? visitCopy('visitFailed') :
+        kept ? '' : visitCopy('visitTemporary')) + '</div>';
+  }
+  function visitPlan() {
+    var locale = document.documentElement.lang || 'ko';
+    return '<div class="prh-next-visit"><p>' + esc(visitCopy('visitNotice')) + '</p>' +
+      '<a class="prh-btn" href="prepare.html?lang=' + encodeURIComponent(locale) + '#stay-appointment">' + esc(visitCopy('visitPlan')) + '</a></div>';
+  }
   // A status passed by another screen is an editable suggestion. Once cleared
   // or explicitly skipped, it must not reappear in the result or a link.
   function answerCode() {
@@ -1603,19 +1666,10 @@
   function shotFigureHtml(shot) {
     if (!shot.available) return ''; // No empty screenshot placeholders.
     var alt = STR[shot.titleKey];
-    if (shot.available) {
-      return '<figure class="prh-shot"><img class="prh-shot-img" loading="lazy" decoding="async" src="' +
-        esc(SHOT_DIR + shot.file) + '" alt="' + esc(alt) + '" data-prh-action="zoom" data-prh-src="' + esc(SHOT_DIR + shot.file) +
-        '"><figcaption class="prh-shot-cap">' + esc(STR.shotCaption) + '</figcaption></figure>';
-    }
-    // Accessible placeholder — no <img>, so no network request / no broken path.
-    // The full instruction is still conveyed by the do/caution text below.
-    return '<figure class="prh-shot"><div class="prh-shot-ph" role="img" aria-label="' +
-      esc(alt + ' — ' + STR.shotPending) + '">' +
-      '<span class="prh-shot-ph-icon" aria-hidden="true"><span class="pg pg-image pg-solo"></span></span>' +
-      '<span class="prh-shot-ph-title">' + esc(STR.shotPending) + '</span>' +
-      '<span class="prh-shot-ph-sub">' + esc(STR.shotPendingSub) + '</span>' +
-      '</div></figure>';
+    return '<figure class="prh-shot"><button class="prh-shot-open" type="button" data-prh-action="zoom" aria-haspopup="dialog" aria-label="' +
+      esc(STR.enlarge+' · '+alt) + '"><img class="prh-shot-img" loading="lazy" decoding="async" src="' +
+      esc(SHOT_DIR + shot.file) + '" alt="' + esc(alt) + '"></button><figcaption class="prh-shot-cap">' +
+      esc(STR.shotCaption) + '</figcaption></figure>';
   }
 
   function stepCardHtml(shot, idx, total, nextShot) {
@@ -1715,7 +1769,7 @@
     var steps = GUIDE_STEPS[tabId] || [];
     var html = '<div class="prh-guide-head">';
     if (GUIDE_INTRO_KEY[tabId]) html += '<p class="prh-guide-intro">' + esc(STR[GUIDE_INTRO_KEY[tabId]]) + '</p>';
-    html += guideProgressHtml(steps);
+    html += guideProgressHtml(steps) + progressSetting();
     html += '</div>';
 
     if (tabId === 'signup') {
@@ -1736,6 +1790,12 @@
       html += '<div class="prh-finder"><p class="prh-finder-title">' + esc(STR.uxManageLink) + '</p>' +
         '<p class="prh-finder-sub">' + esc(STR.uxManageHint) + '</p>' +
         '<a class="prh-cta prh-cta-secondary" href="https://www.hikorea.go.kr/mypage/MypgNonRegResvPageR.pt" target="_blank" rel="noopener noreferrer">' + esc(STR.uxManageLink) + ' ↗</a></div>';
+    }
+    if (tabId === 'manage') html += visitPlan();
+    if (tabId === 'reservation') {
+      html += '<p class="prh-small-note">' + esc(visitCopy('visitNotice')) + '</p>' +
+        '<a class="prh-btn" href="index.html?lang=' + encodeURIComponent(document.documentElement.lang) +
+        '#prepare-office" rel="noopener noreferrer" target="_blank">' + esc(visitCopy('jurisdiction')) + ' ↗</a>';
     }
     html += '<p class="prh-small-note">' + esc(STR.uxGuideHint) + '</p>';
     html += '<div class="prh-steps">' + steps.map(function (s, i) {
@@ -1797,7 +1857,7 @@
     } else if (state.step === 4) {
       var lastOnFour = !needsExpiry();
       html += '<h3 class="prh-q">' + esc(STR.q4) + '</h3><p class="prh-help">' + esc(STR.q4Help) + '</p>';
-      html += '<div class="prh-field"><input type="text" class="prh-input" id="prhCode" inputmode="text" autocomplete="off" spellcheck="false" placeholder="' + esc(STR.q4Placeholder) + '" aria-label="' + esc(STR.q4) + '" value="' + esc(state.code === '__skip__' ? '' : state.code) + '" data-prh-field="code">';
+      html += '<div class="prh-field"><input type="text" class="prh-input" id="prhCode" inputmode="text" enterkeyhint="next" autocapitalize="characters" maxlength="12" autocomplete="off" spellcheck="false" placeholder="' + esc(STR.q4Placeholder) + '" aria-label="' + esc(STR.q4) + '" value="' + esc(state.code === '__skip__' ? '' : state.code) + '" data-prh-field="code">';
       html += '<div class="prh-options">' + optBtn('code', '__skip__', STR.q4Skip, state.code === '__skip__') + '</div></div>';
       html += navHtml({ last: lastOnFour });
     } else if (state.step === 5) {
@@ -1848,6 +1908,7 @@
 
     html += '<div class="prh-ctas prh-result-primary"><a class="prh-cta prh-cta-secondary" href="https://www.hikorea.go.kr/resv/ResvIntroR.pt" target="_blank" rel="noopener noreferrer">' + esc(STR.uxBookingLink) + ' ↗</a></div>';
 
+    html += '<p class="prh-small-note">' + esc(visitCopy('visitNotice')) + '</p>';
     // Cautions (always carry same-day + real-name)
     var cautionLis = model.warnings.map(function (w) {
       var t = warningText(w);
@@ -1910,6 +1971,7 @@
     } else if (!isLow && task === 'change_status') {
       html += '<a class="prh-cta" href="immigration-checklists.html?procedure=change">' + esc(STR.viewDocs) + '</a>';
     }
+    html += '<button type="button" class="prh-cta" data-prh-action="go-tab" data-prh-tab="manage">' + esc(STR.uxManageLink) + '</button>';
     html += '<button type="button" class="prh-cta" data-prh-action="save-result">' + esc(typeof tx === 'function' ? tx('actionCopyResult') : STR.saveResult) + '</button>';
     html += '<button type="button" class="prh-cta" data-prh-action="restart">' + esc(STR.restart) + '</button>';
     html += '</div>';
@@ -1920,12 +1982,75 @@
   }
 
   /* ---------------------------------------------------------- lightbox */
-  function lightboxHtml() {
-    if (!state.zoom) return '';
-    return '<div class="prh-lightbox" data-prh-action="close-zoom">' +
-      '<button type="button" class="prh-lightbox-close" data-prh-action="close-zoom">' + esc(STR.closeImage) + '</button>' +
-      '<img src="' + esc(state.zoom) + '" alt="' + esc(STR.enlarge) + '"></div>';
-}
+  // The outer overlay owns its own focus trap. Keep the original guide and
+  // its scroll position in place while a native image reader is open.
+  function closeZoom() {
+    var active = state.zoom;
+    state.zoom = null;
+    if (!active) return;
+    if (active.dialog.open && typeof active.dialog.close === 'function') active.dialog.close();
+    active.dialog.remove();
+    if (active.origin.isConnected) active.origin.focus({preventScroll:true});
+  }
+  function showZoom(origin) {
+    var image=origin.querySelector('img');
+    if (!image || state.zoom) return;
+    var dialog=document.createElement('dialog');
+    dialog.className='prh-lightbox';
+    dialog.setAttribute('aria-label',image.alt);
+    var bar=document.createElement('div');
+    var toggle=document.createElement('button');
+    var close=document.createElement('button');
+    var frame=document.createElement('div');
+    var copy=image.cloneNode();
+    copy.loading='eager';
+    copy.className='';
+    frame.className='prh-image-pane';
+    bar.className='prh-image-controls';
+    toggle.type=close.type='button';
+    close.textContent=STR.closeImage;
+    close.className='prh-lightbox-close';
+    toggle.textContent=STR.enlarge;
+    toggle.setAttribute('aria-pressed','false');
+    toggle.onclick=function () {
+      var zoomed=frame.classList.toggle('magnified');
+      toggle.setAttribute('aria-pressed',String(zoomed));
+      if (!zoomed) frame.scrollTo(0,0);
+    };
+    frame.tabIndex=0;
+    frame.setAttribute('aria-label',image.alt);
+    frame.appendChild(copy);
+    bar.append(close,toggle);
+    dialog.append(bar,frame);
+    getBody().appendChild(dialog);
+    close.onclick=closeZoom;
+    dialog.addEventListener('cancel',function(e) {e.preventDefault();closeZoom();});
+    dialog.addEventListener('click',function(e) {if(e.target===dialog) closeZoom();});
+    dialog.addEventListener('keydown',function(e) {
+      if(e.key!=='Tab') return;
+      e.stopPropagation();
+      if (e.shiftKey && document.activeElement===close) { e.preventDefault();frame.focus(); }
+      else if (!e.shiftKey && document.activeElement===frame) {e.preventDefault();close.focus();}
+    });
+    state.zoom={dialog:dialog,origin:origin};
+    if(typeof dialog.showModal==='function') dialog.showModal();
+    else dialog.setAttribute('open','');
+    close.focus();
+  }
+
+  // A public guide may stay mounted when an overlay closes. Discard temporary
+  // account and form values then, including on a back/forward cache transition.
+  function clearPrivateInputs() {
+    closeZoom();
+    state.idCandidate='';
+    state.generatedPassword='';
+    state.code='';
+    state.expiry='';
+    state.lastModel=null;
+    state.accountToolsOpen=false;
+    var body=getBody();
+    if (body) body.replaceChildren();
+  }
 
   /* ------------------------------------------------------------- compose */
   function tabPanelHtml() {
@@ -1948,7 +2073,8 @@
     header();
     var body = getBody();
     if (!body) return;
-    var inner = tabBarHtml() + '<div class="prh-tabpanel" id="prhTabPanel" role="tabpanel" aria-labelledby="prhtab-' + esc(state.tab) + '">' + tabPanelHtml() + '</div>' + lightboxHtml();
+    var inner = tabBarHtml() + '<div class="prh-tabpanel" id="prhTabPanel" role="tabpanel" aria-labelledby="prhtab-' + esc(state.tab) + '">' + tabPanelHtml() + '</div>';
+    closeZoom();
     body.innerHTML = '<div class="prh-root" data-prh-root>' + inner + '</div>';
     centerActiveTab(body);
   }
@@ -1976,6 +2102,8 @@
 
   function focusWizardHeading() {
     var heading = document.querySelector('#prhTabPanel .prh-q, #prhTabPanel .prh-result-kicker');
+    var body = getBody();
+    if (body) body.scrollTop=0;
     if (heading && typeof heading.focus === 'function') {
       heading.setAttribute('tabindex', '-1');
       heading.focus({ preventScroll: true });
@@ -1983,6 +2111,21 @@
   }
   function goNext() {
     captureInputs();
+    if (state.step === 4 && state.code && state.code !== '__skip__' && !answerCode()) {
+      var input = document.getElementById('prhCode');
+      if (input) {
+        var error = document.getElementById('prhCodeError') || document.createElement('p');
+        error.id='prhCodeError';
+        error.className='prh-inline-error';
+        error.setAttribute('role','alert');
+        error.textContent=visitCopy('visitInvalid');
+        input.setAttribute('aria-describedby',error.id);
+        input.setAttribute('aria-invalid','true');
+        input.after(error);
+        input.focus();
+        return;
+      }
+    }
     if (state.step === 1 && !state.purpose) return;
     if (state.step === 2 && !state.card) return;
     if (state.step === 3 && !state.loc) return;
@@ -2125,6 +2268,7 @@
         state.tab = tab;
         state.view = 'guide';
         render();
+        getBody().scrollTop = 0;
         // Move focus to the newly active tab for keyboard users.
         var t = document.getElementById('prhtab-' + tab);
         if (t && typeof t.focus === 'function') t.focus();
@@ -2134,23 +2278,31 @@
       state.view = 'wizard';
       state.step = 1;
       render();
+      focusWizardHeading();
     } else if (action === 'back-to-photos') {
       state.tab = 'reservation';
       state.view = 'guide';
       render();
+      getBody().scrollTop=0;
+      document.getElementById('prhtab-reservation')?.focus();
     } else if (action === 'toggle-done') {
       var sid = actionEl.getAttribute('data-prh-step');
-      if (sid) { if (state.done[sid]) delete state.done[sid]; else state.done[sid] = true; persistDone(); render(); }
+      if (doneKeys.has(sid)) {
+        if (state.done[sid]) delete state.done[sid]; else state.done[sid] = true;
+        persistDone(kept);
+        render();
+        getBody().querySelector('[data-prh-step="'+sid+'"]')?.focus({preventScroll:true});
+      }
     } else if (action === 'goto-step') {
       var target = actionEl.getAttribute('data-prh-target');
       var el = target && document.getElementById(target);
-      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el) {
+        el.tabIndex=-1;
+        el.focus({preventScroll:true});
+        el.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+      }
     } else if (action === 'zoom') {
-      var src = actionEl.getAttribute('data-prh-src');
-      if (src) { state.zoom = src; render(); }
-    } else if (action === 'close-zoom') {
-      state.zoom = '';
-      render();
+      showZoom(actionEl);
     } else if (action === 'restart') {
       // Restart the finder only — stay inside the reservation tab.
       state.purpose = ''; state.card = ''; state.loc = '';
@@ -2158,6 +2310,7 @@
       state.expiry = ''; state.step = 1; state.lastModel = null;
       state.tab = 'reservation'; state.view = 'wizard';
       render();
+      focusWizardHeading();
     } else if (action === 'save-result') {
       saveResult(actionEl);
     } else if (action === 'toggle-account') {
@@ -2199,15 +2352,32 @@
   function onChange(e) {
     var t = e.target;
     if (!t || !t.getAttribute) return;
+    if (t.hasAttribute('data-prh-keep')) {
+      if (kept && !t.checked && !window.confirm(visitCopy('visitUnsave'))) { t.checked=true; return; }
+      persistDone(t.checked);
+      render();
+      getBody().querySelector('[data-prh-keep]')?.focus({preventScroll:true});
+      return;
+    }
     var field = t.getAttribute('data-prh-field');
     if (!field) return;
-    if (field === 'code') { state.code = t.value.trim(); }
+    if (field === 'code') {
+      state.code = t.value.trim();
+      t.removeAttribute('aria-invalid');
+      t.removeAttribute('aria-describedby');
+      document.getElementById('prhCodeError')?.remove();
+    }
     else if (field === 'expiry') { state.expiry = t.value; }
   }
 
   // Roving-tabindex arrow-key navigation across the tablist.
   function onKeydown(e) {
     var t = e.target;
+    if (t && (t.id==='prhCode' || t.id==='prhExpiry') && e.key==='Enter' && !e.isComposing && e.keyCode!==229) {
+      e.preventDefault();
+      goNext();
+      return;
+    }
     if (!t || !t.getAttribute || t.getAttribute('role') !== 'tab') return;
     var key = e.key;
     if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
@@ -2235,8 +2405,7 @@
     if (e.key === 'Escape' && state.zoom) {
       e.stopPropagation();
       e.preventDefault();
-      state.zoom = '';
-      render();
+      closeZoom();
     }
   }
 
@@ -2250,7 +2419,7 @@
     state.code = String(opts.visaCode || '').toUpperCase().replace(/\s+/g, '');
     state.expiry = '';
     state.step = 1;
-    state.zoom = '';
+    closeZoom();
     state.idCandidate = '';
     state.generatedPassword = '';
     state.accountToolsOpen = false;
@@ -2275,6 +2444,22 @@
     render();
   }
 
+  var container = document.getElementById('hikoreaGuideOverlay');
+  if (container) {
+    container.addEventListener('visable:close',clearPrivateInputs);
+    container.addEventListener('error',function(e){
+      if (e.target.classList?.contains('prh-shot-img')) e.target.closest('.prh-shot')?.remove();
+    },true);
+    window.addEventListener('pagehide',function(){
+      if (!container.classList.contains('active')) return;
+      clearPrivateInputs();
+      reset();
+    });
+    window.addEventListener('pageshow',function(e){
+      if (e.persisted && container.classList.contains('active') && !getBody().firstChild) render();
+    });
+  }
+
   // Wire delegated listeners once. #hikoreaGuideBody exists in the initial HTML
   // (this script is deferred), so document-level delegation is timing-safe.
   document.addEventListener('click', onClick);
@@ -2287,7 +2472,7 @@
   window.addEventListener('paradiso-language-applied', function () {
     var overlay = document.getElementById('hikoreaGuideOverlay');
     if (overlay && overlay.classList.contains('active')) {
-      try { render(); } catch (e) { /* noop */ }
+      try { captureInputs(); render(); } catch (e) { /* noop */ }
     }
   });
 

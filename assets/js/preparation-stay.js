@@ -31,6 +31,11 @@
     if (first) {
       expanded=!tasks.length || location.hash==='#stay' || location.hash==='#stay-schedule';
       if (location.hash==='#stay-schedule') panel='schedule';
+      if (location.hash==='#stay-appointment') {
+        expanded=true;
+        panel='schedule';
+        drafts.set('schedule',{date:'',code:'',kind:'appointment',alarm:7});
+      }
       first=false;
     }
     function redraw(focus,scroll=false) {

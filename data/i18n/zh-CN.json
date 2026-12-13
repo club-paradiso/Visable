@@ -1634,5 +1634,12 @@
   "medHealth": "健康检查",
   "medScope": "名录未列出各医院的检查项目，请致电确认。",
   "medAsk": "请询问检查项目、预约、费用及所需物品。",
-  "finderNoPhone": "请核实联系方式"
+  "finderNoPhone": "请核实联系方式",
+  "visitPlan": "将已预约日期记入我的居留",
+  "visitNotice": "本指南不会提交预约。请在 HiKorea 查询或更改预约。",
+  "visitSave": "仅在本设备保存已勾选的步骤",
+  "visitUnsave": "清除此设备上已保存的步骤标记？",
+  "visitFailed": "无法更改设置。请检查存储权限。",
+  "visitInvalid": "仅输入居留资格代码（如 D-2），或选择“不清楚”。",
+  "visitTemporary": "仅本标签页"
 }

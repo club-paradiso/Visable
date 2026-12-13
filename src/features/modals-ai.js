@@ -36,6 +36,7 @@ function closeModal(id) {
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
     }
+    if (wasActive && modal) modal.dispatchEvent(new Event('visable:close'));
     if (activeModal && modal === activeModal) {
         activeModal = null;
         document.removeEventListener('keydown', trapModalFocus);

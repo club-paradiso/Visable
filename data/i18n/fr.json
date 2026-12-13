@@ -1634,5 +1634,12 @@
   "medHealth": "Bilan de santé",
   "medScope": "La liste ne précise pas les examens par établissement. Appelez pour vérifier.",
   "medAsk": "Renseignez-vous sur les examens, la réservation, les frais et les pièces à apporter.",
-  "finderNoPhone": "Coordonnées à vérifier"
+  "finderNoPhone": "Coordonnées à vérifier",
+  "visitPlan": "Ajouter un rendez-vous confirmé à Mon séjour",
+  "visitNotice": "Ce guide ne réserve rien. Vérifiez ou modifiez votre rendez-vous sur HiKorea.",
+  "visitSave": "Enregistrer uniquement les étapes cochées sur cet appareil",
+  "visitUnsave": "Effacer les coches enregistrées sur cet appareil ?",
+  "visitFailed": "Réglage inchangé. Vérifiez les autorisations de stockage.",
+  "visitInvalid": "Saisissez uniquement un code comme D-2 ou choisissez « Je ne sais pas ».",
+  "visitTemporary": "Cet onglet seulement"
 }

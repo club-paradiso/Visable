@@ -1634,5 +1634,12 @@
   "medHealth": "Health examination",
   "medScope": "The directory does not list each clinic’s tests. Call to check this service.",
   "medAsk": "Ask about availability, booking, costs and what to bring.",
-  "finderNoPhone": "Confirm contact details"
+  "finderNoPhone": "Confirm contact details",
+  "visitPlan": "Add a booked visit to My Stay",
+  "visitNotice": "This guide does not book a visit. Check or change your booking on HiKorea.",
+  "visitSave": "Save checked steps only on this device",
+  "visitUnsave": "Remove saved step marks from this device?",
+  "visitFailed": "Check storage permissions. The setting could not be changed.",
+  "visitInvalid": "Enter only a status code such as D-2, or choose “Not sure”.",
+  "visitTemporary": "This tab only"
 }

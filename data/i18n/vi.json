@@ -1634,5 +1634,12 @@
   "medHealth": "Khám sức khỏe",
   "medScope": "Danh sách không ghi từng xét nghiệm của mỗi cơ sở. Hãy gọi để xác nhận.",
   "medAsk": "Hỏi về dịch vụ, lịch hẹn, chi phí và những thứ cần mang.",
-  "finderNoPhone": "Xác nhận thông tin liên hệ"
+  "finderNoPhone": "Xác nhận thông tin liên hệ",
+  "visitPlan": "Ghi lịch đã hẹn vào mục lưu trú",
+  "visitNotice": "Hướng dẫn này không đặt hẹn. Hãy kiểm tra hoặc đổi lịch trên HiKorea.",
+  "visitSave": "Chỉ lưu các bước đã đánh dấu trên máy này",
+  "visitUnsave": "Xóa dấu các bước đã lưu trên máy này?",
+  "visitFailed": "Không đổi được cài đặt. Hãy kiểm tra quyền lưu.",
+  "visitInvalid": "Chỉ nhập mã cư trú như D-2 hoặc chọn không rõ.",
+  "visitTemporary": "Chỉ trong thẻ này"
 }

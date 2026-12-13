@@ -1634,5 +1634,12 @@
   "medHealth": "Gesundheitsuntersuchung",
   "medScope": "Die Liste nennt keine Tests je Klinik. Bitte telefonisch prüfen.",
   "medAsk": "Nach Angebot, Termin, Kosten und Unterlagen fragen.",
-  "finderNoPhone": "Kontaktdaten prüfen"
+  "finderNoPhone": "Kontaktdaten prüfen",
+  "visitPlan": "Gebuchten Termin unter Aufenthalt eintragen",
+  "visitNotice": "Diese Anleitung bucht keinen Termin. Auf HiKorea können Sie ihn prüfen oder ändern.",
+  "visitSave": "Nur markierte Schritte auf diesem Gerät speichern",
+  "visitUnsave": "Gespeicherte Markierungen auf diesem Gerät löschen?",
+  "visitFailed": "Einstellung unverändert. Bitte Speicherrechte prüfen.",
+  "visitInvalid": "Nur einen Code wie D-2 eingeben oder „Unsicher“ wählen.",
+  "visitTemporary": "Nur in diesem Tab"
 }

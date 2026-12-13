@@ -32,6 +32,7 @@
   var SSC_SUPPORTED_LANGS = ['ko', 'en', 'zh-CN', 'ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
   function sscLang() {
     var l = (typeof currentLanguage !== 'undefined' && currentLanguage) ? currentLanguage : 'ko';
+    if (l === 'zh-TW') return 'zh-CN';
     return SSC_SUPPORTED_LANGS.indexOf(l) !== -1 ? l : 'ko';
   }
   var STR_KO = {
@@ -1448,7 +1449,7 @@
       var stay = b21 ? (c.b21 && c.b21.stay) : (c.b1 && c.b1.stay);
       return {
         tone: 'go',
-        headline: '무사증으로 입국할 수 있습니다',
+        headline: '저장된 목록상 무사증 대상입니다',
         summary: name + ' ' + withParticle(passportLabelKo(r.passportType)) + ' 현재 저장된 공식 목록 기준 무사증 대상입니다'
           + (stay ? '(허용 체류 ' + stay + ').' : '.') + ' 아래 준비사항과 반드시 확인할 점을 함께 확인하세요.'
       };
@@ -1464,9 +1465,9 @@
       var jstay = (c.b22Jeju && c.b22Jeju.jejuStayDays) || 30;
       return {
         tone: 'jeju',
-        headline: '제주 무사증으로 제주를 방문할 수 있습니다',
+        headline: '제주만 방문할 때 무사증 조건을 확인하세요',
         summary: name + ' ' + withParticle(passportLabelKo(r.passportType)) +
-          ' 현재 저장된 제주 무사증 고시 기준 입국불허 국가가 아니므로, 제주만 방문하는 경우 사증 없이 제주 무사증(B-2-2)으로 입국할 수 있습니다(체류 ' + jstay + '일). 제주 직항 등 인정 입국경로 조건과 아래 “반드시 확인할 점”을 함께 확인하세요.'
+          ' 현재 저장된 제주 무사증 고시의 입국불허 국가 목록에 없습니다. 제주 무사증(B-2-2)은 제주만 방문하는 경우에 검토할 수 있습니다(체류 ' + jstay + '일). 제주 직항 등 인정 입국경로 조건과 아래 “반드시 확인할 점”을 함께 확인하세요.'
       };
     }
     if (st === 'transit_visa_required') {
@@ -1548,20 +1549,30 @@
   function loadShortStayRules() {
     if (state.rules) return Promise.resolve(state.rules);
     if (state.loadPromise) return state.loadPromise;
-    state.loadPromise = fetch(RULES_URL, { cache: 'no-cache' })
+    var abort = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = abort && setTimeout(function () { abort.abort(); }, 15000);
+    state.loadPromise = fetch(RULES_URL, { cache: 'no-cache', signal: abort ? abort.signal : undefined })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (json) {
-        if (!json || json.schemaVersion !== 1 || !json.countries || !json.aliases) {
+        if (!json || json.schemaVersion !== 1 || !json.countries || !json.aliases ||
+            !json.lastUpdated || !json.sourceStatus || !json.rules || !Array.isArray(json.sourceCatalog) ||
+            !Object.keys(json.countries).length || !Object.keys(json.aliases).length ||
+            Object.entries(json.countries).some(function (pair) {
+              var c=pair[1];
+              return !c || c.iso2 !== pair[0] || !c.nameKo || !c.nameEn;
+            })) {
           throw new Error('unexpected rules schema');
         }
+        clearTimeout(timer);
         state.rules = json;
         state.loadError = false;
         return json;
       })
       .catch(function (err) {
+        clearTimeout(timer);
         state.loadError = true;
         state.loadPromise = null;
         throw err;
@@ -1585,36 +1596,43 @@
 '.ssc-badge-refresh{border-color:var(--cWk,#E68A3A);color:var(--t1,#1d2523);background:color-mix(in srgb,var(--cWk,#E68A3A) 28%,var(--bg1,#fff));}' +
 '.ssc-badge-ok{border-color:var(--cSt,#0EA37B);color:var(--cSt,#0a7a5c);background:transparent;}' +
 '.ssc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem .8rem;margin-bottom:.8rem;}' +
-'.ssc-field{display:flex;flex-direction:column;gap:.3rem;position:relative;}' +
-'.ssc-field>span{font-size:.78rem;font-weight:700;color:var(--t2,#4f5552);}' +
-'.ssc-field input,.ssc-field select{font:inherit;font-size:.9rem;padding:.55rem .6rem;border:1px solid var(--bd,#d1c6b4);border-radius:8px;background:var(--bgI,#fff);color:var(--t1,#202221);min-height:44px;}' +
+'.ssc-field{display:flex;min-width:0;flex-direction:column;gap:.3rem;position:relative;}' +
+'.ssc-field>span,.ssc-field>label{font-size:.94rem;font-weight:700;color:var(--t2,#4f5552);}' +
+'.ssc-field input,.ssc-field select{font:inherit;min-height:46px;max-width:100%;font-size:1rem;padding:.55rem .6rem;border:1px solid var(--bd,#d1c6b4);border-radius:8px;background:var(--bgI,#fff);color:var(--t1,#202221);min-height:44px;}' +
 '.ssc-field input:focus-visible,.ssc-field select:focus-visible,.ssc-btn:focus-visible,.ssc-sug button:focus-visible{outline:3px solid var(--ac,#2f5e67);outline-offset:1px;}' +
 '.ssc-helper{font-size:.72rem;color:var(--t3,#757a76);}' +
 '.ssc-sug{position:absolute;z-index:30;top:100%;left:0;right:0;background:var(--bg1,#fff);border:1px solid var(--bd,#d1c6b4);border-radius:8px;box-shadow:var(--sh2,0 8px 20px rgba(0,0,0,.1));max-height:220px;overflow:auto;margin-top:2px;}' +
-'.ssc-sug button{display:block;width:100%;text-align:left;background:none;border:0;padding:.5rem .6rem;font:inherit;font-size:.85rem;color:var(--t1,#202221);cursor:pointer;min-height:40px;}' +
+'.ssc-sug button{display:block;width:100%;text-align:start;background:none;border:0;padding:.5rem .6rem;font:inherit;font-size:.85rem;color:var(--t1,#202221);cursor:pointer;min-height:44px;}' +
 '.ssc-sug button:hover{background:var(--bg2,#f1ece2);}' +
 '.ssc-actions{display:flex;gap:.5rem;flex-wrap:wrap;}' +
 '.ssc-btn{font:inherit;font-weight:800;font-size:.9rem;border-radius:10px;padding:.6rem 1.1rem;cursor:pointer;min-height:44px;border:1px solid var(--ac,#2f5e67);}' +
-'.ssc-btn-primary{background:var(--ac,#2f5e67);color:#fff;}' +
+'.ssc-btn-primary{background:var(--ac,#2f5e67);color:var(--vs-ac-ink,#fff);}' +
 '.ssc-btn-ghost{background:transparent;color:var(--ac,#2f5e67);}' +
 '.ssc-result{margin-top:1rem;border-top:2px solid var(--bd2,#ddd3c3);padding-top:1rem;}' +
 '.ssc-status{display:inline-block;font-size:.75rem;font-weight:800;padding:.2rem .6rem;border-radius:999px;margin-left:.4rem;vertical-align:middle;}' +
 '.ssc-status-likely{background:var(--acG,rgba(47,94,103,.1));color:var(--ac,#2f5e67);border:1px solid var(--ac,#2f5e67);}' +
 '.ssc-status-jeju{background:var(--acG,rgba(14,163,123,.1));color:var(--cSt,#0a7a5c);border:1px solid var(--cSt,#0EA37B);}' +
 '.ssc-status-visa{background:var(--cyL,#FFE2DB);color:var(--hlT,#8A3426);border:1px solid var(--cy,#FF6B5B);}' +
-'.ssc-status-check{background:transparent;color:var(--cWk,#a85f1c);border:1px solid var(--cWk,#E68A3A);}' +
-'.ssc-result h4{font-size:.85rem;font-weight:800;color:var(--t2,#4f5552);margin:1rem 0 .35rem;}' +
+'.ssc-status-check{background:transparent;color:var(--t1);border:1px solid var(--cWk,#E68A3A);}' +
+'.ssc-result h4{font-size:1rem;font-weight:800;color:var(--t2,#4f5552);margin:1rem 0 .35rem;}' +
 '.ssc-result h3{font-size:1.05rem;font-weight:800;color:var(--t1,#202221);margin:.1rem 0 .2rem;word-break:keep-all;}' +
-'.ssc-result p,.ssc-result li{font-size:.88rem;line-height:1.65;color:var(--t1,#202221);word-break:keep-all;}' +
+'.ssc-result p,.ssc-result li{font-size:1rem;line-height:1.65;color:var(--t1,#202221);word-break:keep-all;}' +
 '.ssc-result ul,.ssc-result ol{margin:.2rem 0 .2rem;padding-left:1.2rem;}' +
 '.ssc-warn{background:var(--cyL,#FFE2DB);border:1px solid var(--cy,#FF6B5B);border-radius:10px;padding:.7rem .8rem;margin-top:.4rem;}' +
 '.ssc-warn li{color:var(--hlT,#8A3426);}' +
 '.ssc-links{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.4rem;}' +
-'.ssc-links a{display:inline-flex;align-items:center;min-height:40px;padding:.35rem .8rem;border:1px solid var(--ac,#2f5e67);border-radius:999px;font-size:.82rem;font-weight:700;color:var(--ac,#2f5e67);text-decoration:none;background:transparent;}' +
+'.ssc-links a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .8rem;border:1px solid var(--ac,#2f5e67);border-radius:999px;font-size:.82rem;font-weight:700;color:var(--ac,#2f5e67);text-decoration:none;background:transparent;}' +
 '.ssc-links a:hover{background:var(--acG,rgba(47,94,103,.1));}' +
 '.ssc-alt{border:1px dashed var(--bd,#d1c6b4);border-radius:10px;padding:.55rem .7rem;margin-top:.35rem;}' +
 '.ssc-alt strong{font-size:.85rem;}' +
 '.ssc-error{background:var(--cyL,#FFE2DB);border:1px solid var(--cy,#FF6B5B);border-radius:10px;padding:.8rem;font-size:.88rem;color:var(--hlT,#8A3426);word-break:keep-all;}' +
+'.ssc-result .ssc-confirm{margin:.65rem 0;color:var(--t2);font-size:.94rem;}' +
+'.ssc-result .ssc-verdict-head{color:var(--t1);}' +
+'.ssc-field [aria-invalid=true]{border:2px solid var(--hlT,#8a3426);}' +
+'.ssc-field .ssc-error{line-height:1.55;font-size:.94rem;}' +
+'.ssc-result:focus-visible{outline:2px solid var(--ac);outline-offset:3px;}' +
+'.ssc-field .ssc-helper{font-size:.875rem;font-weight:400;color:var(--t2);}' +
+'.ssc-details summary{cursor:pointer;min-height:44px;line-height:1.45;padding-block:.65rem;}' +
 '.ssc-details{margin-top:.6rem;}' +
 '.ssc-details summary{cursor:pointer;font-size:.8rem;font-weight:700;color:var(--t2,#4f5552);min-height:32px;}' +
 '.ssc-srcline{font-size:.74rem;color:var(--t3,#757a76);margin-top:.55rem;}' +
@@ -1631,10 +1649,10 @@
 '.ssc-verdict-visa{background:var(--cyL,#FFE2DB);border-color:var(--cy,#FF6B5B);}' +
 '.ssc-verdict-visa .ssc-verdict-head{color:var(--hlT,#8A3426);}' +
 '.ssc-verdict-check{background:var(--bg2,#f7f3ea);border-color:var(--cWk,#E68A3A);}' +
-'.ssc-verdict-check .ssc-verdict-head{color:var(--cWk,#a85f1c);}' +
+'.ssc-verdict-check .ssc-verdict-head{color:var(--t1);}' +
 '.ssc-route{font-size:.95rem;font-weight:700;color:var(--t1,#202221);margin:.1rem 0 .2rem;word-break:keep-all;}' +
 '.ssc-must{background:var(--cyL,#FFF4E6);border:1px solid var(--cWk,#E68A3A);border-radius:10px;padding:.4rem .85rem .7rem;margin-top:.5rem;}' +
-'.ssc-result .ssc-must h4{margin:.55rem 0 .3rem;color:var(--cWk,#a85f1c);}' +
+'.ssc-result .ssc-must h4{margin:.55rem 0 .3rem;color:var(--t1);}' +
 '.ssc-must li{color:var(--t1,#202221);}' +
 '.ssc-note{border:1px solid var(--bd,#d1c6b4);border-left:3px solid var(--ac,#2f5e67);border-radius:8px;padding:.45rem .8rem .55rem;margin-top:.55rem;background:var(--bg2,#f7f3ea);}' +
 '.ssc-note strong{font-size:.8rem;color:var(--ac,#2f5e67);}' +
@@ -1647,6 +1665,45 @@
     style.id = 'shortStayCheckerStyles';
     style.textContent = css;
     document.head.appendChild(style);
+  }
+
+  // Only the ISO key links translated display names to our source. Do not
+  // add countries or infer eligibility from Intl's more extensive list.
+  var localeIndex = new Map();
+  function countryRows(rules) {
+    var lang = sscLang();
+    if (localeIndex.has(lang)) return localeIndex.get(lang);
+    var names;
+    try { names = new Intl.DisplayNames([lang], { type: 'region', fallback: 'none' }); } catch (_) {}
+    var rows = Object.values(rules.countries).map(function (country) {
+      var label;
+      try { label = names && names.of(country.iso2); } catch (_) {}
+      if (lang === 'ko') label = country.nameKo;
+      else if (lang === 'en' || !label) label = country.nameEn;
+      return { country: country, label: label, norm: normalizeCountryInput(label) };
+    });
+    localeIndex.set(lang, rows);
+    return rows;
+  }
+  function countryLabel(country, rules) {
+    var row = countryRows(rules).find(function (row) { return row.country === country; });
+    return row && row.label || country.nameEn || country.nameKo;
+  }
+  function localizedMatch(raw, rules) {
+    var known = resolveCountryAlias(raw, rules);
+    var norm = normalizeCountryInput(raw);
+    if (!norm || known.country) return known;
+    var rows = countryRows(rules);
+    var exact = rows.filter(function (row) { return row.norm === norm; });
+    if (exact.length === 1) return {country: exact[0].country, suggestions: []};
+    var prefixes = rows.filter(function (row) { return row.norm.startsWith(norm); });
+    var more = rows.filter(function (row) { return row.norm.includes(norm); });
+    var choices = prefixes.map(function(row) {return row.country;})
+      .concat(known.suggestions, more.map(function(row) {return row.country;}));
+    return {country:null,suggestions:Array.from(new Set(choices)).slice(0,7)};
+  }
+  function countryOption(c, rules) {
+    return uniq([countryLabel(c,rules),c.nameKo,c.nameEn]).join(' · ');
   }
 
   function optionHtml(opts, selected) {
@@ -1670,12 +1727,12 @@
         '<div class="ssc-badges" data-ssc-badges></div>' +
         '<form data-ssc-form novalidate>' +
           '<div class="ssc-grid">' +
-            '<label class="ssc-field" style="grid-column:1/-1;">' +
-              '<span>' + esc(STR.countryLabel) + '</span>' +
-              '<input type="text" name="country" autocomplete="off" spellcheck="false" placeholder="' + esc(STR.countryPlaceholder) + '" aria-describedby="sscCountryHelp" role="combobox" aria-expanded="false" aria-autocomplete="list">' +
+            '<div class="ssc-field ssc-nationality" style="grid-column:1/-1;">' +
+              '<label for="ssc-country">' + esc(STR.countryLabel) + '</label>' +
+              '<input type="text" name="country" id="ssc-country" dir="auto" maxlength="80" enterkeyhint="search" aria-controls="ssc-countries" autocomplete="off" spellcheck="false" placeholder="' + esc(STR.countryPlaceholder) + '" aria-describedby="sscCountryHelp" role="combobox" aria-expanded="false" aria-autocomplete="list">' +
               '<span class="ssc-helper" id="sscCountryHelp">' + esc(STR.countryHelper) + '</span>' +
-              '<div class="ssc-sug" data-ssc-sug role="listbox" aria-label="' + esc(STR.countrySuggestAria) + '" hidden></div>' +
-            '</label>' +
+              '<div class="ssc-sug" id="ssc-countries" data-ssc-sug role="listbox" aria-label="' + esc(STR.countrySuggestAria) + '" hidden></div>' +
+            '</div>' +
             '<label class="ssc-field"><span>' + esc(STR.passportLabel) + '</span><select name="passport">' + optionHtml(PASSPORT_OPTIONS, 'ordinary') + '</select></label>' +
             '<label class="ssc-field"><span>' + esc(STR.purposeLabel) + '</span><select name="purpose">' + optionHtml(PURPOSE_OPTIONS, 'tourism') + '</select></label>' +
             '<label class="ssc-field"><span>' + esc(STR.destinationLabel) + '</span><select name="destination">' + optionHtml(DESTINATION_OPTIONS, 'mainland') + '</select></label>' +
@@ -1687,9 +1744,10 @@
             '<button type="reset" class="ssc-btn ssc-btn-ghost">' + esc(STR.reset) + '</button>' +
           '</div>' +
         '</form>' +
-        '<div class="ssc-result" data-ssc-result role="status" aria-live="polite" hidden></div>' +
+        '<div class="ssc-result" data-ssc-result tabindex="-1" hidden></div>' +
       '</div>';
     bindForm(container);
+    if (state.rules || state.loadError) refreshBadges(container);
   }
 
   function statusBadge(status) {
@@ -1728,22 +1786,23 @@
     var v = result.verdict || { tone: 'check', headline: result.primary.path, summary: '' };
     var toneClass = { go: 'ssc-verdict-go', jeju: 'ssc-verdict-jeju', transit: 'ssc-verdict-transit', visa: 'ssc-verdict-visa', check: 'ssc-verdict-check' }[v.tone] || 'ssc-verdict-check';
     var toneIcon = { go: 'circle-check', jeju: 'plane', transit: 'plane', visa: 'clipboard', check: 'alert' }[v.tone] || 'alert';
-    return '' +
+    return '<div class="ssc-badges">' + renderSourceFreshnessBadge(result.sourceStatus,result.sourceDate) + '</div>' +
       '<div class="ssc-verdict ' + toneClass + '" role="status">' +
         '<span class="ssc-verdict-icon" aria-hidden="true"><span class="pg pg-' + toneIcon + ' pg-solo"></span></span>' +
-        '<div><p class="ssc-verdict-head">' + esc(v.headline) + statusBadge(result.primary.status) + '</p>' +
-          (v.summary ? '<p class="ssc-verdict-sum">' + esc(v.summary) + '</p>' : '') +
+        '<div><p class="ssc-verdict-head"><span lang="ko">' + esc(v.headline) + '</span>' + statusBadge(result.primary.status) + '</p>' +
+          (v.summary ? '<p class="ssc-verdict-sum" lang="ko">' + esc(v.summary) + '</p>' : '') +
         '</div>' +
       '</div>' +
+      '<p class="ssc-confirm">' + esc(STR.srcLegalLine) + '</p>' +
       '<h4>' + esc(STR.resultPath) + '</h4>' +
-      '<p class="ssc-route">' + esc(result.primary.path) + '</p>' +
+      '<p class="ssc-route" lang="ko">' + esc(result.primary.path) + '</p>' +
       '<h4>' + esc(STR.resultWhy) + '</h4>' +
-      result.primary.explanation.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+      result.primary.explanation.map(function (p) { return '<p lang="ko">' + esc(p) + '</p>'; }).join('') +
       '<h4>' + esc(STR.resultNext) + '</h4>' +
-      '<ol>' + getShortStayProcedureSteps(result).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
+      '<ol lang="ko">' + getShortStayProcedureSteps(result).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
       '<div class="ssc-must">' +
         '<h4>' + esc(STR.resultWarn) + '</h4>' +
-        '<ul>' + formatShortStayWarnings(result).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' +
+        '<ul lang="ko">' + formatShortStayWarnings(result).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' +
       '</div>' +
       notesHtml +
       '<h4>' + esc(STR.resultOfficial) + '</h4>' +
@@ -1751,7 +1810,7 @@
         var external = l.url.indexOf('http') === 0;
         return '<a href="' + esc(l.url) + '"' + (external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(l.label) + '</a>';
       }).join('') + '</div>' +
-      (alt ? '<h4>' + esc(STR.resultAlt) + '</h4>' + alt : '') +
+      (alt ? '<details class="ssc-details"><summary>' + esc(STR.resultAlt) + '</summary>' + alt + '</details>' : '') +
       '<details class="ssc-details"><summary>' + esc(STR.srcDetailsSummary) + '</summary>' +
         '<p class="ssc-srcline">' + renderSourceFreshnessBadge(result.sourceStatus, result.sourceDate) + '</p>' +
         '<p class="ssc-srcline">' + esc(STR.srcBasisLine) + '</p>' +
@@ -1767,108 +1826,193 @@
      sees the answer immediately instead of an unchanged-looking form. */
   function revealResult(resultHost) {
     try {
-      var target = resultHost.querySelector('.ssc-verdict') || resultHost;
+      resultHost.focus({preventScroll:true});
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+      resultHost.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     } catch (e) { /* non-fatal */ }
   }
 
   function bindForm(container) {
     var form = container.querySelector('[data-ssc-form]');
     var resultHost = container.querySelector('[data-ssc-result]');
-    var countryInput = form.querySelector('input[name="country"]');
+    var countryInput = form.elements.country;
+    var days = form.elements.stayDays;
     var sugHost = form.querySelector('[data-ssc-sug]');
+    var submit = form.querySelector('[type="submit"]');
+    var revision = 0;
+    var suggestionsRevision = 0;
+    var busy = false;
 
-    function hideSug() { sugHost.hidden = true; sugHost.innerHTML = ''; countryInput.setAttribute('aria-expanded', 'false'); }
-
-    countryInput.addEventListener('input', function () {
+    function hideSug() {
+      suggestionsRevision++;
+      sugHost.hidden = true;
+      sugHost.replaceChildren();
+      countryInput.setAttribute('aria-expanded','false');
+    }
+    function waiting(value) {
+      busy = value;
+      submit.setAttribute('aria-disabled', String(value));
+      resultHost.setAttribute('aria-busy', String(value));
+    }
+    function invalidate() {
+      // A result is specific to all six inputs. Invalidate synchronously, even
+      // if the first request is still pending or a language change is underway.
+      revision++;
+      countryInput.removeAttribute('aria-invalid');
+      countryInput.setAttribute('aria-describedby','sscCountryHelp');
+      days.removeAttribute('aria-invalid');
+      days.setAttribute('aria-describedby','sscStayHelp');
+      form.querySelector('#ssc-problem')?.remove();
+      resultHost.hidden = true;
+      resultHost.replaceChildren();
+      delete form.dataset.checked;
+      waiting(false);
+    }
+    function problem(input, message) {
+      resultHost.replaceChildren();
+      resultHost.hidden = true;
+      var alert = document.createElement('span');
+      alert.className = 'ssc-error';
+      alert.id = 'ssc-problem';
+      alert.setAttribute('role','alert');
+      alert.textContent = message;
+      input.after(alert);
+      input.setAttribute('aria-invalid','true');
+      input.setAttribute('aria-describedby','ssc-problem');
+      if (input.getClientRects().length) {
+        input.focus({preventScroll:true});
+        input.scrollIntoView({block:'center'});
+      }
+    }
+    function offerCountries() {
+      hideSug();
+      var token = suggestionsRevision;
+      var raw = countryInput.value.trim();
+      if (!raw) return;
       ensureRules().then(function (rules) {
-        var v = countryInput.value.trim();
-        if (!v) { hideSug(); return; }
-        var res = resolveCountryAlias(v, rules);
-        var list = res.country ? [] : res.suggestions;
-        if (!list.length) { hideSug(); return; }
-        sugHost.innerHTML = list.map(function (c) {
-          return '<button type="button" role="option" data-iso="' + esc(c.iso2) + '">' + esc(c.nameKo) + ' · ' + esc(c.nameEn) + '</button>';
+        if (!form.isConnected || token !== suggestionsRevision || !form.contains(document.activeElement)) return;
+        var res = localizedMatch(raw,rules);
+        if (!res.suggestions.length) return;
+        sugHost.innerHTML = res.suggestions.map(function (c) {
+          return '<button type="button" role="option" tabindex="-1" data-iso="' + esc(c.iso2) + '">' + esc(countryOption(c,rules)) + '</button>';
         }).join('');
         sugHost.hidden = false;
-        countryInput.setAttribute('aria-expanded', 'true');
-      }).catch(function () { hideSug(); });
+        countryInput.setAttribute('aria-expanded','true');
+      }).catch(function () { if (token === suggestionsRevision) hideSug(); });
+    }
+    form.addEventListener('input',invalidate);
+    form.addEventListener('change',function (e) {
+      if (e.target.tagName === 'SELECT') invalidate();
     });
+    countryInput.addEventListener('input',function (e) {
+      delete countryInput.dataset.iso;
+      if (e.isComposing) hideSug();
+      else offerCountries();
+    });
+    countryInput.addEventListener('compositionend',offerCountries);
     countryInput.addEventListener('keydown', function (e) {
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape' && !sugHost.hidden) {
+        e.preventDefault();
         e.stopPropagation();
         hideSug();
-        return;
-      }
-      if (e.key === 'ArrowDown' && !sugHost.hidden) {
+      } else if (e.key === 'ArrowDown') {
+        if (sugHost.hidden) offerCountries();
         var first = sugHost.querySelector('button');
         if (first) { e.preventDefault(); first.focus(); }
-      }
+      } else if (e.key === 'Tab') hideSug();
     });
     sugHost.addEventListener('keydown', function (e) {
-      var items = Array.prototype.slice.call(sugHost.querySelectorAll('button'));
+      var items = Array.from(sugHost.querySelectorAll('button'));
       var idx = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' && idx < items.length - 1) { e.preventDefault(); items[idx + 1].focus(); }
       if (e.key === 'ArrowUp') { e.preventDefault(); (idx <= 0 ? countryInput : items[idx - 1]).focus(); }
-      if (e.key === 'Escape') { e.stopPropagation(); hideSug(); countryInput.focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hideSug(); countryInput.focus(); }
     });
     sugHost.addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-iso]');
       if (!btn) return;
       var rules = state.rules;
       var c = rules && rules.countries[btn.dataset.iso];
-      if (c) countryInput.value = c.nameKo;
+      if (c) {
+        invalidate();
+        countryInput.value = countryLabel(c, rules);
+        countryInput.dataset.iso = c.iso2;
+      }
       hideSug();
       countryInput.focus();
     });
-    document.addEventListener('click', function (e) {
-      if (!sugHost.hidden && !form.contains(e.target)) hideSug();
+    form.addEventListener('focusin',function (e) {
+      if (!e.target.closest('.ssc-nationality')) hideSug();
     });
-
+    // Keep no document-level listeners on removed forms.
+    if (state.dismissCountry) document.removeEventListener('click',state.dismissCountry);
+    state.dismissCountry=function(e) { if (!form.contains(e.target)) hideSug(); };
+    document.addEventListener('click',state.dismissCountry);
     form.addEventListener('reset', function () {
-      resultHost.hidden = true; resultHost.innerHTML = ''; hideSug();
+      delete countryInput.dataset.iso;
+      invalidate();
+      hideSug();
+      countryInput.focus();
     });
-
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (busy) return;
       hideSug();
+      invalidate();
       var raw = countryInput.value.trim();
       if (!raw) {
-        resultHost.innerHTML = '<div class="ssc-error">' + esc(STR.countryMissing) + '</div>';
-        resultHost.hidden = false;
-        countryInput.focus();
+        problem(countryInput,STR.countryMissing);
         return;
       }
-      resultHost.innerHTML = '<p class="ssc-srcline">' + esc(STR.loading) + '</p>';
+      var stay = days.value ? Number(days.value) : null;
+      if (days.validity.badInput || (stay !== null && (!Number.isInteger(stay) || !/^\d+$/.test(days.value) || stay < 1 || stay > 365))) {
+        problem(days, STR.stayLabel+' · 1 – 365');
+        return;
+      }
+      var token = revision;
+      var restore = form.dataset.resuming;
+      delete form.dataset.resuming;
+      form.dataset.checked = 'true';
+      waiting(true);
+      resultHost.innerHTML = '<p class="ssc-srcline" role="status">' + esc(STR.loading) + '</p>';
       resultHost.hidden = false;
       ensureRules().then(function (rules) {
-        var res = resolveCountryAlias(raw, rules);
-        if (!res.country) {
-          var sug = res.suggestions.map(function (c) { return c.nameKo + '(' + c.nameEn + ')'; }).join(', ');
-          resultHost.innerHTML = '<div class="ssc-error">' + esc(STR.countryNotFound) +
-            (sug ? '<br>' + esc(STR.similarCountry) + ': ' + esc(sug) : '') +
-            '<br>' + esc(STR.notInListNote) + '</div>';
+        if (revision !== token || !form.isConnected) return;
+        var res = localizedMatch(raw,rules);
+        var country = rules.countries[countryInput.dataset.iso] || res.country;
+        if (!country) {
+          var sug = res.suggestions.map(function (c) { return countryOption(c,rules); }).join(', ');
+          problem(countryInput,STR.countryNotFound+' '+(sug ? STR.similarCountry+' · '+sug+' ' : '')+STR.notInListNote);
           return;
         }
-        var stayVal = parseInt(form.querySelector('input[name="stayDays"]').value, 10);
+        countryInput.dataset.iso=country.iso2;
         var result = getShortStayEntryOptions({
-          country: res.country,
-          passportType: form.querySelector('select[name="passport"]').value,
-          purpose: form.querySelector('select[name="purpose"]').value,
-          destination: form.querySelector('select[name="destination"]').value,
-          stayDays: isNaN(stayVal) ? null : stayVal,
-          ageGroup: form.querySelector('select[name="age"]').value
-        }, rules);
-        resultHost.innerHTML = renderShortStayResult(result);
-        revealResult(resultHost);
+          country:country,
+          passportType:form.elements.passport.value,
+          purpose:form.elements.purpose.value,
+          destination:form.elements.destination.value,
+          stayDays:stay,
+          ageGroup:form.elements.age.value
+        },rules);
+        resultHost.innerHTML=renderShortStayResult(result);
+        if (!restore && resultHost.getClientRects().length) revealResult(resultHost);
       }).catch(function () {
-        resultHost.innerHTML = '<div class="ssc-error">' + esc(STR.fetchFail) + '</div>' +
+        if (token !== revision || !form.isConnected) return;
+        resultHost.innerHTML = '<div class="ssc-error" role="alert">' + esc(STR.fetchFail) + '</div>' +
           '<div class="ssc-links" style="margin-top:.5rem;">' + defaultOfficialLinks().map(function (l) {
             var external = l.url.indexOf('http') === 0;
             return '<a href="' + esc(l.url) + '"' + (external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(l.label) + '</a>';
           }).join('') + '</div>';
+        var retry = document.createElement('button');
+        retry.className='ssc-btn ssc-btn-ghost';
+        retry.type='button';
+        retry.textContent=window.VisableJourneyText?.().retry || STR.submit;
+        retry.onclick=function () { submit.click(); };
+        resultHost.prepend(retry);
+        if (!restore && resultHost.getClientRects().length) revealResult(resultHost);
+      }).finally(function () {
+        if (token === revision && form.isConnected) waiting(false);
       });
     });
   }
@@ -1958,7 +2102,12 @@
      click), falling back to a self-managed reveal if no modal host is present. */
   function focusCountrySoon(section) {
     var input = section && section.querySelector('input[name="country"]');
-    if (input) setTimeout(function () { try { input.focus(); } catch (e) {} }, 250);
+    if (input) {
+      var trigger = document.activeElement;
+      requestAnimationFrame(function () {
+        if (input.isConnected && input.getClientRects().length && document.activeElement === trigger) input.focus();
+      });
+    }
   }
   function openShortStayUI() {
     var section = mountIfNeeded();
@@ -2005,12 +2154,26 @@
   document.addEventListener('paradiso:landing-reset', closeShortStayUI);
 
   // Live language switch: re-render the form chrome in the active language (the
-  // Proxy already keeps reopened popups correct). Re-rendering resets the form,
-  // which is acceptable on an explicit language switch. Existing CTAs update too.
+  // Proxy already keeps reopened popups correct). Keep only the inputs in
+  // the open form. Nationality, age and travel plans never leave the tab.
   window.addEventListener('paradiso-language-applied', function () {
     var section = document.getElementById('shortStayChecker');
     if (section && state.formRendered) {
-      try { renderShortStayChecker(section); } catch (e) { /* noop */ }
+      var previous = section.querySelector('[data-ssc-form]');
+      var fields = previous ? new FormData(previous) : null;
+      var chosen = previous?.elements.country.dataset.iso;
+      var resume = previous?.dataset.checked && !section.querySelector('.ssc-error');
+      renderShortStayChecker(section);
+      var next = section.querySelector('[data-ssc-form]');
+      if (fields) fields.forEach(function (value, name) { next.elements[name].value = value; });
+      if (chosen && state.rules?.countries[chosen]) {
+        next.elements.country.value = countryLabel(state.rules.countries[chosen], state.rules);
+        next.elements.country.dataset.iso = chosen;
+      }
+      if (resume) {
+        next.dataset.resuming='true';
+        next.querySelector('[type="submit"]').click();
+      }
     }
     document.querySelectorAll('.ssc-cta').forEach(function (cta) {
       cta.setAttribute('data-pg', 'compass');
