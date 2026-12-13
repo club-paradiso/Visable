@@ -622,7 +622,13 @@
     if (!validCode(target) || (current && !validCode(current))) return false;
     var value = current === target ? target : (current ? current+' → ' : '')+target+' 체류자격 변경';
     window.ParadisoUnifiedSearch?.keepLocal?.(value);
-    searchFromHome(value);
+    searchFromHome(value, true);
+    // The path picker already requested this procedure. Return directly
+    // to its questions/guide without making the visitor choose it twice.
+    // The marker carries no current or intended status.
+    if (history.state?.searchKey && window.ParadisoUnifiedSearch?.currentQuery() === value) {
+      try { history.replaceState({...history.state,sgDirect:true},''); } catch (_) { /* ordinary result list */ }
+    }
     return true;
   }
   function openPreparationTool() {

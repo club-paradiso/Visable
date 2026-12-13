@@ -1,3 +1,4 @@
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -14,6 +15,8 @@ test('address search defers manual text, opens evidence and restores focus after
   await page.goto('/index.html');
   await page.locator('#civicQuery').fill('주소 변경 신고');
   await page.locator('#civicQuery').press('Enter');
+  await expect(page.locator('[data-result=guide]')).toBeVisible();
+  await openGuidance(page);
   const task = page.locator('.cs-start-prep');
   await expect(task).toHaveAttribute('href', /^prepare\.html\?procedure=address&from=search$/);
   await expect(page.locator('.sg-next a[href^="form-helper"]')).toHaveAttribute('href', /procedure=residence_report/);
@@ -67,6 +70,8 @@ test('address form handoff opens the mapped form and returns to its action', asy
   await page.goto('/index.html');
   await page.locator('#civicQuery').fill('주소 변경 신고');
   await page.locator('#civicQuery').press('Enter');
+  await expect(page.locator('[data-result=guide]')).toBeVisible();
+  await openGuidance(page);
   const form = page.locator('.sg-next a[href^="form-helper"]');
   await form.click();
   await expect(page.locator('#fhReturn')).toBeVisible();
@@ -164,4 +169,22 @@ test('late or failed translations do not replace a newer choice and can be retri
   await page.evaluate(() => applyLanguage('uk'));
   await expect(page.locator('html')).toHaveAttribute('lang','uk');
   expect(packs).toHaveLength(4);
+});
+
+test('open the address form directly from filtered matches and return to the same row', async ({ page }) => {
+  await page.goto('/index.html?lang=ko');
+  await page.fill('#civicQuery', '이사했어요');
+  await page.press('#civicQuery', 'Enter');
+  const filter = page.locator('#sgMatches select');
+  await filter.selectOption('tool');
+  const form = page.locator('[data-result=form]');
+  await expect(form).toHaveAttribute('href', /procedure=residence_report/);
+  await expect(page.locator('.sg-answer')).toHaveCount(0);
+  await form.click();
+  await expect(page.locator('#fhReturn')).toBeVisible();
+  expect(await page.evaluate(() => history.state.formId)).toBe('F08');
+  await page.click('#fhReturn');
+  await expect(filter).toHaveValue('tool');
+  await expect(form).toBeFocused();
+  await expect(page.locator('#q')).toHaveValue('이사했어요');
 });

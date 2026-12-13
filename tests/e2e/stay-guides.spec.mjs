@@ -1,3 +1,4 @@
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 const key = 'visable.preparation.v1';
@@ -10,6 +11,7 @@ async function find(page, query) {
   await page.goto('/index.html?lang=ko');
   await page.fill('#civicQuery', query);
   await page.press('#civicQuery', 'Enter');
+  await openGuidance(page);
   await page.click('.cs-start-prep');
   await expect(page.locator('#review')).toBeVisible();
 }
@@ -134,6 +136,7 @@ test('private roles transfer once with no status in requests, browser state or l
   await page.click('#change-path');
   const start = page.locator('#statusGuidance .cs-start-prep');
   await expect(start).toBeVisible();
+  await expect(page.locator('#sgMatches')).toHaveCount(0);
   await expect(start).not.toHaveAttribute('href', /D-2|E-7/);
   await start.click();
   await expect(page.locator('#current')).toHaveValue('D-2-2');
@@ -152,6 +155,7 @@ test('blocked transfer refuses to put the current status into the address or cre
   await page.goto('/index.html?lang=ko');
   await page.fill('#civicQuery', 'D-2-2에서 E-7-1로 변경');
   await page.press('#civicQuery', 'Enter');
+  await openGuidance(page);
   await expect(page.locator('.cs-start-prep')).toBeVisible();
   await page.evaluate((k) => {
     const setter = Storage.prototype.setItem;

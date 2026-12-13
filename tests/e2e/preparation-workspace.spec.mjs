@@ -1,3 +1,4 @@
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
@@ -10,6 +11,8 @@ test('search to two address forms, then back to the original result',async({page
   await page.goto('/index.html?lang=ko');
   await page.fill('#civicQuery','주소 변경 신고');
   await page.press('#civicQuery','Enter');
+  await expect(page.locator('#sgMatches')).toBeVisible();
+  await openGuidance(page);
   await page.click('.cs-start-prep');
   await page.click('#review');
   await expect(page.locator('#documents a')).toHaveCount(2);
