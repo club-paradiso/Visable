@@ -344,27 +344,114 @@ function procedureCode(value, rows) {
   return matches.size === 1 ? matches.values().next().value : typed;
 }
 
+// The secondary caption is independent of required_text and any saved draft.
+// Resolve late text in place. Never redraw a checked item or an open disclosure.
+var caseLabels = new WeakMap();
+function captionText(item, lang) {
+  return window.VisableChecklistCases?.label(item.scenario,lang || state.lang) || '';
+}
+function captionSlot(parent, item, skip, prefix) {
+  if (state.lang==='ko') return;
+  var slot = element('bdi');
+  slot.className = 'ic-case-caption';
+  parent.appendChild(slot);
+  caseLabels.set(slot,{item:item,lang:state.lang,skip:skip,prefix:prefix});
+  fillCaption(slot);
+}
+function fillCaption(slot) {
+  var ref = caseLabels.get(slot);
+  if (!ref || ref.lang!==state.lang) return;
+  var label = captionText(ref.item,ref.lang);
+  if (!label || label===ref.skip || label===ref.item.scenario) {
+    slot.hidden=true;
+    return;
+  }
+  // Trim only an exact, already visible status at the start of a longer
+  // label. Leave every qualifier, exception and the complete source intact.
+  var prefix = ref.prefix && ref.prefix+' · ';
+  slot.textContent=prefix && label.startsWith(prefix) ? label.slice(prefix.length) : label;
+  slot.lang=ref.lang;
+  slot.dir=ref.lang==='ar'?'rtl':'ltr';
+  slot.hidden=false;
+}
+function prepareCaseLabels(lang) {
+  var request = window.VisableChecklistCases?.prepare(lang);
+  if (!request) return;
+  request.then(function (loaded) {
+    if (!loaded || lang!==state.lang) return;
+    document.querySelectorAll('.ic-case-caption').forEach(fillCaption);
+    if (!getDataset()) return;
+    var cards=$('cards');
+    if (state.query && !cards.contains(document.activeElement) && !cards.querySelector('details[open]')) render();
+    if (state.step===2 && $('status-picker-input').value &&
+        !$('status-candidate-grid').contains(document.activeElement)) renderStatusCandidates();
+  });
+}
+
+// Only the static status directory goes into this per-language cache.
+// Neither the entered search text nor any edited documents belong here.
+var wordLanguage;
+var statusWordIndex = new Map();
 function statusWords(code, lang, includeDescription) {
+  var locale = lang || state.lang;
+  if (wordLanguage!==locale) {
+    statusWordIndex.clear();
+    wordLanguage=locale;
+  }
+  var words = statusWordIndex.get(code);
+  if (!words) {
+    words = buildStatusWords(code,locale);
+    statusWordIndex.set(code,words);
+  }
+  return includeDescription ? words.details : words.names;
+}
+
+function buildStatusWords(code, lang) {
   var record = Object.hasOwn(VISA_DESCRIPTIONS, code) ? VISA_DESCRIPTIONS[code] : {};
   var info = getVisaInfo(code, lang);
-  if (info.review?.separate) return searchTerm(code);
+  if (info.review?.separate) return {names:searchTerm(code),details:searchTerm(code)};
   var names = window.VisableStatusDirectory?.names(info.code) || {};
-  return [code,info.name_ko,info.localized_name,info.en,record.name,record.en,
+  var index = [code,info.name_ko,info.localized_name,info.en,record.name,record.en,
     record['zh-CN'],record.vi,record.id,record.ja,record.ar,
-    ...Object.values(names),includeDescription ? info.desc : ''].filter(Boolean)
-    .map(searchTerm).join('\n');
+    ...Object.values(names)].filter(Boolean).map(searchTerm).join('\n');
+  return {names:index,details:index+'\n'+searchTerm(info.desc)};
 }
 
 function searchTerm(value) {
   return normalize(value).replace(/[’‘]/g,"'");
 }
 
-function filterStatusCandidatesByQuery(candidateCodes, query, lang) {
+// A complete case title can cite another status (e.g. the sponsor's
+// F-2-99). Only a verbatim title can override the usual code filter.
+// A bare code, or a code plus a document, must stay within that code.
+function caseMatch(row, lang, words, title) {
+  if (!words && !title) return false;
+  var source = searchTerm(row.scenario);
+  var caption = searchTerm(captionText(row,lang));
+  if (title && (source===title || caption===title)) return true;
+  return !!words && (source.includes(words) || caption.includes(words));
+}
+
+function candidateFilter(query, lang) {
   var parts = splitQuery(query);
-  var q = searchTerm(parts.words);
+  var words = searchTerm(parts.words);
+  var title = words && parts.codes.length ? searchTerm(query) : '';
+  return function (code, rows) {
+    var within = parts.codes.every(function (typed) { return codeMatch(code,typed); });
+    if (within && (!words || statusWords(code,lang,true).includes(words))) return true;
+    if (!rows || !words || (!within && !title)) return false;
+    return rows.find(function (row) {
+      return row.status_code===code && caseMatch(row,lang,within ? words : '',title);
+    }) || false;
+  };
+}
+
+function filterStatusCandidatesByQuery(candidateCodes, query, lang, groups, hits) {
+  var match = candidateFilter(query,lang);
   return candidateCodes.filter(function (code) {
-    return parts.codes.every(function (typed) { return codeMatch(code, typed); })
-      && (!q || statusWords(code, lang, true).includes(q));
+    var hit = match(code,groups?.get(code));
+    if (hit && hit!==true && hits) hits.set(code,hit);
+    return !!hit;
   });
 }
 
@@ -418,17 +505,17 @@ function searchChecklistsByDocQuery(query, items, lang, readRow, lookup) {
   var pool = items || (getDataset() && getDataset().items) || [];
   var search = lookup || lookupWords(query, lang);
   var q = search.term;
-  var names = new Map();
+  var title = q && search.codes.length ? searchTerm(query) : '';
   return pool.filter(function (original) {
     var code = original.status_code;
-    if (!search.codes.every(function (typed) { return codeMatch(code, typed); })) return false;
-    if (!q) return true;
+    var within = search.codes.every(function (typed) { return codeMatch(code, typed); });
+    if (!q) return within;
     var row = readRow ? readRow(original) : original;
+    if (!within) return caseMatch(row,lang,'',title);
     var content = searchTerm(meta(row));
-    if (search.mentions(content)) return true;
+    if (search.mentions(content) || caseMatch(row,lang,q,title)) return true;
     if (search.documents && documentLinks(row).some(function (line) { return search.documents.has(line.id); })) return true;
-    if (!names.has(code)) names.set(code, statusWords(code, lang, false));
-    return names.get(code).includes(q);
+    return statusWords(code,lang,false).includes(q);
   });
 }
 
@@ -813,6 +900,13 @@ function getNoteTitle(key) {
 /* ------------------------------------------------------------------------- */
 /* CARD RENDERING (Results Section in Direct Search)                         */
 /* ------------------------------------------------------------------------- */
+function listCaution(row, labels) {
+  var parsed = parseRequiredDocsStructured(row.required_text,row);
+  if (parsed.restrictions.length) return labels.restriction;
+  if (parsed.unlisted) return labels.gap;
+  return '';
+}
+
 function card(original, search) {
   var item = activeRow(original);
   var cardEl = element('article', 'doc-card');
@@ -835,9 +929,13 @@ function card(original, search) {
     left.appendChild(name);
   }
   if (state.nationalDrafts[item.id]) left.appendChild(element('span', 'chip', labels.local));
-  append(head,[left,title]);
+  head.appendChild(left);
+  captionSlot(head,item,info.review ? '' : info.localized_name);
+  head.appendChild(title);
   var warning=info.review?.message || info.caution;
   if (warning) head.appendChild(element('p','ic-result-alert',warning));
+  var limit = listCaution(original,labels);
+  if (limit) head.appendChild(element('p','ic-result-alert',limit));
   if (mentionsExemption(item)) head.appendChild(element('p','ic-result-alert',labels.exemption));
   cardEl.appendChild(head);
 
@@ -1274,8 +1372,9 @@ function renderStatusCandidates() {
   var matchingCodes = Array.from(codesMap.keys()).sort();
   document.querySelector('.popular-chips-wrap').hidden = !!query.trim();
 
+  var matches = new Map();
   if (query) {
-    matchingCodes = filterStatusCandidatesByQuery(matchingCodes, query, state.lang);
+    matchingCodes = filterStatusCandidatesByQuery(matchingCodes, query, state.lang, codesMap, matches);
     // Keep the full source order for exports and references. In the chooser,
     // a direct family match comes before a joint programme such as D-2·E-7.
     var exact = procedureCode(query,dataset.items);
@@ -1335,11 +1434,13 @@ function renderStatusCandidates() {
 
     var textCol = element('div', 'candidate-text-col');
     var name = element('h4');
-    var jointlyListed = (code.indexOf('·')>=0 || info.review) && count===1;
-    var official = element('bdi','ic-candidate-source',jointlyListed ? codesMap.get(code)[0].scenario : info.name_ko);
+    var matched = matches.get(code);
+    var subject = matched || ((code.indexOf('·')>=0 || info.review) && count===1 && codesMap.get(code)[0]);
+    var official = element('bdi','ic-candidate-source',subject ? subject.scenario : info.name_ko);
     official.lang='ko';
+    if (subject) captionSlot(name,subject);
     name.appendChild(official);
-    if (!jointlyListed && info.localized_name!==info.name_ko) {
+    if (!subject && info.localized_name!==info.name_ko) {
       var title = element('bdi','',info.localized_name);
       title.lang=info.labelLang;
       name.append(' ',title);
@@ -1348,9 +1449,9 @@ function renderStatusCandidates() {
     // Parent examples explain a purpose, not a guarantee for any child.
     var sample = window.PrepStatusCodes?.copy?.[state.lang];
     var example = sample?.examples?.[info.code];
-    if (info.desc && state.lang==='ko' && !example && !info.caution) {
+    if (!matched && info.desc && state.lang==='ko' && !example && !info.caution) {
       textCol.appendChild(element('p','',info.desc));
-    } else if (!info.caution && example) {
+    } else if (!matched && !info.caution && example) {
       textCol.appendChild(element('p','',sample.example+' · '+example));
     }
     textCol.appendChild(element('p','ic-count',countTemplate.replace('{n}',String(count))));
@@ -1395,8 +1496,48 @@ function caseWarning(id, info) {
 function updateScenarioStatus() {
   $('step-3-code-pill').textContent = state.status_code;
   var info = getVisaInfo(state.status_code,state.lang);
-  $('step-3-name-label').textContent = info.review ? '' : info.name;
+  $('step-3-name-label').textContent = info.review || info.name_ko===info.code ? '' : info.name_ko;
+  $('step-3-status-tag').hidden = info.review || info.name_ko===info.localized_name || info.name_ko===info.code;
   caseWarning('step-3-review',info);
+}
+
+function caseSource(parent, item, skip, prefix) {
+  captionSlot(parent,item,skip,prefix);
+  var original = element('bdi','ic-case-source',item.scenario);
+  original.lang='ko';
+  original.dir='ltr';
+  parent.appendChild(original);
+}
+
+// Adjacent subtypes from the same chapter often have identical headings.
+// Share that line only if each choice has a distinct, unambiguous title.
+// Never group the document lists: a click still selects exactly one row.
+function caseGroups(grid, rows, renderChoice) {
+  var start = 0;
+  while (start<rows.length) {
+    var end=start+1;
+    while (end<rows.length && rows[end].scenario===rows[start].scenario) end++;
+    var batch=rows.slice(start,end);
+    var common = batch.length>2 && new Set(batch.map(function (row) {
+      return row.status_code;
+    })).size===batch.length && batch.every(function (row) {
+      var info=getVisaInfo(row.status_code,state.lang);
+      return info.code!==state.status_code && !info.review && info.localized_name!==info.code;
+    });
+    var target=grid;
+    if (common) {
+      target=element('div','ic-common');
+      target.setAttribute('role','group');
+      var groupTitle=element('h4','ic-common-title');
+      groupTitle.id='ic-common-'+start;
+      target.setAttribute('aria-labelledby',groupTitle.id);
+      caseSource(groupTitle,batch[0]);
+      target.appendChild(groupTitle);
+      grid.appendChild(target);
+    }
+    batch.forEach(function (row) { renderChoice(row,target,common); });
+    start=end;
+  }
 }
 
 function renderGuidedStep3() {
@@ -1414,33 +1555,54 @@ function renderGuidedStep3() {
   var t = function (k, vars, fallback) {
     return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
   };
-  var caption = info.review || info.code===info.name_ko ? '' : info.name_ko;
-  $('step-3-title').textContent = t('step3TitlePattern', {code:state.status_code, name:caption}, state.status_code + ' 세부 상황 선택').replace(/\s*[（(][)）]/g,'');
+  var caption = info.review || info.code===info.name_ko ? '' : info.localized_name;
+  var title = t('step3TitlePattern', {code:state.status_code, name:caption}, state.status_code + ' 세부 상황 선택').replace(/\s*[（(][)）]/g,'');
+  var at = title.indexOf(state.status_code);
+  var pill = $('step-3-code-pill');
+  $('step-3-title').replaceChildren(title.slice(0,at),pill,title.slice(at+state.status_code.length));
 
-  matching.forEach(function (rawItem) {
-    var item = rawItem;
+  // Lead with the case the person looked up, keeping all other published
+  // options selectable. This is not an eligibility determination.
+  var find = candidateFilter($('status-picker-input').value,state.lang);
+  var match = find(state.status_code,matching);
+  if (match && match!==true) matching.unshift(matching.splice(matching.indexOf(match),1)[0]);
+  var labels=window.VisableChecklistText(state.lang);
+  caseGroups(grid,matching,function (item,target,common) {
     var cardEl = element('button', 'scenario-choice-card');
     cardEl.type = 'button';
 
-    var radio = element('div', 'scenario-radio-circle');
+    var direction = element('span','ic-case-direction',state.lang==='ar'?'‹':'›');
+    direction.setAttribute('aria-hidden','true');
     var body = element('div', 'scenario-card-body');
-    body.appendChild(element('h4', '', item.status_code + ' · ' + item.scenario));
+    var heading = element(common ? 'h5' : 'h4','ic-choice-title');
+    var childName = '';
+    var child = getVisaInfo(item.status_code);
+    if (state.status_code!==item.status_code) {
+      var id = element('bdi','',item.status_code);
+      id.dir='ltr';
+      heading.append(id,' · ');
+      if (common || (state.lang!=='ko' && !child.review && child.localized_name!==child.name_ko)) {
+        childName=child.localized_name;
+        var name = element('bdi','ic-case-status',childName);
+        name.lang=child.labelLang;
+        heading.append(name);
+      }
+    }
+    if (!common) caseSource(heading,item,childName,childName || caption);
+    body.appendChild(heading);
+    if (child.review && !info.review) {
+      body.appendChild(element('div','ic-result-alert',child.review.message));
+    }
+    var limit = listCaution(item,labels);
+    if (limit) body.appendChild(element('div','ic-result-alert',limit));
 
-    var basicLabel = t('basicDocsPreviewLabel', null, '기본 서류: ');
-    var visibleRequiredText = canonicalChecklistApplicationFormText(item.required_text, item.status_code);
-    var docsPreview = visibleRequiredText
-      ? (basicLabel + visibleRequiredText.slice(0, 95) + (visibleRequiredText.length > 95 ? '...' : ''))
-      : (state.lang === 'en' ? 'Basic documents check needed' : '기본 서류 확인 필요');
-    // Before a parent-code user chooses a scenario, avoid showing a
-    // combined wall of different required lists.
-    if (!info.review && !/^[A-H]-\d{1,2}$/.test(state.status_code)) body.appendChild(element('p', '', docsPreview));
-
+    // Full document conditions and source references follow the choice.
     var metaRow = element('div', 'scenario-meta-row');
-    var lineLabel = window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line;
+    var lineLabel = labels.sourceLocation+' '+item.source_line;
     metaRow.appendChild(element('span', '', lineLabel));
     body.appendChild(metaRow);
 
-    append(cardEl, [radio, body]);
+    append(cardEl, [body, direction]);
 
     cardEl.addEventListener('click', function () {
       state.selected_item = item;
@@ -1448,7 +1610,7 @@ function renderGuidedStep3() {
       setStep(4);
     });
 
-    grid.appendChild(cardEl);
+    target.appendChild(cardEl);
   });
 }
 
@@ -1475,6 +1637,7 @@ function renderGuidedStep4() {
     translated.lang=info.labelLang;
     title.appendChild(translated);
   }
+  captionSlot(title,item,info.review ? '' : info.localized_name);
   var scenario = element('bdi','',item.scenario);
   scenario.lang='ko';
   // Preserve the English cross-reference previously used for a missing
@@ -2247,6 +2410,7 @@ function updateLanguage(locale, deferList) {
   var loc = locale || (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
   state.lang = loc;
   prepareDocumentSearch(loc);
+  prepareCaseLabels(loc);
   var c = window.VisableChecklistText(loc);
   var journey = window.VisableJourneyText(loc);
 

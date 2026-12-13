@@ -654,14 +654,14 @@
     // Step 3: Scenarios
     step3TitlePattern: {
       ko: '{code} ({name}) 세부 신청 상황 선택',
-      en: 'Select Specific Scenario for {code} ({name})',
+      en: 'Which {code} ({name}) situation fits you?',
       'zh-CN': '选择 {code} ({name}) 具体申请情形',
       'zh-TW': '選擇 {code} ({name}) 具體申請情形',
       vi: 'Chọn tình huống cụ thể cho {code} ({name})',
-      id: 'Pilih Skenario Spesifik untuk {code} ({name})',
+      id: 'Situasi {code} ({name}) mana yang sesuai?',
       ja: '{code}（{name}）の詳細申請状況を選択',
-      tl: 'Pumili ng Tiyak na Sitwasyon para sa {code} ({name})',
-      ru: 'Выберите конкретный сценарий для {code} ({name})',
+      tl: 'Alin ang sitwasyon mo para sa {code} ({name})?',
+      ru: 'Выберите свою ситуацию для {code} ({name})',
       ar: 'اختر الحالة المحددة لتأشيرة {code} ({name})',
       fr: "Quelle situation pour {code} ({name}) ?",
       es: "¿Qué situación corresponde a {code} ({name})?",

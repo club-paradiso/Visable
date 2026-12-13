@@ -56,12 +56,6 @@
   background: var(--vs-ac-soft);
   color: var(--vs-ac-text);
 }
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .scenario-choice-card:hover {
-  background: var(--vs-bg2);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .scenario-radio-circle {
-  border: 2px solid var(--vs-line2);
-}
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .progress-track {
   background: var(--vs-bg2);
 }

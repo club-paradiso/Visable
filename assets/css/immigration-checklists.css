@@ -713,7 +713,7 @@ main {
   .scenario-card-body, .step-status-tag, .candidate-text-col, .subtab-btn { min-width: 0; overflow-wrap: anywhere; }
   .step-nav-row, .step-status-tag { flex-wrap: wrap; }
   .step-header .step-desc { font-size: .95rem; }
-  .scenario-choice-card .scenario-card-body h4 { font-size: 1rem; }
+  .scenario-choice-card .scenario-card-body .ic-choice-title { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
@@ -732,50 +732,43 @@ main {
   margin-bottom: 20px;
 }
 .scenario-choice-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  background: var(--paper);
-  border: 1.5px solid var(--line);
-  border-radius: var(--radius);
-  padding: 18px 22px;
-  text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:.8rem;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:.65rem;
+  padding:1rem;
+  text-align:start;
 }
-.scenario-choice-card:hover {
-  border-color: var(--green);
-  background: #f8fbf9;
-  transform: translateX(4px);
-  box-shadow: 0 4px 16px rgba(22, 105, 73, 0.08);
+.scenario-choice-card:hover {border-color:var(--green)}
+.ic-case-direction {font-size:1.45rem;line-height:1;color:var(--quiet)}
+.ic-case-caption {overflow-wrap:anywhere;line-height:1.5}
+.ic-case-status ~ .ic-case-caption:not([hidden]),
+.card-head > .ic-case-caption:not([hidden]) {display:block;margin-top:.25em;font-weight:650}
+.ic-case-status ~ .ic-case-source,.ic-case-caption:not([hidden]) + .ic-case-source,
+.ic-case-caption:not([hidden]) + .ic-candidate-source {
+  display:block;
+  margin-top:.3em;
+  color:var(--quiet);
+  font-size:1rem;
+  line-height:1.5;
+  font-weight:500;
 }
-.scenario-radio-circle {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid #b6ccc0;
-  background: var(--paper);
-  flex-shrink: 0;
-  margin-top: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.scenario-choice-card:hover .scenario-radio-circle {
-  border-color: var(--green);
-}
-.scenario-card-body h4 {
+.scenario-card-body .ic-choice-title {
   margin: 0 0 6px;
   font-size: 17px;
   font-weight: 800;
   color: var(--ink);
   line-height: 1.35;
 }
-.scenario-card-body p {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--quiet);
-  line-height: 1.6;
-}
+.ic-common {display:grid;gap:.5rem;min-inline-size:0}
+.ic-common-title {margin:0;font-size:1rem;line-height:1.55;overflow-wrap:anywhere}
+.ic-common .scenario-choice-card {padding-block:.7rem}
+.ic-common + .scenario-choice-card {margin-top:.5rem}
+.ic-choice-title bdi[dir=ltr]:first-child, #step-3-code-pill {display:inline-block}
+.scenario-card-body {min-width:0;overflow-wrap:anywhere;font-size:1rem}
 .scenario-meta-row {
   display: flex;
   gap: 8px;
