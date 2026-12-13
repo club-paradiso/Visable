@@ -509,15 +509,28 @@ function getVisaInfo(rawCode, optLang) {
   };
 }
 
+// Only a standalone application in a domestic checklist inherits the
+// procedure's form. A different numbered attachment or an alternative group
+// must remain verbatim. Never offer the generic Form 34 in an F-4 workflow.
+function checklistApplication(text, statusCode) {
+  var match = /^(재외동포(?:\(F-4\))?)?(?:통합)?신청서(?:\(신고서\))?(?:\((?:별지제?)?(34|1)호(?:서식)?\))?$/.exec(
+    String(text || '').replace(/\s+/g, '')
+  );
+  if (!match) return '';
+  if (/^F-4(?:-|$)/i.test(String(statusCode || ''))) {
+    return match[2] === '34' ? '' : 'doc_form_f04';
+  }
+  return match[1] || match[2] === '1' ? '' : 'doc_app_form';
+}
+
 // Normalize display labels only; the compiled 647-row dataset, editor text,
 // provenance and persisted checkbox keys stay untouched.
 function canonicalChecklistApplicationFormText(text, statusCode) {
-  var label = /^F-4(?:-|$)/i.test(String(statusCode || ''))
-    ? '재외동포 통합신청서' : '통합신청서';
-  return String(text || '').replace(
-    /(^|[,;]\s*)(?:재외동포(?:\s*\(\s*F-4\s*\))?\s*)?(?:통합\s*)?신청서(?:\s*\(\s*(?:별지\s*제?\s*)?(?:34|1)\s*호\s*(?:서식)?\s*\))?(?=$|[\s,;、(])/g,
-    function (_m, prefix) { return prefix + label; }
-  );
+  return String(text || '').replace(/[^,;、]+/g, function (part) {
+    var ref = checklistApplication(part, statusCode);
+    if (!ref) return part;
+    return part.replace(part.trim(), ref === 'doc_form_f04' ? '재외동포 통합신청서' : '통합신청서');
+  });
 }
 
 function splitParenSafe(text) {
@@ -588,14 +601,14 @@ function parseRequiredDocsStructured(text, item) {
     if (isAlternative) reqType = 'alternative';
     else if (isConditional) reqType = 'conditional';
 
+    var applicationRef = checklistApplication(trimmed, item && item.status_code);
     docs.push({
       id: (item ? item.id : 'doc') + '-' + idx,
       label: trimmed,
       displayLabel: canonicalChecklistApplicationFormText(trimmed, item && item.status_code),
       type: reqType,
-      // Generic Form Helper must not send F-4 visitors to the Form 34 flow.
-      isFormHelper: !/^F-4(?:-|$)/i.test(String(item && item.status_code || ''))
-        && /^(?:통합\s*)?신청서(?=$|[\s,(])/i.test(trimmed)
+      applicationRef: applicationRef,
+      isFormHelper: applicationRef === 'doc_app_form'
     });
   });
 
@@ -1383,13 +1396,14 @@ function renderBaselineChecklist(item) {
     textWrap.appendChild(label);
     if (window.VisableDocuments && window.VisableJourneyText) {
       var single=docItem.type!=='alternative';
-      var ref=single ? (docItem.isFormHelper?'doc_app_form':window.VisableDocuments.reference(docItem.label,item.status_code)) : '';
+      var ref=single ? (docItem.applicationRef || window.VisableDocuments.reference(docItem.label,item.status_code)) : '';
       var related=!ref && window.VisableDocuments.related(docItem.label,item.status_code).length;
       var sourceLabels=window.VisableSourceText?.(state.lang);
       var caption=ref || !sourceLabels ? window.VisableJourneyText().detail : related ? sourceLabels.readTerms : sourceLabels.sourceText;
       var help=element('button','vs-doc-open',caption);
       help.type='button';
       window.VisableDocuments.bind(help, ref, {
+        status:item.status_code,
         procedure:state.procedure==='change'?'status_change':state.procedure,
         task:getProcedureTitle(state.procedure,state.lang)+' · '+item.status_code,
         item:docItem.label, language:'ko',

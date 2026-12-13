@@ -129,3 +129,45 @@ test('a different approved snapshot does not borrow the edition or turn source t
   await expect(page.locator('#injected')).toHaveCount(0);
   expect(await page.evaluate(() => window.invalid)).toBeUndefined();
 });
+
+test('F-4 extension abbreviations open the dedicated application without changing their source keys', async ({
+  page,
+}) => {
+  for (const [record, idx, raw] of [
+    ['e-0764', 0, '신청서'],
+    ['e-0765', 0, '신청서'],
+    ['e-0821', 2, '통합신청서'],
+  ]) {
+    await page.goto(route(record));
+    const item = row(page, idx, record);
+    await expect(item.locator('.checklist-doc-name')).toHaveText('재외동포 통합신청서');
+    await expect(item.locator('.checklist-form-helper-link')).toHaveCount(0);
+    const trigger = item.getByRole('button');
+    await expect(trigger).toHaveAttribute('data-library', 'doc_form_f04', { timeout: 3000 });
+    await trigger.click();
+    const sheet = page.locator(panel);
+    await expect(sheet.locator('.dl-rule p').first()).toHaveText(raw);
+    await expect(sheet.locator('[data-dl-form]')).toHaveAttribute(
+      'href',
+      /^form-helper\.html\?form=F04&type=extension&lang=ko$/,
+    );
+    await expect(sheet.locator('[href*="F01"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(item.getByRole('checkbox')).not.toBeChecked();
+  }
+});
+
+test('a different numbered, conditional or unrelated application is never rewritten to a generic form', async ({
+  page,
+}) => {
+  await page.goto(route());
+  const labels = ['신청서(별지 제1호)', '신청서(별지 제34호의3)', '신청서 (소속 기관 양식)', '신청서 또는 확인서'];
+  const result = await page.evaluate((labels) => {
+    const parse = window.__VISABLE_INTERNALS.parseRequiredDocsStructured;
+    return labels.map((label) => {
+      const item = parse(label, { status_code: 'D-2' }).items[0];
+      return [item.displayLabel, item.isFormHelper, item.applicationRef || ''];
+    });
+  }, labels);
+  expect(result).toEqual(labels.map((label) => [label, false, '']));
+});
