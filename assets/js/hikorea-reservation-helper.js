@@ -122,19 +122,15 @@
     if (loc === 'overseas') warnings.push('overseasNotice');
 
     var isUnsure = (purpose === '' || purpose === 'unsure');
-    var isF4 = code === 'F-4' || code.indexOf('F-4') === 0;
+    var isF4 = /^F-4(?:-[A-Z0-9]+)?$/.test(code);
 
     var recommended = purpose;
     var confidence = 'medium';
 
     if (isUnsure) {
-      if (card === 'no' && loc !== 'overseas') {
+      if (purpose === '' && card === 'no' && loc !== 'overseas') {
         recommended = isF4 ? 'residence_report' : 'registration';
         confidence = 'medium';
-      } else if (card === 'yes') {
-        recommended = 'extension';
-        confidence = 'low';
-        warnings.push('unsureGuidance');
       } else {
         recommended = 'unsure';
         confidence = 'low';
@@ -254,9 +250,9 @@
     close: '닫기',
     goHikorea: '하이코리아 바로가기',
     viewDocs: '구비서류 체크리스트 보기',
-    saveResult: '결과 저장',
+    saveResult: '결과 복사',
     saved: '복사됨',
-    saveFail: '복사하지 못했어요. 직접 화면을 저장하세요.',
+    saveFail: '자동 복사가 안 돼요. 아래 내용을 선택해 복사하세요.',
     hotline: '예약이나 절차가 헷갈리면 외국인종합안내센터 1345로 문의하세요.',
     call1345: '1345 전화',
 
@@ -552,9 +548,9 @@
     close: 'Close',
     goHikorea: 'Go to HiKorea',
     viewDocs: 'View document checklist',
-    saveResult: 'Save result',
+    saveResult: 'Copy result',
     saved: 'Copied',
-    saveFail: 'Could not copy. Please save the screen yourself.',
+    saveFail: 'Select and copy the text below.',
     hotline: 'If reservations or procedures are confusing, call the Immigration Contact Center at 1345.',
     call1345: 'Call 1345',
 
@@ -850,9 +846,9 @@
     close: '关闭',
     goHikorea: '前往 HiKorea',
     viewDocs: '查看所需材料清单',
-    saveResult: '保存结果',
+    saveResult: '复制结果',
     saved: '已复制',
-    saveFail: '复制失败，请自行保存屏幕。',
+    saveFail: '请选中下方文字并复制。',
     hotline: '如果对预约或手续有疑问，请拨打外国人综合服务中心 1345 咨询。',
     call1345: '拨打 1345',
 
@@ -1456,7 +1452,6 @@
   /* ----------------------------------------------------------------- state */
   var DONE_KEY = 'paradiso_hikorea_steps_done';
   var state = {
-    visaCode: '',
     purpose: '',
     card: '',
     loc: '',
@@ -1482,6 +1477,18 @@
     try { if (window.localStorage) window.localStorage.setItem(DONE_KEY, JSON.stringify(state.done)); } catch (e) { /* noop */ }
   }
 
+  // A status passed by another screen is an editable suggestion. Once cleared
+  // or explicitly skipped, it must not reappear in the result or a link.
+  function answerCode() {
+    if (state.code === '__skip__') return '';
+    var code = state.code.toUpperCase().replace(/[‐‑‒–—―−﹣－]/g, '-')
+      .replace(/\s*-\s*/g, '-').replace(/^([A-Z])\s*(\d)/, '$1-$2');
+    return window.VisablePrep && window.VisablePrep.code(code) ? code : '';
+  }
+  function choosePurpose(purpose) {
+    if (state.purpose !== purpose) state.expiry = '';
+    state.purpose = purpose;
+  }
   function needsExpiry() { return state.purpose === 'extension'; }
   function totalSteps() { return needsExpiry() ? 5 : 4; }
 
@@ -1498,6 +1505,7 @@
   }
 
   function progressHtml() {
+    if (!state.purpose) return '';
     var total = totalSteps();
     var pct = Math.round((state.step / total) * 100);
     return '<div class="prh-progress" role="progressbar" aria-label="' + esc(STR.progressAria) +
@@ -1507,7 +1515,7 @@
   }
 
   function optBtn(field, value, label, selected) {
-    return '<button type="button" class="prh-opt' + (selected ? ' is-selected' : '') + '" data-prh-action="pick" data-prh-field="' + esc(field) + '" data-prh-value="' + esc(value) + '">' +
+    return '<button type="button" class="prh-opt' + (selected ? ' is-selected' : '') + '" aria-pressed="' + String(selected) + '" data-prh-action="pick" data-prh-field="' + esc(field) + '" data-prh-value="' + esc(value) + '">' +
       '<span>' + esc(label) + '</span><span class="prh-opt-check" aria-hidden="true">✓</span></button>';
   }
 
@@ -1531,12 +1539,12 @@
   }
 
   function suggestionPanelHtml() {
-    var sugg = suggestionsFor(state.code || state.visaCode);
+    var sugg = suggestionsFor(answerCode());
     if (!sugg) return '';
     var chips = sugg.map(function (id) {
       return '<button type="button" class="prh-chip" data-prh-action="pick-suggestion" data-prh-value="' + esc(id) + '">' + esc(purposeLabel(id)) + '</button>';
     }).join('');
-    return '<div class="prh-sugg"><p class="prh-sugg-title">' + esc(STR.statusSuggTitle) + ' · ' + esc(normalizeCode(state.code || state.visaCode)) + '</p>' +
+    return '<div class="prh-sugg"><p class="prh-sugg-title">' + esc(STR.statusSuggTitle) + ' · ' + esc(answerCode()) + '</p>' +
       '<div class="prh-chips">' + chips + '</div>' +
       '<p class="prh-sugg-caution">' + esc(STR.statusSuggCaution) + '</p></div>';
   }
@@ -1789,7 +1797,7 @@
     } else if (state.step === 4) {
       var lastOnFour = !needsExpiry();
       html += '<h3 class="prh-q">' + esc(STR.q4) + '</h3><p class="prh-help">' + esc(STR.q4Help) + '</p>';
-      html += '<div class="prh-field"><input type="text" class="prh-input" id="prhCode" inputmode="text" autocomplete="off" spellcheck="false" placeholder="' + esc(STR.q4Placeholder) + '" aria-label="' + esc(STR.q4) + '" value="' + esc(state.code) + '" data-prh-field="code">';
+      html += '<div class="prh-field"><input type="text" class="prh-input" id="prhCode" inputmode="text" autocomplete="off" spellcheck="false" placeholder="' + esc(STR.q4Placeholder) + '" aria-label="' + esc(STR.q4) + '" value="' + esc(state.code === '__skip__' ? '' : state.code) + '" data-prh-field="code">';
       html += '<div class="prh-options">' + optBtn('code', '__skip__', STR.q4Skip, state.code === '__skip__') + '</div></div>';
       html += navHtml({ last: lastOnFour });
     } else if (state.step === 5) {
@@ -1819,8 +1827,8 @@
       reservationPurpose: state.purpose,
       hasRegistrationCard: state.card,
       currentLocation: state.loc,
-      statusCode: (state.code && state.code !== '__skip__') ? state.code : (state.visaCode || ''),
-      expiryDate: (state.expiry && state.expiry !== '__skip__') ? state.expiry : ''
+      statusCode: answerCode(),
+      expiryDate: needsExpiry() && state.expiry !== '__skip__' ? state.expiry : ''
     });
     state.lastModel = model;
 
@@ -1828,7 +1836,7 @@
     var confKey = model.confidence === 'high' ? 'confHigh' : (model.confidence === 'low' ? 'confLow' : 'confMedium');
     var confCls = model.confidence === 'high' ? ' is-high' : (model.confidence === 'low' ? ' is-low' : '');
 
-    var html = '<div class="prh-nav" style="margin-top:0"><button type="button" class="prh-btn" data-prh-action="back-to-photos">‹ ' + esc(STR.uxBackToBooking) + '</button></div>';
+    var html = '<div class="prh-nav" style="margin-top:0"><button type="button" class="prh-btn" data-prh-action="back">‹ ' + esc(STR.back) + '</button></div>';
 
     // Result card
     html += '<div class="prh-result-card">';
@@ -1890,14 +1898,19 @@
 
     html += '</details>';
 
-    // CTAs (hierarchy: Go to HiKorea · View docs (if code) · Save result · Start over)
+    // Keep the official link first. Offer a matching checklist only where available.
     html += '<div class="prh-ctas">';
-    var docCode = (state.code && state.code !== '__skip__') ? state.code : (state.visaCode || '');
-    if (docCode) {
-      var docType = (model.recommendedPurpose === 'extension') ? 'ext' : ((model.recommendedPurpose === 'change_status') ? 'change' : 'new');
-      html += '<button type="button" class="prh-cta" data-action="open-doc-modal" data-vcode="' + esc(docCode) + '" data-type="' + docType + '">' + esc(STR.viewDocs) + '</button>';
+    // Never substitute visa issuance for a different task, or use a current
+    // status as the target of a change. Only registered codes may enter URLs.
+    var docCode = answerCode();
+    var task = model.recommendedPurpose;
+    if (!isLow && window.VisablePrep && window.VisablePrep.procedure(task)) {
+      var href = 'prepare.html?procedure=' + task + (docCode ? '&current=' + encodeURIComponent(docCode) : '');
+      html += '<a class="prh-cta" href="' + esc(href) + '">' + esc(STR.viewDocs) + '</a>';
+    } else if (!isLow && task === 'change_status') {
+      html += '<a class="prh-cta" href="immigration-checklists.html?procedure=change">' + esc(STR.viewDocs) + '</a>';
     }
-    html += '<button type="button" class="prh-cta" data-prh-action="save-result">' + esc(STR.saveResult) + '</button>';
+    html += '<button type="button" class="prh-cta" data-prh-action="save-result">' + esc(typeof tx === 'function' ? tx('actionCopyResult') : STR.saveResult) + '</button>';
     html += '<button type="button" class="prh-cta" data-prh-action="restart">' + esc(STR.restart) + '</button>';
     html += '</div>';
 
@@ -1962,7 +1975,7 @@
   }
 
   function focusWizardHeading() {
-    var heading = document.querySelector('#prhTabPanel .prh-q');
+    var heading = document.querySelector('#prhTabPanel .prh-q, #prhTabPanel .prh-result-kicker');
     if (heading && typeof heading.focus === 'function') {
       heading.setAttribute('tabindex', '-1');
       heading.focus({ preventScroll: true });
@@ -1977,6 +1990,7 @@
     if (state.step >= total) {
       state.view = 'result';
       render();
+      focusWizardHeading();
       return;
     }
     state.step += 1;
@@ -1990,9 +2004,10 @@
       state.view = 'wizard';
       state.step = totalSteps();
       render();
+      focusWizardHeading();
       return;
     }
-    if (state.step > 1) { state.step -= 1; render(); return; }
+    if (state.step > 1) { state.step -= 1; render(); focusWizardHeading(); return; }
     // step 1 → leave the wizard back to the photo guide
     state.view = 'guide';
     render();
@@ -2029,10 +2044,12 @@
   function saveResult(btn) {
     var text = buildResultText();
     function done() { if (btn) { var o = btn.textContent; btn.textContent = STR.saved; setTimeout(function () { btn.textContent = o; }, 1600); } }
-    function manual() { window.prompt(STR.saveFail, text); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, manual);
-    } else manual();
+    function manual() { if (btn && btn.isConnected) window.prompt(STR.saveFail, text); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, manual);
+      } else manual();
+    } catch (e) { manual(); }
   }
 
   function copyGeneratedPassword(btn) {
@@ -2082,7 +2099,7 @@
     if (action === 'pick') {
       var field = actionEl.getAttribute('data-prh-field');
       var value = actionEl.getAttribute('data-prh-value');
-      if (field === 'purpose') state.purpose = value;
+      if (field === 'purpose') choosePurpose(value);
       else if (field === 'card') state.card = value;
       else if (field === 'loc') state.loc = value;
       else if (field === 'code') state.code = value;
@@ -2092,9 +2109,11 @@
         goNext();
       } else {
         render();
+        var selected = getBody().querySelector('.prh-opt.is-selected');
+        if (selected) selected.focus();
       }
     } else if (action === 'pick-suggestion') {
-      state.purpose = actionEl.getAttribute('data-prh-value');
+      choosePurpose(actionEl.getAttribute('data-prh-value'));
       goNext();
     } else if (action === 'next') {
       goNext();
@@ -2135,7 +2154,7 @@
     } else if (action === 'restart') {
       // Restart the finder only — stay inside the reservation tab.
       state.purpose = ''; state.card = ''; state.loc = '';
-      state.code = state.visaCode ? normalizeCode(state.visaCode) : '';
+      state.code = '';
       state.expiry = ''; state.step = 1; state.lastModel = null;
       state.tab = 'reservation'; state.view = 'wizard';
       render();
@@ -2164,6 +2183,15 @@
 
   function onInput(e) {
     var t = e.target;
+    if (t && (t.id === 'prhCode' || t.id === 'prhExpiry')) {
+      onChange(e);
+      var skip = getBody().querySelector('.prh-opt.is-selected');
+      if (skip) {
+        skip.classList.remove('is-selected');
+        skip.setAttribute('aria-pressed', 'false');
+      }
+      return;
+    }
     if (!t || !t.hasAttribute || !t.hasAttribute('data-prh-account-id')) return;
     updateAccountIdUi(t.value);
   }
@@ -2216,11 +2244,10 @@
   function reset(opts) {
     opts = opts || {};
     loadDone();
-    state.visaCode = opts.visaCode || '';
     state.purpose = '';
     state.card = '';
     state.loc = '';
-    state.code = opts.visaCode ? normalizeCode(opts.visaCode) : '';
+    state.code = String(opts.visaCode || '').toUpperCase().replace(/\s+/g, '');
     state.expiry = '';
     state.step = 1;
     state.zoom = '';
