@@ -2362,5 +2362,14 @@
         state.entryKey !== history.state?.sgKey && history.state?.sgKey) start(state.query);
   });
   window.addEventListener('paradiso-language-applied', function () { if (state && bundle) render(false); });
-  if (document.body.classList.contains('searched')) { var q0 = document.getElementById('q'); if (q0 && q0.value) start(q0.value); }
+  if (document.body.classList.contains('searched')) {
+    var q0 = document.getElementById('q');
+    if (q0 && q0.value) {
+      // The static bookmark shell already contains the query. Fetch in
+      // parallel, then let initUI publish the canonical query and evidence
+      // together. It may fail and wait for a manual retry.
+      if (typeof dataReady !== 'undefined' && !dataReady) api.prepare();
+      else start(q0.value);
+    }
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

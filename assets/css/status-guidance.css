@@ -113,6 +113,20 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-candidate small { color: var(--cs-muted); font-size: 13px; }
 .sg-disclaimer { margin-top: 30px; font-size: 12px; color: var(--cs-muted); line-height: 1.6; }
 .sg-load, .sg-failed { padding: 20px 0; color: var(--cs-muted); }
+/* Keep lower disclosures and the footer below the first view while the
+   reader resolves. Only the contents of the answer slot are replaced. */
+.sg-load {
+  min-height: calc(100vh - 128px); min-height: calc(100svh - 128px);
+  font-size: 1rem; line-height: 1.6;
+}
+.sg-load::after {
+  content: ''; display: block; margin-block-start: 2rem;
+  width: min(100%, 40rem); height: 3.5rem;
+  border-block: 1px solid var(--cs-line);
+}
+#csCatalogueState { max-width: 820px; margin-block-end: 40px; }
+#csCatalogueState p { margin: 0; }
+#csCatalogueState button { margin-block-start: 12px; }
 .sg-failed .sg-btn { margin-top: 10px; }
 
 /* shell integration */
@@ -399,6 +413,7 @@ html .sg[dir="ltr"] { text-align: left; }
    behind disclosures; every action is a labelled 44px+ row. Tokens: --cs-*. */
 /* Measurement and focus follow a layout change in the same frame. */
 #statusGuidance.sg { max-width: 820px; transition-property:none; }
+#statusGuidance.sg:not(:empty):not([hidden]) { display:flow-root; }
 
 /* B · overview */
 .sg-overview { margin-top: 22px; padding: 16px 18px 14px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-row); }

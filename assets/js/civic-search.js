@@ -1334,6 +1334,59 @@
     startGuide(goal, value);
     return true;
   }
+  // The results header can be visible before its legacy data source.
+  // Keep the active tool clickable and show recovery in the visible results,
+  // not in the hidden landing page. No query text is repeated in the notice.
+  var catalogueFailed = false;
+  function showCatalogueState() {
+    var note = document.getElementById('csCatalogueState');
+    var focused = note && note.contains(document.activeElement);
+    var results = document.getElementById('mainContent');
+    var searched = document.body.classList.contains('searched');
+    if (!searched || (typeof dataReady !== 'undefined' && dataReady)) {
+      if (note) note.remove();
+      if (focused && searched && results) {
+        results.tabIndex = -1;
+        results.focus({ preventScroll:true });
+      }
+      document.body.removeAttribute('data-cs-catalogue');
+      return;
+    }
+    if (!results) return;
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'csCatalogueState';
+      var tool = document.getElementById('csToolMatch');
+      if (tool && tool.parentNode === results) tool.after(note);
+      else results.prepend(note);
+    }
+    document.body.setAttribute('data-cs-catalogue', catalogueFailed ? 'failed' : 'loading');
+    note.lang = document.documentElement.lang;
+    note.dir = document.documentElement.dir || 'ltr';
+    var message = document.createElement('p');
+    message.setAttribute('role', catalogueFailed ? 'alert' : 'status');
+    message.textContent = t('preparing');
+    note.className = catalogueFailed ? 'sg-failed' : 'sg-load';
+    note.replaceChildren(message);
+    if (catalogueFailed) {
+      var error = typeof tx === 'function' && tx('visaDataLoadError');
+      message.textContent = error && error !== 'visaDataLoadError' ? error : t('unavailable');
+      var retry = document.createElement('button');
+      retry.className = 'sg-btn'; retry.type = 'button';
+      retry.textContent = t('retry');
+      retry.onclick = function () {
+        if (window.Visable?.boot?.loadVisaData) window.Visable.boot.loadVisaData();
+        else location.reload();
+      };
+      note.append(retry);
+    }
+    // Keep keyboard users inside the results, without taking focus away
+    // from anyone who has already moved on to another tool or field.
+    if (focused) {
+      message.tabIndex = -1;
+      (note.querySelector('button') || message).focus({ preventScroll:true });
+    }
+  }
   function searchFromHome(value, preset) {
     value = String(value || '').trim();
     if (!value) { root.querySelector('#civicQuery').focus(); return; }
@@ -1355,6 +1408,8 @@
     find(value);
     if (typeof dataReady !== 'undefined' && !dataReady) {
       queuedQuery = value;
+      showCatalogueState();
+      if (!catalogueFailed) window.VisableStatusGuidance?.prepare?.();
       window.ParadisoUnifiedSearch?.rememberSearch?.(value);
       return;
     }
@@ -1704,7 +1759,13 @@
       if (!q.trim() && event.state?.vsPurpose) restoreJourney(event.state.vsPurpose);
     });
     window.addEventListener('hashchange', openDirectoryForHash);
+    document.addEventListener('paradiso:data-loading', function () {
+      catalogueFailed = false;
+      showCatalogueState();
+    });
     document.addEventListener('paradiso:data-ready', function () {
+      catalogueFailed = false;
+      showCatalogueState();
       if (!queuedQuery) return;
       var value = queuedQuery;
       queuedQuery = '';
@@ -1713,12 +1774,16 @@
       if (!document.body.classList.contains('searched') || document.getElementById('q')?.value.trim() !== value) return;
       window.Visable?.search?.renderResults(value);
     });
-    document.addEventListener('paradiso:data-failed', function () { if (queuedQuery) homeStatus(t('unavailable')); });
+    document.addEventListener('paradiso:data-failed', function () {
+      catalogueFailed = true;
+      showCatalogueState();
+    });
     document.addEventListener('visable:guidance-unavailable', function () {
       if (guide) guide.offer({kind:'failed'});
     });
     document.addEventListener('visable:guidance-rendered', function () { var box = document.getElementById('csToolMatch'); if (box) placeToolMatch(box); });
     document.addEventListener('paradiso:landing-reset', function () {
+      showCatalogueState();
       var match = document.getElementById('csToolMatch'); if (match) match.remove();
       ++sequence; query = ''; queuedQuery = ''; intent = null; rawFirst = false; domain = ''; panel.innerHTML = ''; rawSummary(null); raw.open = false;
       document.body.classList.remove('cs-sheet');
@@ -1758,6 +1823,7 @@
       }
       if (aboutOpen) root.querySelector('.cs-about').open = true;
       if (query) find(query);
+      showCatalogueState();
     });
     if (document.body.classList.contains('searched')) find(document.getElementById('q').value);
     // Phones, result page: the sticky search header slides away while reading down and returns on

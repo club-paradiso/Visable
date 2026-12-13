@@ -117,3 +117,88 @@ test('a failed catalogue can be retried without duplicating publication or reusi
   expect(log.publications[0].evidence).toBeGreaterThan(0);
   expect(log.failures).toBe(1);
 });
+
+for (const bookmark of [false, true]) {
+  test(
+    (bookmark ? 'a direct bookmark' : 'an early submission') +
+      ' offers a retry at the result and keeps its destination',
+    async ({ page }) => {
+      const failure = (r) => r.abort();
+      await page.route('**/visa_data.json', failure);
+      await page.goto('/index.html?lang=ko' + (bookmark ? '&q=E-7' : ''));
+      await page.waitForFunction(() => window.startup.failures > 0);
+      if (!bookmark) {
+        await page.fill('#civicQuery', 'E-7');
+        await page.press('#civicQuery', 'Enter');
+      }
+      const box = page.locator('#csCatalogueState');
+      await expect(box.getByRole('alert')).toContainText('비자 데이터를 불러오지');
+      const retry = box.getByRole('button', { name: '다시 시도' });
+      await expect(retry).toBeInViewport();
+      await expect(page.locator('#sgQuestionTitle')).toHaveCount(0);
+      await page.unroute('**/visa_data.json', failure);
+      const url = page.url();
+      const next = await hold(page, '**/visa_data.json');
+      try {
+        await retry.press('Enter');
+        await expect(box.getByRole('status')).toBeVisible();
+        await expect(box.getByRole('status')).toBeFocused();
+        await expect(retry).toHaveCount(0);
+        await expect(page.locator('#sgQuestionTitle')).toHaveCount(0);
+      } finally {
+        next();
+      }
+      await expect(page.locator('#sgQuestionTitle')).toContainText('E-7');
+      await expect(box).toHaveCount(0);
+      await expect(page.locator('#mainContent')).toBeFocused();
+      await expect(page.locator('#q')).toHaveValue('E-7');
+      await expect(page).toHaveURL(url);
+      expect((await page.evaluate(() => window.startup.publications)).length).toBe(1);
+    },
+  );
+}
+
+test('Back cancels the visible loading state and a late answer cannot reopen the search', async ({
+  page,
+}) => {
+  const release = await hold(page, '**/visa_data.json');
+  try {
+    await page.goto('/index.html?lang=ko');
+    await page.fill('#civicQuery', 'D-2');
+    await page.press('#civicQuery', 'Enter');
+    await expect(page.locator('#csCatalogueState [role=status]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('body')).toHaveClass(/landing/);
+    await expect(page.locator('#csCatalogueState')).toHaveCount(0);
+    release();
+    await page.waitForFunction(() => window.startup.publications.length === 1);
+    await expect(page.locator('body')).toHaveClass(/landing/);
+    await expect(page.locator('#civicQuery')).toBeVisible();
+    await expect(page.locator('#statusGuidance')).toBeHidden();
+  } finally {
+    release();
+  }
+});
+
+test('loading the guide reserves the result slot and keeps lower links from shifting into a tap', async ({
+  page,
+}) => {
+  const release = await hold(page, '**/data/status-guidance-202609.json');
+  try {
+    await page.goto('/index.html?lang=ko');
+    await page.waitForFunction(() => window.startup.publications.length === 1);
+    await page.fill('#civicQuery', 'D-2');
+    await page.press('#civicQuery', 'Enter');
+    const box = page.locator('#statusGuidance');
+    await expect(box).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#civicRawSources')).not.toBeInViewport();
+    const first = await box.boundingBox();
+    release();
+    await expect(box).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#sgQuestionTitle')).toBeInViewport();
+    const final = await box.boundingBox();
+    expect(Math.abs(first.y - final.y)).toBeLessThan(2);
+  } finally {
+    release();
+  }
+});

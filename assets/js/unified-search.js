@@ -1311,7 +1311,12 @@
     var q = currentQuery();
     if (!q) return;
     var input = document.getElementById('q');
-    if (!input || input.disabled) { setTimeout(bootFromUrl, 300); return; }
+    if (!input || input.disabled) {
+      // The catalogue publishes once on success, including a manual retry.
+      // A failed read should never leave a permanent timer polling the page.
+      document.addEventListener('paradiso:data-ready', bootFromUrl, { once:true });
+      return;
+    }
     if (input.value === q) return;
     input.value = q;
     var form = document.getElementById('searchForm');
