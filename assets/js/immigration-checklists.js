@@ -304,6 +304,7 @@ function filterStatusCandidatesByQuery(candidateCodes, query, lang) {
       info.name + ' ' +
       (info.name_ko || '') + ' ' +
       info.en + ' ' +
+      (rawEntry.name || '') + ' ' + (rawEntry.en || '') + ' ' +
       (rawEntry['zh-CN'] || '') + ' ' +
       (rawEntry.vi || '') + ' ' +
       (rawEntry.id || '') + ' ' +
@@ -425,87 +426,41 @@ function getVisaInfo(rawCode, optLang) {
   if (!rawCode) {
     return { name: '알 수 없음', en: 'Unknown', desc: '체류자격 정보', name_ko: '알 수 없음', localized_name: 'Unknown' };
   }
+  // Some rows describe several codes or an administrative notation. Never
+  // substitute the first part before "·", or invent a subtype from a parent.
   var clean = String(rawCode).trim();
-  var code = clean.split(' ')[0].split('·')[0].split('(')[0].trim();
-
-  var rawEntry = VISA_DESCRIPTIONS[clean] || VISA_DESCRIPTIONS[code];
-  if (!rawEntry) {
-    var parts = code.split('-');
-    if (parts.length >= 3) {
-      rawEntry = VISA_DESCRIPTIONS[parts.slice(0, 3).join('-')] || VISA_DESCRIPTIONS[parts.slice(0, 2).join('-')];
-    } else if (parts.length === 2) {
-      rawEntry = VISA_DESCRIPTIONS[parts[0]];
-    }
+  var code = clean==='F-5 전체' ? 'F-5' : clean;
+  var local = Object.hasOwn(VISA_DESCRIPTIONS, code) ? VISA_DESCRIPTIONS[code] : {};
+  var directory = window.VisableStatusDirectory;
+  var names = directory?.names(code) || {};
+  var korean = directory?.name(code, 'ko') || local.name || code;
+  var english = names.en || local.en;
+  var translated = names[lang] || window.VisableStatusLabels?.get(code,lang) || local[lang];
+  if (lang==='ko') translated = korean;
+  if (!translated && lang==='zh-TW' && local['zh-CN']) {
+    translated = window.ParadisoZhT?.convert(local['zh-CN']) || local['zh-CN'];
   }
-
-  if (!rawEntry) {
-    return {
-      code: code,
-      name: code,
-      name_ko: code,
-      en: code,
-      localized_name: code,
-      zh: code,
-      vi: code,
-      id: code,
-      ja: code,
-      ar: code,
-      desc: (lang === 'en' ? 'Visa status ' : lang === 'zh-CN' ? '滞留资格 ' : lang === 'vi' ? 'Tư cách lưu trú ' : lang === 'id' ? 'Status visa ' : '체류자격 ') + code
-    };
+  var label = translated || english || korean;
+  var labelLang = translated ? lang : english ? 'en' : 'ko';
+  var desc = local['desc_'+lang] || local.desc_en || local.desc;
+  if (lang==='zh-CN' || lang==='zh-TW') {
+    desc = local.desc_zh || desc;
+    if (desc && lang==='zh-TW') desc = window.ParadisoZhT?.convert(desc) || desc;
   }
-
-  var nameKo = rawEntry.name;
-  var nameEn = rawEntry.en || rawEntry.name;
-  var localizedName = nameKo;
-  var desc = rawEntry.desc;
-  var navigationName = window.VisableStatusLabels?.get(code, lang);
-
-  if (navigationName && !rawEntry[lang]) {
-    localizedName = navigationName;
-    desc = rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'en') {
-    localizedName = nameEn;
-    desc = rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'zh-CN') {
-    localizedName = rawEntry['zh-CN'] || nameEn;
-    desc = rawEntry.desc_zh || rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'zh-TW') {
-    var zhName = rawEntry['zh-CN'] || nameEn;
-    localizedName = (window.ParadisoZhT && window.ParadisoZhT.convert) ? window.ParadisoZhT.convert(zhName) : zhName;
-    var zhDesc = rawEntry.desc_zh || rawEntry.desc_en || rawEntry.desc;
-    desc = (window.ParadisoZhT && window.ParadisoZhT.convert) ? window.ParadisoZhT.convert(zhDesc) : zhDesc;
-  } else if (lang === 'vi') {
-    localizedName = rawEntry.vi || nameEn;
-    desc = rawEntry.desc_vi || rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'id') {
-    localizedName = rawEntry.id || nameEn;
-    desc = rawEntry.desc_id || rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'ja') {
-    localizedName = rawEntry.ja || rawEntry['zh-CN'] || nameEn;
-    desc = rawEntry.desc_ja || rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'tl') {
-    localizedName = rawEntry.tl || nameEn;
-    desc = rawEntry.desc_tl || rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'ru') {
-    localizedName = rawEntry.ru || nameEn;
-    desc = rawEntry.desc_ru || rawEntry.desc_en || rawEntry.desc;
-  } else if (lang === 'ar') {
-    localizedName = rawEntry.ar || nameEn;
-    desc = rawEntry.desc_ar || rawEntry.desc_en || rawEntry.desc;
-  }
-
   return {
     code: code,
-    name: (lang === 'ko' || !localizedName || localizedName === nameKo) ? nameKo : (nameKo + ' (' + localizedName + ')'),
-    name_ko: nameKo,
-    en: nameEn,
-    localized_name: localizedName,
-    zh: rawEntry['zh-CN'] || nameEn,
-    vi: rawEntry.vi || nameEn,
-    id: rawEntry.id || nameEn,
-    ja: rawEntry.ja || nameEn,
-    ar: rawEntry.ar || nameEn,
-    desc: desc
+    name: label===korean ? korean : korean+' ('+label+')',
+    name_ko: korean,
+    en: english || korean,
+    localized_name: label,
+    labelLang: labelLang,
+    zh: names['zh-CN'] || local['zh-CN'] || english,
+    vi: names.vi || local.vi || english,
+    id: names.id || local.id || english,
+    ja: names.ja || local.ja || english,
+    ar: names.ar || local.ar || english,
+    desc: desc || '',
+    caution: directory?.caution(code,lang) || ''
   };
 }
 
@@ -1051,7 +1006,8 @@ function renderStatusCandidates() {
 
     var textCol = element('div', 'candidate-text-col');
     textCol.appendChild(element('h4', '', info.name));
-    textCol.appendChild(element('p', '', info.desc + ' · ' + count + scenarioSuffix));
+    textCol.appendChild(element('p', '', (info.desc ? info.desc + ' · ' : '') + count + scenarioSuffix));
+    if (info.caution) textCol.appendChild(element('p', 'candidate-warning', info.caution));
 
     append(btn, [codeCol, textCol]);
 
@@ -1142,8 +1098,29 @@ function renderGuidedStep4() {
 
   var info = getVisaInfo(item.status_code, state.lang);
   $('summary-proc-tag').textContent = getProcedureTitle(state.procedure, state.lang);
-  $('summary-code-tag').textContent = item.status_code + ' ' + info.name_ko;
-  $('summary-scenario-title').textContent = item.scenario;
+  var tag = $('summary-code-tag');
+  var title = $('summary-scenario-title');
+  tag.textContent = item.status_code;
+  if (info.name_ko !== item.status_code) {
+    tag.append(' ');
+    var canonical = element('bdi','',info.name_ko);
+    canonical.lang='ko';
+    tag.appendChild(canonical);
+  }
+  title.replaceChildren();
+  if (info.localized_name!==info.name_ko) {
+    var translated = element('bdi','',info.localized_name);
+    translated.lang=info.labelLang;
+    title.appendChild(translated);
+  }
+  var scenario = element('bdi','',item.scenario);
+  scenario.lang='ko';
+  title.appendChild(scenario);
+  var notice = $('summary-publication');
+  if (notice) {
+    notice.hidden=!info.caution;
+    notice.textContent=info.caution;
+  }
   var edition = getDataset().source_document_date;
   // An active release can differ from the built-in snapshot. Only show an
   // edition actually present on this dataset or the named baseline release.
@@ -1152,8 +1129,7 @@ function renderGuidedStep4() {
   $('summary-provenance').textContent = [date,window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line].filter(Boolean).join(' · ');
   $('summary-provenance').dir = 'auto';
   $('summary-code-tag').dir = 'ltr';
-  $('summary-scenario-title').lang = 'ko';
-  $('summary-scenario-title').dir = 'ltr';
+  title.dir = 'auto';
   // Never print the internal review enum: every compiled checklist is reference guidance.
   $('summary-review-tag').textContent = window.VisableChecklistText(state.lang).reference;
 

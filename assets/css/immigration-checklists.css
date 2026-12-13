@@ -1098,7 +1098,12 @@ main {
 }
 .app-guidance-card p { margin: 0; color: var(--info-text, #214e70); white-space: pre-wrap; }
 
-#summary-exception {margin-block:.75em;font-weight:650;line-height:1.6}
+#summary-exception,#summary-publication {margin-block:.75em;font-weight:650;line-height:1.6}
+#summary-publication {border-inline-start:3px solid currentColor;padding-inline-start:.7rem}
+#summary-code-tag {display:inline-block;max-width:100%;overflow-wrap:anywhere;font-size:.875rem}
+.summary-scenario-title bdi {display:block;line-height:1.5;overflow-wrap:anywhere}
+.summary-scenario-title bdi + bdi {font-size:1rem;font-weight:500;letter-spacing:normal}
+.candidate-text-col .candidate-warning {font-size:.95rem;font-weight:650;color:var(--ink)}
 .app-guidance-card p + p {margin-top:.75em}
 .app-guidance-card [lang=ko] {text-align:left}
 .ic-law {display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;margin-top:.6em;font-size:1rem}

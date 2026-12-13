@@ -4,13 +4,8 @@
 (function (global) {
   'use strict';
   const source = global.PrepStatusCodes;
-  const store = global.VisablePrep;
-  if (!source || !store || !store.codes.every((code) => source.codes[code]?.names?.ko)) return;
+  if (!source?.codes || !source?.copy) return;
   const { codes, copy } = source;
-  const families = store.codes.filter((code) => !codes[code].parent);
-  const children = new Map(families.map((parent) => [parent, []]));
-  for (const code of store.codes) if (codes[code].parent) children.get(codes[code].parent).push(code);
-  const all = families.flatMap((code) => [code, ...children.get(code)]);
   const plain = (s) =>
     s
       .normalize('NFKC')
@@ -53,6 +48,17 @@
     const label = names?.[lang] || global.VisableStatusLabels?.get(code, lang) || names?.en || names?.ko || '';
     return global.VisableStatusLabels?.display?.(code, lang, label) || label;
   }
+  // Checklists need only the public directory. They neither load the
+  // personal store nor read a current status to select a scenario.
+  global.VisableStatusDirectory = Object.freeze({ name, caution, names:code => row(code)?.names });
+
+  const store = global.VisablePrep;
+  if (!store || !store.codes.every((code) => source.codes[code]?.names?.ko)) return;
+  const families = store.codes.filter((code) => !codes[code].parent);
+  const children = new Map(families.map((parent) => [parent, []]));
+  for (const code of store.codes) if (codes[code].parent) children.get(codes[code].parent).push(code);
+  const all = families.flatMap((code) => [code, ...children.get(code)]);
+
   function options(role, previous, lang) {
     const t = copy[lang] || copy.en;
     return all
