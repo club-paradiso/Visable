@@ -153,8 +153,11 @@ test('a slow status lookup never displaces an exact tool or asks for a visa code
 });
 
 test('partial tool names work from autocomplete and Enter without a visa code', async ({ page }) => {
-  const input = await search(page, '신 청');
+  const input = await search(page, '신청');
   const first = page.locator('#civicSuggest [role="option"]').first();
+  await expect(first.locator('.cs-sug-label')).toHaveText(civic.paperwork);
+  await expect(page.locator('#civicSuggest [role="option"]')).toHaveCount(1);
+  await input.fill('신 청');
   await expect(first.locator('.cs-sug-label')).toHaveText(civic.paperwork);
   await first.click();
   await expect(page).toHaveURL(/form-helper\.html/);

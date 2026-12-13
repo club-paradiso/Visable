@@ -57,6 +57,17 @@ for (const q of ['체류','출입국','비자','visa','E-7','E-7-4','D-2-99']) {
   check('no enforcement shortcut for ' + q, () => assert(!run(q).items.some(i => i.tool === 'enforcement'), show(run(q))));
 }
 
+for (const [q, tool] of [['신청','forms'], ['AI','waymaker'], ['체류','browse'], ['입국','browse'],
+  ['국적','newhome'], ['직업','jobs'], ['visa','browse'], ['stay','browse']]) {
+  check('no incidental status fragments for ' + q, () => {
+    const r = run(q);
+    assert(r.items[0]?.tool === tool && r.items.every(item => !item.code), show(r));
+  });
+}
+for (const [q, code] of [['난민신청자','G-1-5'], ['K-Trainee','D-4-2K'], ['전문직업','E-5']]) {
+  check('preserve specific name ' + q, () => assert(run(q).items.some(i => i.code === code), show(run(q))));
+}
+
 /* 2. mandatory matrix ---------------------------------------------------- */
 check('E-7-1 → the exact subcode, under its parent', () => {
   const t = top('E-7-1');

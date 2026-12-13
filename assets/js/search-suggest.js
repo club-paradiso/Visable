@@ -240,7 +240,8 @@
   // just because its label starts with the word for immigration.
   var broadPrefixes = new Map([
     ['출입국', ['office']], ['신청', ['forms']], ['서류', ['forms', 'checklists']],
-    ['체류', []], ['비자', ['browse']], ['visa', ['browse']], ['stay', []], ['immigration', ['office']]
+    ['체류', ['browse']], ['비자', ['browse']], ['visa', ['browse']], ['stay', ['browse']], ['immigration', ['office']],
+    ['국적', ['newhome']], ['직업', ['jobs']], ['ai', ['waymaker']], ['입국', ['browse']]
   ]);
   var prefixCache = new WeakMap();
   function prefixTools(key, index) {
@@ -495,7 +496,10 @@
     // 4. names: "결혼이민" → F-6, "전문인력" → E-7-1 (only when the query is not just a code)
     if (!codeOnly && q.length >= 2) {
       var needle = text.replace(/[?？!.,]/g, '').trim();
-      if (needle.length >= 2) {
+      // A broad menu word is not a request for every status whose name
+      // contains it (신청 in 난민신청자, ai in K-Trainee). Longer names,
+      // explicit aliases, procedures and codes keep their own matches.
+      if (needle.length >= 2 && !broadPrefixes.has(titleKey(needle))) {
         var hits = [];
         Object.keys(index.codes).forEach(function (code) {
           var c = index.codes[code];
