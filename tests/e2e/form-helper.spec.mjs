@@ -311,3 +311,31 @@ test('compact navigation preserves drafts and review rows lead straight to the f
   await expect(page.locator('#fhRail')).toBeVisible();
   await expect(page.locator('.fh-top #fhTheme')).toBeVisible();
 });
+
+test('changing a linked form keeps the new form on reload and discards the old public preset', async ({ page }) => {
+  await boot(page, '?from=prepare&lang=ko&form=F04&type=extension');
+  await expect(page.locator('#fhExplain h1')).toContainText('F-4');
+  await page.locator('#fhExplain .fh-crumbs a').first().click();
+  await page.locator('.fh-card[data-form="F08"]').first().click();
+  await expect(page.locator('#fhExplain h1')).toContainText('체류지변경신고서');
+  await page.reload();
+  await expect(page.locator('#fhExplain h1')).toContainText('체류지변경신고서');
+  expect(new URL(page.url()).searchParams.has('type')).toBe(false);
+  await page.locator('#fhExplain .fh-crumbs a').first().click();
+  await page.reload();
+  await expect(page.locator('.fh-card').first()).toBeVisible();
+});
+
+test('a linked form honours a later language choice through reload without retaining the draft', async ({ page }) => {
+  await boot(page, '?from=waymaker&lang=ko&form=F08');
+  await page.locator('#fhStart').click();
+  await page.locator('#f_arc_no').fill('9801231234567');
+  await page.locator('#fhLang').selectOption('ar');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('#f_arc_no')).toHaveValue('980123-1234567');
+  expect(page.url()).not.toContain('980123');
+  await page.reload();
+  await expect(page.locator('#f_arc_no')).toHaveValue('');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+});

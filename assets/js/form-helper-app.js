@@ -26,7 +26,10 @@
   var st = { lang: 'ko', screen: 'home', formId: null, values: {}, stepIndex: 0, ops: [], issues: [], validation: [], query: '', from: null, zoom: 1, focusKey: null, pageImages: {}, fontReady: false, measure: null, glyphs: null, dirtyForms: {} };
   var app = {};
   var els = {};
-  var originTask = new URLSearchParams(location.search).get('from');
+  var initialParams = new URLSearchParams(location.search);
+  var originTask = initialParams.get('from') || (initialParams.get('source') === 'waymaker' ? 'waymaker' : '');
+  var includeLang = initialParams.has('lang');
+  var entryPreset = null;
   var returnPath = originTask === 'prepare' ? './prepare.html' : originTask === 'search' ? './index.html' : originTask === 'waymaker' ? './ai.html' : '';
   var entry = document.referrer ? new URL(document.referrer) : null;
   var canResume = entry && entry.origin === location.origin && history.length > 1 && (
@@ -118,20 +121,23 @@
   /* ── router ────────────────────────────────────────────────────────────── */
   function hashFor(s) {
     var p = [];
-    if (s.formId) p.push('form=' + s.formId);
+    if (s.formId && s.screen !== 'home') p.push('form=' + s.formId);
     if (s.screen && s.screen !== 'home') p.push('screen=' + s.screen);
     if (s.screen === 'edit') p.push('step=' + s.stepIndex);
-    if (p.length) return '#' + p.join('&');
     var params = new URLSearchParams();
     if (returnPath) params.set('from', originTask);
-    // A language set by an incoming link must survive refresh, including on
-    // devices that don't allow the site to save preferences.
-    if (new URLSearchParams(location.search).has('lang')) params.set('lang', st.lang);
-    return location.pathname + (params.toString() ? '?' + params : '');
+    // Never serialize input values. Reuse only a known blank-form preset on
+    // its own route. The directory and other forms must not inherit it.
+    if (s.screen !== 'home' && entryPreset && s.formId === entryPreset.id) {
+      entryPreset.query.forEach(function (value, key) { params.set(key, value); });
+    }
+    if (includeLang) params.set('lang', st.lang);
+    return location.pathname + (params.toString() ? '?' + params : '') + (p.length ? '#' + p.join('&') : '');
   }
   function go(screen, opts, replace) {
     opts = opts || {};
-    if (opts.formId !== undefined) st.formId = opts.formId;
+    if (screen === 'home') { st.formId = null; st.stepIndex = 0; }
+    else if (opts.formId !== undefined) st.formId = opts.formId;
     if (opts.stepIndex !== undefined) st.stepIndex = opts.stepIndex;
     st.screen = screen;
     var state = { screen: screen, formId: st.formId, stepIndex: st.stepIndex,
@@ -146,10 +152,14 @@
     }
   }
   window.addEventListener('popstate', function (ev) {
-    var s = ev.state || parseHash();
-    st.screen = s.screen || 'home'; st.formId = s.formId || st.formId; st.stepIndex = s.stepIndex || 0;
+    if (!data.defs) return;
+    var s = ev.state && ev.state.screen ? ev.state : parseHash();
+    st.screen = s.screen || 'home'; st.formId = st.screen === 'home' ? null : s.formId; st.stepIndex = s.stepIndex || 0;
     if (st.formId && !st.values[st.formId]) ensureValues(st.formId);
     if (st.screen !== 'home' && !st.formId) st.screen = 'home';
+    if (includeLang && new URLSearchParams(location.search).get('lang') !== st.lang) {
+      try { history.replaceState(history.state, '', hashFor(st)); } catch (e) {}
+    }
     render();
   });
   function parseHash() {
@@ -877,8 +887,16 @@
   function setLang(lang) {
     if (LOCALES.indexOf(lang) < 0) return;
     st.lang = lang; searchIndex = null;
+    includeLang = true;
+    if (data.defs) {
+      try { history.replaceState(history.state, '', hashFor(st)); } catch (e) {}
+    }
     try { localStorage.setItem('paradiso:language', lang); } catch (e) {}
-    loadPack(lang).then(function () { els.langSelect.value = lang; render(); });
+    loadPack(lang).then(function () {
+      if (st.lang !== lang || !data.defs) return;
+      els.langSelect.value = lang;
+      render();
+    });
   }
   function initTheme() {
     var dark = false;
@@ -943,7 +961,21 @@
         }
         else if (proc && Object.hasOwn(data.defs.waymaker,proc)) { target = data.defs.waymaker[proc].form; preset = data.defs.waymaker[proc].values || {}; }
         if (initial.formId) { st.formId = initial.formId; ensureValues(st.formId); st.screen = initial.screen; st.stepIndex = initial.stepIndex; }
-        if (target) { st.formId = target; var v = ensureValues(target); Object.keys(preset).forEach(function (k) { v[k] = preset[k]; }); st.screen = initial.formId ? initial.screen : 'explain'; }
+        // A bookmark may contain a previous form in the query and the newer
+        // selection in the fragment. The active form wins. Old direct URLs
+        // still open the same supported form and preselected checkbox.
+        if (target && (!initial.formId || (initial.formId === target && initial.screen !== 'home'))) {
+          var query = new URLSearchParams();
+          if (formParam) query.set('form', formParam);
+          var presets = data.defs.forms[target].waymakerTypes || {};
+          if (formParam && Object.hasOwn(presets, typeParam)) query.set('type', typeParam);
+          if (Object.hasOwn(data.defs.waymaker, proc) && data.defs.waymaker[proc].form === target) query.set('procedure', proc);
+          entryPreset = { id:target, query:query };
+          st.formId = target;
+          var v = ensureValues(target);
+          Object.keys(preset).forEach(function (k) { v[k] = preset[k]; });
+          st.screen = initial.formId ? initial.screen : 'explain';
+        }
         if (st.screen !== 'home' && !st.formId) st.screen = 'home';
         try { history.replaceState({ screen: st.screen, formId: st.formId, stepIndex: st.stepIndex, formDepth: history.state && history.state.formDepth || 0 }, '', hashFor(st)); } catch (e) {}
         render();
