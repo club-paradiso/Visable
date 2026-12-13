@@ -368,18 +368,65 @@ function filterStatusCandidatesByQuery(candidateCodes, query, lang) {
   });
 }
 
-function searchChecklistsByDocQuery(query, items, lang, readRow) {
-  var pool = items || (getDataset() && getDataset().items) || [];
+// No queries leave this page. Warm one small title pack on locale change,
+// independently from the source and the guided flow. Never replace an
+// expanded reference or take focus from someone already reading a result.
+var checkSearch = new Map();
+function prepareDocumentSearch(lang) {
+  var library = window.VisableDocuments;
+  if (lang==='ko' || !library?.vocabulary || checkSearch.has(lang)) return;
+  checkSearch.set(lang,null);
+  library.labels(lang).then(function (names) {
+    var lookup = library.vocabulary(names);
+    checkSearch.set(lang,lookup);
+    var cards = $('cards');
+    if (lang===state.lang && state.query && getDataset() && !cards.contains(document.activeElement)
+        && !cards.querySelector('details[open]')) render();
+  }, function () { checkSearch.delete(lang); });
+}
+
+// A compiled row may say “신청서” without giving the full document title.
+// Use the same guarded resolution as the checklist. Keep a draft separate
+// from its original row and never turn translations into submission rules.
+var lineRefs = new WeakMap();
+function documentLinks(row) {
+  var record = lineRefs.get(row);
+  if (record && record.text===row.required_text && record.status===row.status_code) return record.lines;
+  var lines = parseRequiredDocsStructured(row.required_text, row).items.map(function (entry) {
+    var id = entry.type==='alternative' ? '' : entry.applicationRef || window.VisableDocuments.reference(entry.label,row.status_code);
+    return {id:id, wording:entry.label, search:searchTerm(entry.label)};
+  });
+  lineRefs.set(row,{text:row.required_text,status:row.status_code,lines:lines});
+  return lines;
+}
+
+function lookupWords(query, lang) {
   var parts = splitQuery(query);
   var q = searchTerm(parts.words);
-  var aliases = q ? findDocumentAliases(parts.words).map(normalize) : [];
+  var localized = q && checkSearch.get(lang || state.lang)?.(parts.words);
+  var original = q && window.VisableDocuments?.reference(parts.words);
+  var aliases = localized ? Array.from(localized.words) : q && !original ? findDocumentAliases(parts.words).map(normalize) : [];
+  return {
+    codes: parts.codes,
+    term: q,
+    documents: localized ? localized.refs : original ? new Set([original]) : null,
+    mentions: function (text) { return !!q && (text.includes(q) || aliases.some(function (word) { return text.includes(word); })); }
+  };
+}
+
+function searchChecklistsByDocQuery(query, items, lang, readRow, lookup) {
+  var pool = items || (getDataset() && getDataset().items) || [];
+  var search = lookup || lookupWords(query, lang);
+  var q = search.term;
   var names = new Map();
   return pool.filter(function (original) {
     var code = original.status_code;
-    if (!parts.codes.every(function (typed) { return codeMatch(code, typed); })) return false;
+    if (!search.codes.every(function (typed) { return codeMatch(code, typed); })) return false;
     if (!q) return true;
-    var content = searchTerm(meta(readRow ? readRow(original) : original));
-    if (content.includes(q) || aliases.some(function (alias) { return content.includes(alias); })) return true;
+    var row = readRow ? readRow(original) : original;
+    var content = searchTerm(meta(row));
+    if (search.mentions(content)) return true;
+    if (search.documents && documentLinks(row).some(function (line) { return search.documents.has(line.id); })) return true;
     if (!names.has(code)) names.set(code, statusWords(code, lang, false));
     return names.get(code).includes(q);
   });
@@ -655,7 +702,7 @@ function getNoteTitle(key) {
 /* ------------------------------------------------------------------------- */
 /* CARD RENDERING (Results Section in Direct Search)                         */
 /* ------------------------------------------------------------------------- */
-function card(original) {
+function card(original, search) {
   var item = activeRow(original);
   var cardEl = element('article', 'doc-card');
   var lang = state.lang || 'ko';
@@ -681,6 +728,26 @@ function card(original) {
 
   append(head, [left, right]);
   cardEl.appendChild(head);
+
+  // Quote complete matching lines together or leave the text in Details.
+  // The same case can mention both the applicant and the principal holder.
+  if (search?.term && window.VisableDocuments) {
+    var hits = documentLinks(item).filter(function (line) {
+      return search.mentions(line.search) || search.documents?.has(line.id);
+    });
+    if (hits.length && hits.reduce(function (n,line) { return n+line.wording.length; },0)<=80) {
+      var excerpt = element('p','ic-excerpt');
+      excerpt.append((window.VisableSourceText?.(lang).sourceText || labels.asListed)+' · ');
+      hits.forEach(function (line, index) {
+        var phrase = element('q','',line.wording);
+        phrase.lang = 'ko';
+        phrase.dir = 'ltr';
+        if (index) excerpt.append(' · ');
+        excerpt.appendChild(phrase);
+      });
+      cardEl.appendChild(excerpt);
+    }
+  }
 
   var body = element('div', 'card-body');
   note(body, getNoteTitle('required'), canonicalChecklistApplicationFormText(item.required_text, item.status_code));
@@ -734,15 +801,16 @@ function card(original) {
   return cardEl;
 }
 
-function filtered() {
+function filtered(search) {
   var data = getDataset();
   if (!data || !Array.isArray(data.items)) return [];
   if (!state.query) return data.items;
-  return searchChecklistsByDocQuery(state.query, data.items, state.lang, activeRow);
+  return searchChecklistsByDocQuery(state.query, data.items, state.lang, activeRow, search);
 }
 
 function render() {
-  var results = filtered();
+  var search = lookupWords(state.query,state.lang);
+  var results = filtered(search);
   var target = $('cards');
   var dataset = getDataset();
   if (!dataset) return;
@@ -762,7 +830,7 @@ function render() {
     frag.appendChild(empty);
   } else {
     results.slice(0, state.limit).forEach(function (i) {
-      frag.appendChild(card(i));
+      frag.appendChild(card(i,search));
     });
   }
 
@@ -1910,6 +1978,7 @@ function applyReleaseDatasets(release) {
 function updateLanguage(locale) {
   var loc = locale || (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
   state.lang = loc;
+  prepareDocumentSearch(loc);
   var c = window.VisableChecklistText(loc);
   var journey = window.VisableJourneyText(loc);
 

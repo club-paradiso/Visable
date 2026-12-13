@@ -251,6 +251,32 @@
     ['자녀 명의 가족관계증명서(2명 이상이면 모두)','fam_rel'],['고용허가서 사본','eps'],
     ['사증발급인정서','cvi'],['표준입학허가서','enroll'],['출석확인서','attend'],['신상기술서','personal_statement']
   ].map(([name,id])=>[referenceKey(name),'doc_'+id]));
+  // Build the reader's local text index from the same titles as the sheet.
+  // Return words for discovery only. An exact localized title such as
+  // “Passport copy” takes precedence over a broader alias such as “passport”.
+  function vocabulary(headings) {
+    const translated = new Map();
+    for (const [source,ref] of byName) {
+      if (!headings?.[ref]) continue;
+      const term = fold(headings[ref]);
+      if (!translated.has(term)) translated.set(term,{refs:new Set(),words:new Set()});
+      const match = translated.get(term);
+      match.refs.add(ref);
+      match.words.add(source);
+    }
+    return function (value) {
+      const term = fold(value);
+      if (translated.has(term)) return translated.get(term);
+      if (term.length<3 || term.length>115) return null;
+      const partial = {refs:new Set(),words:new Set()};
+      for (const [name,entry] of translated) {
+        if (!name.includes(term)) continue;
+        for (const id of entry.refs) partial.refs.add(id);
+        for (const word of entry.words) partial.words.add(word);
+      }
+      return partial.refs.size ? partial : null;
+    };
+  }
   function reference(label,code) {
     const id=byName.get(referenceKey(label));
     if (id==='doc_form_f04' && code && !/^F-4(?:-|$)/i.test(code)) return '';
@@ -906,5 +932,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,labels,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
+  window.VisableDocuments = Object.freeze({load,labels,vocabulary,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
 })();
