@@ -5,7 +5,7 @@
   if (!dialog) return;
   var state = null;
   var restoreFrame = 0, pendingRestore = null;
-  function finish() {
+  function finish(leaving) {
     if (!state) return;
     var previous = state;
     state = null;
@@ -27,15 +27,33 @@
     // Let shared navigation choose the final visible return target after
     // the native scroll and focus restoration above.
     dialog.dispatchEvent(new Event('visable:close'));
+    // A user may dismiss the legacy link before the main module binds, or
+    // while it is offline. The shared router normally consumes the fragment
+    // synchronously. Never erase a newer destination or an entry on pagehide.
+    if (!leaving && previous.legacy && location.hash === '#reminderSection') {
+      try { history.replaceState(history.state, '', location.pathname + location.search); }
+      catch (_) { /* A denied history operation must not block dismissal. */ }
+    }
   }
   function open(trigger) {
     if (dialog.open) return;
+    if (typeof dialog.showModal !== 'function' || typeof dialog.close !== 'function') {
+      // Use the working calendar page if this browser has no modal dialog.
+      // Consume a direct fragment so Back cannot re-enter a redirect loop.
+      var requested = new URLSearchParams(location.search).get('lang') || document.documentElement.lang;
+      var supported = /^(ko|en|zh-CN|zh-TW|vi|id|ja|tl|ru|fr|es|ar|de|tr|uk)$/.test(requested);
+      var path = 'prepare.html' + (supported ? '?lang=' + requested : '') + '#stay-schedule';
+      if (location.hash === '#reminderSection' || location.hash === '#prepare-reminders') location.replace(path);
+      else location.assign(path);
+      return;
+    }
     if (pendingRestore) { cancelAnimationFrame(restoreFrame); pendingRestore(); }
     var suggestion = trigger && trigger.matches('[data-cs-sug]');
     state = {
       // A suggestion row is removed as soon as it is chosen. Return to
       // the submit button without refocusing the input and mobile keyboard.
       suggestion: suggestion,
+      legacy: location.hash === '#reminderSection',
       opener: suggestion ? document.querySelector('#civicSearchForm .cs-submit') : trigger || document.activeElement,
       x: window.scrollX, y: window.scrollY,
       locked: document.documentElement.classList.contains('vs-reminder-open'),
@@ -94,7 +112,8 @@
     }
   }, true);
   window.addEventListener('pagehide', function () {
-    close();
+    if (dialog.open) dialog.close();
+    finish(true);
     if (pendingRestore) { cancelAnimationFrame(restoreFrame); pendingRestore(); }
   });
   function openHash() { if (location.hash === '#reminderSection') open(); }

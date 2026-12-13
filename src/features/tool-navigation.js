@@ -158,7 +158,7 @@ export function bindToolNavigation() {
     switching = true;
     try {
       if (panel.id === 'reminderDialog') window.VisableReminderDialog?.close();
-      else if (panel instanceof HTMLDialogElement) panel.close();
+      else if (panel.tagName === 'DIALOG' && typeof panel.close === 'function') panel.close();
       else window.closeModal(panel.id);
       // Native close events are queued. Finish the transition synchronously.
       if (active?.panel === panel) closed({ target: panel });
@@ -175,6 +175,10 @@ export function bindToolNavigation() {
 
   document.addEventListener('visable:open', opened, true);
   document.addEventListener('visable:close', closed, true);
+  // The standalone reminder opens during parsing. Adopt it as soon as we can
+  // observe close events, even when translations are still in flight.
+  const reminder = document.querySelector('dialog#reminderDialog[open]');
+  if (reminder) opened({ target: reminder });
   window.addEventListener(
     'popstate',
     (event) => {
@@ -204,9 +208,6 @@ export function bindToolNavigation() {
     'visable:landing-actions-ready',
     () => {
       ready = true;
-      // The original #reminderSection entry can open before the i18n loader.
-      const reminder = document.getElementById('reminderDialog');
-      if (reminder instanceof HTMLDialogElement && reminder.open) opened({ target: reminder });
       restore();
     },
     { once: true },

@@ -273,3 +273,62 @@ test('the first keystroke after closing FAQ keeps focus and the new query', asyn
   await expect(page.locator('#q')).toHaveValue('내 체류');
   await expect(page.locator('#csToolMatch a[href^="prepare.html"]')).toBeVisible();
 });
+
+test('closing an old reminder bookmark before translations finish must not reopen the panel',async({page})=>{
+  let resume;
+  const delay = new Promise(resolve=>{ resume=resolve; });
+  await page.addInitScript(()=>{
+    window.reminderOpens=0;
+    document.addEventListener('visable:open',event=>{
+      if (event.target.id==='reminderDialog') window.reminderOpens++;
+    },true);
+    document.addEventListener('visable:landing-actions-ready',()=>{window.navigationReady=true;});
+  });
+  await page.route('**/data/i18n/**',async route=>{
+    await delay;
+    await route.continue();
+  });
+  try {
+    await page.goto('/index.html?lang=ko#reminderSection',{waitUntil:'domcontentloaded'});
+    const dialog=page.locator('#reminderDialog');
+    await expect(dialog).toBeVisible();
+    expect(await page.evaluate(()=>!!window.navigationReady)).toBe(false);
+    await page.click('[data-vs-reminder-close]');
+    await expect(dialog).toBeHidden();
+    const before = await page.evaluate(()=>[location.search,location.hash]);
+    resume();
+    await page.waitForFunction(()=>window.navigationReady);
+    await expect(dialog).toBeHidden();
+    expect(before).toEqual(['?lang=ko','']);
+    await expect(page).toHaveURL(/index\.html\?lang=ko$/);
+    await expect(page.locator('html')).not.toHaveClass(/vs-reminder-open/);
+    expect(await page.evaluate(()=>window.reminderOpens)).toBe(1);
+  }finally{resume();}
+});
+
+test('the standalone legacy dialog clears only its own fragment even without the main module',async({page})=>{
+  await page.route('**/src/main.js*',route=>route.abort());
+  await page.goto('/index.html?lang=en#reminderSection');
+  const dialog=page.locator('#reminderDialog');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/index\.html\?lang=en$/);
+  await expect(page.locator('html')).not.toHaveClass(/vs-reminder-open/);
+  await page.reload();
+  await expect(dialog).toBeHidden();
+});
+
+test('without a native modal a legacy reminder link reaches the local schedule without a URL loop',async({page})=>{
+  await page.addInitScript(()=>{
+    if(window.HTMLDialogElement) Object.defineProperty(HTMLDialogElement.prototype,'showModal',{value:undefined});
+  });
+  await page.goto('/index.html?lang=de#tools');
+  await expect(page.locator('#csTools')).toBeVisible();
+  await page.evaluate(()=>{location.hash='reminderSection';});
+  await expect(page).toHaveURL(/prepare\.html\?lang=de#stay-schedule$/);
+  await expect(page.locator('#stay-schedule')).toHaveAttribute('aria-expanded','true');
+  await expect(page.locator('#stay-panel')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/index\.html\?lang=de#tools$/);
+});
