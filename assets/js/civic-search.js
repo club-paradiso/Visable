@@ -1328,16 +1328,16 @@
     startGuide(goal, value);
     return true;
   }
-  function searchFromHome(value) {
+  function searchFromHome(value, preset) {
     value = String(value || '').trim();
     if (!value) { root.querySelector('#civicQuery').focus(); return; }
     closeSuggest();
     stopAudio();
     if (window.VisableBlockPrivateEntry?.(root.querySelector('#civicQuery'), value)) return;
     var router = window.VisableSearchRouter;
-    if (asksForDirectory(value)) { showDirectory(); return; }
-    if (guideRequest(value)) return;
-    var assessment = router && router.assessComplexity(value);
+    if (!preset && asksForDirectory(value)) { showDirectory(); return; }
+    if (!preset && guideRequest(value)) return;
+    var assessment = !preset && router && router.assessComplexity(value);
     // Keep the ordinary search usable if same-tab handoff storage is blocked.
     if (assessment && assessment.complex && handoffQuestion(value, assessment.reason)) return;
     document.body.classList.remove('cs-sheet');
@@ -1584,6 +1584,9 @@
   }
   window.VisableCivicSearch = {
     guideRequest: guideRequest, changePath: changePath, label: t,
+    // Preset controls already express the user's choice. Keep the same
+    // private-input guard, loading state and deferred search as the home box.
+    searchPreset: function (value) { searchFromHome(value, true); },
     hasToolTitle: function (q) { return toolMatchItems(q, true).length > 0; },
     load: load, openPage: openPage, pageRow: pageRow, homeHtml: homeHtml, copy: copy, langButton: langButton, selectExamples: selectExamples, examplePool: EXAMPLE_POOL,
     journey: { open: openJourney, close: closeJourney, toggle: toggleJourney, state: function () { return journey.state; } },

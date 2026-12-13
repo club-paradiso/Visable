@@ -474,7 +474,14 @@ async function onDomReady() {
                     setCardMode(actionBtn.closest('.manual-result'), actionBtn.dataset.cardMode);
                 },
                 'toggle-easy-mode': () => toggleGlobalEasyMode(),
-                'search-hint': () => { document.getElementById('q').value = actionBtn.dataset.query; executeSearch(); },
+                'search-hint': () => {
+                    if (actionBtn.closest('#pathwaySection') && window.VisableCivicSearch?.searchPreset) {
+                        window.VisableCivicSearch.searchPreset(actionBtn.dataset.query);
+                        return;
+                    }
+                    document.getElementById('q').value = actionBtn.dataset.query;
+                    executeSearch();
+                },
                 'quick-filter': () => { document.getElementById('q').value = actionBtn.dataset.query; document.getElementById('xb').classList.add('v'); renderResults(actionBtn.dataset.query); },
                 'set-search-mode': () => setSearchMode(actionBtn.dataset.mode),
                 'toggle-accordions': () => toggleAccordions(actionBtn.dataset.fold === 'true'),

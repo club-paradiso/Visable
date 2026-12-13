@@ -26,10 +26,10 @@
     title.focus({preventScroll:true});
     window.scrollTo({top: Math.max(0, window.scrollY + root.getBoundingClientRect().top), behavior:'instant'});
   }
-  function render() {
+  function render(loading = false) {
     const focus = host.contains(document.activeElement) ? document.activeElement.id : '';
     host.replaceChildren();
-    host.setAttribute('aria-busy','false');
+    host.setAttribute('aria-busy',String(loading));
     const form = el(host,'form');
     form.autocomplete='off';
     const selectors = el(form,'div');
@@ -38,12 +38,13 @@
     for (const id of ['from','to']) {
       const column = el(selectors,'div');
       const family = el(column,'label',tx(id==='from'?'pathCurrent':'pathGoal'));
-      const allowed = choices.filter(r=>id==='from'||r.goal);
+      const allowed = (choices || []).filter(r=>id==='from'||r.goal);
       columns[id] = {allowed, column};
       function select(parent,key,rows,label) {
         const field = el(parent,'select');
         field.id = 'path-'+key;
-        field.add(new Option(label, ''));
+        field.disabled=loading;
+        field.add(new Option(loading ? tx('dataLoading') : label, ''));
         for (const row of rows) {
           const option = new Option(row.code+' · '+localName(row),row.code);
           option.dir='auto';
@@ -79,6 +80,7 @@
     message.setAttribute('role','status');
     const check = el(form,'button',tx('pathCheck'));
     check.type='submit';
+    check.disabled=loading;
     check.id='path-submit';
     const goal=columns.to.field;
     const related=el(form,'button');
@@ -117,9 +119,9 @@
     if (choices) return render();
     if (pending) return;
     pending=true;
-    host.replaceChildren();
-    host.setAttribute('aria-busy','true');
-    el(host,'p',tx('dataLoading')).setAttribute('role','status');
+    // Reserve the translated form's actual height so a late catalogue
+    // response cannot move a shortcut between pointer-down and click.
+    render(true);
     try {
       const data = await window.VisableStatusGuidance.pathChoices();
       choices = data.filter(x=>window.VisablePrep.code(x.code));

@@ -77,3 +77,29 @@ test('missing status guidance offers a retry and keeps all eight existing starti
   await expect(page.locator('#pathwaySection')).toBeHidden();
   expect(page.url()).not.toContain('eligibility-path');
 });
+
+test('a late catalogue does not move the preset controls under a finger', async ({ page }) => {
+  let resume;
+  const wait = new Promise(resolve => { resume = resolve; });
+  await page.route('**/status-guidance-202609.json*', async route => {
+    await wait;
+    return route.continue();
+  });
+  const button = page.locator('#pathwaySection [data-query="D-8"]');
+  const position = () => button.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  let before;
+  try {
+    await page.goto(route);
+    await expect(page.locator('#path-from')).toBeDisabled();
+    await expect(page.locator('#pathPicker')).toHaveAttribute('aria-busy', 'true');
+    await page.evaluate(() => document.fonts.ready);
+    before = await position();
+  } finally {
+    resume();
+  }
+  await expect(page.locator('#path-from')).toBeEnabled();
+  expect(Math.abs(await position() - before)).toBeLessThan(2);
+  await button.click();
+  await expect(page.locator('#q')).toHaveValue('D-8');
+  await expect(page.locator('#statusGuidance[data-sg-kind]')).toBeVisible();
+});

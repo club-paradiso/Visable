@@ -224,3 +224,26 @@ test('standalone agency directory: old bookmark, private query, safe share, CSV 
   await expect(page.locator('#q')).toHaveValue('');
   await expect(page.locator('#recent')).toBeHidden();
 });
+
+test('pathways: do not lose a selection while the status catalogue is still downloading', async ({ page }) => {
+  let resume;
+  const wait = new Promise(resolve => { resume = resolve; });
+  await page.route('**/visa_data.json*', async route => {
+    await wait;
+    return route.continue();
+  });
+  try {
+    await openTool(page, '[data-target="pathwaySection"]');
+    await expect(page.locator('#pathPicker select').first()).toBeEnabled();
+    await waitForScrollIdle(page);
+    expect(await page.evaluate(() => dataReady)).toBe(false);
+    await page.locator('#pathwaySection [data-query="D-8"]').click();
+    await expect(page.locator('body')).toHaveClass(/searched/);
+    await expect(page.locator('#q')).toHaveValue('D-8');
+  } finally {
+    resume();
+  }
+  await page.waitForFunction(() => dataReady);
+  await expect(page.locator('#statusGuidance[data-sg-kind]')).toBeVisible();
+  await expect(page.locator('#q')).toHaveValue('D-8');
+});
