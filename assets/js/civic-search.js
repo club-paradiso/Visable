@@ -1271,7 +1271,9 @@
     syncMainRole();
     find(value);
     if (typeof dataReady !== 'undefined' && !dataReady) {
-      queuedQuery = value; return;
+      queuedQuery = value;
+      window.ParadisoUnifiedSearch?.rememberSearch?.(value);
+      return;
     }
     queuedQuery = '';
     if (typeof executeSearch === 'function') executeSearch();
@@ -1616,7 +1618,15 @@
       if (!q.trim() && event.state?.vsPurpose) restoreJourney(event.state.vsPurpose);
     });
     window.addEventListener('hashchange', openDirectoryForHash);
-    document.addEventListener('paradiso:data-ready', function () { if (queuedQuery) searchFromHome(queuedQuery); });
+    document.addEventListener('paradiso:data-ready', function () {
+      if (!queuedQuery) return;
+      var value = queuedQuery;
+      queuedQuery = '';
+      // This is the rest of an existing search, not a second submit. Do not
+      // close a tool or overwrite a new search while the catalogue loads.
+      if (!document.body.classList.contains('searched') || document.getElementById('q')?.value.trim() !== value) return;
+      window.Visable?.search?.renderResults(value);
+    });
     document.addEventListener('paradiso:data-failed', function () { if (queuedQuery) homeStatus(t('unavailable')); });
     document.addEventListener('visable:guidance-unavailable', function () {
       if (guide) guide.offer({kind:'failed'});

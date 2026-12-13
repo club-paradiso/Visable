@@ -1156,7 +1156,12 @@
   function publicLabel(query) {
     return /^(?:[A-H]-\d{1,2}(?:-[A-Z0-9]{1,3})?(?: |$))?(?:연장|체류기간 연장|체류자격 변경|외국인등록|등록사항 변경신고|체류지 변경 신고|주소 변경 신고|외국인등록증 재발급|Extension of stay|Change of status|Foreign resident registration)?$/i.test(query);
   }
+  // A directory result can be activated before visa data is ready. Record
+  // the underlying search first, using the same privacy and deduplication rules.
+  api.rememberSearch = syncUrl;
   function syncUrl(query) {
+    if (typeof query !== 'string' || !query.trim() || window.VisableHasIdentifier?.(query)) return;
+    query = query.trim().slice(0, MAX_QUERY);
     try {
       var personal = privateQuery === query;
       privateQuery = '';

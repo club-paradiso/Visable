@@ -201,3 +201,46 @@ test('the active tool can reload safely without keeping a district in history', 
   await expect(page.locator('#csTools')).toBeVisible();
   await expect(page.locator(overlays)).toHaveCount(0);
 });
+
+for (const backFirst of [true, false]) {
+  test('opening a search match before the status catalogue arrives preserves the ' +
+    (backFirst ? 'return to search' : 'open tool'), async ({ page }) => {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/visa_data.json*', async route => {
+      await gate;
+      await route.continue().catch(() => {});
+    });
+    const q = JSON.parse(readFileSync(new URL('../../data/i18n/ko.json', import.meta.url))).civic.hospitals;
+    await page.goto('/index.html?lang=ko', {waitUntil:'domcontentloaded'});
+    try {
+      await page.fill('#civicQuery', q);
+      await page.press('#civicQuery', 'Enter');
+      const match = page.locator('#csToolMatch [data-cs-tool-match="hospitals"]');
+      const layer = page.locator('#medFinderModalOverlay');
+      await match.click();
+      await expect(layer).toBeVisible();
+      expect(await page.evaluate(()=>dataReady)).toBe(false);
+      if (backFirst) {
+        await page.goBack({waitUntil:'commit'});
+        await expect(layer).toBeHidden();
+        await expect(match).toBeFocused();
+      }
+      release();
+      await page.waitForFunction(() => dataReady);
+      await expect(page.locator('#statusGuidance')).toBeAttached();
+      if (!backFirst) {
+        await expect(layer).toBeVisible();
+        await expect.poll(() => panelState(page)).toBe('hospitals');
+        await page.goBack();
+      }
+      await expect(match).toBeFocused();
+      await expect(page.locator('#q')).toHaveValue(q);
+      expect(page.url()).not.toContain(encodeURIComponent(q));
+      await page.goBack();
+      await expect(page.locator('#civicQuery')).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+}
