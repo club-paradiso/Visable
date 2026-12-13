@@ -349,7 +349,8 @@ function openDocModal(visaCode, type, subIdx) {
         content = docs.length ? renderDocTags(docs, [], true, code) + stageSources(sub.manualRefs) : gap;
     }
     const manualBase = 'manual.html?lang=' + lang;
-    const manual = window.VisableManualReaderRoute?.href(code, item?.manual, { base: manualBase }) || manualBase;
+    const chapter = { 'K-STAR':'kstar', 'REGION-S':'regional', 'YOUTH-STAY':'youth' }[code];
+    const manual = window.VisableManualReaderRoute?.href(code, item?.manual, { base: manualBase, chapter }) || manualBase;
     titleEl.textContent = code + ' · ' + title;
     desc.textContent = (review ? tx('manualReviewNeededShort') + ' · ' : '') +
         tx(type === 'new' ? 'docConsulateFees' : 'cautionText');

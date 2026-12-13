@@ -784,6 +784,37 @@
    * legacy #visaManualSection node lives. */
   var TRACK_STATE = { pre: 'PRE_ENTRY_OPEN', post: 'POST_ENTRY_OPEN' };
   var journey = { state: 'CLOSED', opener: null };
+  // A browser history entry gets only an opaque key. Purpose, selected link
+  // and scroll position stay in this page's memory and never enter the URL.
+  var journeyReturns = new Map();
+  function rememberJourney(trigger) {
+    var panel = journeyPanel();
+    if (!panel || panel.hidden || !panel.contains(trigger)) return;
+    var selected = panel.querySelector('[data-selected-purpose]');
+    var key = Math.random().toString(36).slice(2);
+    var controls = panel.querySelectorAll('[data-purpose-lookup],[data-track-choice]');
+    var snapshot = { state: journey.state, focus: Array.from(controls).indexOf(trigger), y: window.scrollY,
+      selected: selected && selected.dataset.selectedPurpose, limit: selected && Number(selected.dataset.limit) };
+    if (snapshot.focus < 0) return;
+    try {
+      history.replaceState(Object.assign({}, history.state, { vsPurpose: key }), '', location.href);
+      journeyReturns.set(key, snapshot);
+      if (journeyReturns.size > 16) journeyReturns.delete(journeyReturns.keys().next().value);
+    } catch (e) { /* Back still goes to the landing page. */ }
+  }
+  function restoreJourney(key) {
+    var snapshot = journeyReturns.get(key);
+    if (!snapshot || !document.body.classList.contains('landing')) return;
+    setJourney(snapshot.state, { scroll:false, focus:false, rerender:true });
+    if (snapshot.selected) window.Visable.boot.showVisaRecommendations(snapshot.selected,false,snapshot.limit);
+    try { history.replaceState(Object.assign({}, history.state, { vsPurpose:key }), '', location.href); } catch (e) {}
+    requestAnimationFrame(function () {
+      if (journey.state !== snapshot.state || !document.body.classList.contains('landing')) return;
+      var item = journeyPanel().querySelectorAll('[data-purpose-lookup],[data-track-choice]')[snapshot.focus];
+      if (item) item.focus({ preventScroll:true });
+      window.scrollTo({ top:snapshot.y, behavior:'instant' });
+    });
+  }
   // A home() re-render (language change, landing reset) replaces the panel, so the
   // legacy node is held here and re-attached rather than looked up in a DOM it left.
   var journeySection = null;
@@ -827,7 +858,10 @@
       var activeTab = journeyTab(track);
       if (activeTab) activeTab.focus({ preventScroll: true });
     }
-    if (opts.scroll !== false && previous === 'CLOSED' && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    if (opts.scroll !== false && previous === 'CLOSED') {
+      window.scrollTo({top: Math.max(0, window.scrollY + panel.getBoundingClientRect().top),
+        behavior: prefersReducedMotion() || location.hash === '#purpose' ? 'instant' : 'smooth'});
+    }
   }
   function openJourney(track) {
     if (!TRACK_STATE[track]) return;
@@ -839,7 +873,15 @@
     if (!target) return;
     if (journey.state === target) setJourney('CLOSED'); else openJourney(track);
   }
-  function closeJourney() { setJourney('CLOSED'); }
+  function closeJourney() {
+    setJourney('CLOSED');
+    if (location.hash === '#purpose' || history.state?.vsPurpose) {
+      var remaining = Object.assign({},history.state);
+      journeyReturns.delete(remaining.vsPurpose);
+      delete remaining.vsPurpose;
+      history.replaceState(remaining, '', location.pathname + location.search);
+    }
+  }
 
   /* --------------------------------------------------------- suggestions ----
    * WAI-ARIA combobox (list autocomplete) on #civicQuery. Suggestions are local
@@ -1153,6 +1195,8 @@
     if (document.body.classList.contains('searched')) legacy.removeAttribute('role'); else legacy.setAttribute('role', 'region');
   }
   function home(opts) {
+    var chosenPurpose = opts && opts.keepJourney && journey.state === 'PRE_ENTRY_OPEN' &&
+      document.querySelector('#visaManualDynamic [data-selected-purpose]');
     opts = opts || {};
     stopAudio();
     homeLanguage = uiLang();
@@ -1167,6 +1211,10 @@
     document.dispatchEvent(new CustomEvent('visable:home-mounted'));
     var state = opts.keepJourney ? journey.state : 'CLOSED';
     setJourney(state, { scroll: false, focus: false, rerender: true });
+    if (chosenPurpose) {
+      var chosen = chosenPurpose.dataset;
+      window.Visable?.boot?.showVisaRecommendations(chosen.selectedPurpose, false, Number(chosen.limit) || 5);
+    }
   }
   function homeStatus(message) {
     var status = root.querySelector('.cs-home-status');
@@ -1448,7 +1496,7 @@
     });
   }
   window.VisableCivicSearch = {
-    guideRequest: guideRequest, changePath: changePath,
+    guideRequest: guideRequest, changePath: changePath, label: t,
     hasToolTitle: function (q) { return toolMatchItems(q, true).length > 0; },
     load: load, openPage: openPage, pageRow: pageRow, homeHtml: homeHtml, copy: copy, langButton: langButton, selectExamples: selectExamples, examplePool: EXAMPLE_POOL,
     journey: { open: openJourney, close: closeJourney, toggle: toggleJourney, state: function () { return journey.state; } },
@@ -1544,7 +1592,11 @@
       if (rawFirst) { rawFirst = false; openRaw(); raw.scrollIntoView({ block: 'start' }); }
     });
     // Read the same opaque history entries and old bookmarks as the shared router.
-    window.addEventListener('popstate', function () {
+    document.addEventListener('click',function (e) {
+      var trigger = e.target.closest('[data-purpose-lookup],#civicBrowsePanel[data-track="post"] [data-track-choice]');
+      if (trigger) rememberJourney(trigger);
+    },true);
+    window.addEventListener('popstate', function (event) {
       if (guide && guide.restore()) return;
       var q = '', router = window.ParadisoUnifiedSearch;
       try { q = (router && router.currentQuery ? router.currentQuery() : new URL(location.href).searchParams.get('q')) || ''; }
@@ -1552,6 +1604,7 @@
       var searched = document.body.classList.contains('searched');
       if (!q.trim() && searched && typeof resetToLanding === 'function') resetToLanding();
       else if (q.trim() && !searched) searchFromHome(q);
+      if (!q.trim() && event.state?.vsPurpose) restoreJourney(event.state.vsPurpose);
     });
     window.addEventListener('hashchange', openDirectoryForHash);
     document.addEventListener('paradiso:data-ready', function () { if (queuedQuery) searchFromHome(queuedQuery); });

@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Konfirmasikan biaya dan dokumen tambahan di perwakilan Korea tempat Anda mendaftar.",
   "docOtherSteps": "Dokumen untuk proses lain",
   "docProxyCheck": "Diwakili orang lain?",
-  "docProxyNote": "Tanyakan apakah Anda harus hadir sendiri dan siapa yang bisa mewakili Anda. Pastikan ketentuan surat kuasa, identitas wakil, bukti hubungan keluarga atau kerja, tanda tangan, dokumen asli dan salinan."
+  "docProxyNote": "Tanyakan apakah Anda harus hadir sendiri dan siapa yang bisa mewakili Anda. Pastikan ketentuan surat kuasa, identitas wakil, bukti hubungan keluarga atau kerja, tanda tangan, dokumen asli dan salinan.",
+  "purposeBefore": "Apa tujuan utama Anda datang ke Korea?",
+  "purposeAfter": "Apa yang ingin Anda urus di Korea?",
+  "purposeVisit": "Kunjungan atau wisata",
+  "purposeExisting": "Untuk pemegang saat ini"
 }

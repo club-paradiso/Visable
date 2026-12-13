@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Alamin sa embahada o konsulado kung saan ka mag-aaplay ang bayad at iba pang dokumento.",
   "docOtherSteps": "Mga dokumento para sa ibang proseso",
   "docProxyCheck": "May kakatawan ba sa iyo?",
-  "docProxyNote": "Itanong sa tanggapan kung kailangan mong pumunta at kung sino ang puwedeng kumatawan sa iyo. Tiyakin ang mga tuntunin sa pahintulot, ID ng kinatawan, patunay ng ugnayan sa pamilya o trabaho, lagda, orihinal at mga kopya."
+  "docProxyNote": "Itanong sa tanggapan kung kailangan mong pumunta at kung sino ang puwedeng kumatawan sa iyo. Tiyakin ang mga tuntunin sa pahintulot, ID ng kinatawan, patunay ng ugnayan sa pamilya o trabaho, lagda, orihinal at mga kopya.",
+  "purposeBefore": "Ano ang pangunahing layunin mo sa pagpunta sa Korea?",
+  "purposeAfter": "Ano ang kailangan mong asikasuhin sa Korea?",
+  "purposeVisit": "Pagbisita o turismo",
+  "purposeExisting": "Para sa kasalukuyang may hawak"
 }

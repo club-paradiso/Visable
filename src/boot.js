@@ -840,49 +840,50 @@ function resetReveal() {
 // Purpose browsing lives in the same host as the search form. Bind real
 // buttons here instead of relying on inline handlers to see module locals.
 const PURPOSE_TO_CAT = {
-  study: ['study'], work: ['work', 'invest'], family: ['family'], visit: ['short', 'other', 'diplo']
+  study: ['study'], work: ['work', 'invest'], family: ['family'], visit: ['short'], other: ['other', 'diplo', 'etc']
 };
-const PRE_LABELS = {
-  study: [1], work: [2, 3], family: [4], visit: [0, 5, 6]
-};
+const PRE_LABELS = {study: [1], work: [2, 3], family: [4], other: [5, 6]};
 const POST_PROCEDURES = {
   register: [5, '외국인등록'], extend: [3, '체류기간 연장'],
-  change: [2, '체류자격 변경'], workplace: [7, '근무처 변경·추가']
+  change: [2, '체류자격 변경'], workplace: [7, '근무처 변경·추가'],
+  address: ['exAddress', '체류지 변경신고'], lost: ['lostCard', '외국인등록증 분실 재발급'],
+  partTime: [9, '시간제취업'], reentry: [8, '재입국']
 };
 let _currentInKoreaAction = '';
 let purposeLoadFailed = false;
-// A response must not replace a newer choice or steal focus from another task.
-document.addEventListener('paradiso:data-failed', () => {
-  purposeLoadFailed = true;
-  const pending = document.querySelector('[data-pending-purpose]');
-  if (pending) pending.textContent = tx('visaDataLoadError');
-});
-document.addEventListener('paradiso:data-ready', () => {
-  purposeLoadFailed = false;
+const hasChoice = (options, key) => Object.prototype.hasOwnProperty.call(options, key);
+function refreshPurpose(failed) {
+  purposeLoadFailed = failed;
   const pending = document.querySelector('[data-pending-purpose]');
   if (pending && !pending.closest('[hidden]')) showVisaRecommendations(pending.dataset.pendingPurpose, false);
-});
+}
+document.addEventListener('paradiso:data-failed', () => refreshPurpose(true));
+document.addEventListener('paradiso:data-ready', () => refreshPurpose(false));
 function purposeLabel(key) {
-  if (currentLanguage === 'ko') return {study: '유학·연수', work: '취업·사업', family: '가족·결혼', visit: '방문·관광'}[key];
+  if (key === 'visit') return tx('purposeVisit');
+  if (currentLanguage === 'ko' && key !== 'other') return {study: '유학·연수', work: '취업·사업', family: '가족·결혼'}[key];
   return PRE_LABELS[key].map(i => txAt('searchedCategoryLabels', i)).join(' · ');
 }
-
 function drawPurposePicker(pre) {
   const host = document.getElementById('visaManualDynamic');
   if (!host) return;
   _currentInKoreaAction = '';
   const choices = pre ? PURPOSE_TO_CAT : POST_PROCEDURES;
+  const civic = window.VisableCivicSearch.label;
   const cards = Object.keys(choices).map(key => {
-    const label = pre ? purposeLabel(key) : txAt('procedureLabels', choices[key][0]);
+    const index = choices[key][0];
+    const label = pre ? purposeLabel(key) : typeof index === 'string' ? civic(index) : txAt('procedureLabels', index);
     return `<button type="button" class="visa-purpose-card" data-track-choice="${key}">${escapeHtml(label)}</button>`;
   });
+  const action = pre ? 'open-short-stay' : 'open-hikorea-guide';
+  const extra = pre ? 'short' : 'reservation';
   host.innerHTML = `
     <div class="visa-step-container">
-      <div class="visa-step-header">
-        <h3>${escapeHtml(tx(pre ? 'preTrackTitle' : 'inTrackTitle'))}</h3>
-        <p>${escapeHtml(tx(pre ? 'preTrackDesc' : 'inTrackDesc'))}</p>
+      <div class="visa-step-header"><h3>${escapeHtml(tx(pre ? 'purposeBefore' : 'purposeAfter'))}</h3></div>
+      <div class="visa-purpose-grid">${cards.join('')}
+        <button type="button" class="visa-purpose-card" data-action="${action}">${escapeHtml(civic(extra))}</button>
       </div>
-      <div class="visa-purpose-grid">${cards.join('')}</div>
+      <a class="purpose-help" href="ai.html?lang=${encodeURIComponent(document.documentElement.lang)}">${escapeHtml(tx('actionAskAi'))}</a>
     </div>`;
   for (const item of host.querySelectorAll('[data-track-choice]')) {
     const key = item.dataset.trackChoice;
@@ -892,35 +893,80 @@ function drawPurposePicker(pre) {
 function startPreEntryTrack() { drawPurposePicker(true); }
 function startInKoreaTrack() { drawPurposePicker(false); }
 
-function showVisaRecommendations(purpose, focus = true) {
+// Programs and existing-holder guidance are useful references, not new visas.
+// The separate consular catalogue includes routes without a corresponding
+// procedures.visaIssuance block, including D-4-1 and D-4-2K.
+function purposeRow(visa) {
+  const {code, cat} = visa;
+  const safe = escapeHtml(code);
+  const pre = cat !== 'etc' && !isVisaIssuanceNotApplicable(visa);
+  const hasIssuance = (pre || cat === 'etc') && (getVisaIssuanceRecord(code) || visa.procedures?.visaIssuance?.available);
+  const name = escapeHtml(getLocalizedVisaName(visa) || visa.name || code);
+  const title = `<bdi>${safe}</bdi> ${name}`;
+  const query = hasIssuance ? code + ' 사증발급' : code;
+  const program = { 'K-STAR':'kstar', 'REGION-S':'regional', 'YOUTH-STAY':'youth' }[code];
+  const manual = window.VisableManualReaderRoute?.href(code, pre ? 'visa_issuance' : '', {
+    base:'manual.html?lang='+encodeURIComponent(document.documentElement.lang), chapter:program
+  });
+  const link = program && manual ? `<a href="${escapeHtml(manual)}">${title}</a>` :
+    `<button type="button" data-purpose-lookup="${escapeHtml(query)}">${title}</button>`;
+  const info = hasIssuance ?
+    `<button type="button" data-action="open-doc-modal" data-vcode="${safe}" data-type="new">${escapeHtml(tx('nextActionDocsKicker'))}</button>` :
+    manual ? `<a href="${escapeHtml(manual)}">${escapeHtml(window.VisableJourneyText().source)}</a>` : '';
+  return `<li class="purpose-option">
+     <h4>${link}</h4>${code === 'H-2' ? `<p>${escapeHtml(tx('purposeExisting'))}</p>` : ''}
+     <div class="purpose-actions">${info}
+       <button type="button" data-action="open-ai-modal" data-visa-code="${safe}" aria-label="${safe} · ${escapeHtml(tx('actionAskAi'))}">Waymaker</button>
+     </div>
+    </li>`;
+}
+
+function showVisaRecommendations(purpose, focus = true, limit = 5) {
   const host = document.getElementById('visaManualDynamic');
-  if (!host || !Object.hasOwn(PURPOSE_TO_CAT, purpose)) return;
+  if (!host || !hasChoice(PURPOSE_TO_CAT, purpose)) return;
   const categories = PURPOSE_TO_CAT[purpose];
-  const matches = dataReady ? VISA_DATA.filter(v => categories.includes(v.cat)) : [];
-  const cards = matches.map(v => `
-    <article class="visa-result-card">
-      <h4 class="visa-result-header">
-        <bdi class="bc">${escapeHtml(v.code)}</bdi>
-        <span class="vt">${escapeHtml(getLocalizedVisaName(v) || v.name)}</span>
-      </h4>
-      <div class="visa-result-actions">
-        <button type="button" class="visa-track-btn" data-action="open-doc-modal" data-vcode="${escapeHtml(v.code)}" data-type="new">${escapeHtml(tx('actionNewDocs'))}</button>
-        <button type="button" class="visa-track-btn visa-track-btn-secondary" data-action="open-ai-modal" data-visa-code="${escapeHtml(v.code)}">${escapeHtml(tx('actionAskAi'))}</button>
-      </div>
-    </article>`).join('');
-  host.innerHTML = `
-    <div class="visa-step-container">
-      <div class="visa-step-header">
-        <h3 tabindex="-1">${escapeHtml(purposeLabel(purpose))}</h3>
-        <p>${escapeHtml(tx('aiScenarioCandidateStatus'))}</p>
-        <button type="button" class="visa-track-btn visa-track-btn-secondary" data-purpose-back>${escapeHtml(tx('hkReselect'))}</button>
-      </div>
-      ${cards ? `<div class="visa-results-grid">${cards}</div>` : `<p role="status" data-pending-purpose="${purpose}">${escapeHtml(tx(dataReady || purposeLoadFailed ? 'visaDataLoadError' : 'dataLoading'))}</p>`}
+  const matches = dataReady ? VISA_DATA.filter(v => categories.includes(v.cat) ||
+    (purpose === 'work' && v.code === 'C-4')) : [];
+  const count = Math.min(limit, matches.length);
+  const failed = dataReady || purposeLoadFailed;
+  const loading = `<div role="status" data-pending-purpose="${purpose}">
+    ${escapeHtml(tx(failed ? 'visaDataLoadError' : 'dataLoading'))}
+    ${failed ? `<button type="button" data-purpose-retry>${escapeHtml(tx('retryButton'))}</button>` : ''}
     </div>`;
-  host.querySelector('[data-purpose-back]').addEventListener('click', () => {
+  host.innerHTML = `
+    <div class="visa-step-container" data-selected-purpose="${purpose}" data-limit="${limit}">
+      <div class="visa-step-header purpose-result-header">
+        <h3 tabindex="-1">${escapeHtml(purposeLabel(purpose))}</h3>
+        <button type="button" data-purpose-back>${escapeHtml(tx('hkReselect'))}</button>
+        <p>${escapeHtml(tx('aiScenarioCandidateStatus'))}</p>
+      </div>
+      ${purpose === 'visit' ? `<button class="purpose-help" type="button" data-action="open-short-stay">${escapeHtml(window.VisableCivicSearch.label('short'))}</button>` : ''}
+      ${count ? `<ul class="visa-results-grid">${matches.slice(0,count).map(purposeRow).join('')}</ul>` : loading}
+      ${count < matches.length ? `<button type="button" data-purpose-more>${escapeHtml(window.VisableJourneyText().more)} (${count}/${matches.length})</button>` : ''}
+    </div>`;
+  host.querySelector('[data-purpose-back]').onclick = () => {
     startPreEntryTrack();
     host.querySelector(`[data-track-choice="${purpose}"]`)?.focus();
-  });
+  };
+  const retry = host.querySelector('[data-purpose-retry]');
+  if (retry) retry.onclick = () => {
+    retry.disabled = true;
+    retry.textContent = tx('dataLoading');
+    loadVisaData();
+  };
+  const more = host.querySelector('[data-purpose-more]');
+  if (more) more.onclick = () => {
+    showVisaRecommendations(purpose,false,limit+5);
+    host.querySelectorAll('.purpose-option h4 :is(button,a)')[count]?.focus();
+  };
+  for (const item of host.querySelectorAll('[data-purpose-lookup]')) {
+    item.onclick = () => {
+      const query = item.dataset.purposeLookup;
+      window.ParadisoUnifiedSearch?.keepLocal?.(query);
+      document.getElementById('q').value = query;
+      executeSearch();
+    };
+  }
   if (focus) host.querySelector('h3').focus();
 }
 
@@ -929,7 +975,7 @@ function showVisaRecommendations(purpose, focus = true) {
 // Keep the existing Visable.boot calls usable from integrations.
 function getCurrentInKoreaAction() { return _currentInKoreaAction; }
 function selectInKoreaAction(key) {
-  if (!Object.hasOwn(POST_PROCEDURES, key)) return;
+  if (!hasChoice(POST_PROCEDURES, key)) return;
   _currentInKoreaAction = key;
   showVisaDocForAction('');
 }

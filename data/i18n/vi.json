@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Hỏi cơ quan đại diện nơi nộp đơn về lệ phí và giấy tờ bổ sung.",
   "docOtherSteps": "Giấy tờ cho thủ tục khác",
   "docProxyCheck": "Nhờ người khác nộp thay?",
-  "docProxyNote": "Hãy hỏi cơ quan phụ trách xem bạn có phải trực tiếp đến và ai được đại diện. Xác nhận về giấy ủy quyền, giấy tờ tùy thân của người đại diện, bằng chứng quan hệ gia đình hoặc việc làm, chữ ký, bản gốc và bản sao."
+  "docProxyNote": "Hãy hỏi cơ quan phụ trách xem bạn có phải trực tiếp đến và ai được đại diện. Xác nhận về giấy ủy quyền, giấy tờ tùy thân của người đại diện, bằng chứng quan hệ gia đình hoặc việc làm, chữ ký, bản gốc và bản sao.",
+  "purposeBefore": "Mục đích chính bạn đến Hàn Quốc là gì?",
+  "purposeAfter": "Bạn cần làm gì ở Hàn Quốc?",
+  "purposeVisit": "Thăm hoặc du lịch",
+  "purposeExisting": "Dành cho người đang có tư cách này"
 }

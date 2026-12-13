@@ -160,7 +160,7 @@ body.civic-refresh::before, body.civic-refresh::after { display: none !important
 .cs-icon-circle { width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cs-soft); flex-shrink: 0; }
 .cs-icon-circle .cs-icon { width: 32px; height: 32px; }
 /* ---- browse by purpose: the legacy purpose pickers, opened on demand from the directory ---- */
-.cs-browse { margin: 8px 0 24px; padding: 16px 20px 20px; border: 1px solid var(--cs-line); border-radius: 14px; }
+.cs-browse { margin: 14px auto; max-width: 800px; min-height: 99vh; min-height: 99svh; padding: 22px 0; }
 .cs-browse[hidden] { display: none !important; }
 .cs-browse-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 14px; }
 .cs-browse-head h2 { flex: 1 1 auto; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
@@ -176,25 +176,45 @@ body.civic-refresh #visaManualSection .visa-track-selector { display: none; }
 body.civic-refresh #visaManualSection::before, body.civic-refresh #visaManualSection::after { display: none; content: none; }
 body.civic-refresh #visaManualSection { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; }
 body.civic-refresh #visaManualSection .visa-dynamic-content { margin-top: 0; }
-/* content produced by index.html's track functions, re-skinned for the civic surface */
-body.civic-refresh .visa-step-container { background: var(--cs-row); border: 1px solid var(--cs-line); border-radius: 10px; padding: 24px; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-body.civic-refresh .visa-step-header { margin-bottom: 18px; }
-body.civic-refresh .visa-step-header h3 { color: var(--cs-ink); font-size: 20px; font-weight: 740; letter-spacing: -.02em; margin: 0 0 6px; }
-body.civic-refresh .visa-step-header p { color: var(--cs-muted); font-size: 15px; line-height: 1.6; margin: 0; }
-body.civic-refresh .visa-purpose-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-body.civic-refresh .visa-purpose-card { background: var(--cs-bg); border: 1px solid var(--cs-line); border-radius: 10px; color: var(--cs-ink); padding: 18px 16px; min-height: 44px; box-shadow: none; transform: none; backdrop-filter: none; -webkit-backdrop-filter: none; font-weight: 700; font-size: 16px; gap: 6px; }
-body.civic-refresh .visa-purpose-card:hover { background: var(--cs-soft); border-color: var(--cs-green); transform: none; box-shadow: none; color: var(--cs-ink); }
-body.civic-refresh .visa-purpose-card:focus-visible { outline: 3px solid var(--cs-green); outline-offset: 3px; }
-body.civic-refresh .visa-purpose-icon { background: transparent; font-size: 22px; padding: 0; margin: 0 0 2px; }
-body.civic-refresh .visa-purpose-hint { color: var(--cs-muted); font-weight: 500; font-size: 13px; }
-body.civic-refresh .visa-results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-body.civic-refresh .visa-result-card { background: var(--cs-bg); border: 1px solid var(--cs-line); border-radius: 10px; box-shadow: none; transform: none; color: var(--cs-ink); padding: 16px; }
-body.civic-refresh .visa-result-card:hover { border-color: var(--cs-green); }
-body.civic-refresh .visa-result-header { flex-wrap: wrap; }
-body.civic-refresh .visa-result-header .bc { background: var(--cs-green); color: var(--cs-bg); border-radius: 6px; padding: 2px 8px; font-weight: 800; }
-body.civic-refresh .visa-result-header .vt { color: var(--cs-ink); font-weight: 700; }
-body.civic-refresh .visa-result-header .bp { color: var(--cs-muted); font-size: 13px; }
-body.civic-refresh .visa-result-desc { color: var(--cs-muted); }
+/* Purpose picker and compact status links */
+#civicBrowsePanel .visa-step-container {
+  padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none; overflow-wrap:anywhere;
+}
+#civicBrowsePanel .visa-step-header { margin:22px 0 16px; }
+#civicBrowsePanel .visa-step-header h3 { color:var(--cs-ink); font-size:20px; font-weight:680; letter-spacing:-.02em; margin:0; line-height:1.4; }
+#civicBrowsePanel .visa-step-header p, #civicBrowsePanel .purpose-option p { color:var(--cs-muted); line-height:1.5; font-size:15px; margin:0; }
+#civicBrowsePanel .visa-purpose-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+#civicBrowsePanel .visa-purpose-card {
+  padding:14px 12px; min-height:54px; background:var(--cs-bg); border:1px solid var(--cs-line);
+  border-radius:8px; color:var(--cs-ink); font-size:16px; text-align:center; font-weight:550;
+  line-height:1.4; box-shadow:none; cursor:pointer;
+}
+#civicBrowsePanel .visa-purpose-card:hover { background:var(--cs-soft); border-color:var(--cs-green); transform:none; }
+#civicBrowsePanel :is(a,button):focus-visible { outline:2px solid var(--cs-green); outline-offset:3px; }
+#civicBrowsePanel .visa-results-grid { display:block; margin:0; padding:0; list-style:none; }
+#civicBrowsePanel .purpose-option {
+  display:flex; flex-wrap:wrap; align-items:center; column-gap:18px;
+  border-block-start:1px solid var(--cs-line); padding:10px 0;
+}
+#civicBrowsePanel .purpose-option h4 { margin:0; flex:1 1 225px; }
+#civicBrowsePanel .purpose-actions { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+#civicBrowsePanel .visa-step-container :is(a,button):not(.visa-purpose-card) {
+  display:inline-flex; align-items:center; min-height:44px; border:0; background:none;
+  cursor:pointer; color:var(--cs-green); font-size:16px; font-weight:550; line-height:1.4;
+  padding:6px 0; text-align:start; text-decoration:none; overflow-wrap:anywhere;
+}
+#civicBrowsePanel .visa-step-container .purpose-option h4 :is(a,button):not(.visa-purpose-card) {
+  display:flex; width:100%; gap:12px; color:var(--cs-ink); font-weight:640; font-size:17px;
+}
+#civicBrowsePanel .purpose-option bdi { flex:none; color:var(--cs-green); }
+#civicBrowsePanel .visa-step-container :is(a,button):not(.visa-purpose-card):hover { text-decoration:underline; }
+#civicBrowsePanel .purpose-result-header { display:flex; column-gap:15px; align-items:center; flex-wrap:wrap; }
+#civicBrowsePanel .purpose-result-header h3 { flex:1 1 auto; }
+#civicBrowsePanel .purpose-result-header p { flex-basis:100%; }
+#civicBrowsePanel .purpose-help { margin-block:12px; }
+#civicBrowsePanel [data-purpose-more] { justify-content:center; width:100%; }
+#civicBrowsePanel [data-pending-purpose] button { display:block; }
 body.civic-refresh .visa-track-btn { background: var(--cs-green); color: var(--cs-bg); border: 1px solid var(--cs-green); border-radius: 8px; min-height: 44px; box-shadow: none; transform: none; font-weight: 700; }
 body.civic-refresh .visa-track-btn-secondary { background: var(--cs-bg); color: var(--cs-green); border-color: var(--cs-line); }
 body.civic-refresh .visa-track-btn:hover { opacity: .92; }
@@ -352,13 +372,11 @@ body[data-theme="dark"] .cs-tool:hover .cs-icon-circle .cs-icon { filter: none; 
   .cs-examples button > span, .cs-example-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cs-examples > button:nth-of-type(4) { display: none; }
   .cs-hero > .cs-basis { text-align: left; margin-top: 14px; font-size: 12px; }
-  .cs-browse { padding: 14px 14px 16px; }
+  .cs-browse { padding: 18px 0; }
   .cs-browse-tabs { order: 3; flex-basis: 100%; }
   .cs-browse-tabs button { flex: 1 1 0; padding: 8px 8px; }
-  body.civic-refresh .visa-step-container { padding: 16px !important; }
-  body.civic-refresh .visa-purpose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
-  body.civic-refresh .visa-purpose-card { padding: 14px 12px !important; font-size: 15px !important; }
-  body.civic-refresh .visa-results-grid { grid-template-columns: 1fr !important; }
+  #civicBrowsePanel .visa-purpose-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #civicBrowsePanel .purpose-option h4 { flex-basis:100%; }
   .cs-tools { padding: 22px 0 16px; }
   .cs-tool-grid { grid-template-columns: 1fr; gap: 0; }
   .cs-tool { padding: 10px 12px; }

@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Vérifiez les frais et les justificatifs supplémentaires auprès du consulat où vous déposerez la demande.",
   "docOtherSteps": "Documents pour les autres démarches",
   "docProxyCheck": "Vous faites appel à un représentant ?",
-  "docProxyNote": "Demandez au service compétent si vous devez vous présenter et qui peut vous représenter. Vérifiez les règles concernant la procuration, l’identité du représentant, la preuve de parenté ou d’emploi, la signature, les originaux et les copies."
+  "docProxyNote": "Demandez au service compétent si vous devez vous présenter et qui peut vous représenter. Vérifiez les règles concernant la procuration, l’identité du représentant, la preuve de parenté ou d’emploi, la signature, les originaux et les copies.",
+  "purposeBefore": "Pourquoi venez-vous en Corée ?",
+  "purposeAfter": "Quelle démarche voulez-vous faire en Corée ?",
+  "purposeVisit": "Visite ou tourisme",
+  "purposeExisting": "Pour les titulaires actuels"
 }

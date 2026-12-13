@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Fragen Sie bei der zuständigen Auslandsvertretung nach Gebühren und weiteren Unterlagen.",
   "docOtherSteps": "Unterlagen für andere Verfahren",
   "docProxyCheck": "Möchten Sie sich vertreten lassen?",
-  "docProxyNote": "Fragen Sie die Behörde, ob Sie persönlich erscheinen müssen und wer Sie vertreten darf. Klären Sie die Vorgaben für Vollmacht, Ausweis der Vertretung, Familien- oder Beschäftigungsnachweis, Unterschriften, Originale und Kopien."
+  "docProxyNote": "Fragen Sie die Behörde, ob Sie persönlich erscheinen müssen und wer Sie vertreten darf. Klären Sie die Vorgaben für Vollmacht, Ausweis der Vertretung, Familien- oder Beschäftigungsnachweis, Unterschriften, Originale und Kopien.",
+  "purposeBefore": "Warum reisen Sie nach Korea?",
+  "purposeAfter": "Was möchten Sie in Korea erledigen?",
+  "purposeVisit": "Besuch oder Tourismus",
+  "purposeExisting": "Für Personen mit diesem Status"
 }

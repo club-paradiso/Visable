@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Check fees and any extra documents with the mission where you will apply.",
   "docOtherSteps": "Documents for other procedures",
   "docProxyCheck": "Applying through someone else?",
-  "docProxyNote": "Ask the office whether you must appear in person and who can represent you. Check the rules for authorization, the representative’s ID, evidence of family or employment ties, signatures, originals and copies."
+  "docProxyNote": "Ask the office whether you must appear in person and who can represent you. Check the rules for authorization, the representative’s ID, evidence of family or employment ties, signatures, originals and copies.",
+  "purposeBefore": "Why are you coming to Korea?",
+  "purposeAfter": "What do you need to do in Korea?",
+  "purposeVisit": "Visit or tourism",
+  "purposeExisting": "For current holders"
 }

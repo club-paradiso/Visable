@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Consulte las tasas y los documentos adicionales con el consulado donde presentará su solicitud.",
   "docOtherSteps": "Documentos para otros trámites",
   "docProxyCheck": "¿Le representará otra persona?",
-  "docProxyNote": "Pregunte a la oficina si debe acudir en persona y quién puede representarle. Consulte los requisitos de autorización, identificación del representante, prueba de parentesco o relación laboral, firmas, originales y copias."
+  "docProxyNote": "Pregunte a la oficina si debe acudir en persona y quién puede representarle. Consulte los requisitos de autorización, identificación del representante, prueba de parentesco o relación laboral, firmas, originales y copias.",
+  "purposeBefore": "¿Cuál es el motivo de su viaje a Corea?",
+  "purposeAfter": "¿Qué trámite necesita hacer en Corea?",
+  "purposeVisit": "Visita o turismo",
+  "purposeExisting": "Para titulares actuales"
 }

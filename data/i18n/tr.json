@@ -1671,5 +1671,9 @@
   "docConsulateFees": "Ücretleri ve ek belgeleri başvuracağınız dış temsilcilikten teyit edin.",
   "docOtherSteps": "Diğer işlemlerin belgeleri",
   "docProxyCheck": "Bir temsilci aracılığıyla mı başvuracaksınız?",
-  "docProxyNote": "Şahsen gitmeniz gerekip gerekmediğini ve sizi kimin temsil edebileceğini ilgili kuruma sorun. Vekâletname, temsilci kimliği, aile veya iş ilişkisi kanıtı, imza, asıl belge ve kopya koşullarını kontrol edin."
+  "docProxyNote": "Şahsen gitmeniz gerekip gerekmediğini ve sizi kimin temsil edebileceğini ilgili kuruma sorun. Vekâletname, temsilci kimliği, aile veya iş ilişkisi kanıtı, imza, asıl belge ve kopya koşullarını kontrol edin.",
+  "purposeBefore": "Kore’ye geliş amacınız nedir?",
+  "purposeAfter": "Kore’de hangi işlemi yapmak istiyorsunuz?",
+  "purposeVisit": "Ziyaret veya turizm",
+  "purposeExisting": "Bu statüye sahip olanlar için"
 }
