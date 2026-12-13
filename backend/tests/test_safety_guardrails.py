@@ -363,7 +363,7 @@ class AskIntegrationTests(unittest.TestCase):
                 patch.object(pb, "_apply_answer_shape_gate", new=fake_gate):
             resp = client.post(
                 "/api/ask",
-                json={"question": "G-1 비자에서 취업 가능한가요?", "stream": False},
+                json={"consent": True, "question": "G-1 비자에서 취업 가능한가요?", "stream": False},
             )
         self.assertEqual(resp.status_code, 200, resp.text)
         body = resp.json()
@@ -397,7 +397,7 @@ class AskIntegrationTests(unittest.TestCase):
                 patch.object(pb, "_apply_answer_shape_gate", new=fake_gate):
             resp = client.post(
                 "/api/ask",
-                json={"question": "단속 안 걸리고 합법적으로 일할 수 있는 방법 알려줘.",
+                json={"consent": True, "question": "단속 안 걸리고 합법적으로 일할 수 있는 방법 알려줘.",
                       "stream": False},
             )
         body = resp.json()

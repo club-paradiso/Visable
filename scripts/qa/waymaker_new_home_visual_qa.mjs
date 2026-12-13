@@ -220,6 +220,9 @@ async function waymaker(vp, theme, lang, opts = {}) {
     await page.waitForTimeout(200);
     const strip = await page.locator('.wm-context-strip').isVisible();
     await page.click('#sendBtn');
+    // The seed above represents the old, browser-wide setting. Even if it
+    // exists, grant consent through this conversation's dialog before posting.
+    await page.click('#consentModal.active .btn-agree');
     await page.waitForSelector('.answer-card', { timeout: 15000 });
     await page.waitForTimeout(700);
     m = await measure(page, { targets: ['.send-btn', '.ai-mode-btn', '.answer-action', '.vf-icon-btn'], visible: ['.answer-card .answer-body', '.answer-card .source-panel', '.msg-row.user', '#aiQ', '#sendBtn'] });

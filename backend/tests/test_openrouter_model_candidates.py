@@ -310,7 +310,7 @@ class CandidateFallbackBehaviorTests(unittest.TestCase):
             client = _client(pb)
             payload = {"question": question}
             payload.update(extra)
-            resp = client.post("/api/ask", json=payload)
+            resp = client.post("/api/ask", json={"consent": True, **payload})
         return resp, calls
 
     def test_primary_nemotron_ultra_used_first(self):
@@ -634,7 +634,7 @@ class ProviderFamilyFallbackTests(unittest.TestCase):
                 patch.object(pb, "_call_openrouter", fake), \
                 patch.object(pb, "_call_groq", groq_ok):
             client = _client(pb)
-            return client.post("/api/ask", json={"question": "D-2 연장 서류"})
+            return client.post("/api/ask", json={"consent": True, "question": "D-2 연장 서류"})
 
     def test_provider_family_fallback_not_used_when_disabled(self):
         pb = _pb()
@@ -691,7 +691,7 @@ class ProviderFamilyFallbackTests(unittest.TestCase):
                 patch.object(pb, "_call_openrouter", fake), \
                 patch.object(pb, "_call_groq", groq_prose):
             client = _client(pb)
-            resp = client.post("/api/ask", json={"question": "D-2 연장 서류"})
+            resp = client.post("/api/ask", json={"consent": True, "question": "D-2 연장 서류"})
         self.assertEqual(resp.status_code, 200, resp.text)
         body = resp.json()
         self.assertEqual(body["provider"], "groq")
@@ -817,7 +817,7 @@ class DeterministicFallbackAndOllamaTests(unittest.TestCase):
         exits = [p.__enter__() for p in patches]
         try:
             client = _client(pb)
-            resp = client.post("/api/ask", json={"question": question, "lang": lang})
+            resp = client.post("/api/ask", json={"consent": True, "question": question, "lang": lang})
         finally:
             for p in reversed(patches):
                 p.__exit__(None, None, None)
@@ -1097,7 +1097,7 @@ class StreamingAnswerTests(unittest.TestCase):
             client = _client(pb)
             payload = {"question": question, "stream": True}
             payload.update(extra)
-            resp = client.post("/api/ask", json=payload)
+            resp = client.post("/api/ask", json={"consent": True, **payload})
         return resp, calls
 
     def test_streaming_returns_sse_with_deltas_and_done(self):

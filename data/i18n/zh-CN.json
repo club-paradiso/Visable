@@ -583,9 +583,9 @@
   "f1Route6Desc": "就业资格父母的韩国境内出生子女资格赋予路径。请向管辖机构确认申报期限和材料。",
   "f1Route7Desc": "难民的韩国境内出生子女资格赋予路径。请向管辖机构确认申报期限和材料。",
   "f1Route8Desc": "如需超过当前 F-1 停留期间继续停留，请确认是否需要延期许可。",
-  "aiDescSpecial": "请详细描述您当前面临的情况（事件经过、停留状态、国籍等），Waymaker 将依据2026年出入境管理法及手册原文，<strong>在不作主观解释的前提下</strong>核查相关法律判断与救济程序。",
-  "aiDescGeneral": "请详细输入国籍、现持停留资格、职务、居住地等情况，Waymaker 将依据<strong>2026年4月法务部出入境实务手册（签证·停留民愿最新版）</strong>进行分析。<br><span style=\"color:var(--color-warning); font-weight:700;\">⚠ AI 答复仅供参考。最终判断请务必向 ☎ 1345 或管辖出入境外国人机构确认。</span>",
-  "aiEmptyInput": "请详细输入您的情况。",
+  "aiDescSpecial": "请先核对或修改问题。请勿填写姓名、地址或证件号码。",
+  "aiDescGeneral": "仅在问题确实需要时，请详细输入国籍或居留资格。请勿填写姓名、地址或证件号码。",
+  "aiEmptyInput": "请填写不含个人信息的问题。",
   "aiNoResult": "无法生成结果。",
   "aiError": "⚠ 分析过程中发生错误。",
   "aiNoProvider": "AI 分析服务当前尚未配置。请参考搜索结果中的材料与程序信息，并向 1345 或管辖出入境外国人机构进行最终确认。",
@@ -1093,7 +1093,7 @@
   "footerCtaCopy": "Visable 将复杂的居留行政与零散的资料按目的加以整理。最终判断请向 HiKorea、1345 或管辖出入境机关确认。",
   "footerCtaNote": "Visable 不是官方政府服务。所提供信息仅供参考。",
   "aiIntro": "请详细填写您的当前国籍、持有的居留资格（签证）、职务、居住地等情况，Waymaker 将根据公开资料和您输入的情况，为您整理相关居留资格及需要确认的办理流程。最终判断与申请流程请以主管机关的指引为准。",
-  "aiInputPlaceholder": "例：我是美国国籍，目前住在梨泰院。我从韩国大学的4年制本科毕业，现持有D-10求职签证，想转换为E-7工作签证。",
+  "aiInputPlaceholder": "从 D-10 变更为 E-7 前需要确认什么？",
   "jobCodeNaturalSearchApi": "查找我的职业·行业（AI）",
   "jobCodeNaturalSearchLocal": "查找我的职业·行业",
   "jobCodeLoading": "正在加载数据……（仅首次）",
@@ -1682,5 +1682,8 @@
   "quickCancel": "取消改写",
   "quickOriginal": "查看原文",
   "quickGenerated": "此段由 AI 改写。具体条件请查阅原文。",
-  "quickUnavailable": "AI 暂不可用。请查看原文。"
+  "quickUnavailable": "AI 暂不可用。请查看原文。",
+  "aiConsentOnce": "我同意仅此次将问题和所选的公开指南发送给外部 AI。",
+  "aiConsentRequired": "请核对内容并同意后再发送。",
+  "aiFaqRequest": "请根据相关法律和官方手册查明依据。"
 }

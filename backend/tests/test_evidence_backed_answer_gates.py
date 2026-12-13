@@ -281,7 +281,7 @@ class _AskHarness(unittest.TestCase):
             payload = {"question": question, "lang": lang}
             if visa_code:
                 payload["visa_data"] = {"code": visa_code}
-            resp = client.post("/api/ask", json=payload)
+            resp = client.post("/api/ask", json={"consent": True, **payload})
         self.assertEqual(resp.status_code, 200, resp.text)
         return resp.json()
 

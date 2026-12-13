@@ -175,7 +175,7 @@ class D2StructuredDocumentAnswerTests(_AskHarness):
                 patch.object(pb, "ENABLE_OLLAMA_FALLBACK", False), \
                 patch.object(pb, "ALLOW_GROQ_FALLBACK", False), \
                 patch.object(pb, "_openrouter_complete_with_candidates", failing):
-            resp = TestClient(pb.app).post("/api/ask", json={"question": "D-2 연장시 필수 서류", "answer_mode": "fast", "stream": False})
+            resp = TestClient(pb.app).post("/api/ask", json={"consent": True, "question": "D-2 연장시 필수 서류", "answer_mode": "fast", "stream": False})
         body = resp.json()
         self.assertTrue(body["deterministic_fallback_answer_used"])
         self.assertEqual(body["fallback_answer_kind"], "structured_document_checklist")
@@ -364,7 +364,7 @@ class PublicProjectionTests(_AskHarness):
 
         with patch.object(pb, "OPENROUTER_API_KEY", "sk-test-sentinel"), \
                 patch.object(pb, "_stream_openrouter_text", fake_stream):
-            resp = TestClient(pb.app).post("/api/ask", json={"question": "D-2 연장시 필수 서류", "answer_mode": "fast", "stream": True})
+            resp = TestClient(pb.app).post("/api/ask", json={"consent": True, "question": "D-2 연장시 필수 서류", "answer_mode": "fast", "stream": True})
         self.assertEqual(resp.status_code, 200)
         self.assertIn("event: model", resp.text)
         lowered = resp.text.lower()
@@ -389,7 +389,7 @@ class PublicProjectionTests(_AskHarness):
                 patch.object(pb, "_stream_openrouter_text", fake_stream):
             resp = TestClient(pb.app).post(
                 "/api/ask",
-                json={"question": "D-4 자격 신청에 필요한 학력 증빙은 무엇인가요?", "answer_mode": "fast", "stream": True},
+                json={"consent": True, "question": "D-4 자격 신청에 필요한 학력 증빙은 무엇인가요?", "answer_mode": "fast", "stream": True},
             )
         self.assertEqual(resp.status_code, 200)
         streamed = "".join(

@@ -178,3 +178,17 @@ test('switching language keeps the open route and its scope while relabelling th
     'Documents for other procedures',
   );
 });
+
+test('only a cross-reference in the published subtype is labelled as such', async ({page}) => {
+  await start(page);
+  const note = await page.evaluate(() => {
+    const parent = VISA_DATA.find(v => v.code === 'F-1');
+    const pos = parent.subCodes.findIndex(row => row.code === 'F-1-28');
+    openDocModal('F-1', 'sub', pos);
+    return parent.subCodes[pos].addReq;
+  });
+  await expect(page.locator('#docModalChecklist .stage-notes [lang="ko"]')).toHaveText(note);
+  await expect(page.locator('#docModalChecklist .stage-notes strong')).toHaveText('준용');
+  await open(page, 'D-2', 'change');
+  await expect(page.locator('#docModalChecklist')).not.toContainText('준용');
+});

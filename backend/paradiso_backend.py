@@ -33,6 +33,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -113,6 +115,7 @@ from services.providers.nvidia_nim import NvidiaNimProvider
 # modules are standard-library-only and have no heavy dependencies.
 import safety_guardrails
 import safety_events
+from services.personal_identifiers import has_personal_identifier
 
 
 class UTF8JSONResponse(JSONResponse):
@@ -603,6 +606,16 @@ app = FastAPI(
     lifespan=_lifespan,
 )
 
+@app.exception_handler(RequestValidationError)
+async def private_validation_error(request: Request, exc: RequestValidationError):
+    # Pydantic's normal validation detail includes the rejected input value,
+    # sometimes the complete object. Keep that out of public question errors.
+    if request.url.path == "/api/ask":
+        return JSONResponse({"detail": {"error": "invalid_request"}}, status_code=422,
+                            headers={"Cache-Control": "no-store"})
+    return await request_validation_exception_handler(request, exc)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ALLOW_ORIGINS,
@@ -635,7 +648,7 @@ class AskRequest(BaseModel):
     # Only this closed vocabulary can convey easy-guide answers to a provider.
     guide: Optional[GuideSelection] = None
     lang: Optional[str] = None
-    consent: Optional[bool] = None
+    consent: Optional[StrictBool] = None
     history: Optional[List[Dict[str, Any]]] = None
     model: Optional[str] = None
     # Answer-speed tier selected in the UI: "fast" | "basic" | "pro".
@@ -5671,7 +5684,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
                 input_text=prompt,
                 language=safety_decision.language,
                 route="/api/ask",
-                request_id=req.selected_procedure_variant_id or None,
+                request_id=None,  # A client-supplied variant is not a request identifier.
             )
         return _build_safety_refusal_response(
             safety_decision, lang=req.lang, event_id=safety_event_id
@@ -5687,6 +5700,18 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     }
     if safety_decision.action == safety_guardrails.ACTION_WARN:
         safety_meta["safety_notice"] = safety_guardrails.warn_caution(safety_decision)
+
+    # Keep Trust & Safety first. Never send direct API submissions containing
+    # common identifiers to legal retrieval, learning, a stream or a provider.
+    # A client may supply its own catalogue object, so check that too.
+    supplied = (prompt, req.lang, req.visa_code, req.selected_procedure_key,
+                req.selected_procedure_variant_id, req.context, req.model, req.answer_mode)
+    if any(has_personal_identifier(v) for v in supplied if v) or (
+        req.visa_data and has_personal_identifier(json.dumps(req.visa_data, ensure_ascii=False))
+    ):
+        raise HTTPException(status_code=400, detail={"error": "private_input"})
+    if req.consent is False:
+        raise HTTPException(status_code=400, detail={"error": "consent_required"})
 
     guide = req.guide
     if guide:
@@ -6271,6 +6296,10 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
         )
 
     llm = _resolve_llm_config()
+    # Legacy callers without consent may still use deterministic answers.
+    # Neither the buffered nor the streaming provider path can use that default.
+    if llm["provider"] in {"openrouter", "groq"} and req.consent is not True:
+        raise HTTPException(status_code=400, detail={"error": "consent_required"})
 
     # Public detected-status display preserves an explicit sub-code the user typed
     # (e.g. G-1-5) even though sub-code DOCUMENT ROUTING stays payload-only. The
@@ -6602,7 +6631,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
                     input_text=prompt,
                     language=postgen.language,
                     route="/api/ask:post_generation",
-                    request_id=req.selected_procedure_variant_id or None,
+                    request_id=None,  # A client-supplied variant is not a request identifier.
                 )
                 return _build_safety_refusal_response(
                     postgen, lang=req.lang, event_id=postgen_event_id

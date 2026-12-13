@@ -771,6 +771,7 @@ class ScenarioProcedureVariantAiContextTests(unittest.TestCase):
             patch.object(mod, "_call_openrouter", side_effect=fake_call),
         ):
             resp = client.post("/api/ask", json={
+                "consent": True,
                 "question": "D-9 체류자격 변경 서류는?",
                 "visa_data": _record("D-9"),
             })

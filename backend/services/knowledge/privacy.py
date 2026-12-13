@@ -2,9 +2,11 @@
 
 What the learning loop keeps about a question, by default:
 
-* normalized features (status, sub-code, procedure, intent, coverage, reason);
-* a SANITIZED, truncated excerpt (<= 200 chars) — identifiers masked with the
-  same redactor the Trust & Safety log uses (``safety_events.redact``), plus
+* normalized features (status, sub-code, procedure, intent, coverage, reason).
+
+Only deployments explicitly configured for sanitized text retain:
+* a truncated excerpt (<= 200 chars) — identifiers masked with the same
+  redactor the Trust & Safety log uses (``safety_events.redact``), plus
   names and health / financial narrative markers masked here;
 * a fingerprint of the sanitized text (dedup / counting without re-reading).
 
@@ -12,7 +14,7 @@ Never kept: raw text, conversation history, the generated answer, IP or any
 client identifier. Retention is bounded (``expires_at``) and purgeable.
 
 Environment:
-    WAYMAKER_QUERY_TEXT_RETENTION   'sanitized' (default) | 'none'
+    WAYMAKER_QUERY_TEXT_RETENTION   'none' (default) | 'sanitized'
     WAYMAKER_OBSERVATION_RETENTION_DAYS   default 90
     WAYMAKER_KNOWLEDGE_OBSERVATIONS  '1' (default) | '0' disables recording
 """
@@ -38,7 +40,7 @@ _EXTRA_REDACTORS = (
 
 
 def text_retention_enabled() -> bool:
-    return os.environ.get("WAYMAKER_QUERY_TEXT_RETENTION", "sanitized").strip().lower() != "none"
+    return os.environ.get("WAYMAKER_QUERY_TEXT_RETENTION", "none").strip().lower() == "sanitized"
 
 
 def observations_enabled() -> bool:
@@ -71,6 +73,8 @@ def stored_excerpt(text: str) -> str:
 
 
 def fingerprint(text: str) -> str:
+    if not text_retention_enabled():
+        return ""
     norm = re.sub(r"\s+", " ", sanitize(text, 1000)).strip().lower()
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:24] if norm else ""
 

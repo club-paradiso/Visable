@@ -74,7 +74,7 @@ def _ask_fallback(question: str, *, lang: str = "ko") -> dict:
                 patch.object(pb, "OPENROUTER_MODEL", CANDS[0]), \
                 patch.object(pb, "OPENROUTER_MODEL_CANDIDATES", list(CANDS)), \
                 patch.object(pb, "_call_openrouter", _openrouter_all_unavailable):
-            resp = TestClient(pb.app).post("/api/ask", json={"question": question, "lang": lang})
+            resp = TestClient(pb.app).post("/api/ask", json={"consent": True, "question": question, "lang": lang})
         assert resp.status_code == 200, resp.text
         return resp.json()
     finally:
@@ -216,7 +216,7 @@ def _ask_answered(question: str, *, lang: str = "ko") -> dict:
             patch.object(pb, "OPENROUTER_MODEL", CANDS[0]), \
             patch.object(pb, "OPENROUTER_MODEL_CANDIDATES", list(CANDS)), \
             patch.object(pb, "_call_openrouter", _openrouter_answers):
-        resp = TestClient(pb.app).post("/api/ask", json={"question": question, "lang": lang})
+        resp = TestClient(pb.app).post("/api/ask", json={"consent": True, "question": question, "lang": lang})
     assert resp.status_code == 200, resp.text
     return resp.json()
 

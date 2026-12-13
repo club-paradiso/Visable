@@ -20,7 +20,6 @@
         // is not cut off, while a true hang still fails gracefully.
         const AI_REQUEST_TIMEOUT_MS = 75000;
         const STORE_KEYS = {
-            CONSENT: 'paradiso_ai_consent',
             QUOTA: 'paradiso_ai_quota'
         };
                 function answerDisclaimer(result, lang) {
@@ -530,70 +529,82 @@
         // Consent Modal Logic
         // ==========================================
         let consentTrigger;
+        const consentInert = [];
         function showConsent() {
-            const m = document.getElementById('consentModal');
-            if (m) {
-                consentTrigger = document.activeElement;
-                const lang = window.__waymakerNav?.getState()?.locale || SHELL_LANG;
-                const localized = {
-                    en: ['Privacy and disclaimer', 'To ask a question, please review this notice.',
-                    'Your input is processed temporarily for session context and system improvement. It is not stored permanently.',
-                    'Do not enter passport numbers, registration numbers, or other sensitive identifiers.',
-                    'AI answers based on the 2026 manuals are for reference and have no legal effect. The immigration office makes the final decision.',
-                    'Decline', 'Agree and continue'],
-                    zh: ['隐私与免责声明', '提问前，请阅读以下说明。',
-                    '输入的信息仅用于维持本次对话和改进系统，暂时处理，不会永久保存。','请勿填写护照号码、外国人登录号码等敏感身份信息。',
-                    '根据2026年手册生成的答复仅供参考，不具有法律效力。最终决定由管辖出入境机关作出。','不同意','同意并继续'],
-                    vi: ['Quyền riêng tư và miễn trừ trách nhiệm','Vui lòng đọc trước khi gửi câu hỏi.',
-                    'Dữ liệu chỉ được xử lý tạm thời để duy trì ngữ cảnh và cải thiện hệ thống, không lưu vĩnh viễn.',
-                    'Không nhập số hộ chiếu, số đăng ký người nước ngoài hoặc thông tin định danh nhạy cảm.',
-                    'Câu trả lời AI dựa trên sổ tay năm 2026 chỉ để tham khảo, không có hiệu lực pháp lý. Cơ quan xuất nhập cảnh có thẩm quyền quyết định cuối cùng.',
-                    'Từ chối','Đồng ý và tiếp tục'],
-                    ar: ['الخصوصية وإخلاء المسؤولية','اقرأ هذا الإشعار قبل إرسال سؤالك.',
-                    'تُعالج البيانات مؤقتًا للحفاظ على سياق الجلسة وتحسين النظام ولا تُحفظ بشكل دائم.',
-                    'لا تُدخل رقم جواز السفر أو رقم تسجيل الأجانب أو أي معرّفات حساسة.',
-                    'تستند إجابات الذكاء الاصطناعي إلى أدلة 2026 وهي للاستئناس فقط وليس لها أثر قانوني. القرار النهائي لدى مكتب الهجرة المختص.',
-                    'رفض','الموافقة والمتابعة']
-                };
-                const nodes = m.querySelectorAll('h2,.modal-body p,li,button');
-                localized.ko = Array.from(nodes, node => node.dataset.ko || (node.dataset.ko=node.textContent));
-                const copy = localized[lang.startsWith('zh') ? 'zh' : lang] || localized.en;
-                nodes.forEach((node,i) => { node.textContent = copy[i]; });
-                m.dir = lang === 'ar' ? 'rtl' : 'ltr';
-                m.classList.add('active');
-                m.onkeydown = (event) => {
-                    if (event.key === 'Escape') handleConsent(false);
-                    if (event.key === 'Tab') {
-                        event.preventDefault();
-                        m.querySelector(document.activeElement.matches('.btn-agree') ? '.btn-cancel' : '.btn-agree').focus();
-                    }
-                };
-                const agreeBtn = m.querySelector('.btn-agree');
-                if (agreeBtn) agreeBtn.focus();
+            const modal = document.getElementById('consentModal');
+            if (!modal || modal.classList.contains('active')) return;
+            const lang = (document.body.classList.contains('wm-active') && window.__waymakerNav?.getState()?.locale)
+                || getChosenLang() || document.getElementById('wmAnswerLanguage')?.value || SHELL_LANG;
+            const copy = window.VisableConsentCopy?.(lang);
+            if (!copy) {
+                _pendingConsentSubmit = false;
+                showToast(tt(SHELL_LANG, { ko:'동의 안내를 불러오지 못했습니다. 새로고침해 주세요.', en:'Cannot load the notice. Reload to try again.' }));
+                return;
             }
+            consentTrigger = document.activeElement;
+            modal.lang = lang;
+            modal.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            modal.querySelectorAll('h2,.modal-body p,li,button').forEach((node, i) => { node.textContent = copy[i]; });
+            const withdraw = document.getElementById('wmWithdraw');
+            withdraw.textContent = copy[7];
+            withdraw.lang = lang;
+            for (const surface of document.body.children) {
+                if (surface.contains(modal) || surface.matches('script,template,style,link,[inert]')) continue;
+                surface.setAttribute('inert', '');
+                consentInert.push(surface);
+            }
+            modal.classList.add('active');
+            const text = modal.querySelector('.modal-body');
+            text.scrollTop = 0;
+            modal.onkeydown = (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    handleConsent(false);
+                } else if (event.key === 'Tab') {
+                    event.preventDefault();
+                    const elements = [text, modal.querySelector('.btn-cancel'), modal.querySelector('.btn-agree')];
+                    const i = elements.indexOf(document.activeElement);
+                    elements[(i + (event.shiftKey ? 2 : 1)) % elements.length].focus();
+                }
+            };
+            modal.querySelector('.btn-agree').focus({preventScroll:true});
+        }
+
+        function closeConsent() {
+            document.getElementById('consentModal')?.classList.remove('active');
+            while (consentInert.length) consentInert.pop().removeAttribute('inert');
         }
 
         function handleConsent(agree) {
-            if (agree) {
-                const shouldSubmit = _pendingConsentSubmit;
-                _pendingConsentSubmit = false;
-                _isConsentGranted = true;
-                safeSet(STORE_KEYS.CONSENT, { agreed: true, at: Date.now() });
-                const m = document.getElementById('consentModal');
-                if (m) m.classList.remove('active');
-                const inp = document.getElementById('aiQ');
-                if (shouldSubmit) inp?.focus();
-                else consentTrigger?.focus();
-                // The user's first Send action should remain a Send action. Once
-                // consent is granted, continue the pending request automatically
-                // instead of making the user discover that a second click is needed.
-                if (shouldSubmit) setTimeout(sendAi, 0);
+            if (!document.getElementById('consentModal')?.classList.contains('active')) return;
+            const shouldSubmit = agree === true && _pendingConsentSubmit;
+            _pendingConsentSubmit = false;
+            closeConsent();
+            _isConsentGranted = agree === true;
+            document.getElementById('wmWithdraw').hidden = !_isConsentGranted;
+            if (shouldSubmit) {
+                document.getElementById('aiQ')?.focus();
+                sendAi();
             } else {
-                _pendingConsentSubmit = false;
-                document.getElementById('consentModal')?.classList.remove('active');
                 consentTrigger?.focus();
             }
         }
+
+        function withdrawConsent() {
+            _isConsentGranted = false;
+            _pendingConsentSubmit = false;
+            document.getElementById('wmWithdraw').hidden = true;
+            document.getElementById('wmShareTask').checked = false;
+            CHAT_TURNS = [];
+        }
+
+        // A cached page is not a new acceptance. Do not read, overwrite or
+        // delete an older device-wide consent record on a shared computer.
+        window.addEventListener('pagehide', () => {
+            closeConsent();
+            _abortController?.abort();
+            withdrawConsent();
+        });
 
         // ==========================================
         // Chat Interactions
@@ -2336,6 +2347,14 @@
 
         async function sendAi() {
             if (_abortController) return;
+            const inp = document.getElementById('aiQ');
+            const text = inp.value.trim();
+            if (!text || text.length > MAX_CHARS) return;
+            if (!window.VisableBlockPrivateEntry) {
+                showToast(tt(SHELL_LANG, { ko:'입력 보호 기능을 불러오지 못했습니다. 새로고침해 주세요.', en:'Cannot check the input. Reload to try again.' }));
+                return;
+            }
+            if (window.VisableBlockPrivateEntry(inp)) return;
             if (!_isConsentGranted) {
                 _pendingConsentSubmit = true;
                 return showConsent();
@@ -2347,11 +2366,7 @@
                 return;
             }
 
-            const inp = document.getElementById('aiQ');
             const btn = document.getElementById('sendBtn');
-            const text = inp.value.trim();
-            
-            if (!text || text.length > MAX_CHARS) return;
 
             const userLang = detectUserLang(text);
             if (!getChosenLang() && !document.getElementById('wmAnswerLanguage').value) applyShellLanguage(userLang);
@@ -2563,6 +2578,9 @@
                     inp.value = text;
                     inp.dispatchEvent(new Event('input'));
                 }
+                // Withdrawal while the server finishes must also cover this
+                // in-flight turn and the retry snapshot above.
+                if (!_isConsentGranted) CHAT_TURNS = [];
                 setSendLabel(btn, tt(SHELL_LANG, SHELL_CHROME.send), false);
                 updateCharCounter();
                 if (!delivered || window.matchMedia('(min-width: 1024px)').matches) inp.focus({preventScroll:delivered});
@@ -2745,7 +2763,7 @@
                     sessionStorage.removeItem('visable.search-handoff');
                     const packet = raw && raw.length < 8192 ? JSON.parse(raw) : null;
                     const age = packet ? Date.now() - packet.at : -1;
-                    if (packet && packet.version === 1 && Number.isFinite(packet.at) && age >= 0 && age < 30 * 60 * 1000 && typeof packet.query === 'string') {
+                    if (packet && packet.version === 1 && Number.isFinite(packet.at) && age >= 0 && age < 60 * 1000 && typeof packet.query === 'string' && window.VisableHasIdentifier && !window.VisableHasIdentifier(packet.query)) {
                         const box = document.getElementById('aiQ');
                         if (box) {
                             box.value = packet.query.slice(0, 300);
@@ -2805,10 +2823,11 @@
             updateCharCounter();
             updateQuotaBadge();
 
-            // Consent check
-            const prev = safeGet(STORE_KEYS.CONSENT, null);
-            if (prev && prev.agreed === true && Number.isFinite(prev.at) && prev.at <= Date.now() && (Date.now() - prev.at) < 24 * 60 * 60 * 1000) {
-                _isConsentGranted = true;
-            }
+            document.getElementById('wmWithdraw').onclick = () => {
+                withdrawConsent();
+                const target = document.body.classList.contains('wm-active')
+                    ? document.querySelector('#waymakerNavigatorRoot .wm-ai-input') : document.getElementById('aiQ');
+                target?.focus();
+            };
         });
     /* Legacy friendly technical-issue copy retained for tests: Legal source lookup returned an unsupported response format. Waymaker is using limited guidance until this is fixed. 법령 출처 조회가 지원되지 않는 응답 형식을 반환했습니다. 수정 전까지 Waymaker는 제한적 안내를 사용합니다. */

@@ -27,6 +27,7 @@ import logging
 import os
 import re
 import time
+import unicodedata
 import uuid
 from collections import deque
 from pathlib import Path
@@ -87,10 +88,14 @@ def redact(text: str) -> str:
     if not text:
         return ""
     try:
-        out = str(text)
+        out = unicodedata.normalize("NFKC", str(text))
+        out = re.sub(r"[\u200b-\u200f\ufeff]", "", out)
         for replacement, pattern in _REDACTORS:
             out = pattern.sub(replacement, out)
-        return out
+        # Preserve the existing specific tags, then catch newer passport
+        # formats and long numbers adjacent to non-Latin language characters.
+        from services.personal_identifiers import redact_personal_identifiers
+        return redact_personal_identifiers(out)
     except Exception:  # pragma: no cover - redaction must never throw
         return "[REDACTION_ERROR]"
 

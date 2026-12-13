@@ -972,6 +972,7 @@
   function syncTyping() {
     var input = el('#civicQuery'), hero = el('.cs-hero'), clear = el('[data-cs-clear]');
     var has = !!(input && input.value.trim());
+    if (!has && input) input.dispatchEvent(new Event('visable:clear-private-notice'));
     if (hero) hero.classList.toggle('cs-typing', has);
     if (clear) clear.hidden = !(input && input.value);
   }
@@ -998,7 +999,7 @@
     if (!input || !box || !list) return;
     syncTyping();
     var value = input.value;
-    if (!value.trim() || document.activeElement !== input) { closeSuggest(); return; }
+    if (!value.trim() || document.activeElement !== input || window.VisableHasIdentifier?.(value)) { closeSuggest(); return; }
     var engine = window.VisableSearchSuggest;
     // The engine script itself failed to load: suggestions are off for this page view (no retry loop).
     if (!engine) { suggestFailed = true; closeSuggest(); return; }
@@ -1223,6 +1224,7 @@
   }
   var guide;
   function handoffQuestion(value, reason, answers) {
+    if (!window.VisableHasIdentifier || window.VisableHasIdentifier(value)) return false;
     try {
       sessionStorage.setItem('visable.search-handoff', JSON.stringify({
         version: 1, at: Date.now(), query: value.slice(0, 300), lang: currentLangCode(), reason: reason, guide: answers
@@ -1232,6 +1234,7 @@
     } catch (e) { return false; }
   }
   function startGuide(goal, value) {
+    if (value && window.VisableBlockPrivateEntry?.(document.querySelector('#civicQuery:focus, #q:focus') || root.querySelector('#civicQuery'), value)) return;
     if (!guide) { homeStatus(t('unavailable')); return; }
     closeSheet();
     closeSuggest();
@@ -1249,6 +1252,7 @@
     if (!value) { root.querySelector('#civicQuery').focus(); return; }
     closeSuggest();
     stopAudio();
+    if (window.VisableBlockPrivateEntry?.(root.querySelector('#civicQuery'), value)) return;
     var router = window.VisableSearchRouter;
     if (asksForDirectory(value)) { showDirectory(); return; }
     if (guideRequest(value)) return;

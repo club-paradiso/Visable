@@ -515,7 +515,7 @@
   "aiModalTitle": "Waymaker · Durum Analizi",
   "aiIntro": "Uyruğunuzu, mevcut ikamet statünüzü, görevinizi, ikamet bölgenizi ve durumunuzu ayrıntılı olarak açıklayın. Waymaker, kamuya açık kaynaklara ve girdinize dayanarak ilgili ikamet statülerini ve prosedürleri özetleyecektir. Nihai kararları ve başvuru adımlarını yetkili makama teyit ettirin.",
   "aiInputLabel": "Durum girişi",
-  "aiInputPlaceholder": "Örnek: ABD vatandaşıyım ve şu anda Itaewon'da yaşıyorum. Dört yıllık bir Kore üniversitesinden lisans mezunu oldum ve şu anda D-10 iş arama vizesine sahibim, ancak E-7'ye geçmek istiyorum.",
+  "aiInputPlaceholder": "D-10’dan E-7’ye geçmeden önce neyi kontrol etmeliyim?",
   "aiActionLabels": [
     "✨ Tam durum analizi iste",
     "✨ Belgeleri ve düzenleyen kurumları birden fazla dilde açıkla",
@@ -917,9 +917,9 @@
   "f1Route6Desc": "Çalışma statüsüne sahip bir ebeveynin Kore'de doğan çocuğu için statü verilmesi yolu. Bildirim son tarihini ve belgeleri yetkili idare ile teyit edin.",
   "f1Route7Desc": "Bir mültecinin Kore'de doğan çocuğu için statü verilmesi yolu. Bildirim son tarihini ve belgeleri yetkili idare ile teyit edin.",
   "f1Route8Desc": "Mevcut F-1 sürenizin ötesinde kalmayı planlıyorsanız, uzatma izninin gerekli olup olmadığını teyit edin.",
-  "aiDescSpecial": "Karşılaştığınız durumu; olayları, ikamet durumunuzu ve uyruğunuzu içerecek şekilde anlatın. Waymaker, konuyu 2026 Göçmenlik Kanunu ve kılavuzlara göre <strong>desteklenmeyen yorum katmadan</strong> inceler.",
-  "aiDescGeneral": "Uyruğunuzu, mevcut ikamet statünüzü, görevinizi, ikamet bölgenizi ve diğer ayrıntıları girin. Waymaker, Nisan 2026 Adalet Bakanlığı göçmenlik kılavuzlarına göre analiz yapar.<br><span style=\"color:var(--color-warning); font-weight:700;\">AI yanıtları yalnızca referans amaçlıdır. Nihai kararları her zaman 1345 veya yetkili göçmenlik idaresi ile teyit edin.</span>",
-  "aiEmptyInput": "Lütfen durumunuzu ayrıntılı olarak anlatın.",
+  "aiDescSpecial": "Önce soruyu kontrol edin veya düzenleyin. Ad, adres ve kimlik numarası girmeyin.",
+  "aiDescGeneral": "Uyruğunuzu veya statünüzü yalnızca gerekirse yazın. Ad, adres ve kimlik numarası girmeyin.",
+  "aiEmptyInput": "Kişisel bilgi içermeyen bir soru yazın.",
   "aiNoResult": "Sonuç oluşturulamadı.",
   "aiError": "⚠ Analiz sırasında bir hata oluştu.",
   "aiNoProvider": "AI analiz hizmeti şu anda yapılandırılmamış. Lütfen arama sonuçlarındaki belge ve prosedür bilgilerini kullanın ve nihai teyidi 1345 veya yetkili göçmenlik idaresi ile yapın.",
@@ -1682,5 +1682,8 @@
   "quickCancel": "Yeniden yazmayı iptal et",
   "quickOriginal": "Aslını göster",
   "quickGenerated": "Yapay zekâ tarafından yeniden yazıldı. Koşulları asıl metinden kontrol edin.",
-  "quickUnavailable": "Yapay zekâ kullanılamıyor. Asıl metni okuyabilirsiniz."
+  "quickUnavailable": "Yapay zekâ kullanılamıyor. Asıl metni okuyabilirsiniz.",
+  "aiConsentOnce": "Sorumu ve seçilen kamuya açık bilgileri bir kez harici yapay zekâya göndermeyi kabul ediyorum.",
+  "aiConsentRequired": "Göndermeden önce içeriği inceleyin ve onaylayın.",
+  "aiFaqRequest": "İlgili kanun ve resmî kılavuzdaki dayanağı kontrol edin."
 }

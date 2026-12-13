@@ -655,7 +655,7 @@ class RuntimeIntegrationTests(PlatformCase):
         with patch.object(pb, "OPENROUTER_API_KEY", "sk-test-sentinel"), \
                 patch.object(pb, "ENABLE_OLLAMA_FALLBACK", False), patch.object(pb, "ALLOW_GROQ_FALLBACK", False), \
                 patch.object(pb, "_openrouter_complete_with_candidates", failing):
-            resp = TestClient(pb.app).post("/api/ask", json={"question": "D-2 연장시 필수 서류", "stream": False})
+            resp = TestClient(pb.app).post("/api/ask", json={"consent": True, "question": "D-2 연장시 필수 서류", "stream": False})
         body = resp.json()
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(body["deterministic_fallback_answer_used"])
@@ -664,7 +664,14 @@ class RuntimeIntegrationTests(PlatformCase):
             self.assertIn(doc, body["answer"])
 
     def test_ask_records_privacy_minimized_observations_and_gaps(self):
-        self.ask("H-2 체류기간 연장 서류요. 제 여권번호는 M12345678, 연락처 010-1234-5678", "안내")
+        private = self.ask("H-2 체류기간 연장 서류요. 제 여권번호는 M12345678, 연락처 010-1234-5678", "안내")
+        self.assertEqual(private.status_code, 400)
+        self.assertNotIn("M12345678", private.text)
+        self.assertNotIn("010-1234-5678", private.text)
+        self.assertEqual(self.p.store.all("SELECT * FROM query_observations"), [])
+        self.assertEqual(self.p.learning.list_gaps(), [])
+        # Only the two corrected questions below may be counted.
+        self.ask("H-2 체류기간 연장 서류요. 제 상황을 확인할게요.", "안내")
         self.ask("H-2 체류기간 연장 서류요", "안내")
         rows = self.p.store.all("SELECT * FROM query_observations")
         self.assertEqual(len(rows), 2)
@@ -733,6 +740,38 @@ class LearningLoopTests(PlatformCase):
         for raw in ("김민수", "M12345678", "900101-5123456", "a.b@c.com", "010-1234-5678", "역삼동", "3,000만원", "12주"):
             self.assertNotIn(raw, out)
         self.assertLessEqual(len(privacy.sanitize("가" * 500)), privacy.EXCERPT_MAX + 1)
+
+    def test_observations_default_to_categories_without_text_or_a_text_fingerprint(self):
+        question = "H-2 체류기간 연장 필요 서류 SYNTHETIC_MARKER"
+        with patch.dict(os.environ):
+            os.environ.pop("WAYMAKER_QUERY_TEXT_RETENTION", None)
+            self.assertFalse(privacy.text_retention_enabled())
+            for value in ("", "false", "unexpected"):
+                os.environ["WAYMAKER_QUERY_TEXT_RETENTION"] = value
+                self.assertEqual(privacy.stored_excerpt(question), "")
+                self.assertEqual(privacy.fingerprint(question), "")
+            os.environ.pop("WAYMAKER_QUERY_TEXT_RETENTION", None)
+            plan = self.p.plan(question)
+            first = self.p.observe(plan, raw_query=question)
+            second = self.p.observe(plan, raw_query=question)
+            self.assertTrue(first["gap_id"])
+            self.assertEqual(first["gap_id"], second["gap_id"])
+            self.p.learning.record_feedback(FeedbackIn(
+                answer_ref=first["observation_id"], reason="MISSING_INFORMATION", comment=question))
+        obs = self.p.store.one("SELECT sanitized_query, query_fingerprint FROM query_observations")
+        self.assertEqual((obs[0], obs[1]), ("", ""))
+        self.assertEqual(self.p.learning.list_gaps()[0]["example_query"], "")
+        self.assertEqual(self.p.store.one("SELECT comment_sanitized FROM user_feedback")[0], "")
+
+    def test_sanitized_opt_in_still_masks_mixed_script_and_invisible_identifiers(self):
+        question = "D-2 연장 ０１０-１２３４-５６７８ P123X4567 test@exam\u200bple.invalid"
+        with patch.dict(os.environ, {"WAYMAKER_QUERY_TEXT_RETENTION": "sanitized"}):
+            self.assertTrue(privacy.text_retention_enabled())
+            stored = privacy.stored_excerpt(question)
+            self.assertIn("D-2", stored)
+            for term in ("０１０", "1234", "P123X4567", "example", "@"):
+                self.assertNotIn(term, stored)
+            self.assertEqual(len(privacy.fingerprint(question)), 24)
 
     def test_text_retention_can_be_disabled(self):
         with patch.dict(os.environ, {"WAYMAKER_QUERY_TEXT_RETENTION": "none"}):

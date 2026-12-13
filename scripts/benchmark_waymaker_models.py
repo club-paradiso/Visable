@@ -285,7 +285,7 @@ def run_model(pb, model: str, cases: List[Dict[str, Any]], transport: Callable[.
             # not turn the next one into a skipped call.
             pb._reset_openrouter_model_cooldowns_for_tests()
             recorder.reset()
-            payload: Dict[str, Any] = {"question": case["question"], "lang": case.get("lang") or "ko",
+            payload: Dict[str, Any] = {"consent": True, "question": case["question"], "lang": case.get("lang") or "ko",
                                        "diagnostics": True}
             if case.get("visa_code"):
                 payload["visa_code"] = case["visa_code"]

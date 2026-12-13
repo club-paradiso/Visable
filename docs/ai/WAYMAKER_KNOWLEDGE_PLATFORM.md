@@ -275,7 +275,7 @@ existing post-stream safety review applies) — a known limitation.
 ## 10. Continuous learning loop (no weight updates)
 
 ```
-query → observation (features + sanitized excerpt) → coverage decision
+query → observation (features by default) → coverage decision
       → gap (dedupe key status|sub-code|procedure|intent|reason) / feedback
       → Studio review → knowledge added/corrected → gap resolved
       → promote to eval (draft) → human approves → CI runs it forever
@@ -333,7 +333,7 @@ Required environment (backend):
 |---|---|
 | `WAYMAKER_OPERATOR_TOKENS` | `name:token,…` (token ≥ 16 chars). Unset ⇒ Studio API answers 503 (closed). |
 | `WAYMAKER_KNOWLEDGE_DB` | DB path; **must be on a Railway volume** for operator edits to survive redeploys. |
-| `WAYMAKER_QUERY_TEXT_RETENTION` | `sanitized` (default) or `none`. |
+| `WAYMAKER_QUERY_TEXT_RETENTION` | `none` (default). Only `sanitized` enables redacted excerpts. |
 | `WAYMAKER_OBSERVATION_RETENTION_DAYS` | default 90; purge with `knowledge_cli.py purge-observations`. |
 | `WAYMAKER_KNOWLEDGE_OBSERVATIONS` | `0` disables observation recording. |
 
@@ -375,11 +375,14 @@ Production rollout (operator steps — **not performed by this PR**):
 | backend → AI provider | the question and the verified evidence prompt (unchanged); never review data, observations or operator identities |
 | logs | stable event names (`knowledge_bootstrap`, `knowledge_ingestion_run`, `knowledge_review_action`, `knowledge_coverage_decision`, `knowledge_gap_created`, `knowledge_answer_guard`, `knowledge_eval_run`, `knowledge_feedback_recorded`) with codes and counts — no question text |
 
-Privacy: observations keep features plus a ≤200-char excerpt redacted by the
-Trust & Safety redactor (passport, ARC/RRN, phone, email, long numbers,
-addresses) plus names, health markers, amounts and account numbers; retention
-bounded and purgeable; text retention can be turned off. Feedback has no free
-text in the UI; API comments are sanitized and capped. Anonymous users can
+Observations keep categorical features, public fact references and coverage outcomes.
+By default, new observations do not store text, a text digest, gap examples or
+feedback comments. The explicit `sanitized` setting enables limited excerpts
+(200 characters plus a truncation marker), a digest of masked text and redacted
+API feedback comments. Redaction is best effort and cannot guarantee anonymity.
+Changing the setting leaves older records under the existing retention policy.
+The separate Trust & Safety escalation log retains its own safeguards.
+The feedback UI has no free text field. Anonymous users can
 submit feedback (rate-limited) and read the published export; every mutation
 (review, publish, ingest, eval edits, gap resolution, source state) requires an
 operator token, and every mutation is audited (who, what, when, before, after,

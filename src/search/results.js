@@ -173,6 +173,7 @@ function executeSearch(options) {
     if (!dataReady) return;
     document.getElementById('auto-list').classList.remove('active');
     const query = qEl.value.trim(); if (!query) return;
+    if (window.VisableBlockPrivateEntry?.(qEl, query)) return;
     // Offer guided branching only after a deliberate submit in the results
     // field. Live input, history restoration and chip actions stay put.
     if (options?.submitted && document.body.classList.contains('searched') &&
@@ -384,6 +385,7 @@ function renderResults(query){
     if(!dataReady) return;
     const box=document.getElementById('rlist'), rc=document.getElementById('rc');
     const rawQuery = String(query || '').trim();
+    if (window.VisableBlockPrivateEntry?.(qEl, rawQuery, false)) return;
     const normalizedQuery = normalizeCodeLikeQuery(rawQuery);
     /* PARADISO_SEARCH_QUERY_FIX_20260702 (1/3): only substitute the compacted
        code form when the whole query IS code-like. Previously every query was
@@ -525,6 +527,10 @@ function handleInput(event){
     const v = qEl.value;
     document.getElementById('xb').classList.toggle('v', v.length > 0);
     if (event?.isComposing || event?.type === 'compositionstart') {
+        document.getElementById('auto-list').classList.remove('active');
+        return;
+    }
+    if (window.VisableBlockPrivateEntry?.(qEl, v, false)) {
         document.getElementById('auto-list').classList.remove('active');
         return;
     }

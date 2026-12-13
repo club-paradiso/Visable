@@ -55,11 +55,7 @@
         // Consent state mirrors the legacy chat: the user must accept the
         // 개인정보·면책 modal before any free-text question is sent to /api/ask.
         function isWaymakerConsentGranted() {
-            if (typeof _isConsentGranted !== 'undefined' && _isConsentGranted) return true;
-            try {
-                var p = JSON.parse(localStorage.getItem('paradiso_ai_consent') || 'null');
-                return !!(p && p.agreed === true && Number.isFinite(p.at) && p.at <= Date.now() && (Date.now() - p.at) < 24 * 60 * 60 * 1000);
-            } catch (e) { return false; }
+            return typeof _isConsentGranted !== 'undefined' && _isConsentGranted === true;
         }
 
         // Follow-up request coordination (M-6). Rapid taps on the packet's "Ask"
@@ -87,6 +83,9 @@
             var locale = supportedLanguage(context && context.locale) || getChosenLang() || 'ko';
             // Gate on the existing consent modal — never post the user's question
             // to /api/ask before they have accepted the privacy/disclaimer notice.
+            if (!window.VisableHasIdentifier || window.VisableHasIdentifier(question)) {
+                return Promise.resolve({ ok: false, message: window.WaymakerWorkspace?.privacyNotice(locale) });
+            }
             if (!isWaymakerConsentGranted()) {
                 try { if (typeof showConsent === 'function') showConsent(); } catch (e) {}
                 return Promise.resolve({

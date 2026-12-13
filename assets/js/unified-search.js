@@ -1104,7 +1104,7 @@
 
   function runUnified(query) {
     var q = String(query || '').trim().slice(0, MAX_QUERY);
-    if (civicOwnsResults()) {
+    if (civicOwnsResults() || window.VisableHasIdentifier?.(query)) {
       lastPayload = null;
       setSearchBarState('idle', '');
       render('hidden', null);
@@ -1131,16 +1131,27 @@
   var RECENT = 'visable.search-session.v1';
   function currentQuery() {
     var direct = readQueryFromUrl(window.location.href);
-    if (direct) return direct;
+    if (direct) {
+      if (!window.VisableHasIdentifier?.(direct)) return direct;
+      try { window.history.replaceState({}, '', buildShareableUrl(location.href, '')); } catch (_) {}
+      return '';
+    }
     var key = window.history.state && window.history.state.searchKey;
     if (!key) return '';
-    if (pendingQueries.has(key)) return pendingQueries.get(key);
+    var cached = pendingQueries.get(key);
+    if (activeEntry(cached)) return cached.q;
+    pendingQueries.delete(key);
     try {
       var rows = JSON.parse(sessionStorage.getItem(RECENT) || '[]');
       var row = Array.isArray(rows) && rows.find(function (r) { return r && r.key === key; });
-      if (row && typeof row.q === 'string' && Date.now() - row.at < 1800000) return row.q.slice(0, MAX_QUERY);
+      if (activeEntry(row)) return row.q.slice(0, MAX_QUERY);
     } catch (e) { /* disabled, damaged or expired */ }
     return '';
+  }
+  function activeEntry(row) {
+    return row && typeof row.q === 'string' && typeof row.key === 'string' && Number.isFinite(row.at) &&
+      row.at <= Date.now() && Date.now() - row.at < 1800000 &&
+      window.VisableHasIdentifier && !window.VisableHasIdentifier(row.q);
   }
   function publicLabel(query) {
     return /^(?:[A-H]-\d{1,2}(?:-[A-Z0-9]{1,3})?(?: |$))?(?:연장|체류기간 연장|체류자격 변경|외국인등록|등록사항 변경신고|체류지 변경 신고|주소 변경 신고|외국인등록증 재발급|Extension of stay|Change of status|Foreign resident registration)?$/i.test(query);
@@ -1149,21 +1160,21 @@
     try {
       var personal = privateQuery === query;
       privateQuery = '';
-      if (currentQuery() === query) return;
+      if (window.VisableHasIdentifier?.(query) || currentQuery() === query) return;
       if (!personal && publicLabel(query)) {
         window.history.pushState({ paradisoQuery: query }, '', buildShareableUrl(window.location.href, query));
         return;
       }
       var key = 's' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       var q = String(query).slice(0, MAX_QUERY);
-      pendingQueries.set(key, q);
+      if (!window.VisableHasIdentifier) return; // local search still works without private history
+      var entry = { key: key, at: Date.now(), q: q };
+      pendingQueries.set(key, entry);
       if (pendingQueries.size > 10) pendingQueries.delete(pendingQueries.keys().next().value);
       try {
         var rows = JSON.parse(sessionStorage.getItem(RECENT) || '[]');
-        var recent = Array.isArray(rows) ? rows.filter(function (r) {
-          return r && typeof r.q === 'string' && typeof r.key === 'string' && Date.now() - r.at < 1800000;
-        }).slice(-9) : [];
-        sessionStorage.setItem(RECENT, JSON.stringify(recent.concat({ key: key, at: Date.now(), q: q })));
+        var recent = Array.isArray(rows) ? rows.filter(activeEntry).slice(-9) : [];
+        sessionStorage.setItem(RECENT, JSON.stringify(recent.concat(entry)));
       } catch (e) { /* same-page back/forward still works in memory */ }
       window.history.pushState({ searchKey: key }, '', buildShareableUrl(window.location.href, ''));
     } catch (e) { /* history is best-effort */ }
@@ -1231,7 +1242,7 @@
       } else if (name === 'open-waymaker') {
         var q = (lastPayload && lastPayload.query) || '';
         var href = 'ai.html';
-        if (q) {
+        if (q && window.VisableHasIdentifier && !window.VisableHasIdentifier(q)) {
           try {
             var lang = document.documentElement.lang || usLang();
             sessionStorage.setItem('visable.search-handoff', JSON.stringify({ version: 1, query: q.slice(0, 300), at: Date.now(), lang: lang }));

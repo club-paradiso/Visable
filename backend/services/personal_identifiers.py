@@ -24,3 +24,10 @@ def redact_personal_identifiers(text: str) -> str:
     )
     scrubbed = re.sub(r"(?<!\d)(?:\d{2,4}[ .-]?\d{3,4}[ .-]?\d{4}|\d{9,})(?!\d)", "[number]", scrubbed)
     return scrubbed
+
+
+def has_personal_identifier(text: str) -> bool:
+    """Match the redactor's patterns without changing safe official text."""
+    normalized = unicodedata.normalize("NFKC", str(text or ""))
+    normalized = re.sub(r"[\u200b-\u200f\ufeff]", "", normalized)
+    return redact_personal_identifiers(normalized) != normalized

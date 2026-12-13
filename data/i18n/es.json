@@ -515,7 +515,7 @@
   "aiModalTitle": "Waymaker · Análisis personalizado de la situación",
   "aiIntro": "Si describe en detalle su situación —nacionalidad actual, estatus de residencia (visado) que posee, ocupación, lugar de residencia, etc.—, Waymaker le organizará, a partir de los datos públicos y de la situación que indique, los estatus de residencia relacionados y los procedimientos que debe verificar. La decisión final y el procedimiento de solicitud confírmelos con la orientación del organismo competente.",
   "aiInputLabel": "Descripción de la situación",
-  "aiInputPlaceholder": "Ejemplo: Tengo nacionalidad estadounidense y vivo actualmente en Itaewon. Me gradué con una licenciatura de cuatro años en una universidad coreana y tengo un visado de búsqueda de empleo D-10, pero quiero emplearme con un E-7.",
+  "aiInputPlaceholder": "¿Qué debo comprobar antes de cambiar de D-10 a E-7?",
   "aiActionLabels": [
     "✨ Solicitar un análisis integral de la situación",
     "✨ Explicación multilingüe de documentos e indicación del lugar de emisión",
@@ -917,9 +917,9 @@
   "f1Route6Desc": "Es la ruta de concesión de estatus de residencia para un hijo nacido en Corea de un residente con estatus de empleo. Verifique el plazo de declaración y los documentos con el organismo competente.",
   "f1Route7Desc": "Es la ruta de concesión de estatus de residencia para un hijo de refugiado nacido en Corea. Verifique el plazo de declaración y los documentos con el organismo competente.",
   "f1Route8Desc": "Para seguir residiendo más allá de su periodo de estancia actual del F-1, verifique si necesita una autorización de prórroga.",
-  "aiDescSpecial": "Si describe en detalle la situación a la que se enfrenta (circunstancias del caso, estatus de estancia, nacionalidad, etc.), Waymaker verificará <strong>un juicio legal riguroso y los procedimientos de tutela, sin interpretaciones arbitrarias</strong>, conforme al texto original de la Ley de Control de Inmigración de 2026 y los manuales.",
-  "aiDescGeneral": "Si introduce en detalle su situación —nacionalidad actual, estatus de residencia que posee, ocupación, lugar de residencia, etc.—, Waymaker realizará el análisis conforme al <strong>manual práctico de inmigración del Ministerio de Justicia de abril de 2026 (última versión de trámites de visado y estancia)</strong>.<br><span style=\"color:var(--color-warning); font-weight:700;\">⚠ Las respuestas de la IA son de referencia. La decisión final debe confirmarse siempre en el ☎ 1345 o en la oficina de inmigración y extranjería competente.</span>",
-  "aiEmptyInput": "Describa su situación en detalle, por favor.",
+  "aiDescSpecial": "Revisa o edita la pregunta. Omite nombres, direcciones y números de identidad.",
+  "aiDescGeneral": "Indica nacionalidad o estatus solo si hace falta. Omite nombres, direcciones y números de identidad.",
+  "aiEmptyInput": "Escribe una pregunta sin datos personales.",
   "aiNoResult": "No se puede generar un resultado.",
   "aiError": "⚠ Se produjo un error durante el análisis.",
   "aiNoProvider": "El servicio de análisis con IA no está configurado actualmente. Consulte la información de documentos y procedimientos de los resultados de búsqueda, y haga la verificación final en el 1345 o en la oficina de inmigración y extranjería competente.",
@@ -1682,5 +1682,8 @@
   "quickCancel": "Cancelar la reescritura",
   "quickOriginal": "Ver el original",
   "quickGenerated": "Texto reformulado por IA. Consulta las condiciones en el original.",
-  "quickUnavailable": "La IA no está disponible. Puedes leer el original."
+  "quickUnavailable": "La IA no está disponible. Puedes leer el original.",
+  "aiConsentOnce": "Acepto enviar esta pregunta y la guía pública elegida a una IA externa una sola vez.",
+  "aiConsentRequired": "Revisa el contenido y da tu consentimiento antes de enviar.",
+  "aiFaqRequest": "Verifica el fundamento en la ley y el manual oficial."
 }

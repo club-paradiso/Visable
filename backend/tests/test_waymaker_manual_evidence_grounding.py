@@ -92,7 +92,7 @@ def _ask(question: str, *, live: bool = True, lang: str = "ko", **payload):
                 patch.object(pb, "OPENROUTER_MODEL", CANDS[0]), \
                 patch.object(pb, "OPENROUTER_MODEL_CANDIDATES", list(CANDS)), \
                 patch.object(pb, "_call_openrouter", _answers if live else _openrouter_down):
-            resp = TestClient(pb.app).post("/api/ask", json={"question": question, "lang": lang, **payload})
+            resp = TestClient(pb.app).post("/api/ask", json={"consent": True, "question": question, "lang": lang, **payload})
         assert resp.status_code == 200, resp.text
         return resp.json(), prompts
     finally:

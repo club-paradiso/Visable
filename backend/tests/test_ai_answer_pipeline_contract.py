@@ -182,7 +182,7 @@ def _ask_fallback(question, *, lang="ko", visa_code=None):
             payload = {"question": question, "lang": lang}
             if visa_code:
                 payload["visa_code"] = visa_code
-            resp = client.post("/api/ask", json=payload)
+            resp = client.post("/api/ask", json={"consent": True, **payload})
         assert resp.status_code == 200, resp.text
         return resp.json()
     finally:
@@ -246,7 +246,7 @@ class BackendMetadataContractTests(unittest.TestCase):
                 patch.object(pb, "OPENROUTER_MODEL_COOLDOWN_SECONDS", 0), \
                 patch.object(pb, "_call_openrouter", _provider_config_error):
             client = TestClient(pb.app)
-            resp = client.post("/api/ask", json={"question": "H-1 외국인등록은 언제 해야 하나요?", "lang": "ko"})
+            resp = client.post("/api/ask", json={"consent": True, "question": "H-1 외국인등록은 언제 해야 하나요?", "lang": "ko"})
         self.assertEqual(resp.status_code, 503)
         detail = resp.json().get("detail", {})
         # The detail carries provider signals the frontend classifier keys on.

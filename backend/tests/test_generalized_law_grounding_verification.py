@@ -265,7 +265,7 @@ class AskMetadataInvariantTests(unittest.TestCase):
                  patch.object(backend, "_call_openrouter", fake_answer):
                 response = TestClient(backend.app, headers=DIAGNOSTICS_HEADERS).post(
                     "/api/ask",
-                    json={"message": QUESTION, "visa_code": "E-7", "lang": "ko"},
+                    json={"consent": True, "message": QUESTION, "visa_code": "E-7", "lang": "ko"},
                 )
         finally:
             if old_mode is None:

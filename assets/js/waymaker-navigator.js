@@ -2294,6 +2294,7 @@
         if (pending) return; // ignore clicks while a request is in flight
         var q = (ta.value || '').trim();
         if (!q) return;
+        if (window.VisableBlockPrivateEntry && window.VisableBlockPrivateEntry(ta, q)) return;
         var context = buildAiFollowupContext(c.state, packet);
         out.textContent = '…';
         if (typeof c.onAskFollowup === 'function') {

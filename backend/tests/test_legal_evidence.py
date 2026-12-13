@@ -560,7 +560,7 @@ class WaymakerIntegrationTests(unittest.TestCase):
             p.__enter__()
         try:
             client = _client(pb)
-            return client.post("/api/ask", json={"question": self.QUESTION, "answer_mode": answer_mode})
+            return client.post("/api/ask", json={"consent": True, "question": self.QUESTION, "answer_mode": answer_mode})
         finally:
             for p in reversed(patches):
                 p.__exit__(None, None, None)

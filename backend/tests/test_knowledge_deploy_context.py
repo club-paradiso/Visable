@@ -47,6 +47,7 @@ for model in resolve_answer_mode_models("fast")["candidates"]:
 with patch.object(pb, "OPENROUTER_API_KEY", "sk-test-sentinel"), \
      patch.object(pb, "_call_openrouter", AsyncMock(side_effect=pb.HTTPException(status_code=503, detail={"error": "upstream_unavailable", "status": 503, "message": "offline provider unavailable"}))):
     ask = TestClient(pb.app).post("/api/ask", json={
+        "consent": True,
         "question": "D-2 연장시 필수 서류", "visa_code": "D-2",
         "answer_mode": "fast", "stream": False,
     })

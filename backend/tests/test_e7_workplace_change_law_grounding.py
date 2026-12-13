@@ -409,7 +409,7 @@ class AskEndpointE7Tests(unittest.TestCase):
              patch.object(pb, "_apply_answer_shape_gate", new=fake_gate):
             resp = client.post(
                 "/api/ask",
-                json={"question": E7_QUESTION, "answer_mode": "basic", "stream": False},
+                json={"consent": True, "question": E7_QUESTION, "answer_mode": "basic", "stream": False},
             )
         self.assertEqual(resp.status_code, 200, resp.text)
         body = resp.json()

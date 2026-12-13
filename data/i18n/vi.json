@@ -515,7 +515,7 @@
   "aiModalTitle": "Waymaker · Phân tích hoàn cảnh theo từng trường hợp",
   "aiIntro": "Nếu bạn ghi chi tiết hoàn cảnh của mình như quốc tịch hiện tại, tư cách cư trú (visa) đang có, công việc, nơi cư trú, v.v., Waymaker sẽ tổng hợp các tư cách cư trú liên quan và thủ tục cần kiểm tra dựa trên tài liệu công khai và hoàn cảnh bạn nhập vào. Quyết định cuối cùng và thủ tục đăng ký xin hãy xác nhận theo hướng dẫn của cơ quan quản lý.",
   "aiInputLabel": "Nhập hoàn cảnh",
-  "aiInputPlaceholder": "Ví dụ: Tôi mang quốc tịch Mỹ và hiện đang sống ở Itaewon. Tôi đã tốt nghiệp cử nhân hệ 4 năm tại một trường đại học Hàn Quốc và đang ở trạng thái visa tìm việc D-10, nhưng tôi muốn đi làm theo E-7.",
+  "aiInputPlaceholder": "Tôi cần kiểm tra gì trước khi chuyển từ D-10 sang E-7?",
   "aiActionLabels": [
     "✨ Yêu cầu phân tích hoàn cảnh tổng hợp",
     "✨ Giải thích hồ sơ đa ngôn ngữ và hướng dẫn nơi cấp",
@@ -917,9 +917,9 @@
   "f1Route6Desc": "Là lộ trình cấp tư cách cư trú cho con sinh trong nước của người cư trú việc làm. Thời hạn khai báo và hồ sơ xin hãy xác nhận tại cơ quan quản lý.",
   "f1Route7Desc": "Là lộ trình cấp tư cách cư trú cho con sinh trong nước của người tị nạn. Thời hạn khai báo và hồ sơ xin hãy xác nhận tại cơ quan quản lý.",
   "f1Route8Desc": "Nếu muốn tiếp tục cư trú vượt quá thời gian cư trú F-1 hiện tại, hãy xác nhận có cần giấy phép gia hạn hay không.",
-  "aiDescSpecial": "Nếu bạn ghi chi tiết hoàn cảnh đang đối mặt (diễn biến sự việc, tình trạng cư trú, quốc tịch, v.v.), Waymaker sẽ dựa trên nguyên văn Luật Quản lý Xuất nhập cảnh và cẩm nang năm 2026 để kiểm chứng <strong>phán đoán pháp lý và thủ tục cứu trợ kỹ lưỡng, không diễn giải tùy tiện</strong> giúp bạn.",
-  "aiDescGeneral": "Nếu bạn nhập chi tiết hoàn cảnh như quốc tịch hiện tại, tư cách cư trú đang có, công việc, nơi cư trú, v.v., Waymaker sẽ phân tích dựa trên <strong>Cẩm nang nghiệp vụ xuất nhập cảnh của Bộ Tư pháp tháng 4/2026 (bản mới nhất về thủ tục visa · cư trú)</strong>.<br><span style=\"color:var(--color-warning); font-weight:700;\">⚠ Câu trả lời của AI chỉ mang tính tham khảo. Quyết định cuối cùng nhất định phải xác nhận tại ☎ 1345 hoặc cơ quan xuất nhập cảnh · người nước ngoài quản lý.</span>",
-  "aiEmptyInput": "Xin hãy nhập chi tiết hoàn cảnh của bạn.",
+  "aiDescSpecial": "Kiểm tra hoặc sửa câu hỏi trước. Không ghi tên, địa chỉ hoặc số giấy tờ.",
+  "aiDescGeneral": "Chỉ nêu quốc tịch hoặc diện cư trú khi cần. Không ghi tên, địa chỉ hoặc số giấy tờ.",
+  "aiEmptyInput": "Nhập câu hỏi không có thông tin cá nhân.",
   "aiNoResult": "Không thể tạo kết quả.",
   "aiError": "⚠ Đã xảy ra lỗi trong quá trình phân tích.",
   "aiNoProvider": "Dịch vụ phân tích AI hiện chưa được thiết lập. Xin hãy tham khảo thông tin hồ sơ cần chuẩn bị · thủ tục trong kết quả tìm kiếm, và xác nhận cuối cùng tại 1345 hoặc cơ quan xuất nhập cảnh · người nước ngoài quản lý.",
@@ -1682,5 +1682,8 @@
   "quickCancel": "Hủy viết lại",
   "quickOriginal": "Xem bản gốc",
   "quickGenerated": "AI đã viết lại đoạn này. Xem điều kiện trong bản gốc.",
-  "quickUnavailable": "Hiện không dùng được AI. Bạn vẫn có thể xem bản gốc."
+  "quickUnavailable": "Hiện không dùng được AI. Bạn vẫn có thể xem bản gốc.",
+  "aiConsentOnce": "Tôi đồng ý gửi câu hỏi và hướng dẫn công khai đã chọn cho AI bên ngoài một lần.",
+  "aiConsentRequired": "Vui lòng kiểm tra nội dung và đồng ý trước khi gửi.",
+  "aiFaqRequest": "Vui lòng đối chiếu căn cứ với luật và hướng dẫn chính thức."
 }

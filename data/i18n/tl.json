@@ -515,7 +515,7 @@
   "aiModalTitle": "Waymaker · Pagsusuri ng sitwasyon na akma sa iyo",
   "aiIntro": "Kung detalyadong isusulat mo ang iyong sitwasyon tulad ng kasalukuyang nasyonalidad, hawak na status of stay (visa), trabaho, at tirahan, ang Waymaker ay mag-aayos ng kaugnay na status of stay at mga prosesong dapat tiyakin, batay sa pampublikong datos at sitwasyong inilagay mo. Tiyakin ang huling pasya at mga hakbang sa paghahain sa gabay ng may hurisdiksyong tanggapan.",
   "aiInputLabel": "Paglagay ng sitwasyon",
-  "aiInputPlaceholder": "Hal: Nasyonalidad kong Amerikano at kasalukuyang naninirahan sa Itaewon. Nakapagtapos ako ng 4-taong bachelor sa unibersidad sa Korea at nasa D-10 job-seeking visa, ngunit gusto kong magtrabaho sa ilalim ng E-7.",
+  "aiInputPlaceholder": "Ano ang dapat alamin bago lumipat mula D-10 sa E-7?",
   "aiActionLabels": [
     "✨ Hilingin ang komprehensibong pagsusuri ng sitwasyon",
     "✨ Pagpapaliwanag ng dokumento sa maraming wika at gabay sa pinag-iisyuhan",
@@ -917,9 +917,9 @@
   "f1Route6Desc": "Ruta ng grant of status para sa anak na isinilang sa Korea ng residenteng may employment status. Tiyakin ang deadline ng report at dokumento sa may hurisdiksyong tanggapan.",
   "f1Route7Desc": "Ruta ng grant of status para sa anak na isinilang sa Korea ng refugee. Tiyakin ang deadline ng report at dokumento sa may hurisdiksyong tanggapan.",
   "f1Route8Desc": "Upang manatili lampas sa kasalukuyang panahon ng F-1, tiyakin kung kailangan ng extension permission.",
-  "aiDescSpecial": "Kung detalyadong isusulat mo ang sitwasyong kinakaharap mo (pangyayari, status ng paninirahan, nasyonalidad, atbp.), ang Waymaker ay magbibigay ng <strong>masusing legal na pagsusuri at proseso ng remedy nang walang arbitraryong interpretasyon</strong> batay sa orihinal na teksto ng 2026 Immigration Act at manwal.",
-  "aiDescGeneral": "Kung detalyadong ilalagay mo ang sitwasyon tulad ng kasalukuyang nasyonalidad, hawak na status of stay, trabaho, at tirahan, ang Waymaker ay magsusuri batay sa <strong>Abril 2026 immigration practice manual ng Ministry of Justice (pinakabagong visa·paninirahan)</strong>.<br><span style=\"color:var(--color-warning); font-weight:700;\">⚠ Ang sagot ng AI ay para sa sanggunian. Tiyakin ang huling pasya sa ☎ 1345 o sa may hurisdiksyong immigration office.</span>",
-  "aiEmptyInput": "Pakidetalye ang iyong sitwasyon.",
+  "aiDescSpecial": "Suriin o baguhin muna ang tanong. Huwag isama ang pangalan, tirahan o numero ng ID.",
+  "aiDescGeneral": "Ilagay lang ang nasyonalidad o uri ng visa kung kailangan. Huwag isama ang pangalan, tirahan o numero ng ID.",
+  "aiEmptyInput": "Magtanong nang walang personal na datos.",
   "aiNoResult": "Hindi makagawa ng resulta.",
   "aiError": "⚠ May error na naganap habang sinusuri.",
   "aiNoProvider": "Ang serbisyo ng AI analysis ay hindi pa naka-set sa kasalukuyan. Sumangguni sa impormasyon ng kinakailangang dokumento·proseso sa resulta ng paghahanap, at tiyakin ang huling pagtiyak sa 1345 o sa may hurisdiksyong immigration office.",
@@ -1682,5 +1682,8 @@
   "quickCancel": "Kanselahin ang pagsulat",
   "quickOriginal": "Basahin ang orihinal",
   "quickGenerated": "Muling isinulat ng AI. Tingnan ang mga kondisyon sa orihinal.",
-  "quickUnavailable": "Hindi magagamit ang AI. Mababasa mo pa rin ang orihinal."
+  "quickUnavailable": "Hindi magagamit ang AI. Mababasa mo pa rin ang orihinal.",
+  "aiConsentOnce": "Pumapayag akong ipadala ang tanong at napiling pampublikong gabay sa panlabas na AI nang isang beses.",
+  "aiConsentRequired": "Suriin ang nilalaman at sumang-ayon bago ipadala.",
+  "aiFaqRequest": "Suriin ang batayan sa batas at opisyal na gabay."
 }

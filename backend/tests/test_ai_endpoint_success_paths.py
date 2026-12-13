@@ -339,7 +339,7 @@ class AskSuccessPathTests(_ProviderConfigured):
                                     final_model="vendor/model-z")
 
         with patch.object(pb, "_openrouter_complete_with_candidates", new=fake):
-            resp = self.client.post("/api/ask", json={"question": "D-2 아르바이트 가능한가요?"})
+            resp = self.client.post("/api/ask", json={"consent": True, "question": "D-2 아르바이트 가능한가요?"})
         self.assertEqual(resp.status_code, 200)
         body = resp.json()
         self.assertTrue(body["answer"])

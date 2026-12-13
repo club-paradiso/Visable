@@ -59,7 +59,7 @@ def _ask_fallback(question: str, *, lang: str = "ko", visa_code: str | None = No
             payload = {"question": question, "lang": lang}
             if visa_code:
                 payload["visa_code"] = visa_code
-            resp = client.post("/api/ask", json=payload)
+            resp = client.post("/api/ask", json={"consent": True, **payload})
         assert resp.status_code == 200, resp.text
         return resp.json()
     finally:

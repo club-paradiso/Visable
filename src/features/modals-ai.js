@@ -71,6 +71,13 @@ function closeModal(id) {
     modal.classList.remove('active');
     leaveLayer(modal);
     modal.dispatchEvent(new Event('visable:close'));
+    if (id === 'aiModalOverlay') {
+        resetAiRequest();
+        const field = document.getElementById('aiInput');
+        field.value = '';
+        field.dispatchEvent(new Event('visable:clear-private-notice'));
+        document.getElementById('aiResult').replaceChildren();
+    }
     if (id === 'docModalOverlay') activeDocumentView = null;
     if (id === 'faqModalOverlay') {
         activeFaq = null;
@@ -139,6 +146,18 @@ function closeVisaDrawer() {
 // --- AI Modal ---
 let currentAiVisaCode = null;
 let currentAiController = null;
+function resetAiRequest() {
+    currentAiController?.abort();
+    currentAiController = null;
+    const consent = document.getElementById('aiConsentOnce');
+    consent.checked = false;
+    consent.removeAttribute('aria-invalid');
+    document.getElementById('aiConsentWarning').hidden = true;
+    document.getElementById('aiResult').style.display = 'none';
+    document.getElementById('aiInput').disabled = false;
+    document.querySelectorAll('#aiModalOverlay .ai-action-btn').forEach(b => { b.disabled = false; });
+    document.querySelectorAll('#aiModalOverlay .spinner').forEach(el => { el.style.display = 'none'; });
+}
 let currentAiSelectedProcedureKey = null;
 let currentAiSelectedProcedureVariantId = null;
 // Waymaker answer-speed tier: 'fast' | 'basic' | 'pro' (pro is coming-soon).
@@ -185,7 +204,13 @@ function openAiModal(visaCode, selectedProcedureKey = '', selectedProcedureVaria
         const isJobCodeTarget = Visable.features.jobcode.JOBCODE_TARGET_VISAS.some(prefix => visa.code === prefix || visa.code.startsWith(prefix + '-') || visa.code.startsWith(prefix));
         jobCodeBtn.style.display = isJobCodeTarget ? '' : 'none';
     }
+    resetAiRequest();
     const aiInput = document.getElementById('aiInput');
+    aiInput.oninput = resetAiRequest;
+    document.getElementById('aiConsentOnce').onchange = function () {
+        this.removeAttribute('aria-invalid');
+        document.getElementById('aiConsentWarning').hidden = true;
+    };
     const contextEl = document.getElementById('aiModalContext');
     if (selectedVariant) {
         const label = selectedVariantLabel || selectedVariant.labelKo || selectedVariant.label || selectedVariant.id;
@@ -266,9 +291,9 @@ function translateDocumentView() {
 }
 window.addEventListener('paradiso-language-applied', translateDocumentView);
 const documentProcedures = {
-    new: { key: 'visaIssuance', title: 'docPreEntry', manual: 'visa_issuance' },
-    ext: { key: 'extension', title: 'docModalTitleExt', manual: 'extension' },
-    change: { key: 'statusChange', title: 'docModalTitleChange', manual: 'status_change' }
+    new: { key: 'visaIssuance', manual: 'visa_issuance' },
+    ext: { key: 'extension', manual: 'extension' },
+    change: { key: 'statusChange', manual: 'status_change' }
 };
 function stageSources(refs, modeSource) {
     const lines = (refs || []).filter(Boolean).map(ref => [
@@ -311,15 +336,15 @@ function stageVariant(visa, procedure, variant) {
         ${docs || `<p>${escapeHtml(tx('docReviewFallback'))}</p>`}
         ${stageSources(variant.manualRefs)}</details>`;
 }
-function stageAlternatives(visa, type) {
+function stageAlternatives(visa, type, titles) {
     const other = Object.entries(documentProcedures).filter(([id, descriptor]) => {
         if (type === id) return false;
         const proc = getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === descriptor.key));
         return proc.available && (flattenDocGroups(proc.docs).length || proc.variants.length || proc.issuanceModes.length);
     });
     if (!other.length) return '';
-    return `<details class="stage-other"><summary>${escapeHtml(tx('docOtherSteps'))}</summary>${other.map(([id, item]) =>
-        `<button type="button" data-action="open-doc-modal" data-vcode="${escapeHtml(visa.code)}" data-type="${id}">${escapeHtml(tx(item.title))}</button>`
+    return `<details class="stage-other"><summary>${escapeHtml(tx('docOtherSteps'))}</summary>${other.map(([id]) =>
+        `<button type="button" data-action="open-doc-modal" data-vcode="${escapeHtml(visa.code)}" data-type="${id}">${escapeHtml(titles[id])}</button>`
     ).join('')}</details>`;
 }
 function openDocModal(visaCode, type, subIdx) {
@@ -335,8 +360,14 @@ function openDocModal(visaCode, type, subIdx) {
     const copy = window.VisableJourneyText();
     const gap = `<p class="stage-gap" role="note">${escapeHtml(tx('docReviewFallback'))}</p>`;
     let code = visa.code, title, content, review = false;
+    // Also support a cached language pack from before the pre-entry label.
+    const entryTitle = tx('docPreEntry');
+    const titles = {
+        new: entryTitle && entryTitle !== 'docPreEntry' ? entryTitle : tx('docModalTitleNew'),
+        ext: tx('docModalTitleExt'), change: tx('docModalTitleChange')
+    };
     if (item) {
-        title = tx(item.title);
+        title = titles[type];
         const proc = getProcedure(visa, PROCEDURE_CONFIG.find(p => p.key === item.key));
         const variants = proc.available ? proc.variants.concat(proc.issuanceModes.map(stageIssuance)) : [];
         review = proc.needsManualReview;
@@ -356,7 +387,11 @@ function openDocModal(visaCode, type, subIdx) {
             : tx('docModalTitleSubGeneric');
         code = sub?.code || code;
         const docs = sub ? flattenDocGroups(normalizeDocGroups(null, sub, { additionalDocs: ['addReqDocs', 'addReq'] })) : [];
-        content = docs.length ? renderDocTags(docs, [], true, code) + stageSources(sub.manualRefs) : gap;
+        // A reference explicitly made by the source (e.g. F-1-28 → F-1-5)
+        // is distinct from borrowing another stage's checklist on our own.
+        const reference = typeof sub?.addReq === 'string' && sub.addReq.includes('준용')
+            ? `<p class="stage-notes"><strong>${escapeHtml(tx('docStageReference'))}</strong> · <span lang="ko" dir="ltr">${escapeHtml(sub.addReq)}</span></p>` : '';
+        content = reference + (docs.length ? renderDocTags(docs, [], true, code) + stageSources(sub.manualRefs) : gap);
     }
     const manualBase = 'manual.html?lang=' + lang;
     const chapter = { 'K-STAR':'kstar', 'REGION-S':'regional', 'YOUTH-STAY':'youth' }[code];
@@ -374,7 +409,7 @@ function openDocModal(visaCode, type, subIdx) {
             <button type="button" data-library="" aria-haspopup="dialog">${escapeHtml(copy.docs)}</button>
             <a href="tel:1345">1345</a>
         </div>
-        ${stageAlternatives(visa, type)}`;
+        ${stageAlternatives(visa, type, titles)}`;
     // Reuse the card renderer without inheriting its card heading depth.
     for (const h of body.querySelectorAll('.doc-group-title')) {
         const heading = document.createElement(h.closest('details') ? 'h4' : 'h3');
@@ -528,13 +563,9 @@ function renderModalFeeBox(visa, type, procedure) {
 // --- FAQ Modal ---
 window.verifyFaqWithAi = function(visaCode, question) {
     closeModal('faqModalOverlay');
-    openAiModal(visaCode);
-    document.getElementById('aiInput').value = currentLanguage === 'zh-CN'
-        ? `[法令真伪核验请求]\n请就以下情况/问题，确认 2026 年《出入境管理法》及签证/居留手册中准确的法律依据和原文规定。\n\n核验对象：${question}`
-        : currentLanguage === 'en'
-        ? `[Legal fact-check request]\nPlease confirm the exact legal basis and original provisions in the 2026 Immigration Act and the visa/residence manuals for the situation/question below.\n\nItem to verify: ${question}`
-        : `[법령 진위여부 검증 요청]\n다음 상황/질문에 대한 2026년 출입국관리법 및 사증/체류 매뉴얼의 정확한 법적 근거와 원문 규정을 확인해 주십시오.\n\n검증 대상: ${question}`;
-    setTimeout(() => { const btn = document.querySelector('.ai-action-btn[data-type="analyze"]'); if(btn) btn.click(); }, 150);
+    if (!openAiModal(visaCode)) return;
+    document.getElementById('aiInput').value = String(question).trim() + '\n\n' + tx('aiFaqRequest');
+    // A reference opens an editable draft. Only the user may request transmission.
 };
 // The catalogue and each status share these records. Search only in the loaded
 // public data. A search never sends any part of the query to Waymaker.
@@ -917,8 +948,19 @@ async function submitAiAnalysis(actionType, btnEl) {
     if (actionType === 'jurisdiction' || actionType === 'job_code') btnEl?.focus({preventScroll:true});
     if (actionType === 'jurisdiction') return openJurisdictionModal();
     if (actionType === 'job_code') return openJobCodeModal();
-    const userInput = document.getElementById('aiInput').value.trim();
-    if (!userInput) { showToast(tx('aiEmptyInput')); return; }
+    if (currentAiController || !['analyze', 'doc_guide'].includes(actionType)) return;
+    const input = document.getElementById('aiInput');
+    const userInput = input.value.trim();
+    if (!userInput) { showToast(tx('aiEmptyInput')); input.focus(); return; }
+    if (!window.VisableBlockPrivateEntry) { showToast(tx('aiError')); return; }
+    if (window.VisableBlockPrivateEntry(input, userInput)) return;
+    const consent = document.getElementById('aiConsentOnce');
+    if (!consent.checked) {
+        document.getElementById('aiConsentWarning').hidden = false;
+        consent.setAttribute('aria-invalid', 'true');
+        consent.focus();
+        return;
+    }
     const visa = VISA_DATA.find(v => v.code === currentAiVisaCode); if (!visa) return;
     const allBtns = document.querySelectorAll('.ai-action-btn'), resultBox = document.getElementById('aiResult'), spinner = btnEl.querySelector('.spinner');
     allBtns.forEach(b => b.disabled = true); if (spinner) spinner.style.display = 'block'; resultBox.style.display = 'none';
@@ -928,7 +970,8 @@ async function submitAiAnalysis(actionType, btnEl) {
     if (actionType === 'analyze') actionDirective = isSpecialCat ? `[요청 작업] 철저한 법적 판단 및 구제 절차를 검증해 주십시오.` : `[요청 작업] 해당 체류자격을 발급, 연장 또는 변경할 가능성을 객관적으로 평가해 주십시오.`;
     else if (actionType === 'doc_guide') actionDirective = `[요청 작업] 해당 비자의 필수 서류들에 대한 '개념 풀이' 및 발급처를 안내해 주십시오.`;
 
-    if (currentAiController) currentAiController.abort();
+    consent.checked = false;
+    input.disabled = true;
     currentAiController = new AbortController();
     const _aiController = currentAiController;
     // Timeout guard so the spinner can never spin forever if the backend /
@@ -959,7 +1002,8 @@ async function submitAiAnalysis(actionType, btnEl) {
                     selected_procedure_key: currentAiSelectedProcedureKey,
                     selected_procedure_variant_id: currentAiSelectedProcedureVariantId
                 } : {})
-            }, { signal: currentAiController.signal });
+            }, { signal: currentAiController.signal, referrerPolicy: 'no-referrer' });
+        if (currentAiController !== _aiController) return;
         // A 503 here is a safe provider state: either no LLM provider is
         // configured, or all OpenRouter model candidates are temporarily
         // unavailable. Show localized, user-friendly copy with sanitized
@@ -968,11 +1012,13 @@ async function submitAiAnalysis(actionType, btnEl) {
         if (response.status === 503) {
             let detail = {};
             try { const body = await response.json(); detail = (body && body.detail) ? body.detail : (body || {}); } catch (_) { detail = {}; }
+            if (currentAiController !== _aiController) return;
             resultBox.innerHTML = buildProviderErrorHtml(detail); resultBox.style.display = 'block';
             return;
         }
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const result = await response.json();
+        if (currentAiController !== _aiController) return;
         let formattedText = formatAiModalAnswer(result.copy_safe_answer || result.answer || tx('aiNoResult'));
         // Which provider/model answered is infrastructure detail: it is not shown
         // here (server telemetry + explicit developer diagnostics keep it). Only
@@ -988,6 +1034,7 @@ async function submitAiAnalysis(actionType, btnEl) {
         const sourcePanel = renderGroundingSourcePanel(result);
         resultBox.innerHTML = formattedText + fallbackNote + sourcePanel; resultBox.style.display = 'block';
     } catch (error) {
+        if (currentAiController !== _aiController) return;
         if (error.name === 'AbortError') {
             // Timeout-triggered abort shows a graceful message; a user-initiated
             // abort (new request) stays silent. The spinner is cleared in finally.
@@ -997,7 +1044,13 @@ async function submitAiAnalysis(actionType, btnEl) {
         resultBox.innerHTML = `<b>${escapeHtml(tx('aiError'))}</b>`; resultBox.style.display = 'block';
     } finally {
         clearTimeout(_timeoutId);
-        allBtns.forEach(b => b.disabled = false); if (spinner) spinner.style.display = 'none'; currentAiController = null;
+        if (currentAiController === _aiController) {
+            currentAiController = null;
+            input.disabled = false;
+            consent.checked = false;
+            allBtns.forEach(b => { b.disabled = false; });
+            if (spinner) spinner.style.display = 'none';
+        }
     }
 }
 

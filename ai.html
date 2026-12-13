@@ -2,6 +2,7 @@
 <html lang="ko" data-editorial-theme="civic_editorial">
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="strict-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#F7F4EF">
     <title>Waymaker — 판례·법령 기반 이민 AI</title>
@@ -218,6 +219,8 @@
     </footer>
     <p id="referenceDisclaimer" class="reference-disclaimer">이 서비스는 공개 법령·매뉴얼을 바탕으로 한 참고용 정보 제공 도구이며, 법적 상담이나 민원 대행이 아닙니다. 최종 판단은 출입국·외국인청, 하이코리아, 또는 자격 있는 전문가에게 확인하세요.</p>
 
+    <button type="button" id="wmWithdraw" dir="auto" hidden></button>
+
     <!-- Other ways in. Shown on the empty welcome below 1024px, where the rail
          is a compact tab bar without its one-line explanations. -->
     <nav class="wm-welcome-routes" data-shell="routesAria" data-shell-attr="aria-label" aria-label="다른 방법으로 시작하기">
@@ -329,17 +332,17 @@
     </template>
 
     <!-- Consent Modal -->
-    <div class="modal-overlay" id="consentModal" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <div class="modal-overlay" id="consentModal" role="dialog" aria-modal="true" aria-labelledby="consentTitle" aria-describedby="consentNotice">
         <div class="modal-box">
             <div class="modal-header">
                 <h2 id="consentTitle" class="modal-title">개인정보 처리 및 면책 동의</h2>
             </div>
-            <div class="modal-body">
-                <p>본 AI 분석 시스템 이용을 위해 다음 사항에 동의해야 합니다.</p>
+            <div class="modal-body" id="consentNotice" tabindex="0">
+                <p>이 대화에서 질문할 때 적용됩니다.</p>
                 <ul>
-                    <li><strong>데이터 활용:</strong> 입력하신 정보는 세션 내 문맥 유지 및 시스템 개선 목적으로만 임시 처리되며 영구 저장되지 않습니다.</li>
-                    <li><strong>개인정보 보호:</strong> 여권번호, 외국인등록번호 등 민감한 고유 식별 정보는 절대 입력하지 마세요.</li>
-                    <li><strong>면책 조항:</strong> AI가 생성한 결과는 2026년 실무 매뉴얼을 바탕으로 한 <strong>참고용 정보</strong>일 뿐, 법적 효력이 없습니다. 최종 판단은 관할 출입국·외국인관서가 내립니다.</li>
+                    <li>Visable 서버에 질문과 최근 대화, 선택한 안내를 보냅니다. 질문과 관련 자료는 답변을 위해 외부 AI에 전달될 수 있습니다.</li>
+                    <li>이름, 정확한 주소, 여권번호는 빼 주세요. 서비스 개선을 위한 주제별 통계와 안전 검토를 위한 일부 가림 기록이 남을 수 있습니다.</li>
+                    <li>AI 안내에는 법적 효력이 없습니다. 최종 판단은 관할 기관이 합니다.</li>
                 </ul>
             </div>
             <div class="modal-footer">
@@ -353,6 +356,7 @@
     <script src="assets/js/preparation-transfer.js"></script>
     <script src="assets/js/preparation-locale.js"></script>
     <script src="assets/js/search-router.js"></script>
+    <script src="assets/js/waymaker-consent.js"></script>
     <script src="assets/js/pages/ai-main.js?v=20261104-p5"></script>
 
     <!-- Waymaker procedure navigator: deterministic, official-source-grounded.

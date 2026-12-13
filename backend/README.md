@@ -125,7 +125,7 @@ into the image. See `.env.example` for the full list.
 | `OPENROUTER_API_KEY`    | optional* | Enables `/api/ask` via OpenRouter.                       |
 | `WAYMAKER_KNOWLEDGE_DB` | optional  | Knowledge Platform SQLite path. Default `backend/var/knowledge/waymaker_knowledge.sqlite3`. On Railway point it at a mounted volume, or operator edits are lost on redeploy (the committed seed is re-applied either way). |
 | `WAYMAKER_OPERATOR_TOKENS` | optional | `name:token,…` for the Knowledge Studio API (tokens ≥ 16 chars). Unset keeps the Studio closed (503). |
-| `WAYMAKER_QUERY_TEXT_RETENTION` | optional | `sanitized` (default) keeps a redacted ≤200-char excerpt per observation; `none` keeps features only. |
+| `WAYMAKER_QUERY_TEXT_RETENTION` | optional | `none` (default) keeps categorical features only. Explicit `sanitized` mode also stores a redacted excerpt (up to 200 characters), text fingerprint and sanitized feedback comments. |
 | `WAYMAKER_OBSERVATION_RETENTION_DAYS` | optional | Default 90. |
 | `OPENROUTER_MODEL`      | optional  | Defaults to `google/gemma-4-31b-it:free` (fallback `google/gemma-4-26b-a4b-it:free`). The Basic answer tier primary. Override per-deploy only after catalog verification. |
 | `OPENROUTER_ALLOW_MODEL_ENV_OVERRIDES` | optional | Defaults to `false`. Must be explicitly enabled before any deploy-time OpenRouter model or candidate override is honored. |
@@ -284,19 +284,24 @@ curl -fsS -X POST "$BASE/api/jobcodekeywords" \
   -d '{"query":"한식 조리사"}' | jq
 curl -fsS -X POST "$BASE/api/ask" \
   -H 'content-type: application/json' \
-  -d '{"message":"E-7 비자 갱신 요건은?"}' | jq
+  -d '{"message":"E-7 비자 갱신 요건은?","consent":true}' | jq
 curl -fsS -X POST "$BASE/api/ask" \
   -H 'content-type: application/json' \
-  -d '{"question":"D-2 비자 연장에 필요한 서류는?","visa_code":"D-2"}' | jq
+  -d '{"question":"D-2 비자 연장에 필요한 서류는?","visa_code":"D-2","consent":true}' | jq
 ```
 
-`/api/ask` accepts the prompt under any of `message`, `query`, or
-`question` (resolution order: `message` → `query` → `question`). The
-frontend currently sends `question` plus optional metadata (`consent`,
-`context`, `lang`, `visa_data`); curl-driven clients can use any
-alias. Schema-only fields (`visa_code`, `visa_data`, …) are accepted
-to keep the contract stable even when they are not yet consumed by
-answer generation.
+`/api/ask` accepts `message`, `query` or `question` in that order. A model
+request requires `consent: true` (a JSON boolean) from a user who has reviewed
+the notice. Omitted consent cannot reach a buffered or streaming provider.
+Pre-generation safety checks still run. Legacy requests can still receive
+local clarification and deterministic no-provider responses. The guide has
+its own opt-in and closed vocabulary. Do not attach personal details to the
+public `visa_data` object, `context` or the question. Recognized identifiers
+are rejected before retrieval with HTTP 400 (`private_input`). Status and
+variant metadata and the basic `history` contract remain available. The
+service uses recent turns for safety checks. The client-provided `context`
+is not a trusted source of administrative rules. Validation failures for
+this route return HTTP 422 without echoing rejected user values.
 
 ### Narrow manual grounding (체류기간 연장허가)
 

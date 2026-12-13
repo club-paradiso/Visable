@@ -201,7 +201,7 @@ class StreamPathTests(_Harness):
 
         with patch.object(pb, "OPENROUTER_API_KEY", "sk-test-sentinel"), \
                 patch.object(pb, "_stream_openrouter_text", fake_stream):
-            return TestClient(pb.app).post("/api/ask", json={**D2_FAST_REQUEST, "stream": True})
+            return TestClient(pb.app).post("/api/ask", json={"consent": True, **D2_FAST_REQUEST, "stream": True})
 
     def _events(self, text):
         out = []

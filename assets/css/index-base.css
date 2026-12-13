@@ -609,17 +609,17 @@ body.searched .ft { opacity: 1; }
 .ai-textarea { width: 100%; min-height: 100px; padding: 0.8rem; border: 1px solid var(--bd); border-radius: 8px; background: var(--bg0); color: var(--t1); font-size: 0.9rem; resize: vertical; transition: border-color 0.2s; }
 .ai-quick-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-2); }
 .ai-action-btn { background: var(--bg2); color: var(--ac); border: 1px solid var(--ac); min-height: var(--btn-h-lg); padding: 0 var(--sp-4); border-radius: var(--btn-r-md); font-size: 0.85rem; font-weight: 800; cursor: pointer; transition: var(--btn-tr); display: inline-flex; align-items: center; justify-content: center; flex: 1; min-width: min(140px, 100%); gap: var(--sp-2); font-family: var(--ff) !important; text-align: center; line-height: 1.2; }
-.ai-action-btn.primary { background: var(--cta, var(--ac)); color: white; border-color: var(--cta, var(--ac)); flex-basis: 100%; min-width: 100%; }
+.ai-action-btn.primary { background: var(--cta, var(--ac)); color: var(--vp-on-cta, white); border-color: var(--cta, var(--ac)); flex-basis: 100%; min-width: 100%; }
 .ai-action-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(10,92,71,0.1); }
 .ai-action-btn.primary:hover:not(:disabled) { background: var(--ac2); box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3); }
 .ai-action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 .ai-mode-selector { display: flex; gap: var(--sp-2); margin: var(--sp-3) 0; }
-.ai-mode-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-2) var(--sp-2); border: 1px solid var(--bd, #d1d5db); background: var(--bg2); border-radius: var(--btn-r-md); cursor: pointer; transition: var(--btn-tr); font-family: var(--ff) !important; color: var(--t2, #6b7280); }
+.ai-mode-btn { min-width: 0; overflow-wrap: anywhere; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-2) var(--sp-2); border: 1px solid var(--bd, #d1d5db); background: var(--bg2); border-radius: var(--btn-r-md); cursor: pointer; transition: var(--btn-tr); font-family: var(--ff) !important; color: var(--t2, #6b7280); }
 .ai-mode-btn:hover:not(.is-disabled) { border-color: var(--ac); }
 .ai-mode-btn.is-active { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, var(--bg2)); color: var(--t1); box-shadow: 0 0 0 1px var(--ac) inset; }
 .ai-mode-btn.is-disabled { opacity: 0.55; cursor: not-allowed; }
-.ai-mode-title { font-size: 0.85rem; font-weight: 800; }
-.ai-mode-sub { font-size: 0.7rem; font-weight: 600; opacity: 0.85; }
+.ai-mode-title { font-size: max(16px, 1rem); font-weight: 800; }
+.ai-mode-sub { font-size: max(14px, .9rem); font-weight: 600; opacity: 0.85; }
 .ai-result { background: var(--bg2); border-radius: 8px; padding: 1.2rem; font-size: 0.88rem; color: var(--t2); line-height: 1.65; display: none; border-left: 4px solid var(--ac); word-break: keep-all; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); margin-top: 0.5rem; }
 .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: currentColor; animation: spin 1s ease-in-out infinite; display: none; }
 .primary .spinner { border-top-color: white; }
@@ -11463,3 +11463,33 @@ button[data-keyword]:focus-visible {
 .manual-result .doc-group,
 .manual-result .procedure-summary { min-width: 0; overflow-wrap: anywhere; }
 
+
+/* The dialog scrolls as a unit. Never shrink a translated label below the
+   height of its own content on a phone. */
+#aiModalOverlay .modal-body { gap: 12px; }
+#aiModalOverlay .modal-body > * { flex-shrink: 0; }
+#aiModalOverlay .ai-mode-selector { margin-block: 0; }
+#aiModalOverlay .ai-quick-actions { margin-top: 0; }
+#aiModalOverlay .ai-textarea { line-height: 1.5; min-height: 112px; }
+#aiModalOverlay .ai-textarea::placeholder { color: var(--t2); opacity: 1; }
+
+/* Consent is specific to the reviewed question. Office/job lookups do not use it. */
+.ai-share-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    min-height: 44px;
+    padding-block: 4px;
+    line-height: 1.55;
+    font-size: max(16px, 1rem);
+    cursor: pointer;
+}
+.ai-share-choice input {
+    flex-shrink: 0;
+    inline-size: 21px;
+    block-size: 21px;
+    margin-top: .14rem;
+    accent-color: var(--ac);
+}
+#aiConsentWarning { margin: 0; color: var(--t1); font-size: max(16px, 1rem); font-weight: 700; }
+#aiModalOverlay .ai-action-btn { font-size: max(16px, 1rem); white-space: normal; height: auto; line-height: 1.45; overflow-wrap: anywhere; padding-block: 10px; }

@@ -213,7 +213,7 @@ class StructuredRequirementsGroundingTests(unittest.TestCase):
                  patch.object(mod, "_call_openrouter", _capture):
                 from fastapi.testclient import TestClient  # type: ignore
                 client = TestClient(mod.app)
-                resp = client.post("/api/ask", json=payload)
+                resp = client.post("/api/ask", json={"consent": True, **payload})
                 self.assertEqual(resp.status_code, 200)
         finally:
             os.environ.pop("OPENROUTER_API_KEY", None)

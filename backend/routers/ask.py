@@ -33,6 +33,7 @@ def build_router(pb) -> APIRouter:
         try:
             result = await pb._ask_internal(req)
         except HTTPException as exc:
+            exc.headers = {**(exc.headers or {}), "Cache-Control": "no-store"}
             pb._record_knowledge_observation(prompt_text)
             detail = exc.detail if isinstance(exc.detail, dict) else None
             pb._log_ask_routing_telemetry(
@@ -49,6 +50,7 @@ def build_router(pb) -> APIRouter:
         latency_ms = int((pb.time.monotonic() - started) * 1000)
         answer_ref = pb._record_knowledge_observation(prompt_text)
         if isinstance(result, StreamingResponse):
+            result.headers["Cache-Control"] = "no-store"
             pb._log_ask_routing_telemetry(
                 {"answer_mode": req.answer_mode}, req=req, status_code=200,
                 latency_ms=latency_ms, streamed=True,
@@ -64,5 +66,6 @@ def build_router(pb) -> APIRouter:
         if answer_ref:
             payload["answer_ref"] = answer_ref
         pb._log_ask_routing_telemetry(payload, req=req, status_code=200, latency_ms=latency_ms)
-        return JSONResponse(payload if diagnostics else pb._public_ask_payload(payload))
+        return JSONResponse(payload if diagnostics else pb._public_ask_payload(payload),
+                            headers={"Cache-Control": "no-store"})
     return router

@@ -876,7 +876,7 @@ class F10HonestVerifiedFlagTests(_CleanEnvMixin, unittest.TestCase):
              patch.object(pb, "_openrouter_complete_with_candidates", new=fake_complete), \
              patch.object(pb, "_apply_answer_shape_gate", new=passthrough_gate), \
              patch("socket.create_connection", side_effect=refuse):
-            resp = client.post("/api/ask", json={"question": question, "answer_mode": "basic", "stream": False})
+            resp = client.post("/api/ask", json={"consent": True, "question": question, "answer_mode": "basic", "stream": False})
         self.assertEqual(resp.status_code, 200, resp.text[:500])
         body = resp.json()
         self.assertNotIn(DUMMY_OC, json.dumps(body, ensure_ascii=False))

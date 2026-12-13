@@ -6,7 +6,7 @@
 #cityWrap { position: relative; }
 #cityBtnFlag { font-size: 0.95rem; }
 #cityBtnTime { font-family: var(--ff-display); font-variant-numeric: tabular-nums; color: var(--accent-strong); font-weight: 700; letter-spacing: 0.02em; }
-#aiModalOverlay .ai-modal-intro-note { font-size: 0.85rem; color: var(--t3); line-height: 1.5; }
+#aiModalOverlay .ai-modal-intro-note { font-size: max(16px, 1rem); color: var(--t2); line-height: 1.55; }
 #shortStayModalOverlay .modal-box { max-width: 720px; }
 #jobCodeModalOverlay .modal-box { max-width: 860px; }
 #jurisdictionModalOverlay .modal-box { max-width: 560px; }
