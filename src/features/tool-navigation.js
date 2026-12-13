@@ -141,9 +141,14 @@ export function bindToolNavigation() {
         });
       }
     }
+    // The modal itself may already have focused its trigger. While the
+    // history traversal settles the user can start a new interaction.
+    const returned = document.activeElement;
     requestAnimationFrame(() => {
-      if (!active && !document.querySelector('dialog[open],.modal-overlay.active'))
-        restoreFocus(entry.origin);
+      if (active || document.querySelector('dialog[open],.modal-overlay.active')) return;
+      const current = document.activeElement;
+      if (current !== returned && current !== document.body && visible(current)) return;
+      restoreFocus(entry.origin);
     });
   }
 

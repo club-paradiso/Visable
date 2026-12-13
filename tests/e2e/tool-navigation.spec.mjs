@@ -244,3 +244,32 @@ for (const backFirst of [true, false]) {
     }
   });
 }
+
+test('the first keystroke after closing FAQ keeps focus and the new query', async ({ page }) => {
+  await page.goto('/index.html?lang=ko');
+  await page.waitForFunction(
+    () =>
+      typeof dataReady !== 'undefined' && dataReady && window.VisableCivicSearch?.suggestions.state().ready,
+  );
+  const search = page.locator('#civicQuery');
+  await search.fill('자주 묻는 질문');
+  await page.locator('#civicSuggest [data-kind=destination]').first().click();
+  await expect(page.locator('#faqModalOverlay')).toBeVisible();
+  await page.evaluate(async () => {
+    // Reactivate the field in the same frame. A delayed focus callback
+    // from the dialog must not send the next key to the submit button.
+    window.closeModal('faqModalOverlay');
+    const field = document.getElementById('civicQuery');
+    field.focus();
+    field.value = '내 ';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await expect.poll(() => panelState(page)).toBe('');
+  const state = await search.evaluate((el) => [el === document.activeElement, el.value]);
+  expect(state).toEqual([true, '내 ']);
+  await page.keyboard.insertText('체류');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#q')).toHaveValue('내 체류');
+  await expect(page.locator('#csToolMatch a[href^="prepare.html"]')).toBeVisible();
+});
