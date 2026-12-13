@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 
 test.beforeEach(async({page})=>{
   await page.route('https://**',r=>r.abort());
@@ -17,6 +18,18 @@ test('all public destinations are operable, and only opt-in recent IDs and known
   const key='visable.tools.recent.tab';
   const recent=()=>page.evaluate(k=>sessionStorage.getItem(k),key);
   await expect(matched).toHaveCount(24);
+  // Keep the coverage matrix tied to the actual public tools, including
+  // dynamically mounted destinations which are absent from the static shell.
+  const matrix = readFileSync(new URL('../../docs/simplicity/COVERAGE.md',import.meta.url),'utf8');
+  const entries = [...matrix.matchAll(/^\| [^|]*?`([^`]+)`[^|]*?<!-- tool=(\w+) -->/gm)];
+  const targets = await matched.evaluateAll(items => items.map(node => {
+    const route = node.getAttribute('href');
+    return [node.dataset.toolId, route ? new URL(route,location.href).href : null];
+  }));
+  expect(targets.map(([id])=>id).sort()).toEqual(entries.map(row=>row[2]).sort());
+  for (const [id,href] of targets) {
+    if (href) expect(href,'matrix link for '+id).toBe(new URL(entries.find(row=>row[2]===id)[1],page.url()).href);
+  }
   await expect(page.locator('#csTools .cs-result-count')).toHaveText('24개 도구');
   await expect(page.locator('#csTools .cs-service-grid section:visible')).toHaveCount(7);
   expect(await recent()).toBeNull();
