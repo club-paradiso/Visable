@@ -1709,5 +1709,10 @@
   "matchWork": "勤務先変更の届出",
   "matchProgram": "プログラム条件の変更",
   "refEditionNote": "ページ番号は表示中の PDF に対応します。閲覧画面の HWP とは版が異なります。",
-  "refReview": "内容を確認中"
+  "refReview": "内容を確認中",
+  "scopeUnchecked": "現在使われている細分類コードかどうか未確認です。この案内を利用する前に1345にご相談ください。",
+  "scopeRetired": "このコードは{date}に廃止されました。{next}の案内を参照し、現在の分類を1345でご確認ください。",
+  "scopeExisting": "{date}から新規発給は停止されています。すでにお持ちの方のみが対象です。",
+  "scopeRegistered": "{date}までにこの資格で登録した方のみが対象です。",
+  "scopeReference": "参考情報です。まず申請の可否と必要書類をご確認ください。"
 }

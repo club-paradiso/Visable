@@ -1709,5 +1709,10 @@
   "matchWork": "Report a change of workplace",
   "matchProgram": "Change of program conditions",
   "refEditionNote": "Page numbers refer to the listed PDF. The reader uses a different HWP edition.",
-  "refReview": "Content under review"
+  "refReview": "Content under review",
+  "scopeUnchecked": "We cannot verify that this subcode is in use. Check with 1345 before relying on this guide.",
+  "scopeRetired": "This code was abolished on {date}. Check the guidance for {next} and confirm the current classification with 1345.",
+  "scopeExisting": "New issuance stopped on {date}. This applies only to existing holders.",
+  "scopeRegistered": "Only for people registered under this status on or before {date}.",
+  "scopeReference": "For reference only. Confirm eligibility and required documents first."
 }

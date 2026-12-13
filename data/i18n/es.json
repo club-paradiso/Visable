@@ -1709,5 +1709,10 @@
   "matchWork": "Notificar cambio de lugar de trabajo",
   "matchProgram": "Cambio de condiciones del programa",
   "refEditionNote": "Las páginas corresponden al PDF indicado. El lector usa otra edición en formato HWP.",
-  "refReview": "Contenido en revisión"
+  "refReview": "Contenido en revisión",
+  "scopeUnchecked": "No se ha confirmado si este subcódigo sigue en uso. Consulte al 1345 antes de seguir esta guía.",
+  "scopeRetired": "Este código se suprimió el {date}. Consulte la guía de {next} y confirme la categoría vigente en el 1345.",
+  "scopeExisting": "Desde el {date} se suspendieron las nuevas expediciones. Solo para titulares actuales.",
+  "scopeRegistered": "Solo para quienes se registraron con este estatus el {date} o antes.",
+  "scopeReference": "Solo como referencia. Confirme primero si puede presentar la solicitud y qué documentos necesita."
 }

@@ -22,6 +22,8 @@
 .sg-btn { border: 1px solid var(--cs-line); background: var(--cs-bg); color: var(--cs-green); padding: 10px 18px; border-radius: 7px; min-height: 44px; font-weight: 600; }
 .sg-state { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--cs-soft); color: var(--cs-green); vertical-align: middle; white-space: nowrap; }
 .sg-state-not_applicable, .sg-state-generally_not_permitted { background: #f3e9e6; color: #7a3b2e; }
+.sg-warn.sg-scope { display: block; font-size: 1rem; line-height: 1.55; border-left: 0; border-inline-start: 3px solid var(--cs-ink); border-radius: 0; }
+.sg-scope .sg-code { font-weight: 700; margin-inline-end: .2em; }
 .sg-state-exception_only, .sg-state-conditional, .sg-state-source_only, .sg-state-unverified, .sg-state-legacy_only { background: #f4efe3; color: #6b5420; }
 body[data-theme="dark"] .sg-state-not_applicable, body[data-theme="dark"] .sg-state-generally_not_permitted { background: #3a2622; color: #f1c9bf; }
 body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-state-conditional, body[data-theme="dark"] .sg-state-source_only, body[data-theme="dark"] .sg-state-unverified, body[data-theme="dark"] .sg-state-legacy_only { background: #3a3220; color: #efdfb1; }

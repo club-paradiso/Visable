@@ -585,7 +585,7 @@
     var procedure = d.modelProcedure || d.procedure || (d.evidenceIntent && d.evidenceIntent.procedure);
     if (procedure === 'residence_report') procedure = 'address';
     var host = document.querySelector('#statusGuidance .sg-answer');
-    if (!host || !Object.hasOwn(taskLabels, procedure) || !['procedure', 'resolved'].includes(d.kind) ||
+    if (!host || d.referenceOnly || !Object.hasOwn(taskLabels, procedure) || !['procedure', 'resolved'].includes(d.kind) ||
         ['NOT_APPLICABLE', 'GENERALLY_NOT_PERMITTED', 'EXCEPTION_ONLY'].includes(d.state) ||
         (d.route && d.route.needsRoleConfirmation)) return;
     var url = new URLSearchParams({ procedure: procedure, from: 'search' });

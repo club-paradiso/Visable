@@ -1709,5 +1709,10 @@
   "matchWork": "Arbeitsplatzwechsel melden",
   "matchProgram": "Änderung der Programmbedingungen",
   "refEditionNote": "Die Seitenzahlen gelten für das angegebene PDF. Die Leseansicht zeigt eine andere HWP-Fassung.",
-  "refReview": "Inhalt wird geprüft"
+  "refReview": "Inhalt wird geprüft",
+  "scopeUnchecked": "Ob dieser Untercode noch gültig ist, ist unklar. Fragen Sie unter 1345 nach, bevor Sie dieser Anleitung folgen.",
+  "scopeRetired": "Dieser Code wurde am {date} aufgehoben. Lesen Sie die Hinweise zu {next} und klären Sie die aktuelle Einstufung unter 1345.",
+  "scopeExisting": "Seit {date} gibt es keine neuen Ausstellungen. Nur für Personen, die diesen Status bereits haben.",
+  "scopeRegistered": "Nur für Personen, die bis einschließlich {date} mit diesem Status registriert wurden.",
+  "scopeReference": "Nur zur Orientierung. Klären Sie zuerst, ob Sie den Antrag stellen können und welche Unterlagen nötig sind."
 }

@@ -1709,5 +1709,10 @@
   "matchWork": "İş yeri değişikliği bildirimi",
   "matchProgram": "Program koşullarında değişiklik",
   "refEditionNote": "Sayfa numaraları belirtilen PDF dosyasına aittir. Okuyucuda farklı bir HWP sürümü açılır.",
-  "refReview": "İçerik inceleniyor"
+  "refReview": "İçerik inceleniyor",
+  "scopeUnchecked": "Bu alt kodun hâlâ kullanıldığı doğrulanamadı. Rehberi uygulamadan önce 1345’i arayın.",
+  "scopeRetired": "Bu kod {date} tarihinde kaldırıldı. {next} rehberine bakın ve güncel sınıflandırmayı 1345’ten doğrulayın.",
+  "scopeExisting": "{date} tarihinden itibaren yeni düzenleme durduruldu. Yalnızca mevcut statü sahipleri içindir.",
+  "scopeRegistered": "Yalnızca {date} tarihinde veya öncesinde bu statüyle kayıt yaptıranlar içindir.",
+  "scopeReference": "Yalnızca bilgi amaçlıdır. Önce başvuru hakkınızı ve gerekli belgeleri doğrulayın."
 }

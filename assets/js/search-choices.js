@@ -116,6 +116,7 @@
     const no = model.state === 'NOT_APPLICABLE';
     const limited =
       step.kind === 'unresolved' ||
+      model.referenceOnly ||
       model.subtypeSuggested ||
       model.statusInferred ||
       (model.state && model.state !== 'SUPPORTED');
@@ -134,9 +135,9 @@
       if (model.evidence?.length) row('source', 'source', sourceOnly ? civic('reader') : tx('matchEvidence'));
     }
     if (sourceOnly || limited) evidence();
-    if (!no && !sourceOnly && model.entry && model.documentGroups?.length && !model.subtypeSuggested)
+    if (!model.referenceOnly && !no && !sourceOnly && model.entry && model.documentGroups?.length && !model.subtypeSuggested)
       row('docs', 'docs', tx('matchDocs'));
-    if (model.fees && !no && !sourceOnly) row('guide', 'fee', tx('feeDefaultLabel'));
+    if (model.fees && !model.referenceOnly && !no && !sourceOnly) row('guide', 'fee', tx('feeDefaultLabel'));
     if (!sourceOnly && !limited) evidence();
     if (visa) {
       const portal = row('source', 'portal', visa + ' ↗', null, 'https://www.visa.go.kr/');
@@ -226,7 +227,8 @@
       info.id = 'sgSectionContext';
       if (model.status && !model.statusInferred) node(info, 'bdi', '', model.status);
       node(info, 'span', '', title(model));
-      if (step.inherited) node(info, 'span', 'sr-scope', tx('matchBase'));
+      if (model.referenceOnly) node(info, 'span', 'sr-scope', tx('scopeReference'));
+      else if (step.inherited) node(info, 'span', 'sr-scope', tx('matchBase'));
       else if (model.statusInferred || (model.state && model.state !== 'SUPPORTED'))
         node(info, 'span', 'sr-scope', tx('matchLimit'));
       section.prepend(context);

@@ -1709,5 +1709,10 @@
   "matchWork": "근무처 변경 신고",
   "matchProgram": "프로그램 조건 변경",
   "refEditionNote": "쪽수는 표시된 PDF 기준이에요. 원문 뷰어의 HWP와 판본이 달라요.",
-  "refReview": "내용 검토 중"
+  "refReview": "내용 검토 중",
+  "scopeUnchecked": "현재 쓰이는 세부코드인지 확인되지 않았어요. 아래 안내를 적용하기 전에 1345에 문의하세요.",
+  "scopeRetired": "{date}에 폐지된 코드예요. 현재 적용되는 분류는 {next} 안내와 1345에서 확인하세요.",
+  "scopeExisting": "{date}부터 신규 발급이 중단됐어요. 기존 소지자에게만 해당해요.",
+  "scopeRegistered": "{date}까지 이 자격으로 등록한 분에게만 해당해요.",
+  "scopeReference": "참고용 정보예요. 신청 가능 여부와 제출서류를 먼저 확인하세요."
 }

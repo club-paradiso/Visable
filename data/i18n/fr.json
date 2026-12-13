@@ -1709,5 +1709,10 @@
   "matchWork": "Déclaration de changement de lieu de travail",
   "matchProgram": "Modification des conditions du programme",
   "refEditionNote": "Les numéros de page correspondent au PDF indiqué. Le lecteur utilise une autre édition au format HWP.",
-  "refReview": "Vérification en cours"
+  "refReview": "Vérification en cours",
+  "scopeUnchecked": "Nous ne pouvons pas confirmer que ce sous-code est en vigueur. Appelez le 1345 avant de suivre ce guide.",
+  "scopeRetired": "Ce code a été supprimé le {date}. Consultez le guide {next} et vérifiez la catégorie actuelle au 1345.",
+  "scopeExisting": "Aucune nouvelle délivrance depuis le {date}. Seuls les titulaires actuels sont concernés.",
+  "scopeRegistered": "Uniquement pour les personnes inscrites sous ce statut au plus tard le {date}.",
+  "scopeReference": "À titre indicatif. Vérifiez d’abord les conditions et les pièces à fournir."
 }

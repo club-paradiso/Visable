@@ -196,6 +196,25 @@
     }
     panel('guide',copy.guide,question);
     const grid=question.querySelector('.sg-options-grid');
+    if (model.referenceOnly) {
+      // Historical rule text stays available. Offer the recorded successor
+      // or the parent guide, without assigning a replacement status.
+      const title=question.querySelector('#sgQuestionTitle');
+      title.textContent=status+' · '+copy.guide;
+      title.lang=locale();
+      title.dir=document.documentElement.dir||'ltr';
+      const hint=question.querySelector('.sg-muted');
+      if (hint) {
+        hint.textContent=tx('scopeReference');
+        hint.lang=locale();hint.dir=title.dir;
+      }
+      const next=model.temporal?.superseded_by || code;
+      if (next!==status && bundle.codes[next]?.lifecycle==='active') {
+        const alt=button(question,next+' · '+localized(bundle.codes[next],'name',model.lang),'sg-link');
+        alt.dataset.sgAction='search';alt.dataset.sgValue=next;
+        grid.before(alt);
+      }
+    }
     const primary=['extension','status_change','registration','visa_issuance','status_grant','part_time_work','workplace_change'];
     const rows=[...grid.children];
     const first=primary.map(id=>rows.find(row=>row.dataset.sgValue===id)).filter(Boolean).slice(0,6);

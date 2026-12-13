@@ -1709,5 +1709,10 @@
   "matchWork": "Iulat ang paglipat ng lugar ng trabaho",
   "matchProgram": "Pagbabago sa mga kondisyon ng programa",
   "refEditionNote": "Para sa nakalistang PDF ang mga numero ng pahina. Ibang edisyon ng HWP ang nasa mambabasa.",
-  "refReview": "Sinusuri pa ang nilalaman"
+  "refReview": "Sinusuri pa ang nilalaman",
+  "scopeUnchecked": "Hindi pa nakumpirma kung ginagamit pa ang subcode na ito. Tumawag sa 1345 bago sundin ang gabay.",
+  "scopeRetired": "Inalis ang code na ito noong {date}. Tingnan ang gabay para sa {next} at tawagan ang 1345 para sa kasalukuyang uri.",
+  "scopeExisting": "Itinigil ang bagong pag-isyu noong {date}. Para lang ito sa mga may hawak na nito.",
+  "scopeRegistered": "Para lamang sa mga nakarehistro sa status na ito noong {date} o bago nito.",
+  "scopeReference": "Para sa sanggunian lamang. Kumpirmahin muna kung puwedeng mag-apply at kung anong dokumento ang kailangan."
 }

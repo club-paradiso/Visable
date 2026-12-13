@@ -1709,5 +1709,10 @@
   "matchWork": "申报工作地点变更",
   "matchProgram": "项目条件变更",
   "refEditionNote": "页码以所列 PDF 为准。阅读器使用另一版 HWP。",
-  "refReview": "内容审核中"
+  "refReview": "内容审核中",
+  "scopeUnchecked": "尚未确认此细分代码是否仍在使用。采用以下指南前，请咨询1345。",
+  "scopeRetired": "此代码已于{date}废止。请参阅{next}的指南，致电1345确认现行分类。",
+  "scopeExisting": "自{date}起停止新签发。仅适用于已有持有人。",
+  "scopeRegistered": "仅适用于在{date}当日或之前以此资格登记的人。",
+  "scopeReference": "仅供参考。请先确认是否可以申请及需要哪些材料。"
 }

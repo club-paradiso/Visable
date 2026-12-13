@@ -1709,5 +1709,10 @@
   "matchWork": "Lapor pindah tempat kerja",
   "matchProgram": "Perubahan ketentuan program",
   "refEditionNote": "Nomor halaman mengacu pada PDF yang tercantum. Pembaca menggunakan edisi HWP yang berbeda.",
-  "refReview": "Isi sedang ditinjau"
+  "refReview": "Isi sedang ditinjau",
+  "scopeUnchecked": "Belum ada konfirmasi bahwa subkode ini masih digunakan. Hubungi 1345 sebelum mengikuti panduan.",
+  "scopeRetired": "Kode ini dicabut pada {date}. Lihat panduan {next} dan pastikan klasifikasi saat ini melalui 1345.",
+  "scopeExisting": "Penerbitan baru dihentikan sejak {date}. Hanya untuk pemegang yang sudah ada.",
+  "scopeRegistered": "Hanya untuk orang yang terdaftar dengan status ini pada atau sebelum {date}.",
+  "scopeReference": "Hanya sebagai referensi. Pastikan dahulu syarat permohonan dan dokumen yang diperlukan."
 }

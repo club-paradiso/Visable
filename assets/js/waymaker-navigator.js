@@ -148,7 +148,7 @@
     return subs.map(function (s) {
       if (s && typeof s === 'object') {
         return {code:s.code || '', name:s.name || s.title || '', english:s.english || '',
-          lifecycle:s.lifecycle || s.status || ''};
+          lifecycle:s.lifecycle || s.status || '', parentLifecycle:record.lifecycle || ''};
       }
       return { code: String(s), name: '' };
     }).filter(function (s) { return s.code; });
@@ -1699,7 +1699,8 @@
     }
     function statusLabel(entry) {
       var name = labelOf(entry);
-      if (entry.lifecycle === 'unverified' || entry.lifecycle === 'abolished' || entry.lifecycle === 'legacy_holders_only') {
+      if ([entry.lifecycle, entry.parentLifecycle].some(value =>
+        ['unverified', 'abolished', 'legacy_holders_only'].includes(value))) {
         name += ' · ' + L('grpVerify');
       }
       return name;

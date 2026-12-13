@@ -116,6 +116,32 @@ check('evidence: every resolved answer exposes at least one 2026.11 page with th
 check('render: no internal enum names in the Korean HTML', () => { for (const q of ['F-2-7 연장', 'F-5 연장', 'B-1 연장', 'F-6 자격변경']) { const r = run(q, q === 'F-6 자격변경' ? { current_status: 'short_stay' } : {}); assert(!/REQUIRED_BASELINE|SOURCE_ONLY|GENERALLY_NOT_PERMITTED|FULLY_STRUCTURED/.test(r.html.replace(/sg-state-[a-z_]+/g, '')), q); } });
 check('render: HTML escapes untrusted query text', () => { const r = run('<img src=x onerror=alert(1)> F-1 연장'); assert(!r.html.includes('<img src=x'), 'unescaped query'); });
 
+// The canonical lifecycle belongs to the code, even when a family has
+// an otherwise fully supported rule or a COMMON entry supplies the text.
+for (const [code, item] of Object.entries(bundle.codes)) {
+  if (!['status', 'substatus'].includes(item.kind)) continue;
+  const parent = bundle.codes[item.parent];
+  const policy = item.lifecycle === 'active' && parent ? parent.lifecycle : item.lifecycle;
+  check(`scope: ${code} respects its own and its family's publication state`, () => {
+    const initial = run(code);
+    assert(!!initial.model.scopeNotes.length === (policy !== 'active'), 'incorrect warning for exact code');
+    if (policy === 'active') return;
+    assert(initial.html.includes('id="sgScopeNote"'), 'the question must include the warning');
+    for (const {id} of bundle.procedures) {
+      const {model, html} = run(code, {}, id);
+      assert(model.scopeNotes.length, id + ': no scope annotation');
+      if (policy === 'legacy_holders_only' && !['visa_issuance', 'electronic_visa', 'visa_issuance_confirmation', 'status_change', 'status_grant'].includes(id)) continue;
+      assert(model.referenceOnly, id + ': this record is for reference only');
+      assert(!/sg-doc-deep-link|data-action="open-hikorea-guide"|href="form-helper\.html\?/.test(html), id + ': direct action');
+    }
+  });
+}
+check('the two existing-holder dates have different meanings', () => {
+  assert(run('D-3-1').html.includes('2006-12-31까지 이 자격으로 등록'));
+  assert(run('H-2-7').html.includes('2026-02-12부터 신규 발급이 중단'));
+  assert(run('H-2 연장').model.referenceOnly === false);
+});
+
 console.log('[check_status_resolver] resolver QA report', JSON.stringify({ flows: passed + failures.length }));
 if (failures.length) { console.error(`[check_status_resolver] FAIL — ${failures.length} failure(s), ${passed} passed`); for (const f of failures) console.error('  - ' + f); process.exit(1); }
 console.log(`[check_status_resolver] OK — ${passed} checks passed`);

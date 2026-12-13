@@ -319,7 +319,7 @@
   function statusLabel(index, code, lang) { var n = codeName(index, code, lang); return n ? code + ' ' + n : code; }
   function lifecycleNote(index, code) {
     var c = index.codes[code] || {};
-    if (c.lifecycle === 'legacy_holders_only') return { key: 'lifecycleLegacy' };
+    if (c.lifecycle === 'legacy_holders_only' || (c.parent && index.codes[c.parent]?.lifecycle === 'legacy_holders_only')) return { key: 'lifecycleLegacy' };
     if (c.lifecycle === 'abolished') return { key: 'lifecycleAbolished' };
     if (c.lifecycle === 'unverified') return { key: 'lifecycleUnverified' };
     return null;
@@ -405,14 +405,14 @@
       var sub = c.kind === 'substatus'
         ? { key: 'subOf', vars: { parent: statusLabel(index, c.parent, lang) } }
         : ((H.children[code] || []).length ? { key: 'statusSubs', vars: { n: (H.children[code] || []).length } } : { key: 'statusKind' });
-      add({ kind: c.kind, code: code, label: statusLabel(index, code, lang), labelLang: lang, query: code, sub: compact([sub, lifecycleNote(index, code)]), match: match, score: score });
+      add({ kind: c.kind, code: code, label: statusLabel(index, code, lang), labelLang: lang, query: code, sub: compact([lifecycleNote(index, code), sub]), match: match, score: score });
     }
     function comboRow(code, pid, score, match) {
       var c = index.codes[code];
       if (!c || !LISTABLE_KINDS[c.kind] || !H.procedures[pid]) return;
       var st = c.procedures && c.procedures[pid];
       if (!st) return;
-      var subs = [domainNote(index, pid)];
+      var subs = [lifecycleNote(index, code), domainNote(index, pid)];
       if (c.kind === 'substatus') subs.push({ key: 'subOf', vars: { parent: statusLabel(index, c.parent, lang) } });
       if (st.s === 'NOT_APPLICABLE') subs.push({ key: 'stateNotApplicable' });
       else if (st.s === 'GENERALLY_NOT_PERMITTED' || st.s === 'EXCEPTION_ONLY') subs.push({ key: 'stateRestricted' });

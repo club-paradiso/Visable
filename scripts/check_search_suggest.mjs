@@ -48,6 +48,13 @@ check('index carries no UNVERIFIED procedure state', () => {
   for (const [code, c] of Object.entries(index.codes)) for (const [pid, st] of Object.entries(c.procedures)) assert(st.s !== 'UNVERIFIED', `${code}/${pid}`);
 });
 
+for (const [q,key] of [['H-2-7', 'lifecycleLegacy'], ['H-2-7 연장', 'lifecycleLegacy'],
+  ['F-2-6', 'lifecycleAbolished'], ['F-4-11 연장', 'lifecycleUnverified']]) {
+  check('exact suggestion carries the lifecycle before other details ' + q, () => {
+    for (const lang of ['ko', 'en']) assert(top(q, lang)?.sub?.[0]?.key === key, show(run(q, lang)));
+  });
+}
+
 // Tool discovery while typing, independent of the procedural oracle.
 for (const [q,id] of [['신 청','forms'],['영문','address'],['직업','jobs'],['웨이','waymaker'],
   ['way','waymaker'],['appoint','reservation'],['đặt lị','reservation'],['출입국','office'],['달력','reminders']]) {

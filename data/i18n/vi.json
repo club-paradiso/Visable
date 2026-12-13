@@ -1709,5 +1709,10 @@
   "matchWork": "Khai báo thay đổi nơi làm việc",
   "matchProgram": "Thay đổi điều kiện chương trình",
   "refEditionNote": "Số trang áp dụng cho bản PDF được liệt kê. Trình đọc dùng một bản HWP khác.",
-  "refReview": "Đang rà soát nội dung"
+  "refReview": "Đang rà soát nội dung",
+  "scopeUnchecked": "Chưa xác nhận được mã phụ này còn được sử dụng hay không. Hãy hỏi 1345 trước khi áp dụng hướng dẫn.",
+  "scopeRetired": "Mã đã bị bãi bỏ ngày {date}. Xem hướng dẫn cho {next} và hỏi 1345 về phân loại hiện tại.",
+  "scopeExisting": "Ngừng cấp mới từ {date}. Chỉ áp dụng cho người đã có tư cách này.",
+  "scopeRegistered": "Chỉ dành cho người đã đăng ký tư cách này vào hoặc trước {date}.",
+  "scopeReference": "Chỉ để tham khảo. Hãy xác nhận điều kiện và giấy tờ cần nộp trước."
 }

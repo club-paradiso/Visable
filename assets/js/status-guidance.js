@@ -74,7 +74,11 @@
       evidenceTitle: '공식 근거', evidenceShow: '근거 보기', evidenceReview: '참고용 안내예요 · 신청 전 공식 원문을 확인하세요.', evidenceCount: '{n}건', evidenceBasis: '최신 기준일 {date}', evidenceRegulation: '법령', evidenceManual: '공식 안내', open: '본문 펼치기', original: '원문 보기', reviewState: '공식 원문', moreManual: '관련 원문 더 보기', lawChecked: '{date} 확인',
       stayManual: '외국인체류 안내매뉴얼', visaManual: '사증발급 안내매뉴얼',
       relatedTitle: '관련 절차', programTitle: '특별 제도', transitionTitle: '체류자격 변경 경로', currentStatus: '현재 체류자격', from: '현재', to: '목표',
-      legacyStop: '이 체류자격은 {date}부터 신규 발급이 중단되었어요. 기존 소지자에게만 적용돼요.', abolished: '이 세부약호는 폐지되었어요({date}). {superseded}로 정정된 기준을 확인하세요.',
+      scopeUnchecked: "현재 쓰이는 세부코드인지 확인되지 않았어요. 아래 안내를 적용하기 전에 1345에 문의하세요.",
+      scopeRetired: "{date}에 폐지된 코드예요. 현재 적용되는 분류는 {next} 안내와 1345에서 확인하세요.",
+      scopeExisting: "{date}부터 신규 발급이 중단됐어요. 기존 소지자에게만 해당해요.",
+      scopeRegistered: "{date}까지 이 자격으로 등록한 분에게만 해당해요.",
+      scopeReference: "참고용 정보예요. 신청 가능 여부와 제출서류를 먼저 확인하세요.",
       loading: '안내를 불러오는 중이에요.', failed: '안내를 불러오지 못했어요. 아래 원문 검색은 그대로 사용할 수 있어요.', retry: '다시 시도',
       unknownCode: '{code}은(는) 현재 기준 자료({edition}판)에서 확인되지 않는 코드예요. 오타가 아닌지 확인하거나 상위 코드로 검색해 보세요.',
       noStatus: '무엇을 찾으시는지 조금 더 알려주세요', noStatusBody: '하려는 일(예: 외국인등록증 재발급, 주소 변경 신고), 체류자격 코드(예: F-6, D-2-1), 또는 상황(예: 배우자 비자 연장)으로 검색해 보세요.', noStatusTry: '자주 찾는 업무', passportHint: '아직이라면 자국 대사관이나 영사관에 발급·갱신 방법을 문의하세요.',
@@ -143,7 +147,11 @@
       evidenceTitle: 'Official evidence', evidenceShow: 'Show evidence', evidenceReview: 'Reference guidance · confirm with the official source before applying.', evidenceCount: '{n} sources', evidenceBasis: 'Latest basis {date}', evidenceRegulation: 'Regulation', evidenceManual: 'Official guidance', open: 'Read page text', original: 'Open original', reviewState: 'official source', moreManual: 'More source passages', lawChecked: 'checked {date}',
       stayManual: 'Residence manual', visaManual: 'Visa issuance manual',
       relatedTitle: 'Related procedures', programTitle: 'Special program', transitionTitle: 'Change-of-status path', currentStatus: 'Current status', from: 'From', to: 'To',
-      legacyStop: 'New issuance of this status stopped on {date}. It applies to existing holders only.', abolished: 'This subcode was abolished ({date}). See the rule now filed under {superseded}.',
+      scopeUnchecked: "We cannot verify that this subcode is in use. Check with 1345 before relying on this guide.",
+      scopeRetired: "This code was abolished on {date}. Check the guidance for {next} and confirm the current classification with 1345.",
+      scopeExisting: "New issuance stopped on {date}. This applies only to existing holders.",
+      scopeRegistered: "Only for people registered under this status on or before {date}.",
+      scopeReference: "For reference only. Confirm eligibility and required documents first.",
       loading: 'Loading guidance…', failed: 'Guidance could not be loaded. The source search below still works.', retry: 'Try again',
       unknownCode: '{code} is not a code found in the current ({edition}) sources. Check for a typo or search the parent code.',
       noStatus: 'Tell us a little more about what you are looking for', noStatusBody: 'Search with a task (e.g. residence card reissue, address change report), a status code (e.g. F-6, D-2-1) or a situation (e.g. spouse visa extension).', noStatusTry: 'Common tasks', passportHint: 'If not, ask your country’s embassy or consulate about issuing or renewing it.',
@@ -844,6 +852,33 @@
     return { available: true, office: office, officeId: officeId, variations: officeId ? variations : [], anyForProcedure: variations.length, offices: lp.offices || [], layers: lp.truth_layers || [] };
   }
 
+  // A procedure can inherit a structured rule from an active family even
+  // when the exact code in the query is retired or still under review.
+  // Keep that rule readable, but never make it a personalised application.
+  function addStatusScope(model, state, bundle) {
+    var notes = model.scopeNotes = [];
+    model.referenceOnly = false;
+    function inspect(code, destination) {
+      var info = code && bundle.codes[code];
+      if (!info || (info.kind !== 'status' && info.kind !== 'substatus')) return;
+      if (info.parent && info.kind === 'substatus') inspect(info.parent, destination);
+      if (info.lifecycle === 'active') return;
+      var legacy = info.lifecycle === 'legacy_holders_only';
+      var newStatus = isVisaProcedure(model.procedure) ||
+        model.procedure === 'status_grant' || model.procedure === 'status_change';
+      if (!legacy || (destination && newStatus)) model.referenceOnly = true;
+      if (notes.some(function (n) { return n.code === code; })) return;
+      var t = info.temporal || {};
+      var key = legacy && t.effective_to ? (code === 'D-3-1' ? 'scopeRegistered' : 'scopeExisting') :
+        info.lifecycle === 'abolished' && t.effective_to && t.superseded_by ? 'scopeRetired' : 'scopeUnchecked';
+      notes.push({ code:code, key:key, date:t.effective_to, next:t.superseded_by });
+    }
+    if (!state.status && model.procedure === 'status_change') inspect(state.interp.route?.currentStatus, false);
+    inspect(model.status, true);
+    inspect(model.step.displayCode, true);
+    inspect(model.target, true);
+  }
+
   function compose(step, state, bundle) {
     var lang = state.lang || 'ko';
     var status = step.status || effectiveStatus(state);
@@ -883,6 +918,7 @@
     model.entry = docsEntry;
     model.target = entry && entry.target !== 'COMMON' ? entry.target.split('~')[0] : status;
     model.targetInfo = entry && entry.target !== 'COMMON' ? bundle.codes[entry.target] || bundle.codes[model.target] || {} : codeInfo;
+    addStatusScope(model, state, bundle);
     model.state = entry ? entry.state : (step.state || null);
     model.completeness = entry ? entry.completeness : (step.kind === 'unresolved' ? 'REQUIRES_CLARIFICATION' : 'SOURCE_ONLY');
     model.reason = step.reason || null;
@@ -1199,7 +1235,7 @@
     // not another competing primary entry on the homepage. Only link supported procedures.
     var detailProc = { extension: 'extension', status_change: 'change', registration: 'registration' }[model.procedure];
     var detailCode = model.procedure === 'status_change' ? (model.target || model.status) : (model.status || model.target);
-    if (detailProc && /^[A-H]-\d{1,2}(?:-[0-9A-Za-z]{1,8})?$/.test(String(detailCode || ''))) {
+    if (!model.referenceOnly && detailProc && /^[A-H]-\d{1,2}(?:-[0-9A-Za-z]{1,8})?$/.test(String(detailCode || ''))) {
       var checklistHref = 'immigration-checklists.html?procedure=' + encodeURIComponent(detailProc) + '&code=' + encodeURIComponent(detailCode);
       // The reference text may be English while the visitor is using a
       // different UI locale. Carry the UI locale into the checklist.
@@ -1435,7 +1471,7 @@
     return ['visa_issuance', 'visa_issuance_confirmation', 'electronic_visa'].indexOf(procedure) >= 0;
   }
   function restricted(model) {
-    return model.subtypeSuggested || model.statusInferred ||
+    return model.referenceOnly || model.subtypeSuggested || model.statusInferred ||
       ['NOT_APPLICABLE','GENERALLY_NOT_PERMITTED','EXCEPTION_ONLY'].indexOf(model.state) >= 0;
   }
   function portalName(lang) {
@@ -1532,12 +1568,19 @@
     return '<section class="sg-related" aria-labelledby="sgRelatedTitle"><h3 id="sgRelatedTitle">' + esc(tr(lang, 'relatedTitle')) + '</h3><div class="sg-chips">' + model.related.map(function (pid) { var p = procedureMeta(bundle, pid); return '<button type="button" class="sg-chip" data-sg-action="set-procedure" data-sg-value="' + esc(pid) + '">' + esc(lang === 'en' ? p.en : p.ko) + '</button>'; }).join('') + '</div></section>';
   }
 
+  function scopeText(model, key, vars) {
+    var ui = root.document?.documentElement?.lang;
+    var value = ui && typeof tx === 'function' && tx(key, vars);
+    if (!value || value === key) return esc(tr(model.lang, key, vars));
+    return '<span lang="' + esc(ui) + '" dir="auto">' + esc(value) + '</span>';
+  }
   function renderLifecycle(model) {
-    var lang = model.lang; var t = model.temporal || {}; var info = model.targetInfo || {};
-    var tt = info.temporal || t;
-    if (model.lifecycle === 'legacy_holders_only' || (info.lifecycle === 'legacy_holders_only')) return '<p class="sg-warn">' + esc(tr(lang, 'legacyStop', { date: tt.effective_to || t.effective_to || '' })) + '</p>';
-    if (info.lifecycle === 'abolished') return '<p class="sg-warn">' + esc(tr(lang, 'abolished', { date: tt.effective_to || '', superseded: tt.superseded_by || '' })) + '</p>';
-    return '';
+    if (!model.scopeNotes.length) return '';
+    return '<div id="sgScopeNote">' + model.scopeNotes.map(function (n) {
+      var direction = root.document?.documentElement?.dir === 'rtl' ? 'rtl' : 'ltr';
+      return '<p class="sg-warn sg-scope" dir="' + direction + '"><bdi class="sg-code" dir="ltr">' + esc(n.code) +
+        '</bdi> ' + scopeText(model, n.key, { date:n.date, next:n.next }) + '</p>';
+    }).join('') + '</div>';
   }
 
   function renderReason(model, step, bundle) {
@@ -1558,7 +1601,7 @@
   // One immediate next action inside the first screen.
   function answerActions(model) {
     var lang = model.lang; var n = model.docCounts.required + model.docCounts.conditional;
-    var docs = n ? '<a class="sg-btn sg-btn-primary" href="#sgDocs" data-sg-action="jump-docs">' + esc(tr(lang, 'nextDocs', { n: n })) + '</a>' : '';
+    var docs = n && !model.referenceOnly ? '<a class="sg-btn sg-btn-primary" href="#sgDocs" data-sg-action="jump-docs">' + esc(tr(lang, 'nextDocs', { n: n })) + '</a>' : '';
     // The domestic booking guide describes visits to a Korean office.
     // It does not cover visa issuance abroad or an inapplicable procedure.
     var action = isVisaProcedure(model.procedure) || restricted(model) ?
@@ -1580,7 +1623,7 @@
     var lead = step.inherited ? tr(lang, 'inherited', { parent: ruleCode }) : (definitive ? tr(lang, 'exact', { target: targetCode }) : tr(lang, 'closest', { target: targetCode }));
     var html = '<section class="sg-answer" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) +
       '<h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-kicker">' + esc(model.procedureLabel) + '</span> <span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
-      '<p class="sg-lead">' + esc(lead) + '</p>' + renderLifecycle(model);
+      '<p class="sg-lead">' + (model.referenceOnly ? scopeText(model, 'scopeReference') : esc(lead)) + '</p>';
     if (model.subtypeSuggested) html += '<p class="sg-warn">' + esc(lang === 'ko' ?
       '검색어와 관련된 유형의 예시예요. 실제 세부코드는 확인되지 않았어요. 아래 서류는 이 유형에 해당할 때만 참고하세요.' :
       'Example for a possible match. Your subtype is unverified. Use the documents below only if this type applies.') + '</p>';
@@ -1601,7 +1644,9 @@
       Object.keys(route.objects).every(function (key) { return key === 'passport' || !route.objects[key]; });
     var lead = model.status ? tr(lang, 'commonLeadWithStatus', { status: model.status }) : tr(lang, 'commonLead');
     var html = '<section class="sg-answer sg-common" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(tr(lang, 'commonKicker')) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(model.procedureLabel) + '</h2>';
-    html += passport ? passportRule(lang) + passportSources(lang) : '<p class="sg-lead">' + esc(lead) + '</p>';
+    if (model.referenceOnly) html += '<p class="sg-lead">' + scopeText(model, 'scopeReference') + '</p>';
+    if (passport) html += passportRule(lang) + passportSources(lang);
+    else if (!model.referenceOnly) html += '<p class="sg-lead">' + esc(lead) + '</p>';
     if (e) {
       var summary = '<p class="sg-summary">' + esc(canonicalStaySummary(L(lang, e, 'summary'), model)) + '</p>';
       html += passport ? '<details class="sg-basis"><summary>'+esc(model.procedureLabel)+' · '+esc(tr(lang,'overviewTitle'))+'</summary>'+summary+'</details>' : summary;
@@ -1770,11 +1815,11 @@
         (step.hint === 'passport_reissue' || step.hint === 'passport_photo')) {
       return {html:passportChoice(step,lang) + renderDisclaimer(lang,bundle), model:model};
     }
-    var html = renderInterpretation(model, state, bundle);
+    var html = renderInterpretation(model, state, bundle) + renderLifecycle(model);
     var quick = null;
     var QA = root.VisableQuickAnswer;
     var wantQuick = !!(state.interp && state.interp.isQuestion) || !!state.quick;
-    if (!step.unknown && !model.subtypeSuggested && QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
+    if (!step.unknown && !model.referenceOnly && !model.subtypeSuggested && QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
       try { quick = QA.build({ step: step, model: model, state: state, bundle: bundle, lang: lang, helpers: { tr: tr, esc: esc, won: won, feeSummary: feeSummary, formLabel: formLabel, parentOf: parentOf } }); } catch (e) { quick = null; }
     }
     // Keep the quick-answer UI for explicit questions. Ordinary searches
@@ -1900,8 +1945,10 @@
           (row.lifecycle === 'active' || row.lifecycle === 'legacy_holders_only');
       }).map(function (pair) {
         var row = pair[1];
+        var parent = row.parent && current.codes[row.parent];
         return {code:pair[0], parent:row.parent, ko:row.name_ko, en:row.name_en,
-          goal:row.lifecycle === 'active' && row.temporal?.new_application_allowed === true};
+          goal:row.lifecycle === 'active' && row.temporal?.new_application_allowed === true &&
+            (!row.parent || (parent?.lifecycle === 'active' && parent.temporal?.new_application_allowed === true))};
       });
     });
   };
@@ -2016,6 +2063,11 @@
         render(false);
       });
     } else if (choices) choices.reader(h,state,out.model,step,function () { render(true); });
+    if (out.model.scopeNotes.length) {
+      h.querySelectorAll('#sgMatchesTitle,#sgQuestionTitle,#sgAnswerTitle').forEach(function (title) {
+        title.setAttribute('aria-describedby', 'sgScopeNote');
+      });
+    }
     root.VisableDiscovery?.render(h,state,step);
     if (step.dimension === '__procedure') root.VisableStatusBrowser?.mount(h,out.model,bundle);
     if (history.state?.sgDetail && state.history.length && !h.querySelector('[data-sg-action="back"]')) {
@@ -2059,7 +2111,7 @@
       selectedCode: state.status || null,
       modelProcedure: out.model.procedure || null,
       statusUnknown: !out.model.status && (state.answers.__status === 'unsure' || state.answers.__alias === 'unsure'),
-      statusInferred: out.model.statusInferred, choices: !!out.list,
+      referenceOnly: out.model.referenceOnly, statusInferred: out.model.statusInferred, choices: !!out.list,
       query: state.query, kind: step.kind, target: step.target || null, procedure: step.procedure || null, quick: out.model.quick ? out.model.quick.mode : null, evidenceIntent: evidenceIntent(out.model, bundle) } }));
   }
   /* Source-only answers: the cited manual page, verbatim, under its own heading. Only text that
