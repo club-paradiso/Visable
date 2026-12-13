@@ -1011,6 +1011,13 @@ html:lang(ar) :is(.wm-simple,#wmStayCodes,.wm-situations,.wm-examples) {directio
   #wmNewChat span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:360px) {
+  /* Short phones need room for two rows of composer controls in longer
+     translations. Keep the privacy notice and full-sized buttons. Base
+     spacing on width so opening the keyboard doesn't move the question. */
+  body:not(.wm-conversing):not(.wm-active):not(.wm-research-open) .chat-history {padding-block:10px 8px}
+  #welcomeMessage.wm-simple .wm-brand-wordmark {width:100px;margin-bottom:4px}
+  #welcomeMessage.wm-simple .ai-title-main {font-size:22px;line-height:1.28}
+  #welcomeMessage.wm-simple .ai-title-sub {margin-top:4px}
   .wm-choices button {font-size:15px}
 }
 
