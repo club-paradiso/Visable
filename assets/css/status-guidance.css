@@ -458,7 +458,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 /* The F-4 route guide's phone-only fixed band duplicates the structured answer's
    action list and covers it while reading. It stays available from the legacy
    status card (기존 체류자격 카드 보기); the band shows only once that card is open. */
-.civic-refresh.searched[data-sg-state="ready"]:not([data-legacy-card="open"]) #f4gStickyCta { display: none; }
+.civic-refresh.searched:not([data-sg-state="failed"]):not([data-legacy-card="open"]) #f4gStickyCta { display: none; }
 /* Source-only answers: verbatim excerpt of the cited manual page (status-guidance.js fillSourcePreview).
    Colours derive from the answer card's own text colour so the block reads on light and dark faces. */
 .sg-source-preview { margin-top: 18px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); max-width: 680px; color: inherit; }

@@ -40,6 +40,9 @@ test('a failed guidance request exposes usable fallback procedure tabs', async (
   await expect(tab).toBeVisible();
   await tab.click();
   await expect(tab).toHaveClass(/\bactive\b/);
+  await page.locator('#statusGuidance [data-guide-start]').click();
+  await page.locator('#easyStart [data-choice=move]').click();
+  await expect(page.locator('#easyStart a.es-primary')).toHaveAttribute('href', /procedure=address/);
 });
 
 test('drawer created from broad search includes the selected procedure', async ({ page }) => {

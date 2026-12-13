@@ -1232,11 +1232,11 @@
    * "E-7 work visa guide" can include a code. A plain code stays with status guidance.
    * Navigation only: the tool owns its sources and cautions. */
   var TOOL_ICON = { address: 'house', e7guide: 'briefcase', prepare: 'clipboard-list', pathways: 'route', browse: 'layout-grid', forms: 'file-text', reservation: 'calendar-check', enforcement: 'scale', short: 'plane', jobs: 'briefcase', reminders: 'calendar-days', office: 'landmark', agencies: 'users', hospitals: 'hospital', checklists: 'clipboard-list', reader: 'book-open', newhome: 'flag', waymaker: 'compass' };
-  function toolMatchItems(q) {
+  function toolMatchItems(q, exactOnly) {
     var engine = window.VisableSearchSuggest;
     if (!q || !engine || typeof engine.matchTools !== 'function') return [];
     var matches = engine.matchTools(q, suggestIndex, t);
-    if (!matches.length) return [];
+    if (!matches.length || (exactOnly && !matches[0].exactTitle)) return [];
     if (!matches[0].exactTitle) {
       var SG = window.VisableStatusGuidance;
       if (suggestIndex && SG && typeof SG.interpret === 'function') {
@@ -1360,6 +1360,7 @@
   }
   window.VisableCivicSearch = {
     guideRequest: guideRequest,
+    hasToolTitle: function (q) { return toolMatchItems(q, true).length > 0; },
     load: load, openPage: openPage, pageRow: pageRow, homeHtml: homeHtml, copy: copy, langButton: langButton, selectExamples: selectExamples, examplePool: EXAMPLE_POOL,
     journey: { open: openJourney, close: closeJourney, toggle: toggleJourney, state: function () { return journey.state; } },
     directory: { toggle: toggleDirectory, isOpen: function () { var d = directoryEl(); return !!(d && d.open); } },
@@ -1461,6 +1462,9 @@
     window.addEventListener('hashchange', openDirectoryForHash);
     document.addEventListener('paradiso:data-ready', function () { if (queuedQuery) searchFromHome(queuedQuery); });
     document.addEventListener('paradiso:data-failed', function () { if (queuedQuery) homeStatus(t('unavailable')); });
+    document.addEventListener('visable:guidance-unavailable', function () {
+      if (guide) guide.offer({kind:'failed'});
+    });
     document.addEventListener('visable:guidance-rendered', function () { var box = document.getElementById('csToolMatch'); if (box) placeToolMatch(box); });
     document.addEventListener('paradiso:landing-reset', function () {
       var match = document.getElementById('csToolMatch'); if (match) match.remove();

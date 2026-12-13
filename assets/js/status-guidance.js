@@ -1648,9 +1648,14 @@
     return '<div class="sg-disclaimer"><p>' + esc(tr(lang, 'disclaimer')) + ' <details class="sg-disclaimer-more"><summary>' + esc(tr(lang, 'disclaimerMore')) + '</summary><ul>' + tr(lang, 'disclaimerDetail').map(function (t) { return '<li>' + esc(fmt(t, vars)) + '</li>'; }).join('') + '</ul></details></p></div>';
   }
 
-  function renderModel(step, state, bundle) {
+  function renderModel(step, state, bundle, toolFound) {
     var lang = state.lang || 'ko';
     var model = compose(step, state, bundle);
+    // A catalogue title already has a destination. Do not repeat the generic
+    // failure message, common-task buttons and visa-code form below it.
+    if (toolFound && step.kind === 'no-status' && !step.hint && !step.office && !step.unknown && !state.interp.userProgram) {
+      return { html: renderDisclaimer(lang, bundle), model: model };
+    }
     var html = renderInterpretation(model, state, bundle);
     var quick = null;
     var QA = root.VisableQuickAnswer;
@@ -1754,9 +1759,12 @@
     if (!host) {
       host = document.createElement('section');
       host.id = 'statusGuidance'; host.className = 'sg'; host.setAttribute('aria-labelledby', 'sgHeading');
-      // The one primary result renderer: always first in the result area.
+      // A service match is usable before the guidance bundle arrives. Avoid
+      // inserting the loading message above the link under a user's finger.
       var main = document.getElementById('mainContent');
-      if (main) main.prepend(host);
+      var tool = document.getElementById('csToolMatch');
+      if (main && tool && tool.parentNode === main) tool.after(host);
+      else if (main) main.prepend(host);
     }
     return host;
   }
@@ -1833,7 +1841,7 @@
     if (!state) { h.innerHTML = ''; return; }
     state.lang = lang();
     var step = nextStep(state, bundle);
-    var out = renderModel(step, state, bundle);
+    var out = renderModel(step, state, bundle, step.kind === 'no-status' && root.VisableCivicSearch?.hasToolTitle?.(state.query));
     // The result page's document heading: the legacy hero h1 is hidden once a search runs,
     // so the guidance names the page (screen-reader only); the answer title is the h2 below it.
     h.innerHTML = '<h1 id="sgHeading" class="sg-sr">' + esc(tr(state.lang, 'answerTitle')) + ' · ' + esc(state.query) + '</h1>' + out.html;
@@ -1941,6 +1949,7 @@
       // Only when the structured layer cannot load does the legacy list come back as the fallback.
       h.setAttribute('aria-busy', 'false');
       document.body.setAttribute('data-sg-state', 'failed');
+      document.dispatchEvent(new CustomEvent('visable:guidance-unavailable'));
     });
   }
   function submitSearch(value) {

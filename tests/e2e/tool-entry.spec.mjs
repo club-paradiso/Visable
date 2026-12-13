@@ -126,3 +126,28 @@ test('an everyday job change suggestion asks what is changing and keeps the pare
   await page.locator('#easyStart [data-choice=switch]').click();
   await expect(page.locator('#es-current')).toHaveValue('E-7');
 });
+
+test('a slow status lookup never displaces an exact tool or asks for a visa code', async ({ page }) => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/data/status-guidance-202609.json', async route => {
+    await pending;
+    await route.continue();
+  });
+  const input = await search(page, civic.prepTitle);
+  await input.press('Enter');
+  const tool = page.locator('#csToolMatch a[href="prepare.html"]');
+  await expect(tool).toBeVisible();
+  await expect(page.locator('#statusGuidance')).toHaveAttribute('aria-busy','true');
+  await expect(page.locator('#f4gStickyCta')).toBeHidden();
+  await tool.focus();
+  const top = await tool.evaluate(el => el.getBoundingClientRect().top);
+  release();
+  await expect(page.locator('#statusGuidance')).toHaveAttribute('aria-busy','false');
+  await expect(tool).toBeFocused();
+  expect(Math.abs(await tool.evaluate(el => el.getBoundingClientRect().top) - top)).toBeLessThanOrEqual(1);
+  await expect(page.locator('#statusGuidance .sg-no-status, #sgCodeInput')).toHaveCount(0);
+  await expect(page.locator('#statusGuidance [data-guide-start]')).toBeVisible();
+  await tool.press('Enter');
+  await expect(page).toHaveURL(/prepare\.html$/);
+});
