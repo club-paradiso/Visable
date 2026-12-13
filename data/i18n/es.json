@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Elija una sugerencia o introduzca otro código. No hemos verificado su situación de residencia.",
   "statusCodeSources": "Visado {visa} · Estancia {stay}",
   "statusCodeField": "Código de residencia",
-  "statusCheckInvalid": "No se encontró ese código. Puede introducir solo la parte que conoce."
+  "statusCheckInvalid": "No se encontró ese código. Puede introducir solo la parte que conoce.",
+  "statusCaseTitle": "¿Tu situación es distinta?",
+  "statusNotice": "Esta guía se basa en fuentes oficiales. No ofrecemos asesoría legal ni tramitamos solicitudes. La decisión final corresponde a la autoridad competente.",
+  "statusNoticeMore": "Fuentes y límites de la guía",
+  "statusNoticeOrigin": "Usamos las guías del Ministerio de Justicia de Corea sobre expedición de visados ({visa}) y residencia ({stay}), así como la Ley de Inmigración, su decreto y su reglamento (consultados el {law}). Esta guía carece de validez jurídica.",
+  "statusNoticeReview": "La persona a cargo de la oficina de inmigración puede pedir más documentos o eximirte de presentar algunos. La decisión depende del examen de la solicitud.",
+  "statusNoticeRead": "Antes de solicitar el trámite, comprueba la edición y la página citadas en el documento oficial.",
+  "statusNoticeOffice": "Visable no es un servicio del gobierno. Confirma la información en tu oficina de inmigración, en HiKorea (hikorea.go.kr) o llamando al 1345.",
+  "statusChosenCode": "Se muestra tu elección, {selected}. El código inicial {code} no figura en las fuentes consultadas.",
+  "statusSearchTitle": "Resultados de búsqueda",
+  "statusSearchLabel": "Interpretación de la búsqueda"
 }

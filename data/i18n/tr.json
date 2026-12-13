@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Bir öneri seçin veya farklı bir kod girin. Gerçek ikamet statünüzü doğrulamadık.",
   "statusCodeSources": "Vize {visa} · İkamet {stay}",
   "statusCodeField": "İkamet statüsü kodu",
-  "statusCheckInvalid": "Eşleşen bir kod bulunamadı. Sadece bildiğiniz kısmı girebilirsiniz."
+  "statusCheckInvalid": "Eşleşen bir kod bulunamadı. Sadece bildiğiniz kısmı girebilirsiniz.",
+  "statusCaseTitle": "Durumunuz farklı mı?",
+  "statusNotice": "Bu rehber resmî kaynaklara dayanır. Hukuki danışmanlık vermeyiz veya adınıza başvuru yapmayız. Son kararı yetkili kurum verir.",
+  "statusNoticeMore": "Rehberin dayanakları ve sınırları",
+  "statusNoticeOrigin": "Kore Adalet Bakanlığının vize düzenleme ({visa}) ve ikamet ({stay}) rehberleri ile Göçmenlik Kanunu ve ilgili uygulama mevzuatı ({law} tarihinde kontrol edildi) esas alınmıştır. Bu rehberin hukuki bağlayıcılığı yoktur.",
+  "statusNoticeReview": "Göçmenlik bürosu müdürü ek belge isteyebilir veya bazı belgeleri sunma zorunluluğunu kaldırabilir. Karar inceleme sonucuna bağlıdır.",
+  "statusNoticeRead": "Başvurmadan önce belirtilen baskıyı ve sayfayı resmî kaynaktan kontrol edin.",
+  "statusNoticeOffice": "Visable bir devlet hizmeti değildir. Yetkili göçmenlik bürosundan, HiKorea (hikorea.go.kr) üzerinden veya 1345’i arayarak doğrulayın.",
+  "statusChosenCode": "Seçtiğiniz {selected} gösteriliyor. İlk girdiğiniz {code} kodu kaynaklarda bulunamadı.",
+  "statusSearchTitle": "Arama sonuçları",
+  "statusSearchLabel": "Aramanın yorumu"
 }

@@ -173,6 +173,15 @@ test('keep corrections local across language changes, accept a known subtype and
   await input.press('Enter');
   await expect(sg.locator('.sg-interp-code')).toHaveText('F-6-1');
   await expect(sg.locator('#sb-tab-guide')).toBeVisible();
+  const notice=sg.locator('.sg-code-warning');
+  await expect(notice).toContainText('اختيارك');
+  await expect(notice).toContainText('F-6-99');
+  await expect(notice).toContainText('F-6-1');
+  await sg.locator('[data-sg-action=back]').click();
+  await expect(notice).toContainText('F-6-99');
+  await expect(notice).not.toContainText('اختيارك');
+  await expect(notice).not.toContainText('F-6-1');
+  await expect(input).toBeVisible();
 });
 
 test('a published -99 subtype remains exact and an unknown neighbour never borrows its checklist', async ({page}) => {

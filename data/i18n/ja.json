@@ -1778,5 +1778,15 @@
   "statusCheckHint": "候補を選ぶか、別のコードを入力してください。実際の在留資格は確認していません。",
   "statusCodeSources": "査証 {visa} · 在留 {stay}",
   "statusCodeField": "在留資格コード",
-  "statusCheckInvalid": "該当するコードが見つかりません。分かる部分だけ入力できます。"
+  "statusCheckInvalid": "該当するコードが見つかりません。分かる部分だけ入力できます。",
+  "statusCaseTitle": "事情が異なる場合",
+  "statusNotice": "公的資料に基づく参考情報です。法律相談や申請の代行は行いません。最終判断は管轄の機関が行います。",
+  "statusNoticeMore": "案内の根拠を見る",
+  "statusNoticeOrigin": "韓国法務部の査証発給案内マニュアル（{visa}）、外国人在留案内マニュアル（{stay}）、出入国管理法とその施行令・施行規則（{law} 確認）を参照しています。法的効力はありません。",
+  "statusNoticeReview": "出入国管理機関の長は、審査のために書類の追加を求めたり、提出を免除したりすることがあります。許可の可否は審査で決まります。",
+  "statusNoticeRead": "申請前に、記載された版とページを公式の原文で確認してください。",
+  "statusNoticeOffice": "Visable は政府のサービスではありません。管轄の出入国管理機関、HiKorea（hikorea.go.kr）、または外国人総合案内センター 1345 にご確認ください。",
+  "statusChosenCode": "選択した {selected} を表示しています。最初に入力した {code} は資料にありません。",
+  "statusSearchTitle": "検索結果",
+  "statusSearchLabel": "検索内容"
 }

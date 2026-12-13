@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Pilih saran atau masukkan kode lain. Kami belum memverifikasi status tinggal Anda.",
   "statusCodeSources": "Visa {visa} · Izin tinggal {stay}",
   "statusCodeField": "Kode status tinggal",
-  "statusCheckInvalid": "Kode tidak cocok. Masukkan bagian kode yang Anda ketahui saja."
+  "statusCheckInvalid": "Kode tidak cocok. Masukkan bagian kode yang Anda ketahui saja.",
+  "statusCaseTitle": "Situasi Anda berbeda?",
+  "statusNotice": "Panduan ini merujuk sumber resmi. Kami tidak memberi nasihat hukum atau mengurus permohonan Anda. Keputusan akhir ada pada instansi berwenang.",
+  "statusNoticeMore": "Dasar panduan",
+  "statusNoticeOrigin": "Rujukan kami adalah panduan penerbitan visa ({visa}) dan izin tinggal ({stay}) Kementerian Kehakiman Korea serta UU Keimigrasian dan peraturan pelaksanaannya (diperiksa {law}). Panduan ini tidak berkekuatan hukum.",
+  "statusNoticeReview": "Kepala kantor imigrasi dapat meminta dokumen tambahan atau membebaskan Anda dari persyaratan dokumen tertentu. Hasil bergantung pada pemeriksaan.",
+  "statusNoticeRead": "Sebelum mengajukan permohonan, periksa edisi dan halaman yang disebutkan pada sumber resmi.",
+  "statusNoticeOffice": "Visable bukan layanan pemerintah. Konfirmasikan dengan kantor imigrasi setempat, HiKorea (hikorea.go.kr) atau pusat informasi 1345.",
+  "statusChosenCode": "Menampilkan pilihan Anda, {selected}. Kode awal {code} tidak ditemukan dalam sumber.",
+  "statusSearchTitle": "Hasil pencarian",
+  "statusSearchLabel": "Pencarian dipahami sebagai"
 }

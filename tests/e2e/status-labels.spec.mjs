@@ -86,3 +86,36 @@ test('the same translated search works when choosing the checklist procedure', a
   await expect(page.locator('#step-3-code-pill')).toHaveText('D-2');
   await expectFit(page);
 });
+
+test('source limits and Waymaker follow the selected language even in a bilingual result', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/index.html?lang=de');
+  await page.fill('#civicQuery', 'Studium');
+  await page.press('#civicQuery', 'Enter');
+  const host = page.locator('#statusGuidance');
+  const prompt = host.locator('.sg-wm');
+  await expect(prompt).toHaveAttribute('lang', 'de');
+  await expect(prompt.locator('a')).toHaveText('Waymaker fragen');
+  const notice = host.locator('.sg-disclaimer');
+  await expect(notice).toContainText('keine Rechtsberatung');
+  await expect(host.locator('#sgHeading')).toHaveText('Suchergebnisse · \u2068Studium\u2069');
+  for (const lang of ['de', 'ar', 'zh-TW']) {
+    await page.evaluate((l) => window.applyLanguage(l), lang);
+    await expect(notice).toHaveAttribute('lang', lang);
+    await expect(notice).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    await expect(prompt).toHaveAttribute('lang', lang);
+    if (lang === 'ar') {
+      for (const node of [notice, prompt]) {
+        expect(await node.evaluate((el) => getComputedStyle(el).textAlign)).toMatch(/^(start|right)$/);
+      }
+    }
+    if (lang === 'zh-TW') await expect(notice).toContainText('本指南根據官方資料');
+    if (!(await notice.locator('details').evaluate((node) => node.open))) await notice.locator('summary').click();
+    await expect(notice.locator('li')).toHaveCount(4);
+    for (const key of ['2026-10-19', '2026-11-02', '2026-09-22', '1345', 'hikorea.go.kr']) {
+      await expect(notice.locator('ul')).toContainText(key);
+    }
+    await expect(notice).not.toContainText(/[{}]/);
+    await expectFit(page);
+  }
+});

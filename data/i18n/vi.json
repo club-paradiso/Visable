@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Chọn một mã gợi ý hoặc nhập mã khác. Chúng tôi chưa xác minh tư cách lưu trú của bạn.",
   "statusCodeSources": "Thị thực {visa} · Lưu trú {stay}",
   "statusCodeField": "Mã tư cách lưu trú",
-  "statusCheckInvalid": "Không tìm thấy mã phù hợp. Hãy nhập phần mã bạn biết."
+  "statusCheckInvalid": "Không tìm thấy mã phù hợp. Hãy nhập phần mã bạn biết.",
+  "statusCaseTitle": "Trường hợp của bạn khác?",
+  "statusNotice": "Hướng dẫn tham khảo dựa trên nguồn chính thức. Chúng tôi không tư vấn pháp luật hay nộp hồ sơ thay bạn. Cơ quan có thẩm quyền quyết định cuối cùng.",
+  "statusNoticeMore": "Căn cứ của hướng dẫn",
+  "statusNoticeOrigin": "Chúng tôi tham khảo hướng dẫn của Bộ Tư pháp Hàn Quốc về cấp thị thực ({visa}) và cư trú ({stay}), Luật Quản lý xuất nhập cảnh cùng nghị định và quy tắc thi hành (đối chiếu ngày {law}). Hướng dẫn này không có hiệu lực pháp lý.",
+  "statusNoticeReview": "Người đứng đầu cơ quan xuất nhập cảnh có thể yêu cầu thêm hoặc miễn một số giấy tờ khi xét duyệt. Kết quả phụ thuộc vào việc xét duyệt.",
+  "statusNoticeRead": "Trước khi nộp đơn, hãy đối chiếu phiên bản và số trang được dẫn với tài liệu chính thức.",
+  "statusNoticeOffice": "Visable không phải dịch vụ của chính phủ. Hãy xác nhận với cơ quan xuất nhập cảnh phụ trách, HiKorea (hikorea.go.kr) hoặc tổng đài 1345.",
+  "statusChosenCode": "Đang hiển thị {selected} bạn đã chọn. Không tìm thấy mã ban đầu {code} trong tài liệu.",
+  "statusSearchTitle": "Kết quả tìm kiếm",
+  "statusSearchLabel": "Nội dung tìm kiếm"
 }

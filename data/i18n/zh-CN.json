@@ -1778,5 +1778,15 @@
   "statusCheckHint": "请选择建议的代码或输入其他代码。我们并未核实您的实际居留资格。",
   "statusCodeSources": "签证 {visa} · 居留 {stay}",
   "statusCodeField": "居留资格代码",
-  "statusCheckInvalid": "这里没有匹配的代码。只需输入您知道的部分。"
+  "statusCheckInvalid": "这里没有匹配的代码。只需输入您知道的部分。",
+  "statusCaseTitle": "您的情况有所不同？",
+  "statusNotice": "本指南根据官方资料整理，仅供参考，不提供法律咨询或代办服务。最终决定由主管机关作出。",
+  "statusNoticeMore": "查看编写依据",
+  "statusNoticeOrigin": "参考韩国法务部的签证签发指南（{visa}）、外国人居留指南（{stay}）和《出入境管理法》及其施行令、施行规则（{law} 核对）。本指南不具有法律效力。",
+  "statusNoticeReview": "出入境主管机关负责人可根据审查需要增减提交材料。是否批准取决于审查结果。",
+  "statusNoticeRead": "申请前，请按指南中注明的版本和页码核对官方原文。",
+  "statusNoticeOffice": "Visable 不是政府服务。请向主管出入境机关、HiKorea（hikorea.go.kr）或外国人综合咨询中心 1345 确认。",
+  "statusChosenCode": "当前显示您选择的 {selected}。资料中未找到最初输入的代码 {code}。",
+  "statusSearchTitle": "搜索结果",
+  "statusSearchLabel": "搜索内容"
 }

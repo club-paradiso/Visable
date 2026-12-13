@@ -113,7 +113,6 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-candidates li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--cs-line); }
 .sg-candidate { flex: 1; min-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 0; background: none; padding: 12px 0; min-height: 48px; color: var(--cs-green); font-size: 16px; }
 .sg-candidate small { color: var(--cs-muted); font-size: 13px; }
-.sg-disclaimer { margin-top: 30px; font-size: 12px; color: var(--cs-muted); line-height: 1.6; }
 .sg-load, .sg-failed { padding: 20px 0; color: var(--cs-muted); }
 /* Keep lower disclosures and the footer below the first view while the
    reader resolves. Only the contents of the answer slot are replaced. */
@@ -237,13 +236,13 @@ body[data-theme="dark"] .sg-layer-unverified_user_report, body[data-theme="dark"
 .sg-ev-law .sg-evidence-section { font-weight: 600; }
 
 /* 11 · disclaimer — concise line, details on request */
-.sg-disclaimer { margin-top: 30px; font-size: 13px; color: var(--cs-muted); line-height: 1.6; border-top: 1px solid var(--cs-line); padding-top: 14px; }
+.sg-disclaimer { margin-top: 26px; font-size: 15px; overflow-wrap:anywhere; color: var(--cs-muted); line-height: 1.6; border-top: 1px solid var(--cs-line); padding-top: 14px; }
 .sg-disclaimer p { display: inline; }
 .sg-disclaimer-more { display: inline; }
 .sg-disclaimer-more summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; cursor: pointer; color: var(--cs-green); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
 .sg-disclaimer-more summary::-webkit-details-marker { display: none; }
-.sg-disclaimer-more ul { display: block; list-style: disc; padding-left: 20px; margin-top: 8px; }
-.sg-disclaimer-more li { margin: 4px 0; word-break: keep-all; }
+.sg-disclaimer-more ul { display: block; list-style: disc; padding-inline-start: 20px; margin-top: 8px; }
+.sg-disclaimer-more li { margin: 8px 0; font-size: 16px; }
 
 /* searched-state chrome: the guidance layer carries the caution; the legacy band steps back once guidance is on screen */
 .civic-refresh.searched[data-sg-kind] #hero .reference-disclaimer { display: none; }
@@ -373,8 +372,11 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-evidence-details > summary::after { mar
 /* I · Waymaker resolver (only when the answer needs more context) */
 .sg-wm { margin-top: 26px; padding: 16px 18px; border-left: 3px solid var(--cs-green); background: var(--cs-row); border-radius: 0 8px 8px 0; }
 .sg-wm-title { font-weight: 700; font-size: 16px; }
-.sg-wm-body { font-size: 14px; color: var(--cs-muted); margin: 4px 0 10px; word-break: keep-all; }
+.sg-wm-body { font-size: 16px; color: var(--cs-muted); margin: 4px 0 10px; word-break: keep-all; }
 .sg-wm .sg-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.sg :is(.sg-code-warning, .sg-question, .sg-option, .sg-disclaimer, .sg-wm)[dir="rtl"],
+.sg .sg-question[dir="rtl"] .sg-option { text-align: start; }
+.sg .sg-wm[dir="rtl"] { border-left: 0; border-inline-start: 3px solid var(--cs-green); border-radius: 8px 0 0 8px; }
 
 /* J · evidence — "공식 근거 6건 · 근거 보기" */
 .sg-evidence-details > summary h3 { font-size: 17px; }
@@ -387,7 +389,6 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-evidence-details > summary::after { mar
 /* K · related procedures */
 .sg-related .sg-chips { gap: 6px; }
 .sg-related .sg-chip { min-height: 44px; padding: 6px 12px; font-size: 14px; }
-.sg-disclaimer { margin-top: 26px; }
 
 @media (max-width: 680px) {
   .sg-answer { margin-top: 16px; }

@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Wählen Sie einen Vorschlag oder geben Sie einen anderen Code ein. Ihr Aufenthaltsstatus wurde nicht überprüft.",
   "statusCodeSources": "Visum {visa} · Aufenthalt {stay}",
   "statusCodeField": "Statuscode",
-  "statusCheckInvalid": "Kein passender Code gefunden. Geben Sie nur den Teil ein, den Sie kennen."
+  "statusCheckInvalid": "Kein passender Code gefunden. Geben Sie nur den Teil ein, den Sie kennen.",
+  "statusCaseTitle": "Ist Ihre Situation anders?",
+  "statusNotice": "Der Leitfaden beruht auf amtlichen Quellen. Wir bieten keine Rechtsberatung und stellen keine Anträge für Sie. Die zuständige Behörde entscheidet.",
+  "statusNoticeMore": "Quellen und Grenzen der Hinweise",
+  "statusNoticeOrigin": "Grundlage sind die Leitfäden des koreanischen Justizministeriums zur Visumerteilung ({visa}) und zum Aufenthalt ({stay}) sowie das Einwanderungsgesetz und seine Durchführungsbestimmungen (geprüft am {law}). Diese Hinweise sind rechtlich unverbindlich.",
+  "statusNoticeReview": "Die Leitung der Einwanderungsbehörde kann weitere Unterlagen anfordern oder auf einzelne Nachweise verzichten. Die Entscheidung hängt von der Prüfung Ihres Antrags ab.",
+  "statusNoticeRead": "Prüfen Sie vor dem Antrag die angegebene Ausgabe und Seite im amtlichen Original.",
+  "statusNoticeOffice": "Visable ist kein staatlicher Dienst. Fragen Sie bei Ihrer Einwanderungsbehörde nach, nutzen Sie HiKorea (hikorea.go.kr) oder rufen Sie 1345 an.",
+  "statusChosenCode": "Sie sehen Ihre Auswahl {selected}. Der ursprüngliche Code {code} fehlt in den Quellen.",
+  "statusSearchTitle": "Suchergebnisse",
+  "statusSearchLabel": "Erkannte Suchanfrage"
 }

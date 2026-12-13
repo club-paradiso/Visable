@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Pumili sa mga mungkahi o maglagay ng ibang code. Hindi pa namin nakumpirma ang iyong katayuan sa pananatili.",
   "statusCodeSources": "Visa {visa} · Pananatili {stay}",
   "statusCodeField": "Code ng katayuan",
-  "statusCheckInvalid": "Walang katugmang code dito. Ilagay lang ang bahaging alam mo."
+  "statusCheckInvalid": "Walang katugmang code dito. Ilagay lang ang bahaging alam mo.",
+  "statusCaseTitle": "Iba ba ang sitwasyon mo?",
+  "statusNotice": "Gabay mula sa mga opisyal na sanggunian. Hindi kami nagbibigay ng payong legal o nag-aasikaso ng aplikasyon para sa iyo. Ang kinauukulang tanggapan ang magpapasya.",
+  "statusNoticeMore": "Batayan ng gabay",
+  "statusNoticeOrigin": "Batay ito sa mga gabay ng Ministry of Justice ng Korea sa pag-isyu ng visa ({visa}) at paninirahan ({stay}), pati sa Immigration Act at mga tuntunin sa pagpapatupad nito (sinuri noong {law}). Walang bisa sa batas ang gabay na ito.",
+  "statusNoticeReview": "Maaaring humingi ng dagdag na dokumento o magbigay ng eksepsiyon ang pinuno ng tanggapan ng imigrasyon. Ang desisyon ay batay sa pagsusuri.",
+  "statusNoticeRead": "Bago mag-apply, tingnan ang tinukoy na edisyon at pahina sa orihinal na opisyal na sanggunian.",
+  "statusNoticeOffice": "Hindi serbisyo ng pamahalaan ang Visable. Magtanong sa inyong tanggapan ng imigrasyon, sa HiKorea (hikorea.go.kr) o sa 1345.",
+  "statusChosenCode": "Ipinapakita ang pinili mo na {selected}. Hindi nakita ang unang code na {code} sa mga sanggunian.",
+  "statusSearchTitle": "Mga resulta ng paghahanap",
+  "statusSearchLabel": "Pagkaunawa sa paghahanap"
 }

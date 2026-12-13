@@ -1818,7 +1818,7 @@
 
   function renderDisclaimer(lang, bundle) {
     var vars = { edition: editionLabel(bundle, lang) };
-    return '<div class="sg-disclaimer"><p>' + esc(tr(lang, 'disclaimer')) + ' <details class="sg-disclaimer-more"><summary>' + esc(tr(lang, 'disclaimerMore')) + '</summary><ul>' + tr(lang, 'disclaimerDetail').map(function (t) { return '<li>' + esc(fmt(t, vars)) + '</li>'; }).join('') + '</ul></details></p></div>';
+    return '<div class="sg-disclaimer"><p>' + esc(tr(lang, 'disclaimer')) + '</p> <details class="sg-disclaimer-more"><summary>' + esc(tr(lang, 'disclaimerMore')) + '</summary><ul>' + tr(lang, 'disclaimerDetail').map(function (t) { return '<li>' + esc(fmt(t, vars)) + '</li>'; }).join('') + '</ul></details></div>';
   }
 
   function renderModel(step, state, bundle, toolFound, choices) {
@@ -2055,6 +2055,60 @@
     }
   }
 
+  function guidanceDates(bundle) {
+    var dates = {};
+    for (var source of Object.values(bundle.sources || {})) {
+      if (['stay','visa'].includes(source.domain) && /^\d{4}-\d{2}-\d{2}$/.test(source.date))
+        dates[source.domain] = '\u2066' + source.date + '\u2069';
+    }
+    // Same statutory review as disclaimerDetail. This is the date in the
+    // original guide, not a claim of verification against today's law.
+    dates.law = '\u20662026-09-22\u2069';
+    return dates;
+  }
+
+  // Interface copy uses the chosen locale. Keep the content language on
+  // source excerpts, exceptions, fees and other bilingual evidence intact.
+  function localizeResultControls(host, bundle) {
+    if (typeof root.tx !== 'function' || root.tx('statusNotice') === 'statusNotice') return;
+    var language = document.documentElement.lang;
+    var direction = document.documentElement.dir || 'ltr';
+    function local(node, text) {
+      if (!node) return;
+      node.lang = language;
+      node.dir = direction;
+      if (text) node.textContent = text;
+    }
+    // Isolate direction without a second layout box in the clipped heading.
+    local(host.querySelector('#sgHeading'), root.tx('statusSearchTitle') + ' · \u2068' + state.query + '\u2069');
+    local(host.querySelector('.sg-interp-text > .sg-sr'), root.tx('statusSearchLabel') + ' · ');
+    local(host.querySelector('.sg-interp [data-sg-action="edit"][aria-expanded="false"]'), root.tx('reminderEditBtn'));
+    if (!['ko','en'].includes(language) && root.VisableJourneyText) {
+      host.querySelectorAll('[data-sg-action="back"]').forEach(function (button) {
+        local(button, root.VisableJourneyText().back);
+      });
+    }
+    var prompt = host.querySelector('.sg-wm');
+    var civic = root.tx('civic');
+    if (prompt && civic?.waymakerPrompt && !['ko','en'].includes(language)) {
+      local(prompt);
+      prompt.querySelector('.sg-wm-title').textContent = root.tx('statusCaseTitle');
+      prompt.querySelector('.sg-wm-body').textContent = civic.waymakerPrompt;
+      prompt.querySelector('.sg-btn').textContent = root.tx('actionAskAi');
+    }
+    var notice = host.querySelector('.sg-disclaimer');
+    var dates = guidanceDates(bundle);
+    if (notice && dates.stay && dates.visa) {
+      local(notice);
+      notice.querySelector('p').textContent = root.tx('statusNotice');
+      notice.querySelector('summary').textContent = root.tx('statusNoticeMore');
+      var keys = ['statusNoticeOrigin', 'statusNoticeReview', 'statusNoticeRead', 'statusNoticeOffice'];
+      notice.querySelectorAll('li').forEach(function (item, i) {
+        if (keys[i]) item.textContent = root.tx(keys[i], dates);
+      });
+    }
+  }
+
   // Both manuals contribute to the code index. Report their actual source dates,
   // independently of the currently displayed procedure and UI language.
   function localizeCodeReview(host, step, interp, bundle) {
@@ -2078,11 +2132,10 @@
     if (civic?.[key]) warning.firstElementChild.textContent = fmt(civic[key], {code: codes.join(' · ')});
     warning.lang = language;
     warning.dir = direction;
-    var dates = {};
-    for (var source of Object.values(bundle.sources || {})) {
-      if (['stay','visa'].includes(source.domain) && /^\d{4}-\d{2}-\d{2}$/.test(source.date))
-        dates[source.domain] = '\u2066' + source.date + '\u2069';
-    }
+    var dates = guidanceDates(bundle);
+    if (state.status) warning.firstElementChild.textContent = root.tx('statusChosenCode', {
+      code: codes.join(' · '), selected: '\u2066' + state.status + '\u2069'
+    });
     if (dates.visa && dates.stay) {
       var info = document.createElement('small');
       info.textContent = root.tx('statusCodeSources',dates);
@@ -2160,6 +2213,7 @@
       back.dataset.sgAction = 'back';
       h.querySelector('.sg-interp')?.prepend(back);
     }
+    localizeResultControls(h, bundle);
     // Content language of the block; on an RTL page the Korean/English guidance keeps LTR order.
     h.setAttribute('lang', state.lang);
     if (document.documentElement.dir === 'rtl') h.setAttribute('dir', 'ltr'); else h.removeAttribute('dir');

@@ -1778,5 +1778,15 @@
   "statusCheckHint": "Choisissez une suggestion ou saisissez un autre code. Nous n’avons pas vérifié votre statut de séjour.",
   "statusCodeSources": "Visa {visa} · Séjour {stay}",
   "statusCodeField": "Code du statut",
-  "statusCheckInvalid": "Aucun code correspondant. Vous pouvez saisir uniquement la partie que vous connaissez."
+  "statusCheckInvalid": "Aucun code correspondant. Vous pouvez saisir uniquement la partie que vous connaissez.",
+  "statusCaseTitle": "Votre situation est différente ?",
+  "statusNotice": "Ce guide s’appuie sur des sources officielles. Nous ne donnons pas de conseils juridiques et ne déposons pas de demande pour vous. L’autorité compétente prend la décision finale.",
+  "statusNoticeMore": "Sources et limites du guide",
+  "statusNoticeOrigin": "Nous utilisons les guides du ministère coréen de la Justice sur la délivrance des visas ({visa}) et le séjour ({stay}), la loi sur l’immigration, son décret et son règlement d’application (vérifiés le {law}). Ce guide n’a pas de valeur juridique.",
+  "statusNoticeReview": "Le responsable du bureau d’immigration peut demander des pièces supplémentaires ou vous dispenser de certaines pièces. La décision dépend de l’examen de votre dossier.",
+  "statusNoticeRead": "Avant le dépôt, vérifiez l’édition et la page citées dans le document officiel.",
+  "statusNoticeOffice": "Visable est un service indépendant de l’État. Vérifiez auprès de votre bureau d’immigration, sur HiKorea (hikorea.go.kr) ou au 1345.",
+  "statusChosenCode": "Vous avez choisi {selected}. Le code initial {code} est absent des sources consultées.",
+  "statusSearchTitle": "Résultats de recherche",
+  "statusSearchLabel": "Recherche interprétée comme"
 }

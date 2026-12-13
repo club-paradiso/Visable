@@ -210,6 +210,8 @@ check('status examples cover each published family exactly once in every source 
     }
     const keys = ['statusActionPrompt','statusActionHint','statusTypeSearch','statusTypeCount',
       'statusConditional','statusException','statusRestricted','statusOriginal','statusOriginalDetail',
+      'statusChosenCode','statusSearchTitle','statusSearchLabel','statusCaseTitle','statusNotice',
+      'statusNoticeMore','statusNoticeOrigin','statusNoticeReview','statusNoticeRead','statusNoticeOffice',
       'scopeRegistered','scopeExisting','scopeRetired','scopeReference','scopeUnchecked'];
     const korean = read('i18n/ko.json');
     const vars = s => (s.match(/\{\w+\}/g) || []).sort().join();

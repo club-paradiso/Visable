@@ -242,10 +242,6 @@
       hint.lang=language;hint.dir=direction;
       hint.textContent=tx('statusActionHint');
     }
-    const change=host.querySelector('.sg-interp [data-sg-action="edit"]');
-    if (change && change.getAttribute('aria-expanded')==='false') {
-      change.lang=language;change.dir=direction;change.textContent=tx('reminderEditBtn');
-    }
     const name=host.querySelector('.sg-interp-name');
     if (name && code===model.status && !model.scopeNotes?.length && typeof localizedVisaNameFromPack==='function') {
       const localName=localizedVisaNameFromPack(code, language);
