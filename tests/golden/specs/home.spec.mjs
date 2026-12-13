@@ -15,6 +15,11 @@ for (const locale of LOCALES) {
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(locale);
     expect(await page.evaluate(() => document.documentElement.dir || 'ltr')).toBe(RTL.has(locale) ? 'rtl' : 'ltr');
     await expect(page.locator('.cs-guide-entry')).toBeVisible();
+    if (page.viewportSize().width <= 680) {
+      const controls = page.locator('.cs-mobile-prep,.cs-lang-home,.cs-theme-home,.cs-submit,.cs-guide-entry,.cs-samples summary,#csTools summary');
+      const undersized = await controls.evaluateAll(nodes => nodes.filter(node => node.offsetWidth < 44 || node.offsetHeight < 44).map(node => node.outerHTML.slice(0, 100)));
+      expect(undersized, 'phone targets, including short translated labels').toEqual([]);
+    }
     await expect(page.locator('.cs-samples')).toHaveJSProperty('open', false);
     await page.locator('.cs-samples summary').click();
     await expect(page.locator('#csExamplesLabel')).toBeVisible();
@@ -37,7 +42,7 @@ for (const locale of LOCALES) {
     await expect(page.locator('.cs-tools-core [data-cs-tool="checklists"]')).toHaveCount(0);
     await expect(page.locator('.cs-directory a[href="immigration-checklists.html"]')).toHaveCount(1);
     // The language control is present; on desktop it shows the current language by its native name
-    // (the phone header shows the short code instead).
+    // and the phone header pairs the native name with a globe.
     const opener = page.locator('[data-cs-lang-open]:visible').first();
     await expect(opener).toBeVisible();
     await expect(opener).toHaveAttribute('aria-expanded', 'false');

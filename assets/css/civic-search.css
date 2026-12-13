@@ -1179,6 +1179,7 @@ body[data-theme="dark"] #civicLanding :is(.cs-guide-entry, .cs-discover summary,
   #civicLanding .cs-mobile-prep {
     display: inline-flex;
     align-items: center;
+    min-width: 44px;
     min-height: 44px;
     justify-self: start;
     font-size: 15px;
