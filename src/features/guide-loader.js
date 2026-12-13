@@ -81,22 +81,40 @@ function tool(host, basename, read) {
     if (pending) return pending;
     if (host.dataset.guideScript !== path) return Promise.reject(Error('guide reference'));
     pending = new Promise((resolve, reject) => {
+      const url = new URL(path, location.href);
+      if (attempt) url.searchParams.set('retry', String(attempt));
+      attempt++;
       const script = document.createElement('script');
+      const hint = document.createElement('link');
+      const start = () => {
+        window.removeEventListener('load', start);
+        hint.onload = hint.onerror = null;
+        script.onload = script.onerror = finish;
+        script.src = url.href;
+        document.head.append(script);
+      };
       const finish = () => {
         clearTimeout(deadline);
-        script.onload = script.onerror = null;
+        window.removeEventListener('load', start);
+        hint.onload = hint.onerror = script.onload = script.onerror = null;
+        hint.remove();
         script.remove();
         const api = read();
         if (api) resolve(api);
         else reject(Error('guide unavailable'));
       };
       const deadline = setTimeout(finish, 15000);
-      script.onload = script.onerror = finish;
-      const url = new URL(path, location.href);
-      if (attempt) url.searchParams.set('retry', String(attempt));
-      attempt++;
-      script.src = url.href;
-      document.head.append(script);
+      if (document.readyState === 'complete') return start();
+      // In WebKit even an import() initiated before window.load can delay
+      // that event. Fetch the selected guide early without holding the
+      // document open. Reuse the browser's request once either is ready.
+      window.addEventListener('load', start, { once: true });
+      hint.rel = 'preload';
+      hint.as = 'script';
+      hint.href = url.href;
+      hint.onload = start;
+      hint.onerror = finish;
+      document.head.append(hint);
     }).finally(() => {
       pending = null;
     });

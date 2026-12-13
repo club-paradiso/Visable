@@ -183,3 +183,38 @@ for (const broken of [f4, 'data/f4/diagnostic.json']) {
     expect(count).toBe(2);
   });
 }
+
+test('a slow guide requested during startup cannot hold the whole page load open', async ({ page }) => {
+  // Ensure the initial F-4 results arrive while the document is still
+  // loading, even on a fast machine. The guide request stays blocked.
+  const assets = logGuides(page);
+  const image = await block(page, 'waymaker-wordmark.svg?startup-probe');
+  const guide = await block(page, f4);
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.hidden = true;
+      img.src = '/assets/brand/waymaker-wordmark.svg?startup-probe';
+      document.body.append(img);
+    });
+  });
+  try {
+    await page.goto('/index.html?lang=ko&q=F-4', { waitUntil: 'domcontentloaded' });
+    await Promise.all([image.started, guide.started]);
+    expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+    image.release();
+    await page.waitForLoadState('load', { timeout: 8000 });
+    await page.locator('#q').fill('D-2');
+    await page.locator('#q').press('Enter');
+    await expect(page.locator('#statusGuidance')).toContainText('D-2');
+    await expect(page.locator('#f4RouteGuide')).toBeHidden();
+    guide.release();
+    await page.waitForFunction(() => !!window.ParadisoF4Guide?.showForSearch);
+    expect(assets).toEqual([f4]);
+    await expect(page.locator('#f4RouteGuide')).toBeHidden();
+  } finally {
+    image.release();
+    guide.release();
+  }
+});
