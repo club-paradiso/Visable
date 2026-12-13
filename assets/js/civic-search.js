@@ -899,7 +899,7 @@
    * request leaves the browser while typing, and nothing typed is stored. */
   var SUGGEST_INDEX_URL = 'data/search-suggest-index.json';
   var suggestIndex = null, suggestLoading = null, suggestFailed = false;
-  var sugg = { items: [], active: -1, frame: 0, announce: 0, composing: false, composingAt: 0, lastRender: 0, renderMs: 0, renderedKey: '' };
+  var sugg = { items: [], indexed: false, active: -1, frame: 0, announce: 0, composing: false, composingAt: 0, lastRender: 0, renderMs: 0, renderedKey: '' };
   function loadSuggestIndex() {
     if (suggestIndex) return Promise.resolve(suggestIndex);
     if (suggestLoading) return suggestLoading;
@@ -1016,12 +1016,15 @@
     var engine = window.VisableSearchSuggest;
     // The engine script itself failed to load: suggestions are off for this page view (no retry loop).
     if (!engine) { suggestFailed = true; closeSuggest(); return; }
+    // Keep the original node between pressing an option and its click.
+    if (!box.hidden && list.matches(':active')) return;
     if (!suggestIndex && !suggestFailed) loadSuggestIndex().then(scheduleSuggest, scheduleSuggest);
-    // A late render for the text already shown (a compositionend timer, the index promise) must not
-    // rebuild the list: that resets the option picked with the arrow keys, and the Enter that follows
-    // would run a plain search instead of opening the picked tool.
+    // The dictionary can finish before the index. Refresh early matches once
+    // when the full ranking arrives, except while the user has selected a row.
+    // Repeated IME events for unchanged text must not clear the selected option.
     var renderKey = lang() + '|' + value;
-    if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey) return;
+    if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey &&
+        (sugg.indexed === !!suggestIndex || sugg.active >= 0 || composingNow())) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
     var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
     window.VisableDiscovery?.suggest(value,result.items,result.interp);
@@ -1043,6 +1046,7 @@
     }
     if (!suggestIndex && !result.items.length) { closeSuggest(); return; }
     sugg.items = result.items; sugg.active = -1; sugg.renderedKey = renderKey;
+    sugg.indexed = !!suggestIndex;
     var note = el('.cs-suggest-note'), foot = el('.cs-suggest-foot');
     var noteText = result.notes.map(function (n) { return fmt(t(n.key), n.vars); }).join(' ');
     note.hidden = !noteText; note.textContent = noteText;

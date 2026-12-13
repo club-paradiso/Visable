@@ -189,3 +189,79 @@ test('the catalogue itself can be searched for, with a failed suggestion index',
   await expect(page.locator('#csTools .cs-service[href="ai.html"]')).toBeVisible();
   await expect(page.locator('body')).not.toHaveClass(/cs-sheet/);
 });
+
+test('a fast document dictionary cannot mask a partial tool after the search index arrives', async ({ page }) => {
+  let release;
+  const held = new Promise(done => { release = done; });
+  await page.route('**/search-suggest-index.json*', async route => {
+    await held;
+    await route.continue();
+  });
+  try {
+    const input = await search(page, '');
+    await page.evaluate(() => window.VisableDocuments.load().then(() => true));
+    await input.fill('신청');
+    const options = page.locator('#civicSuggest [role="option"]');
+    await expect(options.first().locator('.cs-sug-label')).toHaveText(civic.paperwork);
+    expect(await page.evaluate(() => window.VisableCivicSearch.suggestions.state().ready)).toBe(false);
+    release();
+    await page.waitForFunction(() => window.VisableCivicSearch.suggestions.state().ready);
+    await expect(options.first().locator('.cs-sug-label')).toHaveText(civic.paperwork);
+    await expect(options).toHaveCount(1);
+    await input.press('ArrowDown');
+    await input.press('Enter');
+    await expect(page).toHaveURL(/form-helper\.html/);
+  } finally {
+    release();
+  }
+});
+
+for (const mode of ['untouched', 'keyboard', 'pointer', 'composition', 'dismissed']) {
+  test('late procedure ranking with a faster document lookup: ' + mode, async ({ page }) => {
+    let release;
+    const held = new Promise(done => { release = done; });
+    await page.route('**/search-suggest-index.json*', async route => {
+      await held;
+      await route.continue();
+    });
+    try {
+      const input = await search(page, '');
+      await page.evaluate(() => window.VisableDocuments.load().then(() => true));
+      await input.fill('연장');
+      const first = page.locator('#civicSuggest [role="option"]').first().locator('.cs-sug-label');
+      const doc = '체류기간 연장 수수료';
+      await expect(first).toHaveText(doc);
+      if (mode === 'keyboard') await input.press('ArrowDown');
+      if (mode === 'pointer') {
+        await first.hover();
+        await page.mouse.down();
+      }
+      if (mode === 'composition') await input.dispatchEvent('compositionstart');
+      if (mode === 'dismissed') await input.press('Escape');
+      release();
+      await page.waitForFunction(() => window.VisableCivicSearch.suggestions.state().ready);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      if (mode === 'keyboard') {
+        await expect(first).toHaveText(doc);
+        await expect(input).toHaveAttribute('aria-activedescendant', 'civicSuggest-0');
+        await input.press('Enter');
+        await expect(page.locator('#documentLibrary')).toBeVisible();
+      } else if (mode === 'pointer') {
+        await page.mouse.up();
+        await expect(page.locator('#documentLibrary')).toBeVisible();
+        await expect(page.locator('#documentLibrary')).toContainText(doc);
+      } else if (mode === 'dismissed') {
+        await expect(input).toHaveAttribute('aria-expanded', 'false');
+        await expect(first).not.toBeVisible();
+      } else {
+        if (mode === 'composition') {
+          await expect(first).toHaveText(doc);
+          await input.dispatchEvent('compositionend');
+        }
+        await expect(first).toHaveText('체류기간 연장');
+      }
+    } finally {
+      release();
+    }
+  });
+}

@@ -371,11 +371,18 @@
     var out = { query: q, items: [], notes: [], interp: null };
     if (!q) return out;
     if (!index || !index.codes) {
-      // Exact names still work against the active UI when the guidance
-      // index is offline. Never guess a procedure from a partial index.
-      if (opts.translate) out.items = matchTools(q, null, opts.translate)
-        .filter(function (hit) { return hit.exactTitle; })
-        .map(function (hit) { return toolRow(hit, 1010); });
+      // The active UI and the curated prefix map refer only to public tools.
+      // Neither needs a remote index. Never guess procedures without the index.
+      if (opts.translate) {
+        out.items = matchTools(q, null, opts.translate)
+          .filter(function (hit) { return hit.exactTitle; })
+          .map(function (hit) { return toolRow(hit, 1010); });
+        var allowed = broadPrefixes.get(titleKey(q));
+        if (!out.items.length && allowed) out.items = TOOLS
+          .filter(function (tool) { return allowed.includes(tool.id); })
+          .slice(0, limit)
+          .map(function (tool) { return toolRow({ tool: tool }, 860); });
+      }
       return out;
     }
     hydrate(index);
