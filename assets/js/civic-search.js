@@ -943,7 +943,7 @@
       ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var locale = currentLangCode();
     var localName = '';
-    if (item.kind === 'status' && locale !== 'en' && locale !== 'ko') {
+    if (['status','substatus'].includes(item.kind) && locale !== 'en' && locale !== 'ko') {
       var local = window.localizedVisaNameFromPack?.(item.code, locale);
       if (local && ['exact','code','prefix'].includes(item.match)) {
         // A code has no language. Keep the catalogue label and expose its
@@ -1042,7 +1042,7 @@
     if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey &&
         (sugg.indexed === !!suggestIndex || sugg.active >= 0 || composingNow())) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
-    var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t, familyMatch: window.VisableDiscovery?.familyMatch });
+    var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t, familyMatch: window.VisableDiscovery?.familyMatch, subtypeMatches: window.VisableDiscovery?.subtypeMatches });
     window.VisableDiscovery?.suggest(value,result.items,result.interp);
     var goal=guide && guide.intent(value,window.VisableSearchRouter);
     if (window.VisableEasyText && ['work','unsure'].includes(goal)) {

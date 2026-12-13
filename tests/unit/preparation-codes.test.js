@@ -58,3 +58,18 @@ test('H-2 applies to existing holders even if the child alone would appear activ
     assert.equal(new Map(picker.options('target', code, 'ko')).has(code), false);
   }
 });
+test('offline names use all 221 subtype headings in each pack, including the traditional script variant', () => {
+  const zh = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../assets/js/zh-traditional.js'), 'utf8'), zh);
+  for (const lang of locales) {
+    const { statusSubtypes } = require('../../data/i18n/' + (lang === 'zh-TW' ? 'zh-CN' : lang) + '.json');
+    const headings = Object.entries(statusSubtypes);
+    assert.equal(headings.length, 221);
+    for (const [code, text] of headings) {
+      const heading = lang === 'zh-TW' ? zh.ParadisoZhT.convert(text) : text;
+      assert.equal(source[code].kind, 'substatus');
+      assert.equal(ref.codes[code].names[lang], heading, lang + ' ' + code);
+      assert.equal(picker.name(code, lang), heading, lang + ' ' + code);
+    }
+  }
+});

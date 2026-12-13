@@ -1371,7 +1371,18 @@ function renderGuidedStep4() {
   }
   var scenario = element('bdi','',item.scenario);
   scenario.lang='ko';
-  title.appendChild(scenario);
+  // Preserve the English cross-reference previously used for a missing
+  // local heading. It is not a translation of the case-specific wording.
+  var reference = window.PrepStatusCodes?.codes?.[info.code];
+  if (reference?.parent && info.labelLang!=='ko' && info.labelLang!=='en' &&
+      !VISA_DESCRIPTIONS[info.code]?.[info.labelLang] && reference.names.en &&
+      info.localized_name!==reference.names.en) {
+    var row = element('span','ic-scenario-reference');
+    var en = element('bdi','',reference.names.en);
+    en.lang='en';
+    row.append(en, ' · ', scenario);
+    title.appendChild(row);
+  } else title.appendChild(scenario);
   var notice = $('summary-publication');
   if (notice) {
     notice.hidden=!info.caution;

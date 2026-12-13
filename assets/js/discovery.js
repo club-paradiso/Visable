@@ -204,6 +204,36 @@
     }
     return choice;
   }
+  // A translated heading can refer to more than one subtype. Offer all
+  // current matches as explicit choices and never change the interpreter.
+  // The map contains only published headings, not any user's search text.
+  const byHeading=new WeakMap();
+  function subtypeMatches(value, codes, lang=document.documentElement.lang) {
+    if (!codes || !lang || lang==='ko' || lang==='en') return [];
+    const pack=window.tx?.('statusSubtypes');
+    if (!pack || typeof pack!=='object') return [];
+    const fold=text=>normalize(text.toLocaleLowerCase(lang).replace(/[’ʻʼ]/g,"'"));
+    const key=fold(value);
+    if (key.length<2 || key.length>160) return [];
+    let stored=byHeading.get(pack);
+    if (!stored || stored.lang!==lang) {
+      const names=new Map();
+      for (const code of Object.keys(pack)) {
+        const label=window.localizedVisaNameFromPack?.(code,lang);
+        if (!label) continue;
+        const term=fold(label);
+        if (!names.has(term)) names.set(term,[]);
+        names.get(term).push({code,label:code+' '+label});
+      }
+      stored={lang,names};
+      // An early input may precede the locale request.
+      if (names.size) byHeading.set(pack,stored);
+    }
+    return (stored.names.get(key)||[]).filter(({code})=>{
+      const info=codes[code];
+      return info?.kind==='substatus' && info.lifecycle==='active' && codes[info.parent]?.lifecycle==='active';
+    });
+  }
   function suggest(value,items,interp) {
     const extra=find(value).filter(([id])=>id!=='stay' || !items.some(item=>item.tool==='prepare'))
       .map(([id])=>({kind:'destination',id,label:label()[id]}));
@@ -236,12 +266,12 @@
     } else if (entry?.[2]) location.assign(href(entry[2]));
     else library?.open(item.kind==='document'?item.id:'',trigger);
   }
-  function render(host,state,step) {
+  function render(host,state,step,codes) {
     if (step.kind!=='no-status' || step.unknown || step.hint || state.editing) return;
     const q=state.query;
     const tools=find(q).filter(([id])=>id!=='stay' || !document.querySelector('#csToolMatch a[href^="prepare.html"]'));
     const spelling=window.VisableCivicSearch?.spelling?.(q);
-    const family=!state.interp?.unknownCodes?.length && familyMatch(q);
+    const choices=state.interp?.unknownCodes?.length ? [] : [familyMatch(q),...subtypeMatches(q,codes)].filter(Boolean);
     const slot=document.createElement('section');
     slot.className='vs-hits';
     slot.hidden=true;
@@ -250,7 +280,7 @@
       if (!slot.isConnected) return;
       const docs=library?.matches(q)||[];
       const matchedTool=document.querySelector('#csToolMatch [data-cs-tool-match]');
-      if (!tools.length && !docs.length && !spelling && !family && !matchedTool) return;
+      if (!tools.length && !docs.length && !spelling && !choices.length && !matchedTool) return;
       slot.lang=document.documentElement.lang;
       slot.dir=document.documentElement.dir||'ltr';
       const groups=[];
@@ -273,7 +303,7 @@
         b.textContent=item.label;
         s.append(b);
       }
-      if (family) group('status',[family],result);
+      group('status',choices,result);
       if (spelling) group('guide',[spelling],result);
       group('tool',tools,(s,e)=>row(s,e));
       group('docs',docs,(s,d)=>{
@@ -307,5 +337,5 @@
   function specialized(value, tool) {
     return tool==='newhome' && find(value).some(([id])=>id==='interview');
   }
-  window.VisableDiscovery=Object.freeze({bind,suggest,choose,render,familyMatch,faqIntent,faqFor,specialized});
+  window.VisableDiscovery=Object.freeze({bind,suggest,choose,render,familyMatch,subtypeMatches,faqIntent,faqFor,specialized});
 })();

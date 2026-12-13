@@ -40,25 +40,59 @@
   function compact(term) {
     return term.normalize('NFKC').toLowerCase().replace(/[\s_\-‐‑‒–—−]+/g,'');
   }
+  // The procedure resolver also has choices for a parent, a scenario
+  // (D-9#...) or a group (F-1~...). A subtype filter must describe only
+  // the child codes actually on this screen. Never change resolver targets.
+  function typeFilters(code, children, group) {
+    const available = new Set(children.map(([child])=>child));
+    const choices = [];
+    const remaining = new Set(available);
+    for (const option of group?.options || []) {
+      const targets = option.targets.filter(id=>available.has(id));
+      // The source option explicitly names both courses, but its procedure
+      // target is D-4-1 alone. D-4-7 stays a separate clickable child.
+      if (code==='D-4' && option.id==='language' && /D-4-7\b/.test(option.ko) &&
+          available.has('D-4-7') && !targets.includes('D-4-7')) targets.push('D-4-7');
+      if (!targets.length) continue;
+      targets.forEach(id=>remaining.delete(id));
+      choices.push({...option,targets});
+    }
+    if (choices.length < 2) return [];
+    if (remaining.size) choices.push({id:'remaining',targets:[...remaining]});
+    return choices;
+  }
+
   function makeTypes(panel,code,children,bundle,lang,copy) {
     const group=bundle.families[code]?.dimensions?.[0];
-    const prompt=group && localized(group,'question',lang);
-    const heading=el(panel,'h3',prompt || code+' · '+(types[locale()]||types.en));
-    heading.lang=prompt?lang:locale();
-    heading.dir=prompt?'auto':document.documentElement.dir||'ltr';
-    if (!prompt) heading.textContent='\u2066'+code+'\u2069 · '+(types[locale()]||types.en);
+    const choices=typeFilters(code,children,group);
+    const labels=tx('statusTypeFilters');
+    const language=locale();
+    panel.lang=language;
+    panel.dir=language==='ar'?'rtl':'ltr';
+    const prompt=choices.length && (labels?.[code] || localized(group,'question',lang));
+    const heading=el(panel,'h3',prompt || '\u2066'+code+'\u2069 · '+(types[language]||types.en));
+    heading.lang=prompt&&!labels?.[code]?lang:language;
+    heading.dir='auto';
     const hint=window.PrepScope?.copy(locale())?.hint;
     if (hint) {
       const p=el(panel,'p',hint+' ','sg-muted');
       p.dir='auto';p.lang=locale();
       link(p,'1345','tel:1345').className='sg-link';
     }
-    const choices=(group?.options||[]).filter(o=>o.targets?.some(c=>children.some(([k])=>c===k)));
-    const select=choices.length>1 ? el(panel,'select') : null;
+    const select=choices.length ? el(panel,'select') : null;
     if (select) {
       select.setAttribute('aria-label',prompt||copy.status);
       select.add(new Option(copy.all,''));
-      choices.forEach(o=>select.add(new Option(o[lang]||o.ko,o.id)));
+      for (const choice of choices) {
+        const id=choice.targets[0];
+        const item=bundle.codes[id];
+        const one=choice.targets.length===1;
+        const title=one ? window.localizedVisaNameFromPack?.(id,language) ||
+          localized(item,'name',lang) : labels?.[code+'.'+choice.id];
+        const value=title || (choice.id==='remaining' ? labels.other : choice[lang] || choice.ko);
+        const suffix=one ? ' · \u2066'+id+'\u2069' : ' ('+choice.targets.length+')';
+        select.add(new Option(value+suffix,choice.id));
+      }
     }
     let input, feedback, reset;
     if (children.length>9 || (!select && children.length>4)) {
@@ -87,10 +121,13 @@
     const list=el(panel,'div');
     list.id='sbTypeRows';
     const rows=children.map(([child,item])=>{
-      const b=button(list,localized(item,'name',lang),'sb-row');
+      const title=window.localizedVisaNameFromPack?.(child,locale());
+      const b=button(list,title||localized(item,'name',lang),'sb-row');
+      b.lang=title?locale():item['name_'+lang]?lang:'ko';
+      b.dir=b.lang==='ar'?'rtl':'ltr';
       b.dataset.sgAction='search';b.dataset.sgValue=child;
-      el(b,'span',child,'sb-code');
-      return {b,terms:[child,item.name_ko,item.name_en].filter(Boolean).map(compact)};
+      el(b,'span',child,'sb-code').dir='ltr';
+      return {b,terms:[child,item.name_ko,item.name_en,title].filter(Boolean).map(compact)};
     });
     function apply(remember) {
       const choice=choices.find(o=>o.id===select?.value);
@@ -243,8 +280,8 @@
       hint.textContent=tx('statusActionHint');
     }
     const name=host.querySelector('.sg-interp-name');
-    if (name && code===model.status && !model.scopeNotes?.length && typeof localizedVisaNameFromPack==='function') {
-      const localName=localizedVisaNameFromPack(code, language);
+    if (name && !model.scopeNotes?.length && typeof localizedVisaNameFromPack==='function') {
+      const localName=localizedVisaNameFromPack(model.status, language);
       if (localName && localName!==model.statusName && localName!==model.statusNameEn) {
         name.textContent=localName;name.lang=language;name.dir=direction;
       }

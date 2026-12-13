@@ -2220,7 +2220,7 @@
         title.setAttribute('aria-describedby', 'sgScopeNote');
       });
     }
-    root.VisableDiscovery?.render(h,state,step);
+    root.VisableDiscovery?.render(h,state,step,bundle?.codes);
     if (step.dimension === '__procedure') root.VisableStatusBrowser?.mount(h,out.model,bundle);
     if (history.state?.sgDetail && state.history.length && !h.querySelector('[data-sg-action="back"]')) {
       var back = document.createElement('button');

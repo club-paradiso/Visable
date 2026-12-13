@@ -470,6 +470,11 @@
     if (!primary && !procedure && !(I.unknownCodes || []).length && opts.familyMatch) {
       var family = opts.familyMatch(q);
       if (family && H.parents.includes(family.code)) statusRow(family.code, 690, 'name');
+      if (opts.subtypeMatches) {
+        opts.subtypeMatches(q,index.codes).forEach(function (choice) {
+          statusRow(choice.code, 685, 'name');
+        });
+      }
     }
 
     // 2. codes continuing what is typed: "E" → parents, "E-7" → its subcodes, "E-7-S" → E-7-S1, E-7-S2…

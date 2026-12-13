@@ -14,6 +14,7 @@
  *   7. Placeholder variable integrity ({code}, {name}) across languages.
  *   8. Procedure title mapping across languages.
  *   9. Status examples use public family codes and scope prompts retain their variables.
+ *  10. Subtype labels and selection prompts cover every language pack.
  * ============================================================================
  */
 import { readFileSync } from 'node:fs';
@@ -234,6 +235,40 @@ check('legacy display dictionaries match the full set of source labels in all ad
       assert(/[가-힣]/.test(key) && typeof dict[key] === 'string' && dict[key].trim() && dict[key] !== key,
         code + ': missing translation for ' + key);
     }
+  }
+});
+
+check('translated subtype headings and filters match the public codebook', () => {
+  const read = file => JSON.parse(readFileSync(join(ROOT, 'data', file), 'utf8'));
+  const { codes, families } = read('status-guidance-202609.json');
+  const source = Object.entries(codes).filter(([, info]) => info.kind === 'substatus');
+  const ids = source.map(([id]) => id).sort();
+  const filters = Object.keys(read('i18n/ko.json').statusTypeFilters).sort();
+  assert(ids.length === 221, 'Review the new or removed subtypes against the manual');
+  assert(filters.length === 26 && filters.includes('other'), 'Review the subtype question set');
+  for (const key of filters) {
+    if (key === 'other') continue;
+    const [code, id] = key.split('.');
+    const group = families[code]?.dimensions?.[0];
+    assert(group?.options?.length > 1 && (!id || group.options.some(option => option.id === id)),
+      'Outdated filter ' + key);
+  }
+  for (const loc of read('i18n/manifest.json').supportedLocales) {
+    const pack = read(`i18n/${loc}.json`);
+    for (const [section, keys] of [['statusSubtypes', ids], ['statusTypeFilters', filters]]) {
+      const readings = pack[section];
+      assert(JSON.stringify(Object.keys(readings || {}).sort()) === JSON.stringify(keys),
+        `${loc} ${section}: missing or unexpected key`);
+      for (const [key, label] of Object.entries(readings)) {
+        assert(typeof label === 'string' && label && label.trim() === label && !/[<>{}]/u.test(label),
+          `${loc} ${key}: not plain text`);
+        if (loc === 'ko' && section === 'statusSubtypes')
+          assert(label === codes[key].name_ko, `Review source label for ${key}`);
+        if (loc !== 'ko') assert(!/[가-힣]/u.test(label), `${loc} ${key}: untranslated text`);
+      }
+    }
+    // The same description must not become a unique candidate by accident.
+    assert(pack.statusSubtypes['F-5-2'] === pack.statusSubtypes['F-6-1'], loc + ': spouse headings');
   }
 });
 

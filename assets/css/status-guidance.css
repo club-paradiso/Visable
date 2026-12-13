@@ -541,7 +541,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sb .sb-list[dir="rtl"] {text-align:start}
 .sb .sg-options-grid .sg-option[dir="rtl"], .sb .sb-list[dir="rtl"] .sb-row {padding-left:28px;padding-right:2px}
 .sb .sg-options-grid .sg-option[dir="rtl"]::after, .sb .sb-list[dir="rtl"] .sb-row::after {left:8px;right:auto;transform:scaleX(-1)}
-.sb .sb-code { color:var(--cs-green); font-weight:500; font-variant-numeric:tabular-nums; margin-left:auto; }
+.sb .sb-code { color:var(--cs-green); font-weight:500; font-variant-numeric:tabular-nums; margin-inline-start:auto; }
 .sb-more summary { min-height:48px; padding:12px 0; color:var(--cs-green); font-weight:600; cursor:pointer; }
 .sg .sb-list p { margin-top:6px; font-size:1rem; }
 .sb-list p .sg-link { padding:0 4px; min-width:44px; }

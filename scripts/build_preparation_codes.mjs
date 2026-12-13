@@ -39,6 +39,15 @@ for (const [code, info] of entries) {
 const copy = {};
 for (const lang of locales) {
   const pack = read('data/i18n/' + (lang === 'zh-TW' ? 'zh-CN' : lang) + '.json');
+  // Interface headings fill missing names only. Do not turn a translation
+  // into a new record, change a publication flag, or displace a source name.
+  for (const [code, text] of Object.entries(pack.statusSubtypes || {})) {
+    const record = codes[code];
+    if (!record?.parent || typeof text !== 'string' || !text.trim() ||
+        (lang === 'ko' && record.names.ko !== text))
+      throw Error('Review translated subtype heading ' + lang + ' ' + code);
+    record.names[lang] ||= lang === 'zh-TW' ? zh.ParadisoZhT.convert(text) : text;
+  }
   function t(key) {
     const value = key.startsWith('example.') ? pack.statusExamples[key.slice(8)] : pack[key];
     if (typeof value !== 'string' || !value.trim()) throw Error([lang, key].join(' '));

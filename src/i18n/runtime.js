@@ -91,9 +91,9 @@ async function loadI18nTranslations() {
     return loaded.some(Boolean);
 }
 
-/* Localized display names for top-level status-of-stay codes
-   (data/i18n/visa-names.json). Korean stays canonical; missing locales fall
-   back along the manifest chain (locale → fallbackLocale). */
+/* The curated category names in visa-names.json take precedence over
+   short UI headings in the selected locale. Neither changes the source
+   status, application scope or legal evidence. */
 
 function localizedVisaNameFromPack(code, locale = currentLanguage) {
     const lang = normalizeLocaleCode(locale);
@@ -105,6 +105,14 @@ function localizedVisaNameFromPack(code, locale = currentLanguage) {
         if (local) return local;
         if (lang === 'zh-TW' && entry?.['zh-CN'] && globalThis.ParadisoZhT?.convert) {
             return globalThis.ParadisoZhT.convert(entry['zh-CN']);
+        }
+    }
+    if (!entry?.[lang]) {
+        const sourceLocale = lang === 'zh-TW' ? 'zh-CN' : lang;
+        const headings = UI_TRANSLATIONS[sourceLocale]?.statusSubtypes;
+        const name = headings && Object.hasOwn(headings, canonical) && headings[canonical];
+        if (typeof name === 'string' && name.trim()) {
+            return lang === 'zh-TW' ? globalThis.ParadisoZhT?.convert(name) || name : name;
         }
     }
     if (!entry) return '';
