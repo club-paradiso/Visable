@@ -1465,7 +1465,7 @@
     "suggestCount": "Có {n} gợi ý. Dùng phím mũi tên lên/xuống để chọn và Enter để mở.",
     "suggestEmpty": "Không có gợi ý phù hợp. Nhấn Enter để xem tất cả kết quả tìm kiếm.",
     "suggestFoot": "Enter để tìm · Esc để đóng",
-    "suggestLimited": "Tên gợi ý hiển thị theo thuật ngữ chính thức tiếng Hàn và tiếng Anh.",
+    "suggestLimited": "Một số gợi ý cũng hiển thị tên bằng tiếng Hàn hoặc tiếng Anh.",
     "kindStatus": "Tư cách lưu trú",
     "kindSubstatus": "Mã chi tiết",
     "kindProcedure": "Thủ tục",

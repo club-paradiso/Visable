@@ -1465,7 +1465,7 @@
     "suggestCount": "{n} öneri var. Seçmek için yukarı ve aşağı okları, açmak için Enter tuşunu kullanın.",
     "suggestEmpty": "Eşleşen öneri yok. Tüm arama sonuçlarını görmek için Enter tuşuna basın.",
     "suggestFoot": "Enter ile ara · Esc ile kapat",
-    "suggestLimited": "Öneriler resmî Korece ve İngilizce terimleri kullanır.",
+    "suggestLimited": "Bazı adlar Korece veya İngilizce olarak da gösterilir.",
     "kindStatus": "Statü",
     "kindSubstatus": "Alt kod",
     "kindProcedure": "İşlem",

@@ -1465,7 +1465,7 @@
     "suggestCount": "共有 {n} 条建议。用上下方向键选择，按 Enter 打开。",
     "suggestEmpty": "没有匹配的建议。按 Enter 查看全部搜索结果。",
     "suggestFoot": "Enter 搜索 · Esc 关闭",
-    "suggestLimited": "建议名称以韩语和英语官方用语显示。",
+    "suggestLimited": "部分建议还会显示韩语或英语名称。",
     "kindStatus": "居留资格",
     "kindSubstatus": "细分资格",
     "kindProcedure": "手续",

@@ -942,14 +942,22 @@
     var labelLang = ['tool','destination'].includes(item.kind) || ['passport','clarify','guide'].includes(item.match) ? '' :
       ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var locale = currentLangCode();
+    var localName = '';
     if (item.kind === 'status' && locale !== 'en' && locale !== 'ko') {
       var local = window.localizedVisaNameFromPack?.(item.code, locale);
-      if (local) {
+      if (local && ['exact','code','prefix'].includes(item.match)) {
+        // A code has no language. Keep the catalogue label and expose its
+        // translation separately so both are read in the correct language.
+        if (label !== item.code + ' ' + local) {
+          localName = '<bdi lang="' + esc(locale) + '">' + esc(local) + '</bdi>';
+        }
+      } else if (local) {
         label = item.code + ' ' + local;
         labelLang = ' lang="' + esc(locale) + '"';
       }
     }
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
+    if (localName) sub = localName + (sub ? ' · ' + sub : '');
     if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
       label += '?';
       sub = esc(window.VisableEasyText(currentLangCode(), 'jobQ'));

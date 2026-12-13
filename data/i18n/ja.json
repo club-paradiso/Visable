@@ -1465,7 +1465,7 @@
     "suggestCount": "候補が {n} 件あります。上下の矢印キーで選び、Enter で開きます。",
     "suggestEmpty": "一致する候補がありません。Enter を押すとすべての検索結果を表示します。",
     "suggestFoot": "Enter で検索 · Esc で閉じる",
-    "suggestLimited": "候補名は韓国語・英語の公式用語で表示されます。",
+    "suggestLimited": "一部の候補には韓国語・英語の名称も表示されます。",
     "kindStatus": "在留資格",
     "kindSubstatus": "細分資格",
     "kindProcedure": "手続き",

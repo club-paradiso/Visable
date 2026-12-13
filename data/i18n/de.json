@@ -1465,7 +1465,7 @@
     "suggestCount": "{n} Vorschläge. Mit den Pfeiltasten auswählen, mit Enter öffnen.",
     "suggestEmpty": "Keine passenden Vorschläge. Drücken Sie Enter, um alle Suchergebnisse zu sehen.",
     "suggestFoot": "Enter zum Suchen · Esc zum Schließen",
-    "suggestLimited": "Vorschläge verwenden die amtlichen koreanischen und englischen Begriffe.",
+    "suggestLimited": "Einige Namen erscheinen auch auf Koreanisch oder Englisch.",
     "kindStatus": "Status",
     "kindSubstatus": "Untercode",
     "kindProcedure": "Verfahren",

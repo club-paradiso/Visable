@@ -1465,7 +1465,7 @@
     "suggestCount": "{n} sugerencias. Use las flechas arriba y abajo para elegir y Enter para abrir.",
     "suggestEmpty": "No hay sugerencias que coincidan. Pulse Enter para ver todos los resultados.",
     "suggestFoot": "Enter para buscar · Esc para cerrar",
-    "suggestLimited": "Las sugerencias usan los términos oficiales en coreano e inglés.",
+    "suggestLimited": "Algunos nombres también aparecen en coreano o inglés.",
     "kindStatus": "Estatus",
     "kindSubstatus": "Subcódigo",
     "kindProcedure": "Trámite",

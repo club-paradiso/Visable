@@ -21,7 +21,7 @@ test('37 parent names per language have the same meaning in the status finder an
       for (const code of codes) {
         const name = localizedVisaNameFromPack(code, lang);
         const match = VisableDiscovery.familyMatch(name, lang);
-        if (!name || !VisableStatusLabels.get(code,lang)?.trim() || match?.code !== code)
+        if (!name || !VisableStatusLabels.get(code, lang)?.trim() || match?.code !== code)
           missing.push([code, lang]);
         labels[code] = name;
         if (VisableStatusLabels.get(code + '-99', lang)) missing.push([code + '-99', lang]);
@@ -87,7 +87,9 @@ test('the same translated search works when choosing the checklist procedure', a
   await expectFit(page);
 });
 
-test('source limits and Waymaker follow the selected language even in a bilingual result', async ({ page }) => {
+test('source limits and Waymaker follow the selected language even in a bilingual result', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/index.html?lang=de');
   await page.fill('#civicQuery', 'Studium');
@@ -110,7 +112,8 @@ test('source limits and Waymaker follow the selected language even in a bilingua
       }
     }
     if (lang === 'zh-TW') await expect(notice).toContainText('本指南根據官方資料');
-    if (!(await notice.locator('details').evaluate((node) => node.open))) await notice.locator('summary').click();
+    if (!(await notice.locator('details').evaluate((node) => node.open)))
+      await notice.locator('summary').click();
     await expect(notice.locator('li')).toHaveCount(4);
     for (const key of ['2026-10-19', '2026-11-02', '2026-09-22', '1345', 'hikorea.go.kr']) {
       await expect(notice.locator('ul')).toContainText(key);
@@ -118,4 +121,26 @@ test('source limits and Waymaker follow the selected language even in a bilingua
     await expect(notice).not.toContainText(/[{}]/);
     await expectFit(page);
   }
+});
+
+test('a code suggestion keeps the English catalogue name and identifies the translated label alongside it', async ({
+  page,
+}) => {
+  await page.goto('/index.html?lang=ja');
+  const input = page.locator('#civicQuery');
+  for (const code of ['F-6', 'F6']) {
+    await input.fill(code);
+    const first = page.locator('#civicSuggest [role=option]').first();
+    await expect(first).toHaveAttribute('data-kind', 'status');
+    await expect(first.locator('.cs-sug-label[lang=en]')).toHaveText('F-6 Marriage Migrant', {
+      timeout: 3000,
+    });
+    await expect(first.locator('.cs-sug-sub [lang=ja]')).toHaveText('結婚移民');
+    await expect(page.locator('.cs-suggest-foot')).toContainText('韓国語・英語');
+    await expectFit(page);
+  }
+  await input.fill('結婚移民');
+  await expect(page.locator('#civicSuggest [data-kind=status] .cs-sug-label[lang=ja]').first()).toHaveText(
+    'F-6 結婚移民',
+  );
 });

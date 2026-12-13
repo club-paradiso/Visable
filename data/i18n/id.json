@@ -1465,7 +1465,7 @@
     "suggestCount": "{n} saran. Gunakan panah atas dan bawah untuk memilih, lalu Enter untuk membuka.",
     "suggestEmpty": "Tidak ada saran yang cocok. Tekan Enter untuk melihat semua hasil pencarian.",
     "suggestFoot": "Enter untuk mencari · Esc untuk menutup",
-    "suggestLimited": "Saran memakai istilah resmi bahasa Korea dan Inggris.",
+    "suggestLimited": "Beberapa saran juga menampilkan nama dalam bahasa Korea atau Inggris.",
     "kindStatus": "Status",
     "kindSubstatus": "Subkode",
     "kindProcedure": "Prosedur",

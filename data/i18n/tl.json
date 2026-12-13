@@ -1465,7 +1465,7 @@
     "suggestCount": "{n} mungkahi. Gamitin ang pataas at pababang arrow para pumili, at Enter para buksan.",
     "suggestEmpty": "Walang tugmang mungkahi. Pindutin ang Enter para makita ang lahat ng resulta.",
     "suggestFoot": "Enter para maghanap · Esc para isara",
-    "suggestLimited": "Ginagamit ng mga mungkahi ang opisyal na terminong Korean at English.",
+    "suggestLimited": "May ilang mungkahi na may pangalan din sa Korean o English.",
     "kindStatus": "Status",
     "kindSubstatus": "Subcode",
     "kindProcedure": "Proseso",
