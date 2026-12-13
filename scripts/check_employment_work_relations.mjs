@@ -23,6 +23,8 @@ const tests = [
     kind: 'managed_staff', target: '요리사', job: '총무 사무원 및 대학 행정조교', no: '요리사' },
   { q: '호텔에서 청소원 인력 채용을 맡고 있습니다',
     kind: 'managed_staff', target: '청소원', job: '인사 및 노무 사무원', no: '청소원' },
+  { q: 'I  recruit\t nurses at a hospital',
+    kind: 'managed_staff', target: 'nurse', job: '인사 및 노무 사무원', no: '간호사' },
   { q: 'I recruit nurses at a hospital',
     kind: 'managed_staff', target: 'nurse', job: '인사 및 노무 사무원', no: '간호사' },
   { q: 'I manage teachers in a school',

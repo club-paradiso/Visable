@@ -140,9 +140,26 @@ export function pivotNormalize(value) {
     .trim();
 }
 
-const PIVOT_BOUNDARY = '(^|[^\\p{L}\\p{M}\\p{N}])';
-const PIVOT_END = '(?![\\p{L}\\p{M}\\p{N}])';
-const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Compile Unicode category ranges twice, not once for every language and
+// spelling. Only inspect a boundary when the literal phrase occurs. The "u"
+// flag includes combining marks and characters outside the BMP.
+const joinsLeft = /[\p{L}\p{M}\p{N}]$/u;
+const joinsRight = /^[\p{L}\p{M}\p{N}]/u;
+
+function pivotStart(text, matcher) {
+  const {needle, kind, prefix} = matcher;
+  if (!needle) return -1;
+  let at = text.indexOf(needle);
+  if (kind === 'substring') return at;
+  while (at !== -1) {
+    const end = at + needle.length;
+    if (!joinsLeft.test(text.slice(0, at)) &&
+        (kind === 'word_start' || prefix || !joinsRight.test(text.slice(end)))) return at;
+    // An embedded occurrence does not preclude a later whole word.
+    at = text.indexOf(needle, at + 1);
+  }
+  return -1;
+}
 
 /** Compile the pivot lexicon once into matchers, longest phrase first. */
 export function compileMultilingualPivot(pivot) {
@@ -157,22 +174,19 @@ export function compileMultilingualPivot(pivot) {
         const s = pivotNormalize(display);
         if (!s) continue;
         let kind;
-        let re = null;
         if (/^[\p{Script=Latin}0-9 ]+$/u.test(s)) {
           // Whole words; '*' lets a suffix follow (Turkish fabrikada, Uzbek zavodda).
           kind = 'word';
-          re = new RegExp(PIVOT_BOUNDARY + escapeRegExp(s) + (prefix ? '' : PIVOT_END), 'u');
         } else if (/[\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Bengali}]/u.test(s)) {
           // Spaced scripts that inflect the ending: match from a word start, so
           // "отель" never fires inside "хотел" but "заводе" still finds "завод".
           kind = 'word_start';
-          re = new RegExp(PIVOT_BOUNDARY + escapeRegExp(s), 'u');
         } else {
           // Unspaced scripts (Thai, Japanese, Khmer, Myanmar) and Arabic, whose
           // article and conjunction attach to the front of the noun.
           kind = 'substring';
         }
-        matchers.push({ id: entry.id, ko: entry.ko.trim(), lang, surface: display, needle: s, kind, re });
+        matchers.push({ id: entry.id, ko: entry.ko.trim(), lang, surface: display, needle: s, kind, prefix });
       }
     }
   }
@@ -190,14 +204,8 @@ export function matchMultilingualPivot(text, matchers) {
   const hits = [];
   if (!work || !Array.isArray(matchers) || !matchers.length) return { hits, koText: '' };
   for (const m of matchers) {
-    let start = -1;
-    let length = m.needle.length;
-    if (m.kind === 'substring') {
-      start = work.indexOf(m.needle);
-    } else {
-      const found = m.re.exec(work);
-      if (found) { start = found.index + found[1].length; length = found[0].length - found[1].length; }
-    }
+    const start = pivotStart(work, m);
+    const length = m.needle.length;
     if (start < 0) continue;
     work = work.slice(0, start) + ' '.repeat(length) + work.slice(start + length);
     if (!hits.some((h) => h.id === m.id)) hits.push({ id: m.id, lang: m.lang, surface: m.surface, ko: m.ko });
@@ -330,13 +338,21 @@ function matchAmbiguous(normalizedText, tokenSet, entries) {
 export function understandEmploymentInput(text, surfaces = []) {
   let affirmed = String(text || '');
   const excluded = [];
-  for (const surface of [...new Set(surfaces)].filter(Boolean).sort((a, b) => b.length - a.length)) {
+  // Negation is applied before either classification track. Every pattern
+  // requires both a literal concept and one of the negative constructions.
+  const maybeNegative = /아니|아닙니다|아님|하지\s*않|안\s*해|\b(?:not|never)\s/i.test(affirmed);
+  const pool = maybeNegative ? surfaces : [];
+  let lower = affirmed.toLowerCase();
+  for (const surface of [...new Set(pool)].filter(Boolean).sort((a, b) => b.length - a.length)) {
+    if (!lower.includes(surface.toLowerCase())) continue;
     const escaped = surface.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const patterns = [
       new RegExp(`${escaped}\\s*(?:은|는|이|가|도)?\\s*(?:아니(?:에요|예요|고|라|다|고요)?|아닙니다|아님|하지\\s*않|안\\s*해)`, 'gi'),
       new RegExp(`\\b(?:not|never)\\s+(?:a\\s+|an\\s+|the\\s+)?${escaped}(?![a-z])`, 'gi'),
     ];
+    const previous = affirmed;
     for (const re of patterns) affirmed = affirmed.replace(re, (match) => { excluded.push(surface); return ' '.repeat(match.length); });
+    if (previous !== affirmed) lower = affirmed.toLowerCase();
   }
   const employerUnclear = /파견|용역|인력회사|인력\s*업체|아웃소싱|outsourc|staffing|dispatch|agency\s*(?:sends|employ)/i.test(text || '');
   return { text: affirmed.trim(), excluded: [...new Set(excluded)], employerUnclear };
@@ -1315,6 +1331,7 @@ export function createEmploymentAnalyzer(deps = {}) {
   const conceptPool = Object.values(lexicon).flatMap((v) => v.concepts || []);
   const surfaces = [...conceptPool.flatMap((c) => c.surface || []),
     ...Object.values(fieldLex).flatMap((v) => (v.signals || []).flatMap((s) => s.surface || []))];
+  const roles = conceptPool.filter((c) => c.type === 'role').flatMap((c) => c.surface || []);
   const occMeta = dataset && dataset.occupation_source;
   const indMeta = dataset && dataset.industry_source;
 
@@ -1323,7 +1340,7 @@ export function createEmploymentAnalyzer(deps = {}) {
   function analyze(input) {
     const safeInput = typeof input === 'string' ? { text: input } : (input || { text: '' });
     const understanding = understandEmploymentInput(safeInput.text, surfaces);
-    const workRelation = inferEmploymentRelation(safeInput.text, conceptPool.filter((c) => c.type === 'role').flatMap((c) => c.surface || []));
+    const workRelation = inferEmploymentRelation(safeInput.text, roles);
     const managedStaff = workRelation && workRelation.kind === 'managed_staff';
     const extraction = safeInput.facts && typeof safeInput.facts === 'object' ? safeInput.facts : null;
     // AI supplies descriptions only. Official codes always come from searchTrack.

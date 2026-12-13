@@ -35,6 +35,9 @@ function findManagedTarget(query, roleSurfaces) {
     .map((x) => String(x || '').trim().toLowerCase()).filter(usableRoleSurface))]
     .sort((a, b) => b.length - a.length);
   for (const surface of all) {
+    // Each grammar requires this literal noun. Skip absent occupations before
+    // allocating the managed-staff patterns, even on the first search.
+    if (!query.includes(surface)) continue;
     const t = escapeRx(surface).replace(/\\ /g, '\\s+');
     const ko = /[가-힣]/.test(surface);
     if (ko) {
@@ -66,7 +69,7 @@ function findEnglishAction(s) {
 function explicitPersonalRole(text, roleSurfaces) {
   const q = String(text || '').toLowerCase();
   for (const surface of roleSurfaces || []) {
-    if (!usableRoleSurface(surface)) continue;
+    if (!usableRoleSurface(surface) || !q.includes(String(surface).trim().toLowerCase())) continue;
     const term = escapeRx(String(surface).trim().toLowerCase()).replace(/\\ /g, '\\s+');
     if (/[가-힣]/.test(term)) {
       const self = new RegExp(term + '(?:으)?로(?:서)?\\s*(?:일|근무|재직|종사|활동|취업)|(?:저는|제가|나는|난)\\s*.{0,20}?' + term + '(?:입니다|이에요|예요)', 'u');
@@ -93,7 +96,7 @@ const ROLE_CANDIDATE_NAMES = {
   coordination: ['인사 및 노무 사무원', '총무 사무원 및 대학 행정조교', '행정 및 경영 지원 관리자']
 };
 export function inferEmploymentRelation(text, roleSurfaces = []) {
-  const query = String(text || '').toLowerCase().replace(/\\s+/g, ' ').trim();
+  const query = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const hit = findManagedTarget(query, roleSurfaces);
   if (!hit) return null;
   const own = explicitPersonalRole(query, roleSurfaces);

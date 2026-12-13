@@ -23,7 +23,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { createEmploymentAnalyzer } from './employment_code_analyzer.mjs';
+import { createEmploymentAnalyzer, compileMultilingualPivot, matchMultilingualPivot, understandEmploymentInput } from './employment_code_analyzer.mjs';
 import { loadEmploymentAnalyzerDeps } from './employment_data_loader.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,6 +85,27 @@ for (const [input, lang, ko] of PARITY) {
   ok(!(r.specialStates || []).some((s) => s.id === 'mixed_language'),
     `"${input}" was understood but still asked to be rewritten`);
 }
+
+// A skipped occurrence, a combining mark or a supplementary-plane letter
+// must not change whole-word/prefix rules or invalidate the next phrase.
+const probe = compileMultilingualPivot({entries:[
+  {id:'a', ko:'공장', surface:{es:['fábrica']}},
+  {id:'b', ko:'주방', surface:{tr:['mutfak*']}},
+  {id:'c', ko:'학교', surface:{ru:['школ']}},
+  {id:'d', ko:'식당', surface:{vi:['nhà hàng']}},
+  {id:'e', ko:'집', surface:{vi:['nhà']}}
+]});
+for (const [input,expected] of [
+  ['fábrica','공장'], ['prefabrica fabriCa','공장'], ['prefabrica',''],
+  ['𐐒fábrica',''], ['fábrica𐐒',''], ['🏠fábrica','공장'], ['fabricas',''],
+  ['कुfábrica',''], ['7fabrica',''], ['mutfakta','주방'], ['xmutfakta',''],
+  ['дошкольник',''], ['школы','학교'], ['nhà hàng','식당']
+])ok(matchMultilingualPivot(input,probe).koText===expected,'word boundary '+input);
+for (const [input,term] of [
+  ['점원은 아니고 개발자입니다','점원'], ['운전하지 않아요','운전'],
+  ['요리 안 해요','요리'], ['간호사 아닙니다','간호사'], ['의사 아님','의사'],
+  ['I am NOT a TEACHER','teacher'],['never an employee','employee']
+])ok(understandEmploymentInput(input,[term]).excluded.includes(term),'negative phrase '+input);
 
 // Look-alike words must NOT be translated.
 const NO_PIVOT = [
