@@ -80,7 +80,7 @@
       scopeRegistered: "{date}까지 이 자격으로 등록한 분에게만 해당해요.",
       scopeReference: "참고용 정보예요. 신청 가능 여부와 제출서류를 먼저 확인하세요.",
       loading: '안내를 불러오는 중이에요.', failed: '안내를 불러오지 못했어요. 아래 원문 검색은 그대로 사용할 수 있어요.', retry: '다시 시도',
-      unknownCode: '{code}은(는) 현재 기준 자료({edition}판)에서 확인되지 않는 코드예요. 오타가 아닌지 확인하거나 상위 코드로 검색해 보세요.',
+      unknownCode: '{code} · 수록된 공식 자료에서 확인되지 않는 코드예요. 코드를 확인하거나 상황을 입력해 보세요.',
       noStatus: '무엇을 찾으시는지 조금 더 알려주세요', noStatusBody: '하려는 일(예: 외국인등록증 재발급, 주소 변경 신고), 체류자격 코드(예: F-6, D-2-1), 또는 상황(예: 배우자 비자 연장)으로 검색해 보세요.', noStatusTry: '자주 찾는 업무', passportHint: '아직이라면 자국 대사관이나 영사관에 발급·갱신 방법을 문의하세요.',
       confidenceLow: '해석이 확실하지 않아요. 맞지 않으면 수정해 주세요.',
       disclaimer: '공식 자료를 바탕으로 정리한 참고 안내예요. 법률 상담이나 민원 대행이 아니며, 최종 판단은 관할 기관에서 이루어집니다.', disclaimerMore: '안내 기준 보기',
@@ -153,7 +153,7 @@
       scopeRegistered: "Only for people registered under this status on or before {date}.",
       scopeReference: "For reference only. Confirm eligibility and required documents first.",
       loading: 'Loading guidance…', failed: 'Guidance could not be loaded. The source search below still works.', retry: 'Try again',
-      unknownCode: '{code} is not a code found in the current ({edition}) sources. Check for a typo or search the parent code.',
+      unknownCode: 'We could not find {code} in the official sources here. Check the code or describe your situation.',
       noStatus: 'Tell us a little more about what you are looking for', noStatusBody: 'Search with a task (e.g. residence card reissue, address change report), a status code (e.g. F-6, D-2-1) or a situation (e.g. spouse visa extension).', noStatusTry: 'Common tasks', passportHint: 'If not, ask your country’s embassy or consulate about issuing or renewing it.',
       confidenceLow: 'This reading is uncertain. Edit it if it is wrong.',
       disclaimer: 'Reference guidance compiled from official sources — not legal advice and not an application agency. The final decision is made by the competent office.', disclaimerMore: 'How this guidance is compiled',
@@ -385,6 +385,9 @@
   function effectiveProcedure(state) { return state.procedure || (state.interp && state.interp.procedure) || null; }
   function effectiveStatus(state) {
     if (state.status) return state.status;
+    // A recognised family next to an unknown code is a navigation candidate,
+    // never evidence of a person's current or requested status.
+    if (state.interp.unknownCodes?.length) return null;
     if (state.interp.route && state.interp.route.needsRoleConfirmation && state.interp.route.statusCodes.length > 1) return null;
     if (state.interp.codes.length && !state.interp.codes[0].fromAlias) return state.interp.codes[0].code;
     var a = state.answers.__alias;
@@ -464,6 +467,17 @@
     var status = effectiveStatus(state);
     if (!status && answers.__status === 'unsure' && !statusFree) {
       return {kind:'need-status', unknown:true, procedure:procedure, registry:reg};
+    }
+    if (!status && interp.unknownCodes?.length && !answers.__status) {
+      var candidates = interp.codes.filter(function (item) {
+        return !item.fromAlias && bundle.codes[item.code];
+      }).map(function (item) { return item.code; });
+      if (candidates.length) {
+        var review = statusChoices(bundle, candidates);
+        review.codeReview = true;
+        review.showCodeForm = true;
+        return review;
+      }
     }
     if (!status && interp.route && interp.route.needsRoleConfirmation && interp.route.statusCodes.length > 1) {
       var targetQuestion = procedure === 'status_change';
@@ -992,7 +1006,7 @@
     if (model.kind === 'program' && model.step.program) text = tr(lang, 'understoodProgram', { program: LL(lang, { ko: model.step.program.name_ko, en: model.step.program.name_en }) });
     else if (status && procLabel) text = tr(lang, 'understood', { status: status, procedure: procLabel });
     else if (status) text = tr(lang, 'understoodStatusOnly', { status: status });
-    else if (procLabel) text = tr(lang, 'understoodProcOnly', { procedure: procLabel });
+    else if (procLabel) text = interp.unknownCodes?.length ? procLabel : tr(lang, 'understoodProcOnly', { procedure: procLabel });
     else text = tr(lang, 'noStatus');
     var name = status ? (lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) : '';
     var office = model.localPractice && model.localPractice.office;
@@ -1017,7 +1031,11 @@
   }
   function interpEditor(model, state, bundle) {
     var lang = model.lang; var interp = state.interp; var status = model.status; var html = '';
-    (interp.unknownCodes || []).forEach(function (c) { html += '<p class="sg-warn">' + esc(tr(lang, 'unknownCode', { code: c, edition: editionLabel(bundle, lang) })) + '</p>'; });
+    if (interp.unknownCodes?.length) {
+      var unknown = interp.unknownCodes.join(' · ');
+      html += '<div class="sg-warn sg-code-warning" role="status"><span>' +
+        esc(tr(lang, 'unknownCode', { code: unknown })) + '</span></div>';
+    }
     if (state.editing) {
       var opts = PROCEDURE_ORDER.filter(function (pid) { var c = bundle.codes[status]; var st = c && c.procedures && c.procedures[pid]; return st && st.s !== 'UNVERIFIED'; });
       if (!opts.length) opts = PROCEDURE_ORDER.slice(0, 10);
@@ -1819,7 +1837,7 @@
     var quick = null;
     var QA = root.VisableQuickAnswer;
     var wantQuick = !!(state.interp && state.interp.isQuestion) || !!state.quick;
-    if (!step.unknown && !model.referenceOnly && !model.subtypeSuggested && QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
+    if (!step.codeReview && !step.unknown && !model.referenceOnly && !model.subtypeSuggested && QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
       try { quick = QA.build({ step: step, model: model, state: state, bundle: bundle, lang: lang, helpers: { tr: tr, esc: esc, won: won, feeSummary: feeSummary, formLabel: formLabel, parentOf: parentOf } }); } catch (e) { quick = null; }
     }
     // Keep the quick-answer UI for explicit questions. Ordinary searches
@@ -2037,6 +2055,56 @@
     }
   }
 
+  // Both manuals contribute to the code index. Report their actual source dates,
+  // independently of the currently displayed procedure and UI language.
+  function localizeCodeReview(host, step, interp, bundle) {
+    if (typeof root.tx !== 'function') return;
+    var language = document.documentElement.lang;
+    var direction = document.documentElement.dir || 'ltr';
+    host.querySelectorAll('[data-sg-form="code"]').forEach(function (form) {
+      form.lang = language;
+      form.dir = direction;
+      var input = form.querySelector('input');
+      input.dir = 'auto';
+      input.placeholder = root.tx('statusCodeField');
+      form.querySelector('label').textContent = input.placeholder;
+      form.querySelector('button').textContent = root.tx('statusFindCode');
+    });
+    var warning = host.querySelector('.sg-code-warning');
+    if (!warning) return;
+    var civic = root.tx('civic');
+    var key = interp.codes.some(function (item) { return item.fromUnknown; }) ? 'unknownCode' : 'notACode';
+    var codes = interp.unknownCodes.map(function (code) { return '\u2066' + code + '\u2069'; });
+    if (civic?.[key]) warning.firstElementChild.textContent = fmt(civic[key], {code: codes.join(' · ')});
+    warning.lang = language;
+    warning.dir = direction;
+    var dates = {};
+    for (var source of Object.values(bundle.sources || {})) {
+      if (['stay','visa'].includes(source.domain) && /^\d{4}-\d{2}-\d{2}$/.test(source.date))
+        dates[source.domain] = '\u2066' + source.date + '\u2069';
+    }
+    if (dates.visa && dates.stay) {
+      var info = document.createElement('small');
+      info.textContent = root.tx('statusCodeSources',dates);
+      warning.append(info);
+    }
+    if (!step.codeReview) return;
+    var question = host.querySelector('.sg-question');
+    if (!question) return;
+    question.lang = language;
+    question.dir = direction;
+    question.querySelector('#sgQuestionTitle').textContent = root.tx('statusCheckPrompt');
+    question.querySelector('.sg-muted').textContent = root.tx('statusCheckHint');
+    question.querySelector('.sg-option-unsure').textContent = root.tx('pathUnknown');
+    question.querySelectorAll('.sg-options [data-sg-value]').forEach(function (el) {
+      var code = el.dataset.sgValue;
+      var name = root.localizedVisaNameFromPack?.(code, language);
+      el.lang = name ? language : lang();
+      el.dir = name ? direction : 'ltr';
+      if (name) el.textContent = '\u2066' + code + '\u2069 ' + name;
+    });
+  }
+
   function render(focusTarget) {
     var h = ensureHost();
     if (!state) { h.innerHTML = ''; return; }
@@ -2046,7 +2114,22 @@
     var out = renderModel(step, state, bundle, step.kind === 'no-status' && root.VisableCivicSearch?.hasToolTitle?.(state.query), choices);
     // The result page's document heading: the legacy hero h1 is hidden once a search runs,
     // so the guidance names the page (screen-reader only); the answer title is the h2 below it.
+    var drafts = [];
+    if (!focusTarget) h.querySelectorAll('[data-sg-form="code"] input').forEach(function (input) {
+      drafts.push({ id: input.id, value: input.value, invalid: input.getAttribute('aria-invalid') === 'true' });
+    });
     h.innerHTML = '<h1 id="sgHeading" class="sg-sr">' + esc(tr(state.lang, 'answerTitle')) + ' · ' + esc(state.query) + '</h1>' + out.html;
+    if (state.interp.unknownCodes?.length || drafts.length || h.querySelector('[data-sg-form="code"]')) {
+      localizeCodeReview(h, step, state.interp, bundle);
+      // Preserve edits only across a redraw of this result (e.g. changing
+      // language). No raw field values are added to the saved guide history.
+      h.querySelectorAll('[data-sg-form="code"] input').forEach(function (input) {
+        var draft = drafts.find(function (item) { return item.id === input.id; });
+        if (!draft) return;
+        input.value = draft.value;
+        if (draft.invalid) codeError(input);
+      });
+    }
     h.dataset.sgView = out.list ? 'matches' : 'guide';
     // Public catalogue bookmarks remain shareable. A personal search uses
     // the same short-lived, in-tab transfer as My Stay.
@@ -2323,6 +2406,23 @@
     if (el.matches && el.matches('.sg-doc-details') && el.open) track('document_form_detail_opened', {});
     if (el.matches && el.matches('.sg-evidence-details')) state.evidenceOpen = el.open;
   }, true);
+  function codeError(input) {
+    input.setAttribute('aria-invalid','true');
+    var warning = input.form.querySelector('[role=alert]');
+    if (!warning) {
+      warning = document.createElement('p');
+      warning.id = input.id + 'Help'; warning.setAttribute('role','alert');
+      input.form.appendChild(warning); input.setAttribute('aria-describedby',warning.id);
+    }
+    warning.textContent = root.tx?.('statusCheckInvalid') || tr(lang(),'searchCode');
+  }
+  document.addEventListener('input', function (event) {
+    var input = event.target;
+    if (!input.matches?.('[data-sg-form="code"] input[aria-invalid="true"]')) return;
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    input.form.querySelector('[role=alert]')?.remove();
+  });
   document.addEventListener('submit', function (event) {
     var form = event.target.closest && event.target.closest('[data-sg-form="code"]');
     if (!form || !state) return;
@@ -2332,15 +2432,18 @@
     if (typeof n === 'string') { state.history.push(snapshot()); state.status = n; state.answers = {__ignorePrefill:true}; state.variant = null; state.editing = false; state.askStatus = false; render(true); }
     else {
       var input = form.querySelector('input');
-      input.setAttribute('aria-invalid','true');
-      var warning = form.querySelector('[role=alert]');
-      if (!warning) {
-        warning = document.createElement('p');
-        warning.id = input.id + 'Help'; warning.setAttribute('role','alert');
-        form.appendChild(warning); input.setAttribute('aria-describedby',warning.id);
-      }
-      warning.textContent = lang() === 'ko' ? '아는 코드까지만 입력해 주세요. 예를 들어 E-7만 입력해도 돼요.' : 'Enter just the part you know. For example, E-7 is enough.';
-      input.focus();
+      codeError(input);
+      input.focus({preventScroll:true});
+      // Focusing the field alone can leave the error below a small viewport.
+      requestAnimationFrame(function () {
+        if (!form.isConnected || document.activeElement !== input) return;
+        var rect = form.getBoundingClientRect();
+        var viewport = root.visualViewport;
+        var top = viewport?.offsetTop || 0;
+        var bottom = top + (viewport?.height || innerHeight);
+        if (rect.top < top + 12 || rect.bottom > bottom - 12)
+          form.scrollIntoView({block:'center',behavior:'instant'});
+      });
     }
   });
   document.addEventListener('paradiso:results-rendered', function (event) {

@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "Solo titulares actuales",
     "lifecycleAbolished": "Estatus suprimido",
     "lifecycleUnverified": "Requiere verificación",
-    "unknownCode": "{code} no es un código de la guía oficial de octubre de 2026. Compruebe si hay errores de escritura o consulte el código principal.",
-    "notACode": "{code} no es un código de estatus de la guía oficial. Pruebe a describir su situación.",
+    "unknownCode": "No encontramos {code} en las fuentes oficiales disponibles aquí. Revise el código o consulte la categoría principal.",
+    "notACode": "No encontramos {code} en las fuentes oficiales disponibles aquí. Pruebe a describir su situación.",
     "waymakerAsk": "Describa su situación y obtenga los pasos y las fuentes en orden",
     "reader": "Leer los manuales",
     "readerSub": "Lea los manuales de visado y estancia por estatus y trámite (texto original en coreano).",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "Mantener el sector y buscar la ocupación",
   "jobOtherOcc": "Escribe tu trabajo o el código de ocupación.",
   "jobOtherInd": "Escribe la actividad de la empresa o el código del sector.",
-  "jobRestart": "Borrar la selección y volver a empezar"
+  "jobRestart": "Borrar la selección y volver a empezar",
+  "statusCheckPrompt": "¿Qué código quiere consultar?",
+  "statusCheckHint": "Elija una sugerencia o introduzca otro código. No hemos verificado su situación de residencia.",
+  "statusCodeSources": "Visado {visa} · Estancia {stay}",
+  "statusCodeField": "Código de residencia",
+  "statusCheckInvalid": "No se encontró ese código. Puede introducir solo la parte que conoce."
 }

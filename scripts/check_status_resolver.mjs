@@ -58,6 +58,31 @@ check('A. E-7-4 연장 inherits the E-7 common rule and says so', () => { const 
 check('A. E-7-1 연장 / E-8-1 연장 / E-8-7 연장 / E-9-1 연장 / E-9-5 연장 resolve without questions', () => { for (const q of ['E-7-1 연장', 'E-8-1 연장', 'E-8-7 연장', 'E-9-1 연장', 'E-9-5 연장']) { const r = run(q); assert(r.step.kind === 'resolved', `${q}: ${r.step.kind}`); } });
 check('A. compact codes resolve (F27, E74, D10T, G15)', () => { assert(run('F27 연장').step.target === 'F-2-7'); assert(run('E74 연장').step.displayCode === 'E-7-4'); assert(run('D10T 연장').step.target === 'D-10-T'); assert(run('G15 연장').step.target === 'G-1-5'); });
 check('A. an exact code still asks only when the subtype has phases (F-1-5, F-6-1)', () => { const w = walk('F-1-5 연장', ['first', 'childcare']); assert(questions(w).join(',') === 'f15_phase,f15_purpose', questions(w).join(',')); assert(w.last.kind === 'resolved' && w.last.scenario === 'first-extension-childcare'); const f6 = walk('F-6-1 연장', ['normal']); assert(questions(f6).join(',') === 'f61_phase' && f6.last.scenario === 'extension'); });
+check('Every unlisted subtype asks for a code before generating family requirements', () => {
+  const parents = Object.keys(bundle.codes).filter(code => /^[A-Z]-[0-9]{1,2}$/.test(code));
+  assert(parents.length >= 37, 'expected all public status families');
+  for (const parent of parents) {
+    const typed = parent + '-99';
+    if (bundle.codes[typed]) {
+      const actual = run(typed);
+      assert(actual.interp.codes[0].code === typed && !actual.step.codeReview, 'published ' + typed);
+      continue;
+    }
+    for (const query of [typed, typed + ' 연장', typed + ' 사증발급', typed + ' 연장 서류가 뭐예요?']) {
+      const result = run(query);
+      const step = result.step;
+      assert(step.codeReview && step.dimension === '__status2' && !result.model.status, 'missing code review for ' + query);
+      assert(step.options.some(o => o.id === parent) && step.showCodeForm && step.allowUnsure, 'no way forward ' + query);
+      assert(!result.model.fees && !/sg-doc-group-required|sg-fee-table/.test(result.html), 'premature requirements ' + query);
+      assert(result.html.includes(typed) && !result.html.includes(parent + '(으)로 이해'), 'scope ' + query);
+      const confirmed = run(query, {}, null, 'ko', parent);
+      assert(!confirmed.step.codeReview && confirmed.model.status === parent, 'explicit choice ' + query);
+      const unsure = run(query, {__status:'unsure'});
+      assert(!unsure.model.status && !unsure.step.codeReview, 'unanswered ' + query);
+    }
+  }
+});
+
 check('A. unknown subcode never becomes a real status (a known procedure asks for the status instead of a dead end)', () => { const r = run('F-9-9 연장'); assert(r.step.kind === 'need-status' && r.step.procedure === 'extension', `got ${r.step.kind}`); assert(!r.html.includes('체류자격을 찾지 못했어요'), 'no dead end'); assert(r.html.includes('sg-doc-group-required') === false, 'no checklist before the status is known'); const u = run('F-1-77 연장'); assert(u.interp.unknownCodes.includes('F-1-77') && u.interp.codes[0].code === 'F-1', 'falls back to the parent with a warning'); assert(u.html.includes('확인되지 않는 코드')); });
 
 /* B. parent + one discriminating answer */

@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "既存の在留者のみ",
     "lifecycleAbolished": "廃止された資格",
     "lifecycleUnverified": "要確認",
-    "unknownCode": "{code} は2026年10月の公式案内にないコードです。入力ミスがないか確認するか、上位コードをご覧ください。",
-    "notACode": "{code} は公式案内にある在留資格コードではありません。コードの代わりに今の状況を入力してみてください。",
+    "unknownCode": "収録された公式資料で {code} を確認できません。入力を確認するか、上位コードをご覧ください。",
+    "notACode": "収録された公式資料で {code} を確認できません。状況を入力してみてください。",
     "waymakerAsk": "状況を説明すると、手続きと根拠を順を追って整理します",
     "reader": "マニュアル原文を読む",
     "readerSub": "査証・滞在マニュアルの原文を在留資格・手続き別に読めます（韓国語）。",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "この業種を残して職種を検索",
   "jobOtherOcc": "仕事内容または職種コードを入力してください。",
   "jobOtherInd": "勤務先の事業内容または業種コードを入力してください。",
-  "jobRestart": "選択を消してやり直す"
+  "jobRestart": "選択を消してやり直す",
+  "statusCheckPrompt": "どのコードの案内を見ますか？",
+  "statusCheckHint": "候補を選ぶか、別のコードを入力してください。実際の在留資格は確認していません。",
+  "statusCodeSources": "査証 {visa} · 在留 {stay}",
+  "statusCodeField": "在留資格コード",
+  "statusCheckInvalid": "該当するコードが見つかりません。分かる部分だけ入力できます。"
 }

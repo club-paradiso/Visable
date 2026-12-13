@@ -127,3 +127,60 @@ test('a keyboard user can switch to help, recover the picker and open later resu
   await expect(page.locator('#step-3-code-pill:visible, #summary-code-tag:visible')).toContainText(code);
   await fits(page);
 });
+
+test('unverified subtypes require a choice, show both editions and reserve the family for exploration', async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  const sg=await search(page,'D-2-99 연장');
+  const warning=sg.locator('.sg-code-warning');
+  await expect(warning).toContainText('D-2-99');
+  await expect(warning).toContainText('2026-10-19');
+  await expect(warning).toContainText('2026-11-02');
+  await expect(sg.locator('.sg-interp')).not.toContainText('D-2');
+  await expect(sg.locator('.sg-question[data-sg-dim=__status2]')).toBeVisible();
+  await expect(sg.locator('.sg-doc-group-required,.sg-fee-table,.sg-matches,.sg-answer,.sg-doc-deep-link')).toHaveCount(0);
+  await expect(sg.locator('#sgCodeInput')).toHaveAttribute('placeholder','체류자격 코드');
+  await fits(page);
+  await sg.locator('.sg-option-unsure').click();
+  await expect(sg.locator('.sg-scope-help a[href="tel:1345"]')).toBeVisible();
+  await expect(sg.locator('.sg-doc-group-required,.sg-fee-table')).toHaveCount(0);
+  await expect(sg.locator('.sg-scope-help a[href^="prepare.html"]')).toHaveAttribute('href',/status=unknown/);
+  await sg.locator('[data-sg-action=ask-status]').click();
+  await sg.locator('.sg-option[data-sg-value="D-2"]').click();
+  await expect(sg.locator('.sg-interp-code')).toHaveText('D-2');
+  await expect(sg.locator('.sg-interp-proc')).toHaveText('체류기간 연장');
+});
+
+test('keep corrections local across language changes, accept a known subtype and clear the inline error', async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  const sg=await search(page,'F-6-99');
+  const input=sg.locator('#sgCodeInput');
+  await input.fill('F-6-98');
+  await input.press('Enter');
+  await expect(input).toHaveAttribute('aria-invalid','true');
+  const error=sg.locator('#sgCodeInputHelp');
+  await expect(error).toContainText('맞지 않아요');
+  await expect(error).toBeInViewport({ratio:0.95});
+  await page.evaluate(() => window.applyLanguage('ar'));
+  await expect(sg.locator('.sg-code-warning')).toHaveAttribute('lang','ar');
+  await expect(sg.locator('.sg-question')).toHaveAttribute('dir','rtl');
+  await expect(input).toHaveValue('F-6-98');
+  await expect(error).toContainText('رمز');
+  await fits(page);
+  expect(await page.evaluate(()=>[location.href,JSON.stringify(history.state)].join())).not.toContain('F-6-98');
+  await input.fill('F-6-1');
+  await expect(error).toHaveCount(0);
+  await expect(input).not.toHaveAttribute('aria-invalid','true');
+  await input.press('Enter');
+  await expect(sg.locator('.sg-interp-code')).toHaveText('F-6-1');
+  await expect(sg.locator('#sb-tab-guide')).toBeVisible();
+});
+
+test('a published -99 subtype remains exact and an unknown neighbour never borrows its checklist', async ({page}) => {
+  const sg=await search(page,'F-2-99');
+  await expect(sg.locator('.sg-interp-code')).toHaveText('F-2-99');
+  await expect(sg.locator('.sg-code-warning')).toHaveCount(0);
+  await search(page,'D-2-2 F-6-99 연장');
+  await expect(sg.locator('.sg-code-warning')).toContainText('F-6-99');
+  await expect(sg.locator('.sg-question[data-sg-dim=__status2]')).toBeVisible();
+  await expect(sg.locator('.sg-doc-group-required,.sg-fee-table,.sg-doc-deep-link')).toHaveCount(0);
+});

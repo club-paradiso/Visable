@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "Titulaires actuels uniquement",
     "lifecycleAbolished": "Statut supprimé",
     "lifecycleUnverified": "À vérifier",
-    "unknownCode": "{code} ne figure pas dans le guide officiel de octobre 2026. Vérifiez la saisie ou consultez le code parent.",
-    "notACode": "{code} n’est pas un code de statut du guide officiel. Essayez plutôt de décrire votre situation.",
+    "unknownCode": "Code {code} introuvable dans les sources officielles disponibles ici. Vérifiez la saisie ou consultez le code principal.",
+    "notACode": "Code {code} introuvable dans les sources officielles disponibles ici. Essayez de décrire votre situation.",
     "waymakerAsk": "Décrivez votre situation et obtenez les étapes et les sources dans l’ordre",
     "reader": "Lire les manuels",
     "readerSub": "Lisez les manuels visa et séjour par statut et par démarche (texte original coréen).",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "Garder ce secteur et chercher un métier",
   "jobOtherOcc": "Saisissez votre activité ou le code du métier.",
   "jobOtherInd": "Saisissez l’activité de votre employeur ou le code du secteur.",
-  "jobRestart": "Effacer les choix et recommencer"
+  "jobRestart": "Effacer les choix et recommencer",
+  "statusCheckPrompt": "Quel code voulez-vous consulter ?",
+  "statusCheckHint": "Choisissez une suggestion ou saisissez un autre code. Nous n’avons pas vérifié votre statut de séjour.",
+  "statusCodeSources": "Visa {visa} · Séjour {stay}",
+  "statusCodeField": "Code du statut",
+  "statusCheckInvalid": "Aucun code correspondant. Vous pouvez saisir uniquement la partie que vous connaissez."
 }

@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "Existing holders only",
     "lifecycleAbolished": "Abolished status",
     "lifecycleUnverified": "Needs checking",
-    "unknownCode": "{code} is not a code in the October 2026 official guidance. Check for a typo, or look at the parent code.",
-    "notACode": "{code} is not a status code in the official guidance. Try describing your situation instead.",
+    "unknownCode": "We could not find {code} in the official sources here. Check the spelling or look at the parent code.",
+    "notACode": "We could not find {code} in the official sources here. Try describing your situation instead.",
     "waymakerAsk": "Describe your situation and get the steps and sources in order",
     "reader": "Read the manuals",
     "readerSub": "Read the visa and residence manuals by status and procedure (Korean original).",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "Keep this industry and find an occupation",
   "jobOtherOcc": "Enter your work or occupation code.",
   "jobOtherInd": "Enter the employer’s business or industry code.",
-  "jobRestart": "Clear choices and start over"
+  "jobRestart": "Clear choices and start over",
+  "statusCheckPrompt": "Which code would you like to explore?",
+  "statusCheckHint": "Choose a suggestion or enter a different code. We have not verified your status.",
+  "statusCodeSources": "Visa {visa} · Stay {stay}",
+  "statusCodeField": "Status code",
+  "statusCheckInvalid": "No matching code here. You can enter just the part you know."
 }

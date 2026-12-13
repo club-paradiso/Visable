@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "Yalnızca mevcut sahipler",
     "lifecycleAbolished": "Kaldırılmış statü",
     "lifecycleUnverified": "Kontrol gerekli",
-    "unknownCode": "{code}, Ekim 2026 resmî kılavuzunda bulunan bir kod değil. Yazım hatası olup olmadığını kontrol edin veya üst koda bakın.",
-    "notACode": "{code}, resmî kılavuzdaki bir statü kodu değil. Bunun yerine durumunuzu anlatmayı deneyin.",
+    "unknownCode": "Buradaki resmî kaynaklarda {code} bulunamadı. Yazımı kontrol edin veya üst kategori koduna bakın.",
+    "notACode": "Buradaki resmî kaynaklarda {code} bulunamadı. Durumunuzu anlatmayı deneyin.",
     "waymakerAsk": "Durumunuzu anlatın, adımları ve dayanakları sırayla alın",
     "reader": "Kılavuzları oku",
     "readerSub": "Vize ve ikamet kılavuzlarını statü ve işleme göre okuyun (Korece orijinal metin).",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "Sektörü koru ve meslek ara",
   "jobOtherOcc": "Yaptığınız işi veya meslek kodunu girin.",
   "jobOtherInd": "Şirketin faaliyetini veya sektör kodunu girin.",
-  "jobRestart": "Seçimleri temizle ve yeniden ara"
+  "jobRestart": "Seçimleri temizle ve yeniden ara",
+  "statusCheckPrompt": "Hangi kodun rehberine bakmak istersiniz?",
+  "statusCheckHint": "Bir öneri seçin veya farklı bir kod girin. Gerçek ikamet statünüzü doğrulamadık.",
+  "statusCodeSources": "Vize {visa} · İkamet {stay}",
+  "statusCodeField": "İkamet statüsü kodu",
+  "statusCheckInvalid": "Eşleşen bir kod bulunamadı. Sadece bildiğiniz kısmı girebilirsiniz."
 }

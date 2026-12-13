@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "Para sa kasalukuyang may hawak lamang",
     "lifecycleAbolished": "Inalis na status",
     "lifecycleUnverified": "Kailangang suriin",
-    "unknownCode": "Ang {code} ay wala sa opisyal na gabay ng Oktubre 2026. Tingnan kung may mali sa pagta-type, o tingnan ang parent code.",
-    "notACode": "Ang {code} ay hindi status code sa opisyal na gabay. Subukang ilarawan ang sitwasyon mo.",
+    "unknownCode": "Hindi nakita ang {code} sa mga opisyal na sanggunian dito. Suriin ang code o tingnan ang pangunahing code.",
+    "notACode": "Hindi nakita ang {code} sa mga opisyal na sanggunian dito. Subukang ilarawan ang iyong sitwasyon.",
     "waymakerAsk": "Ilarawan ang sitwasyon mo at makuha ang mga hakbang at batayan nang sunod-sunod",
     "reader": "Basahin ang manwal",
     "readerSub": "Basahin ang mga manwal sa visa at paninirahan ayon sa status at proseso (orihinal na Korean).",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "Panatilihin ang industriya at maghanap ng trabaho",
   "jobOtherOcc": "Ilagay ang iyong gawain o code ng trabaho.",
   "jobOtherInd": "Ilagay ang negosyo ng kompanya o code ng industriya.",
-  "jobRestart": "Alisin ang mga pinili at magsimulang muli"
+  "jobRestart": "Alisin ang mga pinili at magsimulang muli",
+  "statusCheckPrompt": "Aling code ang gusto mong tingnan?",
+  "statusCheckHint": "Pumili sa mga mungkahi o maglagay ng ibang code. Hindi pa namin nakumpirma ang iyong katayuan sa pananatili.",
+  "statusCodeSources": "Visa {visa} · Pananatili {stay}",
+  "statusCodeField": "Code ng katayuan",
+  "statusCheckInvalid": "Walang katugmang code dito. Ilagay lang ang bahaging alam mo."
 }

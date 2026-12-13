@@ -1482,8 +1482,8 @@
     "lifecycleLegacy": "Nur bisherige Inhaber",
     "lifecycleAbolished": "Abgeschaffter Status",
     "lifecycleUnverified": "Prüfung nötig",
-    "unknownCode": "{code} ist kein Code im amtlichen Leitfaden vom Oktober 2026. Prüfen Sie die Eingabe oder sehen Sie sich den übergeordneten Code an.",
-    "notACode": "{code} ist kein Statuscode im amtlichen Leitfaden. Beschreiben Sie stattdessen Ihre Situation.",
+    "unknownCode": "{code} wurde in den hier verfügbaren amtlichen Quellen nicht gefunden. Prüfen Sie die Eingabe oder sehen Sie sich den übergeordneten Code an.",
+    "notACode": "{code} wurde in den hier verfügbaren amtlichen Quellen nicht gefunden. Beschreiben Sie stattdessen Ihre Situation.",
     "waymakerAsk": "Beschreiben Sie Ihre Situation und erhalten Sie Schritte und Quellen der Reihe nach",
     "reader": "Handbücher lesen",
     "readerSub": "Visum- und Aufenthaltshandbücher nach Status und Verfahren lesen (koreanischer Originaltext).",
@@ -1773,5 +1773,10 @@
   "jobKeepInd": "Branche beibehalten und Beruf suchen",
   "jobOtherOcc": "Tätigkeit oder Berufscode eingeben.",
   "jobOtherInd": "Geschäftstätigkeit oder Branchencode eingeben.",
-  "jobRestart": "Auswahl löschen und neu suchen"
+  "jobRestart": "Auswahl löschen und neu suchen",
+  "statusCheckPrompt": "Zu welchem Code möchten Sie mehr erfahren?",
+  "statusCheckHint": "Wählen Sie einen Vorschlag oder geben Sie einen anderen Code ein. Ihr Aufenthaltsstatus wurde nicht überprüft.",
+  "statusCodeSources": "Visum {visa} · Aufenthalt {stay}",
+  "statusCodeField": "Statuscode",
+  "statusCheckInvalid": "Kein passender Code gefunden. Geben Sie nur den Teil ein, den Sie kennen."
 }
