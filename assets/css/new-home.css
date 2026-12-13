@@ -114,54 +114,29 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
 :is(#dashboard, #kiip, #after, #hub, #waymaker, #interviewBridge, #sources) { scroll-margin-top: 64px; }
 
 /* ── Arrival ──────────────────────────────────────────────────────────── */
-.nh-hero {
-  position: relative; overflow: hidden; isolation: isolate;
-  padding: clamp(56px, 8vw, 112px) 0 clamp(48px, 6vw, 88px);
-  border-bottom: 1px solid var(--vp-line);
+#nhJump { display:none; }
+.nh-hero { padding-block:clamp(32px,5.4vw,72px); border-bottom:1px solid var(--vp-line); }
+.nh-hero-inner {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,.45fr); gap:48px; align-items:center;
+  max-width:calc(var(--nh-max) + 2 * var(--nh-pad)); margin:0 auto; padding-inline:var(--nh-pad);
 }
-/* The warm arrival light — New Home's own identity. It lives to the right of
-   the text column on wide screens and only as a faint corner wash on phones. */
-.nh-hero::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  inset: -30% -12% -20% 46%;
-  background:
-    radial-gradient(50% 48% at 58% 38%, rgba(232, 150, 110, 0.16) 0%, transparent 70%),
-    radial-gradient(46% 44% at 34% 72%, rgba(33, 79, 67, 0.055) 0%, transparent 72%),
-    radial-gradient(40% 40% at 80% 78%, rgba(240, 196, 120, 0.10) 0%, transparent 70%);
+.nh-title { color:var(--vp-ink); font-size:clamp(29px,4.1vw,48px); font-weight:760;
+  line-height:1.25; letter-spacing:-.035em; text-wrap:balance; }
+.nh-title:lang(ar) { letter-spacing:normal; }
+.nh-lead { margin:12px 0 0; max-width:34em; color:var(--vp-ink-2); font-size:17px; line-height:1.55; }
+.nh-cta-row,.nh-quick { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:22px; }
+.nh-quick { gap:0 18px; margin-top:10px; }
+.nh-quick a,.nh-boundary a { display:inline-flex; align-items:center; min-height:44px; font-size:15px; font-weight:650; text-underline-offset:4px; }
+.nh-quick a:first-child,.nh-boundary a { color:var(--vp-green); }
+.nh-boundary { font-size:16px; color:var(--vp-ink-2); line-height:1.6; border-inline-start:2px solid var(--vp-line-strong); padding-inline-start:24px; }
+.nh-boundary span { margin-inline:8px; }
+@media (max-width:900px) {
+  .nh-hero-inner { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .nh-section-nav-inner { display:none; }
+  #nhJump { display:block; min-height:48px; width:calc(100% - 2 * var(--nh-pad)); margin-inline:auto;
+    color:var(--vp-ink); background:var(--vp-paper); border:0; font:inherit; font-size:16px; }
+  .nh-boundary { border:0; padding:14px 0 0; border-top:1px solid var(--vp-line); font-size:15px; }
 }
-body[data-theme="dark"] .nh-hero::before {
-  background:
-    radial-gradient(50% 48% at 58% 38%, rgba(242, 164, 147, 0.12) 0%, transparent 70%),
-    radial-gradient(46% 44% at 34% 72%, rgba(155, 217, 189, 0.10) 0%, transparent 72%),
-    radial-gradient(40% 40% at 80% 78%, rgba(230, 194, 127, 0.07) 0%, transparent 70%);
-}
-.nh-hero-inner { max-width: calc(var(--nh-max) + 2 * var(--nh-pad)); margin: 0 auto; padding-inline: var(--nh-pad); }
-.nh-hero-copy { max-width: 680px; }
-.nh-kicker { display: inline-block; color: var(--vp-green); font-size: 15px; font-weight: 720; letter-spacing: -0.005em; }
-.nh-brand-wordmark {
-  width: 260px;
-  height: 52px;
-  margin-top: 16px;
-  overflow: hidden;
-}
-.nh-brand-wordmark-img {
-  display: block;
-  width: 260px;
-  height: 52px;
-  object-fit: contain;
-}
-.nh-title {
-  margin-top: 16px;
-  color: var(--vp-ink);
-  font-size: clamp(38px, 5.4vw, 68px); font-weight: 780;
-  line-height: 1.12; letter-spacing: -0.05em;
-  white-space: pre-line;
-}
-.nh-tagline { margin-top: 14px; color: var(--vp-coral); font-size: clamp(19px, 1.8vw, 22px); font-weight: 650; font-style: italic; letter-spacing: -0.01em; }
-.nh-lead { margin-top: 18px; max-width: 34em; color: var(--vp-ink-2); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.65; }
-.nh-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 32px; }
-
-/* Buttons: one primary per view, a quiet outline, and text links. */
 .nh-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 52px; padding: 0 22px;
@@ -183,13 +158,6 @@ body[data-theme="dark"] .nh-hero::before {
   text-decoration: underline; text-decoration-color: var(--vp-line-strong); text-underline-offset: 5px;
 }
 .nh-btn-secondary:hover { color: var(--vp-ink); text-decoration-color: currentColor; }
-.nh-proof-row { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 26px 0 0; padding: 0; list-style: none; }
-.nh-proof-row li { display: inline-flex; align-items: center; color: var(--vp-ink-2); font-size: 14.5px; font-weight: 600; }
-/* Plain facts separated by middots — no check marks next to "official
-   sources cited", which would read as a verification claim. */
-.nh-proof-row li + li::before { content: "·"; margin: 0 10px; color: var(--vp-ink-3); }
-/* The same notice closes the page (footer) and every hub detail dialog. */
-.nh-notice { display: none; }
 .nh-hero-foot { margin-top: 28px; color: var(--vp-ink-3); font-size: 12.5px; line-height: 1.6; }
 
 /* ── Sections ─────────────────────────────────────────────────────────── */
@@ -338,14 +306,18 @@ body[data-theme="dark"] .nh-hero::before {
 
 /* ── After approval: a checklist, two columns on wide screens ─────────── */
 .nh-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 32px 0 0; padding: 0; list-style: none; }
-.nh-checklist li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 18px 0 20px; border-top: 1px solid var(--vp-line); }
-.nh-check-box {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 22px; height: 22px; margin-top: 2px; border-radius: 5px;
-  border: 1.5px solid var(--vp-line-strong);
-  color: var(--vp-ink-3); font-size: 12px; font-weight: 800;
-}
-.nh-check-body strong { display: block; color: var(--vp-ink); font-size: 16.5px; font-weight: 720; line-height: 1.4; }
+.nh-checklist li { display:flex; flex-direction:column; padding:14px 0; border-top:1px solid var(--vp-line); }
+.nh-review { display:flex; gap:2px 12px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.nh-review p { color:var(--vp-ink-2); width:100%; margin-top:6px; font-size:15px; line-height:1.55; }
+.nh-review output { font-weight:680; }
+.nh-review button { color:var(--vp-green); min-height:44px; background:none; border:0; font:inherit; cursor:pointer; text-decoration:underline; }
+.nh-review button:disabled { color:var(--vp-ink-3); cursor:default; text-decoration:none; }
+.nh-review-item { display:flex; gap:12px; align-items:center; cursor:pointer; min-height:46px; font-size:16px; line-height:1.5; }
+.nh-review-item input { width:21px; height:21px; flex-shrink:0; margin:0; accent-color:var(--vp-green); }
+.nh-check-body { padding-inline-start:33px; }
+#nhAfterProgress { max-width:62ch; margin:18px 0 0; }
+.nh-checklist { margin-top:10px; }
+.nh-checklist strong { font-size:17px; line-height:1.5; }
 .nh-check-body > span { display: block; margin-top: 4px; color: var(--vp-ink-2); font-size: 15px; line-height: 1.6; }
 .nh-check-caution { color: var(--vp-coral); font-weight: 700; }
 
@@ -411,12 +383,10 @@ body[data-theme="dark"] .nh-hero::before {
   border: 1px solid var(--vp-line); border-radius: 999px;
   color: var(--vp-ink-3); font-size: 12px; font-weight: 700; white-space: nowrap;
 }
-.nh-source-flag {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px;
-  border: 1px dashed color-mix(in srgb, var(--vp-amber) 60%, var(--vp-line)); border-radius: 999px;
-  color: var(--vp-amber); font-size: 12px; font-weight: 700;
-}
-.nh-source-flag::before { content: "!"; font-weight: 900; }
+.nh-archive summary { cursor:pointer; line-height:1.5; color:var(--vp-green); min-height:44px; padding:10px 0; }
+.nh-archive>*+* { margin-top:8px; }
+.nh-source-flag,.nh-recorded { color:var(--vp-ink-2); font-size:15px; line-height:1.55; }
+.nh-source-flag { width:100%; border-inline-start:3px solid var(--vp-amber); padding-inline-start:10px; font-weight:670; }
 .nh-source-scope { color: var(--vp-ink); font-size: 14.5px; line-height: 1.6; }
 .nh-source-scope strong { font-weight: 700; }
 .nh-source-nav { color: var(--vp-ink-2); font-size: 13.5px; line-height: 1.55; }
@@ -461,7 +431,7 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
   background: var(--vp-surface); color: var(--vp-ink-2); font-size: 16px; cursor: pointer;
 }
 .nh-modal-close:hover { border-color: var(--vp-green); color: var(--vp-ink); }
-.nh-modal-body { padding: 20px 24px 22px; overflow-y: auto; overscroll-behavior: contain; }
+.nh-modal-body { min-height:0; padding: 20px 24px 22px; overflow-y: auto; overscroll-behavior: contain; }
 .nh-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--vp-line-soft); }
 .nh-modal-disclaimer { flex: 1 1 240px; color: var(--vp-ink-3); font-size: 13px; line-height: 1.55; }
 .nh-modal-body .nh-section-intro { margin: 0 0 16px; font-size: 15.5px; }
@@ -537,7 +507,7 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
 .nh-path-detail { display: grid; gap: 14px; }
 .nh-path-detail h5 { margin-bottom: 4px; color: var(--vp-ink); font-size: 14px; font-weight: 740; }
 .nh-path-detail ul { margin: 0; padding-left: 18px; }
-.nh-path-detail li { color: var(--vp-ink-2); font-size: 14.5px; line-height: 1.6; margin-bottom: 3px; }
+.nh-path-detail li { color: var(--vp-ink-2); font-size: 16px; line-height: 1.6; margin-bottom: 3px; }
 .nh-path-caution {
   padding: 10px 14px; border-left: 3px solid var(--vp-amber); border-radius: 0 var(--vp-r-sm) var(--vp-r-sm) 0;
   background: var(--vp-caution-bg); color: var(--vp-caution-ink); font-size: 14px; line-height: 1.6;
@@ -566,7 +536,6 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
 @media (max-width: 1023px) {
   .nh-index, .nh-sub-grid, .nh-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nh-pathway-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-  .nh-hero::before { inset: -20% -30% 30% 40%; }
 }
 @media (max-width: 760px) {
   .nh-start, .nh-index, .nh-sub-grid, .nh-hub-grid, .nh-cols, .nh-checklist, .nh-source-group { grid-template-columns: minmax(0, 1fr); }
@@ -589,22 +558,16 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
   .nh-section-nav a { min-height: 48px; padding: 0 11px; font-size: 14px; }
   /* The strip scrolls sideways on phones; fade the trailing edge so a cut-off
      label reads as "more", not as a clipping bug. */
-  .nh-section-nav-inner { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
 }
 @media (max-width: 680px) {
   body.product-new-home { --nh-pad: 20px; }
   .nh-lang-name { display: none; }
   .nh-lang-btn { padding: 0 8px; min-width: 44px; justify-content: center; }
   .nh-lang-menu { position: fixed; top: 60px; inset-inline-end: 16px; }
-  .nh-hero { padding: 40px 0 44px; }
-  .nh-hero::before { inset: -40% -60% 55% 30%; opacity: 0.8; }
-  .nh-title { font-size: clamp(30px, 9vw, 40px); line-height: 1.18; letter-spacing: -0.045em; }
+  .nh-hero { padding:24px 0 10px; }
   .nh-lead { font-size: 16.5px; }
-  .nh-cta-row { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 26px; }
+  .nh-cta-row { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 20px; }
   .nh-cta-row .nh-btn-primary { width: 100%; min-height: 54px; }
-  .nh-cta-row .nh-btn-secondary { justify-content: flex-start; font-size: 14.5px; }
-  .nh-proof-row { margin-top: 20px; }
-  .nh-proof-row li { font-size: 14px; }
   .nh-section-intro { font-size: 16px; }
   .nh-caution-inner { padding: 16px 18px; }
   .nh-source-card-top { align-items: flex-start; }
@@ -640,11 +603,10 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
   .nh-journey-dot, .nh-journey-link::after, .nh-path-toggle { transition: none; }
 }
 
-/* Canonical Figma wordmark stays legible without crowding the hero on phones. */
-@media (max-width: 680px) {
-  .nh-brand-wordmark { width: 220px; height: 44px; margin-top: 14px; }
-  .nh-brand-wordmark-img { width: 220px; height: 44px; }
-}
-
 /* 2026-12 UX/UI pass: 44px targets for source links and chips. */
 .nh-source-link, .nh-src-chip { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-height:480px) {
+  .nh-modal-overlay { padding:0; }
+  .nh-modal { display:block; max-height:100vh; max-height:100dvh; overflow:auto; }
+  .nh-modal-body { overflow:visible; }
+}

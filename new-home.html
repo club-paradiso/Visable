@@ -17,7 +17,7 @@
      owns the page; its colours, type and focus come from the shared tokens. -->
 <link rel="stylesheet" href="assets/css/visable-product-2026.css?v=20260925-family">
 <link rel="stylesheet" href="assets/css/civic-search.css">
-<link rel="stylesheet" href="assets/css/new-home.css?v=20260925-family">
+<link rel="stylesheet" href="assets/css/new-home.css?v=20261213">
 <link rel="stylesheet" href="assets/css/service-navigation.css">
 <script defer src="assets/js/journey-copy.js"></script>
 <script defer data-doc-render-only src="assets/js/document-help.js"></script>
@@ -44,7 +44,7 @@
 <header class="nh-topbar vf-bar">
   <a class="vf-home" href="index.html" id="nhBack"><img class="vf-wordmark" src="assets/brand/visable-wordmark.svg" alt="" width="92" height="28"><img class="vf-mark" src="assets/brand/visable-favicon.svg" alt="" width="30" height="30"><span class="sr-only" data-c="ui.backToParadiso">Visable로 돌아가기</span></a>
   <span class="vf-divider" aria-hidden="true"></span>
-  <span class="vf-product" aria-label="New Home">
+  <span class="vf-product nh-brand-wordmark">
     <img class="vf-product-wordmark vf-product-wordmark--new-home product-wordmark-light" src="assets/brand/new-home-wordmark.svg" alt="" width="110" height="22">
     <img class="vf-product-wordmark vf-product-wordmark--new-home product-wordmark-dark" src="assets/brand/new-home-wordmark-dark.svg" alt="" width="110" height="22">
     <span class="sr-only">New Home</span>
@@ -54,59 +54,51 @@
       <button type="button" class="nh-ctl nh-lang-btn" data-action="toggle-lang-menu" id="langBtn" aria-label="언어 선택" aria-haspopup="listbox" aria-expanded="false" aria-controls="nhLangMenu">KO</button>
       <div class="nh-lang-menu" id="nhLangMenu" role="listbox" aria-label="언어 선택" data-s2t="off"></div>
     </div>
-    <button type="button" class="nh-ctl vf-icon-btn nh-style-btn" data-action="toggle-theme" id="themeBtn" aria-label="테마 전환"><svg class="" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg><span class="sr-only" id="themeBtnLabel">Editorial</span></button>
     <button type="button" class="nh-ctl vf-icon-btn vf-theme-btn" data-action="toggle-brightness" id="brightBtn" aria-label="밝기 전환"><svg class="vf-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="vf-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
   </div>
 </header>
 <nav class="vs-service-nav" data-vs-service-nav aria-label="Visable"><a href="index.html#csTools">전체 도구</a><a href="index.html">비자·체류 검색</a><a href="ai.html">Waymaker 상담</a></nav>
 
-<nav class="nh-section-nav" aria-label="New Home">
-  <div class="nh-section-nav-inner">
-    <a href="#dashboard" data-c="nav.start"></a>
-    <a href="#kiip" data-c="nav.kiip"></a>
-    <a href="#after" data-c="nav.after"></a>
-    <a href="#hub" data-c="nav.hub"></a>
-    <a href="#sources" data-c="nav.sources"></a>
-  </div>
-</nav>
-
 <main id="nhMain" tabindex="-1">
-  <!-- Arrival. Left-aligned editorial hero (Visable's is centred search): what
-       New Home is, who it is for, and one first step. The warm light behind it
-       is the page's own identity and never sits under the text column. -->
   <section class="nh-hero">
     <div class="nh-hero-inner">
       <div class="nh-hero-copy">
-        <span class="nh-kicker" data-c="hero.kicker">New Home · 국적·귀화</span>
-        <div class="nh-brand-wordmark" aria-hidden="true">
-          <img class="nh-brand-wordmark-img product-wordmark-light" src="assets/brand/new-home-wordmark.svg" alt="" width="260" height="52">
-          <img class="nh-brand-wordmark-img product-wordmark-dark" src="assets/brand/new-home-wordmark-dark.svg" alt="" width="260" height="52">
-        </div>
-        <h1 class="nh-title" data-c="hero.title">귀화 · 국적회복 · 복수국적,
-내 상황에 맞는 서류와 절차를 확인하세요.</h1>
-        <p class="nh-tagline" data-c="hero.tagline">로그인 없이 이용하고, 공식 출처를 함께 표기합니다.</p>
+        <h1 class="nh-title" data-nh="title">국적·귀화 절차 찾기</h1>
         <p class="nh-lead" data-c="hero.lead"></p>
         <div class="nh-cta-row">
-          <button type="button" class="nh-btn nh-btn-primary" data-action="open-readiness"><span data-c="hero.ctaPrimary"></span><svg class="nh-btn-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
-          <a class="nh-btn nh-btn-secondary" href="index.html" data-c="hero.ctaSecondary"></a>
+          <button type="button" class="nh-btn nh-btn-primary" data-nh="ready" data-action="open-readiness" disabled>귀화 준비 점검</button>
+          <button type="button" class="nh-btn nh-btn-quiet" data-nh="find" data-action="open-pathfinder" disabled>내 상황에 맞는 경로 찾기</button>
         </div>
-        <ul class="nh-proof-row" aria-label="Service details">
-          <li><span data-c="hero.proofLogin"></span></li><li><span data-c="hero.proofTime"></span></li><li><span data-c="hero.proofSource"></span></li>
-        </ul>
-        <div class="nh-notice" role="note">
-          <span class="nh-notice-icon" aria-hidden="true">i</span>
-          <span data-c="notice"></span>
+        <div class="nh-quick">
+          <a href="nationality-interview-hub.html#interview" data-nh="interview">귀화 면접 연습</a>
+          <a class="nh-btn-secondary" href="index.html" data-nh="search">Visable</a>
         </div>
-        <p class="nh-hero-foot" data-c="hero.footnote"></p>
       </div>
+      <aside class="nh-boundary">
+        <p data-c="notice"></p>
+        <a href="#sources" data-c="nav.sources">공식 출처</a>
+        <span aria-hidden="true">·</span>
+        <a href="tel:1345">1345</a>
+      </aside>
     </div>
   </section>
 
+  <nav class="nh-section-nav" aria-label="New Home">
+    <div class="nh-section-nav-inner">
+      <a href="#dashboard" data-c="nav.start"></a>
+      <a href="#kiip" data-c="nav.kiip"></a>
+      <a href="#after" data-c="nav.after"></a>
+      <a href="#hub" data-c="nav.hub"></a>
+      <a href="#sources" data-c="nav.sources"></a>
+    </div>
+    <select id="nhJump" aria-label="바로 가기"></select>
+  </nav>
   <div class="nh-wrap">
     <section class="nh-dashboard" id="dashboard">
       <div class="nh-section-h"><h2 data-c="dashboard.title"></h2></div>
       <p class="nh-section-intro" data-c="dashboard.intro"></p>
       <div class="nh-grid" id="featureGrid"></div>
+      <p class="nh-hero-foot" data-c="hero.footnote"></p>
     </section>
   </div>
 
@@ -131,6 +123,7 @@
     <section class="nh-block" id="after">
       <div class="nh-section-h"><h2 data-c="afterApproval.title"></h2></div>
       <p class="nh-section-intro" data-c="afterApproval.intro"></p>
+      <div id="nhAfterProgress"></div>
       <ol class="nh-checklist" id="afterList"></ol>
       <p class="nh-inline-note" data-c="afterApproval.caution"></p>
     </section>
@@ -230,6 +223,7 @@
 </div>
 
 <script src="assets/js/zh-traditional.js"></script>
-<script src="assets/js/pages/new-home-main.js?v=20261104-p5"></script>
+<script src="assets/js/nationality-view.js"></script>
+<script src="assets/js/pages/new-home-main.js?v=20261213"></script>
 </body>
 </html>

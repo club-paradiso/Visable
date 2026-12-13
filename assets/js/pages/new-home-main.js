@@ -1,11 +1,8 @@
-// Moved verbatim from the inline <script> block of new-home.html (lines 240-1227 before the move; Phase 5 of the frontend rebuild, 2026-11-04).
-// Classic script loaded at the same document position, so it still runs synchronously at parse time in the same order.
 (function () {
   "use strict";
 
   // ── State ──────────────────────────────────────────────────────────────
   var LANG_KEY = 'paradiso:language';
-  var THEME_KEY = 'paradiso:editorial-theme';
   var BRIGHT_KEY = 'paradiso:brightness';
   var SUPPORTED = ['ko', 'en', 'zh-CN', 'zh-TW'];
   // Full canonical site locale cycle, in index.html LANGUAGE_OPTIONS order. The
@@ -48,7 +45,10 @@
   var activeOverlay = null;
   var activeRebuild = null; // re-render hook for the open modal on language switch
 
+  function copy(){return window.VisableNationalityText(selectedLocale);}
   function initialSelection() {
+    var requested = new URLSearchParams(location.search).get('lang');
+    if (LANG_ORDER.includes(requested)) return requested;
     try {
       // Read the shared global choice WITHOUT coercion: any canonical site locale
       // stays selected as-is (content falls back to ko via pick() if untranslated
@@ -103,34 +103,57 @@
 
   // ── Static text binding: elements carry a dotted content path attribute ──
   function applyStatic() {
-    document.documentElement.lang = tradTW ? 'zh-TW' : lang;
+    document.documentElement.lang = selectedLocale;
+    // Keep the language of the evidence explicit even when the service menu
+    // can offer more locales than the editorial text.
+    var edition = tradTW ? 'zh-TW' : lang;
+    document.querySelectorAll('main,footer,.nh-modal-overlay').forEach(function (node) { node.lang=edition; });
+    document.querySelectorAll('[data-nh]').forEach(function (node) {
+      node.textContent=copy()[node.dataset.nh] || window.VisableJourneyText(selectedLocale)[node.dataset.nh];
+      node.lang=selectedLocale;
+      node.dir='auto';
+      if (node.tagName==='BUTTON') node.disabled=false;
+    });
+    document.title=copy().title + ' | New Home · Visable';
     applyTradLayer(tradTW);
     document.querySelectorAll('[data-c]').forEach(function (node) {
       var val = resolve(content, node.getAttribute('data-c'));
       if (val != null) node.textContent = pick(val);
     });
+    var jump = document.getElementById('nhJump');
+    jump.setAttribute('aria-label',copy().sections);
+    jump.replaceChildren(new Option(copy().sections,''));
+    document.querySelectorAll('.nh-section-nav a').forEach(function (link) {
+      jump.add(new Option(link.textContent,link.hash.slice(1)));
+    });
+    jump.onchange=function(){
+      var section=document.getElementById(jump.value);
+      if (section) {
+        section.tabIndex=-1;
+        section.focus({preventScroll:true});
+        if (location.hash==='#'+jump.value) scrollTo(jump.value);
+        else location.hash=jump.value;
+      }
+      jump.value='';
+    };
     var langBtn = document.getElementById('langBtn');
     // Show the CURRENT selected locale, not the fallback content locale.
     if (langBtn) {
       // Same control as the Visable landing: code badge + native name.
-      langBtn.innerHTML = '<span class="nh-lang-code" aria-hidden="true">' + esc(LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + '</span>' +
+      langBtn.innerHTML = '<span class="nh-lang-code" aria-hidden="true">' + esc(LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + '</span> ' +
         '<span class="nh-lang-name">' + esc(LANG_LABEL[selectedLocale] || selectedLocale) + '</span>';
       langBtn.setAttribute('data-s2t', 'off');
       langBtn.setAttribute('aria-label', pick({ ko: '언어 선택', en: 'Choose language', 'zh-CN': '选择语言' }) + ' · ' + (LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + ' ' + (LANG_LABEL[selectedLocale] || selectedLocale));
     }
     renderLangMenu();
     updateLangNote(selectedLocale);
-    syncThemeLabel();
     // Locale-aware accessibility labels. These are attributes, so applyStatic's
     // [data-c] textContent pass does not reach them — they must be swapped here so
     // English-mode screen-reader users do not hear Korean labels.
     var a11y = {
-      themeBtn: { ko: '테마 전환', en: 'Toggle theme' },
       brightBtn: { ko: '밝기 전환', en: 'Toggle brightness' },
       close: { ko: '닫기', en: 'Close' }
     };
-    var themeBtnEl = document.getElementById('themeBtn');
-    if (themeBtnEl) themeBtnEl.setAttribute('aria-label', pick(a11y.themeBtn));
     var brightBtnEl = document.getElementById('brightBtn');
     if (brightBtnEl) brightBtnEl.setAttribute('aria-label', pick(a11y.brightBtn));
     document.querySelectorAll('[data-action="close-modal"]').forEach(function (n) {
@@ -249,7 +272,7 @@
   function richPathCardHtml(p) {
     var li = function (s) { return '<li>' + esc(s) + '</li>'; };
     var kc = fldArr(p, 'keyChecks').map(li).join('');
-    var ev = fldArr(p, 'requiredEvidenceGroups').map(li).join('');
+    var ev = fldArr(p, 'requiredEvidenceGroups').length;
     var ns = fldArr(p, 'nextSteps').map(li).join('');
     var pathIndex = (paths.paths || []).findIndex(function (item) { return item.id === p.id; });
     var pathNumber = String(pathIndex >= 0 ? pathIndex + 1 : 1).padStart(2, '0');
@@ -264,7 +287,7 @@
       '<div class="nh-path-body"><div class="nh-path-detail">' +
       '<div><h5>' + esc(pick(content.ui.whoLabel)) + '</h5><ul><li>' + esc(fld(p, 'who')) + '</li></ul></div>' +
       (kc ? '<div><h5>' + esc(pick(content.ui.keyChecksLabel)) + '</h5><ul>' + kc + '</ul></div>' : '') +
-      (ev ? '<div><h5>' + esc(pick(content.ui.evidenceLabel)) + '</h5><ul>' + ev + '</ul></div>' : '') +
+      (ev ? '<div><h5>' + esc(pick(content.ui.evidenceLabel)) + '</h5><div class="nh-marks"></div><div class="nh-evidence"></div></div>' : '') +
       (ns ? '<div><h5>' + esc(pick(content.ui.nextStepsLabel)) + '</h5><ul>' + ns + '</ul></div>' : '') +
       '<div class="nh-path-caution">' + esc(fld(p, 'caution')) + '</div>' +
       '<div><h5>' + esc(pick(content.ui.sourcesLabel)) + '</h5>' + srcChipsHtml(p.sourceIds) + '</div>' +
@@ -273,8 +296,16 @@
   }
   function wirePathCards(container) {
     container.querySelectorAll('.nh-path-head').forEach(function (head) {
+      var card = head.closest('.nh-path-card');
+      var group = card.querySelector('.nh-evidence');
+      var path=pathById(card.dataset.path);
+      if (group && path) {
+        fldArr(path,'requiredEvidenceGroups').forEach(function(label,index){
+          group.append(reviewItem('evidence.'+path.id+'.'+index,label));
+        });
+        trackReview(card.querySelector('.nh-marks'),group);
+      }
       head.addEventListener('click', function () {
-        var card = head.closest('.nh-path-card');
         var open = card.classList.toggle('open');
         head.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
@@ -306,17 +337,61 @@
     box.innerHTML = html;
   }
 
+  // Track only which lines the reader has reviewed in this document. Never
+  // store the wizard's answers or infer that the person qualifies or filed.
+  var reviewed = new Set();
+  function reviewItem(key, label) {
+    var row=el('label','nh-review-item');
+    var box=document.createElement('input');
+    box.type='checkbox';
+    box.autocomplete='off';
+    box.checked=reviewed.has(key);
+    box.dataset.read=key;
+    row.append(box,el('strong',null,esc(label)));
+    return row;
+  }
+  function trackReview(host, list) {
+    var panel=el('div','nh-review');
+    panel.lang=selectedLocale;
+    panel.dir=selectedLocale==='ar'?'rtl':'ltr';
+    var boxes=Array.from(list.querySelectorAll('input[data-read]'));
+    var status=el('output');
+    var clear=el('button',null,esc(copy().clear));
+    clear.type='button';
+    function sync(){
+      var count=boxes.filter(function(box){ return box.checked; }).length;
+      status.textContent=copy().reviewed+' '+count+' / '+boxes.length;
+      clear.disabled=!count;
+    }
+    boxes.forEach(function(box){
+      box.onchange=function(){
+        if (box.checked) reviewed.add(box.dataset.read);
+        else reviewed.delete(box.dataset.read);
+        sync();
+      };
+    });
+    clear.onclick=function(){
+      boxes.forEach(function(box){reviewed.delete(box.dataset.read); box.checked=false;});
+      sync();
+      boxes[0]?.focus();
+    };
+    panel.append(el('p',null,esc(copy().scope)),status,clear);
+    host.replaceChildren(panel);
+    sync();
+  }
+
   function renderAfter() {
     var list = document.getElementById('afterList');
-    list.innerHTML = '';
+    list.replaceChildren();
     content.afterApproval.groups.forEach(function (g) {
-      var caution = g.caution ? '<span class="nh-check-caution"> ⚠ ' + esc(pick(g.caution)) + '</span>' : '';
-      list.appendChild(el('li', null,
-        '<span class="nh-check-box" aria-hidden="true">✓</span>' +
-        '<span class="nh-check-body"><strong>' + esc(pick(g.label)) + '</strong>' +
+      var row=document.createElement('li');
+      var caution=g.caution ? ' <span class="nh-check-caution">'+esc(pick(g.caution))+'</span>' : '';
+      row.append(reviewItem('after.'+g.id,pick(g.label)),el('div','nh-check-body',
         '<span>' + esc(pick(g.explain)) + ' · ' + esc(pick(g.prepare)) + caution + '</span>' +
-        srcChipsHtml(g.sourceIds) + '</span>'));
+        srcChipsHtml(g.sourceIds)));
+      list.append(row);
     });
+    trackReview(document.getElementById('nhAfterProgress'),list);
   }
 
   function renderHub() {
@@ -352,6 +427,12 @@
     if (!panel || !sources) return;
     panel.innerHTML = '';
     var verify = pick(content.ui.verifyBadge);
+    // These dates describe the checked edition. A scheduled amendment in an
+    // old registry is never evidence that the law is still pending (or that a
+    // particular provision applies). Keep the source notes as dated history.
+    var amendment=sourceById('law-nationality-act-2026-amendment');
+    var today=new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10);
+    var review=amendment && amendment.effectiveDate && amendment.effectiveDate<=today;
     (sources.groups || []).forEach(function (grp) {
       var items = (sources.sources || []).filter(function (s) { return s.group === grp.id; });
       if (!items.length) return;
@@ -359,7 +440,10 @@
       wrap.appendChild(el('p', 'nh-source-group-title', esc(pick(grp))));
       items.forEach(function (s) {
         var flag = s.contentVerified ? '' : '<span class="nh-source-flag">' + esc(verify) + '</span>';
-        if (s.reflection === 'correction_signal_only') flag += '<span class="nh-source-flag">' + esc(pick(content.ui.futureEffectiveBadge)) + '</span>';
+        var historical = review && (s===amendment || s.sourceId==='law-nationality-act');
+        var recordedBadge = s.reflection==='correction_signal_only' ? pick(content.ui.futureEffectiveBadge) : '';
+        if (historical) flag += '<span class="nh-source-flag" lang="'+esc(selectedLocale)+'" dir="auto">'+esc(copy().now)+'</span>';
+        else if (recordedBadge) flag += '<span class="nh-source-flag">' + esc(recordedBadge) + '</span>';
         var nav = (lang === 'en' ? s.navHintEn : s.navHintKo) || '';
         var scope = (lang === 'en' ? s.scopeEn : s.scopeKo) || '';
         var jurisdiction = (lang === 'en' ? s.jurisdictionEn : s.jurisdictionKo) || '';
@@ -372,11 +456,14 @@
         if (s.accessedAt) meta.push(esc(pick(content.ui.sourceAccessedLabel)) + ' ' + esc(s.accessedAt));
         wrap.appendChild(el('div', 'nh-source-card',
           '<div class="nh-source-card-top">' +
-          '<a class="nh-source-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(srcTitle(s)) + '</a>' +
+          '<a class="nh-source-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(historical ? srcTitle(s).split(' - ')[0] : srcTitle(s)) + '</a>' +
           '<span class="nh-source-type">' + esc(sourceClassLabel(s)) + '</span>' + flag + '</div>' +
+          (historical && recordedBadge ? '<p class="nh-recorded"><span lang="'+esc(selectedLocale)+'" dir="auto">'+esc(copy().recorded)+'</span> ('+esc(s.accessedAt)+') · <q>'+esc(recordedBadge)+'</q></p>' : '') +
+          (historical ? '<details class="nh-archive"><summary lang="'+esc(selectedLocale)+'" dir="auto">'+esc(copy().recorded)+' · '+esc(s.accessedAt)+'</summary><p>'+esc(srcTitle(s))+'</p>' : '') +
           (scope ? '<p class="nh-source-scope"><strong>' + esc(pick(content.ui.sourceScopeLabel)) + ':</strong> ' + esc(scope) + '</p>' : '') +
           (nav ? '<div class="nh-source-nav">' + esc(pick(content.ui.navLabel)) + ': ' + esc(nav) + '</div>' : '') +
-          (meta.length ? '<div class="nh-source-meta">' + meta.map(function (item) { return '<span>' + item + '</span>'; }).join('') + '</div>' : '')));
+          (meta.length ? '<div class="nh-source-meta">' + meta.map(function (item) { return '<span>' + item + '</span>'; }).join('') + '</div>' : '') +
+          (historical ? '</details>' : '')));
       });
       panel.appendChild(wrap);
     });
@@ -406,6 +493,7 @@
   }
 
   function trap(e) {
+    if (document.querySelector('dialog[open]')) return;
     if (e.key !== 'Tab' || !activeOverlay) return;
     var f = focusables(activeOverlay);
     if (!f.length) return;
@@ -414,10 +502,20 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
+  // A neutral history marker lets mobile Back dismiss a sheet. Neither
+  // the selected path nor any answers belong in history, URLs or storage.
+  var background=[];
+  var launcher=null;
   function openOverlay(id, rebuild) {
     var ov = document.getElementById(id);
     if (!ov) return;
-    lastFocus = document.activeElement;
+    if (!activeOverlay) {
+      lastFocus=launcher || document.activeElement;
+      if (!history.state?.nhSheet) history.pushState({nhSheet:true},'');
+      background=Array.from(document.querySelectorAll('body > header,body > nav,body > main,body > footer,.skip-link'))
+        .filter(function(node){return !node.inert;});
+      background.forEach(function(node){node.inert=true;});
+    }
     activeOverlay = ov;
     activeRebuild = rebuild || null;
     ov.classList.add('active');
@@ -430,16 +528,32 @@
     else if (f.length) f[0].focus();
   }
 
-  function closeOverlay() {
+  function closeOverlay(keepEntry) {
     if (!activeOverlay) return;
-    activeOverlay.classList.remove('active');
-    activeOverlay.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-    document.removeEventListener('keydown', trap);
-    activeOverlay = null;
-    activeRebuild = null;
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
-    lastFocus = null;
+    var sheet=activeOverlay;
+    activeOverlay=null;
+    activeRebuild=null;
+    document.body.style.overflow='';
+    document.removeEventListener('keydown',trap);
+    background.forEach(function(node){node.inert=false;});
+    background=[];
+    if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
+    lastFocus=null;
+    sheet.classList.remove('active');
+    sheet.setAttribute('aria-hidden','true');
+    sheet.querySelector('.nh-modal-body').replaceChildren();
+    sheet.querySelector('.nh-modal-foot').replaceChildren();
+    readinessAnswers={};
+    pfAnswers={};
+    if (!keepEntry && history.state?.nhSheet) history.back();
+  }
+  window.addEventListener('popstate',function(){ if (activeOverlay) closeOverlay(true); });
+
+  function editAnswers(foot,rebuild) {
+    var back=el('button','nh-btn-sm',esc(pick(content.ui.back)));
+    back.type='button';
+    back.onclick=rebuild;
+    foot.append(back);
   }
 
   // ── Readiness check (one question per screen) ──────────────────────────────
@@ -468,6 +582,7 @@
     var progress = el('p', 'nh-progress', esc(progressText));
     progress.setAttribute('role', 'progressbar');
     progress.setAttribute('aria-valuemin', '1');
+    progress.setAttribute('aria-labelledby','readinessTitle');
     progress.setAttribute('aria-valuemax', String(qs.length));
     progress.setAttribute('aria-valuenow', String(readinessStep + 1));
     progress.setAttribute('aria-valuetext', progressText);
@@ -482,7 +597,7 @@
     q.options.forEach(function (o) {
       var checked = readinessAnswers[q.id] === o.value ? ' checked' : '';
       var label = el('label', 'nh-opt',
-        '<input type="radio" name="' + esc(q.id) + '" value="' + esc(o.value) + '"' + checked + '>' +
+        '<input type="radio" autocomplete="off" name="' + esc(q.id) + '" value="' + esc(o.value) + '"' + checked + '>' +
         '<span>' + esc(pick(o.label)) + '</span>');
       opts.appendChild(label);
     });
@@ -522,7 +637,8 @@
 
     foot.appendChild(back);
     foot.appendChild(next);
-    legend.focus();
+    body.scrollTop=0;
+    legend.focus({preventScroll:true});
   }
 
   function evaluateReadiness(a) {
@@ -605,7 +721,8 @@
     again.addEventListener('click', function () { readinessStep = 0; readinessAnswers = {}; buildReadinessStep(); });
     var pf = el('button', 'nh-btn-sm primary', esc(pick(flows.pathFinder.title)));
     pf.type = 'button';
-    pf.addEventListener('click', function () { closeOverlay(); openPathfinder(); });
+    pf.addEventListener('click', function () { closeOverlay(true); openPathfinder(); });
+    editAnswers(foot,buildReadinessStep);
     foot.appendChild(again);
     foot.appendChild(pf);
     body.scrollTop = 0;
@@ -656,6 +773,7 @@
     var progress = el('p', 'nh-progress', esc(progressText));
     progress.setAttribute('role', 'progressbar');
     progress.setAttribute('aria-valuemin', '1');
+    progress.setAttribute('aria-labelledby','pathfinderTitle');
     progress.setAttribute('aria-valuemax', String(steps.length));
     progress.setAttribute('aria-valuenow', String(pfStep + 1));
     progress.setAttribute('aria-valuetext', progressText);
@@ -669,7 +787,7 @@
     step.options.forEach(function (o) {
       var checked = pfAnswers[step.id] === o.value ? ' checked' : '';
       opts.appendChild(el('label', 'nh-opt',
-        '<input type="radio" name="' + esc(step.id) + '" value="' + esc(o.value) + '"' + checked + '><span>' + esc(pick(o.label)) + '</span>'));
+        '<input type="radio" autocomplete="off" name="' + esc(step.id) + '" value="' + esc(o.value) + '"' + checked + '><span>' + esc(pick(o.label)) + '</span>'));
     });
     fs.appendChild(opts);
     body.appendChild(fs);
@@ -677,8 +795,8 @@
     foot.innerHTML = '';
     var back = el('button', 'nh-btn-sm', esc(pick(content.ui.back)));
     back.type = 'button';
-    back.style.visibility = pfStep === 0 ? 'hidden' : 'visible';
-    back.addEventListener('click', function () { pfStep--; buildPathfinderStep(); });
+    if (pfStep===0) back.textContent=pick(content.ui.close);
+    back.addEventListener('click', function () { if (pfStep===0) closeOverlay(); else {pfStep--; buildPathfinderStep();} });
     var next = el('button', 'nh-btn-sm primary', esc(pick(isLast ? content.ui.viewResult : content.ui.next)));
     next.type = 'button';
     next.disabled = pfAnswers[step.id] == null;
@@ -698,7 +816,8 @@
     });
     foot.appendChild(back);
     foot.appendChild(next);
-    legend.focus();
+    body.scrollTop=0;
+    legend.focus({preventScroll:true});
   }
 
   function pfRoutes(a) {
@@ -707,7 +826,8 @@
     var routes = opt ? (opt.routesTo || []).slice() : [];
     if (a.pf_start === 'overseas' && a.pf_situation === 'restoreVsNat') routes = ['restoration', 'determination', 'general'];
     if (a.pf_start === 'restore' && a.pf_situation === 'lostByForeign') routes = ['restoration'];
-    if (a.pf_start === 'applied') routes = ['after'];
+    // Filing and receiving an approval notice are different events.
+    if (a.pf_start === 'applied') return a.pf_situation==='afterApproval' ? ['after'] : [];
     if (a.pf_start === 'dual') routes = ['dual'];
     if (!routes.length) routes = ['general', 'marriage', 'family', 'restoration'];
     return routes;
@@ -725,6 +845,20 @@
     head.appendChild(resultHeading);
     head.appendChild(el('p', 'nh-section-intro', esc(pick(pf.resultIntro))));
     body.appendChild(head);
+    if (pfAnswers.pf_start==='applied' && pfAnswers.pf_situation!=='afterApproval') {
+      var topic=pfAnswers.pf_situation==='waiting' ? 'progress-inquiry' : 'eligibility-review';
+      body.insertAdjacentHTML('beforeend',hubRows(content.hub.items.find(function(item){ return item.id===topic; })));
+      var situation=pf.step2.byChoice.applied.find(function(entry){return entry.value===pfAnswers.pf_situation;});
+      if (situation) head.appendChild(el('h4',null,esc(pick(situation.label))));
+      if (pfAnswers.pf_situation==='supplement') {
+        body.appendChild(el('p','nh-result-note',esc(pick(flows.readiness.messages.officialAlways))));
+      }
+    }
+    if (pfAnswers.pf_situation==='examNotice' || pfAnswers.pf_blocker==='exam') {
+      var practice=el('a','nh-btn-sm',esc(window.VisableJourneyText(selectedLocale).interview));
+      practice.href='nationality-interview-hub.html#interview';
+      body.appendChild(practice);
+    }
     pfRoutes(pfAnswers).forEach(function (id) {
       var p = pathById(id);
       if (p) body.insertAdjacentHTML('beforeend', richPathCardHtml(p));
@@ -740,6 +874,7 @@
     again.addEventListener('click', function () { pfStep = 0; pfAnswers = {}; buildPathfinderStep(); });
     var wm = el('a', 'nh-btn-sm primary', esc(pick(content.ui.openWaymaker)));
     wm.href = 'ai.html?domain=nationality';
+    editAnswers(foot,buildPathfinderStep);
     foot.appendChild(again);
     foot.appendChild(wm);
     body.scrollTop = 0;
@@ -757,21 +892,40 @@
   }
 
   // ── Hub detail ───────────────────────────────────────────────────────────
+  function hubRows(item) {
+    var rows = '<div class="nh-detail-row"><p>' + esc(pick(item.desc)) + '</p></div>';
+    if (item.who) rows += '<div class="nh-detail-row"><h4>' + esc(pick(content.ui.whoLabel)) + '</h4><p>' + esc(pick(item.who)) + '</p></div>';
+    if (item.firstCheck) rows += '<div class="nh-detail-row"><h4>' + esc(pick(content.ui.firstCheckLabel)) + '</h4><p>' + esc(pick(item.firstCheck)) + '</p></div>';
+    if (item.caution) rows += '<div class="nh-path-caution">' + esc(pick(item.caution)) + '</div>';
+    if (item.sourceIds && item.sourceIds.length) rows += '<div class="nh-detail-row"><h4>' + esc(pick(content.ui.sourcesLabel)) + '</h4>' + srcChipsHtml(item.sourceIds) + '</div>';
+    return rows;
+  }
   function openHubDetail(id) {
     var item = content.hub.items.filter(function (x) { return x.id === id; })[0];
     if (!item) return;
     document.getElementById('detailTitle').textContent = pick(item.label);
     var body = document.getElementById('detailBody');
     var foot = document.getElementById('detailFoot');
-    var rows = '<div class="nh-detail-row"><p>' + esc(pick(item.desc)) + '</p></div>';
-    if (item.who) rows += '<div class="nh-detail-row"><h4>' + esc(pick(content.ui.whoLabel)) + '</h4><p>' + esc(pick(item.who)) + '</p></div>';
-    if (item.firstCheck) rows += '<div class="nh-detail-row"><h4>' + esc(pick(content.ui.firstCheckLabel)) + '</h4><p>' + esc(pick(item.firstCheck)) + '</p></div>';
-    if (item.caution) rows += '<div class="nh-path-caution">' + esc(pick(item.caution)) + '</div>';
-    if (item.sourceIds && item.sourceIds.length) rows += '<div class="nh-detail-row"><h4>' + esc(pick(content.ui.sourcesLabel)) + '</h4>' + srcChipsHtml(item.sourceIds) + '</div>';
+    var rows=hubRows(item);
+    var associated = {
+      'naturalization-general':['general'], 'naturalization-simplified':['marriage','family'],
+      'naturalization-special':['special'],talent:['special'],restoration:['restoration'],determination:['determination'],
+      dual:['dual'],pledge:['dual'],loss:['loss'],renunciation:['renunciation'],gazette:['after']
+    };
+    (associated[id] || []).forEach(function(key) {
+      var path=pathById(key);
+      if (path) rows+=richPathCardHtml(path);
+    });
     rows += '<p class="nh-inline-note">' + esc(pick(content.hub.expansionNote)) + '</p>';
     body.innerHTML = rows;
+    wirePathCards(body);
     foot.innerHTML = '';
-    foot.appendChild(el('span', 'nh-modal-disclaimer', esc(pick(content.notice))));
+    body.appendChild(el('p','nh-inline-note',esc(pick(content.notice))));
+    var docs=el('button','nh-btn-sm',esc(window.VisableJourneyText(selectedLocale).docs));
+    docs.type='button';
+    docs.dataset.library='';
+    docs.setAttribute('aria-haspopup','dialog');
+    foot.appendChild(docs);
     var wm = el('a', 'nh-btn-sm primary', esc(pick(content.ui.openWaymaker)));
     wm.href = 'ai.html?domain=nationality';
     foot.appendChild(wm);
@@ -779,26 +933,6 @@
   }
 
   // ── Theme / brightness / language ────────────────────────────────────────
-  function currentTheme() {
-    var t = document.documentElement.getAttribute('data-theme');
-    return t === 'archive_diary' ? 'archive_diary' : 'civic_editorial';
-  }
-  function toggleTheme() {
-    var next = currentTheme() === 'civic_editorial' ? 'archive_diary' : 'civic_editorial';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-    syncThemeLabel();
-    syncMeta();
-  }
-  // The style button is icon-only; its current style travels in the hidden
-  // label and the tooltip.
-  function syncThemeLabel() {
-    var name = currentTheme() === 'archive_diary' ? 'Editorial-pop' : 'Editorial';
-    var label = document.getElementById('themeBtnLabel');
-    if (label) label.textContent = name;
-    var btn = document.getElementById('themeBtn');
-    if (btn) btn.setAttribute('title', pick({ ko: '화면 스타일', en: 'Page style', 'zh-CN': '页面风格' }) + ' · ' + name);
-  }
   function toggleBrightness() {
     var dark = document.body.getAttribute('data-theme') === 'dark';
     if (dark) document.body.removeAttribute('data-theme');
@@ -824,7 +958,9 @@
         note.setAttribute('data-s2t', 'off');
         bar.insertAdjacentElement('afterend', note);
       }
-      note.textContent = '이 페이지는 선택한 언어 번역 준비 중입니다 · This page is not yet translated into the selected language.';
+      note.lang=sel;
+      note.dir='auto';
+      note.textContent=copy().fallback;
     } else if (note) {
       note.remove();
     }
@@ -835,7 +971,7 @@
     menu.innerHTML = LANG_ORDER.map(function (code) {
       var selected = code === selectedLocale;
       var translated = !!LANG_TRANSLATED[code];
-      var note = translated ? '' : '<span class="nh-lang-option-note">이 페이지 번역 준비 중</span>';
+      var note = translated ? '' : '<span class="nh-lang-option-note" lang="'+esc(code)+'" dir="auto">'+esc(window.VisableNationalityText(code).fallback)+'</span>';
       return '<button type="button" class="nh-lang-option" role="option" aria-selected="' + (selected ? 'true' : 'false') +
         '" data-action="select-language" data-lang="' + esc(code) + '">' +
         '<span class="nh-lang-option-code">' + esc(LANG_SHORT[code] || code.toUpperCase()) + '</span>' +
@@ -850,7 +986,10 @@
     var open = forceOpen === undefined ? !menu.classList.contains('open') : !!forceOpen;
     menu.classList.toggle('open', open);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) renderLangMenu();
+    if (open) {
+      renderLangMenu();
+      menu.querySelector('[aria-selected=true]')?.focus();
+    }
   }
   function setLanguage(code) {
     if (LANG_ORDER.indexOf(code) < 0) return;
@@ -860,8 +999,14 @@
     // Preserve the shared global language choice across Visable surfaces.
     try { localStorage.setItem(LANG_KEY, selectedLocale); } catch (e) {}
     applyTradLayer(tradTW);
+    var url=new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang',code);
+      history.replaceState(history.state,'',url);
+    }
     toggleLangMenu(false);
     renderAll();
+    document.getElementById('langBtn').focus({preventScroll:true});
   }
   function syncMeta() {
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -875,10 +1020,10 @@
     var t = e.target.closest('[data-action]');
     if (!t) return;
     var action = t.getAttribute('data-action');
+    if (!content && !['toggle-brightness','toggle-lang-menu','select-language'].includes(action)) return;
     var handlers = {
       'toggle-lang-menu': function () { toggleLangMenu(); },
       'select-language': function () { setLanguage(t.getAttribute('data-lang')); },
-      'toggle-theme': toggleTheme,
       'toggle-brightness': toggleBrightness,
       'open-readiness': openReadiness,
       'open-pathfinder': openPathfinder,
@@ -893,7 +1038,8 @@
     };
     if (handlers[action]) {
       if (t.tagName !== 'A') e.preventDefault();
-      handlers[action]();
+      launcher=activeOverlay ? null : t;
+      try { handlers[action](); } finally { launcher=null; }
     }
   });
 
@@ -908,6 +1054,17 @@
   // ESC closes the language menu first, then the active modal.
   document.addEventListener('keydown', function (e) {
     var menu = document.getElementById('nhLangMenu');
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target.closest?.('#nhLangMenu') && ['ArrowUp','ArrowDown','Home','End'].includes(e.key)) {
+      var choices=Array.from(menu.querySelectorAll('[role=option]'));
+      var index=choices.indexOf(e.target);
+      e.preventDefault();
+      if (e.key==='Home') index=0;
+      else if (e.key==='End') index=choices.length-1;
+      else index=(index+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length;
+      choices[index].focus();
+      return;
+    }
     if (e.key === 'Escape' && menu && menu.classList.contains('open')) {
       e.preventDefault();
       toggleLangMenu(false);
@@ -920,7 +1077,7 @@
 
   function scrollTo(id) {
     var n = document.getElementById(id);
-    if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (n) n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block: 'start' });
   }
 
   // In-page navigation marks the section being read (aria-current), so the
@@ -947,8 +1104,10 @@
   function showLoadError() {
     var main = document.getElementById('nhMain');
     if (main) {
-      main.innerHTML = '<div class="nh-loaderr" role="alert"><p>콘텐츠를 불러오지 못했습니다. / Content could not be loaded.</p>' +
-        '<button type="button" id="nhRetry">다시 시도 / Retry</button><p><a href="index.html">← Visable</a></p></div>';
+      var text=window.VisableJourneyText(selectedLocale);
+      main.lang=selectedLocale;
+      main.innerHTML = '<div class="nh-loaderr" role="alert" dir="auto"><p>'+esc(text.failed)+'</p>' +
+        '<button type="button" id="nhRetry">'+esc(text.retry)+'</button><p><a href="index.html">← Visable</a> · <a href="tel:1345">1345</a></p></div>';
       document.getElementById('nhRetry').addEventListener('click', function () { location.reload(); });
     }
   }
@@ -964,6 +1123,15 @@
       getJson('data/nationality_flows.json', 'flows'),
       getJson('data/nationality_sources.json', 'sources')
     ]).then(function (res) {
+      var sourceHosts=['www.immigration.go.kr','mojminwon.moj.go.kr','www.hikorea.go.kr','www.socinet.go.kr',
+        'www.kiiptest.org','www.moj.go.kr','www.law.go.kr','gwanbo.go.kr','easylaw.go.kr'];
+      if (![res[0]?.features,res[0]?.hub?.items,res[0]?.afterApproval?.groups,res[1]?.paths,
+            res[2]?.pathFinder?.step1?.options,res[2]?.readiness?.questions,res[3]?.sources].every(function(items){
+              return Array.isArray(items) && items.length>0;
+            }) || !res[3].sources.every(function(s){
+              var url=new URL(s.url);
+              return s.sourceId && url.protocol==='https:' && !url.username && !url.password && sourceHosts.includes(url.host);
+            })) throw new Error('Missing nationality guide');
       content = res[0];
       paths = res[1];
       flows = res[2];
@@ -982,7 +1150,10 @@
       renderAll();
       syncMeta();
       watchSections();
-    }).catch(function () { showLoadError(); });
+      var anchor=location.hash.slice(1);
+      if (['dashboard','kiip','after','hub','waymaker','interviewBridge','sources'].includes(anchor))
+        document.getElementById(anchor).scrollIntoView({block:'start'});
+    }).catch(function () { content=null; showLoadError(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
