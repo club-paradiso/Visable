@@ -8,6 +8,7 @@
 //     document lang/dir, `paradiso:language` storage, `?lang=` bootstrap;
 //   * Arabic flips the document to RTL without horizontal overflow;
 //   * the choice survives a search and the guidance renders in that language.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 async function boot(page, url = '/index.html') {
@@ -100,6 +101,9 @@ test('picking English updates the document, storage and button, and the search a
   await page.press('#civicQuery', 'Enter');
   const sg = page.locator('#statusGuidance[data-sg-kind]');
   await expect(sg).toBeVisible({ timeout: 20_000 });
+  await expect(sg.locator('#sgMatchesTitle')).toHaveText('Search results');
+  await expect(sg.locator('[data-result=guide]')).toContainText('Replace a residence card');
+  await openGuidance(page);
   await expect(sg.locator('#sgAnswerTitle')).toContainText('Residence card reissue');
   // the control is still reachable from the searched header
   await expect(page.locator('[data-cs-lang-open]:visible').first()).toBeVisible();
