@@ -28,8 +28,8 @@
   const groups = {
     passport:'passport passport_copy passport_org passport_and_arc passport_change',
     card:'id arc_reissue form_f09',
-    address:'address accom address_change form_f06',
-    form:'app_form unified_application_form_change visa_application_form guarantee form_f04 form_f10 form_f11 form_f12 form_f13 form_f14',
+    address:'address accom form_f06',
+    form:'app_form address_change unified_application_form_change visa_application_form guarantee form_f04 form_f10 form_f11 form_f12 form_f13 form_f14',
     photo:'photo photo_one_optional standard_photo_one',
     charge:'fee_generic fee fee_ext fee_new arc_fee',
     family:'fam_rel fam_rel_kr mar_rel basic family_guardian_proof',
@@ -242,15 +242,17 @@
     return id==='doc_app_form' && /^F-4(?:-|$)/i.test(code||'')?'':id||'';
   }
   const application = ref => ['app_form','app_form_34','app_form_dongpo'].includes(ref);
+  const visaApplication=procedure=>/^visa[_-]?issuance/i.test(procedure||'');
   function id(ref, context={}) {
     // The same generic ref is used by the stay and consular datasets.
     // Never select a Korean stay form for a visa or issuance confirmation.
     if (application(ref)) {
-      if (/^visa_issuance/.test(context.procedure||'')) return '';
+      if (visaApplication(context.procedure)) return '';
       if (/^F-4(?:-|$)/i.test(context.status||'')) return 'doc_form_f04';
     }
     const doc=refs.has(ref)?'doc_'+refs.get(ref):reference(context.label,context.status);
-    if (/^visa_issuance/.test(context.procedure||'') && ['doc_app_form','doc_form_f04','doc_address_change'].includes(doc)) return '';
+    if (visaApplication(context.procedure) && ['doc_app_form','doc_form_f04','doc_address_change'].includes(doc)) return '';
+    if (doc==='doc_address_change' && /^F-4(?:-|$)/i.test(context.status||'')) return '';
     return doc;
   }
   const forms = new Map([
@@ -268,11 +270,100 @@
     if (!guides) guides=records('data/doc_guide.json').catch(e=>{guides=null;throw e;});
     return guides;
   }
-  function notes(panel,id,t) {
+  // Read the edition number ON the page. The archived Russian copy has
+  // "34호의9" in its filename but the facsimile itself says 34호의8.
+  // The editable Korean/English form (F08) remains a separate 34호의4.
+  const annexes = new Map([
+    ['doc_app_form',['01_통합신청서_별지34호_KO-182.jpg','34','통합신청서(신고서)','2022-04-12','KO / EN']],
+    ['doc_unified_application_form',['03_통합신청서_별지34호의3_KO-184.jpg','34호의3','통합신청서(신고서)','2023-06-14','KO / 中文']],
+    ['doc_id',['07_외국인등록증_별지67호-250.jpg','67','외국인등록증','2024-12-24','KO / EN']],
+    ['doc_health',['06_건강확인서_별지21호의3-152.jpg','21호의3','회화지도(E-2) 자격 사증신청자 건강확인서 (앞면)','2018-05-15','KO']],
+    ['doc_guarantee',['09_신원보증서_별지129호-359.jpg','129','신원보증서','2022-02-07','KO']],
+    ['doc_address_change',['10_체류지변경신고서_별지34호의9-189.jpg','34호의8','체류지 변경신고서','2023-12-14','KO / RU']]
+  ]);
+  const annexRoot='docs/source-manuals/law/forms/';
+  function guideForDisplay(id,g) {
+    if (id!=='doc_address_change' || !g) return g;
+    // Rule 1106, annexes 34-4 through 34-8. 34-9 is the mobile residence
+    // card application. Leave the versioned file and its review flags intact.
+    const fix=value=>typeof value==='string'?value.replace('별지 제34호의9','별지 제34호의4~제34호의8'):value;
+    return {...g,source:fix(g.source),accept:Array.isArray(g.accept)?g.accept.map(fix):g.accept};
+  }
+  function annexPreview(id,g,context) {
+    const page=annexes.get(id);
+    if (!page || !g?.source || g.image_url!==annexRoot+page[0]) return null;
+    const {status='',procedure=''}=context||{};
+    const visa=visaApplication(procedure);
+    if (id==='doc_health' && (status!=='E-2' || (procedure && !visa))) return null;
+    if (['doc_app_form','doc_unified_application_form','doc_address_change','doc_id'].includes(id)
+        && (visa || /^F-4(?:-|$)/i.test(status))) return null;
+    const t=text();
+    const detail=document.createElement('details');
+    detail.className='dl-annex';
+    detail.dataset.annex=id;
+    const [,number,name,revision,lang]=page;
+    const summary=node(node(detail,'summary'),'span',t.examples+' · ');
+    node(summary,'span',name).lang='ko';
+    node(summary,'bdi',' · '+lang);
+    const ref=number.includes('호의')?number:number+'호';
+    const edition=node(detail,'p','출입국관리법 시행규칙 (법무부령 제1106호, 2026-01-23) · 별지 제'+ref+'서식 · '+revision);
+    edition.lang='ko';edition.dir='ltr';
+    node(detail,'p',t.verify);
+    return detail;
+  }
+  // Also handles the serialized markup in legacy cards. Do not fetch any
+  // of these large images until the reader explicitly expands a reference.
+  document.addEventListener('toggle',event=>{
+    const details=event.target;
+    if (!details.open || !details.matches?.('details.dl-annex') || details.querySelector('.vs-sheets')) return;
+    const page=annexes.get(details.dataset.annex);
+    if (!page) return;
+    const t=text();
+    const bar=node(details,'div','','dl-links');
+    const sheets=node(details,'div','','vs-sheets');
+    sheets.dir='ltr';sheets.tabIndex=0;
+    sheets.setAttribute('role','region');
+    sheets.setAttribute('aria-label',details.querySelector('summary').textContent);
+    const image=node(sheets,'img');
+    image.width=1240;image.height=1753;image.alt=page[2];image.lang='ko';image.decoding='async';
+    const zoom=button(bar,t.zoom,()=>{
+      const on=sheets.classList.toggle('magnify');
+      zoom.textContent=on?t.fit:t.zoom;
+      sheets.scrollLeft=0;
+    });
+    // A WebKit memory-cache error can survive an identical src assignment.
+    // Only explicit retries request a different cache key.
+    let attempt=0;
+    const load=()=>{
+      bar.replaceChildren(zoom);
+      zoom.disabled=true;
+      image.hidden=false;
+      sheets.setAttribute('aria-busy','true');
+      image.src=annexRoot+page[0]+(attempt?'?retry='+attempt:'');
+    };
+    image.onload=()=>{
+      sheets.removeAttribute('aria-busy');
+      zoom.disabled=false;
+      if (attempt && details.open && document.activeElement===bar) zoom.focus({preventScroll:true});
+    };
+    image.onerror=()=>{
+      image.hidden=true;zoom.remove();
+      sheets.removeAttribute('aria-busy');
+      node(bar,'span',t.failed).setAttribute('role','status');
+      const retry=button(bar,t.retry,()=>{
+        attempt++;
+        bar.tabIndex=-1;bar.focus({preventScroll:true});
+        load();
+      });
+      if (attempt && details.open && document.activeElement===bar) retry.focus({preventScroll:true});
+    };
+    load();
+  },true);
+  function notes(panel,id,t,context) {
     if (/^doc_.*fee/.test(id)) return;
     const slot=node(panel,'div');
     loadGuides().then(data=>{
-      const g=data[id];
+      const g=guideForDisplay(id,data[id]);
       if (!slot.isConnected || !g?.source || !g.spec) return;
       const more=node(slot,'details','','dl-notes');
       node(more,'summary',t.notes+' · 한국어');
@@ -289,9 +380,11 @@
       if (g.tip) node(more,'p',g.tip).lang='ko';
       if (g.applies_to?.length) node(more,'small',t.status+' · '+g.applies_to.join(', ')).dir='auto';
       node(more,'small',t.source+' · '+g.source).dir='auto';
+      const annex=annexPreview(id,g,context);
+      if (annex) more.append(annex);
     }).catch(()=>{
       if (!slot.isConnected) return;
-      button(slot,t.notes+' · '+t.retry,()=>{slot.replaceChildren();notes(slot,id,t);});
+      button(slot,t.notes+' · '+t.retry,()=>{slot.replaceChildren();notes(slot,id,t,context);});
     });
   }
 
@@ -346,11 +439,12 @@
           img.width=Math.round(meta.pageWidth*1.5);
           img.height=Math.round(meta.pageHeight*1.5);
           img.decoding='async';
+          let attempt=0;
           img.onerror=()=>{
             if (!img.isConnected) return;
             img.hidden=true;
             const retry=button(images,t.failed+' '+t.retry,()=>{
-              retry.remove();img.hidden=false;img.src='assets/forms/preview/'+id+'-'+n+'.png';
+              retry.remove();img.hidden=false;img.src='assets/forms/preview/'+id+'-'+n+'.png?retry='+(++attempt);
             });
           };
           img.src='assets/forms/preview/'+id+'-'+n+'.png';
@@ -509,6 +603,10 @@
     return 'form-helper.html?'+query+'&lang='+lang+(location.pathname.endsWith('/prepare.html')?'&from=prepare':'');
   }
   function editions(panel,doc,t,context) {
+    if (['doc_app_form','doc_address_change','doc_unified_application_form_change','doc_form_f04'].includes(doc.id)) {
+      if (visaApplication(context?.procedure)) return '';
+      if (doc.id!=='doc_form_f04' && /^F-4(?:-|$)/i.test(context?.status||'')) return '';
+    }
     const family=doc.family, versions=family?.editions||[];
     const first=versions[0]?.id||forms.get(doc.id);
     if (!first) return '';
@@ -627,10 +725,15 @@
       if (where!==extra) node(where,'summary',(words.sourceText||t.source)+' · 한국어');
       node(where,'p',doc.description).lang='ko';
     }
-    notes(modal,doc.id,t);
+    notes(modal,doc.id,t,context);
     if (doc.detail) {
       const record=doc.detail;
-      const panel=node(extra,'article');
+      // The move-report entry includes a report AND proof of residence.
+      // Scope the supporting proof guidance to its own disclosure.
+      const relatedProof=doc.id==='doc_address_change' && record.id==='residence_proof';
+      const host=relatedProof?node(extra,'details','','dl-notes'):extra;
+      if (relatedProof) node(host,'summary',known.has('doc_address')?title(known.get('doc_address')):record.titleKo);
+      const panel=node(host,'article');
       panel.lang=ko()?'ko':'en';panel.dir='ltr';
       const official=ko()?record.titleKo:record.titleEn;
       if (official!==title(doc)) node(panel,'p',official);
@@ -719,7 +822,7 @@
       const row=b.closest('.sg-doc');
       if (!context && row && b.dataset.libraryProcedure) {
         context={
-          procedure:b.dataset.libraryProcedure,
+          procedure:b.dataset.libraryProcedure, status:b.dataset.libraryStatus,
           task:row.closest('.sg-doc-group')?.querySelector('h4')?.firstChild?.textContent,
           item:row.querySelector('.sg-doc-name')?.textContent,
           condition:row.querySelector('.sg-doc-cond')?.textContent,
@@ -729,5 +832,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,help,loadGuides,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
+  window.VisableDocuments = Object.freeze({load,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
 })();

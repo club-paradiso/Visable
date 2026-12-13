@@ -1,7 +1,7 @@
 # Keep archive-only and server-only material out of the Vercel upload.
 # gitignore syntax. Written in Phase 1 of the frontend rebuild (docs/rebuild/STATUS.md).
 # Rule: anything the shipped HTML/JS or api/ functions reference at runtime stays.
-# Runtime references (verified by grep): the two current manual PDFs, docs/forms_official/,
+# Runtime references (verified by grep): the two current manual PDFs, six blank annex images, docs/forms_official/,
 # scripts/*.mjs loaded by pages, lib/, backend/data/enforcement/legal_rules.json (api/enforcement).
 
 # --- documentation and archives (never fetched by the site) ---
@@ -40,7 +40,16 @@ docs/source-manuals/2026-07-31
 docs/source-manuals/2026-09
 docs/source-manuals/2026-09-01
 docs/source-manuals/incoming
-docs/source-manuals/law
+# Only the six previously referenced blank annex pages. Never include the archive.
+docs/source-manuals/law/*
+!docs/source-manuals/law/forms/
+docs/source-manuals/law/forms/*
+!docs/source-manuals/law/forms/01_통합신청서_별지34호_KO-182.jpg
+!docs/source-manuals/law/forms/03_통합신청서_별지34호의3_KO-184.jpg
+!docs/source-manuals/law/forms/07_외국인등록증_별지67호-250.jpg
+!docs/source-manuals/law/forms/06_건강확인서_별지21호의3-152.jpg
+!docs/source-manuals/law/forms/09_신원보증서_별지129호-359.jpg
+!docs/source-manuals/law/forms/10_체류지변경신고서_별지34호의9-189.jpg
 docs/source-manuals/ocr
 docs/source-manuals/*.md
 docs/source-manuals/*.json

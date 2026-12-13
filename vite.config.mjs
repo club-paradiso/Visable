@@ -1,3 +1,4 @@
+import { copyAnnexes } from './scripts/forms/copy-annexes.mjs';
 import { copyFormOCR } from './scripts/forms/copy-ocr.mjs';
 // Vite multi-page build for Visable (docs/rebuild/DECISIONS.md ADR-008).
 //
@@ -66,6 +67,7 @@ function copyStatic() {
     closeBundle() {
       const out = resolve(root, 'dist');
       copyFormOCR(root, out);
+      copyAnnexes(root, out);
       for (const rel of STATIC_COPIES) {
         const src = resolve(root, rel);
         if (!existsSync(src)) { this.warn(`static copy skipped, missing: ${rel}`); continue; }

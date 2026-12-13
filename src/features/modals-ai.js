@@ -1064,9 +1064,9 @@ let guidesSettled = false;
 // Late optional sources can enrich already mounted cards. Keep inert slots
 // only until their sources settle. Re-running the query here would destroy
 // the user's reader, choices, dialog return target and scroll position.
-function pendingHelp(key, label, visaCode = null) {
+function pendingHelp(key, label, visaCode = null, procedure = '') {
     const attr = Visable.render.escapeAttr;
-    const code = visaCode == null ? '' : ` data-guide-code="${attr(visaCode)}"`;
+    const code = visaCode == null ? '' : ` data-guide-code="${attr(visaCode)}" data-guide-procedure="${attr(procedure)}"`;
     return `<template data-pending-help="${attr(key)}" data-help-label="${attr(label)}"${code}></template>`;
 }
 
@@ -1085,7 +1085,7 @@ function completePendingHelp() {
             const row = slot.closest('.doc-chk-item');
             if (row && docGuideData && Object.prototype.hasOwnProperty.call(docGuideData, key)) {
                 slot.insertAdjacentHTML('afterend', guideToggle());
-                row.insertAdjacentHTML('afterend', buildDocGuideDrawer(key, code));
+                row.insertAdjacentHTML('afterend', buildDocGuideDrawer(key, code, slot.dataset.guideProcedure));
             }
         }
         slot.remove();
@@ -1189,8 +1189,11 @@ function buildDocGuideApplicability(g, en) {
     </div>`;
 }
 
-function buildDocGuideDrawer(docId, visaCode = '') {
-    const g = docGuideData && docGuideData[docId];
+function buildDocGuideDrawer(docId, visaCode = '', procedure = '') {
+    const library = window.VisableDocuments;
+    const raw = docGuideData && docGuideData[docId];
+    const g = library?.guideForDisplay ? library.guideForDisplay(docId, raw)
+        : docId === 'doc_address_change' ? null : raw;
     if (!g) return '';
     const en = currentLanguage === 'en';
     const zh = currentLanguage === 'zh-CN';
@@ -1202,13 +1205,13 @@ function buildDocGuideDrawer(docId, visaCode = '') {
     // shared health-document concept across 6 statuses, so this form image must
     // render only on E-2; other statuses keep the textual health guidance.
     const imageScopedOut = docId === 'doc_health' && normalizeVisaCode(visaCode) !== 'E-2';
-    const img = (g.image_url && !imageScopedOut)
-        ? `<figure class="doc-guide-figure"><img src="${escapeHtml(g.image_url)}" alt="${escapeHtml((zh ? '官方表格示例' : en ? 'Official form example' : '공식 서식 예시'))}" loading="lazy"><figcaption>${escapeHtml(zh ? '出入境管理法施行规则别纸表格（真本）' : en ? 'Official statutory form (Enforcement Rule annex)' : '출입국관리법 시행규칙 별지 서식 (진본)')}</figcaption></figure>`
-        : '';
+    const img = imageScopedOut ? '' : (library?.annexPreview?.(docId, g, {
+        status: normalizeVisaCode(visaCode), procedure
+    })?.outerHTML || '');
     // Source line renders unconditionally — a guide without provenance must
     // surface as "needs verification" rather than silently looking authoritative.
     const sourceText = g.source || (zh ? '出处待人工核实' : en ? 'Source pending manual verification' : '출처 확인 필요 (사람 검수 대상)');
-    return `<div class="doc-guide-drawer" data-doc-guide="${escapeHtml(docId)}" hidden>
+    return `<div class="doc-guide-drawer" data-doc-guide="${Visable.render.escapeAttr(docId)}" hidden>
         ${g.spec ? `<p class="doc-guide-spec">${escapeHtml(g.spec)}</p>` : ''}
         ${(accepts || rejects) ? `<div class="doc-guide-chips">${accepts}${rejects}</div>` : ''}
         ${g.tip ? `<p class="doc-guide-tip">💡 ${escapeHtml(g.tip)}</p>` : ''}
@@ -1315,8 +1318,8 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
         const documentHelpBtnHtml = helpSettled && !isUnresolvedId ? renderDocumentHelpButton(key, officialName) : '';
         const pending = !isUnresolvedId && !documentHelpBtnHtml && (!helpSettled || !guidesSettled);
         const guideAvailable = !documentHelpBtnHtml && !isUnresolvedId && !pending && docGuideData && Object.prototype.hasOwnProperty.call(docGuideData, key);
-        const guideBtnHtml = documentHelpBtnHtml || (pending ? pendingHelp(key, officialName, visaCode || '') : guideAvailable ? guideToggle() : '');
-        const guideDrawerHtml = guideAvailable ? buildDocGuideDrawer(key, visaCode) : '';
+        const guideBtnHtml = documentHelpBtnHtml || (pending ? pendingHelp(key, officialName, visaCode || '', procedureKey) : guideAvailable ? guideToggle() : '');
+        const guideDrawerHtml = guideAvailable ? buildDocGuideDrawer(key, visaCode, procedureKey) : '';
         return `<div class="doc-chk-item${criticalClass}${blockClass}${isUnresolvedId ? ' doc-chk-item--undefined' : ''}"${debugAttr}>${iconHtml}<span>${hl(officialName, keywords)}</span>${guideBtnHtml}</div>${guideDrawerHtml}`;
     }).join('');
     const warningHtml = isSubCode ? `<div class="subcode-warning">${escapeHtml(tx('manualNeedsReview'))}: ${escapeHtml(txAt('docUxGroupLabels', 1, '상황별 추가 서류'))}</div>` : '';

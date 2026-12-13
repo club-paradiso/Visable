@@ -1210,7 +1210,7 @@
     });
     if (ref && root.VisableJourneyText) {
       var label = root.VisableJourneyText().docs;
-      body += '<button type="button" class="vs-doc-open" data-library="'+esc(ref)+'" data-library-procedure="'+esc(model.procedure)+'" data-library-language="'+(lang==='en'?'en':'ko')+'" aria-label="'+esc(label+' · '+name)+'" aria-haspopup="dialog">'+esc(label)+'</button>';
+      body += '<button type="button" class="vs-doc-open" data-library="'+esc(ref)+'" data-library-procedure="'+esc(model.procedure)+'"'+(ref==='doc_health' && model.status==='E-2'?' data-library-status="E-2"':'')+' data-library-language="'+(lang==='en'?'en':'ko')+'" aria-label="'+esc(label+' · '+name)+'" aria-haspopup="dialog">'+esc(label)+'</button>';
     }
     if (!body && !alts) return '<li class="sg-doc"><div class="sg-doc-row">' + head + line + '</div></li>';
     return '<li class="sg-doc"><details class="sg-doc-details"><summary class="sg-doc-row">' + head + line + '</summary>' + alts + body + '</details></li>';
