@@ -144,3 +144,28 @@ test('a code suggestion keeps the English catalogue name and identifies the tran
     'F-6 結婚移民',
   );
 });
+
+test('F-4-41 describes former nationality without editing the upstream labels or statement of requirements', async ({
+  page,
+}) => {
+  const old = '재외동포 본인 (국적 보유자)';
+  const current = '재외동포 본인 (출생 시 한국 국적, 이후 외국 국적 취득)';
+  await page.goto('/index.html?lang=ko');
+  const input = page.locator('#civicQuery');
+  await input.fill('F-4-41');
+  const option = page.locator('#civicSuggest [data-kind=substatus] .cs-sug-label').first();
+  await expect(option).toContainText(current, { timeout: 4500 });
+  await input.press('Enter');
+  const guide = page.locator('#statusGuidance[data-sg-kind]');
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText(current);
+  await expect(guide).not.toContainText(old);
+  await expectFit(page);
+  await page.goto('/prepare.html?lang=ko#my-stay');
+  await page.click('#stay-status');
+  await expect(page.locator('#stay-current option[value="F-4-41"]')).toContainText(current);
+  expect(await page.evaluate(() => PrepStatusCodes.codes['F-4-41'].names.ko)).toBe(old);
+  expect(await page.evaluate(() => VisableStatusLabels.display('F-4-41', 'ko', '원문 개정 후 명칭'))).toBe(
+    '원문 개정 후 명칭',
+  );
+});

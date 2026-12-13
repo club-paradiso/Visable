@@ -314,7 +314,12 @@
   }
 
   /* ------------------------------------------------------------- labels --- */
-  function codeName(index, code, lang) { var c = index.codes[code]; if (!c) return ''; return lang === 'ko' ? (c.name_ko || c.name_en) : (c.name_en || c.name_ko); }
+  function codeName(index, code, lang) {
+    var c = index.codes[code];
+    if (!c) return '';
+    var label = lang === 'ko' ? (c.name_ko || c.name_en) : (c.name_en || c.name_ko);
+    return root.VisableStatusLabels?.display?.(code, lang, label) || label;
+  }
   function procName(index, pid, lang) { var p = index.__hydrated.procedures[pid]; if (!p) return ''; return lang === 'ko' ? p.ko : (p.en || p.ko); }
   function statusLabel(index, code, lang) { var n = codeName(index, code, lang); return n ? code + ' ' + n : code; }
   function lifecycleNote(index, code) {

@@ -1916,7 +1916,7 @@
     var next = rawBundle ? nextScheduleAt(rawBundle, Date.now()) : null;
     if (next === null || next - Date.now() > 36 * 3600 * 1000) return;
     setTimeout(function () {
-      var lp = bundle && bundle.local_practice; bundle = applySchedules(rawBundle, Date.now()); if (lp) bundle.local_practice = lp;
+      var lp = bundle && bundle.local_practice; bundle = displayBundle(rawBundle, Date.now()); if (lp) bundle.local_practice = lp;
       watchSchedules();
     }, Math.max(next - Date.now(), 0) + 1000);
   }
@@ -1935,6 +1935,22 @@
       .catch(function (e) { if (optional) return null; throw e; })
       .finally(function () { clearTimeout(timer); });
   }
+  // Display labels live on a shallow copy. Source records, scheduled
+  // changes, procedure conditions and review markers retain their identity.
+  function displayBundle(source, now) {
+    var view = applySchedules(source, now);
+    var display = root.VisableStatusLabels?.display;
+    if (!display || !view.codes) return view;
+    var records = view.codes;
+    Object.keys(records).forEach(function (code) {
+      var row = records[code];
+      var label = display(code, 'ko', row.name_ko);
+      if (label === row.name_ko) return;
+      if (records === view.codes) view.codes = Object.assign({}, records);
+      view.codes[code] = Object.assign({}, row, { name_ko:label });
+    });
+    return view;
+  }
   function load() {
     if (bundle) return Promise.resolve(bundle);
     if (loadPromise) return loadPromise;
@@ -1947,7 +1963,7 @@
       if (data[1]) rawBundle.local_practice = data[1];
       if (data[2]) rawBundle.manual_updates = data[2];
       rawBundle.missingAnnotations = !data[1] || !data[2];
-      bundle = applySchedules(rawBundle, Date.now());
+      bundle = displayBundle(rawBundle, Date.now());
       watchSchedules();
       return bundle;
     }).catch(function (e) { loadPromise = null; throw e; });

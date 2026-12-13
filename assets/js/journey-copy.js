@@ -109,6 +109,15 @@
     if (i < 0 || !Object.hasOwn(families, code)) return '';
     return families[code][i];
   }
-  window.VisableStatusLabels = Object.freeze({ codes, get });
+  // An abbreviated Korean heading omitted the past-tense qualifier.
+  // Stay manual (2026-11-02 p.540), visa manual (2026-10-19 p.394).
+  // Limit this gloss to the observed label. A future edition wins.
+  function display(code, lang, label) {
+    if (code==='F-4-41' && lang==='ko' && label==='재외동포 본인 (국적 보유자)') {
+      return '재외동포 본인 (출생 시 한국 국적, 이후 외국 국적 취득)';
+    }
+    return label;
+  }
+  window.VisableStatusLabels = Object.freeze({ codes, get, display });
   window.VisableJourneyText = (lang = document.documentElement.lang) => copy.get(lang) || copy.get('en');
 })();

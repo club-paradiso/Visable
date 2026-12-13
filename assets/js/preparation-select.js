@@ -50,7 +50,8 @@
   }
   function name(code, lang) {
     const names = row(code)?.names;
-    return names?.[lang] || global.VisableStatusLabels?.get(code, lang) || names?.en || names?.ko || '';
+    const label = names?.[lang] || global.VisableStatusLabels?.get(code, lang) || names?.en || names?.ko || '';
+    return global.VisableStatusLabels?.display?.(code, lang, label) || label;
   }
   function options(role, previous, lang) {
     const t = copy[lang] || copy.en;
