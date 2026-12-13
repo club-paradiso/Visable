@@ -6,6 +6,18 @@
   if (!store || !window.StayCopy || !window.VisableCalendar) return;
   const drafts=new Map();
   let panel='', expanded=false, first=true, status='';
+  // Both the dashboard and the task workspace reuse the same single-use
+  // bridge. Never carry dates, identifiers or checkmarks across pages.
+  function openPath(plan,lang) {
+    const current=plan.current==='unknown'?'':plan.current;
+    const target=plan.target;
+    if(!target||!VisablePrep.code(current)||!VisablePrep.code(target))return false;
+    try {
+      sessionStorage.setItem('visable.path.once',JSON.stringify({at:Date.now(),current,target}));
+      location.assign('index.html?lang='+encodeURIComponent(lang)+'#stay-path');
+      return true;
+    } catch { return false; }
+  }
   function mount(context) {
     const {root,lang,t,el,btn,link,select,text,render,open,choose}=context;
     const {plan,persistent,problem,populated}=store.view();
@@ -211,16 +223,10 @@
         const bar=el(body,'div','','line');
         el(bar,'bdi',[current,plan.target].filter(Boolean).join(' → '));
         for (const k of ['extension','registration','address']) btn(bar,t[k],()=>open(k,plan));
-        if (plan.target && plan.target!==plan.current) btn(bar,c.path,()=>{
-          // The landing consumes this once. No codes, dates, identifiers or
-          // user-entered words in the destination URL or referrer.
-          try {
-            sessionStorage.setItem('visable.path.once',JSON.stringify({
-              at:Date.now(),current:plan.current==='unknown'?'':plan.current,target:plan.target
-            }));
-            location.assign('index.html?lang='+lang+'#stay-path');
-          } catch { note(c.problem).setAttribute('role','alert'); }
-        });
+        if (plan.target && plan.target!==plan.current) {
+          btn(bar,c.path,()=>{if(!openPath(plan,lang))note(c.problem).setAttribute('role','alert');});
+          if(window.PrepGuides && t.status_change)btn(bar,t.status_change,()=>open('status_change',plan));
+        }
       }
       const bar=el(body,'div','','line');
       const ask=link(bar,'Waymaker','ai.html?lang='+lang+'&from=stay');
@@ -259,5 +265,5 @@
     }
     if (panel!=='storage') note(c.scope);
   }
-  window.VisableStay=Object.freeze({mount});
+  window.VisableStay=Object.freeze({mount,openPath});
 })();

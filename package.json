@@ -51,7 +51,7 @@
     "test:search-tools": "node scripts/check_search_tools_reliability.mjs",
     "test:address-helper": "node --test tests/unit/address-helper.test.js && node scripts/check_address_helper.mjs",
     "test:preparation-offline": "node scripts/check_preparation_offline.mjs",
-    "test:preparation": "node scripts/check_preparation.mjs && node scripts/check_search_context.mjs && node scripts/check_preparation_evidence.mjs && python3 scripts/preparation_evidence.py && python3 -m unittest scripts.tests.test_preparation_evidence"
+    "test:preparation": "node scripts/build_preparation_guides.mjs --check && node --test tests/unit/preparation-safety.test.js tests/unit/my-stay.test.js && node scripts/check_preparation.mjs && node scripts/check_search_context.mjs && node scripts/check_preparation_evidence.mjs && python3 scripts/preparation_evidence.py && python3 -m unittest scripts.tests.test_preparation_evidence"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.0",

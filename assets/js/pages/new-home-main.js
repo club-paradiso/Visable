@@ -115,6 +115,13 @@
       if (node.tagName==='BUTTON') node.disabled=false;
     });
     document.title=copy().title + ' | New Home · Visable';
+    var taskLink=document.getElementById('nhPrepare');
+    if(taskLink){
+      taskLink.href='prepare.html?procedure=naturalization&lang='+encodeURIComponent(selectedLocale);
+      taskLink.textContent=copy().prepare;
+      taskLink.lang=selectedLocale;
+      window.VisablePreparationTransfer?.bind(taskLink);
+    }
     applyTradLayer(tradTW);
     document.querySelectorAll('[data-c]').forEach(function (node) {
       var val = resolve(content, node.getAttribute('data-c'));

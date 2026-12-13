@@ -4,7 +4,7 @@
   'use strict';
   const refs = new Map(Object.entries({
     app_form_34:'app_form', app_form:'app_form', passport:'passport', passport_and_copy:'passport',
-    arc:'id', photo:'photo', residence_proof:'address', residence_move_proof:'address',
+    arc:'id', arc_existing_original:'id', photo:'photo', photo_reissue:'photo', residence_proof:'address', residence_move_proof:'address',
     employment_contract:'emp_contract', family_relation_cert:'fam_rel', tb_cert:'tb',
     enrollment_cert:'enroll', student_enrollment_proof:'enroll', finance_proof:'finance',
     income_proof:'inc_proof', guarantor:'guarantee', residence_change_form:'address_change'
@@ -206,7 +206,7 @@
     }
     details.ontoggle=()=>{if (details.open && !started) read();};
   }
-  function render(id,filter='',fromList=false) {
+  function render(id,filter='',fromList=false,context=null) {
     modal.replaceChildren();
     const t=text();
     const doc=known.get(id);
@@ -214,7 +214,7 @@
     if (doc) button(header,'← '+t.back,()=>render('',filter,true));
     const heading=node(header,'h2',t.docs);heading.id='libraryTitle';
     button(header,t.close,()=>modal.close());
-    node(modal,'p',t.scope,'dl-note');
+    if(!doc||!context)node(modal,'p',t.scope,'dl-note');
     modal.scrollTop=0;
     if (!doc) {
       const input=node(modal,'input');input.type='search'; input.placeholder=t.search; input.autocomplete='off'; input.maxLength=90;
@@ -240,6 +240,15 @@
     }
     const titleEl=node(modal,'h3',title(doc));titleEl.tabIndex=-1;titleEl.dir='auto';
     if (doc.en) node(modal,'p',ko()?doc.en:doc.ko).lang=ko()?'en':'ko';
+    if (context) {
+      // Apply the task rule only to the opened item. Following a dictionary
+      // link never carries applicability to a different document.
+      const rule=node(modal,'section','','dl-rule');
+      node(rule,'strong',[context.task,context.applies].filter(Boolean).join(' · ')).dir='auto';
+      const detail=node(rule,'p',[context.item,context.condition].filter(Boolean).join(' · '));
+      detail.lang=context.language;detail.dir='ltr';
+      node(modal,'p',t.scope,'dl-note');
+    }
     if (doc.description) node(modal,'p',doc.description).lang='ko';
     notes(modal,doc.id,t);
     const form=forms.get(doc.id);
@@ -247,7 +256,10 @@
     const links=node(modal,'div','','dl-links');
     const lang=encodeURIComponent(document.documentElement.lang);
     if (form && !location.pathname.endsWith('/form-helper.html')) {
-      link(links,t.fill,'form-helper.html?form='+form+'&lang='+lang);
+      const procedure=context?.procedure;
+      const scoped=form==='F01'&&['registration','extension','card_reissue'].includes(procedure);
+      const selection=scoped?'procedure='+procedure:'form='+form;
+      link(links,t.fill,'form-helper.html?'+selection+'&lang='+lang+(context?'&from=prepare':''));
     }
     link(links,t.source,'manual.html?lang='+lang);
     link(links,'HiKorea','https://www.hikorea.go.kr/');
@@ -283,7 +295,7 @@
     }
     if (fromList) titleEl.focus();
   }
-  async function open(id,trigger) {
+  async function open(id,trigger,context=null) {
     if (!modal) {
       modal=node(document.body,'dialog','','vs-library');
       modal.id='documentLibrary';
@@ -314,10 +326,10 @@
     try {
       await load();
       if (!modal.open) return;
-      render(id);
+      render(id,'',false,context);
       (modal.querySelector('h3')||modal.querySelector('input')).focus({preventScroll:true});
     } catch {
-      if (modal.open) button(modal,text().retry,()=>open(id,origin));
+      if (modal.open) button(modal,text().retry,()=>open(id,origin,context));
     }
   }
   document.addEventListener('click',event=>{

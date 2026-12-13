@@ -116,3 +116,50 @@ test('older browsers without structuredClone keep an isolated copy of each task'
   task.current = 'E-7';
   assert.equal(prep.get().task.current, 'D-2-1');
 });
+
+test('the v1 task array remains readable alongside optional guides, without duplicating any row', () => {
+  const { prep, localStorage, sessionStorage } = workspace();
+  prep.add('registration', 'D-2-1');
+  prep.put(prep.get().task, true);
+  const old = JSON.parse(localStorage.getItem(disk)).tasks;
+  assert.equal(prep.add('naturalization', 'D-2'), false);
+  assert.equal(prep.add('card_reissue', '', 'E-7-1'), false);
+  assert.equal(prep.add('other'), false);
+  assert.ok(prep.add('card_reissue'));
+  assert.ok(prep.put(prep.get().task, true));
+  const stored = JSON.parse(localStorage.getItem(disk));
+  assert.deepEqual(stored.tasks, old);
+  assert.equal(stored.guides.length, 1);
+  assert.equal(stored.guides[0].procedure, 'card_reissue');
+  assert.ok(prep.add('status_change', 'D-2-2', 'E-7-1'));
+  assert.ok(prep.add('naturalization'));
+  const fresh = workspace(localStorage, sessionStorage).prep;
+  assert.deepEqual(
+    Array.from(fresh.summary(), (t) => t.procedure).sort(),
+    ['registration', 'card_reissue', 'status_change', 'naturalization'].sort(),
+  );
+  assert.equal(fresh.calendarTasks().length, 4);
+  assert.equal(new Set(fresh.calendarTasks().map((t) => t.id)).size, 4);
+  assert.ok(fresh.erase());
+  assert.equal(localStorage.getItem(disk), null);
+  assert.equal(sessionStorage.getItem(tab), null);
+});
+
+test('corrupt or duplicated guide rows cannot bypass task validation or replace an older copy', () => {
+  const { prep, localStorage } = workspace();
+  assert.ok(prep.add('registration', 'D-2-1'));
+  const task = prep.get().task;
+  for (const extra of [
+    { ...task, procedure: 'card_reissue', current: '', raw: 'personal' },
+    { ...task, procedure: 'registration' },
+    { ...task, procedure: 'status_change' },
+  ]) {
+    const snapshot = JSON.stringify({ schema: 1, tasks: [task], guides: [extra] });
+    localStorage.setItem(disk, snapshot);
+    const fresh = workspace(localStorage).prep;
+    assert.equal(fresh.summary().length, 0);
+    assert.ok(fresh.error());
+    assert.equal(fresh.put(task, true), false);
+    assert.equal(localStorage.getItem(disk), snapshot);
+  }
+});

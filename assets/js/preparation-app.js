@@ -1,13 +1,22 @@
-/* Public routes only carry status codes and procedure names. The tab owns the
-   active task. No document, question, attachment, or form field enters this app. */
+/* Older bookmarks can contain catalogue IDs. Private transitions instead
+   consume a validated tab handoff. No question or attachment enters this app. */
 (() => {
 'use strict';
 const store=window.VisablePrep, I=window.VisableI18n, evidence=window.VisableEvidence;
 const $=id=>document.getElementById(id);
-let lang=I.getLocale(), t=PrepCopy[lang], dual=false, adding=false;
+const guides=window.PrepGuideCopy && window.PrepGuides;
+const labels=locale=>({...PrepCopy[locale],...window.PrepGuideCopy?.[locale]});
+let lang=I.getLocale(), t=labels(lang), dual=false, adding=false;
+function guidance(task,locale=lang){
+  return store.guide(task.procedure)?guides?.get(task.procedure,locale):
+    evidence?.get(task.procedure,task.current,locale);
+}
+const usesCodes=procedure=>!['card_reissue','naturalization'].includes(procedure);
 const text=(ko,en)=>lang==='ko'?ko:(window.PrepMessages?.[lang]?.[en]||en);
 try{dual=lang!=="ko"&&sessionStorage.getItem("visable.civic.bilingual")==="1";}catch{}
-const params=new URLSearchParams(location.search);
+const handoff=window.VisablePreparationTransfer?.take();
+const params=handoff?.params || new URLSearchParams(location.search);
+if(handoff?.missing)adding=true;
 let entry=params.get('procedure');
 const fromSearch=history.state?.fromSearch===true || (params.get('from')==='search'&&!!document.referrer&&new URL(document.referrer).origin===location.origin);
 let legacyScenario=params.get('scenario')||'';
@@ -25,6 +34,10 @@ function btn(parent,label,action,cls='',id=''){
 }
 function link(parent,label,href,cls=''){
   const a=el(parent,'a',label,cls);a.href=href;
+  if(href.startsWith('immigration-checklists.html?')&&href.includes('&code=')){
+    if(window.VisablePreparationTransfer)VisablePreparationTransfer.bind(a);
+    else a.href=href.split('&code=')[0];
+  }
   if(/^#[a-z]+$/.test(href))a.onclick=e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();history.replaceState(history.state,'',href);go(href.slice(1),true);
@@ -71,7 +84,7 @@ function drawTools(){
   const size=btn(tools,'A+',()=>{size.setAttribute('aria-pressed',String(document.body.classList.toggle('larger')));});
   size.setAttribute('aria-label','A+ · '+text('큰 글자','Large text'));size.setAttribute('aria-pressed',String(document.body.classList.contains('larger')));
   select(tools,t.language,I.getAvailableLocales().map(l=>[l.code,l.local]),lang,'language',async v=>{
-    lang=await I.setLocale(v);t=PrepCopy[lang];dual=false;
+    lang=await I.setLocale(v);t=labels(lang);dual=false;
     history.replaceState(history.state,'','prepare.html?lang='+lang+location.hash);
     render();window.VisableOffline?.mount($('offline'),lang);go('language');
   }).parentElement.className='lang';
@@ -79,6 +92,7 @@ function drawTools(){
   document.title=t.my+' · Visable';
 }
 function currentLabel(task){
+  if(!usesCodes(task.procedure))return '';
   return task.current||PrepScope.copy(lang)[store.statusKind(task.current,task.id)];
 }
 function sidebar(){
@@ -95,13 +109,14 @@ function sidebar(){
       const b=btn(group,t[q.procedure],()=>{store.select(q.id);legacyScenario='';adding=false;render();go('work',true);},'task');
       if(current?.id===q.id&&!adding){b.setAttribute('aria-current','true');if(group!==nav)group.open=true;}
       el(b,'small',[currentLabel(q),q.target?'→ '+q.target:'',t[q.stage]].filter(Boolean).join(' · ')).dir='auto';
-      if(evidence && q.stage==='active'){
-        const progress=store.assess(q.id,evidence.get(q.procedure,q.current,lang));
+      const info=q.stage==='active'&&guidance(q);
+      if(info){
+        const progress=store.assess(q.id,info);
         const details=[];
         if(!progress.canEdit)details.push(progress.stale?t.unknown+' · '+t.confirm:t.confirm);
         else if(!progress.rows.length)details.push(t.unknown+' · '+t.sources);
         else {
-          if(progress.count)details.push(t.checklist+' '+progress.done+' / '+progress.count);
+          if(progress.count)details.push((info.personal?t.steps:t.checklist)+' '+progress.done+' / '+progress.count);
           if(progress.pending)details.push(t.unknown+' '+progress.pending);
           if(!details.length)details.push(t.no);
         }
@@ -118,9 +133,12 @@ function sidebar(){
   },'quiet');
 }
 function empty(root){
+  if(handoff?.missing)el(root,'p',t.unknown+' · '+PrepScope.copy(lang).hint,'warning').setAttribute('role','alert');
   el(root,'h1',text('어떤 일을 준비하세요?','What are you preparing for?'));
   el(root,'p',text('업무별로 서류와 일정을 따로 관리합니다. 우선 이 탭에서 시작하세요.','Keep separate documents and dates for each task. Start in this tab.'));
-  for(const p of ['address','extension','registration']){
+  const choices=['address','extension','registration'];
+  if(guides)choices.push('card_reissue','status_change','naturalization');
+  for(const p of choices){
     const b=btn(root,t[p],()=>openTask(p),'pick','pick-'+p);
     el(b,'span','','prep-chevron').setAttribute('aria-hidden','true');
   }
@@ -142,25 +160,26 @@ function section(parent,id,n,title){
 }
 function situate(root,task,info,{changes,stale,canEdit:reviewed}){
   const sectionEl=section(root,'conditions','01',t.confirm);
-  const controls=el(sectionEl,'div','','line codes');
+  const controls=usesCodes(task.procedure)?el(sectionEl,'div','','line codes'):null;
+  const planning=task.procedure==='status_change';
   const compareCodes=document.createElement('div');
   compareCodes.className='line codes';
   const copy=PrepScope.copy(lang);
   const kind=store.statusKind(task.current,task.id);
-  for(const k of ['current','target']){
+  if(controls)for(const k of ['current','target']){
     const previous=k==='current'&&kind==='unknown'?'unknown':task[k];
     const choices=[['',copy.unset]];
     if(k==='current')choices.push(['unknown',copy.unknown]);
     // Comparing a future status is optional. Address guidance has no code prerequisite.
-    const optional=k==='target'||task.procedure==='address'&&!task.current&&kind==='unset';
+    const optional=k==='target'&&!planning||task.procedure==='address'&&!task.current&&kind==='unset';
     const s=select(optional?compareCodes:controls,t[k],[...choices,...store.codes.map(c=>[c,c])],previous,k,value=>{
-      const currentChanged=k==='current'&&task.current!==(value==='unknown'?'':value);
-      if(currentChanged&&Object.keys(task.items).length&&!confirm(text('현재 자격을 바꾸면 이 업무의 항목을 다시 확인해야 합니다. 계속할까요?','Changing the current status resets this checklist. Continue?'))){s.value=previous;return;}
-      save({...task,[k]:value==='unknown'?'':value,confirmed:k==='target'&&task.confirmed,...(currentChanged?{items:{},version:''}:{})},k,false,undefined,k==='current'?value==='unknown':undefined);
+      const currentChanged=planning?previous!==value:k==='current'&&task.current!==(value==='unknown'?'':value);
+      if(currentChanged&&Object.keys(task.items).length&&!confirm(planning?t.changeReset:text('현재 자격을 바꾸면 이 업무의 항목을 다시 확인해야 합니다. 계속할까요?','Changing the current status resets this checklist. Continue?'))){s.value=previous;return;}
+      save({...task,[k]:value==='unknown'?'':value,confirmed:!planning&&k==='target'&&task.confirmed,...(currentChanged?{items:{},version:''}:{})},k,false,undefined,k==='current'?value==='unknown':undefined);
     });
     s.dir='auto';
   }
-  if(task.procedure!=='address'&&(kind!=='exact'||!info.supported)){
+  if(!store.guide(task.procedure)&&task.procedure!=='address'&&(kind!=='exact'||!info.supported)){
     const note=el(sectionEl,'aside','','scope-note');
     el(note,'p',copy.scope);
     el(note,'p',copy.hint);
@@ -171,9 +190,10 @@ function situate(root,task,info,{changes,stale,canEdit:reviewed}){
     note.lastElementChild.rel='noopener noreferrer';
     link(note,copy.next,'#schedule');
   }
-  const lines=el(sectionEl,'div','','conditions');lines.lang=text('ko','en');lines.dir='ltr';
+  const lines=el(sectionEl,'div','','conditions');
+  if(!info.personal){lines.lang=text('ko','en');lines.dir='ltr';}
   for(const c of info.conditions)el(lines,'p',c);
-  if(dual&&lang!=='ko')for(const c of evidence.get(task.procedure,task.current,'ko').conditions)el(lines,'p',c,'sub').lang='ko';
+  if(dual&&lang!=='ko')for(const c of guidance(task,'ko').conditions)el(lines,'p',c,'sub').lang='ko';
   const bar=el(sectionEl,'div','','line');
   if(stale){
     const detail=changes.length?changes.map(x=>x.r.label).join(', '):[task.version,info.version].filter(Boolean).join(' → ');
@@ -184,6 +204,7 @@ function situate(root,task,info,{changes,stale,canEdit:reviewed}){
     save({...task,items,confirmed:!reviewed,version:info.version},reviewed?'conditions':'checklist',true);
   },reviewed?'quiet':'primary','review');
   link(bar,t.sources,'#sources');
+  if(store.guide(task.procedure))return;
   const d=disclosure(sectionEl,t.compare,'screen');
   d.append(compareCodes);
   const host=el(d,'div','','compare');host.tabIndex=0;host.setAttribute('role','region');host.setAttribute('aria-label',t.compare);
@@ -216,8 +237,8 @@ function migration(parent,task,rows){
     }catch{action.disabled=false;action.textContent=text('목록을 읽지 못했어요. 다시 시도','Could not read checklist. Retry');}
   });
 }
-function checklist(root,task,{rows,done,pending,count,canEdit}){
-  const s=section(root,'checklist','02',t.checklist);
+function checklist(root,task,{rows,done,pending,count,canEdit},personal){
+  const s=section(root,'checklist','02',personal?t.steps:t.checklist);
   if(!rows.length){
     el(s,'p',text('이 조건의 확인된 항목이 없습니다. 자격을 확인하거나 전체 체크리스트에서 상황을 찾아보세요.','No verified list for this selection. Check your status or browse all scenarios.'));
     link(s,text('전체 체크리스트','All checklists'),'immigration-checklists.html?lang='+lang+(task.procedure==='address'?'':'&procedure='+task.procedure+'&code='+task.current));return;
@@ -227,39 +248,63 @@ function checklist(root,task,{rows,done,pending,count,canEdit}){
   if(canEdit){
     const stat=el(s,'div','','stat');stat.setAttribute('aria-live','polite');
     if(count)el(stat,'strong',done+' / '+count);
-    const totals=count?text('해당 항목 준비','applicable items ready'):pending?'':t.no;
-    el(stat,'span',[totals,t.unknown+' '+pending].filter(Boolean).join(' · '));
+    const totals=personal?t.steps:count?text('해당 항목 준비','applicable items ready'):pending?'':t.no;
+    el(stat,'span',[totals,personal?'':t.unknown+' '+pending].filter(Boolean).join(' · '));
     if(count){
-      const meter=el(stat,'progress');meter.max=count;meter.value=done;meter.setAttribute('aria-label',t.checklist);
+      const meter=el(stat,'progress');meter.max=count;meter.value=done;meter.setAttribute('aria-label',personal?t.steps:t.checklist);
     }
   }
   for(const {r,state,changed} of rows){
     const row=el(s,'div','','item'),label=el(row,'label');
     const box=el(label,'input');box.type='checkbox';box.id='check-'+r.id;
     box.checked=state.checked;box.disabled=!canEdit||state.applies!=='yes';
-    const copy=el(label,'span',r.label);copy.lang=text('ko','en');copy.dir='ltr';
+    const copy=el(label,'span',r.label);
+    if(!personal){copy.lang=text('ko','en');copy.dir='ltr';}
     if(dual&&lang!=='ko')el(copy,'small',r.labelKo).lang='ko';
     if(r.condition)el(copy,'small',r.condition);
+    if(personal)row.classList.add('personal-step');
     const apply=(patch,id)=>save({...task,items:{...task.items,[r.id]:{...state,...patch}}},id);
     box.onchange=()=>apply({checked:box.checked},box.id);
     if(r.kind==='conditional'){
-      const id='applies-'+r.id;
+      row.classList.add('conditional');      const id='applies-'+r.id;
       const pick=select(row,r.label,['unknown','yes','no'].map(k=>[k,t[k]]),state.applies,id,applies=>apply({applies,checked:false},id));
       pick.disabled=!canEdit;
       pick.parentElement.className='applies';
       el(row,'small',t[state.applies],'paper');
-    }else el(row,'small',r.kind==='required'?text('기본','Listed'):text('권장','Suggested'));
+    }else if(!personal)el(row,'small',r.kind==='required'?text('기본','Listed'):text('권장','Suggested'));
     const ref=window.VisableDocuments?.id(r.id.split('.').pop());
     if(ref && window.VisableJourneyText) {
-      const help=btn(row,window.VisableJourneyText(lang).docs,()=>window.VisableDocuments.open(ref,help),'vs-doc-open');
+      row.classList.add('has-guide');
+      const help=btn(row,window.VisableJourneyText(lang).docs,()=>window.VisableDocuments.open(ref,help,{
+        task:t[task.procedure], procedure:task.procedure, language:lang==='ko'?'ko':'en',
+        item:r.label, condition:r.condition, applies:r.kind==='conditional'?t[state.applies]:''
+      }),'vs-doc-open');
       help.setAttribute('aria-label',r.label+' · '+help.textContent);
     }
     if(changed)el(row,'strong',t.unknown,'warning');
   }
-  el(s,'p',text('표시는 준비 상태만 나타냅니다. 접수 가능 여부와 허가 결과는 관할 기관이 판단합니다.','Checks record preparation only. The office determines acceptance and approval.'),'sub');
+  el(s,'p',personal?t.personal:text('표시는 준비 상태만 나타냅니다. 접수 가능 여부와 허가 결과는 관할 기관이 판단합니다.','Checks record preparation only. The office determines acceptance and approval.'),'sub');
 }
-function documents(root,task){
-  const s=section(root,'documents','03',t.documents);
+function documents(root,task,personal){
+  const s=section(root,'documents','03',personal?t.related:t.documents);
+  const journey=window.VisableJourneyText(lang);
+  if(personal){
+    if(task.procedure==='naturalization'){
+      link(s,t.checkNationality,'new-home.html?lang='+lang,'formlink');
+      link(s,t.checkDocs,'nationality-interview-hub.html?lang='+lang+'#flow','formlink');
+      link(s,t.checkTest,'nationality-interview-hub.html?lang='+lang+'#kiip','formlink');
+      link(s,journey.interview,'nationality-interview-hub.html?lang='+lang+'#interview','formlink');
+    }else{
+      if(task.target)btn(s,StayCopy[lang].path,()=>{
+        if(!VisableStay.openPath(task,lang))el(s,'p',StayCopy[lang].problem).setAttribute('role','alert');
+      },'primary','change-path');
+      else link(s,StayCopy[lang].path,'index.html?lang='+lang+'#eligibility-path','formlink');
+      link(s,t.changeList,'immigration-checklists.html?lang='+lang+'&procedure=change'+(task.target?'&code='+task.target:''),'formlink');
+      link(s,text('통합신청서 (제34호)','Integrated application (Form 34)'),'form-helper.html?from=prepare&lang='+lang+'&procedure=status_change','formlink');
+    }
+    if(window.VisableDocuments)btn(s,journey.docs,()=>VisableDocuments.open(),'quiet');
+    return;
+  }
   el(s,'p',text('사진·PDF에서 주소를 읽거나 직접 입력할 수 있어요. 나가기 전에 작성한 PDF를 내려받으세요.','Read an address from a photo or PDF, or enter it manually. Download the completed PDF before leaving.'));
   const f4=/^F-4(?:-|$)/.test(task.current);
   const form=(name,query)=>{
@@ -311,7 +356,7 @@ function sources(root,info){
   const s=section(root,'sources','05',t.sources);
   for(const source of info.sources){
     const a=link(s,[source.title,source.location,source.version].filter(Boolean).join(' · '),source.href,'formlink');
-    a.dir='auto';if(!source.href.startsWith('manual.html')){a.target='_blank';a.rel='noopener noreferrer';}
+    a.dir='auto';if(source.href.startsWith('https://')){a.target='_blank';a.rel='noopener noreferrer';}
     if(source.reviewedAt)el(s,'small',text('자료 검토일 ','Reviewed ')+source.reviewedAt);
     if(source.effective)el(s,'small',text('시행일 ','Effective ')+source.effective);
   }
@@ -343,26 +388,27 @@ function render(){
   const meta=el(root,'div','','line meta');
   el(meta,'span',t[task.stage]+' · '+(persistent?text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only')));
   manage(meta,task,persistent);
-  el(root,'h1',t[task.procedure]);
-  el(root,'p',t.current+' '+currentLabel(task)+(task.target?' · '+t.target+' '+task.target:''),'paper');
-  if(lang!=='ko'&&lang!=='en')el(root,'p','English guidance · '+PrepCopy.ko[task.procedure],'sub').lang='en';
-  if(!evidence){el(root,'p',text('자료를 불러오지 못했어요. 연결 후 다시 시도하세요.','Guidance unavailable. Reconnect and retry.'));btn(root,text('다시 시도','Retry'),()=>location.reload());return;}
-  const info=evidence.get(task.procedure,task.current,lang);
+  el(root,'h1',t[task.procedure]||t.my);
+  if(usesCodes(task.procedure))el(root,'p',[t.current+' '+currentLabel(task),task.target&&t.target+' '+task.target].filter(Boolean).join(' · '),'paper');
+  const info=guidance(task);
+  if(info&&!info.personal&&lang!=='ko'&&lang!=='en')el(root,'p','English guidance · '+labels('ko')[task.procedure],'sub').lang='en';
+  if(!info){el(root,'p',text('자료를 불러오지 못했어요. 연결 후 다시 시도하세요.','Guidance unavailable. Reconnect and retry.'));btn(root,text('다시 시도','Retry'),()=>location.reload());return;}
   const progress=store.assess(task.id,info);
   const next=!progress.canEdit?'conditions':!progress.rows.length?'sources':
     progress.pending||progress.done<progress.count?'checklist':!task.date?'schedule':'documents';
   const steps=el(root,'nav','','steps screen');
   steps.setAttribute('aria-label',t[task.procedure]);
   for(const key of ['conditions','checklist','documents','schedule','sources']){
-    const a=link(steps,t[key==='conditions'?'confirm':key],'#'+key);if(key===next)a.setAttribute('aria-current','step');
+    const name=info.personal?({checklist:'steps',documents:'related'}[key]||key):key;
+    const a=link(steps,t[name==='conditions'?'confirm':name],'#'+key);if(key===next)a.setAttribute('aria-current','step');
   }
-  situate(root,task,info,progress);checklist(root,task,progress);documents(root,task);dates(root,task);sources(root,info);
+  situate(root,task,info,progress);checklist(root,task,progress,info.personal);documents(root,task,info.personal);dates(root,task);sources(root,info);
 }
 try{if(localStorage.getItem('paradiso:brightness')==='dark')document.body.dataset.theme='dark';}catch{}
 if(store.procedure(entry)){
   const read=k=>store.code(params.get(k))?params.get(k):'';
-  const current=read('current'),target=read('target');
-  const unsure=!current&&params.get('status')==='unknown';
+  const current=usesCodes(entry)?read('current'):'',target=usesCodes(entry)?read('target'):'';
+  const unsure=usesCodes(entry)&&!current&&params.get('status')==='unknown';
   const matching=store.summary().find(q=>q.stage==='active'&&q.procedure===entry&&q.current===current&&q.target===target&&
     (store.statusKind(q.current,q.id)==='unknown')===unsure);
   if(matching)store.select(matching.id);else store.add(entry,current,target,unsure);

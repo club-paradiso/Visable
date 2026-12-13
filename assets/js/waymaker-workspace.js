@@ -341,6 +341,10 @@
       const url = new URL(path, location.href);
       if (getChosenLang()) url.searchParams.set('lang', getChosenLang());
       a.href = url.href;
+      if(path.startsWith('prepare.html?')){
+        if(window.VisablePreparationTransfer)window.VisablePreparationTransfer.bind(a);
+        else a.href='prepare.html';
+      }
       a.textContent = labelText;
       nav.appendChild(a);
     }

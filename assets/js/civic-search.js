@@ -499,6 +499,9 @@
 
   // Verified procedure names are reused across the entry, in-progress work and results.
   var prepLabels = { address: 'exAddress', extension: 'prepExtension', registration: 'exRegistration' };
+  var taskLabels = Object.assign({}, prepLabels, {
+    card_reissue: 'prepTitle', status_change: 'changeStatus', naturalization: 'naturalization'
+  });
   function preparationHtml(T, locale) {
     var bilingual = locale !== 'ko' ? '<button type="button" data-cs-bilingual aria-pressed="false" lang="ko">+ 한국어</button>' : '';
     return '<section class="cs-prepare" aria-labelledby="csPrepTitle">' +
@@ -523,11 +526,11 @@
     try {
       var tasks = window.VisablePrep && window.VisablePrep.summary();
       var task = Array.isArray(tasks) && tasks.find(function (x) {
-        return x && x.stage === 'active' && Object.hasOwn(prepLabels, x.procedure);
+        return x && x.stage === 'active' && Object.hasOwn(taskLabels, x.procedure);
       });
       if (!task) return;
       var codes = [task.current, task.target].filter(validCode);
-      link.innerHTML = '<strong>' + esc(t('prepResume')) + '</strong><span>' + esc(t(prepLabels[task.procedure])) +
+      link.innerHTML = '<strong>' + esc(t('prepResume')) + '</strong><span>' + esc(t(taskLabels[task.procedure])) +
         (codes.length ? ' <bdi dir="ltr">' + esc(codes.join(' → ')) + '</bdi>' : '') + '</span>';
       if (tasks[0] !== task) link.onclick = function () { window.VisablePrep.select(task.id); };
       intro.hidden = true;
@@ -578,7 +581,7 @@
     var procedure = d.modelProcedure || d.procedure || (d.evidenceIntent && d.evidenceIntent.procedure);
     if (procedure === 'residence_report') procedure = 'address';
     var host = document.querySelector('#statusGuidance .sg-answer');
-    if (!host || !Object.hasOwn(prepLabels, procedure) || !['procedure', 'resolved'].includes(d.kind) ||
+    if (!host || !Object.hasOwn(taskLabels, procedure) || !['procedure', 'resolved'].includes(d.kind) ||
         ['NOT_APPLICABLE', 'GENERALLY_NOT_PERMITTED', 'EXCEPTION_ONLY'].includes(d.state) ||
         (d.route && d.route.needsRoleConfirmation)) return;
     var url = new URLSearchParams({ procedure: procedure, from: 'search' });
@@ -586,14 +589,26 @@
     if (d.route && d.route.currentStatus && (!current || d.route.currentStatus.split('-').slice(0, 2).join('-') === current)) {
       current = d.route.currentStatus;
     }
-    if (d.statusUnknown) url.set('status', 'unknown');
-    else if (!d.statusInferred && validCode(current)) url.set('current', current);
-    if (d.route && validCode(d.route.targetStatus)) url.set('target', d.route.targetStatus);
+    if (procedure==='status_change') {
+      // A searched destination alone does not identify the current status.
+      if (validCode(d.route?.currentStatus)) url.set('current',d.route.currentStatus);
+      if (validCode(d.route?.targetStatus)) url.set('target',d.route.targetStatus);
+    } else if (Object.hasOwn(prepLabels,procedure)) {
+      if (d.statusUnknown) url.set('status', 'unknown');
+      else if (!d.statusInferred && validCode(current)) url.set('current', current);
+      if (d.route && validCode(d.route.targetStatus)) url.set('target', d.route.targetStatus);
+    }
     var link = document.createElement('a');
     link.className = 'cs-start-prep';
     link.lang = currentLangCode();
     link.dir = link.lang === 'ar' ? 'rtl' : 'ltr';
-    link.href = 'prepare.html?' + url.toString();
+    const contextual = url.has('current')||url.has('target')||url.has('status')||!Object.hasOwn(prepLabels,procedure);
+    if (contextual) {
+      url.set('lang',currentLangCode());
+      link.href = 'prepare.html?' + url.toString();
+      if(window.VisablePreparationTransfer) window.VisablePreparationTransfer.bind(link);
+      else link.href='prepare.html?lang='+encodeURIComponent(currentLangCode());
+    } else link.href = 'prepare.html?' + url.toString();
     link.innerHTML = '<span>' + esc(t('prepTitle')) + '</span><strong>' + esc(t('prepAction')) + '</strong>' + icon('chevron-right');
     var summary = host.querySelector('.sg-summary');
     if (summary) summary.after(link); else host.appendChild(link);

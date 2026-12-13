@@ -79,6 +79,8 @@ dialog.vs-library :is(ul,ol){padding-inline-start:22px}
 dialog.vs-library :is(a,button),button.vs-doc-open {font:inherit;font-size:16px;font-weight:600;line-height:1.45;text-align:start;min-height:44px;padding:8px 2px;border:0;background:transparent;color:var(--sheet-accent,var(--vs-ac-text,#3546a5));cursor:pointer}
 dialog.vs-library a {display:inline-flex;text-decoration:underline}
 dialog.vs-library input {box-sizing:border-box;width:100%;min-height:48px;background:inherit;color:inherit;border:1px solid currentColor;padding:8px 12px;border-radius:8px;font-size:16px}
+dialog.vs-library .dl-rule {color:inherit;border-inline-start:3px solid var(--sheet-accent);padding:.4em .8em;margin:1em 0;background:transparent}
+dialog.vs-library .dl-rule p {margin:.3em 0 0}
 dialog.vs-library .dl-note {padding:12px 0;font-size:15px}
 dialog.vs-library .dl-list button {display:block;width:100%;padding-block:13px;border-bottom:1px solid var(--sheet-line);font-size:16px}
 dialog.vs-library small {display:block;color:inherit;font-weight:400;font-size:14px}

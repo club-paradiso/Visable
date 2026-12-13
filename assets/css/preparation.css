@@ -89,8 +89,12 @@ footer{padding-bottom:6rem}
   .steps{font-size:.88em}
   .steps a{padding-inline:.55em}
   .item{flex-wrap:wrap}
-  .item:has(.applies) label:first-child{flex-basis:100%}
-  .item .applies{max-width:100%;margin-inline-start:2.1rem}
+  .item.conditional label:first-child,.item.has-guide label:first-child{flex-basis:100%;min-width:0}
+  .item.conditional,.item.has-guide{row-gap:.2em}
+  .item.conditional input,.item.has-guide input{align-self:flex-start;margin-top:.2rem}
+  .item.has-guide>small:not(.paper){margin-inline-start:2.1rem}
+  .item.has-guide>button{margin-inline-start:auto}
+  .item .applies{max-width:calc(100% - 2.1rem);margin-inline-start:2.1rem}
   .codes label{flex-basis:7rem}
   .codes select{padding-inline:.4rem}
   main{margin-inline:-.45rem}
@@ -173,8 +177,10 @@ footer{padding-bottom:6rem}
 #stay-panel h3 {margin:1em 0 .4em}
 #stay-panel .quiet {padding-inline:0}
 #stay .stay-head:focus-visible {outline-offset:2px}
-.item:has(.vs-doc-open) {flex-wrap:wrap}
-.item:has(.vs-doc-open) label:first-child {min-width:min(100%,10em)}
+@media screen and (min-width:761px) {
+  .item.has-guide{flex-wrap:wrap}
+  .item.has-guide label:first-child{min-width:min(100%,10em)}
+}
 #tasks.is-empty {display:none}
 #shell:has(#tasks.is-empty) {display:block}
 #shell:has(#tasks.is-empty) main {background:none;padding:0;border:0}

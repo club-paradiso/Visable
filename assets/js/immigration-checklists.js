@@ -2214,7 +2214,13 @@ function renderPreviewBanner(data, opts) {
 }
 
 function handleUrlParams() {
-  var params = new URLSearchParams(window.location.search);
+  var handoff = window.VisablePreparationTransfer?.take();
+  var params = handoff?.params || new URLSearchParams(window.location.search);
+  if (handoff?.missing) {
+    var note = element('p','scenario-disclaimer-note',PrepScope.copy(state.lang).hint);
+    note.setAttribute('role','alert');
+    $('main-content').prepend(note);
+  }
   var proc = params.get('procedure') || params.get('proc');
   var code = params.get('code') || params.get('status');
   var scenarioId = params.get('scenario');
