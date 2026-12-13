@@ -130,11 +130,9 @@ test('D-2 legacy status card, extension tab (ko)', async ({ page }) => {
 
 test('employment code finder open (ko)', async ({ page }) => {
   await boot(page, { routes: blockFonts });
-  await page.getByRole('button', { name: /직종|업종|코드/ }).first().click().catch(() => {});
+  // The guide entry also mentions codes. Open the actual occupation tool.
+  await page.locator('[data-action="open-jobcode-modal"]:visible').first().click();
   const field = page.locator('#jcSearchInput');
-  if (!(await field.isVisible().catch(() => false))) {
-    await page.locator('[data-action="open-jobcode-modal"]:visible').first().click();
-  }
   await expect(field).toBeVisible();
   await page.waitForTimeout(300);
   await expect(page).toHaveScreenshot('jobcode-modal-ko.png', { fullPage: false });

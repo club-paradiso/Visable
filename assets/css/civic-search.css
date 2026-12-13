@@ -1037,6 +1037,9 @@ html[dir="rtl"] .cs-service:hover > .cs-icon { transform: translateX(-3px) scale
 #civicLanding .cs-discover details[open] > summary .cs-icon { transform: rotate(180deg); }
 #civicLanding .cs-discover .cs-directory > summary > span { display: none; }
 #civicLanding .cs-discover .cs-directory-content { padding-inline: 0; }
+/* A closed disclosure has no box for its controls, even when the browser
+   pre-computes the intrinsic size of the flex item. */
+#civicLanding .cs-samples:not([open]) > .cs-examples { display: none; }
 #civicLanding .cs-discover .cs-examples { margin: 4px 0 12px; }
 #civicLanding .cs-discover .cs-examples :is(button,a) > span { white-space: normal; overflow-wrap: anywhere; }
 body.cs-guiding #civicLanding { display: block !important; }
@@ -1136,7 +1139,7 @@ body.cs-guiding :is(#hero,#mainContent,#civicLanding .cs-home,#civicLanding .cs-
   #civicLanding .cs-guide-entry .cs-icon:first-child { width: 22px; height: 22px; }
   #civicLanding .cs-prepare { border-top: 1px solid var(--cs-line); }
   #civicLanding .cs-prepare .cs-prep-heading { margin-bottom: 4px; }
-  body.cs-sheet #civicLanding .cs-discover { display: none; }
+  body.cs-sheet #civicLanding .cs-typing .cs-discover { display: none; }
   #easyStart h1 { margin-block: 20px 12px; }
   #easyStart .es-choices button { min-height: 58px; }
   #easyStart .es-bar button { font-size: 15px; }

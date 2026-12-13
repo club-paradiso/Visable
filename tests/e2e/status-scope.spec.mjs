@@ -120,7 +120,10 @@ test('a keyboard user can switch to help, recover the picker and open later resu
   const list=page.locator('#status-candidate-grid');
   const before=await list.locator('.candidate-item-btn').count();
   await list.getByRole('button',{name:/더 보기/}).press('Enter');
-  await expect(list.locator('.candidate-item-btn').nth(before)).toBeFocused();
-  await expect(list).toContainText('D-');
+  const firstNew=list.locator('.candidate-item-btn').nth(before);
+  await expect(firstNew).toBeFocused();
+  const code=await firstNew.locator('.code-pill').textContent();
+  await firstNew.press('Enter');
+  await expect(page.locator('#step-3-code-pill:visible, #summary-code-tag:visible')).toContainText(code);
   await fits(page);
 });
