@@ -182,7 +182,7 @@
     "Consulte en el portal oficial los tipos de visado antes de la entrada, las vías de solicitud electrónica disponibles y el estado de la solicitud.",
     "Cuando necesite atención sobre trámites de inmigración y estancia o conexión con el organismo competente, consulte el canal oficial de atención multilingüe."
   ],
-  "manualNote": "Los enlaces a los manuales anteriores conducen a las versiones más recientes publicadas por HiKorea (emisión de visado 2026-10-19, estancia de extranjeros 2026-11-02). La orientación estructurada en pantalla actualizó sus fuentes con extractos legibles de los PDF oficiales de junio de 2026. Los documentos adicionales y la forma de presentación pueden variar según la misión diplomática, así que verifique el aviso de la misión competente antes de presentar la solicitud. Visable es un servicio de referencia sin relación de asociación ni pertenencia con el Ministerio de Justicia, HiKorea, el Portal de Visados ni las misiones diplomáticas.",
+  "manualNote": "Los enlaces a los manuales anteriores conducen a las versiones en PDF publicadas por HiKorea (emisión de visado 2026-10-19, estancia de extranjeros 2026-11-02). La orientación estructurada en pantalla actualizó sus fuentes con extractos legibles de los PDF oficiales de junio de 2026. Los documentos adicionales y la forma de presentación pueden variar según la misión diplomática, así que verifique el aviso de la misión competente antes de presentar la solicitud. Visable es un servicio de referencia sin relación de asociación ni pertenencia con el Ministerio de Justicia, HiKorea, el Portal de Visados ni las misiones diplomáticas.",
   "toolsTitle": "Buscador de oficina competente, búsqueda por código y redacción de formularios en un solo lugar.",
   "toolsCopy": "Las herramientas ya implementadas se conectan a los modales y a la búsqueda existentes; las funciones aún en preparación se marcan como planificadas.",
   "toolCards": [
@@ -1420,7 +1420,7 @@
     "all": "Todo",
     "sourceTab": "Fuentes",
     "manualTitle": "Textos oficiales relacionados",
-    "sourceNote": "Pasajes de las guías oficiales a octubre de 2026. La edición puede diferir de la guía anterior.",
+    "sourceNote": "Las ediciones del PDF y la guía pueden ser distintas. Comprueba la fecha y la página.",
     "review": "Extracto de la fuente oficial",
     "caveat": "Compruebe el contenido de tablas e imágenes y las condiciones de aplicación en la página original. Un extracto no establece requisitos individuales.",
     "page": "pág.",
@@ -1448,7 +1448,7 @@
     "reminders": "Cálculo de plazos · recordatorios",
     "naturalization": "Nacionalidad · naturalización",
     "enforcement": "Previsión de sanciones",
-    "pendingInfo": "Las guías oficiales de octubre de 2026 están indexadas para la búsqueda; su revisión de contenido es un paso aparte. La guía estructurada muestra la fecha de referencia de cada fuente.",
+    "pendingInfo": "La búsqueda usa los PDF oficiales de visados del 2026-10-19 y de estancia del 2026-11-02. Parte del contenido sigue en revisión. Consulta el original antes de presentar la solicitud.",
     "bootFailed": "La página no terminó de cargar. Recargar suele resolverlo.",
     "reload": "Recargar",
     "bootLinks": "Si sigue fallando, los textos oficiales (PDF) y las demás herramientas se abren directamente.",
@@ -1707,5 +1707,7 @@
   "matchChanges": "Notificar cambios en el registro",
   "matchDigital": "Visado electrónico",
   "matchWork": "Notificar cambio de lugar de trabajo",
-  "matchProgram": "Cambio de condiciones del programa"
+  "matchProgram": "Cambio de condiciones del programa",
+  "refEditionNote": "Las páginas corresponden al PDF indicado. El lector usa otra edición en formato HWP.",
+  "refReview": "Contenido en revisión"
 }

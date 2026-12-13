@@ -62,6 +62,38 @@
     var base = opts.base == null ? 'manual.html' : opts.base;
     return base + '#c-' + chapter + (tab ? '.' + tab + (sec ? '.' + sec[1] : '') : '');
   }
+  // The reader can open a newer, unpaginated HWP. Never put a PDF
+  // citation on that link. A programme-specific chapter supplements (and
+  // does not replace) the parent status chapter. Unverified internal
+  // suffixes such as E-9-R are not reliable programme identifiers.
+  function references(code, bundle) {
+    var status = bundle?.codes?.[code];
+    if (!status || !['status','substatus'].includes(status.kind)) return [];
+    var parent = status.parent || code;
+    var preferred = chapterFor(status.lifecycle === 'active' ? code : parent);
+    var keys = Array.from(new Set([preferred,chapterFor(parent)].filter(Boolean)));
+    var pages = [];
+    ['stay','visa'].forEach(function (domain) {
+      var source = Object.values(bundle.sources || {}).find(function (s) { return s?.domain === domain; });
+      if (!source) return;
+      var tab = domain === 'stay' ? 's' : 'v';
+      keys.forEach(function (key) {
+        var reader = href(code,null,{chapter:key,domain:tab==='s'?'stay':'visa_issuance'});
+        if (!reader) return;
+        var slot = ({regional:'REGION',youth:'YOUTH',dongpo:'DONGPO',kstar:'KSTAR',metro:'METRO',toptier:'TOPTIER'})[key] || key;
+        var chapter = bundle.chapters?.[source.id]?.[slot];
+        var pdf = null;
+        if (chapter && Number.isInteger(chapter.pdf_start) && chapter.pdf_start > 0 &&
+            Number.isInteger(chapter.pdf_end) && chapter.pdf_end >= chapter.pdf_start &&
+            /^\d{4}-\d{2}-\d{2}$/.test(source.date) &&
+            source.pdf === 'docs/source-manuals/'+source.date+'/'+domain+'_manual_'+source.date.replace(/-/g,'').slice(2)+'.pdf') {
+          pdf = source.pdf+'#page='+chapter.pdf_start;
+        }
+        pages.push({reader:reader,tab:tab,key:key,chapter:chapter,source:source,pdf:pdf});
+      });
+    });
+    return pages;
+  }
   // An answer can cite the earlier, page-numbered PDF while the current
   // reader uses a newer HWP. Only the published PDF has these page numbers.
   // The path comes from the catalogue, never from the model or the question.
@@ -71,7 +103,7 @@
     if (!match || Number(match[1])>813 || (match[2] && (Number(match[2])<Number(match[1]) || Number(match[2])>813))) return null;
     return 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf#page='+match[1];
   }
-  var api = { citedStayPdf:citedStayPdf, href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
+  var api = { references:references, citedStayPdf:citedStayPdf, href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VisableManualReaderRoute = api;
 })(typeof window !== 'undefined' ? window : this);

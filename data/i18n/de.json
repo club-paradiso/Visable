@@ -182,7 +182,7 @@
     "Prüfen Sie Visumarten vor der Einreise, mögliche Wege zur Online-Beantragung und den Antragsstatus im offiziellen Portal.",
     "Wenn Sie Hilfe bei Einwanderungs- und Aufenthaltsanliegen oder die Vermittlung an die zuständige Stelle benötigen, prüfen Sie die offizielle mehrsprachige Beratungsstelle."
   ],
-  "manualNote": "Die obigen Handbuch-Links führen zur jeweils neuesten von HiKorea veröffentlichten Fassung (Visumerteilung 2026-10-19, Ausländeraufenthalt 2026-11-02 Hinweishandbuch). Die strukturierten Hinweise auf dem Bildschirm wurden quellenmäßig anhand der lesbaren offiziellen PDF-Auszüge (Visum 2026.10, Aufenthalt 2026.11) aktualisiert. Zusätzliche Unterlagen und Einreichungsweisen können sich je Auslandsvertretung unterscheiden; prüfen Sie daher vor der tatsächlichen Antragstellung die Bekanntmachung der zuständigen Auslandsvertretung. Visable ist ein Referenzdienst ohne Partnerschaft oder Zugehörigkeit zum Justizministerium, zu HiKorea, zum Visumportal oder zu Auslandsvertretungen.",
+  "manualNote": "Die obigen Handbuch-Links führen zur von HiKorea veröffentlichten PDF-Fassung (Visumerteilung 2026-10-19, Ausländeraufenthalt 2026-11-02 Hinweishandbuch). Die strukturierten Hinweise auf dem Bildschirm wurden quellenmäßig anhand der lesbaren offiziellen PDF-Auszüge (Visum 2026.10, Aufenthalt 2026.11) aktualisiert. Zusätzliche Unterlagen und Einreichungsweisen können sich je Auslandsvertretung unterscheiden; prüfen Sie daher vor der tatsächlichen Antragstellung die Bekanntmachung der zuständigen Auslandsvertretung. Visable ist ein Referenzdienst ohne Partnerschaft oder Zugehörigkeit zum Justizministerium, zu HiKorea, zum Visumportal oder zu Auslandsvertretungen.",
   "toolsTitle": "Suche nach dem zuständigen Amt, Code-Suche und Formulare ausfüllen — alles an einem Ort.",
   "toolsCopy": "Bereits umgesetzte Werkzeuge sind mit den bestehenden Dialogen und der Suche verknüpft; noch in Vorbereitung befindliche Funktionen sind als geplant gekennzeichnet.",
   "toolCards": [
@@ -1420,7 +1420,7 @@
     "all": "Alle",
     "sourceTab": "Quellen",
     "manualTitle": "Zugehörige amtliche Texte",
-    "sourceNote": "Auszüge aus den amtlichen Leitfäden, Stand Oktober 2026. Die Ausgabe kann vom Leitfaden oben abweichen.",
+    "sourceNote": "Das PDF und der Leitfaden oben können unterschiedliche Fassungen verwenden. Prüfen Sie Datum und Seite.",
     "review": "Auszug aus der amtlichen Quelle",
     "caveat": "Inhalte von Tabellen und Bildern sowie die Anwendungsbedingungen prüfen Sie auf der Originalseite. Ein Auszug legt keine individuellen Anforderungen fest.",
     "page": "Seite",
@@ -1448,7 +1448,7 @@
     "reminders": "Fristen berechnen · Erinnerungen",
     "naturalization": "Staatsangehörigkeit · Einbürgerung",
     "enforcement": "Prognose bei Verstößen",
-    "pendingInfo": "Die amtlichen Leitfäden vom Oktober 2026 sind für die Suche indexiert; die inhaltliche Prüfung läuft gesondert. Der strukturierte Leitfaden zeigt den Stichtag jeder Quelle.",
+    "pendingInfo": "Die Suche verwendet die offiziellen PDF-Dateien zu Visa vom 2026-10-19 und zum Aufenthalt vom 2026-11-02. Einige Inhalte werden noch geprüft. Lesen Sie vor dem Antrag das Original.",
     "bootFailed": "Die Seite wurde nicht vollständig geladen. Neu laden hilft meist.",
     "reload": "Neu laden",
     "bootLinks": "Falls es weiter fehlschlägt, öffnen sich die amtlichen Texte (PDF) und die anderen Werkzeuge direkt.",
@@ -1707,5 +1707,7 @@
   "matchChanges": "Änderungen der Registrierungsdaten melden",
   "matchDigital": "Elektronisches Visum",
   "matchWork": "Arbeitsplatzwechsel melden",
-  "matchProgram": "Änderung der Programmbedingungen"
+  "matchProgram": "Änderung der Programmbedingungen",
+  "refEditionNote": "Die Seitenzahlen gelten für das angegebene PDF. Die Leseansicht zeigt eine andere HWP-Fassung.",
+  "refReview": "Inhalt wird geprüft"
 }

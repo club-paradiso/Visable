@@ -509,6 +509,10 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
   clip-path:polygon(0 0,22% 0,100% 50%,22% 100%,0 100%,76% 50%);
 }
 .sb .sg-option:hover, .sb .sb-row:hover { color:var(--cs-green); background:var(--cs-row); }
+.sb .sb-editions {margin-block:0 8px;color:var(--cs-muted);font-size:16px;line-height:1.55}
+.sb .sb-list[dir="rtl"] {text-align:start}
+.sb .sb-list[dir="rtl"] .sb-row {padding-left:28px;padding-right:2px}
+.sb .sb-list[dir="rtl"] .sb-row::after {left:8px;right:auto;transform:scaleX(-1)}
 .sb .sb-code { color:var(--cs-green); font-weight:500; font-variant-numeric:tabular-nums; margin-left:auto; }
 .sb-more summary { min-height:48px; padding:12px 0; color:var(--cs-green); font-weight:600; cursor:pointer; }
 .sg .sb-list p { margin-top:6px; font-size:15px; }

@@ -182,7 +182,7 @@
     "Giriş öncesi vize kategorilerini, uygun e-başvuru yollarını ve başvuru durumunu resmi portalda kontrol edin.",
     "Göçmenlik/ikamet soruları ve yetkili makama yönlendirme için resmi çok dilli iletişim merkezini kullanın."
   ],
-  "manualNote": "Yukarıdaki kılavuz bağlantıları, HiKorea'nın yayımladığı en güncel sürümlere (vize düzenleme 2026-10-19 ve yabancı ikameti 2026-11-02) yönlendirir. Yapılandırılmış rehberlik, okunabilir Haziran 2026 resmi PDF alıntılarını kullanır. Ek belgeler ve başvuru yöntemleri temsilciliğe göre farklılık gösterebilir, bu nedenle başvurmadan önce yetkili Kore temsilciliğinizin duyurusunu kontrol edin. Visable, bağımsız bir referans hizmetidir ve Adalet Bakanlığı, HiKorea, Kore Vize Portalı veya herhangi bir yurt dışı temsilcilik ile bağlantılı değildir.",
+  "manualNote": "Yukarıdaki kılavuz bağlantıları, HiKorea'nın yayımladığı PDF sürümlerine (vize düzenleme 2026-10-19 ve yabancı ikameti 2026-11-02) yönlendirir. Yapılandırılmış rehberlik, okunabilir Haziran 2026 resmi PDF alıntılarını kullanır. Ek belgeler ve başvuru yöntemleri temsilciliğe göre farklılık gösterebilir, bu nedenle başvurmadan önce yetkili Kore temsilciliğinizin duyurusunu kontrol edin. Visable, bağımsız bir referans hizmetidir ve Adalet Bakanlığı, HiKorea, Kore Vize Portalı veya herhangi bir yurt dışı temsilcilik ile bağlantılı değildir.",
   "toolsTitle": "Yetkili idare bulma, kod arama ve form hazırlama araçları tek bir yerde.",
   "toolsCopy": "Uygulanan araçlar mevcut pencerelere ve aramaya bağlanır. Hâlâ hazırlık aşamasındaki özellikler planlanan olarak işaretlenir.",
   "toolCards": [
@@ -1420,7 +1420,7 @@
     "all": "Tümü",
     "sourceTab": "Kaynak",
     "manualTitle": "İlgili resmi metinler",
-    "sourceNote": "Ekim 2026 tarihli resmi rehberlerden alınan bölümler. Baskı, yukarıdaki rehberden farklı olabilir.",
+    "sourceNote": "PDF ve yukarıdaki kılavuz farklı sürümlere ait olabilir. Tarihi ve sayfayı kontrol edin.",
     "review": "Resmî kaynaktan alıntı",
     "caveat": "Tablo ve görsel içeriklerini ve uygulama koşullarını orijinal sayfada kontrol edin. Alıntı, kişiye özel koşulları belirlemez.",
     "page": "sayfa",
@@ -1448,7 +1448,7 @@
     "reminders": "Süre hesaplama · hatırlatıcı",
     "naturalization": "Vatandaşlık rehberi",
     "enforcement": "İhlal işlemi tahmini",
-    "pendingInfo": "Ekim 2026 baskısı resmi rehberler aramaya eklendi; içerik incelemesi ayrıca sürüyor. Yapılandırılmış rehber her dayanağın esas tarihini gösterir.",
+    "pendingInfo": "Aramada vizeler için 2026-10-19, ikamet için 2026-11-02 tarihli resmî PDF belgeleri kullanılır. Bazı bölümler hâlâ inceleniyor. Başvurmadan önce asıl metni kontrol edin.",
     "bootFailed": "Sayfa tam yüklenemedi. Yenilemek genellikle sorunu çözer.",
     "reload": "Yenile",
     "bootLinks": "Yine olmazsa resmi metinleri (PDF) ve diğer araçları doğrudan açabilirsiniz.",
@@ -1707,5 +1707,7 @@
   "matchChanges": "Kayıt bilgileri değişikliği bildirimi",
   "matchDigital": "Elektronik vize",
   "matchWork": "İş yeri değişikliği bildirimi",
-  "matchProgram": "Program koşullarında değişiklik"
+  "matchProgram": "Program koşullarında değişiklik",
+  "refEditionNote": "Sayfa numaraları belirtilen PDF dosyasına aittir. Okuyucuda farklı bir HWP sürümü açılır.",
+  "refReview": "İçerik inceleniyor"
 }

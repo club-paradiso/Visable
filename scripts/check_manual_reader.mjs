@@ -108,6 +108,30 @@ ok(route.href('D-2', 'part_time_work') === 'manual.html#c-D-2.s.parttime', 'D-2 
 ok(route.href('F-4', 'visa_issuance') === 'manual.html#c-dongpo.v.consul', 'F-4 routes to the 외국국적동포 chapter');
 ok(route.href('', null) === null, 'no code → no deep link');
 
+// Check each result row against its own edition. A reader hash and a
+// numbered page are never interchangeable, even when their titles match.
+const pdfCatalog = json('data/manual-corpus/catalog.json').sources;
+for (const [code, info] of Object.entries(sg.codes)) {
+  if (!['status','substatus'].includes(info.kind)) continue;
+  const rows = route.references(code,sg);
+  ok(['v','s'].every(tab=>rows.some(r=>r.tab===tab)), code+' retains both parent domains');
+  ok(new Set(rows.map(r=>r.reader)).size===rows.length, code+' unique chapter links');
+  for (const row of rows) {
+    const exact=cat.chapters.find(c=>c.key===row.key);
+    ok(exact?.[row.tab] && row.reader==='manual.html#c-'+row.key+'.'+row.tab, code+' opens a real HWP chapter');
+    const source=pdfCatalog.find(s=>s.file===row.source.pdf);
+    ok(source && source.date===row.source.date && source.approval_state==='approved' &&
+      source.domain===(row.tab==='s'?'stay':'visa_issuance') && row.pdf===source.file+'#page='+row.chapter?.pdf_start &&
+      row.chapter.pdf_end<=source.pages,code+' pairs the PDF edition and page range with '+row.reader);
+  }
+}
+ok(route.references('E-7-4R',sg).some(r=>r.key==='regional'&&r.tab==='s') &&
+  route.references('E-7-4R',sg).every(r=>r.tab!=='v'||r.key==='E-7'), 'regional chapter is stay only');
+ok(route.references('E-9-R',sg).every(r=>r.key==='E-9'), 'unverified R suffix is not treated as regional');
+ok(route.references('H-2',sg).every(r=>r.key==='dongpo'), 'H-2 joint chapter');
+ok(route.references('F-4',sg).some(r=>r.tab==='s'&&r.chapter.key==='DONGPO'), 'F-4 includes joint stay chapter');
+ok(route.references('D-999',sg).length===0, 'unknown code does not guess a chapter');
+
 // page wiring
 const page = read('manual.html');
 ok(/assets\/js\/manual-reader-route\.js/.test(page) && /assets\/js\/manual-reader\.js/.test(page), 'manual.html loads route + reader scripts');

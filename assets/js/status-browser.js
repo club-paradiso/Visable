@@ -25,6 +25,11 @@
   }
   function link(parent,text,url) {
     const a=el(parent,'a',text,'sb-row');
+    if (/^[a-z][a-z0-9-]*\.html(?:[?#]|$)/.test(url) && locale()!=='ko') {
+      const destination=new URL(url,location.href);
+      destination.searchParams.set('lang',locale());
+      url=destination.pathname.split('/').pop()+destination.search+destination.hash;
+    }
     a.href=url;
     return a;
   }
@@ -79,17 +84,50 @@
     link(panel,'Waymaker','ai.html');
     link(panel,copy.all+' · '+copy.tool,'index.html#tools');
   }
-  function makeSources(panel,status,code,bundle,lang,copy) {
-    for (const [key,chapters] of Object.entries(bundle.chapters)) {
-      const source=bundle.sources[key], chapter=chapters[code];
-      if (!source || !chapter) continue;
-      const domain=key.startsWith('visa_')?'visa_issuance':'stay';
-      const href=window.VisableManualReaderRoute?.href(status,null,{domain});
-      if (!href) continue;
-      const a=link(panel,localized(source,'title',lang),href);
-      el(a,'small',localized(chapter,'title',lang)+' · PDF '+chapter.pdf_start+'–'+chapter.pdf_end);
+  let readerEditions;
+  function loadReaderEditions() {
+    // Read only when the person actually chooses sources. The reader owns
+    // these dates. A missing catalogue must never borrow a PDF's edition.
+    if (!readerEditions) {
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),8000);
+      readerEditions=fetch('data/manual-reader/catalog.json',{signal:controller.signal})
+        .then(r=>{if (!r.ok) throw new Error('catalogue');return r.json();})
+        .then(c=>{
+          if (c.schema_version!==1 || !c.sources?.v || !c.sources?.s) throw new Error('catalogue');
+          return c;
+        }).catch(()=>{readerEditions=null;return null;}).finally(()=>clearTimeout(timer));
     }
-    if (!panel.children.length) link(panel,copy.source,'manual.html');
+    return readerEditions;
+  }
+  function makeSources(panel,status,code,bundle,lang,copy) {
+    panel.lang=locale();panel.dir=document.documentElement.dir||'ltr';
+    const links=window.VisableManualReaderRoute?.references?.(status,bundle)||[];
+    const titles=tx('manualCardTitles');
+    const readers=[];
+    if(links.length) el(panel,'p',tx('refEditionNote'),'sb-editions');
+    for (const item of links) {
+      const {reader,tab,key,source,chapter,pdf}=item;
+      const label=Array.isArray(titles) && titles[tab==='s'?0:1] || localized(source,'title',lang);
+      const scope=chapter && localized(chapter,'title',lang) || key;
+      const a=link(panel,label,reader);
+      a.dataset.edition='reader';
+      const meta=el(a,'small');
+      const caption=el(meta,'bdi',/^[A-H]-/.test(key)?key:status);
+      const date=el(meta,'span',' · HWP · '+tx('manualReviewNeededShort'));
+      readers.push({tab,date,key,caption});
+      if (pdf) {
+        const book=link(panel,label+' · PDF ↗',pdf);
+        book.dataset.edition='pdf';
+        book.target='_blank';book.rel='noopener noreferrer';
+        const detail=el(book,'small');
+        el(detail,'bdi',scope).lang=lang;
+        detail.append(' · ');
+        el(detail,'bdi',source.date+' · PDF '+chapter.pdf_start+'–'+chapter.pdf_end);
+        if (source.review_state==='needs_review') detail.append(' · '+tx('refReview'));
+      }
+    }
+    if (!links.length) link(panel,copy.source,'manual.html');
     const faqFor=window.VisableDiscovery?.faqFor || ((s,parent)=>
       typeof VISA_DATA!=='undefined' && [s,parent].find(c=>c && VISA_DATA.some(v=>v.code===c && v.faq)));
     const exact=faqFor(status,code);
@@ -105,6 +143,22 @@
     link(panel,copy.legal,'ai.html#legalSourceSearchRoot');
     const confirm=link(panel,'HiKorea ↗','https://www.hikorea.go.kr/');
     confirm.rel='noopener noreferrer';confirm.target='_blank';
+    return async function displayEditions() {
+      if (!readers.length) return;
+      const catalog=await loadReaderEditions();
+      if (!panel.isConnected) return;
+      for (const {date,tab,key,caption} of readers) {
+        const item=catalog?.sources?.[tab];
+        const heading=Array.isArray(catalog?.chapters)&&catalog.chapters.find(c=>c?.key===key)?.[tab]?.title;
+        if (typeof heading==='string' && heading.length<=128 && (lang==='ko'||!/^[A-H]-/.test(key))) {
+          caption.textContent=heading;
+          caption.lang='ko';
+        }
+        if (item?.official_kind==='hwp' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+          date.textContent=' · HWP '+item.date+(item.approval_state==='approved'?'':' · '+tx('refReview'));
+        } else date.textContent=' · '+tx('manualReviewNeededShort');
+      }
+    };
   }
   function mount(host,model,bundle) {
     const question=host.querySelector('.sg-question[data-sg-dim="__procedure"]');
@@ -125,6 +179,7 @@
         section.hidden=key!==name;
         tab.setAttribute('aria-pressed',String(key===name));
       }
+      if (name==='source') displayEditions();
       if (remember) replace({sgPanel:name,sgY:0,sgRow:null});
     }
     function panel(key,label,section) {
@@ -157,7 +212,7 @@
     } else grid.append(...more);
     if (children.length) makeTypes(panel('types',types[locale()]||types.en),code,children,bundle,model.lang,copy);
     makeTools(panel('tool',copy.tool),code,copy);
-    makeSources(panel('source',copy.source),status,code,bundle,model.lang,copy);
+    const displayEditions=makeSources(panel('source',copy.source),status,code,bundle,model.lang,copy);
     const query=document.getElementById('q')?.value||'';
     const desired=(window.VisableDiscovery?.faqIntent(query) || /faq|자주\s*묻는\s*질문/i.test(query))?'source':'guide';
     activate(panels.has(history.state?.sgPanel)?history.state.sgPanel:desired,false);

@@ -182,7 +182,7 @@
     "Periksa jenis visa sebelum masuk, jalur permohonan elektronik yang tersedia, dan status permohonan di portal resmi.",
     "Periksa saluran konsultasi multibahasa resmi saat memerlukan administrasi imigrasi/tinggal dan penghubungan ke instansi berwenang."
   ],
-  "manualNote": "Tautan manual di atas terhubung ke versi terbaru yang dipublikasikan HiKorea (penerbitan visa 2026-10-19, tinggal orang asing 2026-11-02). Panduan terstruktur di layar telah memperbarui sumbernya dengan ekstraksi PDF resmi Juni 2026 yang dapat dibaca. Dokumen tambahan dan cara penerimaan dapat berbeda di tiap perwakilan luar negeri, jadi sebelum mengajukan permohonan periksa pengumuman perwakilan Korea yang berwenang. Visable adalah layanan rujukan yang tidak memiliki hubungan kemitraan atau afiliasi dengan Kementerian Kehakiman, HiKorea, Portal Visa, maupun perwakilan luar negeri.",
+  "manualNote": "Tautan manual di atas terhubung ke versi PDF yang dipublikasikan HiKorea (penerbitan visa 2026-10-19, tinggal orang asing 2026-11-02). Panduan terstruktur di layar telah memperbarui sumbernya dengan ekstraksi PDF resmi Juni 2026 yang dapat dibaca. Dokumen tambahan dan cara penerimaan dapat berbeda di tiap perwakilan luar negeri, jadi sebelum mengajukan permohonan periksa pengumuman perwakilan Korea yang berwenang. Visable adalah layanan rujukan yang tidak memiliki hubungan kemitraan atau afiliasi dengan Kementerian Kehakiman, HiKorea, Portal Visa, maupun perwakilan luar negeri.",
   "toolsTitle": "Alat pencari kantor yang berwenang, pencarian kode, dan pengisian formulir — semua dalam satu tempat.",
   "toolsCopy": "Alat yang sudah tersedia terhubung ke modal dan pencarian yang ada, sedangkan fitur yang masih disiapkan ditandai sebagai berstatus rencana.",
   "toolCards": [
@@ -1420,7 +1420,7 @@
     "all": "Semua",
     "sourceTab": "Teks asli",
     "manualTitle": "Teks resmi terkait",
-    "sourceNote": "Kutipan dari panduan resmi per Oktober 2026. Edisinya mungkin berbeda dari panduan di atas.",
+    "sourceNote": "Edisi PDF dan panduan di atas mungkin berbeda. Periksa tanggal dan nomor halaman.",
     "review": "Kutipan sumber resmi",
     "caveat": "Periksa isi tabel, gambar, dan syarat penerapan di halaman asli. Kutipan tidak menentukan persyaratan perorangan.",
     "page": "hal.",
@@ -1448,7 +1448,7 @@
     "reminders": "Hitung batas waktu · pengingat",
     "naturalization": "Panduan kewarganegaraan · naturalisasi",
     "enforcement": "Perkiraan penanganan pelanggaran imigrasi",
-    "pendingInfo": "Teks panduan resmi edisi Oktober 2026 sudah masuk pencarian; peninjauan isinya berjalan terpisah. Panduan terstruktur menampilkan tanggal dasar setiap rujukan.",
+    "pendingInfo": "Pencarian menggunakan PDF resmi untuk visa (2026-10-19) dan izin tinggal (2026-11-02). Sebagian isi masih ditinjau. Periksa naskah asli sebelum mengajukan permohonan.",
     "bootFailed": "Halaman belum selesai dimuat. Memuat ulang biasanya mengatasinya.",
     "reload": "Muat ulang",
     "bootLinks": "Jika masih gagal, teks resmi (PDF) dan alat lain dapat dibuka langsung.",
@@ -1707,5 +1707,7 @@
   "matchChanges": "Lapor perubahan data pendaftaran",
   "matchDigital": "Visa elektronik",
   "matchWork": "Lapor pindah tempat kerja",
-  "matchProgram": "Perubahan ketentuan program"
+  "matchProgram": "Perubahan ketentuan program",
+  "refEditionNote": "Nomor halaman mengacu pada PDF yang tercantum. Pembaca menggunakan edisi HWP yang berbeda.",
+  "refReview": "Isi sedang ditinjau"
 }

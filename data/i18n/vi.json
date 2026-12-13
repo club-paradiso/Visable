@@ -182,7 +182,7 @@
     "Xin kiểm tra loại visa trước khi nhập cảnh, các lộ trình nộp đơn điện tử khả thi và tình trạng hồ sơ tại cổng thông tin chính thức.",
     "Khi cần làm thủ tục xuất nhập cảnh · cư trú và kết nối với cơ quan quản lý, xin kiểm tra kênh tư vấn đa ngôn ngữ chính thức."
   ],
-  "manualNote": "Các liên kết cẩm nang ở trên dẫn đến bản mới nhất do HiKorea công bố (cẩm nang hướng dẫn cấp visa 2026-10-19, cư trú người nước ngoài 2026-11-02). Phần hướng dẫn được cấu trúc hóa trên màn hình đã cập nhật nguồn theo bản trích xuất từ tệp PDF chính thức tháng 6/2026 có thể đọc được. Hồ sơ bổ sung và phương thức tiếp nhận của từng cơ quan đại diện ở nước ngoài có thể khác nhau, vì vậy trước khi nộp hồ sơ thực tế xin hãy kiểm tra thông báo của cơ quan đại diện quản lý. Visable là dịch vụ tham khảo không có quan hệ liên kết hay trực thuộc với Bộ Tư pháp · HiKorea · Cổng thông tin Visa · cơ quan đại diện ở nước ngoài.",
+  "manualNote": "Các liên kết cẩm nang ở trên dẫn đến bản PDF do HiKorea công bố (cẩm nang hướng dẫn cấp visa 2026-10-19, cư trú người nước ngoài 2026-11-02). Phần hướng dẫn được cấu trúc hóa trên màn hình đã cập nhật nguồn theo bản trích xuất từ tệp PDF chính thức tháng 6/2026 có thể đọc được. Hồ sơ bổ sung và phương thức tiếp nhận của từng cơ quan đại diện ở nước ngoài có thể khác nhau, vì vậy trước khi nộp hồ sơ thực tế xin hãy kiểm tra thông báo của cơ quan đại diện quản lý. Visable là dịch vụ tham khảo không có quan hệ liên kết hay trực thuộc với Bộ Tư pháp · HiKorea · Cổng thông tin Visa · cơ quan đại diện ở nước ngoài.",
   "toolsTitle": "Tìm cơ quan quản lý, tra cứu mã và điền hồ sơ — các công cụ đều có tại một nơi.",
   "toolsCopy": "Các công cụ đã được triển khai sẽ kết nối với các cửa sổ và tìm kiếm hiện có, các tính năng còn đang chuẩn bị sẽ được đánh dấu là đang lên kế hoạch.",
   "toolCards": [
@@ -1420,7 +1420,7 @@
     "all": "Tất cả",
     "sourceTab": "Văn bản gốc",
     "manualTitle": "Văn bản chính thức liên quan",
-    "sourceNote": "Đoạn trích từ hướng dẫn chính thức tính đến tháng 10/2026. Phiên bản có thể khác với hướng dẫn phía trên.",
+    "sourceNote": "Bản PDF và hướng dẫn trên có thể khác phiên bản. Hãy kiểm tra ngày và số trang.",
     "review": "Trích từ văn bản chính thức",
     "caveat": "Nội dung bảng, hình ảnh và điều kiện áp dụng hãy kiểm tra trên trang gốc. Đoạn trích không xác định điều kiện của từng cá nhân.",
     "page": "trang",
@@ -1448,7 +1448,7 @@
     "reminders": "Tính hạn lưu trú · nhắc nhở",
     "naturalization": "Hướng dẫn quốc tịch · nhập tịch",
     "enforcement": "Dự đoán xử lý vi phạm xuất nhập cảnh",
-    "pendingInfo": "Văn bản hướng dẫn chính thức bản tháng 10/2026 đã được đưa vào tìm kiếm; việc rà soát nội dung đang tiến hành riêng. Hướng dẫn có cấu trúc hiển thị kèm ngày cơ sở của từng căn cứ.",
+    "pendingInfo": "Tìm kiếm dùng bản PDF chính thức về thị thực ngày 2026-10-19 và lưu trú ngày 2026-11-02. Một số nội dung đang được rà soát. Hãy xem bản gốc trước khi nộp hồ sơ.",
     "bootFailed": "Trang chưa tải xong. Tải lại thường sẽ khắc phục.",
     "reload": "Tải lại",
     "bootLinks": "Nếu vẫn lỗi, bạn có thể mở trực tiếp văn bản chính thức (PDF) và các công cụ khác.",
@@ -1707,5 +1707,7 @@
   "matchChanges": "Khai báo thay đổi thông tin đăng ký",
   "matchDigital": "Thị thực điện tử",
   "matchWork": "Khai báo thay đổi nơi làm việc",
-  "matchProgram": "Thay đổi điều kiện chương trình"
+  "matchProgram": "Thay đổi điều kiện chương trình",
+  "refEditionNote": "Số trang áp dụng cho bản PDF được liệt kê. Trình đọc dùng một bản HWP khác.",
+  "refReview": "Đang rà soát nội dung"
 }

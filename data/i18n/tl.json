@@ -182,7 +182,7 @@
     "Tiyakin sa opisyal na portal ang mga uri ng visa bago pumasok, posibleng ruta ng e-application, at status ng aplikasyon.",
     "Tiyakin ang opisyal na multilingual na channel ng konsultasyon kapag kailangan ng tulong sa immigration/paninirahan at pagkonekta sa may hurisdiksyong tanggapan."
   ],
-  "manualNote": "Ang mga link ng manwal sa itaas ay tumuturo sa pinakabagong bersyong inilathala ng HiKorea (pag-isyu ng visa 2026-10-19, paninirahan ng dayuhan 2026-11-02 na manwal ng gabay). Ang nakaayos na gabay sa screen ay na-update ang pinagmulan gamit ang mababasang opisyal na PDF extract ng Hunyo 2026. Maaaring magkaiba ang karagdagang dokumento at paraan ng pagtanggap sa bawat misyon, kaya tiyakin ang abiso ng may hurisdiksyong misyon ng Korea bago aktwal na mag-aplay. Ang Visable ay isang serbisyo para sa sanggunian na walang kaugnayan o pagkakasapi sa Ministry of Justice, HiKorea, Visa Portal, o anumang misyon sa ibang bansa.",
+  "manualNote": "Ang mga link ng manwal sa itaas ay tumuturo sa bersyong PDF na inilathala ng HiKorea (pag-isyu ng visa 2026-10-19, paninirahan ng dayuhan 2026-11-02 na manwal ng gabay). Ang nakaayos na gabay sa screen ay na-update ang pinagmulan gamit ang mababasang opisyal na PDF extract ng Hunyo 2026. Maaaring magkaiba ang karagdagang dokumento at paraan ng pagtanggap sa bawat misyon, kaya tiyakin ang abiso ng may hurisdiksyong misyon ng Korea bago aktwal na mag-aplay. Ang Visable ay isang serbisyo para sa sanggunian na walang kaugnayan o pagkakasapi sa Ministry of Justice, HiKorea, Visa Portal, o anumang misyon sa ibang bansa.",
   "toolsTitle": "Mga kasangkapan sa paghahanap ng hurisdiksyong tanggapan, code search at pagbuo ng form — lahat sa isang lugar.",
   "toolsCopy": "Ang mga naipatupad nang kasangkapan ay nakakonekta sa kasalukuyang modal at paghahanap; ang mga feature na inihahanda pa ay minarkahan bilang nakaplano.",
   "toolCards": [
@@ -1420,7 +1420,7 @@
     "all": "Lahat",
     "sourceTab": "Orihinal",
     "manualTitle": "Kaugnay na opisyal na teksto",
-    "sourceNote": "Mga bahagi mula sa opisyal na gabay noong Oktubre 2026. Maaaring iba ang bersyon sa gabay sa itaas.",
+    "sourceNote": "Maaaring magkaiba ang edisyon ng PDF at ng gabay sa itaas. Tingnan ang petsa at pahina.",
     "review": "Sipi mula sa opisyal na sanggunian",
     "caveat": "Tingnan sa orihinal na pahina ang nilalaman ng mga talahanayan at larawan at ang mga kondisyon. Hindi tinutukoy ng sipi ang indibidwal na mga kailangan.",
     "page": "pahina",
@@ -1448,7 +1448,7 @@
     "reminders": "Pagkalkula ng deadline · paalala",
     "naturalization": "Gabay sa nasyonalidad · naturalisasyon",
     "enforcement": "Inaasahang pagproseso ng paglabag",
-    "pendingInfo": "Naka-index na para sa paghahanap ang opisyal na gabay ng Oktubre 2026; hiwalay na isinasagawa ang pagsusuri ng nilalaman. Ipinapakita ng structured na gabay ang petsa ng batayan ng bawat sanggunian.",
+    "pendingInfo": "Ang mga opisyal na PDF para sa visa (2026-10-19) at pananatili (2026-11-02) ang gamit sa paghahanap. Sinusuri pa ang ilang bahagi. Tingnan ang orihinal bago mag-apply.",
     "bootFailed": "Hindi natapos mag-load ang page. Karaniwang naaayos ito ng pag-reload.",
     "reload": "I-reload",
     "bootLinks": "Kung hindi pa rin gumana, direktang mabubuksan ang opisyal na teksto (PDF) at iba pang tool.",
@@ -1707,5 +1707,7 @@
   "matchChanges": "Iulat ang pagbabago sa rehistro",
   "matchDigital": "Elektronikong visa",
   "matchWork": "Iulat ang paglipat ng lugar ng trabaho",
-  "matchProgram": "Pagbabago sa mga kondisyon ng programa"
+  "matchProgram": "Pagbabago sa mga kondisyon ng programa",
+  "refEditionNote": "Para sa nakalistang PDF ang mga numero ng pahina. Ibang edisyon ng HWP ang nasa mambabasa.",
+  "refReview": "Sinusuri pa ang nilalaman"
 }
