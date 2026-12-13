@@ -1872,6 +1872,9 @@
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warm, { timeout: 2500 }); else setTimeout(warm, 1200);
   }
   function boot() {
+    // The page owns a static reload path for a missing ES module. Avoid
+    // binding just half the form and calling unavailable DOM helpers.
+    if (!window.Visable?.boot?.onDomReady) return;
     try { init(); }
     catch (error) {
       // A failed boot must never leave a silent, dead page: the static shell shows a reload row.

@@ -202,3 +202,65 @@ test('loading the guide reserves the result slot and keeps lower links from shif
     release();
   }
 });
+
+// The production build folds the module graph into a content-hashed entry.
+const builtIndex = (url) => /\/assets\/index-[\w-]+\.js$/.test(url.pathname);
+for (const file of ['src/main.js', 'assets/js/status-guidance.js', 'assets/js/civic-search.js']) {
+  test('a broken ' + file + ' keeps PDF links and a working retry on bookmarked results', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.name));
+    const blocked = (url) => url.pathname.endsWith('/' + file) || (file === 'src/main.js' && builtIndex(url));
+    await page.route(blocked, (r) => r.abort());
+    await page.goto('/index.html?q=D-2');
+    const notice = page.locator('#csBootRecovery');
+    await expect(notice).toBeInViewport();
+    await expect(notice).toHaveAttribute('role', 'alert');
+    await expect(notice.getByRole('link', { name: /PDF/ })).toHaveCount(2);
+    if (file.includes('status-guidance')) {
+      await expect(page.locator('#rlist article.vc').first()).toBeVisible();
+      await expect(page.locator('#sgAnswerTitle')).toHaveCount(0);
+    }
+    await page.unroute(blocked);
+    await notice.getByRole('button').press('Enter');
+    await expect(page.locator('#sgQuestionTitle')).toContainText('D-2');
+    await expect(notice).toHaveCount(0);
+    await expect(page.locator('#q')).toHaveValue('D-2');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a cold module failure does not submit the search form or block direct tools', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.name));
+  await page.route((url) => url.pathname.endsWith('/src/boot.js') || builtIndex(url), (r) => r.abort());
+  await page.goto('/index.html');
+  await expect(page.locator('#civicQuery')).not.toBeEditable();
+  await expect(page.locator('#civicSearchForm .cs-submit')).toBeDisabled();
+  const notice = page.locator('#civicLanding .cs-boot-failed');
+  await expect(notice).toBeInViewport();
+  const retry = notice.getByRole('button');
+  await expect(retry).toBeEnabled();
+  expect((await retry.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await notice.locator('[href="form-helper.html"]').click();
+  await expect(page).toHaveURL(/form-helper\.html/);
+  expect(errors).toEqual([]);
+});
+
+test('only the selected language is used for a translated recovery notice when main is unavailable', async ({
+  page,
+}) => {
+  await page.route((url) => url.pathname.endsWith('/src/main.js') || builtIndex(url), (r) => r.abort());
+  const packs = [];
+  page.on('request', (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.includes('/data/i18n/')) packs.push(path);
+  });
+  await page.goto('/index.html?lang=ar&q=D-2');
+  const notice = page.locator('#csBootRecovery');
+  await expect(notice).toHaveAttribute('lang', 'ar');
+  await expect(notice).toHaveAttribute('dir', 'rtl');
+  await expect(notice.getByRole('button')).toHaveText('إعادة التحميل');
+  await expect(notice.getByRole('link', { name: /PDF/ })).toHaveCount(2);
+  expect(packs).toEqual(['/data/i18n/ar.json']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

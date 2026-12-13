@@ -2363,7 +2363,85 @@ const I18N_WARNED_MISSING_KEYS = new Set();
 // that the remaining inline code (and runtime guards in assets/js or tests) still call.
 // The DOMContentLoaded bootstrap body lives in src/boot.js; registering it here (at parse time) keeps it
 // ahead of the shims' DOMContentLoaded handlers below, exactly as before the move.
-document.addEventListener('DOMContentLoaded', () => Visable.boot.onDomReady());
+// This recovery path must also run when the entry module (or a transitive
+// dependency) is unavailable. Reuse the static notice in the visible region,
+// never a blank result skeleton or a form that posts a query on reload.
+document.addEventListener('DOMContentLoaded', () => {
+    const body = document.body;
+    const main = document.getElementById('mainContent');
+    function notice() {
+        const source = document.querySelector('#civicLanding .cs-boot-failed');
+        if (!source || !main || !body.classList.contains('searched')) return;
+        const old = document.getElementById('csBootRecovery');
+        if (old && old.textContent === source.textContent) return;
+        const row = source.cloneNode(true);
+        row.id = 'csBootRecovery';
+        if (old) old.replaceWith(row);
+        else main.prepend(row);
+    }
+    // When the UI module is missing, the translated packs may still be
+    // available. Replace text only, keeping the static URLs and focus.
+    function localizeNotice(option, copy) {
+        if (!option || !copy) return;
+        const label = key => option.code === 'zh-TW' && window.ParadisoZhT ?
+            window.ParadisoZhT.convert(copy[key]) : copy[key];
+        if (!['bootFailed','bootLinks','reload','visa','stay','paperwork'].every(key =>
+            typeof copy[key] === 'string' && copy[key])) return;
+        document.querySelectorAll('.cs-boot-failed').forEach(row => {
+            const links = row.querySelector('.cs-boot-links');
+            if (!links || links.children.length < 3) return;
+            row.lang = option.html;
+            row.dir = option.dir || 'ltr';
+            row.firstElementChild.textContent = label('bootFailed');
+            row.querySelector('button').textContent = label('reload');
+            links.firstChild.nodeValue = label('bootLinks') + ' ';
+            links.children[0].textContent = label('visa') + ' PDF';
+            links.children[1].textContent = label('stay') + ' PDF';
+            links.children[2].textContent = label('paperwork');
+        });
+    }
+    function staticControls(withTools) {
+        const home = document.getElementById('civicLanding');
+        if (!home) return;
+        home.querySelector('#civicSearchForm')?.addEventListener('submit', event => event.preventDefault(), true);
+        home.querySelectorAll('button:not(.cs-boot-reload),input').forEach(control => {
+            if (withTools && control.dataset.action) return;
+            if (control.id === 'civicQuery') control.readOnly = true;
+            else control.disabled = true;
+        });
+    }
+    function offline() {
+        body.classList.add('civic-boot-failed');
+        if (body.classList.contains('searched')) body.dataset.csCatalogue = 'failed';
+        staticControls(false);
+        notice();
+        let lang = new URLSearchParams(location.search).get('lang');
+        try { if (!lang) lang = localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch (_) {}
+        const selected = LANGUAGE_OPTIONS.find(l => l.code === lang);
+        if (!selected || selected.code === 'ko') return;
+        const code = selected.code === 'zh-TW' ? 'zh-CN' : selected.code;
+        fetch(I18N_BASE_PATH + code + '.json').then(r => r.ok ? r.json() : null)
+            .then(pack => localizeNotice(selected, pack?.civic))
+            .catch(() => { /* the original Korean links remain usable offline */ });
+    }
+    if (!window.Visable?.boot?.onDomReady) { offline(); return; }
+    if (body.classList.contains('civic-boot-failed')) {
+        staticControls(true);
+        window.addEventListener('paradiso-language-applied', () =>
+            localizeNotice(LANGUAGE_OPTIONS.find(l => l.code === selectedLocale), UI_TRANSLATIONS[currentLanguage]?.civic));
+    }
+    document.addEventListener('paradiso:landing-reset', () => document.getElementById('csBootRecovery')?.remove());
+    document.addEventListener('paradiso:results-rendered', () => {
+        if (!window.VisableStatusGuidance?.interpret) {
+            // Same fallback as a failed guidance-data request. Source cards
+            // are still readable, with no inferred result or invented answer.
+            body.dataset.sgState = 'failed';
+            notice();
+            document.dispatchEvent(new CustomEvent('visable:guidance-unavailable'));
+        } else if (body.classList.contains('civic-boot-failed')) notice();
+    });
+    Visable.boot.onDomReady().catch(offline);
+});
 function toggleTheme(...args) { return Visable.boot.toggleTheme(...args); }
 function localizeRegion(...args) { return Visable.boot.localizeRegion(...args); }
 function localizeFinderRegions(...args) { return Visable.boot.localizeFinderRegions(...args); }
@@ -2382,21 +2460,21 @@ function startInKoreaTrack(...args) { return Visable.boot.startInKoreaTrack(...a
 <script id="DETAIL_CODE_RESOLVER_SHIM_2026_05">
 // Moved to src/shims/detail-code-resolver.js (Phase 3, ADR-009). Registered here at parse time, as before, so the shim keeps its
 // place in the DOMContentLoaded order relative to the main bootstrap and the other shims.
-document.addEventListener("DOMContentLoaded", () => Visable.shims.installDetailResolver());
+document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.installDetailResolver());
 </script>
 
 
 <script id="DOC_SECTION_UNIFICATION_SHIM_2026_05">
 // Moved to src/shims/doc-section-unification.js (Phase 3, ADR-009). Registered here at parse time, as before, so the shim keeps its
 // place in the DOMContentLoaded order relative to the main bootstrap and the other shims.
-document.addEventListener("DOMContentLoaded", () => Visable.shims.installDocSectionUnifier());
+document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.installDocSectionUnifier());
 </script>
 
 
 <script id="DOC_TERM_FEE_UI_SHIM_2026_05">
 // Moved to src/shims/doc-term-fee-ui.js (Phase 3, ADR-009). Registered here at parse time, as before, so the shim keeps its
 // place in the DOMContentLoaded order relative to the main bootstrap and the other shims.
-document.addEventListener("DOMContentLoaded", () => Visable.shims.installDocTermFeeUi());
+document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.installDocTermFeeUi());
 </script>
 
 <!-- visable-global-settings-20260713: moved to src/shims/global-settings.js (Phase 3, ADR-009); imported for its side effects by src/main.js. -->
