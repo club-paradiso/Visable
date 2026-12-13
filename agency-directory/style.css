@@ -643,8 +643,12 @@ body.grid .acts {
   text-align: center;
 }
 .staff-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: 0.5rem;
   color:var(--muted);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 750;
   text-decoration: none;
   border-bottom: 1px dashed #b9c4bd;

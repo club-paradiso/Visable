@@ -236,6 +236,9 @@ function translate() {
   })) {
     $(key).setAttribute('aria-label', label);
   }
+  for (const link of document.querySelectorAll('.staff-link a')) {
+    link.search = lang() === 'ko' ? '' : '?lang=' + encodeURIComponent(lang());
+  }
   E.q.placeholder = t.hint;
   $('search').textContent = text.search;
   document.body.classList.toggle('field', S.field);
