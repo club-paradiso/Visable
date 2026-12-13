@@ -36,6 +36,19 @@ def _validate(payload, allowed=ALLOWED):
     return enl.validate_extraction(payload, allowed_visa_codes=allowed)
 
 
+class JobDescriptionPrivacyTests(unittest.TestCase):
+    def test_omit_contact_identity_and_passport_tokens_from_prompt(self):
+        for value in ("name@example.invalid", "A00000000", "Ｂ０００Ｂ００００",
+                      "000000-1000000", "010.0000.0000", "010-0000-0000"):
+            with self.subTest(value=value):
+                text = enl.redact_personal_identifiers(f"회사 {value} 서버 운영")
+                self.assertRegex(text, r"^회사 \[[a-z]+\] 서버 운영$")
+
+    def test_short_classification_visas_and_dates_keep_their_meaning(self):
+        text = "KSIC 56221 E-7-4 2026-07-02 식당"
+        self.assertEqual(enl.redact_personal_identifiers(text), text)
+
+
 class SchemaTests(unittest.TestCase):
     def test_empty_extraction_has_every_field(self):
         data = enl.empty_extraction()

@@ -38,6 +38,8 @@ let _jcIncome = '';
 // guided checklist, so selection/income changes can rebuild it without re-running.
 let _jcAnalysis = null;
 let _jcAnalysisRequest = 0;
+let _jcInterpreter = null;
+let _jcOpening = 0;
 let _jcResultCounts = { occupation: null, industry: null };
 let _jcClarificationAnswered = false;
 // Guided-flow state: idle | analyzing | needs_clarification | showing_candidates.
@@ -108,7 +110,36 @@ async function loadJobcodeData() {
 function updateJobcodeNaturalSearchLabel() {
     const label = document.getElementById('jcNaturalSearchLabel');
     if (!label) return;
-    label.textContent = API_BASE ? tx('jobCodeNaturalSearchApi') : tx('jobCodeNaturalSearchLocal');
+    label.textContent = API_BASE && !document.getElementById('jcLocal')?.checked ? tx('jobCodeNaturalSearchApi') : tx('jobCodeNaturalSearchLocal');
+}
+// Classification numbers are identifiers, never scores. Preserve leading
+// zeroes and letters, e.g. KSIC 01, KSCO A011. A bare number can occur in
+// both tables with unrelated meanings. Do not interpret E-7 as a KSIC code.
+function jcCodeLookup(text) {
+    const query = String(text || '').normalize('NFKC').trim().toUpperCase();
+    const match = query.match(/^(?:(KSCO(?:\s*8(?=[\s.:#-]))?|KSIC(?:\s*11(?=[\s.:#-]))?|직종|업종|직업|산업|OCCUPATION|INDUSTRY)\s*(?:코드|CODE)?[\s.:#-]*)?(\d{1,5}|[A-U]|A\d{1,3})$/);
+    if (!match) return null;
+    const [, source, code] = match;
+    const type = !source ? 'all' : /^(KSCO|직종|직업|OCCUPATION)/.test(source) ? 'occupation' : 'industry';
+    return { type, code };
+}
+function jcExactRows(lookup, type) {
+    if (lookup.type !== 'all' && lookup.type !== type) return [];
+    return _jobcodeData.data.filter(row => jcType(row) === type && jcCode(row) === lookup.code &&
+        (_jcLevel !== 'leaf' || jcIsLeaf(row)));
+}
+// Never send identifiers to the sentence interpreter. This is a second
+// precaution alongside server-side redaction, not a guarantee of anonymity.
+function jcPrivateInput(value) {
+    // An anchored classification query contains at most five code digits.
+    // Do not combine the two edition digits in KSIC11 with a code after it.
+    if (jcCodeLookup(value)) return false;
+    const query = value.normalize('NFKC');
+    return /@|https?:\/\/|(?:\d[\s.+()/-]*){6,}|[a-z]\d{3}[a-z]\d{4}|(?:여권|외국인등록|주민등록|passport|resident registration)\s*(?:번호|no\.?|number)/i.test(query);
+}
+// A word such as "company" does not establish a holding company or a sector.
+function jcTooBroad(value) {
+    return /^(?:저는?|제가|나는|전)?(?:회사|직장|사업장|회사원|사무실)(?:에(?:서)?|을|를|에다)?(?:다녀요|다닙니다|근무(?:중|합니다|하고있어요|해요)?|일(?:합니다|하고있어요|해요)?|입니다|원이에요|이에요)?$|^(?:i)?(?:work|working)(?:fora|ata|ina|at|for)?(?:company|office)?$|^company$/.test(normalizeJobcodeText(value).replace(/\s/g,''));
 }
 function normalizeJobcodeText(value) {
     return String(value || '')
@@ -298,7 +329,7 @@ function jcMatchReason(row, query, terms) {
     const q = normalizeJobcodeText(query);
     const name = normalizeJobcodeText(jcName(row));
     const code = normalizeJobcodeText(jcCode(row));
-    if (q && (code === q || code.startsWith(q)) && /[0-9a-z]/.test(q)) return `코드 ‘${escapeHtml(query.trim())}’ 일치`;
+    if (q && code === q && /[0-9a-z]/.test(q)) return `코드 ‘${escapeHtml(query.trim())}’ 일치`;
     if (q && name.includes(q)) return '';
     const syn = jcTerms(row).find(t => terms.includes(normalizeJobcodeText(t)) && !name.includes(normalizeJobcodeText(t)));
     if (syn) return `‘${escapeHtml(syn)}’ 관련`;
@@ -346,17 +377,18 @@ function renderJobcodeCard(row, query, terms, opts = {}) {
         : `<span class="jc2-tb jc2-tb--ind">${zh ? '行业' : en ? 'Industry' : '업종'}</span>`;
     const isLeaf = jcIsLeaf(row);
     const conf = opts.conf || jcConfLabel(row, row._score || 1);
-    const confChip = `<span class="jc2-conf ${conf.cls}">${escapeHtml(jcChecklistCopy(conf.key))}</span>`;
+    const confChip = opts.exact ? '' : `<span class="jc2-conf ${conf.cls}">${escapeHtml(jcChecklistCopy(conf.key))}</span>`;
     const leafTag = isLeaf ? `<span class="jc2-lvl jc2-lvl--report" title="${zh ? '最具体的层级 — HiKorea 申报时实际使用的代码' : en ? 'Most specific level — the code actually used for HiKorea reporting' : '가장 구체적인 단계 — HiKorea 신고에 실제로 쓰는 코드입니다'}">${jcIcon('target')}${zh ? '申报用细分代码' : en ? 'Reporting sub-code' : '신고용 세부코드'}</span>` : '';
     const srcChip = `<span class="jc2-src">${jcIcon('check')}${escapeHtml(jcChecklistCopy('card.source'))}</span>`;
-    const reason = jcMatchReason(row, query, terms);
+    const reason = opts.exact ? '' : jcMatchReason(row, query, terms);
     const why = reason ? `<div class="jc2-card-why">${reason}</div>` : '';
     const h = jcCardHelp(type, isLeaf);
     const fit = `<div class="jc2-card-fit">${jcIcon('check-circle')}<span><b>${escapeHtml(h.fitLabel)}</b>: ${escapeHtml(h.fitText)}</span></div>`;
     const path = row.path_ko ? `<div class="jc2-card-path">${escapeHtml(row.path_ko)}</div>` : '';
     // Progressive disclosure: the longer caveat + path hide behind "자세히 보기".
     const meta = `<div class="jc2-card-meta">${escapeHtml(lvLabel)} · ${srcChip}${leafTag ? ' ' + leafTag : ''}</div>`;
-    const details = `<details class="jc2-card-more"><summary>${escapeHtml(jcChecklistCopy('card.detail'))}</summary>`
+    const labelId = 'jc-name-' + type + '-' + code;
+    const details = `<details class="jc2-card-more"><summary aria-describedby="${escapeHtml(labelId)}">${escapeHtml(jcChecklistCopy('card.detail'))}</summary>`
         + meta + fit
         + `<div class="jc2-card-other">${jcIcon('swap')}<span><b>${escapeHtml(h.otherLabel)}</b>: ${escapeHtml(h.otherText)}</span></div>${path}</details>`;
     const isSel = jcSelectedCode(type) === code;
@@ -364,11 +396,11 @@ function renderJobcodeCard(row, query, terms, opts = {}) {
     // stays underneath because that is what the HiKorea screen lists.
     const koName = jcName(row);
     const koLine = name !== koName ? `<div class="jc2-card-name-ko" lang="ko">${escapeHtml(koName)}</div>` : '';
-    return `<div class="jc2-card${isLeaf ? ' jc2-card--leaf' : ''}" role="listitem" data-type="${type}" data-code="${escapeHtml(code)}">
-        <div class="jc2-card-top"><span class="jc2-code">${escapeHtml(code)}</span>${badge}${confChip}</div>
-        <div class="jc2-card-name">${hl(name, terms || [])}</div>${koLine}
+    return `<div class="jc2-card${isLeaf ? ' jc2-card--leaf' : ''}" role="group" aria-label="${escapeHtml(code)} · ${escapeHtml(name)}" data-type="${type}" data-code="${escapeHtml(code)}">
+        <div class="jc2-card-top"><span class="jc2-code" dir="ltr">${opts.exact ? (type === 'occupation' ? 'KSCO8 · ' : 'KSIC11 · ') : ''}${escapeHtml(code)}</span>${badge}${confChip}</div>
+        <div class="jc2-card-name" id="${escapeHtml(labelId)}">${hl(name, terms || [])}</div>${koLine}
         ${why}${details}
-        <button type="button" class="jc2-select${isSel ? ' is-sel' : ''}" data-action="select-jobcode" data-type="${type}" data-code="${escapeHtml(code)}" aria-pressed="${isSel}">${jcSelectLabel(isSel)}</button>
+        <button type="button" class="jc2-select${isSel ? ' is-sel' : ''}" data-action="select-jobcode" aria-describedby="${escapeHtml(labelId)}" data-type="${type}" data-code="${escapeHtml(code)}" aria-pressed="${isSel}">${jcSelectLabel(isSel)}</button>
     </div>`;
 }
 function jcSelectLabel(selected) {
@@ -396,15 +428,19 @@ function renderJobcodeList(rows, box, type, query, terms, opts = {}) {
     // only the long browse list keeps its own scroll area.
     box.classList.toggle('is-guided', !!opts.collapse);
     if (!rows.length) { box.innerHTML = jobcodeEmptyHtml(type); return; }
-    const MAX = opts.collapse ? 8 : 60;
+    const MAX = 60;
     const top = rows[0] ? (rows[0]._score || 0) : 0;
-    const card = (r) => renderJobcodeCard(r, query, terms, { conf: jcConfLabel(r, top) });
+    const card = (r) => renderJobcodeCard(r, query, terms, {
+        conf: opts.collapse && !r._confidence ? {key:'conf.low', cls:'is-low'} : jcConfLabel(r, top)
+    });
     const groupHead = (label) => `<div class="jc2-group-head">${escapeHtml(label)}</div>`;
 
     if (opts.collapse) {
         // Reporting-level (leaf) codes first; show top 2, hide the rest under "더 보기".
         const ordered = [...rows.filter(jcIsLeaf), ...rows.filter(r => !jcIsLeaf(r))].slice(0, MAX);
-        const ambiguous = !!opts.ambiguous;
+        // Relative scores alone do not demonstrate confidence in a job match.
+        // Treat keyword-only fallbacks as tentative.
+        const ambiguous = !!opts.ambiguous || !ordered[0]._confidence || ordered[0]._confidence === 'low';
         // One recommendation when the reading is clear; two when it genuinely isn't.
         const nVisible = ambiguous ? 2 : 1;
         const visible = ordered.slice(0, nVisible);
@@ -412,7 +448,7 @@ function renderJobcodeList(rows, box, type, query, terms, opts = {}) {
         let html = '', othersShown = false;
         if (ambiguous) {
             // Avoid false certainty: don't single out a "closest" candidate.
-            html += groupHead(jcChecklistCopy('group.several'));
+            if (ordered.length > 1) html += groupHead(jcChecklistCopy('group.several'));
             html += visible.map(card).join('');
         } else {
             html += groupHead(jcChecklistCopy('group.top'));
@@ -421,13 +457,36 @@ function renderJobcodeList(rows, box, type, query, terms, opts = {}) {
         }
         if (hidden.length) {
             html += `<button type="button" class="jc2-more-btn" aria-expanded="false">${escapeHtml(jcChecklistCopy('more.show'))}</button>`;
-            html += `<div class="jc2-more" hidden>` + ((!ambiguous && !othersShown) ? groupHead(jcChecklistCopy('group.others')) : '') + hidden.map(card).join('') + `</div>`;
+            html += `<div class="jc2-more" hidden>` + ((!ambiguous && !othersShown) ? groupHead(jcChecklistCopy('group.others')) : '') + `</div>`;
         }
         box.innerHTML = html;
         const moreBtn = box.querySelector('.jc2-more-btn');
         if (moreBtn) moreBtn.onclick = () => {
             const more = box.querySelector('.jc2-more');
             const show = more.hidden; more.hidden = !show;
+            if (show && !more.querySelector('.jc2-card')) {
+                // Let the user inspect every candidate counted above without
+                // parsing up to 120 cards on each submission.
+                const appendBatch = () => {
+                    const next = hidden.splice(0, 8);
+                    const fragment = document.createElement('div');
+                    fragment.innerHTML = next.map(card).join('');
+                    const first = fragment.firstElementChild;
+                    more.append(...fragment.children);
+                    if (hidden.length) more.append(nextButton);
+                    else nextButton.remove();
+                    return first;
+                };
+                const nextButton = document.createElement('button');
+                nextButton.type = 'button';
+                nextButton.className = 'jc2-more-btn';
+                nextButton.textContent = jcChecklistCopy('more.show');
+                nextButton.onclick = () => {
+                    const first = appendBatch();
+                    first?.querySelector('summary')?.focus();
+                };
+                appendBatch();
+            }
             moreBtn.setAttribute('aria-expanded', String(show));
             moreBtn.textContent = show ? jcChecklistCopy('more.hide') : jcChecklistCopy('more.show');
         };
@@ -483,11 +542,21 @@ function searchJobcodeChip(term) {
     if (/\s/.test(term.trim()) || term.trim().length >= 3) searchJobcodeWithAI();
     else renderJobcodeResults(term);
 }
+function jcIdle() {
+    clearTimeout(_jcSearchDebounce);
+    clearTimeout(_jcAutoAnalyzeDebounce);
+    ++_jcAnalysisRequest;
+    _jcInterpreter?.abort();
+    _jcInterpreter = null;
+    const spinner = document.getElementById('jcAiSpinner');
+    if (spinner) { spinner.style.display = 'none'; if (spinner.parentElement) spinner.parentElement.disabled = false; }
+    document.getElementById('jcResults')?.removeAttribute('aria-busy');
+}
 async function openJobCodeModal() {
+    const opening = ++_jcOpening;
+    jcIdle();
     openModal('jobCodeModalOverlay');
-    updateJobcodeNaturalSearchLabel();
     _jcFilter = 'all'; _jcLevel = 'all'; _jcSelected = { occupation: null, industry: null }; _jcIncome = '';
-    ++_jcAnalysisRequest; // invalidate any pending request from a prior opening
     _jcAnalysis = null; _jcResultCounts = { occupation: null, industry: null }; _jcClarificationAnswered = false;
     _jcFlow = { state: 'idle', revealed: false };
     jcResetAnswered();
@@ -498,7 +567,19 @@ async function openJobCodeModal() {
     setJobcodeFilter('all');
     setJobcodeLevel('all');
     const input = document.getElementById('jcSearchInput');
-    if (input) { input.value = ''; setTimeout(() => input.focus(), 100); }
+    if (input) {
+        input.value = '';
+        input.removeAttribute('aria-invalid');
+        if (matchMedia('(pointer:fine)').matches) setTimeout(() => {
+            if (opening === _jcOpening) input.focus();
+        }, 100);
+    }
+    jcShow('jcRetry', false);
+    const local = document.getElementById('jcLocal');
+    if (local) local.checked = false;
+    updateJobcodeNaturalSearchLabel();
+    const link = document.getElementById('jcE7Guide');
+    if (link) link.href = 'e7-guide.html?lang=' + encodeURIComponent(currentLanguage);
     const incomeSel = document.getElementById('jcIncome'); if (incomeSel) incomeSel.value = '';
     renderJobcodeSelectedSummary();
     clearEmploymentAnalysisUI();
@@ -509,6 +590,7 @@ async function openJobCodeModal() {
     if (indBox) indBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoading'))}</div>`;
     try {
         await loadJobcodeData();
+        if (opening !== _jcOpening) return;
         const coverageEl = document.getElementById('jcCoverageNote');
         if (coverageEl && _jobcodeData) {
             const en = jcEnLike();
@@ -527,10 +609,9 @@ async function openJobCodeModal() {
                 ? `Based on KSCO8·KSIC11 · ${occNote} ${occ} · industry ${ind} · always confirm the final code with HiKorea/1345`
                 : `기준 KSCO8·KSIC11 · ${occNote} ${occ}건 · 업종 ${ind}건 · 최종 코드는 HiKorea/1345 확인 필수`;
         }
-        renderJobcodeResults('');
-    } catch (err) {
-        const errorHtml = `<div class="jc2-empty" style="color:var(--color-error);">${jcIcon('alert')} <b>${currentLanguage === 'zh-CN' ? '数据加载失败' : jcEnLike() ? 'Data load failed' : '데이터 로드 실패'}</b><br><small>${escapeHtml(err.message)}</small></div>`;
-        if (jobBox) jobBox.innerHTML = errorHtml; if (indBox) indBox.innerHTML = errorHtml;
+        if (root?.dataset.jcStep === 'ask') renderJobcodeResults(input?.value || '');
+    } catch (_) {
+        if (opening === _jcOpening) jcLoadProblem();
     }
 }
 function renderJobcodeGuidance(query, jobRows, indRows) {
@@ -587,18 +668,18 @@ function jcSetSearchStatus(message) {
 }
 function jcEditQuery() {
     const root = document.querySelector('#jobCodeModalOverlay .jc2');
-    if (!root || root.dataset.jcStep !== 'result') return;
-    ++_jcAnalysisRequest;
+    if (!root) return;
+    jcIdle();
+    document.getElementById('jcSearchInput')?.removeAttribute('aria-invalid');
+    jcSetSearchStatus('');
+    jcShow('jcRetry', false);
+    delete root.dataset.exactType;
+    if (root.dataset.jcStep !== 'result') return;
     _jcAnalysis = null;
     _jcClarificationAnswered = false;
     _jcSelected = { occupation: null, industry: null };
     _jcResultCounts = { occupation: null, industry: null };
     _jcFlow = { state: 'idle', revealed: false };
-    const spinner = document.getElementById('jcAiSpinner');
-    if (spinner) { spinner.style.display = 'none'; if (spinner.parentElement) spinner.parentElement.disabled = false; }
-    const results = document.getElementById('jcResults');
-    if (results) results.removeAttribute('aria-busy');
-    jcSetSearchStatus('');
     root.classList.add('jc2--editing');
     jcSetStep('ask', false);
     clearEmploymentAnalysisUI();
@@ -619,12 +700,92 @@ function jcSetHasQuery(on) {
     const root = document.querySelector('#jobCodeModalOverlay .jc2');
     if (root) root.classList.toggle('jc2--has-query', !!on);
 }
+function jcExactResults(lookup, submitted) {
+    const jobBox = document.getElementById('jcJobResults');
+    const indBox = document.getElementById('jcIndResults');
+    const root = document.querySelector('#jobCodeModalOverlay .jc2');
+    const showType = lookup.type === 'all' ? _jcFilter : lookup.type;
+    root.dataset.exactType = showType;
+    const rows = { occupation: [], industry: [] };
+    for (const [type, box] of [['occupation', jobBox], ['industry', indBox]]) {
+        box.classList.remove('is-guided');
+        box.replaceChildren();
+        if (showType !== 'all' && showType !== type) continue;
+        rows[type] = jcExactRows(lookup, type);
+        const [row] = rows[type];
+        if (!row) {
+            const info = document.createElement('p');
+            info.className = 'jc2-empty';
+            info.textContent = tx('jobCodeEmptyTitle');
+            box.append(info);
+            continue;
+        }
+        box.innerHTML = renderJobcodeCard(row, lookup.code, [], { exact:true });
+        // Only actual parent_code relations, never an inferred prefix.
+        const children = _jobcodeData.data.filter(child =>
+            jcType(child) === type && child.parent_code === lookup.code);
+        if (!children.length) continue;
+        const list = document.createElement('details');
+        list.className = 'jc-code-children';
+        const title = document.createElement('summary');
+        title.textContent = tx('jobCodeChildren') + ' (' + children.length + ')';
+        list.append(title);
+        for (const child of children) {
+            const link = document.createElement('button');
+            link.type = 'button';
+            link.dir = 'auto';
+            link.textContent = jcCode(child) + ' · ' + jcDisplayName(child);
+            link.addEventListener('click', () => {
+                const field = document.getElementById('jcSearchInput');
+                field.value = (type === 'occupation' ? 'KSCO ' : 'KSIC ') + jcCode(child);
+                jcEditQuery();
+                searchJobcodeWithAI();
+                field.focus({preventScroll:true});
+            });
+            list.append(link);
+        }
+        box.firstElementChild?.append(list);
+    }
+    clearEmploymentAnalysisUI();
+    jcShow('jcAiHint', false);
+    jcShow('jcCountBadge', false);
+    renderJobcodeGuidance('', [], []);
+    if (!submitted) return;
+    _jcAnalysis = null;
+    _jcResultCounts = {occupation:rows.occupation.length, industry:rows.industry.length};
+    const found = rows.occupation.length + rows.industry.length;
+    jcSetSearchStatus(found ? tx('jobCodeExact') : tx('jobCodeEmptyTitle') + ' ' + tx('jobCodeFormat'));
+    renderEmploymentChecklist();
+    jcApplyFlow();
+    jcRevealAnswer();
+}
+function jcLoadProblem() {
+    const msg = tx('jobCodeUnavailable');
+    jcSetSearchStatus(msg);
+    for (const id of ['jcJobResults', 'jcIndResults']) {
+        const box = document.getElementById(id);
+        if (box) box.innerHTML = '<div class="jc2-empty">' + escapeHtml(msg) + '</div>';
+    }
+    jcShow('jcRetry', true);
+}
 function renderJobcodeResults(query) {
     if (!(query || '').trim()) jcResetAnswered();
     jcSetHasQuery((query || '').trim());
     const jobBox = document.getElementById('jcJobResults'), indBox = document.getElementById('jcIndResults'), badge = document.getElementById('jcCountBadge');
     if (!jobBox || !indBox || !_jobcodeData) return;
     const q = (query || '').trim();
+    const lookup = jcCodeLookup(q);
+    if (lookup) return jcExactResults(lookup, false);
+    const root = document.querySelector('#jobCodeModalOverlay .jc2');
+    if (root) delete root.dataset.exactType;
+    if (jcPrivateInput(q) || jcTooBroad(q)) {
+        clearEmploymentAnalysisUI();
+        jobBox.replaceChildren();
+        indBox.replaceChildren();
+        if (badge) badge.hidden = true;
+        jcShow('jcAiHint', false);
+        return;
+    }
     const terms = getJobcodeSearchTerms(q);
     const jobRows = getScoredJobcodeRows('occupation', q, terms);
     const indRows = getScoredJobcodeRows('industry', q, terms);
@@ -1216,7 +1377,7 @@ function renderEmploymentWeakHelp(analysis, occCount, indCount) {
     });
 }
 function clearEmploymentAnalysisUI() {
-    ['jcInterpret', 'jcRefine', 'jcFollowup', 'jcTips', 'jcWeakHelp'].forEach((id) => {
+    ['jcInterpret', 'jcRefine', 'jcFollowup', 'jcTips', 'jcWeakHelp', 'jcSpecialStates'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) { el.hidden = true; el.innerHTML = ''; }
     });
@@ -1244,9 +1405,34 @@ function jcRowsFromAnalysis(candidates, fallbackRows, limit = 60) {
 async function searchJobcodeWithAI() {
     const inputEl = document.getElementById('jcSearchInput');
     const input = inputEl ? inputEl.value.trim() : '';
-    if (!input) { showToast(currentLanguage === 'zh-CN' ? '请在搜索框中填写您的工作或营业场所（例：中餐厅厨师长）。' : jcEnLike() ? 'Please describe your job or workplace in the search box (e.g. Chinese-restaurant head chef).' : "검색창에 본인의 일이나 사업장을 적어주세요 (예: 중식당 주방장)."); return; }
+    if (!inputEl) return;
+    clearTimeout(_jcSearchDebounce);
+    clearTimeout(_jcAutoAnalyzeDebounce);
+    const results = document.getElementById('jcResults');
+    if (results?.getAttribute('aria-busy') === 'true') return;
+    const lookup = jcCodeLookup(input);
+    if (!input || jcPrivateInput(input) || jcTooBroad(input)) {
+        jcEditQuery();
+        inputEl.setAttribute('aria-invalid', 'true');
+        jcSetSearchStatus(!input ? tx('jobCodePlaceholder') : jcPrivateInput(input) ? tx('jobCodePrivate') : tx('jobCodeMore'));
+        inputEl.focus();
+        return;
+    }
+    inputEl.removeAttribute('aria-invalid');
+    jcShow('jcRetry', false);
+    _jcSelected = { occupation: null, industry: null };
+    _jcAnalysis = null;
+    _jcResultCounts = { occupation: null, industry: null };
+    _jcClarificationAnswered = false;
+    _jcFlow = { state: 'analyzing', revealed: false };
+    renderJobcodeSelectedSummary();
+    clearEmploymentAnalysisUI();
+    renderEmploymentChecklist();
+    jcApplyFlow();
+    const root = document.querySelector('#jobCodeModalOverlay .jc2');
+    if (root) delete root.dataset.exactType;
     jcSetStep('result');
-    jcSetSearchStatus(currentLanguage === 'zh-CN' ? '正在查找…' : jcEnLike() ? 'Finding matching codes…' : '직종·업종 후보를 찾고 있어요…');
+    jcSetSearchStatus(lookup ? tx('jobCodeLoading') : currentLanguage === 'zh-CN' ? '正在查找…' : jcEnLike() ? 'Finding matching codes…' : '직종·업종 후보를 찾고 있어요…');
     const busyResults = document.getElementById('jcResults');
     if (busyResults) busyResults.setAttribute('aria-busy', 'true');
     const requestId = ++_jcAnalysisRequest;
@@ -1259,21 +1445,30 @@ async function searchJobcodeWithAI() {
     if (jobBox) jobBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoadingNatural'))}</div>`;
     if (indBox) indBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoadingNatural'))}</div>`;
     try {
-        if (!_jobcodeData) { try { await loadJobcodeData(); } catch (_) {
-            const msg = currentLanguage === 'zh-CN' ? '当前无法使用分析功能。请填写得更具体一些，或稍后再试。' : jcEnLike() ? 'The lookup tool is unavailable right now. Try a more specific description or try again later.' : '지금은 분석 기능을 사용할 수 없어요. 더 구체적으로 적거나 잠시 후 다시 시도해 주세요.';
-            const html = `<div class="jc2-empty">${escapeHtml(msg)}</div>`;
-            if (jobBox) jobBox.innerHTML = html; if (indBox) indBox.innerHTML = html;
-            jcSetSearchStatus(msg);
+        try { await loadJobcodeData(); } catch (_) {
+            if (isCurrentRequest()) jcLoadProblem();
             return;
-        } }
+        }
+        if (!isCurrentRequest()) return;
+        if (lookup) return jcExactResults(lookup, true);
         // Deterministic analyzer: entity extraction → interpretation, ambiguity
         // chips, tips, AND entity-aware terms fed into the existing scorer.
         let analysis = null;
         try {
             const az = await ensureEmploymentAnalyzer();
-            const { interpretEmploymentInput } = await import(/* @vite-ignore */ new URL('scripts/employment_interpret_client.mjs', document.baseURI).href);
-            const facts = await interpretEmploymentInput({ text: input, lang: jcEnLike() ? 'en' : 'ko', apiBase: API_BASE });
             if (!isCurrentRequest()) return;
+            let facts = null;
+            if (!document.getElementById('jcLocal')?.checked) {
+                const controller = new AbortController();
+                _jcInterpreter = controller;
+                try {
+                    const { interpretEmploymentInput } = await import(/* @vite-ignore */ new URL('scripts/employment_interpret_client.mjs', document.baseURI).href);
+                    if (!isCurrentRequest()) return;
+                    facts = await interpretEmploymentInput({text:input, lang:jcEnLike() ? 'en' : 'ko',
+                        apiBase:API_BASE, signal:controller.signal});
+                } catch (_) { /* Classification is still available on the device. */ }
+                if (!isCurrentRequest()) return;
+            }
             // Analyzer questions exist in Korean and English; any UI language
             // other than Korean/Chinese gets the English wording.
             if (az) analysis = az.analyze({ text: input, locale: jcEnLike() ? 'en' : currentLanguage, facts });
@@ -1297,7 +1492,6 @@ async function searchJobcodeWithAI() {
         const scopedRelation = !!(analysis && analysis.managedStaff);
         let jobKw = scopedRelation ? (analysis.occupationTerms || []) : getJobcodeSearchTerms(searchText, analysis ? analysis.occupationTerms : []);
         let indKw = scopedRelation ? (analysis.industryTerms || []) : getJobcodeSearchTerms(searchText, analysis ? analysis.industryTerms : []);
-        let fallbackNote = null;
         // 분석기(회귀테스트로 순위까지 검증됨)가 낸 후보를 최상단에 그대로 두고,
         // 인라인 키워드 스코어러 결과는 그 아래를 채우는 보충으로만 쓴다 —
         // 두 스코어러의 가중치 차이로 1위가 뒤바뀌는 문제(예: 서빙인데 조리사가 1위)를 막는다.
@@ -1306,9 +1500,10 @@ async function searchJobcodeWithAI() {
         // person's actual job is administering teacher staffing.
         const occupationFallback = scopedRelation
             ? [] : getScoredJobcodeRows('occupation', '', jobKw, 60, searchText);
-        const jobRows = jcRowsFromAnalysis(analysis && analysis.occupationCandidates, occupationFallback);
-        const indRows = jcRowsFromAnalysis(analysis && analysis.industryCandidates,
-            scopedRelation ? [] : getScoredJobcodeRows('industry', '', indKw, 60, searchText));
+        const chosenLevel = rows => _jcLevel === 'leaf' ? rows.filter(jcIsLeaf) : rows;
+        const jobRows = chosenLevel(jcRowsFromAnalysis(analysis && analysis.occupationCandidates, occupationFallback));
+        const indRows = chosenLevel(jcRowsFromAnalysis(analysis && analysis.industryCandidates,
+            scopedRelation ? [] : getScoredJobcodeRows('industry', '', indKw, 60, searchText)));
         // Guided AI layout: top recommendation vs alternatives. When the analyzer
         // is still clarifying, show "몇 가지 가능성이 있어요" (no false "closest").
         const ambiguous = !!(analysis && analysis.clarificationRequired && !_jcClarificationAnswered);
@@ -1349,17 +1544,12 @@ async function searchJobcodeWithAI() {
         const badge = document.getElementById('jcCountBadge');
         if (badge) badge.hidden = true;
         if (badge) badge.textContent = currentLanguage === 'zh-CN' ? `职业 ${jobRows.length} · 行业 ${indRows.length}` : jcEnLike() ? `Occupation ${jobRows.length} · Industry ${indRows.length}` : `직종 ${jobRows.length} · 업종 ${indRows.length}`;
-        if (fallbackNote) {
-            const noteHtml = `<div class="jc2-empty" style="color:var(--color-warning);padding:0.6rem;">${escapeHtml(fallbackNote)}</div>`;
-            if (jobBox) jobBox.insertAdjacentHTML('afterbegin', noteHtml);
-        }
-    } catch (e) {
-        if (requestId !== _jcAnalysisRequest) return;
-        const errorHtml = `<div class="jc2-empty" style="color:var(--color-error);">${currentLanguage === 'zh-CN' ? '自然语言搜索出错' : jcEnLike() ? 'Natural-language search error' : '자연어 검색 오류'}: ${escapeHtml(e.message)}</div>`;
-        if (jobBox) jobBox.innerHTML = errorHtml; if (indBox) indBox.innerHTML = errorHtml;
-        jcSetSearchStatus(currentLanguage === 'zh-CN' ? '请修改描述后重试' : jcEnLike() ? 'Edit your description and try again' : '설명을 수정하고 다시 찾아보세요.');
+        if (!jobRows.length && !indRows.length) jcSetSearchStatus(tx('jobCodeEmptyTitle') + ' ' + tx('jobCodeMore'));
+    } catch (_) {
+        if (isCurrentRequest()) jcLoadProblem();
     } finally {
         if (requestId === _jcAnalysisRequest) {
+            _jcInterpreter = null;
             if (btn) btn.disabled = false;
             if (spinner) spinner.style.display = 'none';
             if (busyResults) busyResults.removeAttribute('aria-busy');
@@ -1371,6 +1561,47 @@ async function searchJobcodeWithAI() {
 function wireJobcodeInputs() {
     const jcSearchInput = document.getElementById('jcSearchInput');
     if (jcSearchInput) {
+        const overlay = document.getElementById('jobCodeModalOverlay');
+        const clearPrivate = () => {
+            if (!overlay) return;
+            ++_jcOpening;
+            jcIdle();
+            jcSearchInput.value = '';
+            _jcSelected = {occupation:null, industry:null};
+            _jcAnalysis = null;
+            _jcIncome = '';
+            _jcResultCounts = {occupation:null, industry:null};
+            const income = document.getElementById('jcIncome');
+            if (income) income.value = '';
+            clearEmploymentAnalysisUI();
+            renderJobcodeSelectedSummary();
+            renderEmploymentChecklist();
+            jcSetStep('ask', false);
+            jcSetSearchStatus('');
+            for (const id of ['jcJobResults','jcIndResults','jcYouSaid']) document.getElementById(id)?.replaceChildren();
+        };
+        overlay?.addEventListener('visable:close', clearPrivate);
+        window.addEventListener('pagehide', () => {
+            if (overlay?.classList.contains('active')) clearPrivate();
+        });
+        document.getElementById('jcLocal')?.addEventListener('change', () => {
+            jcEditQuery();
+            updateJobcodeNaturalSearchLabel();
+        });
+        document.getElementById('jcRetry')?.addEventListener('click', async () => {
+            if (jcSearchInput.value.trim()) return searchJobcodeWithAI();
+            jcShow('jcRetry', false);
+            jcSetSearchStatus(tx('jobCodeLoading'));
+            const opening = _jcOpening;
+            try {
+                await loadJobcodeData();
+                if (opening === _jcOpening && !jcSearchInput.value.trim()) {
+                    jcSetSearchStatus('');
+                    renderJobcodeResults('');
+                    jcSearchInput.focus();
+                }
+            } catch (_) { if (opening === _jcOpening) jcLoadProblem(); }
+        });
         jcSearchInput.addEventListener('input', (e) => {
             clearTimeout(_jcSearchDebounce); clearTimeout(_jcAutoAnalyzeDebounce);
             jcEditQuery();

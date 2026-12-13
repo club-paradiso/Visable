@@ -1160,7 +1160,11 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                 <div class="jc2-search-wrap">
                     <svg class="jc2-search-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-search"/></svg>
                     <label for="jcSearchInput" class="sr-only">직종 또는 업종 검색</label>
-                    <input type="search" id="jcSearchInput" class="jc2-search-input" placeholder="직종명, 업종명 또는 하는 일을 검색하세요" autocomplete="off" enterkeyhint="search" aria-describedby="jcCountBadge">
+                    <input type="search" id="jcSearchInput" class="jc2-search-input" placeholder="직종명, 업종명 또는 하는 일을 검색하세요" autocomplete="off" enterkeyhint="search" maxlength="600" spellcheck="false" aria-describedby="jcPrivacy jcSearchStatus">
+                </div>
+                <div class="jc-consent">
+                    <label><input type="checkbox" id="jcLocal"><span data-i18n="jobCodeLocal">이 기기에서만 검색</span></label>
+                    <p id="jcPrivacy" data-i18n="jobCodePrivacy">문장은 AI 해석을 위해 전송될 수 있어요. 개인정보는 빼고 적어 주세요.</p>
                 </div>
                 <button type="button" class="jc2-ai-btn" data-action="search-jobcode-ai">
                     <svg class="jc-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-arrow-right"/></svg>
@@ -1168,6 +1172,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                     <span class="spinner" id="jcAiSpinner" style="display:none; margin-left:8px;"></span>
                 </button>
                 <p id="jcSearchStatus" class="jc2-search-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+                <button type="button" class="jc-retry" id="jcRetry" data-i18n="retryButton" hidden>다시 시도</button>
                 <span id="jcCountBadge" class="jc2-count" aria-live="polite" data-i18n="jobCodeViewAll">전체 보기</span>
                 <!-- Plain-language concept explainer (expandable, not a giant legal note) -->
                 <details class="jc2-explain" id="jcExplain">
@@ -1177,6 +1182,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                 <!-- Advanced: direct code browsing (collapsed to reduce cognitive load) -->
                 <details class="jc2-advanced">
                     <summary class="jc2-advanced-sum"><svg class="jc-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-sliders"/></svg><span data-i18n="jobCodeAdvancedSummary">직접 코드 찾기 · 검색 옵션</span></summary>
+                    <p class="jc-code-format" dir="auto" data-i18n="jobCodeFormat">예시 KSCO 2224 · KSIC 56221</p>
                     <div class="jc2-filters-row">
                         <div class="jc2-filter" role="tablist" aria-label="검색 범위 선택" data-i18n-attr="aria-label:jobCodeScopeAria">
                             <button type="button" role="tab" class="jc2-seg is-on" id="jcFilterAll" aria-selected="true" data-action="set-jobcode-filter" data-jc-filter="all" data-i18n="jobCodeFilterAll">전체</button>
@@ -1232,15 +1238,16 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             <div class="jc2-results" id="jcResults">
                 <section class="jc2-pane" data-pane="occupation">
                     <h3 class="jc2-pane-h"><span class="jc2-pane-ordinal" aria-hidden="true">A</span><span class="jc2-pane-ic" aria-hidden="true"><svg class="jc-ic" viewBox="0 0 24 24" focusable="false"><use href="#jc-i-briefcase"/></svg></span> <span class="jc2-pane-title" data-i18n-html="jobCodePaneOcc">직종 후보 <span class="jc2-pane-plain">내가 하는 일에 가까운 항목이에요</span></span> <span class="jc2-pane-badge jc2-pane-badge--occ" data-i18n="jobCodePaneOccBadge">이건 직종이에요</span><span class="jc2-pane-tag" data-i18n="jobCodePaneOccTag">KSCO8 · 표준직업분류</span></h3>
-                    <div id="jcJobResults" class="jc2-list" role="list" aria-live="polite"><div class="jc2-empty" data-i18n="jobCodeStartHint">검색어를 입력하거나 추천 칩을 눌러 시작하세요.</div></div>
+                    <div id="jcJobResults" class="jc2-list" aria-live="polite"><div class="jc2-empty" data-i18n="jobCodeStartHint">검색어를 입력하거나 추천 칩을 눌러 시작하세요.</div></div>
                 </section>
                 <section class="jc2-pane" data-pane="industry">
                     <h3 class="jc2-pane-h"><span class="jc2-pane-ordinal" aria-hidden="true">B</span><span class="jc2-pane-ic" aria-hidden="true"><svg class="jc-ic" viewBox="0 0 24 24" focusable="false"><use href="#jc-i-factory"/></svg></span> <span class="jc2-pane-title" data-i18n-html="jobCodePaneInd">업종 후보 <span class="jc2-pane-plain">회사나 사업장이 하는 일에 가까운 항목이에요</span></span> <span class="jc2-pane-badge jc2-pane-badge--ind" data-i18n="jobCodePaneIndBadge">이건 업종이에요</span><span class="jc2-pane-tag" data-i18n="jobCodePaneIndTag">KSIC11 · 표준산업분류</span></h3>
-                    <div id="jcIndResults" class="jc2-list" role="list" aria-live="polite"><div class="jc2-empty" data-i18n="jobCodeStartHint">검색어를 입력하거나 추천 칩을 눌러 시작하세요.</div></div>
+                    <div id="jcIndResults" class="jc2-list" aria-live="polite"><div class="jc2-empty" data-i18n="jobCodeStartHint">검색어를 입력하거나 추천 칩을 눌러 시작하세요.</div></div>
                 </section>
             </div>
 
 
+            <a class="jc-e7" id="jcE7Guide" href="e7-guide.html" data-i18n="jobCodeE7">E-7 취업비자 요건 확인</a>
             <!-- 4.5 · 연간소득 reminder — official reporting includes annual income -->
             <div class="jc2-income-card" id="jcIncomeReminder" hidden>
                 <span class="jc2-income-ic" aria-hidden="true"><svg class="jc-ic" viewBox="0 0 24 24" focusable="false"><use href="#jc-i-wallet"/></svg></span>

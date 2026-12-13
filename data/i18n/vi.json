@@ -1641,5 +1641,14 @@
   "visitUnsave": "Xóa dấu các bước đã lưu trên máy này?",
   "visitFailed": "Không đổi được cài đặt. Hãy kiểm tra quyền lưu.",
   "visitInvalid": "Chỉ nhập mã cư trú như D-2 hoặc chọn không rõ.",
-  "visitTemporary": "Chỉ trong thẻ này"
+  "visitTemporary": "Chỉ trong thẻ này",
+  "jobCodeLocal": "Chỉ tìm trên thiết bị này",
+  "jobCodePrivacy": "Mô tả có thể được gửi cho AI phân tích. Đừng nhập thông tin cá nhân.",
+  "jobCodeExact": "Mã trùng khớp. Hãy kiểm tra phân loại phù hợp với công việc.",
+  "jobCodeFormat": "Ví dụ KSCO 2224 hoặc KSIC 56221",
+  "jobCodeMore": "Bạn làm công việc gì và công ty kinh doanh gì?",
+  "jobCodeChildren": "Mã trong nhóm này",
+  "jobCodeUnavailable": "Không mở được bảng phân loại. Kiểm tra kết nối và thử lại.",
+  "jobCodePrivate": "Bỏ thông tin cá nhân và dãy số dài. Chỉ mô tả công việc.",
+  "jobCodeE7": "Xem điều kiện visa E-7"
 }

@@ -1641,5 +1641,14 @@
   "visitUnsave": "Hapus tanda langkah yang tersimpan di perangkat ini?",
   "visitFailed": "Periksa izin penyimpanan. Pengaturan tidak dapat diubah.",
   "visitInvalid": "Masukkan hanya kode seperti D-2 atau pilih tidak tahu.",
-  "visitTemporary": "Hanya tab ini"
+  "visitTemporary": "Hanya tab ini",
+  "jobCodeLocal": "Cari di perangkat ini saja",
+  "jobCodePrivacy": "Uraian dapat dikirim untuk dianalisis AI. Jangan masukkan data pribadi.",
+  "jobCodeExact": "Kode cocok persis. Periksa klasifikasi yang sesuai dengan pekerjaan Anda.",
+  "jobCodeFormat": "Contoh KSCO 2224 atau KSIC 56221",
+  "jobCodeMore": "Apa tugas Anda dan apa bidang usaha perusahaan?",
+  "jobCodeChildren": "Kode dalam kelompok ini",
+  "jobCodeUnavailable": "Tabel klasifikasi tidak dapat dibuka. Periksa koneksi dan coba lagi.",
+  "jobCodePrivate": "Hapus data pribadi dan angka panjang. Cukup jelaskan pekerjaan.",
+  "jobCodeE7": "Periksa syarat visa E-7"
 }

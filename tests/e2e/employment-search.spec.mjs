@@ -1,0 +1,151 @@
+import { test, expect } from '@playwright/test';
+
+const jobs = '#jcJobResults';
+const sectors = '#jcIndResults';
+const api = '**/api/employment/interpret';
+const source = '**/data/jobcode_master.json';
+
+async function open(page) {
+  await page.goto('/index.html#job-codes');
+  const input = page.locator('#jcSearchInput');
+  await expect(input).toBeVisible();
+  return async (value) => {
+    await input.fill(value);
+    await input.press('Enter');
+    await expect(page.locator('#jcResults')).not.toHaveAttribute('aria-busy', 'true');
+  };
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**', (route) => route.abort());
+  await page.route('**/api/**', (route) => route.abort());
+});
+
+test('exact KSCO and KSIC have independent codes, children, leading zeros and no interpreter calls', async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route(api, (r) => {
+    calls++;
+    return r.abort();
+  });
+  const find = await open(page);
+  await find('２２２４');
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveCount(1);
+  await expect(page.locator(jobs)).toContainText('웹 개발자');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveCount(1);
+  await expect(page.locator(sectors + ' .jc2-card-name')).toContainText('기계장비');
+  await expect(page.locator('#jcResults .jc2-conf')).toHaveCount(0);
+  await expect(page.locator('#jcCopyBtn')).toBeDisabled();
+  const positions = await page.evaluate(() =>
+    ['.jc2-search-wrap', '.jc2-ai-btn', '#jcSearchStatus', '#jcResults'].map((selector) => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return [rect.top, rect.bottom];
+    }),
+  );
+  for (let i = 1; i < positions.length; i++)
+    expect(positions[i][0]).toBeGreaterThanOrEqual(positions[i - 1][1] - 1);
+  await page.locator('.jc-code-children summary').click();
+  await page.locator('.jc-code-children button').first().click();
+  await expect(page.locator('#jcSearchInput')).toHaveValue('KSIC 22241');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', '22241');
+  await expect(page.locator(jobs)).toBeHidden();
+  await find('KSCO8 2224');
+  await expect(page.locator(sectors)).toBeHidden();
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2224');
+  await find('KSIC11 56221');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', '56221');
+  await find('KSIC 01');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', '01');
+  await find('KSCO A011');
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', 'A011');
+  await find('KSIC C');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', 'C');
+  await find('직종코드 56221');
+  await expect(page.locator('#jcResults .jc2-card')).toHaveCount(0);
+  await expect(page.locator('#jcSearchStatus')).toContainText('KSCO');
+  await expect(page.locator('#jcE7Guide')).toHaveAttribute('href', /e7-guide.html/);
+  expect(calls).toBe(0);
+});
+
+test('sparse company descriptions and personal data do not produce suggestions or network requests', async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route(api, (r) => {
+    calls++;
+    return r.abort();
+  });
+  const find = await open(page);
+  for (const value of [
+    '',
+    '회사에서 일해요',
+    'I work at a company',
+    'user@example.invalid',
+    '000000-0000000',
+    '010 0000 0000',
+  ]) {
+    await find(value);
+    await expect(page.locator('#jcSearchInput')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#jcSearchStatus')).toBeVisible();
+    await expect(page.locator('#jcResults .jc2-card:visible')).toHaveCount(0);
+  }
+  await page.locator('#jcLocal').check();
+  await find('병원에서 전산 시스템을 관리해요. 간호사는 아니에요');
+  await expect(page.locator(jobs + ' .jc2-card').first()).toContainText('정보 시스템 운영자');
+  await expect(page.locator('#jcCopyBtn')).toBeDisabled();
+  await page.locator('#jcSearchInput').fill('용접');
+  await expect(page.locator('#jcLocal')).toBeChecked();
+  await page.evaluate(() => window.applyLanguage('en'));
+  await expect(page.locator('#jcSearchInput')).toHaveValue('용접');
+  await expect(page.locator('.jc-consent label')).toContainText('device');
+  await find('용접');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveCount(1);
+  expect(calls).toBe(0);
+  await page.locator('[data-action=close-jobcode-modal]').click();
+  await expect(page.locator('#jcSearchInput')).toHaveValue('');
+  await expect(page.locator('#jcResults .jc2-card')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => JSON.stringify([location.href, localStorage, sessionStorage])),
+  ).not.toMatch(/example.invalid|용접|간호사/);
+});
+
+test('code lookup retries a missing classification table without changing the query', async ({ page }) => {
+  const fail = (r) => r.fulfill({ status: 503, body: 'internal test failure' });
+  await page.route(source, fail);
+  const find = await open(page);
+  await expect(page.locator('#jcRetry')).toBeVisible();
+  await find('KSIC 56221');
+  await expect(page.locator('#jcRetry')).toBeVisible();
+  await expect(page.locator('#jobCodeModalOverlay')).not.toContainText(/HTTP|internal test failure|\.json/);
+  await page.unroute(source, fail);
+  await page.locator('#jcRetry').click();
+  await expect(page.locator(sectors + ' .jc2-card')).toContainText('커피 전문점');
+  await expect(page.locator('#jcSearchInput')).toHaveValue('KSIC 56221');
+  await expect(page.locator('#jcRetry')).toBeHidden();
+});
+
+test('editing a job cancels a pending response and keeps the new selection', async ({ page }) => {
+  let release;
+  const wait = new Promise((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  await page.route(api, async (r) => {
+    calls++;
+    await wait;
+    await r.fulfill({ json: { status: 'ok', extraction: { role: '음료 제조' } } }).catch(() => {});
+  });
+  const find = await open(page);
+  const input = page.locator('#jcSearchInput');
+  await input.fill('카페에서 음료를 만들어요');
+  await input.press('Enter');
+  await expect.poll(() => calls).toBe(1);
+  await input.press('Enter');
+  await find('KSCO 2224');
+  release();
+  await page.locator(jobs + ' .jc2-select').click();
+  await expect(page.locator('#jcSelOcc')).toContainText('웹 개발자');
+  await expect(page.locator('#jcCopyBtn')).toBeDisabled();
+  expect(calls).toBe(1);
+});

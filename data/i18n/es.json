@@ -1641,5 +1641,14 @@
   "visitUnsave": "¿Borrar las marcas guardadas en este dispositivo?",
   "visitFailed": "No se cambió la opción. Revise los permisos de almacenamiento.",
   "visitInvalid": "Escriba solo un código como D-2 o elija «No sé».",
-  "visitTemporary": "Solo esta pestaña"
+  "visitTemporary": "Solo esta pestaña",
+  "jobCodeLocal": "Buscar solo en este dispositivo",
+  "jobCodePrivacy": "El texto puede enviarse a una IA para su análisis. Omite los datos personales.",
+  "jobCodeExact": "Código exacto. Verifica qué clasificación corresponde a tu trabajo.",
+  "jobCodeFormat": "Por ejemplo, KSCO 2224 o KSIC 56221",
+  "jobCodeMore": "¿Qué tareas realizas y a qué se dedica tu empresa?",
+  "jobCodeChildren": "Códigos de este grupo",
+  "jobCodeUnavailable": "No se pudo abrir la clasificación. Comprueba la conexión e inténtalo de nuevo.",
+  "jobCodePrivate": "Elimina los datos personales y los números largos. Describe solo tu trabajo.",
+  "jobCodeE7": "Consultar los requisitos de la visa E-7"
 }

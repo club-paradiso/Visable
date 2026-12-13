@@ -1641,5 +1641,14 @@
   "visitUnsave": "清除此设备上已保存的步骤标记？",
   "visitFailed": "无法更改设置。请检查存储权限。",
   "visitInvalid": "仅输入居留资格代码（如 D-2），或选择“不清楚”。",
-  "visitTemporary": "仅本标签页"
+  "visitTemporary": "仅本标签页",
+  "jobCodeLocal": "仅在本机搜索",
+  "jobCodePrivacy": "描述可能会发送给 AI 解读。请勿输入个人信息。",
+  "jobCodeExact": "代码完全匹配。请核对工作和分类。",
+  "jobCodeFormat": "示例 KSCO 2224 或 KSIC 56221",
+  "jobCodeMore": "请说明您具体做什么工作，公司从事什么业务。",
+  "jobCodeChildren": "下级代码",
+  "jobCodeUnavailable": "无法打开分类表。请检查网络后重试。",
+  "jobCodePrivate": "请删除个人信息和长串数字，仅描述工作。",
+  "jobCodeE7": "查看 E-7 就业签证要求"
 }

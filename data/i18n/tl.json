@@ -1641,5 +1641,14 @@
   "visitUnsave": "Alisin ang na-save na tsek sa device na ito?",
   "visitFailed": "Suriin ang pahintulot sa pag-save. Hindi nabago ang setting.",
   "visitInvalid": "Ilagay lang ang code gaya ng D-2 o piliin ang hindi sigurado.",
-  "visitTemporary": "Sa tab na ito lang"
+  "visitTemporary": "Sa tab na ito lang",
+  "jobCodeLocal": "Dito lang sa device maghanap",
+  "jobCodePrivacy": "Maaaring ipadala ang paglalarawan sa AI. Huwag ilagay ang personal na detalye.",
+  "jobCodeExact": "Eksaktong code. Suriin kung angkop ang kategorya sa trabaho mo.",
+  "jobCodeFormat": "Halimbawa KSCO 2224 o KSIC 56221",
+  "jobCodeMore": "Ano ang trabaho mo at ang negosyo ng kumpanya?",
+  "jobCodeChildren": "Mga code sa grupong ito",
+  "jobCodeUnavailable": "Hindi mabuksan ang talaan. Suriin ang koneksyon at subukan muli.",
+  "jobCodePrivate": "Alisin ang personal na datos at mahahabang numero. Trabaho lang ang ilarawan.",
+  "jobCodeE7": "Tingnan ang mga kailangan sa E-7"
 }

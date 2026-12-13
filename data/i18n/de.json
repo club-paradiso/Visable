@@ -1641,5 +1641,14 @@
   "visitUnsave": "Gespeicherte Markierungen auf diesem Gerät löschen?",
   "visitFailed": "Einstellung unverändert. Bitte Speicherrechte prüfen.",
   "visitInvalid": "Nur einen Code wie D-2 eingeben oder „Unsicher“ wählen.",
-  "visitTemporary": "Nur in diesem Tab"
+  "visitTemporary": "Nur in diesem Tab",
+  "jobCodeLocal": "Nur auf diesem Gerät suchen",
+  "jobCodePrivacy": "Der Text kann zur KI-Analyse gesendet werden. Keine persönlichen Daten angeben.",
+  "jobCodeExact": "Code stimmt überein. Prüfen Sie, welche Einstufung zu Ihrer Arbeit passt.",
+  "jobCodeFormat": "Zum Beispiel KSCO 2224 oder KSIC 56221",
+  "jobCodeMore": "Was sind Ihre Aufgaben und was macht Ihr Unternehmen?",
+  "jobCodeChildren": "Codes dieser Gruppe",
+  "jobCodeUnavailable": "Klassifikation nicht verfügbar. Verbindung prüfen und erneut versuchen.",
+  "jobCodePrivate": "Entfernen Sie persönliche Angaben und lange Nummern. Beschreiben Sie nur die Arbeit.",
+  "jobCodeE7": "Voraussetzungen für E-7 prüfen"
 }

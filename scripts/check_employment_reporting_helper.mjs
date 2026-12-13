@@ -216,7 +216,7 @@ if (start !== -1 && end !== -1) {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   const exportTail = `
-;globalThis.__JC = { normalizeJobcodeText, getJobcodeSearchTerms, scoreJobcodeRow,
+;globalThis.__JC = { jcCodeLookup, jcExactRows, jcPrivateInput, normalizeJobcodeText, getJobcodeSearchTerms, scoreJobcodeRow,
   getScoredJobcodeRows, jobcodeEmptyHtml, buildJobcodeMemo, renderJobcodeGuidance, renderJobcodeSelectedSummary,
   JC_AMBIGUOUS_TERMS, setData: (d)=>{_jobcodeData=d;}, setSelected:(s)=>{_jcSelected=s;} };`;
   try {
@@ -227,6 +227,27 @@ if (start !== -1 && end !== -1) {
   const JC = sandbox.__JC;
   if (JC) {
     JC.setData(data);
+
+    // Check the full canonical lookup table, including leading zeros, letter
+    // categories and numbers whose meanings differ between the two systems.
+    for (const row of data.data) {
+      const occupation = row.type === 'occupation';
+      const qualified = (occupation ? 'KSCO8 ' : 'KSIC11 ') + row.code;
+      const lookup = JC.jcCodeLookup(qualified);
+      ok(lookup && lookup.type === row.type && lookup.code === row.code, 'invalid code parse ' + qualified);
+      if (!lookup) continue;
+      const rows = JC.jcExactRows(lookup, row.type);
+      ok(rows.length === 1 && rows[0] === row, 'mismatched canonical row ' + qualified);
+      ok(!JC.jcExactRows(lookup, occupation ? 'industry' : 'occupation').length, 'cross-track result ' + qualified);
+      const bare = JC.jcCodeLookup(row.code);
+      ok(bare && bare.type === 'all' && bare.code === row.code, 'invalid unqualified code ' + row.code);
+      ok(!JC.jcPrivateInput(qualified), 'blocked official classification ' + qualified);
+    }
+    for (const text of ['E-7', 'E7', 'D-2-1', 'F6', 'F-4', '산업 디자이너', '카페']) {
+      ok(JC.jcCodeLookup(text) === null, 'visa or phrase parsed as a job code ' + text);
+    }
+    console.log('Exact classification lookup: ' + data.data.length + ' source rows checked');
+
 
     // 1) "개발자" → occupation results include 22; industry includes software (62)
     const devOcc = JC.getScoredJobcodeRows('occupation', '개발자', JC.getJobcodeSearchTerms('개발자'));

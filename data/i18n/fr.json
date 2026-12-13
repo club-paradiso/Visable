@@ -1641,5 +1641,14 @@
   "visitUnsave": "Effacer les coches enregistrées sur cet appareil ?",
   "visitFailed": "Réglage inchangé. Vérifiez les autorisations de stockage.",
   "visitInvalid": "Saisissez uniquement un code comme D-2 ou choisissez « Je ne sais pas ».",
-  "visitTemporary": "Cet onglet seulement"
+  "visitTemporary": "Cet onglet seulement",
+  "jobCodeLocal": "Recherche sur cet appareil uniquement",
+  "jobCodePrivacy": "Le texte peut être envoyé à une IA pour analyse. Évitez toute donnée personnelle.",
+  "jobCodeExact": "Code exact. Vérifiez la catégorie qui correspond à votre travail.",
+  "jobCodeFormat": "Par exemple KSCO 2224 ou KSIC 56221",
+  "jobCodeMore": "Quelles sont vos tâches et quelle est l’activité de votre entreprise ?",
+  "jobCodeChildren": "Codes de ce groupe",
+  "jobCodeUnavailable": "Impossible de charger la classification. Vérifiez votre connexion et réessayez.",
+  "jobCodePrivate": "Retirez les données personnelles et les numéros longs. Décrivez seulement le travail.",
+  "jobCodeE7": "Vérifier les conditions du visa E-7"
 }

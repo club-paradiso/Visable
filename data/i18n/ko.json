@@ -1641,5 +1641,14 @@
   "visitUnsave": "이 기기에 저장한 안내 단계 표시를 지울까요?",
   "visitFailed": "기기 저장 설정을 바꿀 수 없어요. 저장 권한을 확인하세요.",
   "visitInvalid": "체류자격 코드만 입력하거나 ‘잘 모르겠어요’를 선택하세요. 예시 D-2",
-  "visitTemporary": "이 탭에서만 표시"
+  "visitTemporary": "이 탭에서만 표시",
+  "jobCodeLocal": "이 기기에서만 검색",
+  "jobCodePrivacy": "문장은 AI 해석을 위해 전송될 수 있어요. 개인정보는 빼고 적어 주세요.",
+  "jobCodeExact": "코드가 일치해요. 내 업무와 분류가 맞는지 확인하세요.",
+  "jobCodeFormat": "예시  KSCO 2224 · KSIC 56221",
+  "jobCodeMore": "직접 하는 일과 회사가 하는 일을 알려주세요.",
+  "jobCodeChildren": "이 분류의 하위 코드",
+  "jobCodeUnavailable": "분류표를 열지 못했어요. 연결을 확인하고 다시 시도하세요.",
+  "jobCodePrivate": "개인정보와 긴 번호를 빼고 업무만 적어 주세요.",
+  "jobCodeE7": "E-7 취업비자 요건 확인"
 }

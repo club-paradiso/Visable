@@ -1,14 +1,17 @@
 /** Optional, bounded sentence interpretation. Local classification never waits
  * indefinitely and remains available when the provider is missing or busy. */
-export async function interpretEmploymentInput({ text, lang = 'ko', apiBase = '', fetchImpl = fetch, timeoutMs = 5000 }) {
+export async function interpretEmploymentInput({ text, lang = 'ko', apiBase = '', fetchImpl = fetch, timeoutMs = 5000, signal }) {
   // Empty string is the supported same-origin backend, not a missing backend.
   if (typeof apiBase !== 'string') return null;
+  if (signal?.aborted) return null;
   const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel, {once:true});
   let timer;
   try {
     const request = (async () => {
       const response = await fetchImpl(`${apiBase}/api/employment/interpret`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, lang }), signal: controller.signal,
       });
       if (!response.ok) return null;
@@ -28,5 +31,8 @@ export async function interpretEmploymentInput({ text, lang = 'ko', apiBase = ''
       timer = setTimeout(() => { controller.abort(); resolve(null); }, timeoutMs);
     })]);
   } catch (_) { return null; }
-  finally { clearTimeout(timer); }
+  finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
 }

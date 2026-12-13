@@ -1641,5 +1641,14 @@
   "visitUnsave": "Remove saved step marks from this device?",
   "visitFailed": "Check storage permissions. The setting could not be changed.",
   "visitInvalid": "Enter only a status code such as D-2, or choose “Not sure”.",
-  "visitTemporary": "This tab only"
+  "visitTemporary": "This tab only",
+  "jobCodeLocal": "Search on this device only",
+  "jobCodePrivacy": "Descriptions may be sent for AI interpretation. Leave out personal data.",
+  "jobCodeExact": "Exact code. Check which classification matches your work.",
+  "jobCodeFormat": "Try KSCO 2224 or KSIC 56221",
+  "jobCodeMore": "What do you do, and what does the company do?",
+  "jobCodeChildren": "Codes in this group",
+  "jobCodeUnavailable": "Cannot open the classification table. Check your connection and try again.",
+  "jobCodePrivate": "Remove personal details and long numbers. Describe only the work.",
+  "jobCodeE7": "Check E-7 visa requirements"
 }

@@ -1641,5 +1641,14 @@
   "visitUnsave": "この端末に保存したチェックを消しますか？",
   "visitFailed": "設定を変更できません。保存権限をご確認ください。",
   "visitInvalid": "在留資格コード（例 D-2）のみ入力するか「わからない」を選んでください。",
-  "visitTemporary": "このタブのみ"
+  "visitTemporary": "このタブのみ",
+  "jobCodeLocal": "この端末内だけで検索",
+  "jobCodePrivacy": "説明文はAIの解析に送信される場合があります。個人情報は入力しないでください。",
+  "jobCodeExact": "コードが一致しました。仕事内容と分類を確認してください。",
+  "jobCodeFormat": "入力例 KSCO 2224 または KSIC 56221",
+  "jobCodeMore": "ご本人の業務と会社の事業内容を教えてください。",
+  "jobCodeChildren": "下位のコード",
+  "jobCodeUnavailable": "分類表を開けません。接続を確認して再試行してください。",
+  "jobCodePrivate": "個人情報や長い番号を除き、仕事内容だけを入力してください。",
+  "jobCodeE7": "E-7就労ビザの要件を確認"
 }

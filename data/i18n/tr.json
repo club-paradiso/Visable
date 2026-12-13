@@ -1641,5 +1641,14 @@
   "visitUnsave": "Bu cihazdaki kayıtlı adım işaretleri silinsin mi?",
   "visitFailed": "Ayar değişmedi. Depolama iznini kontrol edin.",
   "visitInvalid": "Yalnızca D-2 gibi bir kod girin veya emin değilim seçeneğini seçin.",
-  "visitTemporary": "Sadece bu sekmede"
+  "visitTemporary": "Sadece bu sekmede",
+  "jobCodeLocal": "Yalnızca bu cihazda ara",
+  "jobCodePrivacy": "Açıklama yapay zekâ ile analiz için gönderilebilir. Kişisel bilgi yazmayın.",
+  "jobCodeExact": "Kod eşleşti. Hangi sınıfın işinize uyduğunu kontrol edin.",
+  "jobCodeFormat": "Örnek KSCO 2224 veya KSIC 56221",
+  "jobCodeMore": "Siz ne iş yapıyorsunuz, şirket hangi alanda çalışıyor?",
+  "jobCodeChildren": "Bu gruptaki kodlar",
+  "jobCodeUnavailable": "Sınıflandırma tablosu açılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+  "jobCodePrivate": "Kişisel bilgileri ve uzun sayıları silin. Yalnızca işi açıklayın.",
+  "jobCodeE7": "E-7 vizesi koşullarını inceleyin"
 }
