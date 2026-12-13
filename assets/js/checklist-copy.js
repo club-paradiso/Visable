@@ -93,6 +93,23 @@
     'tr': ["Filtreleri sıfırla", "Eşleşen sonuç yok.", "Kod, başvuru sahibi, belge adı veya not ara", "Kaynakta belirtilen belgeler", "Şahsen veya vekâleten başvuru", "Notlar ve uyarılar", "Kopyayı düzenle", "Cihazdaki taslak", "Ziyaretten önce", "Listenin olmaması muafiyet anlamına gelmez. İşlemi, statüyü, koşullu belgeleri, alternatifleri ve temsil imkânını kontrol edin. Güncel duyuruları ve ilgili ofisin talimatlarını izleyin."],
     'ar': ["إعادة ضبط عوامل التصفية", "لا توجد نتائج مطابقة.", "ابحث عن رمز أو متقدم أو اسم وثيقة أو ملاحظة", "الوثائق المذكورة في المصدر", "التقديم شخصياً أو بتوكيل", "الملاحظات والتنبيهات", "تحرير نسخة", "مسودة على الجهاز", "قبل الزيارة", "غياب القائمة لا يعني الإعفاء من الوثائق. تحقّق من الإجراء والوضع والوثائق المشروطة والبدائل وإمكان التوكيل. اتبع أحدث الإعلانات وتعليمات المكتب المختص."],
   });
+  group('mixedChoice caseConditions', {
+    'ko': ['조건과 선택지 확인', '신청 상황 전체의 조건과 예외'],
+    'en': ['Check conditions and options', 'Conditions and exceptions for this whole case'],
+    'zh-CN': ['核对条件和选项', '整个申请情形的条件和例外'],
+    'zh-TW': ['核對條件和選項', '整個申請情況的條件和例外'],
+    'vi': ['Kiểm tra điều kiện và lựa chọn', 'Điều kiện và ngoại lệ cho toàn bộ hồ sơ này'],
+    'ja': ['条件と選択肢を確認', 'この申請全体の条件と例外'],
+    'id': ['Periksa syarat dan pilihan', 'Syarat dan pengecualian untuk keseluruhan permohonan ini'],
+    'tl': ['Tingnan ang kondisyon at pagpipilian', 'Mga kondisyon at eksepsiyon para sa buong aplikasyon'],
+    'ru': ['Проверьте условия и варианты', 'Условия и исключения для всего заявления'],
+    'fr': ['Vérifiez les conditions et options', 'Conditions et exceptions pour l’ensemble de cette demande'],
+    'es': ['Revisa condiciones y opciones', 'Condiciones y excepciones para toda la solicitud'],
+    'ar': ['تحقق من الشروط والخيارات', 'الشروط والاستثناءات الخاصة بالطلب ككل'],
+    'de': ['Bedingungen und Optionen prüfen', 'Bedingungen und Ausnahmen für den gesamten Antrag'],
+    'tr': ['Koşulları ve seçenekleri inceleyin', 'Başvurunun tamamına ilişkin koşullar ve istisnalar'],
+    'uk': ['Перевірте умови й варіанти', 'Умови та винятки для всієї заяви']
+  });
   for (const row of Object.values(copy)) Object.freeze(row);
   root.VisableChecklistText = lang => copy[lang] || copy.en;
 })(window);

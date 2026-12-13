@@ -542,6 +542,14 @@
     const data=context?.source;
     const copy=window.VisableSourceText?.(locale());
     if (!data || !copy) return;
+    const scope=window.VisableChecklistText?.(locale()).caseConditions;
+    if (scope && data.caseConditions && data.caseConditions!=='별도 기재 없음') {
+      const exceptions=node(parent,'details','','dl-case');
+      node(exceptions,'summary',scope);
+      const passage=node(exceptions,'p',data.caseConditions);
+      passage.lang='ko';passage.dir='ltr';
+      exceptions.open=!!data.caveat;
+    }
     const raw=node(parent,'details','','dl-source');
     node(raw,'summary',[copy.sourceText,data.location].filter(Boolean).join(' · '));
     for (const value of [data.section, data.scenario, data.text, data.note]) {

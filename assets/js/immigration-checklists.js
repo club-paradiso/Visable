@@ -595,8 +595,11 @@ function parseRequiredDocsStructured(text, item) {
     }
 
     var reqType = 'mandatory';
-    var isAlternative = /또는|혹은|택\s*1|갈음|대체\s*가능/i.test(trimmed);
-    var isConditional = /\(해당자\)|해당자에\s*한함|소지자에\s*한함|해당하는\s*경우/i.test(trimmed);
+    // These are prompts to read the source, never approval of an exception.
+    // An option can itself be conditional. Preserve a single checkbox even
+    // when only part of the line is an alternative, such as utilities.
+    var isAlternative = /또는|혹은|갈음(?!\s*불가)|대체\s*가능|선택\s*경로|(?:택\s*(?:1|일)|중\s*(?:1|하나|한\s*가지))(?=\s|[),.·]|$)/.test(trimmed);
+    var isConditional = /해당자|소지자에\s*한함|경우(?:에만)?(?:[),.·]|\s|$)|(?:면제자?|기제출)\s*제외|^(?:임신|변경)\s+시\s+|(?:^|[,(\s])다만\s/.test(trimmed);
 
     if (isAlternative) reqType = 'alternative';
     else if (isConditional) reqType = 'conditional';
@@ -607,6 +610,7 @@ function parseRequiredDocsStructured(text, item) {
       label: trimmed,
       displayLabel: canonicalChecklistApplicationFormText(trimmed, item && item.status_code),
       type: reqType,
+      conditional: isConditional,
       applicationRef: applicationRef,
       isFormHelper: applicationRef === 'doc_app_form'
     });
@@ -1357,7 +1361,7 @@ function renderBaselineChecklist(item) {
   var checkedCount = 0;
 
   var altBadgeText = text.alternative;
-  var condBadgeText = t('badgeConditional', null, '해당자 제출');
+  var condBadgeText = t('badgeConditional', null, text.condition);
   var formHelperText = t('formHelperLinkText', null, 'VISABLE 서식 도우미에서 바로 작성하기 ↗');
 
   docs.forEach(function (docItem, idx) {
@@ -1385,11 +1389,14 @@ function renderBaselineChecklist(item) {
     sourceName.dir='ltr';
     label.appendChild(sourceName);
 
+    var applies = docItem.type === 'alternative'
+      ? (docItem.conditional ? text.mixedChoice : altBadgeText)
+      : docItem.conditional ? (/\(해당자\)$/.test(docItem.label) ? condBadgeText : text.condition) : '';
     if (docItem.type === 'alternative') {
-      var altBadge = element('span', 'item-badge alternative-badge', altBadgeText);
+      var altBadge = element('span', 'item-badge alternative-badge', applies);
       label.appendChild(altBadge);
     } else if (docItem.type === 'conditional') {
-      var condBadge = element('span', 'item-badge conditional-badge-inline', condBadgeText);
+      var condBadge = element('span', 'item-badge conditional-badge-inline', applies);
       label.appendChild(condBadge);
     }
 
@@ -1407,10 +1414,11 @@ function renderBaselineChecklist(item) {
         procedure:state.procedure==='change'?'status_change':state.procedure,
         task:getProcedureTitle(state.procedure,state.lang)+' · '+item.status_code,
         item:docItem.label, language:'ko',
-        applies:docItem.type==='conditional'?condBadgeText:docItem.type==='alternative'?altBadgeText:'',
+        applies:applies,
         source: {
           status:item.status_code,location:$('summary-provenance').textContent,scenario:item.scenario,
-          section:item.source_section,text:item.required_text,note:item.note_text
+          section:item.source_section,text:item.required_text,note:item.note_text,
+          caseConditions:item.conditional_text, caveat:docItem.label.includes('다만')
         }
       });
       help.setAttribute('aria-haspopup','dialog');
