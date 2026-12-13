@@ -51,6 +51,7 @@
 /* Reference sheet. Native dialog owns focus containment, Escape and modality. */
 dialog.vs-library {
   --sheet-line:#d8d9de;
+  --sheet-sub:#485267;
   --sheet-accent:#3546a5;
   box-sizing:border-box;
   width:min(630px,100%);
@@ -70,7 +71,7 @@ dialog.vs-library {
 }
 dialog.vs-library::backdrop {background:#0d183465}
 body:has(dialog.vs-library[open]) {overflow:hidden}
-[data-theme=dark] dialog.vs-library {background:#191c27;color:#f4f5fa;--sheet-line:#494d5f;--sheet-accent:#bac4ff}
+[data-theme=dark] dialog.vs-library {background:#191c27;color:#f4f5fa;--sheet-line:#494d5f;--sheet-accent:#bac4ff;--sheet-sub:#c7cbda}
 dialog.vs-library header {display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:1;background:inherit;padding:8px 0;border-bottom:1px solid var(--sheet-line)}
 dialog.vs-library h2 {flex:1;margin:0;font-size:17px;color:inherit}
 dialog.vs-library h3 {font-size:21px;line-height:1.4;margin:22px 0 8px;color:inherit}
@@ -81,7 +82,14 @@ dialog.vs-library a {display:inline-flex;text-decoration:underline}
 dialog.vs-library input {box-sizing:border-box;width:100%;min-height:48px;background:inherit;color:inherit;border:1px solid currentColor;padding:8px 12px;border-radius:8px;font-size:16px}
 dialog.vs-library .dl-rule {color:inherit;border-inline-start:3px solid var(--sheet-accent);padding:.4em .8em;margin:1em 0;background:transparent}
 dialog.vs-library .dl-rule p {margin:.3em 0 0}
-dialog.vs-library .dl-note {padding:12px 0;font-size:15px}
+dialog.vs-library .dl-note {padding:9px 0;font-size:15px;color:var(--sheet-sub)}
+dialog.vs-library .dl-canonical {font-size:16px;margin-top:4px;color:var(--sheet-sub)}
+dialog.vs-library .dl-tip {margin-block:18px}
+dialog.vs-library .dl-title:focus {outline:2px solid var(--sheet-accent);outline-offset:5px}
+dialog.vs-library .dl-title:focus:not(:focus-visible) {outline-color:transparent}
+dialog.vs-library .dl-links a {align-items:center}
+dialog.vs-library :is(p,small,article)[lang=ko],dialog.vs-library :is(p,small,article)[lang=en] {direction:ltr}
+dialog.vs-library .dl-list button small {color:var(--sheet-sub);margin-top:3px}
 dialog.vs-library .dl-list button {display:block;width:100%;padding-block:13px;border-bottom:1px solid var(--sheet-line);font-size:16px}
 dialog.vs-library small {display:block;color:inherit;font-weight:400;font-size:14px}
 dialog.vs-library .dl-links {display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--sheet-line);margin-top:20px}

@@ -40,6 +40,7 @@
     if (path) el.href=href(path);
     else if (id==='faq') {el.type='button';el.dataset.action='open-faq-modal';}
     else {el.type='button';el.dataset.library=doc?.id||'';}
+    if (doc) el.lang=library.language(doc);
     el.textContent=doc?library.title(doc):label()[id];
     el.dir='auto';
     parent.append(el);
@@ -174,7 +175,7 @@
     if (!items.some(item=>['status','substatus','status_procedure','tool'].includes(item.kind))) {
       for (const doc of library?.matches(value,3)||[]) {
         const label=library.title(doc);
-        if (!items.some(x=>x.label===label)) extra.push({kind:'document',label,id:doc.id,labelLang:label===doc.ko?'ko':'en'});
+        if (!items.some(x=>x.label===label)) extra.push({kind:'document',label,id:doc.id,labelLang:library.language(doc)});
       }
     }
     if (!items.length || !items[0].tool && extra[0]?.kind==='destination') items.unshift(...extra);
@@ -229,6 +230,8 @@
         if (d.en) {
           const sub=document.createElement('small');
           sub.textContent=document.documentElement.lang==='ko'?d.en:d.ko;
+          sub.lang=document.documentElement.lang==='ko'?'en':'ko';
+          sub.dir='auto';
           b.append(sub);
         }
       });

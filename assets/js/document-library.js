@@ -16,8 +16,40 @@
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s·(),.‐‑–—-]/g,'');
   let catalogue = [], request, masterRequest, helpRequest, modal, origin, incomplete=false, visit=0;
   const text = () => window.VisableJourneyText?.() || {docs:'Documents',search:'Search',back:'Back',close:'Close',retry:'Retry',more:'More',source:'Sources'};
-  const ko = () => document.documentElement.lang === 'ko';
-  const title = doc => ko() || !doc.en ? doc.ko : doc.en;
+  const locales = new Set('ko en zh-CN zh-TW vi id ja tl ru fr es ar de tr uk'.split(' '));
+  const locale = () => locales.has(document.documentElement.lang) ? document.documentElement.lang : 'en';
+  const ko = () => locale()==='ko';
+  const localized = doc => doc.locale===locale() && doc.translation;
+  const title = doc => ko() ? doc.ko : localized(doc) || doc.en || doc.ko;
+  const docLang = doc => ko() ? 'ko' : localized(doc) ? locale() : doc.en ? 'en' : 'ko';
+  // Accent folding is for discovery only. Never fold or fuzzy-match a checklist rule.
+  const fold = value => normalize(value).normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g,'')
+    .normalize('NFC').replace(/[’'ʼ]/g,'').replace(/ı/g,'i').replace(/đ/g,'d');
+  const groups = {
+    passport:'passport passport_copy passport_org passport_and_arc passport_change',
+    card:'id arc_reissue form_f09',
+    address:'address accom address_change form_f06',
+    form:'app_form unified_application_form_change visa_application_form guarantee form_f04 form_f10 form_f11 form_f12 form_f13 form_f14',
+    photo:'photo photo_one_optional standard_photo_one',
+    charge:'fee_generic fee fee_ext fee_new arc_fee',
+    family:'fam_rel fam_rel_kr mar_rel basic family_guardian_proof',
+    job:'emp_contract emp_certificate employment_proof',
+    school:'enroll attend transcript',
+    bank:'bank_bal',
+    income:'income_tax inc_proof tax_cert tax vat',
+    clinic:'health tb medical'
+  };
+  const hints=new Map(Object.entries(groups).flatMap(([key,list])=>list.split(' ').map(name=>['doc_'+name,key])));
+  let words={}, language='';
+  const translations=new Map();
+  function terms(lang) {
+    if (!translations.has(lang)) translations.set(lang,records('data/document_terms/'+lang+'.json').then(data=>{
+      if (data.locale!==lang||data.version!==1||!data.tips?.pending || !data.tips?.proof ||
+        (lang!=='ko' && !data.labels?.doc_passport)) throw Error('language');
+      return data;
+    }).catch(err=>{translations.delete(lang);throw err;}));
+    return translations.get(lang);
+  }
   const known = new Map();
   const familyId = key => ({
     F01:'doc_app_form', F07:'doc_guarantee', F08:'doc_address_change'
@@ -34,7 +66,7 @@
     doc_unified_application_form_change:'Integrated application for a change of status',
     doc_standard_photo_one:'One standard photo'
   };
-  function index(master,help,families) {
+  function index(master,help,families,pack) {
     known.clear();
     const groups = new Map();
     for (const item of master) {
@@ -69,7 +101,17 @@
       }
     }
     for (const [alias,id] of byName) known.get(id)?.terms.push(alias);
+    words=pack?.tips||{};
     catalogue = [...groups.values()];
+    for (const doc of catalogue) {
+      const translation=pack?.labels?.[doc.id];
+      if (typeof translation==='string' && translation) {
+        doc.translation=translation; doc.locale=pack.locale;
+        doc.terms.push(translation);
+      }
+      doc.exact=new Set([doc.ko,doc.en,doc.translation,doc.family?.name.ko,doc.family?.name.en].filter(Boolean).map(fold));
+      doc.terms=[...new Set(doc.terms.map(fold))];
+    }
     return catalogue;
   }
   async function readJson(path,options) {
@@ -116,20 +158,29 @@
     return formRequest;
   }
   function load() {
-    if (!request) request = Promise.all([master(),help().catch(()=>null),formCatalog().catch(()=>null)])
-      .then(([master,help,families])=>{
-        incomplete=!help||!families;
-        if (incomplete) request=null; // a transient outage must not become permanent
-        return index(master,help||[],families||[]);
-      }).catch(err=>{request=null;throw err;});
-    return request;
+    const lang=locale();
+    if (request && language===lang) return request;
+    language=lang;
+    const loading = Promise.all([master(),help().catch(()=>null),formCatalog().catch(()=>null),terms(lang).catch(()=>null)])
+      .then(([master,help,families,pack])=>{
+        // Only the latest language may publish a catalogue. Keep failed
+        // optional layers retriable while preserving the usable records.
+        if (loading!==request || lang!==locale()) return load();
+        incomplete=!help||!families||!pack;
+        const rows=index(master,help||[],families||[],pack);
+        if (incomplete) request=null;
+        return rows;
+      }).catch(err=>{if (loading===request) request=null;throw err;});
+    request=loading;
+    return loading;
   }
   function matches(value,limit=6) {
-    const q = normalize(value);
-    if (q.length < 2 || q.length > 90) return [];
+    const q = fold(value);
+    if (q.length < 2 || q.length > 115) return [];
     const hits = [];
+    if (language!==locale()) return hits;
     for (const doc of catalogue) {
-      const exact = [doc.ko,doc.en,doc.family?.name.ko,doc.family?.name.en].some(n=>n && normalize(n)===q);
+      const exact = doc.exact.has(q);
       const rank = exact ? 5 : byName.get(q)===doc.id ? 4 :
         Math.max(...doc.terms.map(t=>t===q ? 3 : t.startsWith(q) ? 2 : t.includes(q) ? 1 : 0));
       if (rank) hits.push({rank,doc});
@@ -148,7 +199,12 @@
     b.type='button'; b.onclick=fn; return b;
   }
   function link(parent,label,url) {
-    const a=node(parent,'a',label);a.href=url;return a;
+    const a=node(parent,'a',label);
+    a.href=url;
+    if (a.origin!==location.origin || location.pathname.endsWith('/form-helper.html')) {
+      a.target='_blank';a.rel='noopener noreferrer';
+    }
+    return a;
   }
   // Exact, unambiguous names only. Do not use fuzzy catalogue search to
   // choose a form or turn an alternative group into one required document.
@@ -353,16 +409,16 @@
     const t=text();
     const doc=known.get(id);
     const header=node(modal,'header');
-    if (doc) button(header,'← '+t.back,()=>render('',filter,true,null,position));
+    if (doc) button(header,(locale()==='ar'?'→ ':'← ')+t.back,()=>render('',filter,true,null,position));
     const heading=node(header,'h2',t.docs);heading.id='libraryTitle';
     button(header,t.close,()=>modal.close());
     if (incomplete || (id && !doc)) {
       const note=node(modal,'div','','dl-condition');
       note.setAttribute('role','status');
       node(note,'span',t.failed+' ');
-      button(note,t.retry,()=>open(id,origin,context));
+      button(note,t.retry,()=>open(id,origin,context,modal.querySelector('input')?.value||filter));
     }
-    if(!doc||!context)node(modal,'p',t.scope,'dl-note');
+    if (!doc) node(modal,'p',t.scope,'dl-note');
     modal.scrollTop=0;
     if (!doc) {
       const input=node(modal,'input');input.type='search'; input.placeholder=t.search; input.autocomplete='off'; input.maxLength=90;
@@ -379,8 +435,12 @@
           const b=button(list,title(row),()=>render(row.id,input.value,true,null,{
             limit,index,top:modal.scrollTop
           }));
+          b.lang=docLang(row);
           b.dir='auto';
-          if (row.en) node(b,'small',ko()?row.en:row.ko).lang=ko()?'en':'ko';
+          if (row.en) {
+            const secondary=node(b,'small',ko()?row.en:row.ko);
+            secondary.lang=ko()?'en':'ko';secondary.dir='auto';
+          }
         });
         if (rows.length>limit) button(list,t.more,()=>{draw(limit+12);list.children[limit].focus();});
       }
@@ -391,8 +451,12 @@
       } else if (fromList) input.focus();
       return;
     }
-    const titleEl=node(modal,'h3',title(doc));titleEl.tabIndex=-1;titleEl.dir='auto';
-    if (doc.en) node(modal,'p',ko()?doc.en:doc.ko).lang=ko()?'en':'ko';
+    const titleEl=node(modal,'h3',title(doc),'dl-title');
+    titleEl.tabIndex=-1;titleEl.dir='auto';titleEl.lang=docLang(doc);
+    if (doc.en) {
+      const secondary=node(modal,'p',ko()?doc.en:doc.ko,'dl-canonical');
+      secondary.lang=ko()?'en':'ko';secondary.dir='auto';
+    }
     if (context) {
       // Apply the task rule only to the opened item. Following a dictionary
       // link never carries applicability to a different document.
@@ -400,16 +464,17 @@
       node(rule,'strong',[context.task,context.applies].filter(Boolean).join(' · ')).dir='auto';
       const detail=node(rule,'p',[context.item,context.condition].filter(Boolean).join(' · '));
       detail.lang=context.language;detail.dir='ltr';
-      node(modal,'p',t.scope,'dl-note');
     }
-    if (doc.description) node(modal,'p',doc.description).lang='ko';
-    notes(modal,doc.id,t);
+    if (doc.family && !doc.family.editions.length) node(modal,'p',words.pending||t.verify,'dl-condition');
+    const tip=words[hints.get(doc.id)||'proof'];
+    if (tip) node(modal,'p',tip,'dl-tip');
+    const primary=ko()?'ko':'en';
     if (doc.family) {
-      const l=ko()?'ko':'en';
-      node(modal,'p',doc.family.summary[l]).lang=l;
-      node(modal,'p',doc.family.where[l]).lang=l;
-      node(modal,'small',doc.family.number[l]).lang=l;
-      if (!doc.family.editions.length) node(modal,'p',t.verify,'dl-condition');
+      node(modal,'small',doc.family.number[primary]).lang=primary;
+      if (locale()===primary) {
+        node(modal,'p',doc.family.summary[primary]).lang=primary;
+        node(modal,'p',doc.family.where[primary]).lang=primary;
+      }
     }
     const form=editions(modal,doc,t,context);
     const links=node(modal,'div','','dl-links');
@@ -419,9 +484,26 @@
     }
     link(links,t.source,'manual.html?lang='+lang);
     link(links,'HiKorea','https://www.hikorea.go.kr/');
+    node(modal,'p',[!ko() && words.translated,t.scope].filter(Boolean).join(' · '),'dl-note');
+    const externalLanguage=locale()!==primary;
+    const extra=externalLanguage && (doc.detail||doc.family||doc.description) ? node(modal,'details','','dl-notes') : modal;
+    if (extra!==modal) {
+      const languages=[(doc.family||doc.detail)&&'English',doc.description&&'한국어'].filter(Boolean).join(' · ');
+      node(extra,'summary',(words.sourceText||t.source)+' · '+languages);
+      if (doc.family) {
+        node(extra,'p',doc.family.summary[primary]).lang=primary;
+        node(extra,'p',doc.family.where[primary]).lang=primary;
+      }
+    }
+    if (doc.description && !doc.family) {
+      const where=!ko() && extra===modal ? node(modal,'details','','dl-notes') : extra;
+      if (where!==extra) node(where,'summary',(words.sourceText||t.source)+' · 한국어');
+      node(where,'p',doc.description).lang='ko';
+    }
+    notes(modal,doc.id,t);
     if (doc.detail) {
       const record=doc.detail;
-      const panel=node(modal,'article');
+      const panel=node(extra,'article');
       panel.lang=ko()?'ko':'en';panel.dir='ltr';
       const official=ko()?record.titleKo:record.titleEn;
       if (official!==title(doc)) node(panel,'p',official);
@@ -451,7 +533,7 @@
     }
     if (fromList) titleEl.focus({preventScroll:true});
   }
-  async function open(id,trigger,context=null) {
+  async function open(id,trigger,context=null,filter='') {
     if (!modal) {
       modal=node(document.body,'dialog','','vs-library');
       modal.id='documentLibrary';
@@ -483,14 +565,14 @@
     try {
       await load();
       if (visit!==active || !modal.open) return;
-      render(id,'',false,context);
+      render(id,filter,false,context);
       (modal.querySelector('h3')||modal.querySelector('input')).focus({preventScroll:true});
     } catch {
       if (visit!==active || !modal.open) return;
       label.textContent=text().docs;
       const error=node(modal,'p',text().failed);
       error.setAttribute('role','alert');
-      button(modal,text().retry,()=>open(id,origin,context)).focus();
+      button(modal,text().retry,()=>open(id,origin,context,filter)).focus();
     }
   }
   document.addEventListener('click',event=>{
@@ -511,5 +593,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,preview,reference,id,bind,familyId});
+  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId});
 })();

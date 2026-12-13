@@ -933,7 +933,8 @@
   }
   function optionHtml(item, i, query) {
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
-    var labelLang = ['tool','destination'].includes(item.kind) ? '' : ' lang="' + (item.labelLang === 'ko' ? 'ko' : 'en') + '"';
+    var labelLang = ['tool','destination'].includes(item.kind) ? '' :
+      ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
     if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
       label += '?';
@@ -1003,7 +1004,7 @@
     if (!input || !box || !list) return;
     syncTyping();
     var value = input.value;
-    if (!value.trim() || document.activeElement !== input || window.VisableHasIdentifier?.(value)) { closeSuggest(); return; }
+    if (sugg.dismissed || !value.trim() || document.activeElement !== input || window.VisableHasIdentifier?.(value)) { closeSuggest(); return; }
     var engine = window.VisableSearchSuggest;
     // The engine script itself failed to load: suggestions are off for this page view (no retry loop).
     if (!engine) { suggestFailed = true; closeSuggest(); return; }
@@ -1103,7 +1104,7 @@
     var input = event.target, box = el('.cs-suggest'), open = box && !box.hidden, n = sugg.items.length;
     if (event.key === 'ArrowDown' || event.key === 'Down') {
       event.preventDefault();
-      if (!open || !n) { renderSuggest(); n = sugg.items.length; if (n) setActive(0); return; }
+      if (!open || !n) { sugg.dismissed=false; renderSuggest(); n = sugg.items.length; if (n) setActive(0); return; }
       setActive(sugg.active + 1 >= n ? 0 : sugg.active + 1);
     } else if (event.key === 'ArrowUp' || event.key === 'Up') {
       if (!open || !n) return;
@@ -1114,7 +1115,7 @@
       if (open && sugg.active >= 0) { var opt = el('#civicSuggest-' + sugg.active); if (opt) opt.click(); }
       else { closeSuggest(); searchFromHome(input.value); }
     } else if (event.key === 'Escape' || event.key === 'Esc') {
-      if (open) { event.preventDefault(); closeSuggest(); }
+      if (open) { event.preventDefault(); sugg.dismissed=true; closeSuggest(); }
       else if (input.value) { event.preventDefault(); input.value = ''; syncTyping(); }
       else if (document.body.classList.contains('cs-sheet')) { event.preventDefault(); closeSheet(); }
     } else if (event.key === 'Tab') {
@@ -1140,6 +1141,7 @@
     var form = el('#civicSearchForm'), input = el('#civicQuery'), list = el('#civicSuggest');
     if (!form || !input || !list) return;
     input.addEventListener('input', function (event) {
+      sugg.dismissed=false;
       if (event.isComposing) sugg.composingAt = Date.now();
       // An input event for the text the list was already built from (WebKit sends one after an
       // arrow key commits the last Korean syllable) must not drop the option picked with the
@@ -1150,7 +1152,25 @@
       scheduleSuggest();
     });
     // A composition cancelled by blur may never send compositionend; focus starts clean.
-    input.addEventListener('focus', function () { sugg.composing = false; openSheet(); loadSuggestIndex().catch(function () {}); if (input.value.trim()) scheduleSuggest(); });
+    function warmDictionary() {
+      window.VisableDocuments?.load().then(function () {
+        // Late results must not reopen a dismissed menu or displace an
+        // option that the user is about to select with the keyboard.
+        if (document.activeElement!==input || !input.value.trim() || sugg.active>=0 ||
+            document.body.classList.contains('searched') || composingNow()) return;
+        sugg.renderedKey='';
+        scheduleSuggest();
+      }).catch(function () {});
+    }
+    input.addEventListener('focus', function () {
+      sugg.dismissed=false;
+      sugg.composing=false;
+      openSheet();
+      loadSuggestIndex().catch(function () {});
+      warmDictionary();
+      if (input.value.trim()) scheduleSuggest();
+    });
+    if (document.activeElement===input) warmDictionary();
     var sheetClose = el('[data-cs-sheet-close]');
     if (sheetClose) sheetClose.addEventListener('click', closeSheet);
     input.addEventListener('blur', function () { sugg.composing = false; });
@@ -1186,9 +1206,6 @@
     bindDictation();
     rotateExamples();
     bindDirectory();
-    window.VisableDocuments?.load().then(function () {
-      if (document.activeElement === el('#civicQuery')) { sugg.renderedKey = ''; scheduleSuggest(); }
-    }).catch(function () {});
     mountJourneySection();
   }
   // One main landmark per state: the civic shell is the main on the landing, the legacy
