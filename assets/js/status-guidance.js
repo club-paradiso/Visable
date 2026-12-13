@@ -1868,6 +1868,7 @@
       route: route ? { currentStatus: chosen ? state.status : route.currentStatus, targetStatus: chosen ? null : route.targetStatus,
         statusCodes: route.statusCodes.slice(), needsRoleConfirmation: !chosen && route.needsRoleConfirmation } : null,
       state: out.model.state || (hint && hint.s) || null, status: out.model.status || null,
+      selectedCode: state.status || null,
       modelProcedure: out.model.procedure || null,
       statusUnknown: !out.model.status && (state.answers.__status === 'unsure' || state.answers.__alias === 'unsure'),
       statusInferred: out.model.statusInferred,

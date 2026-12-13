@@ -1078,7 +1078,10 @@ body.cs-guiding :is(#hero,#mainContent,#civicLanding .cs-home,#civicLanding .cs-
   overflow-wrap: anywhere;
   scroll-margin-block: 12px;
 }
-#easyStart :is(a,button,summary):hover, #statusGuidance .es-search-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover:hover) {
+  #easyStart :is(a,button,summary):hover, #statusGuidance .es-search-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+  #easyStart .es-choices button:hover { background: var(--cs-soft); }
+}
 #civicLanding :is(.cs-guide-entry,.cs-samples summary,#easyStart a,#easyStart button,#easyStart input,#easyStart summary):focus-visible,
 #statusGuidance .es-search-link:focus-visible { outline: 3px solid var(--vs-ac-text,var(--cs-green)); outline-offset: 3px; }
 #easyStart .es-other { display: flex; align-items: center; min-height: 48px; gap: 12px; cursor: pointer; color: var(--cs-muted); font-size: 15px; }
@@ -1093,7 +1096,7 @@ body.cs-guiding :is(#hero,#mainContent,#civicLanding .cs-home,#civicLanding .cs-
   font-size: 17px;
   justify-content: space-between;
 }
-#easyStart .es-choices button:hover, #easyStart .es-choices [aria-pressed=true] { background: var(--cs-soft); }
+#easyStart .es-choices [aria-pressed=true] { background: var(--cs-soft); }
 #easyStart .es-choices [aria-pressed=true] span::before { content: '✓ '; }
 #easyStart .cs-icon { flex: none; width: 18px; height: 18px; }
 [dir=rtl] #easyStart .cs-icon, [dir=rtl] #civicLanding .cs-guide-entry .cs-icon:last-child { transform: scaleX(-1); }

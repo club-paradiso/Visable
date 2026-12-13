@@ -143,3 +143,42 @@ test('RTL, main landmark, hit targets and reflow',async({page})=>{
   };
   await check();await choose(page,'stay','same');await check();await code(page,'F-6');await check();
 });
+test('a corrected search selection replaces the earlier code in the guide',async({page})=>{
+  await search(page,'D-2 체류기간 연장');
+  await page.locator('#statusGuidance [data-sg-action=edit]').first().click();
+  await page.fill('#sgEditedCode','E-7');
+  await page.press('#sgEditedCode','Enter');
+  await expect(page.locator('#statusGuidance .sg-interp')).toContainText('E-7');
+  await page.locator('#statusGuidance [data-guide-start]').click();
+  await choose(page,'stay','same');
+  await expect(page.locator('#es-current')).toHaveValue('E-7');
+  await page.locator('#esForm button[type=submit]').click();
+  await expect(summary(page)).toContainText('E-7 · 세부코드 미확인');
+  await expect(summary(page)).not.toContainText('D-2');
+});
+
+test('unknown in a target picker cannot answer the question about current status',async({page})=>{
+  await search(page,'체류자격 변경');
+  await page.locator('#statusGuidance [data-sg-dim=__status][data-sg-value=unsure]').first().click();
+  await page.locator('#statusGuidance [data-guide-start]').click();
+  await choose(page,'stay','change');
+  await expect(page.locator('#es-current')).toHaveValue('');
+  await expect(page.locator('#es-target')).toHaveValue('');
+  await code(page,'F-6');
+  await expect(summary(page)).toContainText('현재 체류자격 F-6');
+  await expect(summary(page)).not.toContainText('현재 체류자격 모름');
+});
+
+test('an unknown current status from extension search is not asked again',async({page})=>{
+  await search(page,'체류기간 연장');
+  await page.locator('#statusGuidance [data-sg-value=study]').click();
+  await page.locator('#statusGuidance [data-sg-dim=__status2][data-sg-value=unsure]').click();
+  await page.locator('#statusGuidance [data-guide-start]').click();
+  await choose(page,'stay','same');
+  await expect(summary(page)).toContainText('현재 체류자격 모름');
+  await expect(page.locator('#es-current')).toHaveCount(0);
+  await press(page,'edit');await choose(page,'stay','same');
+  await code(page,'E-7-1');
+  await expect(summary(page)).toContainText('E-7-1');
+  await expect(summary(page)).not.toContainText('모름');
+});

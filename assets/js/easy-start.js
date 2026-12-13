@@ -139,7 +139,7 @@
       view.dataset.step=step;
       view.innerHTML = '<div class="es-bar">'+action(step==='goal'?'close':'back','back')+
         (step!=='goal'?action('reset','reset'):'')+'</div><h1 id="esTitle" tabindex="-1">'+copy(title)+'</h1>'+
-        (step==='goal'?'<label class="es-other"><input id="esOther" type="checkbox" '+(state.forOther?'checked':'')+'>'+copy('other')+'</label>'+choices(goals,state.goal):
+        (step==='goal'?'<label class="es-other"><input id="esOther" type="checkbox" '+(state.forOther?'checked':'')+'>'+copy('other')+'</label>'+choices(goals,state.goal)+'<small>'+copy('history')+'</small>':
           (state.forOther?'<p class="es-person">'+copy('person')+'</p>':'')+
           (step==='branch'?choices(branches[state.goal],state.branch):step==='code'?codeForm():outcome()));
       if (focus) {
@@ -156,8 +156,12 @@
     }
     function next(nextState) {
       const source = origin==='search' && offers?.query===draft ? offers : null;
-      // Carry an explicit “I don't know” from the existing procedure picker.
-      if (stepFor(nextState)==='code' && source?.statusUnknown) nextState.status='unknown';
+      // The change-of-status picker asks about the destination. Its "unsure"
+      // is not an answer to the question about current status.
+      const procedure = source?.modelProcedure || source?.procedure;
+      const asksTarget = procedure==='status_change';
+      if (stepFor(nextState)==='code' && source?.statusUnknown && !asksTarget &&
+          nextState.branch!=='change') nextState.status='unknown';
       const updated = safe(nextState);
       // Browser Back revisits the choice just made, including the validated
       // code after a trip to another page. Do not retain later derived results.
@@ -182,8 +186,15 @@
                 normalize(draft)===code || /연장|EXTENSION/.test(mention)) input=code;
             else if (state.branch==='change' && /목표|[0-9A-Z](?:으로|로)|\bTO\b|→/.test(mention)) target=code;
           }
-          candidate = Boolean(input || target);
         }
+        // Carry an explicit picker correction for review, never a guessed
+        // subtype. A selection to look up a code is not a verified status.
+        if (valid(source?.selectedCode)) {
+          if (asksTarget) {
+            if (state.branch==='change') target=source.selectedCode;
+          } else if (procedure==='extension') input=source.selectedCode;
+        }
+        candidate = Boolean(input || target);
       }
       save(false);
       render();
