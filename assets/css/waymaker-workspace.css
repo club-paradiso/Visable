@@ -962,7 +962,8 @@ html:lang(ar) :is(.wm-simple,#wmStayCodes,.wm-situations,.wm-examples) {directio
 @media (max-width:1023px) {
   body:not(.wm-active):not(.wm-research-open):not(.wm-conversing) .wm-workspace-sidebar {display:none}
   body:not(.wm-conversing):not(.wm-active):not(.wm-research-open) .chat-history {padding-block:24px 8px}
-  #welcomeMessage.wm-simple .wm-brand-wordmark {display:none}
+  #welcomeMessage.wm-simple .wm-brand-wordmark {width:126px;height:auto;margin-bottom:10px}
+  #welcomeMessage.wm-simple .wm-brand-wordmark-img {width:100%;height:auto}
   #welcomeMessage.wm-simple .ai-title-row {margin-top:2px;margin-inline-start:6px}
   #welcomeMessage.wm-simple .ai-title-main {font-size:24px;line-height:1.35}
   .wm-situations {margin-top:12px}

@@ -86,8 +86,8 @@
     "<strong>Akses kode jenis pekerjaan dan usaha terkait kerja</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>Panduan alur pemeriksaan sumber resmi</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "Urutan pemeriksaan berubah sesuai tujuan dan waktu Anda.",
-  "pathwayCopy": "Untuk status tinggal yang sama pun, urutan pemeriksaan yang diperlukan bisa berbeda menurut tujuan dan waktu. Jalur di bawah ini adalah titik awal yang aman menuju hasil pencarian yang ada.",
+  "pathwayTitle": "Jelajahi perubahan izin tinggal",
+  "pathwayCopy": "Pilih status tujuan di Korea untuk melihat persyaratan dan batasan. Persetujuan bergantung pada peninjauan tiap permohonan.",
   "pathwayAria": "Jalur tinggal menurut tujuan",
   "pathwayTitles": [
     "Studi &amp; pelatihan <span>Study</span>",
@@ -288,7 +288,7 @@
     "Mulai pencarian",
     "1345 tanpa kode area"
   ],
-  "resultEmptyTitle": "Keluar dari orbit",
+  "resultEmptyTitle": "Tidak ada hasil yang sesuai",
   "resultEmptyBody": "Tidak ada informasi yang sesuai dengan '{query}'.<br>Kurangi kata kunci atau alihkan ke mode OR.",
   "resultCountZero": "0 hasil",
   "resultSubtypes": "{count} rincian",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Data berubah atau tidak terbaca. Tidak ada yang ditimpa. Muat ulang untuk memeriksa.",
   "reminderNoPersonal": "Hapus nomor identitas dan kontak.",
   "reminderTemporary": "Kelola tanggal di My Stay",
-  "reminderShowMemo": "Tampilkan catatan di beranda"
+  "reminderShowMemo": "Tampilkan catatan di beranda",
+  "pathCurrent": "Status saat ini",
+  "pathGoal": "Status tujuan",
+  "pathSubtype": "Subjenis (opsional)",
+  "pathUnknown": "Belum tahu",
+  "pathCheck": "Lihat persyaratan",
+  "pathSame": "Status yang dipilih sama. Lihat prosedur status ini untuk perpanjangan atau perubahan subjenis.",
+  "pathOther": "Belum tahu status? Mulai dari tujuan",
+  "pathChoose": "Pilih status tujuan atau tujuan di bawah."
 }

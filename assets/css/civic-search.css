@@ -1327,6 +1327,7 @@ body.landing:not(.cs-guiding) #civicLanding.cs-catalogue .cs-nav .cs-brand img {
 .vs-faq-list .faq-q bdi + span { display:block; }
 .vs-faq-list .faq-a { font-size:16px; line-height:1.7; padding-block-end:12px; }
 .vs-faq-list .faq-a p { white-space:pre-line; }
+#faqModalBody .cb[hidden] { display:none; }
 #faqModalBody .cb, .vs-faq-sources { min-height:44px; margin-block-start:8px; }
 .vs-faq-sources { display:flex; align-items:center; color:var(--ac); }
 
@@ -1341,3 +1342,55 @@ body.landing:not(.cs-guiding) #civicLanding.cs-catalogue .cs-nav .cs-brand img {
   #civicLanding.cs-catalogue .cs-discover .cs-directory .cs-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:44px; align-items:start; }
 }
 #statusGuidance .vs-service-nav { margin-top:24px; }
+
+/* Compare statuses without turning the catalogue into a list of verdicts. */
+#pathwaySection {
+  width:min(100%,850px);
+  margin:24px auto;
+  padding:20px clamp(16px,4vw,32px) 64px;
+  scroll-margin-top:16px;
+  color:var(--t1);
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+#pathwaySection .p-section-head {display:block;margin-bottom:16px}
+#pathwaySection .path-top {display:flex;gap:16px;align-items:center;justify-content:space-between}
+#pathwaySection .p-section-title {font-size:clamp(22px,4vw,30px);margin:0;line-height:1.35}
+#pathwaySection .p-section-copy {color:var(--t2);font-size:16px;margin-top:10px}
+#pathwaySection [data-path-close],#pathPicker button {
+  border:1px solid var(--bd2);border-radius:8px;background:var(--bg1);color:var(--t1);
+  font:inherit;font-weight:600;min-height:46px;padding:8px 16px;cursor:pointer;flex-shrink:0
+}
+#pathPicker {font-size:16px}
+.path-selectors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.path-selectors label {display:grid;gap:6px;font-weight:620;min-width:0}
+.path-selectors .path-child {padding-block-start:12px;font-weight:450}
+.path-selectors select {
+  max-width:100%;min-width:0;width:100%;padding:10px 8px;
+  min-height:48px;border:1px solid var(--bd2);background:var(--bg1);
+  border-radius:8px;color:var(--t1);font:inherit;font-size:16px;text-overflow:ellipsis
+}
+#pathPicker select[aria-invalid="true"] {border-color:var(--color-error)}
+#path-note:not(:empty) {margin-block:12px;color:var(--t1)}
+#pathPicker button {margin-block-start:16px;margin-inline-end:8px}
+#pathPicker #path-submit {background:var(--ac);color:var(--vs-ac-ink,#fff);border:0}
+#pathwaySection h3 {font-size:18px;margin:36px 0 14px}
+#pathwaySection .p-pathway-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+#pathwaySection .p-pathway-card,#pathwaySection .p-journey-entry {
+  display:block;width:100%;background:transparent;color:var(--t1);box-shadow:none;
+  border:0;border-radius:0;border-block-start:1px solid var(--bd2);
+  min-height:48px;padding:16px 0;text-align:start;transform:none
+}
+#pathwaySection :is(.p-pathway-card,.p-journey-entry):hover {background:var(--bg2)}
+#pathwaySection .p-pathway-desc {margin:4px 0 0;color:var(--t2);font-size:15px;line-height:1.6}
+#pathwaySection .p-pathway-title,#pathwaySection .p-journey-entry strong {font-weight:650;color:var(--ac2);font-size:17px}
+#pathwaySection .p-pathway-codes {margin-block-start:6px;gap:10px}
+#pathwaySection .p-code {padding:0;background:none;color:var(--t2);font-size:14px;font-weight:500}
+#pathwaySection :is(.p-pathway-index,.p-pathway-title span,.p-journey-entry small,.p-journey-entry b) {display:none}
+#pathwaySection .p-journey-entry-grid {display:block;padding:0;margin-top:22px}
+#pathwaySection .p-journey-entry span {display:block;color:var(--t2);font-size:15px}
+@media(max-width:640px) {
+  #pathwaySection #pPathwayTitle {font-size:21px;line-height:1.4}
+  #pathwaySection .p-pathway-grid,.path-selectors {grid-template-columns:minmax(0,1fr)}
+  #pathPicker button {width:100%;margin-inline:0}
+}

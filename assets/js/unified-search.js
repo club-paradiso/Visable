@@ -1125,6 +1125,9 @@
   // Existing public links stay readable. New links may contain a code or
   // a fixed task label only; free text stays in this tab, never browser history.
   var pendingQueries = new Map();
+  // Even a publicly known code becomes private when chosen as a personal goal.
+  var privateQuery = '';
+  api.keepLocal = function (value) { privateQuery = String(value || '').trim().slice(0, MAX_QUERY); };
   var RECENT = 'visable.search-session.v1';
   function currentQuery() {
     var direct = readQueryFromUrl(window.location.href);
@@ -1144,8 +1147,10 @@
   }
   function syncUrl(query) {
     try {
+      var personal = privateQuery === query;
+      privateQuery = '';
       if (currentQuery() === query) return;
-      if (publicLabel(query)) {
+      if (!personal && publicLabel(query)) {
         window.history.pushState({ paradisoQuery: query }, '', buildShareableUrl(window.location.href, query));
         return;
       }

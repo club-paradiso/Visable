@@ -86,8 +86,8 @@
     "<strong>Meslek ve sektör kodlarına erişim</strong><span lang=\"en\">Employment reporting codes</span>",
     "<strong>Kaynak kontrol rehberliğiyle sonuçlar</strong><span lang=\"en\">Check the basis together</span>"
   ],
-  "pathwayTitle": "Kontrol sırası, amacınıza ve zamanlamanıza göre değişir.",
-  "pathwayCopy": "Aynı ikamet statüsü, amaca ve zamanlamaya bağlı olarak farklı bir kontrol sırası gerektirebilir. Bu yollar sizi güvenli bir şekilde mevcut arama sonuçlarına götürür.",
+  "pathwayTitle": "İkamet statüsü değişikliğini araştırın",
+  "pathwayCopy": "Koşulları ve kısıtlamaları görmek için Kore’de istediğiniz statüyü seçin. Onay, bireysel değerlendirmeye bağlıdır.",
   "pathwayAria": "Amaca göre ikamet yolları",
   "pathwayTitles": [
     "Öğrenim ve eğitim <span>Study</span>",
@@ -288,7 +288,7 @@
     "Aramayı başlat",
     "1345'i arayın"
   ],
-  "resultEmptyTitle": "Eşleşen yörünge yok",
+  "resultEmptyTitle": "Eşleşen sonuç bulunamadı",
   "resultEmptyBody": "'{query}' ile eşleşen bilgi bulunamadı.<br>Daha az anahtar kelime deneyin veya OR moduna geçin.",
   "resultCountZero": "0 sonuç",
   "resultSubtypes": "{count} alt kod",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Veriler değişti veya okunamıyor. Üzerine yazılmadı. Sayfayı yenileyin.",
   "reminderNoPersonal": "Kimlik ve iletişim bilgilerini kaldırın.",
   "reminderTemporary": "Tarihleri My Stay’de yönet",
-  "reminderShowMemo": "Notu ana sayfada göster"
+  "reminderShowMemo": "Notu ana sayfada göster",
+  "pathCurrent": "Mevcut statü",
+  "pathGoal": "Hedef statü",
+  "pathSubtype": "Alt tür (isteğe bağlı)",
+  "pathUnknown": "Bilmiyorum",
+  "pathCheck": "Koşulları incele",
+  "pathSame": "Aynı statüyü seçtiniz. Uzatma veya alt tür değişikliği için bu statünün işlemlerini kontrol edin.",
+  "pathOther": "Statüyü bilmiyorsanız amacınızı seçin",
+  "pathChoose": "Hedef statü veya aşağıdan bir amaç seçin."
 }

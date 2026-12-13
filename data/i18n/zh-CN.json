@@ -129,7 +129,7 @@
   "jobCodeFinalIncome": "年收入区间 — 在 HiKorea 选择",
   "jobCodeFinalConfirm": "最终申报在 HiKorea 完成 —— Visable 不会代替您完成申报。",
   "jurisdictionTitle": "查询管辖出入境机构",
-  "resultEmptyTitle": "未找到匹配项",
+  "resultEmptyTitle": "没有匹配的结果",
   "resultEmptyDesc": "未找到与'{query}'相关的信息。<br>请减少关键词或切换至OR模式。",
   "resultCountZero": "0条",
   "resultCount": "{count}条",
@@ -803,8 +803,8 @@
     "<strong>查询就业相关职业·行业代码</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>官方出处确认流程指引</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "根据目的与时机，为您指引不同的确认顺序。",
-  "pathwayCopy": "即使是相同的居留资格，所需的确认顺序也会因目的和时间而不同。下面的路径是通向现有搜索结果的安全起点。",
+  "pathwayTitle": "了解居留资格变更",
+  "pathwayCopy": "选择想在韩国变更到的资格，查看条件和限制。是否获批取决于个案审查。",
   "pathwayAria": "按目的划分的居留路径",
   "pathwayTitles": [
     "留学·研修 <span>Study</span>",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "已保存的数据有变动或无法读取。未覆盖任何内容，请刷新查看。",
   "reminderNoPersonal": "请删除证件号码和联系方式。",
   "reminderTemporary": "在我的居留中管理日期",
-  "reminderShowMemo": "在首页显示备注"
+  "reminderShowMemo": "在首页显示备注",
+  "pathCurrent": "当前居留资格",
+  "pathGoal": "目标居留资格",
+  "pathSubtype": "细分类别（可选）",
+  "pathUnknown": "不确定",
+  "pathCheck": "查看变更条件",
+  "pathSame": "选择了相同的资格。延期或变更细分类别请查看该资格的手续。",
+  "pathOther": "不确定资格时，先选择目的",
+  "pathChoose": "请选择目标资格或下方的目的。"
 }

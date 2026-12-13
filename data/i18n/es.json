@@ -86,8 +86,8 @@
     "<strong>Acceso a códigos de ocupación y sector para el empleo</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>Guía para verificar las fuentes oficiales</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "El orden de las verificaciones cambia según su propósito y el momento.",
-  "pathwayCopy": "Un mismo estatus de residencia puede requerir un orden de verificación distinto según el propósito y el momento. Las rutas siguientes son un punto de partida seguro que conduce a los resultados de búsqueda existentes.",
+  "pathwayTitle": "Explorar un cambio de estatus",
+  "pathwayCopy": "Elige el estatus que deseas en Corea para revisar las condiciones y restricciones. La aprobación depende de la evaluación individual.",
   "pathwayAria": "Rutas de residencia por propósito",
   "pathwayTitles": [
     "Estudios y formación <span>Study</span>",
@@ -288,7 +288,7 @@
     "Empezar la búsqueda",
     "Marque 1345"
   ],
-  "resultEmptyTitle": "Se ha salido de la órbita",
+  "resultEmptyTitle": "No hay resultados coincidentes",
   "resultEmptyBody": "No hay información que corresponda a «{query}».<br>Pruebe a usar menos palabras clave o a cambiar al modo OR.",
   "resultCountZero": "0 resultados",
   "resultSubtypes": "{count} subcategorías",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Los datos cambiaron o no se pueden leer. No se sobrescribió nada. Recarga la página.",
   "reminderNoPersonal": "Quita los números de identidad y los datos de contacto.",
   "reminderTemporary": "Gestionar fechas en Mi estancia",
-  "reminderShowMemo": "Mostrar nota en el inicio"
+  "reminderShowMemo": "Mostrar nota en el inicio",
+  "pathCurrent": "Estatus actual",
+  "pathGoal": "Estatus deseado",
+  "pathSubtype": "Subtipo (opcional)",
+  "pathUnknown": "No lo sé",
+  "pathCheck": "Ver requisitos",
+  "pathSame": "Elegiste el mismo estatus. Consulta sus trámites para una prórroga o un cambio de subtipo.",
+  "pathOther": "Si no conoces el estatus, elige un objetivo",
+  "pathChoose": "Elige el estatus deseado o un objetivo abajo."
 }

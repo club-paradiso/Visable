@@ -86,8 +86,8 @@
     "<strong>Accès aux codes de profession et de secteur liés à l'emploi</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>Orientation vers la vérification des sources officielles</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "L'ordre des vérifications change selon votre objectif et le moment.",
-  "pathwayCopy": "Un même statut de séjour peut exiger un ordre de vérifications différent selon l'objectif et le moment. Les parcours ci-dessous constituent un point de départ sûr menant aux résultats de recherche existants.",
+  "pathwayTitle": "Explorer un changement de statut",
+  "pathwayCopy": "Choisissez le statut souhaité en Corée pour vérifier les conditions et les restrictions. Chaque dossier est examiné individuellement.",
   "pathwayAria": "Parcours de séjour par objectif",
   "pathwayTitles": [
     "Études et formation <span>Study</span>",
@@ -288,7 +288,7 @@
     "Commencer la recherche",
     "1345 sans indicatif"
   ],
-  "resultEmptyTitle": "Sortie de trajectoire",
+  "resultEmptyTitle": "Aucun résultat correspondant",
   "resultEmptyBody": "Aucune information ne correspond à « {query} ».<br>Essayez de réduire les mots-clés ou passez en mode OU.",
   "resultCountZero": "0 résultat",
   "resultSubtypes": "{count} sous-codes",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Les données ont changé ou sont illisibles. Rien n’a été écrasé. Rechargez la page.",
   "reminderNoPersonal": "Supprimez les numéros de pièce d’identité et les coordonnées.",
   "reminderTemporary": "Gérer les dates dans Mon séjour",
-  "reminderShowMemo": "Afficher la note sur l’accueil"
+  "reminderShowMemo": "Afficher la note sur l’accueil",
+  "pathCurrent": "Statut actuel",
+  "pathGoal": "Statut souhaité",
+  "pathSubtype": "Sous-type (facultatif)",
+  "pathUnknown": "Je ne sais pas",
+  "pathCheck": "Voir les conditions",
+  "pathSame": "Vous avez choisi le même statut. Consultez ses démarches pour une prolongation ou un changement de sous-type.",
+  "pathOther": "En cas de doute, choisissez votre objectif",
+  "pathChoose": "Choisissez le statut souhaité ou un objectif ci-dessous."
 }

@@ -86,8 +86,8 @@
     "<strong>就業関連の職種・業種コードへのアクセス</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>公式の出典確認フローを案内</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "目的とタイミングによって変わる確認の順序をご案内します。",
-  "pathwayCopy": "同じ滞在資格でも、目的や時期によって必要な確認の順序は変わります。以下の経路は、これまでの検索結果へつながる安全な出発点です。",
+  "pathwayTitle": "在留資格の変更を調べる",
+  "pathwayCopy": "韓国で変更したい資格を選び、条件と制限を確認します。許可は個別審査で決まります。",
   "pathwayAria": "目的別の滞在経路",
   "pathwayTitles": [
     "留学・研修 <span>Study</span>",
@@ -288,7 +288,7 @@
     "検索を始める",
     "局番なしで1345"
   ],
-  "resultEmptyTitle": "軌道を外れました",
+  "resultEmptyTitle": "一致する結果がありません",
   "resultEmptyBody": "「{query}」に該当する情報はありません。<br>キーワードを減らすか、ORモードに切り替えてみてください。",
   "resultCountZero": "0件",
   "resultSubtypes": "詳細 {count}",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "保存内容が変更されたか読み取れません。上書きしていません。再読み込みして確認してください。",
   "reminderNoPersonal": "証明書番号や連絡先を削除してください。",
   "reminderTemporary": "滞在管理で日程を確認",
-  "reminderShowMemo": "ホームにもメモを表示"
+  "reminderShowMemo": "ホームにもメモを表示",
+  "pathCurrent": "現在の在留資格",
+  "pathGoal": "変更したい在留資格",
+  "pathSubtype": "詳細区分（任意）",
+  "pathUnknown": "わかりません",
+  "pathCheck": "変更条件を確認",
+  "pathSame": "同じ資格です。期間更新や詳細区分の変更はその資格の手続きを確認してください。",
+  "pathOther": "資格が不明なら目的から選択",
+  "pathChoose": "変更先の資格または下の目的を選んでください。"
 }

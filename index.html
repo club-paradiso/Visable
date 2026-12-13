@@ -641,35 +641,15 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
     </section>
 
     <section class="p-section p-pathway-section" id="pathwaySection" aria-labelledby="pPathwayTitle">
-        <div class="p-journey-entry-grid" aria-label="입국 전후 및 일정 관리">
-            <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="visaManualSection" data-journey-track="pre" aria-controls="visaManualSection" aria-expanded="false">
-                <small>01 · PRE-ENTRY</small>
-                <strong data-i18n="preTrackTitle">입국 전 — 재외공관 사증 발급</strong>
-                <span data-i18n="preTrackDesc">해외에서 재외공관을 통한 사증(비자) 신규 발급 절차</span>
-                <b data-i18n="preTrackAria">입국 전 사증 발급 트랙</b>
-            </button>
-            <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="visaManualSection" data-journey-track="in" aria-controls="visaManualSection" aria-expanded="false">
-                <small>02 · POST-ENTRY</small>
-                <strong data-i18n="inTrackTitle">입국 후 — 외국인 등록·체류 연장</strong>
-                <span data-i18n="inTrackDesc">외국인등록, 체류기간 연장, 자격 변경 등 국내 체류 민원</span>
-                <b data-i18n="inTrackAria">입국 후 체류 관리 트랙</b>
-            </button>
-            <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="reminderSection" aria-controls="reminderSection" aria-expanded="false">
-                <small>03 · IMPORTANT DATES</small>
-                <strong data-i18n="reminderSectionTitle">중요한 날짜 관리</strong>
-                <span data-i18n="reminderSectionCopy">이 기기에 저장하면 남은 일수를 볼 수 있어요. 알림은 파일을 캘린더에 추가한 후 확인하세요.</span>
-                <b data-i18n="reminderSubmit">이 기기에 저장</b>
-            </button>
-        </div>
         <div class="p-section-head">
-            <div>
-                <p class="p-kicker">목적별 경로</p>
-                <h2 class="p-section-title" id="pPathwayTitle">목적과 시점에 따라 달라지는 확인 순서를 안내합니다.</h2>
+            <div class="path-top">
+                <h2 class="p-section-title" id="pPathwayTitle" tabindex="-1">체류자격 변경 경로 찾기</h2>
+                <button type="button" data-path-close data-i18n="closeModal">닫기</button>
             </div>
-            <p class="p-section-copy">
-                같은 체류자격도 목적과 시점에 따라 필요한 확인 순서가 달라집니다. 아래 경로는 기존 검색 결과로 이어지는 안전한 출발점이에요.
-            </p>
+            <p class="p-section-copy">한국에서 바꾸고 싶은 자격을 고르세요. 필요한 조건과 제한을 확인할 수 있어요. 실제 허가 여부는 개별 심사로 결정됩니다.</p>
         </div>
+        <div id="pathPicker"></div>
+        <h3 data-i18n="pathOther">목표를 모르면 목적부터 선택하세요</h3>
         <div class="p-pathway-grid" aria-label="목적별 체류 경로">
             <button type="button" class="p-pathway-card" data-action="search-hint" data-query="D-2">
                 <span class="p-pathway-index">01</span>
@@ -718,6 +698,26 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                 <span class="p-pathway-title">출국·재입국 <span>Departure &amp; return</span></span>
                 <p class="p-pathway-desc">출국 전 확인, 재입국 가능성, 체류 공백 점검.</p>
                 <span class="p-pathway-codes"><span class="p-code">재입국</span><span class="p-code">출국</span></span>
+            </button>
+        </div>
+        <div class="p-journey-entry-grid">
+            <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="visaManualSection" data-journey-track="pre" aria-controls="visaManualSection" aria-expanded="false">
+                <small>01 · PRE-ENTRY</small>
+                <strong data-i18n="preTrackTitle">입국 전 — 재외공관 사증 발급</strong>
+                <span data-i18n="preTrackDesc">해외에서 재외공관을 통한 사증(비자) 신규 발급 절차</span>
+                <b data-i18n="preTrackAria">입국 전 사증 발급 트랙</b>
+            </button>
+            <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="visaManualSection" data-journey-track="in" aria-controls="visaManualSection" aria-expanded="false">
+                <small>02 · POST-ENTRY</small>
+                <strong data-i18n="inTrackTitle">입국 후 — 외국인 등록·체류 연장</strong>
+                <span data-i18n="inTrackDesc">외국인등록, 체류기간 연장, 자격 변경 등 국내 체류 민원</span>
+                <b data-i18n="inTrackAria">입국 후 체류 관리 트랙</b>
+            </button>
+            <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="reminderSection" aria-controls="reminderSection" aria-expanded="false">
+                <small>03 · IMPORTANT DATES</small>
+                <strong data-i18n="reminderSectionTitle">중요한 날짜 관리</strong>
+                <span data-i18n="reminderSectionCopy">이 기기에 저장하면 남은 일수를 볼 수 있어요. 알림은 파일을 캘린더에 추가한 후 확인하세요.</span>
+                <b data-i18n="reminderSubmit">이 기기에 저장</b>
             </button>
         </div>
     </section>
@@ -2453,6 +2453,7 @@ document.addEventListener("DOMContentLoaded", () => Visable.shims.installDocTerm
      (data/status-guidance-202609.json · data/local-practice-202609.json) -->
 <script defer src="assets/js/search-router.js"></script>
 <script defer src="assets/js/status-guidance.js"></script>
+<script defer src="assets/js/status-path.js"></script>
 <script defer src="assets/js/waymaker-quick-answer.js"></script>
 <script defer src="assets/js/local-practice-report.js"></script>
 </body>

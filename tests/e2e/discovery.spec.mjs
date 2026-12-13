@@ -71,3 +71,41 @@ test('search opens FAQ and My Stay without an invented status requirement',async
   await page.locator('#csToolMatch a[href^="prepare.html"]').click();
   await expect(page.locator('#stay-head')).toBeVisible();
 });
+
+test('a bookmarked FAQ keeps typing and updates once when its source finally arrives',async({page})=>{
+  let resume;
+  const wait=new Promise(resolve=>{resume=resolve;});
+  await page.route('**/visa_data.json',async r=>{await wait;await r.continue();});
+  await page.goto('/index.html#questions');
+  const field=page.locator('.vs-faq-input');
+  await expect(page.locator('.vs-faq-list')).toHaveAttribute('aria-busy','true');
+  await field.fill('D-4-1');
+  resume();
+  await expect(page.locator('.vs-faq-list summary').first()).toContainText('D-4-1');
+  await expect(field).toHaveValue('D-4-1');
+  await expect(field).toBeFocused();
+  await page.evaluate(()=>window.applyLanguage('en'));
+  await expect(field).toHaveValue('D-4-1');
+  await expect(page.locator('.vs-faq-list summary').first()).toContainText('D-4-1');
+  await field.fill('unmatched question');
+  await expect(page.locator('.vs-faq-total')).toHaveText('No matching results');
+  await expect(page.locator('#faqModalBody button:visible')).toHaveCount(0);
+  await field.fill('');
+  const entries=page.locator('.vs-faq-list summary');
+  await expect(entries).toHaveCount(12);
+  await page.locator('#faqModalBody > button:visible').click();
+  await expect(entries).toHaveCount(24);
+  await expect(entries.nth(12)).toBeFocused();
+});
+
+test('an empty status table does not masquerade as a working FAQ and retry recovers',async({page})=>{
+  const broken=r=>r.fulfill({json:{data:[]}});
+  await page.route('**/visa_data.json',broken);
+  await page.goto('/index.html#questions');
+  await expect(page.locator('.vs-faq-total')).toContainText('불러오지 못했습니다');
+  await page.fill('.vs-faq-input','B-1과 B-2');
+  await page.unroute('**/visa_data.json',broken);
+  await page.locator('#faqModalBody > button:visible').click();
+  await expect(page.locator('.vs-faq-list summary')).toHaveCount(1);
+  await expect(page.locator('.vs-faq-input')).toHaveValue('B-1과 B-2');
+});

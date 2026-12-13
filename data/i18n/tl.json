@@ -86,8 +86,8 @@
     "<strong>Access sa mga occupation at industry code para sa trabaho</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>Gabay sa daloy ng pagtiyak sa opisyal na pinagmulan</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "Nagbabago ang ayos ng mga pagtiyak depende sa layunin at panahon.",
-  "pathwayCopy": "Kahit pareho ang status of stay, maaaring magkaiba ang pagkakasunod-sunod ng mga dapat tiyakin depende sa layunin at panahon. Ang mga rutang nasa ibaba ay ligtas na panimulang punto patungo sa kasalukuyang resulta ng paghahanap.",
+  "pathwayTitle": "Tuklasin ang pagpalit ng katayuan",
+  "pathwayCopy": "Piliin ang ninanais na katayuan sa Korea para makita ang mga kondisyon at limitasyon. Ang pag-apruba ay nakabatay sa indibidwal na pagsusuri.",
   "pathwayAria": "Mga ruta ng paninirahan ayon sa layunin",
   "pathwayTitles": [
     "Pag-aaral at training <span>Study</span>",
@@ -288,7 +288,7 @@
     "Simulan ang paghahanap",
     "Tumawag sa 1345"
   ],
-  "resultEmptyTitle": "Lumihis ka sa landas",
+  "resultEmptyTitle": "Walang tumugmang resulta",
   "resultEmptyBody": "Walang impormasyong tumutugma sa '{query}'.<br>Subukang bawasan ang mga keyword o lumipat sa OR mode.",
   "resultCountZero": "0 resulta",
   "resultSubtypes": "{count} detalye",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Nagbago o hindi mabasa ang datos. Walang napatungan. I-reload upang tingnan.",
   "reminderNoPersonal": "Alisin ang ID number at kontak.",
   "reminderTemporary": "Pamahalaan sa My Stay",
-  "reminderShowMemo": "Ipakita ang tala sa home"
+  "reminderShowMemo": "Ipakita ang tala sa home",
+  "pathCurrent": "Kasalukuyang katayuan",
+  "pathGoal": "Nais na katayuan",
+  "pathSubtype": "Uri (opsyonal)",
+  "pathUnknown": "Hindi sigurado",
+  "pathCheck": "Tingnan ang kundisyon",
+  "pathSame": "Pareho ang napiling katayuan. Suriin ang mga proseso nito para sa pagpapalawig o pagpalit ng uri.",
+  "pathOther": "Hindi sigurado? Piliin ang layunin",
+  "pathChoose": "Piliin ang nais na katayuan o layunin sa ibaba."
 }

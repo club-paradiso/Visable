@@ -86,8 +86,8 @@
     "<strong>Tiếp cận mã ngành nghề · ngành kinh doanh liên quan đến việc làm</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>Hướng dẫn quy trình kiểm chứng nguồn chính thức</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "Thứ tự các bước kiểm tra thay đổi tùy theo mục đích và thời điểm.",
-  "pathwayCopy": "Cùng một tư cách cư trú nhưng trình tự kiểm tra cần thiết có thể khác nhau tùy theo mục đích và thời điểm. Các lộ trình dưới đây là điểm khởi đầu an toàn dẫn đến kết quả tìm kiếm sẵn có.",
+  "pathwayTitle": "Tìm hiểu cách đổi tư cách lưu trú",
+  "pathwayCopy": "Chọn tư cách muốn chuyển sang tại Hàn Quốc để xem điều kiện và hạn chế. Việc cấp phép phụ thuộc vào xét duyệt từng trường hợp.",
   "pathwayAria": "Lộ trình cư trú theo mục đích",
   "pathwayTitles": [
     "Du học · Tu nghiệp <span>Study</span>",
@@ -288,7 +288,7 @@
     "Bắt đầu tìm kiếm",
     "Gọi 1345 không cần mã vùng"
   ],
-  "resultEmptyTitle": "Đã lệch khỏi quỹ đạo",
+  "resultEmptyTitle": "Không có kết quả phù hợp",
   "resultEmptyBody": "Không có thông tin tương ứng với '{query}'.<br>Hãy thử giảm bớt từ khóa hoặc chuyển sang chế độ OR.",
   "resultCountZero": "0 mục",
   "resultSubtypes": "Chi tiết {count}",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Dữ liệu đã thay đổi hoặc không thể đọc. Không ghi đè. Hãy tải lại trang để kiểm tra.",
   "reminderNoPersonal": "Xóa số giấy tờ và thông tin liên hệ.",
   "reminderTemporary": "Quản lý ngày trong My Stay",
-  "reminderShowMemo": "Hiển thị ghi chú trên trang chủ"
+  "reminderShowMemo": "Hiển thị ghi chú trên trang chủ",
+  "pathCurrent": "Tư cách hiện tại",
+  "pathGoal": "Tư cách mong muốn",
+  "pathSubtype": "Loại chi tiết (tùy chọn)",
+  "pathUnknown": "Chưa rõ",
+  "pathCheck": "Kiểm tra điều kiện",
+  "pathSame": "Bạn đã chọn cùng tư cách. Xem thủ tục của tư cách này để gia hạn hoặc đổi loại chi tiết.",
+  "pathOther": "Chưa biết tư cách? Hãy chọn mục đích",
+  "pathChoose": "Chọn tư cách mong muốn hoặc mục đích bên dưới."
 }

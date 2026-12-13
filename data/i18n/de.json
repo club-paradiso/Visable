@@ -86,8 +86,8 @@
     "<strong>Zugang zu beschäftigungsbezogenen Berufs- und Branchencodes</strong><span lang=\"en\">Employment occupation &amp; industry codes</span>",
     "<strong>Hinweise zur Prüfung offizieller Quellen</strong><span lang=\"en\">Results with source-checking guidance</span>"
   ],
-  "pathwayTitle": "Die Reihenfolge der Prüfungen hängt von Zweck und Zeitpunkt ab.",
-  "pathwayCopy": "Selbst beim gleichen Aufenthaltstitel ändert sich die nötige Prüfreihenfolge je nach Zweck und Zeitpunkt. Die folgenden Wege sind ein sicherer Ausgangspunkt, der zu den bestehenden Suchergebnissen führt.",
+  "pathwayTitle": "Aufenthaltsstatus wechseln",
+  "pathwayCopy": "Wählen Sie den gewünschten Status in Korea und prüfen Sie Bedingungen und Einschränkungen. Die Entscheidung erfolgt im Einzelfall.",
   "pathwayAria": "Aufenthaltswege nach Zweck",
   "pathwayTitles": [
     "Studium · Ausbildung <span>Study</span>",
@@ -288,7 +288,7 @@
     "Suche starten",
     "1345 (ohne Vorwahl)"
   ],
-  "resultEmptyTitle": "Vom Kurs abgekommen",
+  "resultEmptyTitle": "Keine passenden Ergebnisse",
   "resultEmptyBody": "Zu „{query}“ gibt es keine Informationen.<br>Verwenden Sie weniger Stichwörter oder wechseln Sie in den ODER-Modus.",
   "resultCountZero": "0 Treffer",
   "resultSubtypes": "{count} Details",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Daten geändert oder nicht lesbar. Nichts wurde überschrieben. Laden Sie die Seite neu.",
   "reminderNoPersonal": "Entfernen Sie Ausweisnummern und Kontaktdaten.",
   "reminderTemporary": "Termine in Mein Aufenthalt verwalten",
-  "reminderShowMemo": "Notiz auf der Startseite anzeigen"
+  "reminderShowMemo": "Notiz auf der Startseite anzeigen",
+  "pathCurrent": "Aktueller Status",
+  "pathGoal": "Gewünschter Status",
+  "pathSubtype": "Unterart (optional)",
+  "pathUnknown": "Ich weiß es nicht",
+  "pathCheck": "Bedingungen prüfen",
+  "pathSame": "Sie haben denselben Status gewählt. Prüfen Sie dort die Verfahren zur Verlängerung oder Änderung der Unterart.",
+  "pathOther": "Status unbekannt? Wählen Sie Ihr Ziel",
+  "pathChoose": "Wählen Sie den gewünschten Status oder unten ein Ziel."
 }

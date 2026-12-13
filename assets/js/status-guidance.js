@@ -1781,6 +1781,21 @@
     }).catch(function (e) { loadPromise = null; throw e; });
     return loadPromise;
   }
+  // A picker can present public labels without reading the manual bundle
+  // a second time or trying to decide which changes are permitted.
+  api.pathChoices = function () {
+    return load().then(function (current) {
+      return Object.entries(current.codes).filter(function (pair) {
+        var row = pair[1];
+        return (row.kind === 'status' || row.kind === 'substatus') &&
+          (row.lifecycle === 'active' || row.lifecycle === 'legacy_holders_only');
+      }).map(function (pair) {
+        var row = pair[1];
+        return {code:pair[0], parent:row.parent, ko:row.name_ko, en:row.name_en,
+          goal:row.lifecycle === 'active' && row.temporal?.new_application_allowed === true};
+      });
+    });
+  };
   api.prepare = function () { load().catch(function () { /* show the existing failure view on demand */ }); };
   function ensureHost() {
     if (host && host.isConnected) return host;

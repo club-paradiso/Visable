@@ -86,8 +86,8 @@
     "<strong>Occupation and industry code access</strong><span lang=\"en\">Employment reporting codes</span>",
     "<strong>Results with source-checking guidance</strong><span lang=\"en\">Check the basis together</span>"
   ],
-  "pathwayTitle": "The order of checks changes with your purpose and timing.",
-  "pathwayCopy": "The same residence status can require a different order of checks depending on purpose and timing. These pathways lead into the existing search results safely.",
+  "pathwayTitle": "Explore a change of status",
+  "pathwayCopy": "Choose the status you want in Korea to review conditions and restrictions. Approval depends on individual review.",
   "pathwayAria": "Residence pathways by purpose",
   "pathwayTitles": [
     "Study and training <span>Study</span>",
@@ -288,7 +288,7 @@
     "Start search",
     "Call 1345"
   ],
-  "resultEmptyTitle": "No matching orbit",
+  "resultEmptyTitle": "No matching results",
   "resultEmptyBody": "No information matched '{query}'.<br>Try fewer keywords or switch to OR mode.",
   "resultCountZero": "0 results",
   "resultSubtypes": "{count} subcodes",
@@ -1658,5 +1658,13 @@
   "reminderConflict": "Saved data has changed or cannot be read. Nothing was overwritten. Reload to check.",
   "reminderNoPersonal": "Remove ID numbers and contact details.",
   "reminderTemporary": "Manage dates in My Stay",
-  "reminderShowMemo": "Show note on home screen"
+  "reminderShowMemo": "Show note on home screen",
+  "pathCurrent": "Current status",
+  "pathGoal": "Target status",
+  "pathSubtype": "Subtype (optional)",
+  "pathUnknown": "I’m not sure",
+  "pathCheck": "Check requirements",
+  "pathSame": "You chose the same status. Check its procedures for an extension or a change of subtype.",
+  "pathOther": "Unsure of the status? Start with your goal",
+  "pathChoose": "Select a target status or choose a goal below."
 }

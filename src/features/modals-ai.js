@@ -37,6 +37,10 @@ function closeModal(id) {
         modal.setAttribute('aria-hidden', 'true');
     }
     if (wasActive && modal) modal.dispatchEvent(new Event('visable:close'));
+    if (id === 'faqModalOverlay') {
+        activeFaq = null;
+        document.getElementById('faqModalBody')?.replaceChildren();
+    }
     if (activeModal && modal === activeModal) {
         activeModal = null;
         document.removeEventListener('keydown', trapModalFocus);
@@ -442,9 +446,29 @@ window.verifyFaqWithAi = function(visaCode, question) {
 };
 // The catalogue and each status share these records. Search only in the loaded
 // public data. A search never sends any part of the query to Waymaker.
-function openFaqModal(visaCode) {
+let faqFailed = false;
+let activeFaq = null;
+function refreshFaq() {
+    if (!activeFaq || !document.getElementById('faqModalOverlay')?.classList.contains('active')) return;
+    const field = document.querySelector('#faqModalBody .vs-faq-input');
+    const state = {
+        filter:field?.value || '', focus:field === document.activeElement,
+        count:document.querySelectorAll('#faqModalBody .vs-faq-list details').length,
+        top:document.getElementById('faqModalBody').scrollTop
+    };
+    openFaqModal(activeFaq.code, state);
+}
+for (const event of ['paradiso:data-loading','paradiso:data-ready','paradiso:data-failed']) {
+    document.addEventListener(event, () => {
+        faqFailed = event === 'paradiso:data-failed';
+        refreshFaq();
+    });
+}
+window.addEventListener('paradiso-language-applied',refreshFaq);
+function openFaqModal(visaCode, state) {
+    activeFaq = {code:visaCode};
     const all = !visaCode;
-    const visas = VISA_DATA.filter(v => v.faq && (all || v.code === visaCode));
+    const visas = VISA_DATA.filter(v => typeof v.faq === 'string' && v.faq && (all || v.code === visaCode));
     const body = document.getElementById('faqModalBody');
     const copy = window.VisableJourneyText?.() || {search:'Search',more:'More',source:'Sources'};
     const rows = [];
@@ -472,11 +496,19 @@ function openFaqModal(visaCode) {
     body.removeAttribute('aria-live');
     const field = add(body,'input',null,'vs-faq-input');
     field.type='search';
+    field.value=state?.filter || '';
     field.placeholder=copy.search+' · FAQ';
     field.autocomplete='off';
     field.setAttribute('aria-label',field.placeholder);
     const info = add(body,'p',null,'vs-faq-total');
     info.setAttribute('role','status');
+    const retry = add(body,'button',tx('retryButton'),'cb');
+    retry.type='button';
+    retry.hidden = !faqFailed;
+    retry.addEventListener('click', () => {
+        field.focus();
+        Visable.boot.loadVisaData();
+    });
     const list = add(body,'div',null,'vs-faq-list');
     const more = add(body,'button',copy.more,'cb');
     more.type='button';
@@ -509,7 +541,10 @@ function openFaqModal(visaCode) {
     function filter() {
         const q = normalize(field.value);
         matches = rows.filter(row=>[row.code,row.name,row.question,row.answer].some(value=>normalize(value||'').includes(q)));
-        info.textContent=matches.length ? 'FAQ · '+matches.length : tx('resultEmptyTitle');
+        const pending = !dataReady && !faqFailed;
+        info.textContent=pending ? tx('dataLoading') : faqFailed ? tx('visaDataLoadError')
+            : matches.length ? 'FAQ · '+matches.length : tx('resultEmptyTitle');
+        list.setAttribute('aria-busy',String(pending));
         shown=0;
         list.replaceChildren();
         batch(false);
@@ -517,8 +552,10 @@ function openFaqModal(visaCode) {
     field.addEventListener('input',filter);
     more.addEventListener('click',()=>batch(true));
     filter();
+    if (state?.count) while (shown < Math.min(matches.length,state.count)) batch(false);
     openModal('faqModalOverlay');
-    body.scrollTop=0;
+    if (state?.focus) field.focus({preventScroll:true});
+    body.scrollTop=state?.top || 0;
 }
 
 function fallbackCopy(text) {

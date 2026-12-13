@@ -599,6 +599,13 @@
     if (summary) summary.after(link); else host.appendChild(link);
     bindReading(host, link);
   }
+  function changePath(current, target) {
+    if (!validCode(target) || (current && !validCode(current))) return false;
+    var value = current === target ? target : (current ? current+' → ' : '')+target+' 체류자격 변경';
+    window.ParadisoUnifiedSearch?.keepLocal?.(value);
+    searchFromHome(value);
+    return true;
+  }
   function openPreparationTool() {
     if (location.hash === '#stay-path' && document.body.classList.contains('landing')) {
       try {
@@ -607,8 +614,7 @@
         history.replaceState(history.state,'',location.pathname+location.search);
         if (path && Number.isFinite(path.at) && Date.now() >= path.at && Date.now()-path.at < 60000 &&
           window.VisablePrep?.code(path.current) && path.target && window.VisablePrep.code(path.target)) {
-          var value = (path.current ? path.current+' → ' : '')+path.target+' 체류자격 변경';
-          searchFromHome(value);
+          changePath(path.current, path.target);
           return;
         }
       } catch (e) { /* Expired or unavailable. Let the user choose afresh. */ }
@@ -622,7 +628,13 @@
     ]).get(location.hash);
     if (publicTool && document.body.classList.contains('landing')) {
       var entry=el('#csTools [data-tool-id="' + publicTool + '"]');
-      if (entry) { entry.closest('details').open=true; entry.focus({preventScroll:true}); entry.click(); }
+      if (entry) {
+        if (!['pathways','browse'].includes(publicTool)) {
+          entry.closest('details').open=true;
+          entry.focus({preventScroll:true});
+        }
+        entry.click();
+      }
       return;
     }
     var tool = location.hash === '#prepare-office' ? 'office' : location.hash === '#prepare-visit' ? 'reservation' :
@@ -1436,7 +1448,7 @@
     });
   }
   window.VisableCivicSearch = {
-    guideRequest: guideRequest,
+    guideRequest: guideRequest, changePath: changePath,
     hasToolTitle: function (q) { return toolMatchItems(q, true).length > 0; },
     load: load, openPage: openPage, pageRow: pageRow, homeHtml: homeHtml, copy: copy, langButton: langButton, selectExamples: selectExamples, examplePool: EXAMPLE_POOL,
     journey: { open: openJourney, close: closeJourney, toggle: toggleJourney, state: function () { return journey.state; } },

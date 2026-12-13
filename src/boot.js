@@ -281,11 +281,25 @@ async function loadVisaIssuanceData() {
 }
 
 const VISA_DATA_API_TIMEOUT_MS = 4000;
+let visaRead = null;
 async function loadVisaData() {
+    if (!visaRead) {
+        document.dispatchEvent(new CustomEvent('paradiso:data-loading'));
+        visaRead = readVisas().finally(() => { visaRead = null; });
+    }
+    return visaRead;
+}
+async function readVisas() {
     // Issuance evidence is independent of the visa API. Start it in parallel
     // with the primary read but never publish data-ready before both settle.
     const issuanceReady = loadVisaIssuanceData();
-    const parse = (raw) => injectLocalData(Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : (Array.isArray(raw?.visas) ? raw.visas : [])));
+    const parse = (raw) => {
+        const rows = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : raw?.visas);
+        // A placeholder FAQ must never turn an empty response into usable data.
+        if (!Array.isArray(rows) || !rows.length || !rows.every(row => row && typeof row.code === 'string' && row.code.trim()))
+            throw new Error('Missing status catalogue');
+        return injectLocalData(rows);
+    };
     const applySuccess = async (arr, label) => {
         await issuanceReady;
         VISA_DATA = arr; dataReady = true; if(rcEl) rcEl.textContent = tx('dataReady', { count: VISA_DATA.length, source: label });
@@ -512,6 +526,10 @@ async function onDomReady() {
                     const open = !target.classList.contains('is-home-revealed');
                     target.classList.toggle('is-home-revealed', open);
                     actionBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    if (targetId === 'pathwaySection' && window.VisablePathway) {
+                        window.VisablePathway.toggle(open, actionBtn);
+                        return;
+                    }
                     if (!open) return;
                     if (actionBtn.dataset.journeyTrack === 'pre' && typeof startPreEntryTrack === 'function') startPreEntryTrack();
                     if (actionBtn.dataset.journeyTrack === 'in' && typeof startInKoreaTrack === 'function') startInKoreaTrack();
