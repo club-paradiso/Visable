@@ -198,5 +198,5 @@
         persistent,
       }));
   }
-  root.VisableChecklistProgress = Object.freeze({ read, markSet, has, save, erase, list, prefix });
+  root.VisableChecklistProgress = Object.freeze({ read, markSet, has, save, erase, list, prefix, fingerprint });
 })(window);

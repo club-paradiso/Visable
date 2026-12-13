@@ -6,7 +6,7 @@ var VisableEvidence = (() => {
  * @typedef {{id:string, label:string[], condition:string[], kind:PrepRequirement['kind'], sourceId:string, revision:string}} EvidenceRow
  * @typedef {{id:string, code:string, procedure:string, title:string[], line:number, requirements:string[]}} PendingNotice
  * @typedef {{title:string[], article:string, href:string, effective:string, bodyReview:string, bodyCheckedAt:string}} LawRef
- * @typedef {PrepEvidenceRef & {reviewedAt?:string, scope?:string, reviewState?:string, previousBodyCheckedAt?:string}} Ref
+ * @typedef {PrepEvidenceRef & {reviewedAt?:string, pages?:number[], scope?:string, reviewState?:string, previousBodyCheckedAt?:string}} Ref
  * @typedef {{title:string, version:string, conditions:string[], requirements:(PrepRequirement & {labelKo:string})[], sources:Ref[], supported:boolean}} PrepEvidence
  */
 /** @type {{edition:string, reviewedAt:string, source:string, pdf:string, scopes:Record<string,string[]>, laws:Record<string,LawRef>,
@@ -279,7 +279,7 @@ function get(procedure, current = '', lang = 'ko') {
     }
     sources.push({
       id: data.source, title: i ? 'Stay manual · PDF' : '외국인체류 안내매뉴얼 · PDF',
-      version: data.edition, location,
+      version: data.edition, location, pages: pages.slice(),
       href: data.pdf + '#page=' + first, reviewedAt: data.reviewedAt, scope: base
     });
     sources.push({

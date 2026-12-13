@@ -13,7 +13,7 @@
  *   - the procedure adapter (UI procedure key -> backend packet type) — it REUSES
  *     the backend enums, it does NOT introduce a second taxonomy,
  *   - mapping a packet into the 12 Action Packet sections + coverage-limited state,
- *   - a local-only checklist (browser localStorage; never sent to backend/LLM),
+ *   - a tab checklist with opt-in device snapshots, never sent to backend/LLM,
  *   - item/section-level source-coverage labels (user-facing, never raw codes),
  *   - HiKorea handoff + AI-follow-up hooks (wired by the host page).
  *
@@ -147,7 +147,8 @@
     if (!Array.isArray(subs)) return [];
     return subs.map(function (s) {
       if (s && typeof s === 'object') {
-        return { code: s.code || '', name: s.name || s.title || '' };
+        return {code:s.code || '', name:s.name || s.title || '', english:s.english || '',
+          lifecycle:s.lifecycle || s.status || ''};
       }
       return { code: String(s), name: '' };
     }).filter(function (s) { return s.code; });
@@ -174,7 +175,7 @@
       });
       out.push({
         code: code,
-        name: r.name || '',
+        name: r.name || '', english:r.english || '', lifecycle:r.lifecycle || '',
         cat: r.cat || '',
         dataBadge: r.dataBadge || '',
         isProgram: !!NONCANONICAL_PROGRAM_CODES[code],
@@ -187,22 +188,53 @@
           acc[k] = !!(p && typeof p === 'object' && p.available);
           return acc;
         }, {}),
-        searchText: [code, r.name || '', (r.aliases || []).join(' '),
-          (r.searchAliases || []).join(' ')].join(' ').toLowerCase()
+        terms: (r.aliases || []).filter(function (v) { return typeof v === 'string'; }),
+        searchText: [code,r.name,r.english,(r.aliases || []).join(' '),(r.searchAliases || []).join(' ')]
+          .concat(subCodesOf(r).map(function (s) { return [s.code,s.name,s.english].join(' '); }))
+          .join(' ').toLowerCase()
       });
     });
     return out;
   }
 
+  function compactCode(value) {
+    return String(value || '').toUpperCase().replace(/[-‐‑‒–—−\s]/g,'');
+  }
+  function explicitSubtype(entry, query) {
+    var code = compactCode(query);
+    if (!code || code === compactCode(entry.code)) return null;
+    return entry.subCodes.find(function (s) {
+      return parentCode(s.code) === entry.code && compactCode(s.code) === code;
+    });
+  }
   function filterStatusCatalog(catalog, query) {
     var q = String(query || '').trim().toLowerCase();
     if (!q) return catalog;
-    // normalize "d2" -> "d-2" style queries
-    var qNorm = q.replace(/\s+/g, '');
+    var key = compactCode(q);
+    if (/^[A-H]\d[0-9A-Z]*$/.test(key)) {
+      // A code matches only catalogue entries. Never let an unlisted code
+      // fall through to a free-text alias or to a shorter family prefix.
+      var exact = catalog.filter(function (s) { return compactCode(s.code) === key; });
+      if (exact.length) return exact;
+      var sub = catalog.filter(function (s) { return explicitSubtype(s,q); });
+      if (sub.length) return sub;
+      return catalog.filter(function (s) {
+        return compactCode(s.code).indexOf(key) === 0 ||
+          s.subCodes.some(function (row) { return compactCode(row.code).indexOf(key) === 0; });
+      });
+    }
+    function rank(entry) {
+      var name = (entry.name || '').toLowerCase();
+      var en = (entry.english || '').toLowerCase();
+      if (name === q || en === q) return 4;
+      if (name.indexOf(q) === 0 || en.indexOf(q) === 0) return 3;
+      if (name.indexOf(q) !== -1 || en.indexOf(q) !== -1) return 2;
+      return entry.terms.some(function (term) { return term.toLowerCase() === q; }) ? 1 : 0;
+    }
     return catalog.filter(function (s) {
       return s.searchText.indexOf(q) !== -1 ||
-        s.code.toLowerCase().replace(/-/g, '').indexOf(qNorm.replace(/-/g, '')) !== -1;
-    });
+        s.searchText.replace(/\s+/g,'').indexOf(q.replace(/\s+/g,'')) !== -1;
+    }).sort(function (a,b) { return rank(b)-rank(a); });
   }
 
   /*
@@ -1213,6 +1245,46 @@
     }
   };
 
+  // Language controls and recovery paths use the same locales as chat.
+  // Government wording and line-level conditions stay in the cited language.
+  function navigatorText(names, rows) {
+    var keys = names.split(' ');
+    Object.keys(rows).forEach(function (lang) {
+      var row = rows[lang].split('|');
+      keys.forEach(function (key, i) { if (!STRINGS[lang][key]) STRINGS[lang][key] = row[i]; });
+    });
+  }
+  navigatorText('retry secDecision formHelperCta aiFollowupFailed aiSafetyKicker aiSafetyAltTitle resumeScenarioTitle resumeScenarioLabelPrefix resumeScenarioContinue resumeScenarioRestart', {
+    'zh-CN':'重试|需要先核实的事项|打开申请表填写助手|暂时无法回答。请重试或向1345或HiKorea确认。|出于安全原因无法处理此请求|可提供的帮助|继续上次的选择吗？|上次选择 |继续|重新开始',
+    ja:'再試行|確認する情報|申請書の記入ガイドへ|回答を取得できませんでした。再試行するか、1345またはHiKoreaで確認してください。|安全上の理由で対応できない依頼です|お手伝いできること|前回の続きから始めますか？|前回の選択 |続ける|最初から',
+    vi:'Thử lại|Thông tin cần kiểm tra|Mở hướng dẫn điền đơn|Chưa có câu trả lời. Hãy thử lại hoặc hỏi 1345 hay HiKorea.|Không thể hỗ trợ yêu cầu này vì lý do an toàn|Nội dung có thể hỗ trợ|Tiếp tục từ lần trước?|Đã chọn |Tiếp tục|Làm lại',
+    tl:'Subukan muli|Impormasyong dapat suriin|Gabay sa pagpuno ng form|Walang sagot sa ngayon. Subukan muli o magtanong sa 1345 o HiKorea.|Hindi ito matutugunan dahil sa kaligtasan|Mga puwede kong itulong|Ipagpatuloy ang pinili mo?|Dating pinili |Magpatuloy|Magsimula ulit',
+    id:'Coba lagi|Informasi yang perlu diperiksa|Buka panduan pengisian formulir|Jawaban belum tersedia. Coba lagi atau hubungi 1345 atau HiKorea.|Permintaan ini tidak dapat dipenuhi karena alasan keamanan|Bantuan yang tersedia|Lanjutkan pilihan sebelumnya?|Pilihan sebelumnya |Lanjutkan|Mulai lagi',
+    ru:'Повторить|Что нужно уточнить|Открыть помощь с заявлением|Не удалось получить ответ. Повторите попытку или уточните в 1345 или HiKorea.|Запрос нельзя выполнить по соображениям безопасности|Чем мы можем помочь|Продолжить с места остановки?|Ранее выбрано |Продолжить|Начать заново',
+    fr:'Réessayer|Informations à vérifier|Ouvrir l’aide au formulaire|Réponse indisponible. Réessayez ou consultez le 1345 ou HiKorea.|Demande refusée pour des raisons de sécurité|Aide disponible|Reprendre votre sélection ?|Choix précédent |Continuer|Recommencer',
+    es:'Reintentar|Datos que debes comprobar|Ayuda para llenar el formulario|No se pudo obtener una respuesta. Inténtalo de nuevo o consulta al 1345 o HiKorea.|Solicitud no admitida por seguridad|Otras formas de ayuda|¿Continuar con tu selección?|Selección anterior |Continuar|Empezar de nuevo',
+    ar:'إعادة المحاولة|معلومات للتحقق منها|فتح دليل تعبئة الطلب|تعذر الحصول على إجابة. حاول مرة أخرى أو راجع 1345 أو HiKorea.|لا يمكن تنفيذ الطلب لأسباب تتعلق بالسلامة|المساعدة المتاحة|هل تريد متابعة اختيارك السابق؟|الاختيار السابق |متابعة|بدء من جديد',
+    de:'Erneut versuchen|Was noch zu prüfen ist|Hilfe zum Ausfüllen öffnen|Keine Antwort erhalten. Versuchen Sie es erneut oder fragen Sie bei 1345 oder HiKorea nach.|Aus Sicherheitsgründen ist diese Hilfe nicht möglich|Verfügbare Hilfe|Letzte Auswahl fortsetzen?|Bisherige Auswahl |Weiter|Neu starten',
+    tr:'Yeniden dene|Kontrol edilecek bilgiler|Form doldurma rehberini aç|Yanıt alınamadı. Yeniden deneyin veya 1345 ya da HiKorea üzerinden doğrulayın.|Güvenlik nedeniyle bu istek karşılanamıyor|Sunabileceğimiz yardım|Kaldığınız yerden devam edilsin mi?|Önceki seçim |Devam et|Baştan başla',
+    uk:'Повторити|Що потрібно уточнити|Допомога із заповненням заяви|Відповідь недоступна. Повторіть спробу або зверніться до 1345 чи HiKorea.|З міркувань безпеки цей запит неможливо виконати|Доступна допомога|Продовжити з місця зупинки?|Попередній вибір |Продовжити|Почати спочатку'
+  });
+  navigatorText('familyScope subtypeScope selectCopy packetError purpose shortEntry factsLabel questionsLabel findCode', {
+    ko:'이 세부코드에 적용되는 목록은 확인되지 않았어요. 아래에서 상위 자격의 공통 안내를 참고하세요.|일부 세부코드에만 확인된 목록입니다. 본인에게 해당하는 코드를 선택하세요.|아래 내용을 선택해 직접 복사하세요.|절차 안내를 불러오지 못했어요. 연결을 확인하고 다시 시도하세요.|가려는 목적에 맞는 비자 찾기|단기 방문·무사증 확인|먼저 정리할 사실|1345·관할기관에 물을 질문|신청할 비자 코드를 알아요',
+    en:'No verified list for this subtype. View general guidance for the main status below.|Only the listed subtypes have verified lists. Choose the one that applies.|Select and copy the text below.|Could not load the procedure. Check your connection and retry.|Find a visa by purpose|Short visits and visa exemptions|Facts to collect|Ask 1345 or your office|I know the visa code I want to apply for',
+    'zh-CN':'未确认此子类别的材料清单。可参考下方大类的一般说明。|仅以下子类别有已核实的清单。请选择适用的代码。|请选中并复制下方文字。|无法加载手续说明，请检查网络并重试。|按目的查找签证|短期访问和免签|先整理的情况|向1345或主管机关咨询|我知道要申请的签证代码',
+    ja:'この細分類の確認済み一覧はありません。上位区分の案内を参照できます。|確認済みの一覧は以下の細分類のみです。該当するコードを選んでください。|下の文章を選択してコピーしてください。|手続案内を読み込めません。接続を確認して再試行してください。|目的からビザを探す|短期滞在・ビザ免除|整理する情報|1345・管轄官署への質問|申請したいビザのコードがわかる',
+    vi:'Chưa có danh sách xác minh cho mã phụ này. Có thể xem hướng dẫn chung của nhóm.|Chỉ các mã phụ dưới đây có danh sách đã xác minh. Chọn mã phù hợp.|Chọn và sao chép nội dung dưới đây.|Không tải được hướng dẫn. Kiểm tra kết nối và thử lại.|Tìm thị thực theo mục đích|Lưu trú ngắn hạn và miễn thị thực|Thông tin cần chuẩn bị|Câu hỏi cho 1345 hoặc cơ quan phụ trách|Tôi biết mã thị thực muốn xin',
+    tl:'Walang beripikadong listahan para sa subtype na ito. Tingnan ang pangkalahatang gabay sa ibaba.|Para sa mga subtype lang sa ibaba ang beripikadong listahan. Piliin ang angkop na code.|Piliin at kopyahin ang teksto sa ibaba.|Hindi ma-load ang gabay. Suriin ang koneksyon at subukan muli.|Maghanap ng visa ayon sa layunin|Maikling pagbisita at visa exemption|Impormasyong ihahanda|Itanong sa 1345 o sa opisina|Alam ko ang visa code na aaplayan ko',
+    id:'Belum ada daftar terverifikasi untuk subtipe ini. Lihat panduan umum status utama.|Hanya subtipe berikut yang memiliki daftar terverifikasi. Pilih yang sesuai.|Pilih dan salin teks di bawah.|Panduan tidak dapat dimuat. Periksa koneksi dan coba lagi.|Cari visa berdasarkan tujuan|Kunjungan singkat dan bebas visa|Fakta yang perlu disiapkan|Tanyakan kepada 1345 atau kantor berwenang|Saya tahu kode visa yang ingin diajukan',
+    ru:'Для этого подтипа список не подтверждён. Можно посмотреть общие сведения о категории.|Список подтверждён только для подтипов ниже. Выберите подходящий код.|Выделите и скопируйте текст ниже.|Не удалось загрузить инструкцию. Проверьте соединение и повторите попытку.|Найти визу по цели|Краткий визит и безвизовый въезд|Подготовьте сведения|Вопросы для 1345 или местного отделения|Знаю код нужной визы',
+    fr:'Pas de liste vérifiée pour ce sous-type. Consultez les indications générales de la catégorie.|Seuls ces sous-types ont une liste vérifiée. Choisissez le code qui vous correspond.|Sélectionnez et copiez le texte ci-dessous.|Guide indisponible. Vérifiez votre connexion et réessayez.|Trouver un visa selon le motif|Courts séjours et dispenses de visa|Faits à réunir|Questions pour le 1345 ou le service compétent|Je connais le code du visa à demander',
+    es:'No hay lista verificada para este subtipo. Consulta la guía general de la categoría.|Solo estos subtipos tienen una lista verificada. Elige el que corresponda.|Selecciona y copia el texto de abajo.|No se pudo cargar la guía. Comprueba tu conexión y vuelve a intentarlo.|Buscar visa por motivo|Estancias cortas y exención de visa|Datos que reunir|Preguntas para el 1345 o la oficina|Sé el código de la visa que quiero solicitar',
+    ar:'لا توجد قائمة مؤكدة لهذا النوع الفرعي. يمكنك مراجعة الدليل العام للفئة أدناه.|القوائم المؤكدة تخص الأنواع التالية فقط. اختر الرمز المناسب.|حدّد النص أدناه وانسخه.|تعذر تحميل الدليل. تحقق من الاتصال وأعد المحاولة.|البحث عن تأشيرة حسب الغرض|الزيارة القصيرة والإعفاء من التأشيرة|معلومات يجب تجهيزها|أسئلة لمركز 1345 أو المكتب المختص|أعرف رمز التأشيرة التي أريدها',
+    de:'Für diesen Untertyp fehlt eine bestätigte Liste. Nutzen Sie die allgemeinen Hinweise zur Kategorie.|Nur für diese Untertypen gibt es bestätigte Listen. Wählen Sie den passenden Code.|Text unten markieren und kopieren.|Leitfaden konnte nicht geladen werden. Bitte prüfen Sie die Verbindung und versuchen Sie es erneut.|Visum nach Zweck finden|Kurzaufenthalt und Visumbefreiung|Angaben vorbereiten|Fragen an 1345 oder die Behörde|Ich kenne den Code des gewünschten Visums',
+    tr:'Bu alt tür için doğrulanmış liste yok. Ana kategorinin genel rehberine bakabilirsiniz.|Yalnızca aşağıdaki alt türlerin listesi doğrulandı. Uygun kodu seçin.|Aşağıdaki metni seçip kopyalayın.|Rehber yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.|Amaca göre vize bul|Kısa ziyaret ve vize muafiyeti|Hazırlanacak bilgiler|1345 veya yetkili ofise sorulacaklar|Başvuracağım vizenin kodunu biliyorum',
+    uk:'Для цього підтипу немає перевіреного списку. Перегляньте загальні відомості про категорію.|Списки підтверджено лише для цих підтипів. Виберіть відповідний код.|Виділіть і скопіюйте текст нижче.|Не вдалося завантажити інструкцію. Перевірте з’єднання та повторіть спробу.|Пошук візи за метою|Короткий візит і безвізовий в’їзд|Які дані підготувати|Питання до 1345 чи місцевого відділення|Знаю код потрібної візи'
+  });
+
   function t(locale, key) {
     var pack = STRINGS[locale] || STRINGS.ko;
     return (pack[key] != null) ? pack[key] : (STRINGS.ko[key] != null ? STRINGS.ko[key] : key);
@@ -1252,9 +1324,6 @@
       }
       try {
         if (typeof sink === 'function') sink(event, safe);
-        else if (global.PARADISO_ANALYTICS && typeof global.PARADISO_ANALYTICS.track === 'function') {
-          global.PARADISO_ANALYTICS.track(event, safe);
-        }
       } catch (e) { /* analytics must never break the flow */ }
     };
   }
@@ -1280,7 +1349,6 @@
     // choosing "continue" — the navigator never assumes an eligibility/status
     // match on its own.
     var initialScenario = (options.initialScenario && options.initialScenario.visaCode) ? options.initialScenario : null;
-    var CHECKLIST_NS = 'paradiso_waymaker_checklist_v1';
     var LOCALE_KEY = 'paradiso_waymaker_locale';
     // Content locales the navigator can render (ko is the fallback). zh-TW is a
     // display layer over zh-CN, not its own content pack — handled separately.
@@ -1291,7 +1359,7 @@
     function isContentLocale(x) { return CONTENT_LOCALES.indexOf(x) !== -1; }
     function isRawLocale(x) { return RAW_LOCALES.indexOf(x) !== -1; }
 
-    var catalog = null;
+    var catalog = null, statusQuery = '', beforeEntry = false, followDraft = '';
     var state = {
       step: 'intro',
       locale: resolveInitialLocale(),
@@ -1349,7 +1417,12 @@
       } catch (e) {}
     }
     function persistLocale() {
-      try { global.localStorage && global.localStorage.setItem(LOCALE_KEY, state.tradCN ? 'zh-TW' : state.locale); } catch (e) {}
+      var lang = state.tradCN ? 'zh-TW' : state.locale;
+      try {
+        global.localStorage.setItem(LOCALE_KEY,lang);
+        global.localStorage.setItem('paradiso:language',lang);
+      } catch (e) {}
+      if (options.onLocaleChange) options.onLocaleChange(lang);
     }
     function L(key) { return t(state.locale, key); }
 
@@ -1374,15 +1447,19 @@
     }
     function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 
-    // ---- checklist local store ------------------------------------------
-    function checklistKey() {
-      return CHECKLIST_NS + ':' + (state.exactStatusCode || state.statusCode) + ':' + state.procedureKey;
-    }
-    function loadChecklist() {
-      try { return JSON.parse(global.localStorage.getItem(checklistKey()) || '{}') || {}; } catch (e) { return {}; }
-    }
-    function saveChecklist(map) {
-      try { global.localStorage.setItem(checklistKey(), JSON.stringify(map)); } catch (e) {}
+    // Scope the checks to one response. Repainting for a locale change must
+    // not discard unsaved marks when the browser blocks all storage.
+    var checkPacket, checked;
+    function checklist(items) {
+      if (checkPacket !== state.packet) {
+        checkPacket = state.packet;
+        checked = global.VisablePacketProgress && global.VisablePacketProgress.open(state.packet, state.procedureKey, items);
+        if (!checked) checked = {
+          checks: {}, update: function () {},
+          state: function () { return { inMemory: true, writable: false, earlier: [] }; }
+        };
+      }
+      return checked;
     }
 
     // ---- network: deterministic packet ----------------------------------
@@ -1393,13 +1470,12 @@
       return fetch(url, { cache: 'no-store', signal: signal }).then(function (res) {
         if (!res.ok) {
           return res.json().catch(function () { return {}; }).then(function (body) {
-            // 400 unsupported / 503 unavailable -> synthesize a safe coverage-limited shell
+            // Only a public unsupported-procedure response is a coverage gap.
+            if (res.status !== 400) throw new Error('packet unavailable');
             return makeCoverageLimitedShell(statusCode, procedureKey, body);
           });
         }
         return res.json();
-      }).catch(function () {
-        return makeCoverageLimitedShell(statusCode, procedureKey, null);
       });
     }
 
@@ -1428,6 +1504,9 @@
     // =====================================================================
     function render() {
       if (!root) return;
+      var draft = root.querySelector('.wm-ai-input');
+      if (draft && state.step === 'language') followDraft = draft.value;
+      else if (state.step !== 'packet' && state.step !== 'language') followDraft = '';
       if (options.cancelFollowup) options.cancelFollowup();
       if (packetController && state.step !== 'loading') {
         packetController.abort();
@@ -1442,6 +1521,7 @@
         case 'intro': body.appendChild(renderIntro()); break;
         case 'language': body.appendChild(renderLanguage()); break;
         case 'location': body.appendChild(renderLocation()); break;
+        case 'entry': body.appendChild(renderEntry()); break;
         case 'status': body.appendChild(renderStatus()); break;
         case 'procedure': body.appendChild(renderProcedure()); break;
         case 'subStatus': body.appendChild(renderSubStatus()); break;
@@ -1452,16 +1532,20 @@
       root.appendChild(body);
       // focus management: move focus to the step heading for keyboard/AT users
       var heading = root.querySelector('[data-wm-focus]');
-      if (heading && state.step !== 'intro') { try { heading.focus(); } catch (e) {} }
+      if (heading && state.step !== 'intro') {
+        try {
+          heading.focus({preventScroll:true});
+          if (root.getBoundingClientRect().top < 0) root.scrollIntoView({block:'start'});
+        } catch (e) {}
+      }
     }
 
     function renderHeader() {
       // Language is a preference, not work the user must complete.  The actual
       // procedure flow is location → status → goal → optional subtype.
       var steps = ['location', 'status', 'procedure', 'subStatus'];
-      var idx = steps.indexOf(state.step);
+      var idx = steps.indexOf(state.step === 'entry' ? 'status' : state.step);
       var showProgress = idx !== -1;
-      var LANG_ORDER = ['ko', 'en', 'zh-CN', 'zh-TW', 'ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
       var LANG_SHORT = {
         ko: '한', en: 'EN', 'zh-CN': '简', 'zh-TW': '繁', ja: '日', vi: 'VI',
         tl: 'TL', id: 'ID', ru: 'RU', fr: 'FR', es: 'ES', ar: 'ع', de: 'DE', tr: 'TR', uk: 'UK'
@@ -1472,19 +1556,25 @@
         ru: 'Язык: Русский', fr: 'Langue : Français', es: 'Idioma: Español', ar: 'اللغة: العربية', de: 'Sprache: Deutsch', tr: 'Dil: Türkçe', uk: 'Мова: Українська'
       };
       var curLang = state.tradCN ? 'zh-TW' : state.locale;
-      var nextLang = LANG_ORDER[(LANG_ORDER.indexOf(curLang) + 1) % LANG_ORDER.length];
+      var shortLang = LANG_SHORT[curLang] || '한';
       var langBtn = h('button', {
         class: 'wm-lang-toggle', type: 'button', 'data-s2t': 'off',
-        aria: { label: LANG_ARIA[curLang] || LANG_ARIA.ko },
+        aria: { label: shortLang + ' · ' + (LANG_ARIA[curLang] || LANG_ARIA.ko) },
         onclick: function () {
           state.returnStep = (state.step && state.step !== 'language') ? state.step : 'location';
           goto('language');
         }
-      }, [LANG_SHORT[curLang] || '한']);
+      }, [shortLang]);
       var head = h('div', { class: 'wm-head' }, [
-        h('div', { class: 'wm-head-titles' }, [
-          h('div', { class: 'wm-title', text: L('title') }),
-          h('div', { class: 'wm-subtitle', text: L('subtitle') })
+        state.step === 'packet' ? h('button', {
+          class: 'wm-btn wm-btn-ghost', type: 'button', onclick: function () {
+            if (trail && trail.back()) return;
+            if (!state.statusEntry) goto('status');
+            else goto(needsSubStatusClarification(state.statusEntry,state.procedureKey) ? 'subStatus' : 'procedure');
+          }
+        }, ['‹ ' + L('back')]) : h('div', { class: 'wm-head-titles' }, [
+          h('div', { class: 'wm-title', text: state.step === 'intro' ? L('title') : L('secProcedure') }),
+          state.step === 'intro' ? h('div', { class: 'wm-subtitle', text: L('subtitle') }) : null
         ]),
         langBtn
       ]);
@@ -1493,7 +1583,7 @@
         head.appendChild(h('div', {
           class: 'wm-progress', role: 'progressbar',
           'aria-valuenow': String(idx + 1), 'aria-valuemin': '1', 'aria-valuemax': String(steps.length),
-          aria: { label: (state.locale === 'en' ? 'Step ' : '단계 ') + (idx + 1) + '/' + steps.length }
+          aria: { label: L('secProcedure') + ' ' + (idx + 1) + '/' + steps.length }
         }, [h('span', { class: 'wm-progress-bar', style: 'width:' + pct + '%' })]));
       }
       return head;
@@ -1548,7 +1638,7 @@
       var zhTW = langChip('繁體中文', 'zh-TW'); zhTW.setAttribute('data-s2t', 'off');
       // Each additional content locale, labelled in its own script via langName.
       // data-s2t=off keeps the Traditional layer from mangling these scripts.
-      var more = ['ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de'].map(function (loc) {
+      var more = ['ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'].map(function (loc) {
         var c = langChip(t(loc, 'langName'), loc);
         c.setAttribute('data-s2t', 'off');
         if (loc === 'ar') c.setAttribute('dir', 'rtl');
@@ -1560,7 +1650,7 @@
     }
 
     function renderLocation() {
-      function pick(v) { state.location = v; track('waymaker_location_selected', { locale: state.locale, location: v }); goto('status'); }
+      function pick(v) { beforeEntry = false; state.location = v; track('waymaker_location_selected', { locale: state.locale, location: v }); goto('status'); }
       return stepShell('location', L('stepLocation'), [
         chipGrid([
           chip(L('locIn'), state.location === 'in_korea', function () { pick('in_korea'); }),
@@ -1570,24 +1660,60 @@
       ], 'intro');
     }
 
+    function relatedLink(hash,label) {
+      var lang = state.tradCN ? 'zh-TW' : state.locale;
+      return h('a',{class:'wm-btn wm-btn-secondary wm-btn-block',href:'index.html?lang='+encodeURIComponent(lang)+'#'+hash,text:label});
+    }
+    function renderEntry() {
+      return stepShell('entry', L('statusFirstEntry'), [
+        relatedLink('purpose',L('purpose')), relatedLink('short-stay',L('shortEntry')),
+        h('button',{class:'wm-btn wm-btn-ghost', type:'button', text:L('findCode'), onclick:function () {
+          beforeEntry = true; statusQuery = ''; goto('status');
+        }})
+      ], 'status');
+    }
+    function labelOf(entry) {
+      if (state.locale !== 'ko' && entry.english) {
+        return entry.english + (entry.name ? ' · '+entry.name : '');
+      }
+      return entry.name;
+    }
+    function statusLabel(entry) {
+      var name = labelOf(entry);
+      if (entry.lifecycle === 'unverified' || entry.lifecycle === 'abolished' || entry.lifecycle === 'legacy_holders_only') {
+        name += ' · ' + L('grpVerify');
+      }
+      return name;
+    }
     function renderStatus() {
-      var resultsWrap = h('div', { class: 'wm-status-results', role: 'listbox', aria: { label: L('stepStatus') } });
+      var title = beforeEntry ? procedureLabel('visaIssuance',state.locale) : L('stepStatus');
+      var resultsWrap = h('div', {class:'wm-status-results',role:'group',aria:{label:title}});
       var input = h('input', {
         class: 'wm-search', type: 'search', inputmode: 'search',
         placeholder: L('statusSearchPlaceholder'),
         aria: { label: L('statusSearchPlaceholder') },
-        oninput: function () { renderResults(input.value); }
+        value:statusQuery, autocomplete:'off', autocapitalize:'characters', spellcheck:'false',
+        oninput: function () { statusQuery = input.value; renderResults(statusQuery); },
+        onkeydown: function (event) {
+          if (event.isComposing || event.key !== 'Enter') return;
+          var buttons = resultsWrap.querySelectorAll('.wm-status-row:not(.wm-status-special)');
+          if (buttons.length === 1 && statusQuery.trim()) { event.preventDefault(); buttons[0].click(); }
+        }
       });
       function renderResults(q) {
         clear(resultsWrap);
         // special quick-paths first (only when query empty)
-        if (!q) {
+        if (!q && !beforeEntry) {
           resultsWrap.appendChild(specialRow(L('statusFirstEntry'), function () { chooseFirstEntry(); }));
           resultsWrap.appendChild(specialRow(L('statusUnknown'), function () { chooseUnknownStatus(); }));
         }
         var matches = filterStatusCatalog(catalog || [], q);
         if (!matches.length) {
-          resultsWrap.appendChild(h('p', { class: 'wm-muted', text: L('noStatusResults') }));
+          resultsWrap.appendChild(h('p', {class:'wm-muted', role:'status', text:L('noStatusResults')}));
+          resultsWrap.appendChild(relatedLink('purpose',L('purpose')));
+          if (!catalog || !catalog.length) {
+            resultsWrap.appendChild(h('button',{type:'button',class:'wm-btn',text:L('retry'),onclick:mount}));
+          }
           return;
         }
         var canon = matches.filter(function (m) { return !m.isProgram; });
@@ -1599,26 +1725,28 @@
         }
       }
       function statusRow(m) {
+        var row = explicitSubtype(m,statusQuery) || m;
         return h('button', {
-          class: 'wm-status-row', type: 'button', role: 'option',
-          onclick: function () { chooseStatus(m); }
+          class: 'wm-status-row', type: 'button',
+          onclick: function () { chooseStatus(m,row.code !== m.code ? row : null); }
         }, [
-          h('span', { class: 'wm-status-code', text: m.code }),
-          h('span', { class: 'wm-status-name', text: m.name })
+          h('bdi', {class:'wm-status-code', text:row.code}),
+          h('span', {class:'wm-status-name',dir:'auto',text:statusLabel(row)})
         ]);
       }
       function specialRow(label, cb) {
-        return h('button', { class: 'wm-status-row wm-status-special', type: 'button', role: 'option', onclick: cb },
+        return h('button', { class: 'wm-status-row wm-status-special', type: 'button', onclick: cb },
           [h('span', { class: 'wm-status-name', text: label })]);
       }
-      var shell = stepShell('status', L('stepStatus'), [input, resultsWrap], 'location');
-      renderResults('');
+      var shell = stepShell('status',title,[input,resultsWrap],beforeEntry ? 'entry' : 'location');
+      renderResults(statusQuery);
       return shell;
     }
 
     function renderProcedure() {
       var entry = state.statusEntry;
       var procs = proceduresForStatus(entry);
+      if (beforeEntry) procs = procs.filter(function (item) { return item.procedureKey === 'visaIssuance'; });
       var rows = procs.map(function (p) {
         var children = [h('span', { class: 'wm-proc-name', text: procedureLabel(p.procedureKey, state.locale) })];
         if (!p.available) children.push(h('span', { class: 'wm-proc-hint', text: L('procedureLimitedHint') }));
@@ -1630,7 +1758,15 @@
       if (!rows.length) {
         rows.push(h('p', { class: 'wm-muted', text: L('coverageLimited') }));
       }
-      var titleSuffix = entry ? (entry.code + ' · ' + entry.name) : '';
+      var exact = entry && entry.subCodes.find(function (s) {return s.code === state.exactStatusCode;});
+      var target = exact || entry;
+      var titleSuffix = target ? (target.code + ' · ' + statusLabel(target)) : '';
+      if (beforeEntry) {
+        var manual = global.VisableManualReaderRoute;
+        var url = manual && manual.href(target.code,'visa_issuance',{base:'manual.html?lang='+encodeURIComponent(state.tradCN ? 'zh-TW' : state.locale)});
+        if (url) rows.push(h('a',{class:'wm-btn wm-btn-secondary',href:url,text:procedureLabel('visaIssuance',state.locale)+' · '+L('secCoverage')}));
+        rows.push(relatedLink('purpose',L('purpose')));
+      }
       return stepShell('procedure', L('stepProcedure'), [
         h('p', { class: 'wm-context-line', text: titleSuffix }),
         h('div', { class: 'wm-proc-list' }, rows)
@@ -1642,20 +1778,20 @@
       var subs = (entry && entry.subCodes) || [];
       var rows = subs.map(function (s) {
         return h('button', {
-          class: 'wm-status-row', type: 'button', role: 'option',
+          class: 'wm-status-row', type: 'button',
           onclick: function () { chooseSubStatus(s.code); }
         }, [
           h('span', { class: 'wm-status-code', text: s.code }),
-          h('span', { class: 'wm-status-name', text: s.name })
+          h('span', {class:'wm-status-name',dir:'auto',text:statusLabel(s)})
         ]);
       });
-      rows.push(h('button', {
-        class: 'wm-status-row wm-status-special', type: 'button', role: 'option',
+      rows.unshift(h('button', {
+        class: 'wm-status-row wm-status-special', type: 'button',
         onclick: function () { chooseSubStatus(null); }
       }, [h('span', { class: 'wm-status-name', text: L('dontKnow') })]));
       return stepShell('subStatus', L('stepSubStatus'), [
         h('p', { class: 'wm-muted', text: L('subStatusHelp') }),
-        h('div', { class: 'wm-status-results', role: 'listbox' }, rows)
+        h('div', { class:'wm-status-results', role:'group', aria:{label:L('stepSubStatus')} }, rows)
       ], 'procedure');
     }
 
@@ -1673,7 +1809,7 @@
       ];
       var nodes = top.concat(children);
       var nav = h('div', { class: 'wm-step-nav' }, [
-        backTo ? h('button', { class: 'wm-btn wm-btn-ghost', type: 'button', onclick: function () { goto(backTo); } }, [L('back')]) : null,
+        backTo ? h('button', { class: 'wm-btn wm-btn-ghost', type: 'button', onclick: function () { if (!trail || !trail.back()) goto(backTo); } }, [L('back')]) : null,
         h('button', { class: 'wm-btn wm-btn-ghost wm-btn-restart', type: 'button', onclick: function () { restart(); } }, [L('restart')])
       ]);
       nodes.push(nav);
@@ -1698,15 +1834,47 @@
       if (state.step === 'loading') generatePacket();
       else render();
     }
-    function goto(step) { state.step = step; render(); }
+    function snapshot() {
+      var selection = Object.assign({},state);
+      if (selection.step !== 'packet') selection.packet = null;
+      return {state:selection,beforeEntry:beforeEntry,statusQuery:statusQuery};
+    }
+    var trail = global.VisableWaymakerTrail && global.VisableWaymakerTrail.create({
+      root:root,
+      restore:function (previous,filter,draft) {
+        var lang = state.locale, traditional = state.tradCN;
+        Object.assign(state,previous.state,{locale:lang,tradCN:traditional});
+        beforeEntry = previous.beforeEntry;
+        statusQuery = filter === undefined ? previous.statusQuery : filter;
+        followDraft = draft || '';
+        if (options.onLocaleChange && rawSelection() !== (traditional ? 'zh-TW' : lang)) {
+          options.onLocaleChange(traditional ? 'zh-TW' : lang);
+        }
+        if (state.step === 'loading') generatePacket();
+        else render();
+      }
+    });
+    function goto(step) {
+      var last = state.step;
+      if (step === 'entry' || step === 'location') beforeEntry = false;
+      if (trail && last !== 'language') trail.leave();
+      state.step = step;
+      if (trail && step !== 'language') {
+        trail.enter(snapshot(),last === 'language' || last === 'loading' ||
+          (last === 'packet' && step === 'loading' && state.packet && state.packet._error));
+      }
+      render();
+    }
     function restart() {
       state.location = null; state.statusEntry = null; state.statusCode = null;
       state.exactStatusCode = null; state.subStatusKnown = false; state.procedureKey = null; state.packet = null;
-      state.pendingScenario = null;
+      state.pendingScenario = null; statusQuery = ''; beforeEntry = false;
+      if (trail) trail.reset();
       goto('intro');
     }
-    function chooseStatus(m) {
-      state.statusEntry = m; state.statusCode = m.code; state.exactStatusCode = m.code; state.subStatusKnown = false;
+    function chooseStatus(m, subtype) {
+      state.statusEntry = m; state.statusCode = m.code;
+      state.exactStatusCode = subtype ? subtype.code : m.code; state.subStatusKnown = !!subtype;
       track('waymaker_status_selected', { locale: state.locale, statusFamily: parentCode(m.code), isProgram: !!m.isProgram });
       goto('procedure');
     }
@@ -1740,11 +1908,9 @@
       if (valid) chooseProcedure(procedureKey);
     }
     function chooseFirstEntry() {
-      // Route first-entry to the status step with visa issuance pre-intent: pick a
-      // status, then visaIssuance procedure. Here we just keep status selection,
-      // but bias toward visaIssuance later. For safety we still require a status.
-      state.location = 'outside';
-      goto('status'); // user still selects which status they're applying for
+      // This is an intent, not evidence that the user is currently overseas.
+      // Keep the location already selected and offer entry-specific paths.
+      goto('entry');
     }
     function chooseUnknownStatus() {
       // Safe handling: cannot fabricate a status. Guide to official confirmation.
@@ -1769,7 +1935,7 @@
     function chooseProcedure(procedureKey) {
       state.procedureKey = procedureKey;
       track('waymaker_procedure_selected', { locale: state.locale, statusFamily: parentCode(state.statusCode), procedureKey: procedureKey });
-      if (needsSubStatusClarification(state.statusEntry, procedureKey)) {
+      if (!state.subStatusKnown && needsSubStatusClarification(state.statusEntry, procedureKey)) {
         goto('subStatus');
       } else {
         generatePacket();
@@ -1785,10 +1951,25 @@
     // dereferences packet fields (packet._unknownStatus, packet.documents,
     // packet.titleKo …) and would throw on a null/non-object body, stranding
     // the user on the loading spinner. Guard against that shape here.
-    function isRenderablePacket(packet) {
-      return !!packet && typeof packet === 'object' && !Array.isArray(packet) &&
-        typeof packet.packetType === 'string' && typeof packet.statusCode === 'string' &&
-        !!packet.documents && typeof packet.documents === 'object';
+    function isRenderablePacket(packet, code, key) {
+      if (!packet || typeof packet !== 'object' || Array.isArray(packet) || packet.statusCode !== code ||
+          (packet.exactStatusCode && packet.exactStatusCode !== code) ||
+          (packet.packetType !== packetTypeForProcedureKey(key) && packet.packetType !== key) ||
+          !packet.documents || typeof packet.documents !== 'object' || Array.isArray(packet.documents)) return false;
+      // Never pass an arbitrary packet ID from the network to chat.
+      var expected = 'packet.' + code + '.' + packet.packetType;
+      if (packet.packetId !== expected) packet.packetId = expected;
+      var groups = ['commonDocs','requiredDocs','conditionalDocs','additionalDocs'];
+      return groups.every(function (group) {
+        if (packet.documents[group] === undefined) return true;
+        var rows = packet.documents[group];
+        return Array.isArray(rows) && rows.length <= 256 && rows.every(function (row) {
+          return !!row && typeof row.nameKo === 'string' && !!row.nameKo.trim() &&
+            (!row.sourceRefs || (Array.isArray(row.sourceRefs) && row.sourceRefs.every(function (r) {
+              return !!r && typeof r === 'object';
+            })));
+        });
+      });
     }
     // Route any generate failure — a 200 with a malformed body, or the render
     // path throwing — to the SAME safe coverage-limited shell that fetchPacket's
@@ -1807,9 +1988,13 @@
       goto('loading');
       var code = state.exactStatusCode || state.statusCode;
       fetchPacket(code, state.procedureKey, controller.signal).then(function (packet) {
+        if (!options.progressReady || global.VisablePacketProgress || !countDocuments(packet)) return packet;
+        return Promise.race([options.progressReady, new Promise(function (done) { setTimeout(done, 1200); })])
+          .then(function () { return packet; });
+      }).then(function (packet) {
         if (controller !== packetController) return;
         if (controller.signal.aborted) { generatePacketFailed(code); return; }
-        if (!isRenderablePacket(packet)) { generatePacketFailed(code); return; }
+        if (!isRenderablePacket(packet, code, state.procedureKey)) { generatePacketFailed(code); return; }
         state.packet = packet;
         var cov = deriveCoverage(packet);
         track('waymaker_packet_rendered', { locale: state.locale, statusFamily: parentCode(state.statusCode), procedureKey: state.procedureKey, packetType: packet.packetType, coverageLevel: cov.level });
@@ -1832,7 +2017,16 @@
       return {
         h: h, clear: clear, L: L, locale: state.locale, state: state, packet: state.packet,
         track: track, openHiKorea: openHiKorea, onAskFollowup: onAskFollowup, cancelFollowup: options.cancelFollowup,
-        loadChecklist: loadChecklist, saveChecklist: saveChecklist, restart: restart,
+        checklist: checklist, restart: restart, draft: followDraft,
+        words: global.VisableChecklistText ? global.VisableChecklistText(state.tradCN ? 'zh-TW' : state.locale) : {},
+        selectRelated: function (code) {
+          var entry = catalog.filter(function (row) { return row.code === parentCode(code); })[0];
+          if (!entry || entry.code !== parentCode(state.exactStatusCode || state.statusCode)) return;
+          if (code !== entry.code && !entry.subCodes.some(function (sub) { return sub.code === code; })) return;
+          state.statusCode = entry.code;
+          state.statusEntry = entry;
+          chooseSubStatus(code === entry.code ? null : code);
+        },
         backToProcedure: function () { goto('procedure'); },
         retry: function () { generatePacket(); }
       };
@@ -1841,8 +2035,13 @@
     // ---- boot ------------------------------------------------------------
     function mount() {
       applyTradLayer(state.tradCN);
+      if (catalog === null) {
+        clear(root);
+        root.appendChild(renderLoading());
+      }
       Promise.resolve(typeof getRecords === 'function' ? getRecords() : []).then(function (records) {
         catalog = buildStatusCatalog(records || []);
+        if (trail) trail.enter(snapshot(),true);
         render();
       }).catch(function () { catalog = []; render(); });
       return controller;
@@ -1872,13 +2071,19 @@
       // Section 1 — My procedure (always first)
       wrap.appendChild(this.sectionProcedure(c, packet));
       // unknown-status special case
-      if (packet._unknownStatus) {
+      if (packet._unknownStatus || (packet.scope && packet.scope.knownStatus === false)) {
+        var lang = c.state.tradCN ? 'zh-TW' : c.locale;
+        var caption = global.VisableEasyText && global.VisableEasyText(lang,'start');
+        wrap.appendChild(c.h('a',{class:'wm-btn wm-btn-primary wm-btn-block',href:'index.html?lang='+encodeURIComponent(lang)+'#easy-start',text:caption || c.L('start')}));
         wrap.appendChild(this.coverageLimitedCard(c, packet, true));
         wrap.appendChild(this.footerActions(c, packet, cov));
         return wrap;
       }
-      // Section 2 — What to do next (always near top)
-      wrap.appendChild(this.sectionNext(c, packet, cov));
+      var related = this.relatedStatuses(c, packet);
+      if (related) wrap.appendChild(related);
+      else if (!packet._error && (!packet.scope || packet.scope.kind !== 'permanentCard')) {
+        wrap.appendChild(this.sectionNext(c, packet, cov));
+      }
       // The packet may be source-limited, but it can still tell the user which
       // facts to collect and which exact questions to ask the competent office.
       var decisionSupport = this.sectionDecisionSupport(c, packet);
@@ -1894,7 +2099,7 @@
       acc.appendChild(this.sectionDocuments(c, packet, cov));     // 4 + 5 + checklist + 6
       acc.appendChild(this.sectionTiming(c, packet));             // 7
       acc.appendChild(this.sectionFees(c, packet));               // 8
-      acc.appendChild(this.sectionChannel(c, packet));            // 9
+      if (packet.packetType !== 'visa_issuance' && (!packet.scope || packet.scope.kind !== 'permanentCard')) acc.appendChild(this.sectionChannel(c, packet));            // 9
       acc.appendChild(this.sectionJurisdiction(c, packet));       // 10
       acc.appendChild(this.sectionCoverage(c, packet, cov));      // 11
       acc.appendChild(this.sectionVerify(c, packet, cov));        // 12
@@ -1913,6 +2118,10 @@
 
     sectionProcedure: function (c, packet) {
       var title = c.locale === 'en' ? (packet.titleEn || packet.titleKo) : (packet.titleKo || packet.titleEn);
+      if (c.locale !== 'ko' && c.locale !== 'en' && c.state.procedureKey) {
+        title = packet.scope && packet.scope.kind === 'permanentCard' ? packet.titleEn : procedureLabel(c.state.procedureKey,c.locale);
+      }
+      if (packet._unknownStatus) title = c.L('statusUnknown');
       var cov = deriveCoverage(packet);
       return c.h('div', { class: 'wm-card wm-card-hero' }, [
         c.h('div', { class: 'wm-kicker', text: c.L('secProcedure') }),
@@ -1920,18 +2129,51 @@
           (packet.statusCode ? c.h('span', { class: 'wm-code-chip', text: packet.statusCode }) : null),
           c.h('span', { text: ' ' + title })
         ]),
-        packet.userScenarioSummaryKo ? c.h('p', { class: 'wm-hero-summary', text: packet.userScenarioSummaryKo }) : null,
-        this.coverageBadge(c, cov.level)
+        this.coverageBadge(c, cov.level),
+        packet.scope && packet.scope.kind === 'permanentCard' ?
+          c.h('p', {class:'wm-scope-note', text:c.words.restrictionF5Note || packet.scope.noticeKo}) : null
+      ]);
+    },
+
+    relatedStatuses: function (c, packet) {
+      var scope = packet.scope || {};
+      if (scope.kind !== 'familyReference' && scope.kind !== 'selectSubtype') return null;
+      var entry = c.state.statusEntry;
+      if (!entry || !Array.isArray(scope.relatedStatusCodes)) return null;
+      var family = scope.kind === 'familyReference';
+      var paths = scope.relatedStatusCodes.map(function (code) {
+        var row = family && code === entry.code ? entry :
+          entry.subCodes.find(function (sub) { return sub.code === code; });
+        if (!row) return null;
+        return c.h('button', {class:'wm-btn wm-btn-secondary', type:'button', onclick:function () {
+          c.selectRelated(row.code);
+        }}, [c.h('bdi', {text:row.code}), c.h('span', {lang:'ko', text:row.name})]);
+      }).filter(Boolean);
+      if (!paths.length) return null;
+      return c.h('div', {class:'wm-related-scope'}, [
+        c.h('p', {text:c.L(family ? 'familyScope':'subtypeScope')}),
+        c.h('div', {class:'wm-scope-buttons'}, paths)
       ]);
     },
 
     sectionNext: function (c, packet, cov) {
       var actions = packet.nextActions || [];
-      var list = c.h('ol', { class: 'wm-next-list' }, actions.map(function (a) {
+      var list = c.h('ol', { class: 'wm-next-list', lang: 'ko' }, actions.map(function (a) {
         return c.h('li', { text: a });
       }));
+      var more = c.h('button', {type:'button',class:'wm-expand-actions', 'aria-expanded':'false'}, [
+        c.L('secNext') + ' (' + actions.length + ')'
+      ]);
+      function toggle(show) {
+        for (var i = 1; i < list.children.length; i++) list.children[i].hidden = !show;
+        more.setAttribute('aria-expanded',String(show));
+      }
+      if (actions.length > 1) {
+        toggle(false);
+        more.addEventListener('click', function () { toggle(more.getAttribute('aria-expanded') !== 'true'); });
+      }
       return c.h('div', { class: 'wm-card wm-card-next' }, [
-        c.h('div', { class: 'wm-kicker', text: c.L('secNext') }),
+        actions.length > 1 ? more : c.h('div', { class: 'wm-kicker', text: c.L('secNext') }),
         actions.length ? list : c.h('p', { class: 'wm-muted', text: c.L('coverageLimited') })
       ]);
     },
@@ -1944,20 +2186,19 @@
       var nodes = [];
       if (facts.length) {
         nodes.push(c.h('div', { class: 'wm-decision-col' }, [
-          c.h('div', { class: 'wm-subhead', text: c.locale === 'en' ? 'Facts to collect' : '먼저 정리할 사실' }),
+          c.h('div', { class: 'wm-subhead', text: c.L('factsLabel') }),
           c.h('ul', { class: 'wm-decision-list' }, facts.map(function (item) { return c.h('li', { text: item }); }))
         ]));
       }
       if (questions.length) {
         nodes.push(c.h('div', { class: 'wm-decision-col' }, [
-          c.h('div', { class: 'wm-subhead', text: c.locale === 'en' ? 'Ask 1345 / the office' : '1345·관할기관에 물을 질문' }),
+          c.h('div', { class: 'wm-subhead', text: c.L('questionsLabel') }),
           c.h('ul', { class: 'wm-decision-list' }, questions.map(function (item) { return c.h('li', { text: item }); }))
         ]));
       }
-      return c.h('div', { class: 'wm-card wm-card-decision' }, [
-        c.h('div', { class: 'wm-kicker', text: c.L('secDecision') }),
-        c.h('div', { class: 'wm-decision-grid' }, nodes)
-      ]);
+      return this.accordion(c, 'secDecision', null, [
+        c.h('div', { class:'wm-decision-grid' }, nodes)
+      ], false);
     },
 
     coverageLimitedCard: function (c, packet, isUnknownStatus) {
@@ -1966,13 +2207,14 @@
         // safe statements: the procedure name + the official channels.
         canSay.push(c.L('secProcedure') + ': ' + (c.locale === 'en' ? (packet.titleEn || packet.titleKo) : packet.titleKo));
       }
+      var visa = packet.packetType === 'visa_issuance';
       var channels = c.h('ul', { class: 'wm-channel-list' }, [
-        c.h('li', {}, [c.h('a', { href: 'https://www.hikorea.go.kr', target: '_blank', rel: 'noopener', text: 'HiKorea (hikorea.go.kr)' })]),
+        c.h('li', {}, [c.h('a', {href:visa?'https://www.visa.go.kr/':'https://www.hikorea.go.kr',target:'_blank',rel:'noopener noreferrer',text:visa?'Korea Visa Portal':'HiKorea (hikorea.go.kr)'})]),
         c.h('li', { text: c.L('call1345') })
       ]);
       var card = c.h('div', { class: 'wm-card wm-card-warn', role: 'note' }, [
         c.h('div', { class: 'wm-warn-title', text: c.L('coverageLimitedTitle') }),
-        c.h('p', { class: 'wm-warn-body', text: c.L('coverageLimited') }),
+        c.h('p', { class:'wm-warn-body', text:c.L(packet._error ? 'packetError' : 'coverageLimited') }),
         c.h('div', { class: 'wm-warn-channels' }, [
           c.h('div', { class: 'wm-subhead', text: c.L('officialChannels') }),
           channels
@@ -2012,7 +2254,11 @@
     sectionApplicability: function (c, packet) {
       var a = packet.applicability || {};
       var nodes = [];
-      if (a.summaryKo) nodes.push(c.h('p', { text: a.summaryKo }));
+      if (packet.userScenarioSummaryKo && packet.userScenarioSummaryKo !== a.summaryKo) {
+        nodes.push(c.h('p', {lang:'ko', text:packet.userScenarioSummaryKo}));
+      }
+      if (a.summaryKo) nodes.push(c.h('p', {lang:'ko', text: a.summaryKo }));
+      (a.conditions || []).forEach(function (item) { nodes.push(c.h('p', {lang:'ko', text:item})); });
       (a.limitations || []).forEach(function (lim) { nodes.push(c.h('p', { class: 'wm-muted', text: lim })); });
       if (!nodes.length) nodes.push(c.h('p', { class: 'wm-muted', text: c.L('verifyIntro') }));
       return this.accordion(c, 'secApplicability', null, nodes, false);
@@ -2021,99 +2267,179 @@
     sectionDocuments: function (c, packet, cov) {
       var items = groupChecklistItems(packet);
       var self = this;
-      var body = c.h('div', { class: 'wm-docs' }, []);
+      var body = c.h('div', {class:'wm-docs'});
+      var docs = packet.documents || {};
+      if (docs.limitationKo) body.appendChild(c.h('p', {class:'wm-scope-note', lang:'ko', text:docs.limitationKo}));
       if (!items.length) {
-        body.appendChild(c.h('p', { class: 'wm-muted', text: c.L('noDocs') }));
+        if (!docs.limitationKo) body.appendChild(c.h('p', {class:'wm-muted', text:c.L('noDocs')}));
       } else {
-        var checks = c.loadChecklist();
-        var groups = [['common', 'grpCommon'], ['required', 'grpRequired'], ['conditional', 'grpConditional'], ['additional', 'grpAdditional']];
+        var progress = c.checklist(items);
+        var controls = self.checklistControls(c, packet, items, progress, body);
+        body.appendChild(controls.header);
+        var groups = [['common','grpCommon'],['required','grpRequired'],['conditional','grpConditional'],['additional','grpAdditional']];
         groups.forEach(function (g) {
           var inGroup = items.filter(function (it) { return it.group === g[0]; });
           if (!inGroup.length) return;
-          body.appendChild(c.h('div', { class: 'wm-doc-group-label', text: c.L(g[1]) }));
+          var confirmed = docs.sourceBacked === true && inGroup.every(function (it) { return it.sourceBacked; });
+          var heading = !confirmed && (g[0] === 'required' || g[0] === 'common') ?
+            (c.words.reference || c.L('grpVerify')) : c.L(g[1]);
+          if (heading !== body.dataset.lastHeading) body.appendChild(c.h('h3', {class:'wm-doc-group-label', text:heading}));
+          body.dataset.lastHeading = heading;
           inGroup.forEach(function (it) {
-            body.appendChild(self.docRow(c, it, checks));
+            body.appendChild(self.docRow(c, packet, it, progress, controls.changed));
           });
         });
-        // checklist controls
-        body.appendChild(self.checklistControls(c, packet, items));
+        body.appendChild(controls.footer);
+        controls.refresh();
       }
-      return this.accordion(c, 'secDocs', deriveCoverage(packet).level, [body], !cov.isLimited);
+      return this.accordion(c, 'secDocs', cov.level, [body], !cov.isLimited);
     },
 
-    docRow: function (c, it, checks) {
+    docRow: function (c, packet, it, progress, changed) {
+      var id = 'wm-chk-' + it.id;
       var cb = c.h('input', {
-        class: 'wm-doc-check', type: 'checkbox',
-        id: 'wm-chk-' + it.id, checked: checks[it.id] ? 'checked' : false,
-        aria: { label: it.name }
+        class: 'wm-doc-check', type: 'checkbox', id: id, checked: progress.checks[it.id] ? 'checked' : false,
+        'aria-describedby': it.conditionKo ? id + '-condition' : null
       });
       cb.addEventListener('change', function () {
-        var map = c.loadChecklist();
-        if (cb.checked) map[it.id] = true; else delete map[it.id];
-        c.saveChecklist(map);
-        c.track('waymaker_checklist_interacted', { locale: c.locale });
+        if (cb.checked) progress.checks[it.id] = true; else delete progress.checks[it.id];
+        changed();
       });
-      var labelChildren = [c.h('span', { class: 'wm-doc-name', text: it.name })];
-      if (it.isOfficialForm) labelChildren.push(c.h('span', { class: 'wm-tag wm-tag-form', text: c.L('officialForm') }));
-      labelChildren.push(this.coverageBadge(c, it.coverage));
-      var label = c.h('label', { class: 'wm-doc-label', for: 'wm-chk-' + it.id }, labelChildren);
-      var sub = [];
-      if (it.conditionKo) sub.push(c.h('div', { class: 'wm-doc-cond', text: it.conditionKo }));
-      // Section 6 "where to get / how to prepare" — only from source refs, never invented.
-      var where = this.whereFromRefs(c, it.sourceRefs);
-      if (where) sub.push(where);
-      return c.h('div', { class: 'wm-doc-row' }, [cb, c.h('div', { class: 'wm-doc-main' }, [label].concat(sub))]);
+      var label = c.h('label', {class:'wm-doc-label', for:id}, [cb, c.h('span', {class:'wm-doc-name', lang:'ko', dir:'ltr', text:it.name})]);
+      var info = c.h('div', {class:'wm-doc-main'});
+      if (it.conditionKo) info.appendChild(c.h('p', {id:id+'-condition', class:'wm-doc-cond', lang:'ko', dir:'ltr', text:it.conditionKo}));
+      if (it.noteKo) info.appendChild(c.h('p', {class:'wm-doc-cond',lang:'ko',dir:'ltr',text:it.noteKo}));
+      if (!it.sourceBacked && it.group !== 'required' && it.group !== 'common') {
+        info.appendChild(c.h('small',{text:c.words.reference || c.L('grpVerify')}));
+      }
+      var description = this.sourceLine(it.sourceRefs);
+      var library = global.VisableDocuments, help;
+      if (library && global.VisableSourceText) {
+        var words = global.VisableSourceText(c.locale);
+        var type = {foreigner_registration:'registration',reentry_permit:'reentry'}[packet.packetType] || packet.packetType;
+        var code = packet.statusCode;
+        var ref = library.id(null, {label:it.name,status:code,procedure:type});
+        if (it.name === '신청서 (별지 34호 서식)' && type !== 'visa_issuance') ref = library.reference('통합신청서',code);
+        var caption = ref ? words.relatedTerms : words.sourceText;
+        help = c.h('button', {type:'button',class:'wm-doc-help','aria-haspopup':'dialog',
+          'aria-label':it.name+' · '+caption,title:caption}, [c.h('span',{'aria-hidden':'true',text:'i'})]);
+        var source = it.sourceRefs[0] || {};
+        library.bind(help,ref,{
+          task:code+' · '+packet.titleKo, applies:c.L('secDocs'), procedure:type, item:it.name,
+          condition:it.conditionKo, language:'ko',
+          source:{status:code, location:source.pageRange, section:description, text:it.name, note:it.noteKo,
+            citation:it.sourceBacked && this.citation(source)}
+        });
+      } else if (description) {
+        info.appendChild(c.h('small',{class:'wm-doc-where',lang:'ko',text:description}));
+      }
+      return c.h('div',{class:'wm-doc-row'},[label,help,info]);
     },
 
-    whereFromRefs: function (c, refs) {
-      if (!refs || !refs.length) return null;
-      var parts = refs.map(function (r) {
-        var bits = [];
-        if (r.sourceNameKo) bits.push(r.sourceNameKo);
-        if (r.versionDate) bits.push(r.versionDate);
-        if (r.pageRange) bits.push(r.pageRange);
-        if (r.article) bits.push(r.article);
-        return bits.join(' · ');
-      }).filter(Boolean);
-      if (!parts.length) return null;
-      return c.h('div', { class: 'wm-doc-where' }, [
-        c.h('span', { class: 'wm-doc-where-label', text: c.L('secWhere') + ': ' }),
-        c.h('span', { text: parts.join(' / ') })
-      ]);
+    sourceLine: function (refs) {
+      return (refs || []).map(function (r) {
+        return [r.sourceNameKo,r.versionDate,r.pageRange,r.article].filter(Boolean).join(' · ');
+      }).filter(Boolean).join(' / ');
     },
 
-    checklistControls: function (c, packet, items) {
+    citation: function (ref) {
+      var match = /^pp?\.\s*(\d+)(?:[-–](\d+))?$/.exec(ref.pageRange || '');
+      if (!match || ref.sourceFamily !== 'manual' || ref.evidenceLevel !== 'source_confirmed') return null;
+      return {title:ref.sourceNameKo,verified:true,edition:ref.versionDate,
+        page_range:match[2] && match[1] !== match[2] ? match[1]+'-'+match[2] : match[1]};
+    },
+
+    checklistControls: function (c, packet, items, progress, body) {
       var self = this;
-      var status = c.h('span', { class: 'wm-checklist-status', aria: { live: 'polite' } }, []);
-      function announce(msg) { status.textContent = msg; }
-      var reset = c.h('button', { class: 'wm-btn wm-btn-ghost wm-btn-sm', type: 'button', onclick: function () {
-        c.saveChecklist({});
-        c.track('waymaker_checklist_interacted', { locale: c.locale });
-        // re-render doc rows quickly
-        var boxes = c.h ? null : null;
-        var inputs = document.querySelectorAll('.wm-doc-check');
-        Array.prototype.forEach.call(inputs, function (b) { b.checked = false; });
-      } }, [c.L('checklistReset')]);
-      var copy = c.h('button', { class: 'wm-btn wm-btn-ghost wm-btn-sm', type: 'button', onclick: function () {
-        var text = self.checklistText(c, packet, items);
-        if (global.navigator && global.navigator.clipboard) {
-          global.navigator.clipboard.writeText(text).then(function () { announce(c.L('checklistCopied')); }).catch(function () {});
-        }
-        c.track('waymaker_checklist_interacted', { locale: c.locale });
-      } }, [c.L('checklistCopy')]);
-      var print = c.h('button', { class: 'wm-btn wm-btn-ghost wm-btn-sm', type: 'button', onclick: function () {
-        self.printChecklist(c, packet, items);
-        c.track('waymaker_checklist_interacted', { locale: c.locale });
-      } }, [c.L('checklistPrint')]);
-      return c.h('div', { class: 'wm-checklist-foot' }, [
-        c.h('p', { class: 'wm-muted wm-checklist-hint', text: c.L('checklistHint') }),
-        c.h('div', { class: 'wm-checklist-btns' }, [reset, copy, print]),
-        status
+      var w = c.words;
+      var label = w.label || c.L('checklistTitle');
+      var status = c.h('p', {class:'wm-checklist-status',role:'status','aria-live':'polite'});
+      var counter = c.h('strong', {'aria-live':'polite'});
+      var meter = c.h('progress', {max:items.length,'aria-label':label});
+      var hint = c.h('span',{class:'wm-store-mode'});
+      var header = c.h('div', {class:'wm-progress-count'},[counter,hint,meter]);
+      function button(caption, onClick, cls) {
+        return c.h('button', {class:'wm-btn wm-btn-ghost wm-btn-sm '+(cls || ''), type:'button', onclick:onClick, text:caption});
+      }
+      function announce(msg) { status.textContent = msg || ''; }
+      function refresh() {
+        var state = progress.state();
+        var count = items.filter(function (it) { return progress.checks[it.id]; }).length;
+        meter.value = count;
+        counter.textContent = label+' '+count+' / '+items.length;
+        hint.textContent = state.saved ? w.device : state.inMemory ? (w.saveFailed || c.L('verifyIntro')) : w.tab;
+        save.hidden = !state.writable || !w.save;
+        save.disabled = state.saved;
+        erase.hidden = !state.stored;
+        reset.hidden = !count;
+        old.hidden = !state.earlier.length;
+        if (state.stale || state.changed) announce(w.review);
+      }
+      function changed() {
+        progress.update();
+        announce('');
+        refresh();
+        c.track('waymaker_checklist_interacted',{locale:c.locale});
+      }
+      function syncChecks() {
+        items.forEach(function (it,index) {body.querySelectorAll('.wm-doc-check')[index].checked = !!progress.checks[it.id];});
+      }
+      var reset = button(c.L('checklistReset'), function () {
+        if (!global.confirm(w.clear || c.L('checklistReset'))) return;
+        Object.keys(progress.checks).forEach(function (key) { delete progress.checks[key]; });
+        syncChecks(); changed(); copy.focus();
+      });
+      var save = button(w.save || '', function () {
+        if (progress.state().stale && !global.confirm(w.review+' '+w.save+'?')) return;
+        if (!progress.save()) { announce(w.changed+' '+w.error); return; }
+        refresh();
+        announce(w.device);
+      },'wm-checklist-save');
+      var erase = button(w.remove || c.L('checklistReset'), function () {
+        if (!global.confirm(w.clear)) return;
+        if (!progress.remove()) { announce(w.changed); return; }
+        Object.keys(progress.checks).forEach(function (key) { delete progress.checks[key]; });
+        syncChecks(); announce(''); refresh();
+        if (!save.hidden) save.focus(); else copy.focus();
+      },'wm-checklist-erase');
+      var old = c.h('details',{class:'wm-old-checks'},[c.h('summary',{text:w.legacy}),c.h('p',{text:w.review})]);
+      var earlier = progress.state().earlier;
+      items.forEach(function (it) {
+        if (earlier.indexOf(it.id) !== -1) old.appendChild(c.h('p',{lang:'ko',text:it.name}));
+      });
+      old.appendChild(button(w.oldApply, function () {
+        earlier.forEach(function (id) {progress.checks[id]=true;});
+        syncChecks(); changed(); reset.focus();
+      }));
+      var manual = c.h('textarea',{class:'wm-copy-text',readonly:true,hidden:true,'aria-label':c.L('checklistCopy')});
+      function manualCopy(text) {
+        manual.hidden = false; manual.value = text; manual.focus(); manual.select();
+        announce(c.L('selectCopy'));
+      }
+      var copy = button(c.L('checklistCopy'), function () {
+        var text = self.checklistText(c,packet,items);
+        try {
+          global.navigator.clipboard.writeText(text).then(function () {
+            manual.hidden = true; announce(c.L('checklistCopied'));
+          }).catch(function () { manualCopy(text); });
+        } catch (e) { manualCopy(text); }
+      },'wm-checklist-copy');
+      var print = button(c.L('checklistPrint'), function () {
+        if (!self.printChecklist(c,packet,items)) manualCopy(self.checklistText(c,packet,items));
+      },'wm-checklist-print');
+      var privacy = w.private && c.h('details', {class:'wm-checklist-privacy'}, [
+        c.h('summary',{text:w.privacyTitle}),c.h('p',{text:w.private})
       ]);
+      return {header:header,changed:changed,refresh:refresh,footer:c.h('div', {class:'wm-checklist-foot'},[
+        c.h('p',{class:'wm-muted wm-checklist-hint',text:w.notice || c.L('checklistHint')}),
+        old, c.h('div',{class:'wm-checklist-btns'},[save,erase,reset,copy,print]),
+        status, manual, privacy
+      ])};
     },
 
     checklistText: function (c, packet, items) {
-      var checks = c.loadChecklist();
+      var checks = c.checklist(items).checks;
+      var self = this;
       var lines = [];
       var title = c.locale === 'en' ? (packet.titleEn || packet.titleKo) : packet.titleKo;
       lines.push((packet.statusCode || '') + ' · ' + title);
@@ -2124,13 +2450,18 @@
       Object.keys(groups).forEach(function (g) {
         var inGroup = items.filter(function (it) { return it.group === g; });
         if (!inGroup.length) return;
-        lines.push('[' + groups[g] + ']');
+        var checkedSource = packet.documents.sourceBacked === true && inGroup.every(function (it) {return it.sourceBacked;});
+        var name = checkedSource || g === 'conditional' || g === 'additional' ? groups[g] : c.words.reference || c.L('grpVerify');
+        lines.push('[' + name + ']');
         inGroup.forEach(function (it) {
           lines.push((checks[it.id] ? '[x] ' : '[ ] ') + it.name + ' (' + sourceCoverageLabel(it.coverage, c.locale) + ')');
+          [it.conditionKo,it.noteKo,self.sourceLine(it.sourceRefs)].filter(Boolean).forEach(function (line) { lines.push('   '+line); });
         });
         lines.push('');
       });
       var cov = deriveCoverage(packet);
+      if (packet.documents.limitationKo) lines.push(packet.documents.limitationKo);
+      if (packet.scope && packet.scope.noticeKo) lines.push(packet.scope.noticeKo);
       if (cov.isLimited) { lines.push('* ' + c.L('coverageLimited')); lines.push(''); }
       lines.push('— ' + c.L('disclaimerPrint'));
       return lines.join('\n');
@@ -2139,13 +2470,14 @@
     printChecklist: function (c, packet, items) {
       var text = this.checklistText(c, packet, items);
       var win = global.open('', '_blank');
-      if (!win) return;
+      if (!win) return false;
+      win.opener = null;
       var esc = function (s) { return String(s).replace(/[&<>]/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]; }); };
       win.document.write('<!doctype html><meta charset="utf-8"><title>Visable · ' + esc(packet.statusCode || '') + '</title>' +
         '<style>body{font:14px/1.6 sans-serif;padding:24px;max-width:640px}pre{white-space:pre-wrap}</style>' +
         '<pre>' + esc(text) + '</pre>');
       win.document.close();
-      try { win.focus(); win.print(); } catch (e) {}
+      try { win.focus(); win.print(); return true; } catch (e) { return false; }
     },
 
     sectionTiming: function (c, packet) {
@@ -2168,6 +2500,8 @@
       var f = packet.fees || {};
       var nodes = [];
       (f.items || []).forEach(function (it) {
+        if (f.sourceBacked !== true || it.sourceBacked !== true || !Array.isArray(it.sourceRefs) ||
+            bestRefLevel(it.sourceRefs) !== 'source_confirmed') return;
         nodes.push(c.h('div', { class: 'wm-fee' }, [
           c.h('span', { class: 'wm-fee-label', text: it.labelKo || '' }),
           c.h('span', { class: 'wm-fee-amount', text: it.amountKo || '' })
@@ -2175,7 +2509,8 @@
       });
       if (f.limitationKo) nodes.push(c.h('p', { class: 'wm-muted', text: f.limitationKo }));
       if (!nodes.length) nodes.push(c.h('p', { class: 'wm-muted', text: c.L('verifyIntro') }));
-      var level = f.sourceBacked ? 'source_confirmed' : 'limited';
+      var level = f.sourceBacked && nodes.some(function (n) { return n.className === 'wm-fee'; })
+        ? 'source_confirmed' : 'limited';
       return this.accordion(c, 'secFees', level, nodes, false);
     },
 
@@ -2205,11 +2540,14 @@
 
     sectionCoverage: function (c, packet, cov) {
       var lens = packet.sourceLens || {};
-      var nodes = [this.coverageBadge(c, cov.level)];
+      var nodes = [], self = this;
       (lens.sources || []).forEach(function (s) {
         var bits = [s.sourceNameKo, s.versionDate, s.pageRange, s.article].filter(Boolean).join(' · ');
+        var route = global.VisableManualReaderRoute;
+        var path = route && route.citedStayPdf(self.citation(s));
         nodes.push(c.h('div', { class: 'wm-source-row' }, [
-          c.h('span', { class: 'wm-source-name', text: bits })
+          c.h('span', { class: 'wm-source-name', lang:'ko', text: bits }),
+          path ? c.h('a',{class:'wm-source-pdf',href:path,target:'_blank',rel:'noopener noreferrer',text:'PDF ↗'}) : null
         ]));
       });
       if (lens.limitationKo) nodes.push(c.h('p', { class: 'wm-muted', text: lens.limitationKo }));
@@ -2225,7 +2563,8 @@
       if (!(packet.timing && packet.timing.sourceBacked)) verify.push(c.L('secTiming'));
       if (!(packet.fees && packet.fees.sourceBacked)) verify.push(c.L('secFees'));
       var ch = packet.channels || {};
-      if (!(ch.hikoreaReservation && ch.hikoreaReservation.sourceBacked)) verify.push(c.L('secChannel'));
+      if (packet.packetType !== 'visa_issuance' && (!packet.scope || packet.scope.kind !== 'permanentCard') &&
+          !(ch.hikoreaReservation && ch.hikoreaReservation.sourceBacked)) verify.push(c.L('secChannel'));
       verify.push(c.L('secJurisdiction'));
       if (cov.isLimited) verify.push(c.L('secDocs'));
       nodes.push(c.h('ul', { class: 'wm-verify-list' }, verify.map(function (v) { return c.h('li', { text: v }); })));
@@ -2240,19 +2579,32 @@
       var hk = c.h('button', { class: 'wm-btn wm-btn-primary wm-btn-block', type: 'button', onclick: function () {
         c.track('waymaker_hikorea_opened', { locale: c.locale, procedureKey: c.state.procedureKey, coverageLevel: cov.level });
         if (typeof c.openHiKorea === 'function') c.openHiKorea(packet.statusCode, c.state.procedureKey, packet.packetType, cov.isLimited);
-        else global.open('https://www.hikorea.go.kr', '_blank');
+        else global.open('https://www.hikorea.go.kr', '_blank','noopener,noreferrer');
       } }, [c.L('hikoreaCta')]);
-      bar.appendChild(hk);
-      if (['extension', 'registration'].indexOf(c.state.procedureKey) >= 0 && !cov.isLimited) {
+      var issuance = packet.packetType === 'visa_issuance';
+      var card = packet.scope && packet.scope.kind === 'permanentCard';
+      if (issuance) {
+        bar.appendChild(c.h('a', {class:'wm-btn wm-btn-primary wm-btn-block',
+          href:'https://www.visa.go.kr/', rel:'noopener noreferrer', target:'_blank', text:'Korea Visa Portal'}));
+      } else {
+        if (!card) bar.appendChild(hk);
+        var lang = c.state.tradCN ? 'zh-TW' : c.locale;
+        bar.appendChild(c.h('a',{class:'wm-btn wm-btn-secondary wm-btn-block wm-office-link',
+          href:'index.html?lang='+encodeURIComponent(lang)+'#prepare-office',text:c.words.office || c.L('secJurisdiction')}));
+      }
+      if (['extension', 'registration'].indexOf(c.state.procedureKey) >= 0 && !cov.isLimited && !card) {
         var args = new URLSearchParams({procedure:c.state.procedureKey, current:c.state.exactStatusCode || c.state.statusCode, lang:c.state.tradCN ? 'zh-TW' : c.locale});
-        bar.appendChild(c.h('a', {class:'wm-btn wm-btn-secondary wm-btn-block', href:'prepare.html?' + args, text:c.L('checklistTitle') + ' →'}));
+        var toStay = c.h('a', {class:'wm-btn wm-btn-secondary wm-btn-block wm-stay-link', href:'prepare.html?' + args, text:(c.words.stay || 'My Stay') + ' · ' + c.L('checklistTitle') + ' →'});
+        if (global.VisablePreparationTransfer) global.VisablePreparationTransfer.bind(toStay);
+        bar.appendChild(toStay);
       }
       var fh = packet.formHelper || {};
-      if (fh.formId && fh.type) {
+      if (fh.formId && fh.type && !issuance && !card) {
         var formUrl = 'form-helper.html?source=waymaker&visa=' + encodeURIComponent(packet.statusCode || '')
           + '&procedure=' + encodeURIComponent(packet.packetType || '')
           + '&form=' + encodeURIComponent(fh.formId)
-          + '&type=' + encodeURIComponent(fh.type);
+          + '&type=' + encodeURIComponent(fh.type)
+          + '&lang=' + encodeURIComponent(c.state.tradCN ? 'zh-TW' : c.locale);
         bar.appendChild(c.h('a', {
           class: 'wm-btn wm-btn-secondary wm-btn-block wm-form-helper-link',
           href: formUrl,
@@ -2283,12 +2635,17 @@
         }
       }, [c.L('aiFollowupCta')]);
       var ta = c.h('textarea', { class: 'wm-ai-input', rows: '3', placeholder: c.L('aiFollowupPlaceholder'), aria: { label: c.L('aiFollowupCta') } });
+      if (c.draft) {
+        ta.value = c.draft; opened = true;
+        toggle.setAttribute('aria-expanded','true');
+        panel.hidden = false;
+      }
       var note = c.h('p', { class: 'wm-ai-note', text: c.L('aiPrivacyNote') });
       var out = c.h('div', { class: 'wm-ai-out', aria: { live: 'polite' } }, []);
       var stop = c.h('button', {
         class: 'wm-btn wm-btn-ghost', type:'button', hidden:'hidden',
         onclick:function () { if (c.cancelFollowup) c.cancelFollowup(); }
-      }, [({ko:'대기 중지', 'zh-CN':'停止等待', vi:'Dừng chờ', ar:'إيقاف الانتظار'})[c.locale] || 'Stop waiting']);
+      }, [global.WaymakerUI ? global.WaymakerUI.ui(c.locale).stop : 'Stop waiting']);
       var pending = false; // in-flight guard: one /api/ask request at a time
       var send = c.h('button', { class: 'wm-btn wm-btn-primary', type: 'button', onclick: function () {
         if (pending) return; // ignore clicks while a request is in flight

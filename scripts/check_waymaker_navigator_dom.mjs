@@ -13,7 +13,7 @@
  *   - the AI follow-up sends ONLY safe categorical context (no checklist, no
  *     personal identifiers);
  *   - a coverage-limited packet renders the warning and fabricates nothing;
- *   - the local checklist persists in localStorage only.
+ *   - the checklist starts tab-only and persists on the device only on request.
  *
  * Gracefully SKIPS (exit 0) if jsdom is not installed, so CI without jsdom still
  * passes. Install with `npm install` (jsdom is a devDependency).
@@ -95,6 +95,10 @@ async function run() {
   global.window = window;
   global.document = window.document;
 
+  for (const name of ['checklist-copy','checklist-progress','waymaker-progress']) {
+    delete require.cache[require.resolve(join(ROOT,'assets/js/'+name+'.js'))];
+    require(join(ROOT,'assets/js/'+name+'.js'));
+  }
   // load the module fresh against this window (UMD attaches to window)
   delete require.cache[require.resolve(join(ROOT, 'assets/js/waymaker-navigator.js'))];
   const WM = require(join(ROOT, 'assets/js/waymaker-navigator.js'));
@@ -152,12 +156,17 @@ async function run() {
   ok([...root.querySelectorAll('.wm-next-list li')].length >= 1, 'next actions rendered');
   ok(!!root.querySelector('.wm-cov-badge'), 'source coverage badge rendered');
 
-  // 7. checklist persists to localStorage only
+  // 7. tab-first, then explicit save on this device
   // expand documents accordion (open by default for non-limited), toggle a checkbox
   const docCheck = root.querySelector('.wm-doc-check');
   ok(!!docCheck, 'document checklist rendered');
   ok(!!docCheck.id && /wm-chk-/.test(docCheck.id), 'doc checkbox has id');
   docCheck.checked = true; docCheck.dispatchEvent(new window.Event('change', { bubbles: true })); await sleep(5);
+  ok(!Object.keys(window.localStorage).some((k) => /paradiso_waymaker_checklist/.test(k)), 'nothing saved to device on check');
+  ok(Object.keys(window.sessionStorage).some((k) => /paradiso_waymaker_checklist/.test(k)), 'tab checklist retained');
+  root.querySelector('.wm-checklist-save').click();
+  ok(!Object.keys(window.sessionStorage).some((k) => /paradiso_waymaker_checklist/.test(k)), 'saved snapshot is no longer duplicated in tab');
+  ok(!JSON.stringify(window.localStorage).includes('통합신청서'), 'device snapshot contains no document name');
   let storedKeys = [];
   for (let i = 0; i < window.localStorage.length; i++) storedKeys.push(window.localStorage.key(i));
   ok(storedKeys.some((k) => /paradiso_waymaker_checklist/.test(k)), 'checklist state persisted to localStorage only');

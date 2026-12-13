@@ -429,6 +429,7 @@ echo "[9f/14] Validating Waymaker procedure navigator (all-status + adapter pari
 # tests bind the navigator to the deterministic packet builder (coverageSummary,
 # EN labels, no-fabrication invariant, and the JS<->backend taxonomy drift guard).
 if command -v node >/dev/null 2>&1; then
+  node scripts/build_navigator_catalog.mjs --check
   node scripts/check_waymaker_navigator.mjs
   node scripts/check_waymaker_navigator_dom.mjs
   # Waymaker "법령·판례 근거 검색 / Legal source search" module: pure builders

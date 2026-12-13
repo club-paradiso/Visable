@@ -39,17 +39,25 @@
                 || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:')
                     ? "" : "https://web-production-14f9a.up.railway.app"));
 
-        function getRecords() {
-            // Reuse the same source ai.html uses: live /api/visas, else local file.
-            return fetch(apiBase + '/api/visas', { cache: 'no-store' })
-                .then(function (r) { if (!r.ok) throw new Error('api'); return r.json(); })
-                .then(function (d) { return (d && d.visas) ? d.visas : (Array.isArray(d) ? d : []); })
-                .catch(function () {
-                    return fetch('./visa_data.json', { cache: 'no-store' })
-                        .then(function (r) { return r.json(); })
-                        .then(function (d) { return Array.isArray(d) ? d : (d.visas || []); })
-                        .catch(function () { return []; });
-                });
+        async function getRecords() {
+            // Try the small generated selector list first. Recover on older
+            // static deployments or API failures without blocking indefinitely.
+            for (const url of ['./data/navigator-catalog.json', apiBase + '/api/visas', './visa_data.json']) {
+                const request = new AbortController();
+                const timeout = setTimeout(function () { request.abort(); }, 6500);
+                try {
+                    const response = await fetch(url, {signal:request.signal, credentials:'omit', referrerPolicy:'no-referrer'});
+                    if (!response.ok) continue;
+                    const data = await response.json();
+                    if (url.endsWith('navigator-catalog.json') && data.schema !== 1) continue;
+                    const rows = Array.isArray(data) ? data : data.visas || data.data;
+                    if (Array.isArray(rows) && rows.length && rows.every(function (record) {
+                        return record && typeof record.code === 'string' && record.code && typeof record.name === 'string';
+                    })) return rows;
+                } catch (_) { /* The next public source can still be available. */ }
+                finally { clearTimeout(timeout); }
+            }
+            return [];
         }
 
         // Consent state mirrors the legacy chat: the user must accept the
@@ -195,29 +203,64 @@
                     return;
                 }
             } catch (e) {}
-            window.open('https://www.hikorea.go.kr', '_blank', 'noopener');
+            // The normal AI page has no embedded reservation overlay. Open the
+            // guided route, which includes the official site and 1345.
+            var lang = document.documentElement.lang || 'ko';
+            location.assign('index.html?lang='+encodeURIComponent(lang)+'#prepare-visit');
         }
 
-        function analytics(event, props) {
-            // Privacy-safe sink: forward to a global analytics layer if present,
-            // else no-op. (The module already strips to categorical props.)
-            try { if (window.PARADISO_ANALYTICS && window.PARADISO_ANALYTICS.track) window.PARADISO_ANALYTICS.track(event, props); } catch (e) {}
+        function onLocaleChange(lang) {
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            var url = new URL(location.href);
+            url.searchParams.set('lang',lang);
+            try { history.replaceState(history.state,'',url.href); } catch (_) {}
+            var choice = document.getElementById('wmAnswerLanguage');
+            if (choice) choice.value = lang;
+            if (typeof applyShellLanguage === 'function') applyShellLanguage(lang);
+            for (var a of document.querySelectorAll('a[data-workspace-route]')) {
+                var next = new URL(a.href,location.href);
+                if (next.origin !== location.origin) continue;
+                next.searchParams.set('lang',lang);
+                a.href = next.pathname + next.search + next.hash;
+            }
         }
+
+        // No location, status, procedure or interaction detail goes to a
+        // global analytics hook. These are private choices even without a name.
+        function analytics() {}
+
+        // The optional checklist bridge is only needed on this explicit route.
+        // Preserve script order and keep the intake usable if a file fails.
+        var progressReady = Promise.all(['checklist-copy', 'checklist-progress', 'preparation-evidence', 'waymaker-progress'].map(function (name) {
+            return new Promise(function (done) {
+                var script = document.createElement('script');
+                script.async = false;
+                script.src = 'assets/js/' + name + '.js';
+                script.onload = script.onerror = function () { done(); };
+                document.head.appendChild(script);
+            });
+        }));
 
         var root = document.getElementById('waymakerNavigatorRoot');
         if (!root) return;
         document.body.classList.add('wm-active');
+        var skip = document.querySelector('.skip-link');
+        if (skip) {
+            skip.href = '#waymakerNavigatorRoot';
+            root.tabIndex = -1;
+        }
         try {
             window.__waymakerNav = window.WaymakerNavigator.createNavigator({
                 root: root, apiBase: apiBase, getRecords: getRecords,
                 onAskFollowup: onAskFollowup, cancelFollowup: cancelFollowup, openHiKorea: openHiKorea, analytics: analytics,
-                initialScenario: navInitialScenario
+                initialScenario: navInitialScenario, progressReady: progressReady, onLocaleChange:onLocaleChange
             }).mount();
         } catch (e) {
             // If the navigator fails to mount, fall back to the legacy chat surface
             // rather than showing a blank page.
             document.body.classList.remove('wm-active');
-            if (window.console && console.error) console.error('Waymaker navigator failed to mount:', e);
+            if (window.console && console.error) console.error('Waymaker navigator unavailable');
         }
         // Deep link ai.html#legalSourceSearchRoot → scroll to the research panel
         // once the navigator surface (which makes it visible) has mounted.

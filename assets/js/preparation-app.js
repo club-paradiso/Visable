@@ -284,6 +284,25 @@ function migration(parent,task,rows){
     }catch{action.disabled=false;action.textContent=text('목록을 읽지 못했어요. 다시 시도','Could not read checklist. Retry');}
   });
 }
+// A different source edition or a merely similar label must never supply a
+// check. Re-read immediately before copying only the listed matches.
+function packetImport(parent,task,rows){
+  const bridge=window.VisablePacketProgress;
+  const matches=bridge?.matches(task,rows)||[];
+  if(!matches.length)return;
+  const box=el(parent,'div','','screen packet-import');
+  const list=el(box,'p','Waymaker · '+task.current+' · '+task.version+' · '+matches.map(x=>x.r.label).join(', '));
+  list.setAttribute('role','status');
+  const action=btn(box,text('표시된 항목만 가져오기','Import these items only'),()=>{
+    const fresh=bridge.matches(task,rows);
+    if(fresh.length!==matches.length||fresh.some((x,i)=>x.r.id!==matches[i].r.id)){
+      action.disabled=true;list.textContent=VisableChecklistText(lang).changed;return;
+    }
+    const items={...task.items};
+    for(const {r,state} of matches)items[r.id]={...state,checked:true};
+    save({...task,items},'checklist',true);
+  });
+}
 function checklist(root,task,{rows,done,pending,count,canEdit},personal){
   const s=section(root,'checklist','02',personal?t.steps:t.checklist);
   if(!rows.length){
@@ -291,7 +310,7 @@ function checklist(root,task,{rows,done,pending,count,canEdit},personal){
     link(s,text('전체 체크리스트','All checklists'),'immigration-checklists.html?lang='+lang+(task.procedure==='address'?'':'&procedure='+task.procedure+'&code='+task.current));return;
   }
   if(!canEdit)link(s,text('먼저 위의 조건을 읽고 확인하세요.','Review the conditions first.'),'#conditions');
-  if(canEdit)migration(s,task,rows);
+  if(canEdit){migration(s,task,rows);packetImport(s,task,rows);}
   if(canEdit){
     const stat=el(s,'div','','stat');stat.setAttribute('aria-live','polite');
     if(count)el(stat,'strong',done+' / '+count);

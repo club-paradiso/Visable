@@ -114,7 +114,7 @@
   display: flex; align-items: center; min-height: 56px; padding: 0.7rem 1rem;
   border: 1.5px solid var(--wm-bd); border-radius: var(--wm-radius);
   background: var(--wm-card); color: var(--wm-t1);
-  font: 750 1rem/1.3 var(--wm-ff); cursor: pointer; text-align: left;
+  font: 750 1rem/1.3 var(--wm-ff); cursor: pointer; text-align: start;
   transition: border-color 0.15s, background 0.15s;
 }
 .wm-chip:hover { border-color: var(--wm-ac); background: var(--wm-card2); }
@@ -133,7 +133,7 @@
   display: flex; align-items: center; gap: 0.7rem; min-height: var(--wm-touch);
   padding: 0.55rem 0.8rem; border: 1px solid var(--wm-bd); border-radius: var(--wm-radius-sm);
   background: var(--wm-card); color: var(--wm-t1); font: 650 0.95rem/1.3 var(--wm-ff);
-  cursor: pointer; text-align: left; width: 100%;
+  cursor: pointer; text-align: start; width: 100%;
 }
 .wm-status-row:hover { border-color: var(--wm-ac); background: var(--wm-card2); }
 .wm-status-row:focus-visible { outline: 2px solid var(--wm-ac); outline-offset: 2px; }
@@ -148,7 +148,7 @@
   min-height: var(--wm-touch); padding: 0.7rem 1rem;
   border: 1.5px solid var(--wm-bd); border-radius: var(--wm-radius);
   background: var(--wm-card); color: var(--wm-t1); font: 750 1rem/1.3 var(--wm-ff);
-  cursor: pointer; text-align: left; width: 100%;
+  cursor: pointer; text-align: start; width: 100%;
 }
 .wm-proc-row:hover { border-color: var(--wm-ac); background: var(--wm-card2); }
 .wm-proc-row:focus-visible { outline: 2px solid var(--wm-ac); outline-offset: 2px; }
@@ -164,7 +164,23 @@
 /* ---------- packet ---------- */
 .wm-packet { display: flex; flex-direction: column; gap: var(--wm-gap); padding-bottom: 1rem; }
 .wm-card { border: 1px solid var(--wm-bd); border-radius: var(--wm-radius); background: var(--wm-card); padding: var(--wm-pad); }
-.wm-card-hero { background: linear-gradient(180deg, var(--wm-card2), var(--wm-card)); border-color: var(--wm-ac2); }
+.wm-card-hero, .wm-card-next { padding: 0; border: 0; background: none; }
+.wm-card-hero { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
+.wm-card-hero .wm-kicker { display: none; }
+.wm-packet { overflow-wrap: anywhere; }
+.wm-root :is(button, a, summary):focus-visible { outline: 2px solid var(--wm-ac); outline-offset: 2px; }
+.wm-card-next { padding-inline-start: .85rem; border-inline-start: 3px solid var(--wm-ac); border-radius: 0; }
+.wm-expand-actions {
+  display: flex; align-items: center; justify-content: space-between; text-align: start;
+  width: 100%; min-height: 44px; padding: 0 .25rem 0 0; background: none; border: 0;
+  font: 700 1rem/1.45 var(--wm-ff); color: var(--wm-ac); cursor: pointer;
+}
+.wm-expand-actions::after { content: '+'; font-size: 1.35rem; }
+.wm-expand-actions[aria-expanded=true]::after { content: '−'; }
+.wm-scope-buttons { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.65rem; }
+.wm-scope-buttons button { max-width:100%; min-width:0; text-align:start; overflow-wrap:anywhere; }
+.wm-scope-buttons bdi { flex-shrink:0; }
+.wm-scope-note { font-weight:600; line-height:1.55; }
 .wm-kicker { font-size: 0.74rem; font-weight: 850; letter-spacing: 0.04em; text-transform: uppercase; color: var(--wm-ac); margin-bottom: 0.35rem; }
 .wm-packet-title { font-size: 1.2rem; font-weight: 850; color: var(--wm-t1); display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; outline: none; }
 .wm-packet-title:focus-visible { outline: 2px solid var(--wm-ac); outline-offset: 3px; }
@@ -201,13 +217,15 @@
 .wm-channel-list a { color: var(--wm-ac); }
 
 /* ---------- accordions ---------- */
-.wm-accordions { display: flex; flex-direction: column; gap: 0.55rem; }
-.wm-acc { border: 1px solid var(--wm-bd); border-radius: var(--wm-radius); background: var(--wm-card); overflow: hidden; }
+.wm-accordions { display: flex; flex-direction: column; }
+.wm-acc { border-top: 1px solid var(--wm-bd); }
+.wm-acc-open { background: var(--wm-card); border-radius: var(--wm-radius-sm); }
+.wm-acc-head .wm-cov-badge { max-width: 50%; }
 .wm-acc-head {
   display: flex; align-items: center; gap: 0.55rem; width: 100%;
   min-height: var(--wm-touch); padding: 0.7rem 0.9rem;
   background: transparent; border: 0; color: var(--wm-t1);
-  font: 800 0.98rem/1.3 var(--wm-ff); cursor: pointer; text-align: left;
+  font: 800 0.98rem/1.3 var(--wm-ff); cursor: pointer; text-align: start;
 }
 .wm-acc-head:focus-visible { outline: 2px solid var(--wm-ac); outline-offset: -2px; }
 .wm-acc-title { flex: 1; overflow-wrap: anywhere; }
@@ -218,19 +236,27 @@
 .wm-acc-body p { margin: 0.4rem 0; overflow-wrap: anywhere; }
 
 /* ---------- documents / checklist ---------- */
-.wm-doc-group-label { margin: 0.7rem 0 0.3rem; color: var(--wm-ac); font-size: 0.78rem; font-weight: 850; letter-spacing: 0.02em; }
-.wm-doc-row { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0; min-height: 44px; border-bottom: 1px dashed var(--wm-bd); }
-.wm-doc-check { flex-shrink: 0; width: 24px; height: 24px; margin-top: 0.45rem; accent-color: var(--wm-ac); cursor: pointer; }
-.wm-doc-main { min-width: 0; flex: 1; }
-/* The label (clickable via for=) is the real tap target — keep it >=44px tall. */
-.wm-doc-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-height: 44px; cursor: pointer; }
-.wm-doc-name { font-weight: 650; color: var(--wm-t1); overflow-wrap: anywhere; }
-.wm-tag { font-size: 0.7rem; font-weight: 800; padding: 0.2rem 0.45rem; border-radius: 999px; }
-.wm-tag-form { background: var(--wm-acL); color: var(--wm-ac); border: 1px solid var(--wm-ac2); }
-.wm-doc-cond { margin-top: 0.25rem; font-size: 0.82rem; color: var(--wm-t2); overflow-wrap: anywhere; }
-.wm-doc-where { margin-top: 0.25rem; font-size: 0.8rem; color: var(--wm-t3); overflow-wrap: anywhere; }
-.wm-doc-where-label { font-weight: 800; color: var(--wm-t2); }
-
+.wm-progress-count { display: flex; flex-wrap:wrap; align-items:baseline; justify-content: space-between; gap:.4rem; margin:.35rem 0 .8rem; }
+.wm-progress-count progress { flex:1 0 100%; width:100%; height:.6rem; accent-color:var(--wm-ac); }
+.wm-store-mode { font-size:.875rem; color:var(--wm-t2); }
+.wm-doc-group-label { margin:1rem 0 .3rem; color:var(--wm-ac); font-size:.94rem; font-weight:750; }
+.wm-doc-row { display:grid; grid-template-columns: minmax(0,1fr) 44px; align-items:start; column-gap:.45rem; padding:.35rem 0; border-bottom:1px solid var(--wm-bd); }
+.wm-doc-label { display:flex; align-items:flex-start; gap:.65rem; padding-block:.6rem; min-height:44px; cursor:pointer; }
+.wm-doc-check { flex:0 0 auto; width:22px; height:22px; margin:.1rem 0 0; accent-color:var(--wm-ac); cursor:pointer; }
+.wm-doc-check:focus-visible { outline:2px solid var(--wm-ac); outline-offset:3px; }
+.wm-doc-name { font-size:1rem; font-weight:600; line-height:1.55; color:var(--wm-t1); overflow-wrap:anywhere; text-align:start; }
+.wm-doc-help { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; color:var(--wm-ac); cursor:pointer; }
+.wm-doc-help span { display:grid; place-items:center; width:23px; height:23px; font:700 16px/1 Georgia,serif; border:1.5px solid currentColor; border-radius:50%; }
+.wm-doc-help:hover span { color:var(--wm-t1); }
+.wm-doc-main { grid-column:1/-1; min-width:0; padding-inline-start:2.05rem; }
+.wm-doc-main:empty { display:none; }
+.wm-doc-cond, .wm-doc-where { font-size:.94rem; line-height:1.6; color:var(--wm-t2); overflow-wrap:anywhere; }
+.wm-source-pdf { display:inline-flex; align-items:center; min-height:44px; padding-inline:.5rem; }
+.wm-copy-text { width:100%; font-size:1rem; min-height:10rem; margin-top:.5rem; padding:.6rem; color:var(--wm-t1); background:var(--wm-card); border:1px solid var(--wm-bd); }
+.wm-old-checks summary, .wm-checklist-privacy summary { min-height:44px; padding:.6rem 0; cursor:pointer; }
+.wm-checklist-btns .wm-btn { max-width:100%; overflow-wrap:anywhere; white-space:normal; }
+.wm-root .wm-checklist-save { font-weight:740; }
+.wm-checklist-save:disabled { cursor:default; }
 .wm-checklist-foot { margin-top: 0.8rem; }
 .wm-checklist-hint { margin-bottom: 0.5rem; }
 .wm-checklist-btns { display: flex; flex-wrap: wrap; gap: 0.45rem; }
@@ -249,14 +275,15 @@
 .wm-verify-list { margin: 0.4rem 0 0; padding-left: 1.2rem; }
 .wm-verify-list li { color: var(--wm-t1); font-size: 0.9rem; margin: 0.2rem 0; }
 
-/* ---------- bottom action bar (sticky, safe-area) ---------- */
+/* In flow, including with the on-screen keyboard. A stack of persistent
+   action buttons previously covered most of a short phone screen. */
 .wm-actionbar {
-  position: sticky; bottom: 0; z-index: 5;
-  display: flex; flex-direction: column; gap: 0.5rem;
-  margin: 0.5rem calc(-1 * var(--wm-pad)) 0; padding: 0.75rem var(--wm-pad) calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, transparent, var(--wm-bg) 28%);
-  backdrop-filter: blur(6px);
+  display:flex; flex-direction:column; gap:.6rem;
+  padding-block:.8rem calc(.8rem + env(safe-area-inset-bottom, 0px));
+  border-top:1px solid var(--wm-bd);
 }
+.wm-actionbar > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.wm-actionbar .wm-ai-wrap { flex-basis:auto; }
 
 /* ---------- AI follow-up (secondary) ---------- */
 .wm-ai-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -303,9 +330,6 @@ html[data-editorial-theme="archive_diary"] .wm-cov-none { background: rgba(138,4
 }
 @media (max-width: 430px) {
   .wm-decision-grid { grid-template-columns: 1fr; }
-  /* Override the padding TOKEN (not padding directly) so the sticky action bar's
-     negative margin (calc(-1 * var(--wm-pad))) stays edge-aligned with the root
-     padding — otherwise the bar overhangs and forces horizontal scroll. */
   .wm-root { --wm-pad: 1rem; --wm-gap: 0.8rem; line-height: 1.65; }
   .wm-head { gap: 0.75rem; padding-top: 0.85rem; padding-bottom: 0.75rem; }
   .wm-title { font-size: 1.06rem; line-height: 1.35; letter-spacing: -0.015em; }
@@ -327,19 +351,13 @@ html[data-editorial-theme="archive_diary"] .wm-cov-none { background: rgba(138,4
   .wm-search { min-height: 50px; padding: 0.72rem 0.9rem; line-height: 1.4; }
   .wm-status-results { gap: 0.5rem; }
   .wm-status-row, .wm-proc-row { min-height: 52px; padding: 0.72rem 0.85rem; font-size: 0.94rem; line-height: 1.42; }
-  .wm-card { padding: 1rem; border-radius: 14px; }
-  .wm-packet { gap: 0.8rem; }
+  .wm-card-warn { padding: 1rem; border-radius: 10px; }
+  .wm-packet { gap: 0.55rem; }
   .wm-packet-title { font-size: 1.15rem; line-height: 1.4; }
   .wm-hero-summary, .wm-next-list li, .wm-warn-body, .wm-acc-body, .wm-ai-out { line-height: 1.65; }
   .wm-acc-head { min-height: 52px; padding: 0.75rem 0.85rem; font-size: 0.96rem; line-height: 1.4; }
   .wm-acc-body { padding: 0 0.85rem 0.9rem; font-size: 0.92rem; }
-  .wm-doc-row { gap: 0.7rem; padding: 0.55rem 0; }
-  .wm-doc-name { line-height: 1.5; }
-  .wm-doc-cond, .wm-doc-where, .wm-final-note, .wm-ai-note { line-height: 1.58; }
-  .wm-actionbar {
-    gap: 0.6rem; padding: 0.8rem var(--wm-pad) calc(0.8rem + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(180deg, transparent, var(--wm-bg) 22%);
-  }
+  .wm-final-note, .wm-ai-note { line-height: 1.58; }
 }
 @media (max-width: 390px) {
   .wm-title { font-size: 1.02rem; }

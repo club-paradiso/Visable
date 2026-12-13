@@ -38,6 +38,19 @@ function section(name) { console.log('\n• ' + name); }
 section('Status catalog covers all canonical statuses');
 const catalog = WM.buildStatusCatalog(records);
 ok(catalog.length === records.length, `catalog has ${records.length} entries (got ${catalog.length})`);
+const compact = WM.buildStatusCatalog(JSON.parse(readFileSync(join(ROOT,'data/navigator-catalog.json'),'utf8')).visas);
+ok(compact.length===catalog.length,'compact catalog preserves every selectable entry');
+for(const source of catalog){
+  const row=compact.find(x=>x.code===source.code);
+  ok(!!row && JSON.stringify(row.subCodes.map(x=>x.code))===JSON.stringify(source.subCodes.map(x=>x.code)),
+    source.code+' preserves all subtype codes');
+  ok(!!row && JSON.stringify(WM.proceduresForStatus(row))===JSON.stringify(WM.proceduresForStatus(source)),
+    source.code+' has the same procedure mappings and availability');
+}
+for(const [query,target] of [['D22','D-2'],['E74','E-7'],['e–7–4R','E-7'],['student','D-2'],['marriage','F-6'],['D-4-2K','D-4-2K']]){
+  ok(WM.filterStatusCatalog(compact,query)[0]?.code===target,query+' prioritizes '+target);
+}
+ok(!WM.filterStatusCatalog(compact,'D-2-99').length,'unlisted subtype never falls back to a different code');
 const byCode = Object.fromEntries(catalog.map((s) => [s.code, s]));
 ['D-2', 'F-4', 'F-6', 'E-7', 'F-5', 'G-1', 'A-1', 'H-2', 'B-1', 'YOUTH-STAY', 'REGION-S', 'K-STAR'].forEach((c) => {
   ok(byCode[c], `catalog contains ${c}`);
@@ -149,6 +162,10 @@ ok(WM.sourceCoverageLabel('full', 'ko') !== WM.sourceCoverageLabel('limited', 'k
 section('KO/EN navigator string parity');
 const koKeys = Object.keys(WM.STRINGS.ko).sort();
 const enKeys = Object.keys(WM.STRINGS.en).sort();
+for (const [locale,strings] of Object.entries(WM.STRINGS)) {
+  const missing=koKeys.filter(k=>typeof strings[k]!=='string' || !strings[k].trim());
+  ok(!missing.length,locale+' has controls for every label. Missing '+missing.join(', '));
+}
 ok(koKeys.length === enKeys.length, `same number of KO (${koKeys.length}) and EN (${enKeys.length}) keys`);
 koKeys.forEach((k) => ok(WM.STRINGS.en[k] != null && String(WM.STRINGS.en[k]).length > 0, `EN string exists for key '${k}'`));
 enKeys.forEach((k) => ok(WM.STRINGS.ko[k] != null && String(WM.STRINGS.ko[k]).length > 0, `KO string exists for key '${k}'`));
