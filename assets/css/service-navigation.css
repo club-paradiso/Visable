@@ -78,6 +78,8 @@ dialog.vs-library h3 {font-size:21px;line-height:1.4;margin:22px 0 8px;color:inh
 dialog.vs-library p,dialog.vs-library ul {margin:10px 0;font-size:16px;color:inherit;line-height:1.65}
 dialog.vs-library :is(ul,ol){padding-inline-start:22px}
 dialog.vs-library :is(a,button),button.vs-doc-open {font:inherit;font-size:16px;font-weight:600;line-height:1.45;text-align:start;min-height:44px;padding:8px 2px;border:0;background:transparent;color:var(--sheet-accent,var(--vs-ac-text,#3546a5));cursor:pointer}
+dialog.vs-library :is(button,a) {min-inline-size:44px;justify-content:center}
+dialog.vs-library header button {text-align:center}
 dialog.vs-library a {display:inline-flex;text-decoration:underline}
 dialog.vs-library input {box-sizing:border-box;width:100%;min-height:48px;background:inherit;color:inherit;border:1px solid currentColor;padding:8px 12px;border-radius:8px;font-size:16px}
 dialog.vs-library .dl-rule {color:inherit;border-inline-start:3px solid var(--sheet-accent);padding:.4em .8em;margin:1em 0;background:transparent}
@@ -85,8 +87,8 @@ dialog.vs-library .dl-rule p {margin:.3em 0 0}
 dialog.vs-library .dl-note {padding:9px 0;font-size:15px;color:var(--sheet-sub)}
 dialog.vs-library .dl-canonical {font-size:16px;margin-top:4px;color:var(--sheet-sub)}
 dialog.vs-library .dl-tip {margin-block:18px}
-dialog.vs-library .dl-title:focus {outline:2px solid var(--sheet-accent);outline-offset:5px}
-dialog.vs-library .dl-title:focus:not(:focus-visible) {outline-color:transparent}
+/* Focus moves to a heading for reading, not to an editable field. */
+dialog.vs-library .dl-title[tabindex]:focus {outline:0;border-inline-start:3px solid var(--sheet-accent);padding-inline-start:10px}
 dialog.vs-library .dl-links a {align-items:center}
 dialog.vs-library :is(p,small,article)[lang=ko],dialog.vs-library :is(p,small,article)[lang=en] {direction:ltr}
 dialog.vs-library .dl-list button small {color:var(--sheet-sub);margin-top:3px}
@@ -106,7 +108,31 @@ dialog.vs-library :focus-visible {outline:3px solid var(--sheet-accent);outline-
 .vs-sheets:focus-visible { outline:3px solid var(--sheet-accent,#4354b1); }
 dialog.vs-library .dl-condition { font-weight:700; border-inline-start:3px solid var(--sheet-accent); padding-inline-start:10px; }
 dialog.vs-library article > div > details { border-top:1px solid var(--sheet-line); }
-dialog.vs-library summary { font-size:16px; line-height:1.5; font-weight:650; padding-block:13px; min-height:44px; cursor:pointer; }
+dialog.vs-library summary {
+  display:flex;
+  align-items:baseline;
+  gap:12px;
+  list-style:none;
+  font-size:16px;
+  line-height:1.5;
+  font-weight:650;
+  padding-block:13px;
+  min-height:44px;
+  cursor:pointer;
+}
+dialog.vs-library summary::-webkit-details-marker {display:none}
+dialog.vs-library summary::before {
+  content:'';
+  flex:none;
+  inline-size:8px;
+  block-size:8px;
+  border-block-end:2px solid currentColor;
+  border-inline-end:2px solid currentColor;
+  transform:translateY(-.11em) rotate(-45deg);
+}
+[dir=rtl] dialog.vs-library summary::before {transform:translateY(-.11em) rotate(45deg)}
+dialog.vs-library details[open] > summary::before {transform:translateY(-.25em) rotate(45deg)}
+[dir=rtl] dialog.vs-library details[open] > summary::before {transform:translateY(-.25em) rotate(-45deg)}
 dialog.vs-library .document-help-section,dialog.vs-library .document-help-step { background:none; color:inherit; padding:0 0 8px; margin:0; border:0; }
 dialog.vs-library .document-help-section h3 { font-size:17px; }
 dialog.vs-library .document-help-warning { font-size:16px; color:inherit; background:none; border:0; border-inline-start:3px solid var(--sheet-accent); padding:0 12px; margin-block:8px 16px; }

@@ -312,12 +312,6 @@ body.civic-refresh.searched #hero .logo-area .brand-wordmark-img:not(#vt-a) { ma
    dark keeps its own white mark) */
 :root[data-vt] body.civic-refresh.searched:not([data-theme="dark"]) #hero .brand-wordmark-img:not(#vt-a) { content: url("../brand/logos/visable-wordmark-blue.svg"); filter: none; }
 
-/* Visable (default) result: the dark answer card painted the "확인한 내용" answers
-   in the same ink as the card (contrast 1.0) and greyed the scenario line */
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-answered-item { color: #F2F1EC; }
-:root[data-vt="default"] #statusGuidance .sg-answer :is(.sg-answered-label, .sg-scenario) { color: #C3C6CE; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-link { color: #C3C8F2; }
-
 /* side column starts level with the main column */
 @media (min-width: 1024px) {
   :root[data-vt] #statusGuidance[data-vl="aside"] .vl-grid { margin-top: 24px; }
