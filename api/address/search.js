@@ -12,7 +12,8 @@ const { createHash } = require("node:crypto");
  * JUSO approval key: JUSO_API_KEY (Vercel server environment only).
  */
 const UPSTREAM = "https://business.juso.go.kr/addrlink/addrLinkApi.do";
-const RESTRICTED = /(?:\b\d{6}[-\s]?\d{7}\b|\b01[016789][-.\\s]?\d{3,4}[-.\\s]?\d{4}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i;
+const RESTRICTED = /(?:\d{6}[-\s]?\d{7}|01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i;
+const PRIVATE_UNIT = /(?:\d{1,5}\s*동\s*\d{1,5}\s*호|(?:^|[\s,])\d{1,5}\s*호(?:실)?(?:$|\s)|\b(?:unit|apt\.?|apartment|suite)\s*#?\s*\d+)/i;
 const BAD_CHARS = /[\r\n<>%=[\]{};]/;
 
 /*
@@ -74,7 +75,7 @@ async function handler(req, res) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
      typeof payload.keyword !== "string") return send(res, 400, "INVALID_QUERY");
   const keyword = payload.keyword.trim().replace(/\s+/gu, " ");
-  if (RESTRICTED.test(keyword)) return send(res, 400, "SENSITIVE_QUERY");
+  if (RESTRICTED.test(keyword.normalize("NFKC")) || PRIVATE_UNIT.test(keyword.normalize("NFKC"))) return send(res, 400, "SENSITIVE_QUERY");
   if (invalidKeyword(keyword)) return send(res, 400, "INVALID_QUERY");
 
   const key = String(process.env.JUSO_API_KEY || "").trim();

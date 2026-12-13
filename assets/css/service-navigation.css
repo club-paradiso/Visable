@@ -85,3 +85,19 @@ dialog.vs-library small {display:block;color:inherit;font-weight:400;font-size:1
 dialog.vs-library .dl-links {display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--sheet-line);margin-top:20px}
 dialog.vs-library :focus-visible {outline:3px solid var(--sheet-accent);outline-offset:-2px}
 @media(max-width:600px){dialog.vs-library {margin-block:auto 0;border-radius:16px 16px 0 0}}
+
+.vs-blank, .dl-notes { color:inherit; margin:14px 0; min-width:0; max-width:100%; }
+.vs-blank summary,.dl-notes summary { min-height:46px; padding-block:11px; cursor:pointer; font-weight:650; font-size:16px; line-height:1.5; }
+.vs-blank .dl-links { display:flex; gap:24px; align-items:center; }
+.vs-blank :is(button,a) { font:inherit; background:none; border:none; font-size:16px; text-decoration:underline; color:inherit; cursor:pointer; min-height:44px; }
+.vs-sheets { max-width:100%; overflow:auto; max-height:65vh; max-height:65dvh; border:1px solid var(--sheet-line,#babcc7); }
+.vs-sheets img:not([hidden]) { display:block; width:100%; max-width:100%; height:auto; }
+.vs-sheets.magnify img:not([hidden]) { width:auto; max-width:none; }
+.vs-sheets:focus-visible { outline:3px solid var(--sheet-accent,#4354b1); }
+dialog.vs-library .dl-condition { font-weight:700; border-inline-start:3px solid var(--sheet-accent); padding-inline-start:10px; }
+dialog.vs-library article > div > details { border-top:1px solid var(--sheet-line); }
+dialog.vs-library summary { font-size:16px; line-height:1.5; font-weight:650; padding-block:13px; min-height:44px; cursor:pointer; }
+dialog.vs-library .document-help-section,dialog.vs-library .document-help-step { background:none; color:inherit; padding:0 0 8px; margin:0; border:0; }
+dialog.vs-library .document-help-section h3 { font-size:17px; }
+dialog.vs-library .document-help-warning { font-size:16px; color:inherit; background:none; border:0; border-inline-start:3px solid var(--sheet-accent); padding:0 12px; margin-block:8px 16px; }
+dialog.vs-library .document-help-chips { display:flex; gap:12px; font-size:15px; }

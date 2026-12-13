@@ -16,6 +16,7 @@
 <script src="assets/js/immigration-checklists.js" defer></script>
 <link rel="stylesheet" href="assets/css/service-navigation.css">
 <script defer src="assets/js/journey-copy.js"></script>
+<script defer data-doc-render-only src="assets/js/document-help.js"></script>
 <script defer src="assets/js/document-library.js"></script>
 <script defer src="assets/js/service-navigation.js"></script>
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
@@ -97,7 +98,7 @@
     <option value="uk">Українська (UK)</option>
    </select>
   </label>
-  <button type="button" id="operator-mode-toggle" class="quiet-button operator-pill" aria-pressed="false" title="데이터 관리자 전용 편집 모드">
+  <button type="button" id="operator-mode-toggle" hidden class="quiet-button operator-pill" aria-pressed="false" title="데이터 관리자 전용 편집 모드">
    <span class="op-dot" aria-hidden="true"></span>
    <span class="op-text">운영자 모드</span>
   </button>
@@ -107,20 +108,22 @@
 
 <main id="main-content">
  <!-- Hero Section -->
- <section class="hero" aria-labelledby="page-title">
-  <div class="hero-content">
+ <section class="ic-intro" aria-labelledby="page-title">
+  <div class="ic-intro-content">
    <p class="eyebrow" id="hero-eyebrow">IMMIGRATION DOCUMENTS / 2026.09</p>
    <h1 id="page-title">내 상황에 맞는 서류,<br><span>필요한 것부터 쉽고 확실하게.</span></h1>
    <p class="hero-copy" id="hero-copy">체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.</p>
-   <div class="hero-meta">
+   <div class="ic-links">
+    <button type="button" class="vs-doc-open" id="ic-library" data-library="">서류 사전</button>
+    <details><summary id="ic-source">공식 자료</summary>
+    <div class="hero-meta">
     <span class="meta-badge"><strong id="hero-meta-cases">647개</strong> 세부 상황</span>
     <span class="meta-badge"><strong id="hero-meta-offices">26개</strong> 관할관서 대응</span>
     <span class="meta-badge">법무부 매뉴얼 편집본</span>
+    </div>
+    <a href="manual.html" id="ic-manual">매뉴얼 원문 읽기</a>
+    </details>
    </div>
-  </div>
-  <div class="hero-symbol" aria-hidden="true">
-   <span>V</span>
-   <i>DOCUMENT GUIDE</i>
   </div>
  </section>
 

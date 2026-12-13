@@ -2055,3 +2055,25 @@ body.rtl-layout {
 .stepper-btn { min-width: 44px; }
 .aside-card a, .footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .aside-details > summary { padding-block: 12px; }
+
+/* Let the first decision, local status and source edition share the screen. */
+.ic-intro { margin:0 0 20px; text-align:start; }
+.ic-intro h1 { font-size:clamp(23px,3vw,32px); line-height:1.32; letter-spacing:-.025em; margin:8px 0; overflow-wrap:anywhere; }
+.ic-intro h1 br { display:none; }
+.ic-intro h1 span::before { content:" "; }
+.ic-intro p.hero-copy { font-size:16px; line-height:1.6; margin:0; color:inherit; }
+.ic-intro p.eyebrow { color:inherit; font-size:14px; }
+.ic-links { display:flex; gap:4px 22px; align-items:start; flex-wrap:wrap; }
+.ic-links summary { font-size:16px; padding-block:10px; min-height:44px; cursor:pointer; }
+.ic-links a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; }
+.ic-links .meta-badge { color:inherit; background:none; border:0; padding:0; }
+#operator-mode-toggle[hidden] { display:none; }
+.checklist-item .vs-doc-open { display:block; width:fit-content; }
+@media print { .ic-links,.checklist-item .vs-doc-open {display:none;} }
+#cards .ic-reference summary { font-size:16px; min-height:46px; padding:11px 0; cursor:pointer; color:inherit; }
+#cards .doc-card .card-tail { padding-top:4px; }
+#cards .ic-reference[open] .card-provenance { padding-bottom:12px; }
+@media print {
+  #cards .ic-reference > :not(summary) { display:block; }
+  #cards .ic-reference summary { display:none; }
+}

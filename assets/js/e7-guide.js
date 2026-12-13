@@ -153,12 +153,66 @@
     </div>`;
   }
   const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
+  // These are discovery terms, never evidence of an occupation. Every displayed
+  // candidate comes from ALL_OCC and must be selected before self-assessment.
+  const occupationTerms = [
+    [/^(webdev(eloper)?|웹개발|网站开发|网页开发)$/, '웹개발자'],
+    [/^(developer|programmer|coder|개발자|프로그래머|程序员|软件开发)$/, '소프트웨어개발자|웹개발자|네트워크시스템개발자'],
+    [/^(chef|cook|요리사|주방|厨师|餐厅厨师)$/, '주방장및조리사'],
+    [/^(welder|용접|焊工)$/, '용접공'],
+    [/^(hotelreception(ist)?|호텔프론트|酒店前台)$/, '호텔접수사무원'],
+    [/^(designer|设计师)$/, '디자이너'],
+    [/^(translator|interpreter|통번역|翻译)$/, '번역가·통역가'],
+    [/^(nurse|护士)$/, '간호사'],
+    [/^(caregiver|护理员)$/, '요양보호사'],
+    [/^(marketing|마케팅|市场营销)$/, '광고및홍보전문가'],
+    [/^(datascientist|데이터분석|数据分析)$/, '데이터전문가']
+  ];
+  const compact=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s‐‑–—-]/g,'');
+  const lookups={
+    ko:['관련 직종 후보입니다. 실제 업무와 자격요건을 대조하세요.','직업·산업분류 코드 찾기','변경한 내용을 다시 확인하세요.','매뉴얼 직종코드 대조표를 불러오지 못했어요. 공식 원문에서 코드를 확인하세요.'],
+    en:['Possible matches only. Compare the actual duties and requirements.','Occupation and industry codes','Check the edited information again.','The code comparison could not load. Verify codes in the official manual.'],
+    zh:['以下仅为可能相关的职业，请核对实际工作和资格条件。','职业和行业分类代码','请重新核对修改后的内容。','无法加载职业代码对照表。请核对官方手册。']
+  };
   function filterList(key, q, group) {
     const list = $(`[data-list="${key}"]`); if (!list) return;
-    q = (q || '').trim().toLowerCase();
-    if (!q && !group) { list.innerHTML = ''; return; }
-    const found = DATA.ALL_OCC.filter((o) => (group ? o.group === group : true) && (!q || [o.name, o.code, o.examples, o.desc].some((s) => String(s || '').toLowerCase().includes(q))));
-    list.innerHTML = `<div class="count">${found.length}${LANG === 'ko' ? '개' : ' ' + t('results')}</div>` + (found.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}">${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span></button>`).join('') || `<p class="muted small">${esc(t('noResults'))}</p>`);
+    const scope=list.closest('[data-picker]');
+    if (group!==undefined) scope.dataset.groupFilter=group;
+    const selected=scope.dataset.groupFilter||'';
+    $$('[data-g]',scope).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===selected)));
+    const text=compact(q);
+    if (!text && !selected) { list.replaceChildren(); return; }
+    const alias=occupationTerms.find(([pattern])=>pattern.test(text))?.[1].split('|');
+    const ranked=[];
+    for(const o of DATA.ALL_OCC){
+      if (selected && o.group!==selected) continue;
+      const name=compact(o.name),code=compact(o.code);
+      const rank=code===text?8:name===text?7:code.startsWith(text)?6:name.includes(text)?5:
+        alias?.some(w=>name.includes(w))?4:compact(o.examples).includes(text)?3:compact(o.desc).includes(text)?2:0;
+      if(rank)ranked.push({o,rank});
+    }
+    const found=ranked.sort((a,b)=>b.rank-a.rank).map(x=>x.o);
+    const title=`${found.length}${LANG==='ko'?'개':' '+t('results')}`;
+    list.innerHTML = `<p class="count">${esc(title)}${alias?' · '+esc(lookups[LANG][0]):''}</p>`;
+    if (!found.length) {
+      list.insertAdjacentHTML('beforeend',`<p class="muted small">${esc(t('noResults'))}</p>
+        <a class="btn sec sm" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a>`);
+      return;
+    }
+    let offset=0;
+    function next(focus) {
+      const batch=found.slice(offset,offset+10);
+      list.insertAdjacentHTML('beforeend',batch.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}">${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span></button>`).join(''));
+      if(focus)$$('[data-act="pick"]',list)[offset]?.focus();
+      offset+=batch.length;
+      if(offset>=found.length)return;
+      const more=document.createElement('button');
+      more.type='button';more.className='btn sec occ-more';
+      more.textContent=(window.VisableJourneyText?.().more||'More')+' · '+(found.length-offset);
+      more.onclick=()=>{more.remove();next(true);};
+      list.append(more);
+    }
+    next(false);
   }
   function setPick(key, code) {
     const o = code ? occBy(code) : null;
@@ -167,7 +221,7 @@
     if (root) {
       $('[data-chosen]', root).hidden = !o; $('[data-chosen]', root).innerHTML = o ? chosenHtml(PICK[key]) : '';
       $('[data-search]', root).hidden = !!o;
-      if (!o) { const q = $('[data-q]', root); q.value = ''; filterList(key, ''); q.focus(); }
+      if (!o) { const q = $('[data-q]', root); filterList(key, q.value); q.focus(); }
     }
     ON_PICK[key] && ON_PICK[key](PICK[key]);
   }
@@ -209,12 +263,12 @@
       <h3>${esc(t('visaStay'))}</h3><p>1회 체류기간 상한: <b>${esc(o.visa)}</b> · 근무처 변경·추가: <b>${o.wc === 'permit' ? '사전 허가 필요' : '15일 이내 신고'}</b>${guarantee ? ' · 신원보증서 제출 직종' : ''}</p>
       ${o.docs && o.docs.length ? `<h3>${esc(t('extraDocs'))}</h3><ul class="list small">${o.docs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
       ${o.notes && o.notes.length ? `<h3>${esc(t('cautions'))}</h3><ul class="list small">${o.notes.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
-      <div class="row noprint" style="margin-top:14px"><a class="btn sm" href="#foreigner" data-act="use" data-code="${esc(o.code)}" data-to="foreigner">${esc(t('toForeigner'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a></div>
+      <div class="row noprint" style="margin-top:14px"><a class="btn sm" href="#foreigner" data-act="use" data-code="${esc(o.code)}" data-to="foreigner">${esc(t('toForeigner'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a><a class="btn sm sec" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a></div>
     </div>`;
   }
   function renderOcc() {
     $('#p-occ').innerHTML = `<div class="split"><div class="card"><h2 id="h-occ">${esc(t('occTitle'))}</h2><p class="lead small">${esc(t('occLead'))}</p>${picker('occ')}</div><div id="occ-detail">${PICK.occ ? occDetail(PICK.occ) : overviewHtml()}</div></div>`;
-    ON_PICK.occ = (o) => { $('#occ-detail').innerHTML = o ? occDetail(o) : overviewHtml(); if (o) $('#occ-detail-title').focus({ preventScroll: true }); };
+    ON_PICK.occ = (o) => { $('#occ-detail').innerHTML = o ? occDetail(o) : overviewHtml(); if (o) $('#occ-detail-title').focus(); };
   }
   function overviewHtml() {
     const g = (k) => DATA.ALL_OCC.filter((o) => o.group === k).length;
@@ -488,6 +542,28 @@
     }
     h += '<div class="sign"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
     $('#cl-out').innerHTML = h;
+    const checklist=$('#cl-out .cl');
+    if (checklist) {
+      const bar=document.createElement('div');bar.className='row noprint e7-cl-progress';
+      const counts=document.createElement('output');
+      const progress=document.createElement('progress');
+      progress.setAttribute('aria-label',t('checkTitle'));
+      const boxes=$$('input[type=checkbox]',checklist);
+      function sync() {
+        progress.max=boxes.length||1;
+        progress.value=boxes.filter(el=>el.checked).length;
+        counts.textContent=progress.value+' / '+boxes.length;
+      }
+      bar.append(progress,counts);
+      if(window.VisableJourneyText && window.VisableDocuments) {
+        const help=document.createElement('button');
+        help.type='button';help.dataset.library='';help.className='btn sec sm';help.textContent=window.VisableJourneyText().docs;
+        bar.append(help);
+      }
+      checklist.before(bar);
+      checklist.addEventListener('change',sync);
+      sync();
+    }
   }
 
   /* ---------------- FAQ·정보 ---------------- */
@@ -527,6 +603,7 @@
   }
   function renderBanners() {
     const b = [];
+    if (!CODES) b.push(`<div class="banner">${esc(lookups[LANG][3])}</div>`);
     const y = Core.staleYear(BASE, today());
     if (y) b.push(`<div class="banner">${esc(t('staleYear', { y: BASE.year }))}</div>`);
     if (OVERRIDDEN) b.push(`<div class="banner">${esc(t('overridden'))} <button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div>`);
@@ -557,13 +634,55 @@
   }
   function rerenderAll() { Object.keys(rendered).forEach((k) => { rendered[k] = false; }); renderBanners(); renderSettings(); route(false); }
 
+  // Inputs stay in this document only. Never save wages, employers or
+  // personal circumstances in storage, links or analytics on language change.
+  function changeLanguage() {
+    renderBanners();
+    for(const tab of TABS){
+      if(!rendered[tab])continue;
+      const page=$('#p-'+tab);
+      const fields=$$('input[name],select[name],textarea[name]',page).map(el=>({
+        name:el.name,value:el.value,type:el.type,checked:el.checked
+      }));
+      const searches=$$('[data-q]',page).map(el=>[el.dataset.q,el.value,el.closest('[data-picker]').dataset.groupFilter]);
+      const checked=$$('.cl .ci input',page).map(el=>el.checked && el.parentElement.textContent);
+      RENDER[tab]();
+      $$('input[name],select[name],textarea[name]',page).forEach(el=>{
+        const choice=el.type==='radio'||el.type==='checkbox';
+        const saved=fields.find(f=>f.name===el.name && f.type===el.type && (!choice || f.value===el.value));
+        if(!saved)return;
+        if(choice)el.checked=saved.checked;else el.value=saved.value;
+      });
+      searches.forEach(([key,q,g])=>{
+        const el=$('[data-q="'+key+'"]',page);
+        if(el){el.value=q;filterList(key,q,g);}
+      });
+      if(tab==='check'){
+        buildCL();
+        $$('.cl .ci input',page).forEach((el,index)=>{el.checked=checked[index]===el.parentElement.textContent;});
+        $('.cl',page)?.dispatchEvent(new Event('change'));
+      }
+      if(tab==='calc')quickCalc();
+    }
+    // The bookmark may name an occupation the user has since changed.
+    show(location.hash.slice(1).split('?')[0],false);
+  }
+  document.addEventListener('keydown',e=>{
+    if(!e.target.dataset.q || e.isComposing || e.keyCode===229 || !['Enter','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    const root=e.target.closest('[data-picker]');
+    $('[data-act="pick"],.olist a',root)?.focus();
+  });
   /* ---------------- events ---------------- */
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return;
     const act = el.dataset.act;
     if (act === 'pick') setPick(el.dataset.key, el.dataset.code);
     else if (act === 'unpick') setPick(el.dataset.key, null);
-    else if (act === 'group') { const root = el.closest('[data-picker]'); $('[data-q]', root).value = ''; filterList(el.dataset.key, '', el.dataset.g); }
+    else if (act === 'group') {
+      const root=el.closest('[data-picker]');
+      filterList(el.dataset.key, $('[data-q]',root).value, root.dataset.groupFilter===el.dataset.g?'':el.dataset.g);
+    }
     else if (act === 'use') { e.preventDefault(); const to = el.dataset.to; location.hash = `${to}?code=${encodeURIComponent(el.dataset.code)}`; }
     else if (act === 'seg') { const g = el.dataset.group, v = el.dataset.v; STATE[g] = v; $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
     else if (act === 'print') { if (!$('#cl-out .cl')) return; window.print(); }
@@ -590,6 +709,9 @@
   });
   document.addEventListener('input', (e) => {
     const el = e.target;
+    const resultId = {'f-form':'f-result','c-form':'c-result','k-form':'k-result','kc-form':'kc-result','calc-k-form':'calc-k-result','calc-o-form':'calc-o-result'}[el.form?.id];
+    const old = resultId && document.getElementById(resultId);
+    if (old?.querySelector('.verdict,.tbl-wrap,.box')) old.textContent=lookups[LANG][2];
     if (el.dataset.q) filterList(el.dataset.q, el.value);
     else if (el.name === 'qnat' || el.name === 'qfor') quickCalc();
     else if (el.dataset.faq != null) faqList();
@@ -600,9 +722,15 @@
   /* ---------------- boot ---------------- */
   async function boot() {
     const saved = storage.get(LS_LANG); const nav = (navigator.language || 'ko').slice(0, 2);
-    LANG = ['ko', 'en', 'zh'].includes(saved) ? saved : (['en', 'zh'].includes(nav) ? nav : 'ko');
+    const explicit = new URLSearchParams(location.search).get('lang')?.split('-')[0];
+    LANG = [explicit,saved,nav].find(code=>['ko','en','zh'].includes(code)) || 'ko';
     $('#language').value = LANG;
-    $('#language').addEventListener('change', (e) => { LANG = e.target.value; storage.set(LS_LANG, LANG); applyStaticI18n(); if (DATA) rerenderAll(); });
+    $('#language').addEventListener('change', e => {
+      LANG=e.target.value;
+      storage.set(LS_LANG, LANG);
+      applyStaticI18n();
+      if (DATA) changeLanguage();
+    });
     const themeBtn = $('#e7Theme');
     if (themeBtn) {
       const sync = () => themeBtn.setAttribute('aria-pressed', String(document.body.getAttribute('data-theme') === 'dark'));
@@ -617,8 +745,9 @@
     if (!Core) throw new Error('core missing');
     const res = await fetch(DATA_URL, { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
+    const check = fetch(CODE_URL, {cache:'no-cache'}).catch(()=>null);
     DATA = await res.json();
-    try { const cr = await fetch(CODE_URL, { cache: 'no-cache' }); if (cr.ok) { const c = await cr.json(); if (c.guide_sha256 === DATA._provenance.snapshot_sha256) CODES = c; } } catch (e) { CODES = null; }
+    try { const cr = await check; if (cr.ok) { const c = await cr.json(); if (c.guide_sha256 === DATA._provenance.snapshot_sha256) CODES = c; } } catch (e) { CODES = null; }
     let saved0 = null; try { saved0 = JSON.parse(storage.get(LS_BASE) || 'null'); } catch (e) { saved0 = null; }
     const r = Core.resolveBase(DATA, saved0); BASE = r.base; OVERRIDDEN = r.overridden;
     $('#boot').hidden = true;

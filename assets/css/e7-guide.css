@@ -234,3 +234,10 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
 /* 2026-12 UX/UI pass: 44px targets (tabs and buttons were 40-42px). */
 .tabs a, .e7-theme, .btn { min-height: 44px; }
 .e7-theme { min-width: 44px; }
+
+.picker [data-act="group"][aria-pressed="true"] { border:2px solid currentColor; text-decoration:underline; text-underline-offset:4px; }
+.picker .olist button,.picker [data-act="group"] { min-height:44px; }
+.picker .olist button b { font-size:16px; line-height:1.45; }
+.e7-cl-progress { padding-block:14px; }
+.e7-cl-progress progress { accent-color:var(--ac,#3546a5); width:min(200px,50%); }
+.e7-cl-progress output { font-variant-numeric:tabular-nums; }

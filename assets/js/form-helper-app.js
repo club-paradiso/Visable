@@ -149,9 +149,9 @@
   function parseHash() {
     var out = { screen: 'home', formId: null, stepIndex: 0 };
     var hp = new URLSearchParams(location.hash.replace(/^#/, ''));
-    if (hp.get('form') && data.defs.forms[hp.get('form')]) out.formId = hp.get('form');
-    if (hp.get('screen')) out.screen = hp.get('screen');
-    if (hp.get('step')) out.stepIndex = parseInt(hp.get('step'), 10) || 0;
+    if (hp.get('form') && Object.hasOwn(data.defs.forms,hp.get('form'))) out.formId = hp.get('form');
+    if (out.formId) out.screen = ['home','explain','edit','review','preview'].includes(hp.get('screen')) ? hp.get('screen') : 'explain';
+    if (/^\d{1,3}$/.test(hp.get('step'))) out.stepIndex = Number(hp.get('step'));
     return out;
   }
 
@@ -274,6 +274,15 @@
     ]);
     root.appendChild(box);
     input.addEventListener('input', function () { st.query = input.value; renderResults(results); });
+    input.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.keyCode===229 || !st.query.trim() || !['Enter','ArrowDown'].includes(e.key)) return;
+      var first = results.querySelector('.fh-result[data-form],.fh-result-static');
+      if (!first) return;
+      e.preventDefault();
+      // Preserve non-fillable official forms in mixed results.
+      if (e.key==='Enter' && first.dataset.form && results.querySelectorAll('.fh-result').length===1) first.click();
+      else { if (!first.dataset.form) first.tabIndex=-1; first.focus(); }
+    });
     renderResults(results);
     // task groups
     var groups = h('section', { 'class': 'fh-groups', 'aria-labelledby': 'fhGroupsTitle' }, [h('h2', { id: 'fhGroupsTitle', 'class': 'fh-h2', text: t('groupsTitle') })]);
@@ -362,6 +371,13 @@
     root.appendChild(dl);
     if (f.editions && f.editions.length > 1) root.appendChild(h('p', { 'class': 'fh-muted fh-editions' }, [h('strong', { text: t('editionsTitle') + ': ' }), f.editions.map(function (e) { return L(e.label); }).join(' · ')]));
     root.appendChild(h('p', { 'class': 'fh-source', text: sourceLine(f) }));
+    var edition = E.editionOf(f, values());
+    var schema = data.schemas.forms[edition];
+    if (schema?.template?.verification === 'VERIFIED_CURRENT') window.VisableDocuments?.preview(root,edition,schema);
+    if (window.VisableDocuments && window.VisableJourneyText) {
+      var related = {F01:'doc_app_form', F07:'doc_guarantee', F08:'doc_address_change', F06:'doc_accom'};
+      root.appendChild(h('button', { type:'button', 'class':'vs-doc-open', 'data-library':related[st.formId]||'', text:window.VisableJourneyText().docs }));
+    }
     var steps = E.visibleSteps(f, values());
     root.appendChild(h('ol', { 'class': 'fh-step-list', 'aria-label': t('stepsTitle') }, steps.map(function (s, i) { return h('li', {}, [h('span', { 'class': 'fh-step-n', text: String(i + 1) }), h('span', { text: L(s.title) })]); })));
     // easy guide (shared plain-language pack arrays)
@@ -899,9 +915,9 @@
         var initial = parseHash();
         if (params.get('source') === 'waymaker') st.from = { visa: params.get('visa') || '', procedure: proc };
         var target = null, preset = {};
-        if (formParam && data.defs.forms[formParam]) { target = formParam; var wt = data.defs.forms[formParam].waymakerTypes || {}; if (typeParam && wt[typeParam]) preset = wt[typeParam]; }
+        if (formParam && Object.hasOwn(data.defs.forms,formParam)) { target = formParam; var wt = data.defs.forms[formParam].waymakerTypes || {}; if (typeParam && Object.hasOwn(wt,typeParam)) preset = wt[typeParam]; }
         else if (formParam) { Object.keys(data.defs.forms).forEach(function (fid) { var f = data.defs.forms[fid]; if (!target && (f.editions || []).some(function (e) { return e.v === formParam; })) { target = fid; preset = { edition: formParam }; } }); }
-        else if (proc && data.defs.waymaker[proc]) { target = data.defs.waymaker[proc].form; preset = data.defs.waymaker[proc].values || {}; }
+        else if (proc && Object.hasOwn(data.defs.waymaker,proc)) { target = data.defs.waymaker[proc].form; preset = data.defs.waymaker[proc].values || {}; }
         if (initial.formId) { st.formId = initial.formId; ensureValues(st.formId); st.screen = initial.screen; st.stepIndex = initial.stepIndex; }
         if (target) { st.formId = target; var v = ensureValues(target); Object.keys(preset).forEach(function (k) { v[k] = preset[k]; }); st.screen = initial.formId ? initial.screen : 'explain'; }
         if (st.screen !== 'home' && !st.formId) st.screen = 'home';

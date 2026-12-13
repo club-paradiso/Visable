@@ -15,12 +15,24 @@ const OCR_COPY={"en":{"ocrCandidatesTitle":"Possible address readings (NOT VERIF
 for(const language of Object.keys(OCR_COPY))OCR_COPY[language].galleryLabel={en:"Choose from photos instead",ko:"사진 보관함에서 선택",zh:"从相册选择",vi:"Chọn từ thư viện ảnh",id:"Pilih dari galeri",hi:"फ़ोटो गैलरी से चुनें"}[language];
 for(const language of Object.keys(OCR_COPY))OCR_COPY[language].matchCheck={en:"One official address matched your photo. Check it against your document.",ko:"사진과 일치하는 공식 주소 1건을 찾았습니다. 서류와 같은지 확인하세요.",zh:"找到1个与照片匹配的官方地址，请与文件核对。",vi:"Tìm thấy 1 địa chỉ chính thức khớp với ảnh. Hãy đối chiếu với giấy tờ.",id:"Ditemukan 1 alamat resmi yang cocok. Cocokkan dengan dokumen Anda.",hi:"फ़ोटो से मेल खाता 1 आधिकारिक पता मिला। अपने दस्तावेज़ से मिलाएँ।"}[language];
 for(const language of Object.keys(OCR_COPY))OCR_COPY[language].ocrLoading={en:"Preparing the Korean text reader (first time only, a few MB)",ko:"한국어 인식 엔진 준비 중 (처음 한 번만, 몇 MB)",zh:"正在准备韩文识别引擎（仅首次，约几MB）",vi:"Đang chuẩn bị bộ đọc tiếng Hàn (chỉ lần đầu, vài MB)",id:"Menyiapkan pembaca teks Korea (hanya pertama kali, beberapa MB)",hi:"कोरियाई टेक्स्ट रीडर तैयार हो रहा है (केवल पहली बार, कुछ MB)"}[language];
+const extras={
+ en:['Copy postal code','Copy lot address','Choose another result','Lot address','Check the recognized text. Remove any unit number before searching.','Enter the street or building only, without an apartment or unit number.'],
+ ko:['우편번호 복사','지번주소 복사','다른 결과 선택','지번주소','인식한 내용을 확인하고 동·호수를 지운 뒤 검색하세요.','동·호수는 제외하고 도로명과 건물번호 또는 건물명만 입력하세요.'],
+ zh:['复制邮编','复制地号地址','选择其他结果','地号地址','请核对识别内容，删除楼栋和房号后再搜索。','只输入道路名与门牌号或建筑名称，不要输入楼栋或房号。'],
+ vi:['Sao chép mã bưu chính','Sao chép địa chỉ lô đất','Chọn kết quả khác','Địa chỉ lô đất','Kiểm tra văn bản đã nhận dạng và xóa số căn hộ trước khi tìm.','Chỉ nhập đường hoặc tòa nhà, không nhập số căn hộ.'],
+ id:['Salin kode pos','Salin alamat persil','Pilih hasil lain','Alamat persil','Periksa teks hasil pemindaian dan hapus nomor unit sebelum mencari.','Masukkan jalan atau gedung saja, tanpa nomor unit.'],
+ hi:['पिन कोड कॉपी करें','प्लॉट का पता कॉपी करें','दूसरा परिणाम चुनें','प्लॉट का पता','पहचाना गया पाठ जाँचें और खोज से पहले फ़्लैट नंबर हटाएँ।','केवल सड़क या भवन का नाम दर्ज करें, फ़्लैट नंबर नहीं।']
+};
+for(const [locale,words] of Object.entries(extras)){
+ ["copyZip","copyLot","otherMatches","lot","reviewScan","unitOnly"].forEach((key,i)=>{dict[locale][key]=words[i];});
+}
 const $=id=>document.getElementById(id);
 const requestedLang=new URLSearchParams(location.search).get("lang");
 let lang="ko",selected=null,photoURL=null,drag=null;
 const t=k=>(OCR_COPY[lang]&&OCR_COPY[lang][k])||(dict[lang]&&dict[lang][k])||EN[k]||k;
-function translate(){document.documentElement.lang=lang;keys.textContent=hints[lang]||hints.en;crop.setAttribute("aria-label",t("cropHint"));document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));if(scanResults?.length)showOcrCandidates(scanResults);}
+function translate(){document.documentElement.lang=lang;keys.textContent=hints[lang]||hints.en;crop.setAttribute("aria-label",t("cropHint"));document.querySelectorAll("[data-i18n]").forEach(n=>n.textContent=t(n.dataset.i18n));if(scanResults?.length)showOcrCandidates(scanResults);if(selected)writeAddress(selected);}
 if(requestedLang&&Object.prototype.hasOwnProperty.call(dict,requestedLang))lang=requestedLang;
+if(requestedLang==="zh-CN"||requestedLang==="zh-TW")lang="zh";
 $("language").addEventListener("change",e=>{lang=e.target.value;translate();});
 function status(id,value,kind=""){const el=$(id);el.hidden=!value;el.textContent=value||"";el.className="status"+(kind?" "+kind:"");}
 
@@ -178,7 +190,7 @@ function showOcrCandidates(items){
   button.addEventListener("click",()=>{
    invalidateLookup();
    $("keyword").value=item.text;status("ocrStatus",t("ocrNotVerified"),"ok");
-   $("keyword").focus();$("keyword").scrollIntoView({behavior:"smooth",block:"center"});
+   $("keyword").focus();$("keyword").scrollIntoView({block:"center"});
   });
   container.append(button);
  });
@@ -194,9 +206,24 @@ function onOcrProgress(progress){
  if(!ocrActive||ocrActive.gen!==ocrGeneration||progress.status!=="recognizing text")return;
  status("ocrStatus",t("ocrProgress")+" "+ocrActive.pass+"/4 · "+Math.round((progress.progress||0)*100)+"%");
 }
+let scriptReady;
+function loadReader(){
+ if(window.Tesseract?.createWorker)return Promise.resolve();
+ if(!scriptReady)scriptReady=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=document.querySelector('meta[name="ocr-library"]').content;
+  script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';
+  const fail=()=>{script.remove();reject(Error('ocr unavailable'));};
+  const timer=setTimeout(fail,15000);
+  script.onload=()=>{clearTimeout(timer);if(window.Tesseract?.createWorker)resolve();else fail();};
+  script.onerror=()=>{clearTimeout(timer);fail();};
+  document.head.append(script);
+ }).catch(error=>{scriptReady=null;throw error;});
+ return scriptReady;
+}
 function getWorker(){
  if(!workerPromise){
-  const loading=window.Tesseract.createWorker("kor",1,{logger:onOcrProgress});
+  const loading=loadReader().then(()=>window.Tesseract.createWorker("kor",1,{logger:onOcrProgress}));
   // A worker that fails while loading (e.g. blocked WebAssembly) never settles; give up instead of spinning forever.
   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(Error("OCR engine load timed out")),90000));
   workerPromise=Promise.race([loading,timeout]).catch(error=>{
@@ -205,7 +232,7 @@ function getWorker(){
  }
  return workerPromise;
 }
-function preloadWorker(){if(window.Tesseract?.createWorker)getWorker().catch(()=>{});}
+function preloadWorker(){getWorker().catch(()=>{});}
 async function waitForWorker(gen){
  const started=Date.now();
  const tick=()=>{if(gen===ocrGeneration)status("ocrStatus",t("ocrLoading")+" · "+Math.round((Date.now()-started)/1000)+"s");};
@@ -217,7 +244,7 @@ async function waitForWorker(gen){
 }
 $("runOcr").addEventListener("click",async()=>{
  const btn=$("runOcr"),img=$("previewImage");
- if(!img.naturalWidth||!window.Tesseract?.createWorker||!window.JusoOCRCore){status("ocrStatus",t("ocrError"),"error");return;}
+ if(!img.naturalWidth||!window.JusoOCRCore){status("ocrStatus",t("ocrError"),"error");return;}
  invalidateLookup();
  const gen=ocrGeneration;btn.disabled=true;$("runOcr").setAttribute("aria-busy","true");
  showOcrCandidates([]);
@@ -242,8 +269,11 @@ $("runOcr").addEventListener("click",async()=>{
   const results=candidateFromRecords(records);
   showOcrCandidates(results);
   if(results.length){
-   $("keyword").value=results[0].text;status("ocrStatus",t("ocrLowConfidence"));
-   void lookupOfficial(window.JusoOCRCore.addressQueries(results[0].text),true);
+   // OCR is local. An actual search requires a separate user action after
+   // reviewing the exact text, even on a high-confidence recognition.
+   $("keyword").value=results[0].text;
+   status("ocrStatus",t("reviewScan"));
+   $("keyword").focus();
   }else{
    status("ocrStatus",t("ocrNoCandidates"),"error");
   }
@@ -259,8 +289,39 @@ $("runOcr").addEventListener("click",async()=>{
 });
 // Manual address entry does not require a worker or language downloads.
 
-function clear(){selected=null;$("selected").hidden=true;$("candidates").hidden=true;$("candidates").replaceChildren();$("manualHelp").hidden=true;$("empty").hidden=false;}
-function choose(result){selected=result;$("candidates").hidden=true;$("selected").hidden=false;$("empty").hidden=true;$("krResult").textContent=result.roadAddr;$("enResult").textContent=result.engAddr||"—";$("zipResult").textContent=t("postal")+": "+result.zipNo;const extra=[result.buildingName,result.jibunAddr].filter(Boolean).join(" · ");const ex=$("extraResult");if(ex){ex.textContent=extra;ex.hidden=!extra;}status("searchStatus","");}
+function clear(){
+ selected=null;
+ $("selected").hidden=true;$("candidates").hidden=true;$("candidates").replaceChildren();
+ $("manualHelp").hidden=true;$("empty").hidden=false;
+ for(const id of ["krResult","enResult","zipResult","extraResult"])$(id).textContent="";
+ status("copyStatus","");
+}
+function writeAddress(result){
+ $("krResult").textContent=result.roadAddr;
+ $("enResult").textContent=result.engAddr||"—";
+ $("copyEn").hidden=!result.engAddr;
+ $("zipResult").textContent=result.zipNo?t("postal")+" · "+result.zipNo:"";
+ $("copyZip").hidden=!result.zipNo;
+ const extra=[result.buildingName,result.jibunAddr?t("lot")+" · "+result.jibunAddr:""].filter(Boolean).join(" · ");
+ $("extraResult").textContent=extra;$("extraResult").hidden=!extra;
+ $("copyLot").hidden=!result.jibunAddr;
+ $("otherMatches").hidden=$("candidates").childElementCount<2;
+}
+function choose(result){
+ selected=result;$("candidates").hidden=true;$("selected").hidden=false;$("empty").hidden=true;
+ writeAddress(result);status("searchStatus","");status("copyStatus","");
+ $("result-title").focus({preventScroll:true});
+ $("result-title").scrollIntoView?.({block:"nearest"});
+}
+$("otherMatches").addEventListener("click",()=>{
+ $("selected").hidden=true;$("candidates").hidden=false;
+ $("candidates").firstElementChild?.focus();
+});
+$("copyZip").addEventListener("click",()=>{if(selected?.zipNo)copy(selected.zipNo);});
+$("copyLot").addEventListener("click",()=>{if(selected?.jibunAddr)copy(selected.jibunAddr);});
+
+const restricted=/(?:\d{6}[-\s]?\d{7}|01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i;
+const privateUnit=/(?:\d{1,5}\s*동\s*\d{1,5}\s*호|(?:^|[\s,])\d{1,5}\s*호(?:실)?(?:$|\s)|\b(?:unit|apt\.?|apartment|suite)\s*#?\s*\d+)/i;
 // Tries each query in turn until JUSO returns something; photo lookups pass several OCR-tolerant queries.
 async function lookupOfficial(queries,fromPhoto){
  invalidateLookup();
@@ -272,6 +333,9 @@ async function lookupOfficial(queries,fromPhoto){
  try{
   for(let i=0;i<queries.length;i++){
    const keyword=queries[i],last=i===queries.length-1;
+   if(restricted.test(keyword.normalize("NFKC")) || privateUnit.test(keyword.normalize("NFKC"))){
+    status("searchStatus",t(restricted.test(keyword.normalize("NFKC"))?"sensitive":"unitOnly"),"error");return;
+   }
    const res=await fetch("/api/address/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword}),cache:"no-store",credentials:"omit",signal:controller?.signal});
    const data=await res.json();
    if(version!==lookupVersion)return;
@@ -283,25 +347,29 @@ async function lookupOfficial(queries,fromPhoto){
    if(data.code==="RATE_LIMITED"){status("searchStatus",t("rateLimited"),"error");return;}
    if(data.code==="UPSTREAM_TIMEOUT"){status("searchStatus",t("timeout"),"error");return;}
    if(!res.ok){status("searchStatus",t("providerError"),"error");return;}
-   const results=Array.isArray(data.results)?data.results:[];
+   const results=Array.isArray(data.results)?data.results.filter(r=>r&&typeof r.roadAddr==="string"&&r.roadAddr.trim()):[];
    if(!results.length){if(last)status("searchStatus",t("none"));continue;}
    if(fromPhoto)$("keyword").value=keyword;
    if(fromPhoto&&results.length===1){
     choose(results[0]);status("searchStatus",t("matchCheck"),"ok");
-    $("result-title").scrollIntoView({behavior:"smooth",block:"start"});return;
+    return;
    }
    status("searchStatus",t("select"));$("empty").hidden=true;$("candidates").hidden=false;
    results.forEach(r=>{const b=document.createElement("button");b.type="button";b.className="candidate";const title=document.createElement("b"),subtitle=document.createElement("small");title.textContent=r.roadAddr;subtitle.textContent=[r.buildingName,r.engAddr,r.jibunAddr,r.zipNo].filter(Boolean).join(" · ");b.append(title,subtitle);b.addEventListener("click",()=>choose(r));$("candidates").append(b);});
-   if(fromPhoto)$("result-title").scrollIntoView({behavior:"smooth",block:"start"});
+   $("candidates").firstElementChild?.focus();
    return;
   }
  }catch(_){if(version!==lookupVersion)return;status("searchStatus",t("network"),"error");$("manualHelp").hidden=false;}
  finally{if(version===lookupVersion){pendingLookup=null;btn.disabled=false;btn.removeAttribute("aria-busy");}}
 }
-$("search").addEventListener("click",()=>{const keyword=$("keyword").value.trim();if(keyword.length<2){clear();status("searchStatus",t("enter"),"error");return;}void lookupOfficial([keyword],false);});
+$("search").addEventListener("click",()=>{const keyword=$("keyword").value.trim();if(keyword.length<2){clear();status("searchStatus",t("enter"),"error");return;}const reviewed=scanResults.some(item=>item.text===keyword);
+ if(restricted.test(keyword.normalize("NFKC")) || privateUnit.test(keyword.normalize("NFKC"))){
+  invalidateLookup();status("searchStatus",t(restricted.test(keyword.normalize("NFKC"))?"sensitive":"unitOnly"),"error");return;
+ }
+ void lookupOfficial(reviewed?window.JusoOCRCore.addressQueries(keyword):[keyword],reviewed);});
 $("keyword").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$("search").click();}});
-async function copy(s){try{await navigator.clipboard.writeText(s);status("searchStatus",t("copied"),"ok");}catch(_){status("searchStatus",t("copyError"),"error");}}
-$("copyKr").addEventListener("click",()=>{if(selected)copy(selected.roadAddr);});$("copyEn").addEventListener("click",()=>{if(selected&&selected.engAddr)copy(selected.engAddr);});$("copyComplete").addEventListener("click",()=>{if(selected)copy(selected.roadAddr+($("unit").value.trim()?" "+$("unit").value.trim():""));});$("copyInput").addEventListener("click",()=>{if($("keyword").value.trim())copy($("keyword").value.trim());});$("restart").addEventListener("click",()=>{resetPhoto();clear();$("keyword").value="";$("unit").value="";status("searchStatus","");window.scrollTo({top:0,behavior:"smooth"});});
+async function copy(s){try{await navigator.clipboard.writeText(s);status(selected?"copyStatus":"searchStatus",t("copied"),"ok");}catch(_){status(selected?"copyStatus":"searchStatus",t("copyError"),"error");}}
+$("copyKr").addEventListener("click",()=>{if(selected)copy(selected.roadAddr);});$("copyEn").addEventListener("click",()=>{if(selected&&selected.engAddr)copy(selected.engAddr);});$("copyComplete").addEventListener("click",()=>{if(selected)copy(selected.roadAddr+($("unit").value.trim()?" "+$("unit").value.trim():""));});$("copyInput").addEventListener("click",()=>{if($("keyword").value.trim())copy($("keyword").value.trim());});$("restart").addEventListener("click",()=>{resetPhoto();clear();$("keyword").value="";$("unit").value="";status("searchStatus","");$("keyword").focus();});
 $("language").value=lang;
 translate();clear();
 })();

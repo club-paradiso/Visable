@@ -6,7 +6,7 @@
   /* index.html is intentionally monolithic and carries years of inline CSS.
      Install final mobile styles after parsing so phone layout has deterministic
      last layers without rewriting the legacy page wholesale. */
-  if (typeof document !== 'undefined') {
+  if (typeof document !== 'undefined' && !document.currentScript?.hasAttribute('data-doc-render-only')) {
     /* Do not prevent pinch zoom on phones. The legacy viewport declaration used
        maximum-scale=1 and user-scalable=no; normalize it at runtime while keeping
        viewport-fit=cover so safe-area insets continue to work on notched iPhones. */

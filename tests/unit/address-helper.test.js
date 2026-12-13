@@ -269,3 +269,16 @@ test("address queries tolerate a misread word by narrowing to city + road + numb
  // Lot-number (jibun) addresses have no road to narrow to.
  assert.deepEqual(core.addressQueries("제주시 노형동 925"),["제주시 노형동 925"]);
 });
+
+test("unit details, Unicode identity numbers and spaced phone numbers do not reach official search",async()=>{
+  const sent=[];
+  await inKeyContext('fake', async(_,init)=>{ sent.push(init.body);return fakeResponse(); },async()=>{
+    for (const keyword of ['가상로 1 301호','가상로 1 101동 202호','가상로 1 Apt 103','가상로 1 ０１０ １２３４ ５６７８','가상로 1 010 1234 5678','가상로 1 ９９９９９９-９９９９９９９']){
+      const request=harness("POST",{keyword});
+      await handler(request.req,request.res);
+      assert.equal(request.output().status,400);
+      assert.equal(request.output().response.code,"SENSITIVE_QUERY");
+    }
+    assert.deepEqual(sent,[]);
+  });
+});

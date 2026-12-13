@@ -660,7 +660,12 @@ function card(original) {
     : '';
   note(body, getNoteTitle('application'), item.application_text || defaultAppText);
   note(body, getNoteTitle('notes'), item.note_text);
-  cardEl.appendChild(body);
+  var details = element('details', 'ic-reference');
+  var label = window.VisableJourneyText?.(lang).detail || 'Details';
+  var summary = element('summary', '', label);
+  summary.setAttribute('aria-label', label+' · '+item.status_code+' '+item.scenario);
+  details.append(summary,body);
+  cardEl.appendChild(details);
 
   if (state.office) {
     localNotes(item).forEach(function (o) { cardEl.appendChild(officeCallout(o)); });
@@ -691,7 +696,8 @@ function card(original) {
     setStep(4);
   });
 
-  append(tail, [prov, quickBtn]);
+  details.appendChild(prov);
+  tail.appendChild(quickBtn);
   cardEl.appendChild(tail);
   return cardEl;
 }
@@ -1184,6 +1190,16 @@ function renderBaselineChecklist(item) {
     }
 
     textWrap.appendChild(label);
+    if (window.VisableDocuments && window.VisableJourneyText) {
+      var ref=docItem.isFormHelper ? 'doc_app_form' : window.VisableDocuments.reference(docItem.label,item.status_code);
+      if (ref && docItem.type!=='alternative') {
+        var help=element('button','vs-doc-open',window.VisableJourneyText().detail);
+        help.type='button';
+        help.dataset.library=ref;
+        help.setAttribute('aria-label',help.textContent+' · '+docItem.displayLabel);
+        textWrap.appendChild(help);
+      }
+    }
 
     if (docItem.isFormHelper) {
       var link = document.createElement('a');
@@ -1649,6 +1665,13 @@ function updateLanguage(locale) {
   if (opPillText) opPillText.textContent = t('operatorMode', null, '운영자 모드');
 
   // Hero Section
+  if (window.VisableJourneyText) {
+    var copy=window.VisableJourneyText(loc);
+    $('ic-library').textContent=copy.docs;
+    $('ic-source').textContent=copy.source;
+    $('ic-manual').textContent=copy.detail;
+    $('ic-manual').href='manual.html?lang='+encodeURIComponent(loc);
+  }
   var heroEyebrow = $('hero-eyebrow');
   if (heroEyebrow) heroEyebrow.textContent = t('heroEyebrow', null, 'IMMIGRATION DOCUMENTS / 2026.09');
 
@@ -2239,7 +2262,10 @@ function handleUrlParams() {
     }
   }
 
+  // Keep the dedicated maintainer entry point. The public task flow
+  // needs no studio links. The server continues to enforce access.
   if (window.location.hash === '#operator') {
+    $('operator-mode-toggle').hidden=false;
     toggleOperatorMode(true);
   }
 }

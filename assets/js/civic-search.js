@@ -615,6 +615,16 @@
       showDirectory();
       return;
     }
+    var publicTool = new Map([
+      ['#job-codes','jobs'], ['#designated-hospitals','hospitals'], ['#agencies','agencies'],
+      ['#short-stay','short'], ['#eligibility-path','pathways'], ['#purpose','browse'],
+      ['#document-library','docs'], ['#questions','faq']
+    ]).get(location.hash);
+    if (publicTool && document.body.classList.contains('landing')) {
+      var entry=el('#csTools [data-tool-id="' + publicTool + '"]');
+      if (entry) { entry.closest('details').open=true; entry.focus({preventScroll:true}); entry.click(); }
+      return;
+    }
     var tool = location.hash === '#prepare-office' ? 'office' : location.hash === '#prepare-visit' ? 'reservation' :
       location.hash === '#prepare-reminders' ? 'reminders' : '';
     if (!tool || !document.body.classList.contains('landing')) return;

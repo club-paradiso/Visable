@@ -19,9 +19,29 @@
     tr:'Belge rehberi|Yasalar ve kararlar|Mülakat alıştırması|Acente dizini|İşlem bul|Daha fazla|Geri|Ayrıntılar|Tümü|İşlemler|Statü|Araçlar|Kaynaklar|Ara|Kapat|Tekrar dene|Genel açıklamadır. Teslim şartlarını işlem kılavuzundan ve resmî metinden kontrol edin.',
     uk:'Довідник документів|Закони та рішення|Підготовка до співбесіди|Перелік агентств|Знайти процедуру|Більше|Назад|Докладніше|Усе|Процедури|Статус|Сервіси|Джерела|Пошук|Закрити|Повторити|Загальний опис. Умови подання уточнюйте в процедурі та офіційному джерелі.'
   };
+  // Keep statutory wording in its original language. These are controls and
+  // scope notices only, never a translation of an eligibility requirement.
+  const fileKeys = 'blank fill zoom fit notes examples caution verify failed'.split(' ');
+  const files = {
+    ko:'빈 서식 보기|서식 작성|확대|화면에 맞추기|준비 참고사항|자료에 나온 예시|주의할 점|해당 업무의 최신 원문을 확인하세요.|자료를 불러올 수 없어요.',
+    en:'View blank form|Fill in form|Zoom in|Fit to width|Preparation notes|Examples in this source|Things to check|Check the latest source for your procedure.|Could not load this reference.',
+    'zh-CN':'查看空白表格|填写表格|放大|适应宽度|准备须知|资料中的示例|注意事项|请查看所办手续的最新原文。|无法加载资料。',
+    'zh-TW':'查看空白表格|填寫表格|放大|符合寬度|準備須知|資料中的例子|注意事項|請查看所辦手續的最新原文。|無法載入資料。',
+    ja:'空の書式を見る|書式に記入|拡大|幅に合わせる|準備の参考|資料の例|注意点|手続きに関する最新の原文を確認してください。|資料を読み込めませんでした。',
+    vi:'Xem mẫu trống|Điền mẫu|Phóng to|Vừa chiều rộng|Lưu ý chuẩn bị|Ví dụ trong tài liệu|Điều cần kiểm tra|Xem bản mới nhất cho thủ tục của bạn.|Không tải được tài liệu.',
+    id:'Lihat formulir kosong|Isi formulir|Perbesar|Sesuaikan lebar|Catatan persiapan|Contoh dari sumber|Hal yang perlu diperiksa|Periksa sumber terbaru untuk prosedur Anda.|Sumber tidak dapat dimuat.',
+    tl:'Tingnan ang blangkong form|Punan ang form|Palakihin|Iangkop sa lapad|Gabay sa paghahanda|Halimbawa sa sanggunian|Mga dapat suriin|Suriin ang pinakabagong sanggunian para sa proseso mo.|Hindi ma-load ang sanggunian.',
+    ru:'Посмотреть бланк|Заполнить форму|Увеличить|По ширине|Подготовка|Примеры из источника|На что обратить внимание|Проверьте последнюю версию источника для вашей процедуры.|Не удалось загрузить источник.',
+    ar:'عرض نموذج فارغ|تعبئة النموذج|تكبير|ملاءمة العرض|ملاحظات التحضير|أمثلة من المصدر|ما يجب التحقق منه|راجع أحدث مصدر لإجراء معاملتك.|تعذّر تحميل المرجع.',
+    fr:'Voir le formulaire vierge|Remplir le formulaire|Agrandir|Ajuster à la largeur|Préparation|Exemples du document|Points à vérifier|Consultez la dernière version de la source pour votre démarche.|Impossible de charger la source.',
+    es:'Ver formulario en blanco|Rellenar formulario|Ampliar|Ajustar al ancho|Preparación|Ejemplos de la fuente|Qué comprobar|Consulte la última versión de la fuente para su trámite.|No se pudo cargar la fuente.',
+    de:'Leeres Formular ansehen|Formular ausfüllen|Vergrößern|An Breite anpassen|Vorbereitung|Beispiele aus der Quelle|Wichtige Hinweise|Prüfen Sie die aktuelle Quelle für Ihr Verfahren.|Quelle konnte nicht geladen werden.',
+    tr:'Boş formu görüntüle|Formu doldur|Yakınlaştır|Genişliğe sığdır|Hazırlık notları|Kaynaktaki örnekler|Kontrol edilecekler|İşleminiz için en güncel kaynağı kontrol edin.|Kaynak yüklenemedi.',
+    uk:'Переглянути бланк|Заповнити форму|Збільшити|За шириною|Підготовка|Приклади з джерела|Що перевірити|Перевірте останню редакцію джерела для вашої процедури.|Не вдалося завантажити джерело.'
+  };
   const copy = new Map(Object.entries(rows).map(([locale, line]) => {
-    const values = line.split('|');
-    return [locale,Object.freeze(Object.fromEntries(keys.map((key,i)=>[key,values[i]])))];
+    const values = (line+'|'+files[locale]).split('|');
+    return [locale,Object.freeze(Object.fromEntries(keys.concat(fileKeys).map((key,i)=>[key,values[i]])))];
   }));
   window.VisableJourneyText = (lang = document.documentElement.lang) => copy.get(lang) || copy.get('en');
 })();
