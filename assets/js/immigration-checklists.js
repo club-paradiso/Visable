@@ -1381,7 +1381,8 @@ function renderBaselineChecklist(item) {
       var single=docItem.type!=='alternative';
       var ref=single ? (docItem.isFormHelper?'doc_app_form':window.VisableDocuments.reference(docItem.label,item.status_code)) : '';
       var related=!ref && window.VisableDocuments.related(docItem.label,item.status_code).length;
-      var caption=ref ? window.VisableJourneyText().detail : related ? text.readTerms : text.sourceText;
+      var sourceLabels=window.VisableSourceText?.(state.lang);
+      var caption=ref || !sourceLabels ? window.VisableJourneyText().detail : related ? sourceLabels.readTerms : sourceLabels.sourceText;
       var help=element('button','vs-doc-open',caption);
       help.type='button';
       window.VisableDocuments.bind(help, ref, {

@@ -96,7 +96,11 @@
             if (!statusEl) return;
             const m = STATUS_I18N[msg];
             const lang = (typeof getChosenLang === 'function' && getChosenLang()) || 'ko';
-            statusEl.textContent = m ? tt(lang, { ko: msg, en: m.en, zh: m.zh }) : msg;
+            const wording = window.WaymakerUI?.ui(lang);
+            const progress = {'시스템 대기 중':'ready','분석 준비 완료':'ready','매뉴얼 DB 로딩 중...':'loading',
+                '법령 분석 및 데이터 맵핑 중...':'loading','답변 생성 중...':'loading','분석 완료':'done'};
+            if (wording && Object.hasOwn(progress,msg)) statusEl.textContent = wording[progress[msg]];
+            else statusEl.textContent = m ? tt(lang, { ko: msg, en: m.en, zh: m.zh }) : msg;
         }
 
         function showToast(message) {
@@ -924,6 +928,7 @@
         };
         function pickChips(lang) {
             const n = String(lang || '').toLowerCase();
+            if (Object.hasOwn(SHELL_CHIPS,lang)) return SHELL_CHIPS[lang];
             if (n === 'en') return SHELL_CHIPS.en;
             if (n.indexOf('zh') === 0) return SHELL_CHIPS.zh;
             return n === 'ko' ? SHELL_CHIPS.ko : SHELL_CHIPS.en;
@@ -1105,7 +1110,7 @@
             const titleLine = [src.title, src.edition].filter(Boolean).join(' · ');
             const pages = src.page_range ? `pp. ${String(src.page_range).replace('-', '–')}` : '';
             const scopeLine = [src.visa_code, paProcedureLabel(src.procedure, lang), pages].filter(Boolean).join(' · ');
-            return { titleLine, issuer: String(src.issuing_body || ''), scopeLine, verified: Boolean(src.verified) };
+            return { titleLine, issuer: String(src.issuing_body || ''), scopeLine, verified: src.verified === true };
         }
         // Clipboard text for a structured answer: readable plain text with
         // section titles; no DOM labels, no diagnostics, no Markdown.
@@ -1167,7 +1172,13 @@
                 topicRow.appendChild(chip);
             });
             if (topicRow.childElementCount) show('visa_code_or_topic');
-            put('[data-slot-body="short_answer"]', String(structured.short_answer || ''));
+            const lead = put('[data-slot-body="short_answer"]', String(structured.short_answer || ''));
+            if (lead && structured.short_answer_source === 'model_summary') {
+                const note = document.createElement('span');
+                note.className = 'pa-ai-summary';
+                note.textContent = window.WaymakerUI?.ui(lang).aiSummary || 'AI';
+                lead.before(note);
+            }
             // Document buckets — real semantic lists.
             const docs = structured.required_documents || {};
             let anyBucket = false;
@@ -1198,6 +1209,9 @@
                         cond.textContent = String(it.condition);
                         li.appendChild(cond);
                     }
+                    // Only deterministic, verified document rows may open
+                    // a task-specific explanation. Never parse model prose.
+                    window.WaymakerOptions?.explain(li, it, src, key, tt(lang, PA_LABELS[key]), lang);
                     list.appendChild(li);
                 });
             });
@@ -1224,6 +1238,7 @@
                 add('pa-source-issuer', lines.issuer);
                 add('pa-source-scope', lines.scopeLine);
                 if (lines.verified) add('pa-source-verified', tt(lang, PA_LABELS.verified));
+                window.WaymakerOptions?.sources(box, src, lang);
                 show('sources');
             }
             put('[data-slot-body="disclaimer_snippet"]', String(structured.disclaimer_snippet || ''));
@@ -2040,7 +2055,8 @@
             const hasPanel = Boolean(sourcePanelHtml) || Boolean(structured);
             const groundingNoteHtml = (hasPanel || answerBasisCommunicatesLimit(result)) ? '' : buildGroundingNote(result, lang);
             const trailingDisc = hasPanel ? '' : `<span class="msg-disc">${escapeHtml(answerDisclaimer(result, lang))}</span>`;
-            const headLine = grounded
+            const wording = window.WaymakerUI?.ui(lang);
+            const headLine = wording ? (grounded ? wording.summarySource : wording.seen) : grounded
                 ? tt(lang, { ko: '공식 자료 기반 안내', en: 'Guidance from official sources', zh: '基于官方资料的指引', zhHant: '基於官方資料的指引' })
                 : tt(lang, { ko: '참고 안내', en: 'Reference guidance', zh: '参考指引', zhHant: '參考指引' });
             const modeLabel = answerModeLabel(result.answer_mode, lang);
@@ -2161,20 +2177,16 @@
             const payload = error && error.payload ? error.payload : null;
             const detail = payload && payload.detail;
             const fallbackAnswer = detail && typeof detail === 'object' ? (detail.copy_safe_answer || detail.fallback_answer || '') : '';
-            const rawMessage = detail && typeof detail === 'object' ? detail.message : (detail || (payload && payload.message));
+            const message = window.WaymakerOptions?.copy(lang);
+            const empty = !fallbackAnswer && errorClass !== 'frontend_render' && message;
+            const retry = errorClass==='timeout' ? message?.timeout :
+                errorClass==='network' ? message?.network : message?.limited;
+            // A raw HTTP error may contain request values or provider details.
+            // Only use public answer fields or fixed localized recovery text.
             const userMessage = error.guideUnsupported ? window.VisableEasyText(lang, 'failed') :
-                fallbackAnswer || (errorClass === 'timeout'
-                ? tt(lang, {
-                    ko: 'AI 응답이 지연되어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요. 급한 경우 HiKorea(hikorea.go.kr), 1345 또는 관할 출입국·외국인관서로 확인하세요.',
-                    en: 'The request was stopped because the AI response was taking too long. Please try again shortly. For urgent matters, confirm with HiKorea (hikorea.go.kr), 1345, or the competent immigration office.',
-                    zh: 'AI 响应时间过长，已中止请求。请稍后重试。如属紧急情况，请通过 HiKorea（hikorea.go.kr）、1345 或主管出入境·外国人管理机关确认。',
-                    zhHant: 'AI 回應時間過長，已中止請求。請稍後重試。如屬緊急情況，請透過 HiKorea（hikorea.go.kr）、1345 或主管出入境·外國人管理機關確認。'
-                })
-                : (errorClass === 'frontend_render'
+                fallbackAnswer || (errorClass === 'frontend_render'
                     ? t(lang, '답변을 표시하는 중 문제가 발생했습니다. 답변은 생성되었으나 화면에 표시하지 못했습니다.', 'Something went wrong while displaying the answer. The answer was generated but could not be rendered.')
-                    : (rawMessage && error.status && error.status < 500
-                        ? String(rawMessage)
-                        : t(lang, '답변 생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.', 'Something went wrong while generating the answer. Please try again shortly.'))));
+                    : retry || t(lang, '답변을 받지 못했어요. 잠시 후 다시 시도해 주세요.', 'We could not get an answer. Please try again shortly.'));
             const grounding = extractGroundingFromErrorPayload(payload || {});
             // Developer diagnostics. Human-readable classification line first, then
             // the structured machine detail. For a frontend render crash we surface
@@ -2205,24 +2217,30 @@
             if (fallbackAnswer) COPY_PAYLOADS[copyId] = { answer: fallbackAnswer, source: '' };
             const row = document.createElement('div');
             row.className = 'msg-row ai answer sys-err';
+            row.lang=lang;
+            if (empty) row.classList.add('wm-unavailable');
             row.innerHTML = `
                 <article class="msg-bubble answer-card error-card">
                     <header class="answer-head">
                         <div>
-                            <span class="answer-kicker">${t(lang, '답변 생성 오류', 'Answer error')}</span>
-                            <span class="answer-model" data-error-class="${escapeHtml(errorClass)}">${errorClassBadge(errorClass, error && error.status, lang)}</span>
+                            <span class="answer-kicker">${empty ? escapeHtml(message.unavailable) : t(lang, '답변 생성 오류', 'Answer error')}</span>
+                            <span class="answer-model" ${empty ? 'hidden' : ''} data-error-class="${escapeHtml(errorClass)}">${errorClassBadge(errorClass, error && error.status, lang)}</span>
                         </div>
                     </header>
-                    ${buildContextRow(grounding, lang)}
+                    ${fallbackAnswer ? buildContextRow(grounding, lang) : ''}
                     ${fallbackAnswer ? buildDegradedStateBanner(grounding, lang) : ''}
-                    <div class="answer-body">${fallbackAnswer ? formatAnswerText(userMessage, lang) : `<p>${escapeHtml(userMessage)}</p>`}</div>
-                    ${renderGroundingSourcePanel(grounding, lang)}
+                    <div class="answer-body">${fallbackAnswer ? formatAnswerText(userMessage, lang) : `<p>${escapeHtml(userMessage)}${empty ? ` <span class="wm-kept-draft">${escapeHtml(message.keep)}</span>` : ''}</p>`}</div>
+                    ${fallbackAnswer ? renderGroundingSourcePanel(grounding, lang) : ''}
                     ${fallbackAnswer ? buildAnswerActions(copyId, false, lang) : ''}
                     ${(details && isDevDiagnosticsEnabled()) ? `<details class="error-details" data-diagnostics="developer"><summary>${tt(lang, { ko: '개발자 진단 정보 보기', en: 'Show developer diagnostics', zh: '查看开发者诊断信息', zhHant: '查看開發者診斷資訊' })}<span class="source-subnote">${tt(lang, { ko: '일반 사용자는 확인하지 않아도 됩니다.', en: 'Most users do not need this.', zh: '一般用户无需查看。', zhHant: '一般使用者無需查看。' })}</span></summary><pre>${escapeHtml(details)}</pre></details>` : ''}
-                    <span class="msg-disc">${escapeHtml(answerDisclaimer(grounding, lang))}</span>
+                    ${fallbackAnswer ? `<span class="msg-disc">${escapeHtml(answerDisclaimer(grounding, lang))}</span>` : ''}
                 </article>
-                <div class="msg-time">${t(lang, '시스템 오류', 'System error')} · ${formatTime()}</div>
+                <div class="msg-time">${empty ? 'Waymaker' : t(lang, '시스템 오류', 'System error')} · ${formatTime()}</div>
             `;
+            if (empty) {
+                const card=row.querySelector('.error-card');
+                if(card) window.WaymakerOptions.show(card,_lastUserQuestion,lang,errorClass);
+            }
             hist.appendChild(row);
             scrollConversationToEnd(row);
         }
@@ -2583,7 +2601,11 @@
                 if (!_isConsentGranted) CHAT_TURNS = [];
                 setSendLabel(btn, tt(SHELL_LANG, SHELL_CHROME.send), false);
                 updateCharCounter();
-                if (!delivered || window.matchMedia('(min-width: 1024px)').matches) inp.focus({preventScroll:delivered});
+                // Reopening the phone keyboard would cover a recovery choice.
+                // Do not steal focus from someone reading a previous turn.
+                if (!document.querySelector('dialog[open]') && !window.WaymakerStart?.reading() &&
+                    (window.matchMedia('(min-width: 1024px)').matches ||
+                     (_controller.signal.aborted && !_didTimeout))) inp.focus({preventScroll:true});
                 _abortController = null;
             }
         }
@@ -2604,6 +2626,7 @@
                 const active = b.dataset.mode === mode;
                 b.classList.toggle('is-active', active);
                 b.setAttribute('aria-checked', active ? 'true' : 'false');
+                b.tabIndex = active ? 0 : -1;
             });
         }
         function setupAiModeSelector() {
@@ -2612,7 +2635,20 @@
             selector.dataset.wired = '1';
             let saved = '';
             try { saved = localStorage.getItem(AI_ANSWER_MODE_STORE_KEY) || ''; } catch (e) { saved = ''; }
-            if (saved === 'fast' || saved === 'basic') applyAiModeSelection(selector, saved);
+            applyAiModeSelection(selector, saved === 'fast' ? 'fast' : 'basic');
+            selector.addEventListener('keydown', event => {
+                if (event.ctrlKey || event.metaKey || event.altKey ||
+                    !['Home','End','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+                const buttons = [...selector.querySelectorAll('.ai-mode-btn:not([disabled]):not(.is-disabled)')];
+                const i=buttons.indexOf(event.target);
+                if (i<0) return;
+                const dir=['ArrowLeft','ArrowUp'].includes(event.key) ? -1 : 1;
+                const target=event.key==='Home' ? 0 : event.key==='End' ? buttons.length-1 :
+                    (i+dir+buttons.length)%buttons.length;
+                event.preventDefault();
+                buttons[target].focus({preventScroll:true});
+                buttons[target].click();
+            });
             selector.querySelectorAll('.ai-mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const mode = btn.dataset.mode;
@@ -2714,6 +2750,8 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            window.WaymakerUI?.install({shell:SHELL_CHROME, buckets:PA_LABELS, procedures:PA_PROCEDURE_LABELS,
+                modes:ANSWER_MODE_LABELS, chips:SHELL_CHIPS, footer:SHELL_FOOTER_DISCLAIMER});
             if (!document.body.classList.contains('wm-active')) loadVisaData();
             setupAiModeSelector();
             // Quick Answer handoff: bring the original question into the box so the user continues, not restarts.

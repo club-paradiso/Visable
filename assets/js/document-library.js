@@ -405,7 +405,7 @@
   }
   function checklistSource(parent,context) {
     const data=context?.source;
-    const copy=window.VisableChecklistText?.(locale());
+    const copy=window.VisableSourceText?.(locale());
     if (!data || !copy) return;
     const raw=node(parent,'details','','dl-source');
     node(raw,'summary',[copy.sourceText,data.location].filter(Boolean).join(' · '));
@@ -414,7 +414,7 @@
       const line=node(raw,'p',value);
       line.lang='ko';line.dir='ltr';
     }
-    node(raw,'p',copy.reference,'dl-note');
+    node(raw,'p',window.VisableChecklistText?.(locale()).reference || text().verify,'dl-note');
     return raw;
   }
   function manualLink(parent,context) {
@@ -425,14 +425,20 @@
     const base='manual.html?lang='+lang;
     const url=code && route?.href(code,context.procedure,{base,domain:'stay'});
     const chapter=url && route.chapterFor(code);
-    const label=window.VisableChecklistText?.(locale()).sourceManual;
+    const label=window.VisableSourceText?.(locale()).sourceManual;
+    const citation=source?.citation;
+    const pdf=route?.citedStayPdf?.(citation);
+    if (pdf) {
+      const doc=link(parent,'PDF · '+citation.edition+' · p. '+citation.page_range,pdf);
+      doc.target='_blank';doc.rel='noopener noreferrer';
+    }
     const a=link(parent,chapter && label ? label+' · '+chapter : text().source,url||base);
     if (source) {a.target='_blank';a.rel='noopener noreferrer';}
   }
   // Keep the actual checklist text usable while the optional glossary loads
   // or when it is unreachable. Do not replace the focused control on success.
   function readChecklist(context,active,returnIndex=-1) {
-    const copy=window.VisableChecklistText(locale()), t=text();
+    const copy=window.VisableSourceText(locale()), t=text();
     modal.replaceChildren();
     modal.scrollTop=0;
     const header=node(modal,'header');
@@ -683,7 +689,7 @@
       // Inline document details belong to the checklist that opened them.
       if (!id && !context?.source) modal.dispatchEvent(new CustomEvent('visable:open', {detail:{opener:origin}}));
     }
-    if (!id && context?.source && window.VisableChecklistText) {
+    if (!id && context?.source && window.VisableSourceText) {
       readChecklist(context,active);
       return;
     }
@@ -695,7 +701,7 @@
     } catch {
       if (visit!==active || !modal.open) return;
       label.textContent=text().docs;
-      if (context?.source && window.VisableChecklistText) {
+      if (context?.source && window.VisableSourceText) {
         rule(modal,context);
         checklistSource(modal,context);
         manualLink(node(modal,'div','','dl-links'),context);

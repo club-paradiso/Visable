@@ -42,6 +42,7 @@ CASES = {
     # Every Fast candidate failed non-retryably (the production 503 incident):
     # the backend must still return the deterministic structured answer.
     "d2_documents_ko_fast_provider_failed.json": ({"question": "D-2 연장시 필수 서류", "lang": "ko", "answer_mode": "fast"}, None),
+    "e7_documents_ko_fast_provider_failed.json": ({"question": "E-7 연장시 필수 서류", "lang": "ko", "answer_mode": "fast"}, None),
 }
 # answer_ref is a per-request opaque feedback reference (random id).
 VOLATILE = ("law_grounding_retrieval_timestamp", "retrievedAt", "retrieval_timestamp", "answer_ref")

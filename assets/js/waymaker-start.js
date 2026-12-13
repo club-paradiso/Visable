@@ -23,9 +23,12 @@
   const input=document.getElementById('aiQ');
   const history=document.getElementById('chatHistory');
   let lastDraft='', userScrolled=false, latest=null;
-  function fill(text) {
+  let selected = null;
+  input.addEventListener('input',()=>{if(input.value!==lastDraft) selected=null;});
+  function fill(text,goal,branch) {
     if (input.disabled || !text) return;
     if (input.value.trim() && input.value!==lastDraft && !confirm(strings()[4])) return;
+    selected=goal?{goal,branch}:null;
     lastDraft=text;
     input.value=text;
     input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -85,13 +88,16 @@
       if (['PageUp','PageDown','Home','End'].includes(event.key)) pauseFollowing();
     });
     const vv=window.visualViewport;
+    const editor=input.closest('.wm-composer');
     let frame=0;
     function adjust() {
       if (!vv || vv.scale!==1 || document.activeElement!==input || innerWidth>=1024) return;
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
-        const rect=input.getBoundingClientRect();
+        if (document.activeElement!==input || vv.scale!==1) return;
         const high=vv.offsetTop+8,low=vv.offsetTop+vv.height-12;
+        const box=editor?.getBoundingClientRect();
+        const rect=box && box.height<=low-high ? box : input.getBoundingClientRect();
         if (rect.bottom>low || rect.top<high) {
           const delta=rect.bottom>low?rect.bottom-low:rect.top-high;
           window.scrollBy({top:delta,behavior:'instant'});
@@ -100,12 +106,18 @@
     }
     vv?.addEventListener('resize',adjust,{passive:true});
     input.addEventListener('focus',adjust);
+    input.addEventListener('input',adjust);
     if (AI_SCENARIO || AI_DOMAIN || !window.VisableEasyText || !window.VisableJourneyText ||
         document.body.classList.contains('wm-guide-active') || location.search.includes('handoff=')) return;
     const welcome=document.getElementById('welcomeMessage');
     const bubble=welcome.querySelector('.msg-bubble');
     const examples=bubble.querySelector('.ai-welcome-chips');
-    const section=node('div',bubble);
+    const starts=document.createElement('div');
+    starts.className='wm-shortcuts';
+    document.querySelector('.chat-input-area').after(starts);
+    const note=document.getElementById('wmLanguageNote');
+    document.querySelector('.chat-input-area').append(note);
+    const section=node('div',starts);
     section.className='wm-situations';
     section.setAttribute('role','group');section.setAttribute('aria-label',tr('goal'));
     const menu=window.VisableJourneyText(lang);
@@ -123,9 +135,9 @@
           if (key==='more') return show(['job','papers','lost','marriage','unknown','unsure'],tr('goal'));
           const steps={stay:['same','change'],work:['here','abroad'],job:['switch','add'],papers:['form','list']};
           if (Object.hasOwn(steps,key)) return ask(key,steps[key]);
-          if (key==='move') fill(tr('askMove'));
-          else if (key==='unknown') fill(tr('unknown')+'. '+tr('askCode'));
-          else fill(title+'. '+tr('ask'));
+          if (key==='move') fill(tr('askMove'),key);
+          else if (key==='unknown') fill(tr('unknown')+'. '+tr('askCode'),key);
+          else fill(title+'. '+tr('ask'),key);
         },key);
       }
       if (question) choice(section,tr('back'),initial,'back');
@@ -136,28 +148,45 @@
       const list=node('div',section);list.className='wm-choices';
       for (const id of [...steps,'unsure']) choice(list,tr(id),()=>{
         const parts=[tr(key),tr(id),tr('ask')];
-        fill(parts.join('\n'));
+        fill(parts.join('\n'),key,id);
       },id);
       choice(section,tr('back'),initial,'back');
       heading.tabIndex=-1;heading.focus({preventScroll:true});
     }
-    function initial() {show(['stay','work','move','more']);}
+    function initial() {
+      show(['stay','work','move','more']);
+      if (document.activeElement===document.body && document.body.classList.contains('wm-has-choices')) {
+        section.querySelector('button')?.focus({preventScroll:true});
+      }
+    }
     initial();
+    document.body.classList.add('wm-has-choices');
     if (examples) {
-      const d=node('details',bubble);d.className='wm-examples';
-      node('summary',d,lang==='ko'?'예시 질문':tr('examples'));
+      const d=node('details',starts);d.className='wm-examples';
+      node('summary',d,window.WaymakerUI?.ui(lang).welcomeAria || tr('examples'));
       d.append(examples);
     }
     welcome.classList.add('wm-simple');
     document.getElementById('aiBrandTagline').textContent=tr('goal');
     const p=bubble.querySelector('p');
-    if (p && window.WaymakerWorkspace?.privacyNotice) p.textContent=WaymakerWorkspace.privacyNotice(lang);
+    if (p && window.WaymakerWorkspace?.privacyNotice) {
+      p.textContent=WaymakerWorkspace.privacyNotice(lang);
+      p.id='wmPrivacy';
+      input.setAttribute('aria-describedby','wmPrivacy');
+    }
+    input.placeholder=tr('stay');
+    updateCharCounter();
     const title=document.querySelector('label[for=aiQ]');
     if (title) title.textContent=tr('goal');
   }
   window.WaymakerStart=Object.freeze({
     fill,
+    selection(text) {return selected && text===lastDraft ? {...selected}:null;},
+    reading:()=>userScrolled,
     beforeSend() {
+      // A subsequent send replaces the editable draft. Older failures must
+      // no longer claim the same question is waiting to be sent.
+      for(const el of document.querySelectorAll('.wm-edit-draft,.wm-kept-draft'))el.remove();
       userScrolled=false;latest=null;
       document.getElementById('wmReadLatest').hidden=true;
     },

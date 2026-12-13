@@ -47,11 +47,24 @@
     return window.PrepCopy?.[getChosenLang() || 'ko']?.[key];
   }
   function copy(key) {
+    const lang=getChosenLang()||'ko';
+    const words=window.WaymakerUI?.ui(lang);
+    if (words && (key==='detect' || key==='auto')) return words.unknownStatus;
+    const guide=window.PrepGuideCopy?.[lang]?.[key];
+    if (guide) return guide;
+    if (key==='review' || key==='card') return window.VisableEasyText(lang,'check');
     const pack = COPY[chromeLang()] || COPY.ko;
     return prepLabel(key) || pack[key] || COPY.ko[key] || '';
   }
 
   function detectGoal(text) {
+    const selected=window.WaymakerStart?.selection(text);
+    if (selected) {
+      if (selected.goal==='stay') return selected.branch==='same'?'extension':selected.branch==='change'?'statusChange':'review';
+      return ({lost:'card_reissue',move:'address',job:'workplace',papers:'documents'})[selected.goal]||'review';
+    }
+    const safeTopic=window.WaymakerOptions?.topic(String(text||''));
+    if(safeTopic)return safeTopic;
     var low = String(text || '').toLowerCase();
     for (var i = 0; i < GOALS.length; i += 1) {
       if (GOALS[i].terms.some(function (term) { return low.indexOf(term.toLowerCase()) !== -1; })) {
@@ -64,9 +77,10 @@
   function missingHint(text, goal) {
     var value = String(text || '').trim();
     if (!value) return copy('empty');
+    if (goal === 'card') return window.VisableJourneyText(getChosenLang()||'ko').cardQuestion;
     if (goal === 'workplace') return copy('needWorkplace');
     if (goal === 'extension') return copy('needExtension');
-    if (goal === 'statusChange') return copy('needStatusChange');
+    if (goal === 'statusChange' || goal === 'status_change') return copy('needStatusChange');
     return copy('needDefault');
   }
 
@@ -107,7 +121,7 @@
     return tt(getChosenLang() || 'ko', {ko, en, zh, vi, ar});
   }
 
-  // Only the three supported tasks are linkable. This registry is independent
+  // Three tasks have direct form choices. This registry is independent
   // of answer text, source URLs and any "actions" returned by a provider.
   const TASKS = new Map([
     ['extension', 'procedure=extension'],
@@ -378,7 +392,9 @@
       a.textContent = labelText;
       nav.appendChild(a);
     }
-    if (supported) {
+    if (procedure==='card_reissue') {
+      link(copy(procedure), 'prepare.html?procedure=card_reissue');
+    } else if (supported) {
       const params = new URLSearchParams({procedure});
       const selected = guide ? guide.current : cleanCode(view.codes[0]);
       if (selected) params.set('current', selected);
@@ -429,13 +445,14 @@
     function updateNote() {
       const note = document.getElementById('wmLanguageNote');
       note.hidden = !language.value || ['ko','en','zh-CN','zh-TW'].includes(language.value);
-      note.textContent = label('선택 언어로 요청합니다. 일부 답변과 화면은 한국어나 영어로 표시될 수 있어요.',
+      note.textContent = window.WaymakerUI?.ui(chosen||'ko').languageNote || label('선택 언어로 요청합니다. 일부 답변과 화면은 한국어나 영어로 표시될 수 있어요.',
         'This is a language request. Some answers and controls may appear in Korean or English.',
         '将请求使用所选语言。部分答复和界面可能以韩语或英语显示。',
         'Một số câu trả lời và mục điều khiển có thể hiển thị bằng tiếng Hàn hoặc tiếng Anh.',
         'قد تظهر بعض الإجابات وعناصر التحكم باللغة الكورية أو الإنجليزية.');
       note.dir = 'auto';
     }
+    language.setAttribute('aria-describedby','wmLanguageNote');
     language.onchange = updateNote;
     updateNote();
     if (chosen) {
@@ -445,7 +462,9 @@
         link.href = url.href;
       }
     }
-    if (prepLabel('my')) document.getElementById('wmPrepare').textContent = prepLabel('my');
+    const stayName=document.querySelector('[data-vs-service-nav] [data-destination="prepare.html"]')?.textContent;
+    const target=document.getElementById('wmPrepare');
+    target.textContent=stayName || prepLabel('my') || target.textContent;
     activeTask = activeGuide ? null : readTask();
     if (activeTask) {
       const share = document.getElementById('wmShare');
@@ -560,5 +579,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
   else initialize();
 
-  window.WaymakerWorkspace = { privacyNotice:lang=>privacy[lang]||privacy.en, openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, receiveQuickGuide, sharedQuickContext, endGuideTurn, guideClarification };
+  window.WaymakerWorkspace = { privacyNotice:lang=>privacy[lang]||privacy.en, openResearch: openResearch, openChat: openChat, detectGoal, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, receiveQuickGuide, sharedQuickContext, endGuideTurn, guideClarification };
 })();

@@ -140,7 +140,7 @@ body.wm-research-open :is(#chatHistory, .chat-input-area, #referenceDisclaimer, 
 }
 
 /* Every block in the main column shares one centred reading measure. */
-.wm-workspace-main > :is(.chat-history, .wm-context-strip, .chat-input-area, .reference-disclaimer, .wm-welcome-routes) {
+.wm-workspace-main > :is(.chat-history, .wm-context-strip, .chat-input-area, .reference-disclaimer, .wm-welcome-routes, .wm-shortcuts) {
   width: 100%;
   padding-inline: max(var(--wm-pad), calc((100% - var(--wm-col)) / 2));
 }
@@ -236,7 +236,7 @@ html:lang(ko) .ai-welcome-chip { word-break: keep-all; }
 
 /* Empty welcome: centre the identity + composer as one block. */
 body:not(.wm-conversing):not(.wm-active):not(.wm-research-open) .wm-workspace-main { justify-content: center; }
-body:not(.wm-conversing):not(.wm-active):not(.wm-research-open) .chat-history { flex: 0 1 auto; padding-block: 40px 28px; }
+body:not(.wm-conversing):not(.wm-active):not(.wm-research-open) .chat-history { flex: 0 0 auto; overflow:visible; padding-block: 40px 28px; }
 
 /* Other ways in — the phone/tablet welcome only (desktop has the rail). */
 .wm-welcome-routes { display: none; }
@@ -338,7 +338,8 @@ body.wm-conversing .ai-textarea { min-height: 28px; }
 .ai-status { display: inline-flex; align-items: center; gap: 6px; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--vp-green); }
 .composer-hint { margin-left: auto; }
-body.wm-conversing .composer-detect { display: none; }
+body.wm-conversing .composer-detect,
+body.wm-has-choices .chat-input-area:has(#aiQ:placeholder-shown) .composer-detect { display: none; }
 
 .reference-disclaimer {
   flex: 0 0 auto;
@@ -733,6 +734,14 @@ html[data-editorial-theme="archive_diary"] body.product-waymaker .ai-welcome-chi
   }
   body.product-waymaker:not(.wm-active) .wm-workspace-shell { flex: 1 1 auto; }
   body.product-waymaker:not(.wm-active) .wm-workspace-main { overflow: hidden; }
+  /* The welcome can grow when an example or task opens. Never squeeze
+     the title into a nested scroll area above the composer. */
+  body.product-waymaker:not(.wm-active):not(.wm-conversing):not(.wm-research-open) .wm-workspace-main {
+    overflow-y:auto;justify-content:flex-start;scroll-padding-block:16px
+  }
+  body.product-waymaker:not(.wm-conversing) .chat-history {margin-block-start:auto}
+  body.product-waymaker:not(.wm-conversing) .reference-disclaimer {margin-block-end:auto}
+  body.wm-has-choices .chat-input-area {flex-shrink:0}
   /* The navigator is a long guided flow in document scroll: keep the bar and
      the rail in reach. */
   body.wm-active .chat-header { position: sticky; top: 0; }
@@ -900,6 +909,12 @@ body:is(.wm-research-open, .wm-active) .wm-task-bar {display: none;}
   background: var(--vp-paper); border: 0; font-size: 16px; color: var(--vp-ink);
 }
 #wmLanguageNote { flex-basis: 100%; padding-block-end: 6px; }
+.chat-input-area > #wmLanguageNote:not([hidden]) {
+  display:block;margin-block:4px;font-size:14px;line-height:1.55;overflow-wrap:anywhere;color:var(--vp-ink-2)
+}
+body.wm-conversing .chat-input-area > #wmLanguageNote {display:none}
+.pa-ai-summary {display:block;font-size:14px;color:var(--vp-ink-2);font-weight:600;line-height:1.5}
+
 #wmCancel {
   min-height: 44px; margin-inline-start: auto; padding: 6px 12px;
   border: 1px solid var(--vp-line-strong); border-radius: var(--vp-r-md);
@@ -911,6 +926,9 @@ body:is(.wm-research-open, .wm-active) .wm-task-bar {display: none;}
 @media (max-width: 640px) {
   #wmShare { order: 1; flex-basis: 100%; }
   .wm-task-bar { gap: 0 8px; }
+  .wm-task-bar .wm-language {flex:1 1 130px;min-width:0;justify-content:flex-end;line-height:1.3;}
+  .wm-language select {width:min(34vw,136px);padding-inline:0;min-width:90px;}
+  .wm-language span {overflow-wrap:anywhere;}
   .wm-task-bar:has(#wmShare:not([hidden])) { padding-bottom: 4px; }
   .wm-conversing .answer-card { scroll-margin-block-end: 14rem; }
   html:has(body.wm-conversing) { scroll-padding-bottom: 170px; }
@@ -954,6 +972,10 @@ body.wm-conversing #welcomeMessage.wm-simple {display:none}
   font-size:16px;font-weight:600;min-height:46px;line-height:1.45;padding:10px 2px;
   border:0;border-radius:0;word-break:normal;overflow-wrap:anywhere;
 }
+.wm-shortcuts {flex:0 0 auto}
+body:is(.wm-active,.wm-conversing,.wm-research-open) .wm-shortcuts {display:none}
+.wm-shortcuts .wm-situations {margin-top:0}
+.wm-shortcuts :is(h2,button,summary) {overflow-wrap:anywhere}
 .wm-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;border-top:1px solid var(--vp-line)}
 .wm-choices button {border-bottom:1px solid var(--vp-line);text-wrap:pretty}
 html:lang(ko) .wm-choices button {word-break:keep-all}
@@ -961,6 +983,7 @@ html:lang(ko) .wm-choices button {word-break:keep-all}
 .wm-situations button:focus-visible,.wm-examples summary:focus-visible {outline:3px solid currentColor;outline-offset:-3px}
 .wm-examples summary {font-size:15px;color:var(--vp-ink-2)}
 .wm-examples .ai-welcome-chips {margin:0 0 10px}
+.wm-examples:not([open]) > .ai-welcome-chips {display:none}
 #welcomeMessage.wm-simple .ai-title {margin-bottom:6px}
 #welcomeMessage.wm-simple .msg-bubble>p {font-size:15px}
 #welcomeMessage.wm-simple>.msg-time {display:none}
@@ -974,20 +997,20 @@ html:lang(ar) :is(.wm-simple,#wmStayCodes,.wm-situations,.wm-examples) {directio
 @media (max-width:1023px) {
   body:not(.wm-active):not(.wm-research-open):not(.wm-conversing) .wm-workspace-sidebar {display:none}
   body:not(.wm-conversing):not(.wm-active):not(.wm-research-open) .chat-history {padding-block:24px 8px}
-  #welcomeMessage.wm-simple .wm-brand-wordmark {width:126px;height:auto;margin-bottom:10px}
-  #welcomeMessage.wm-simple .wm-brand-wordmark-img {width:100%;height:auto}
-  #welcomeMessage.wm-simple .ai-title-row {margin-top:2px;margin-inline-start:6px}
+  /* The family bar already carries the wordmark on phones. */
+  #welcomeMessage.wm-simple :is(.wm-brand-wordmark,.ai-title-row) {display:none}
   #welcomeMessage.wm-simple .ai-title-main {font-size:24px;line-height:1.35}
+  #welcomeMessage.wm-simple .ai-title-sub {margin-top:6px}
   .wm-situations {margin-top:12px}
   .wm-choices {column-gap:12px}
-  .wm-choices button {font-size:15px}
+  .wm-choices button {font-size:16px}
   .wm-task-bar:has(#wmStayCodes:not([hidden])) {padding-block:12px;}
 }
 @media(max-width:540px) {
   #wmNewChat span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-width:360px) {
-  .wm-choices button {font-size:14px}
+  .wm-choices button {font-size:15px}
 }
 
 @media (max-height: 480px) {
@@ -998,3 +1021,46 @@ html:lang(ar) :is(.wm-simple,#wmStayCodes,.wm-situations,.wm-examples) {directio
   #consentModal .modal-footer button { flex: 1; padding-inline: 8px; }
   #consentNotice { min-height: 6rem; padding: 10px 14px; }
 }
+
+/* A failed request is not an answer. Separate the private draft from local
+   options so neither the error nor a suggested path reads as a source. */
+.wm-unavailable .error-card {border-color:var(--vp-line);}
+.wm-unavailable .answer-model[hidden] {display:none}
+.wm-unavailable .answer-head {border:0;padding:18px 18px 6px;background:none}
+.wm-unavailable .answer-kicker {font-size:18px;line-height:1.4;color:var(--vp-ink)}
+.wm-unavailable .answer-body {padding:0 18px;font-size:16px;line-height:1.6;color:var(--vp-ink-2)}
+.wm-continue {padding:0 18px 10px;overflow-wrap:anywhere;font-size:16px;line-height:1.5}
+.wm-continue :is(button,a) {
+  display:inline-flex;align-items:center;min-height:46px;padding:8px 0;cursor:pointer;
+  font:inherit;font-weight:650;text-align:start;color:var(--vp-green);max-width:100%;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em;
+  border:none;background:none;border-radius:0;white-space:normal;word-break:normal;
+}
+.wm-continue :is(button,a):focus-visible {outline:3px solid var(--vp-green);outline-offset:2px}
+.wm-suggestions {margin-top:8px;border-top:1px solid var(--vp-line);padding-top:14px}
+.wm-suggestions h3 {font-size:15px;color:var(--vp-ink-2);font-weight:600;margin:0 0 6px}
+.wm-suggestions > div {display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 18px}
+.wm-suggestions p {margin:0;font-weight:600;width:100%;color:var(--vp-ink)}
+.wm-suggestions [data-wm-route] {width:100%;border-bottom:1px solid var(--vp-line-soft);text-decoration:none}
+.wm-suggestions [data-wm-route]:last-child {border:none}
+html:lang(ko) .wm-continue :is(button,a,p) {word-break:keep-all}
+.wm-unavailable[lang="ar"] .answer-card {direction:rtl}
+
+/* A row keeps its condition next to the official label. The chevron is
+   decorative, the button is exposed by name to assistive technology. */
+.pa-doc-bucket-list li:has(.pa-doc-help) {padding-block:1px}
+.pa-doc-bucket-list li:has(.pa-doc-examples) {padding-block-end:9px}
+.pa-doc-help,.pa-source-action {
+  min-height:46px;display:flex;align-items:center;text-align:start;gap:10px;
+  padding:6px 0;margin:0;max-width:100%;cursor:pointer;white-space:normal;
+  border:0;border-radius:0;background:transparent;color:var(--vp-green);
+  font:inherit;line-height:1.5;font-weight:650;overflow-wrap:anywhere;
+}
+.pa-doc-help {justify-content:space-between;width:100%;font-size:16px}
+.pa-doc-help::after {
+  content:'';width:8px;height:8px;flex:none;margin-inline-end:3px;
+  border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);
+}
+.pa-source-action {text-decoration:underline;text-underline-offset:4px;font-size:15px}
+.pa-doc-help:hover .pa-doc-label {color:var(--vp-green);text-decoration:underline;text-underline-offset:4px}
+:is(.pa-doc-help,.pa-source-action):focus-visible {outline:3px solid var(--vp-green);outline-offset:-1px}

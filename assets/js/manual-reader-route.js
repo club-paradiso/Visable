@@ -62,7 +62,16 @@
     var base = opts.base == null ? 'manual.html' : opts.base;
     return base + '#c-' + chapter + (tab ? '.' + tab + (sec ? '.' + sec[1] : '') : '');
   }
-  var api = { href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
+  // An answer can cite the earlier, page-numbered PDF while the current
+  // reader uses a newer HWP. Only the published PDF has these page numbers.
+  // The path comes from the catalogue, never from the model or the question.
+  function citedStayPdf(source) {
+    if (!source || source.verified!==true || source.title!=='외국인체류 안내매뉴얼' || source.edition!=='2026.11') return null;
+    var match=/^([1-9]\d{0,2})(?:\s*[-–]\s*([1-9]\d{0,2}))?$/.exec(String(source.page_range||''));
+    if (!match || Number(match[1])>813 || (match[2] && (Number(match[2])<Number(match[1]) || Number(match[2])>813))) return null;
+    return 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf#page='+match[1];
+  }
+  var api = { citedStayPdf:citedStayPdf, href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VisableManualReaderRoute = api;
 })(typeof window !== 'undefined' ? window : this);
