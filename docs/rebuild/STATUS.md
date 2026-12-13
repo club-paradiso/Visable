@@ -4,7 +4,16 @@ This file is the resume point. A fresh session must read it first, verify the
 "Last verified state" against the real repo (branch, open PRs, CI), and continue
 from the first unfinished step. Never redo a phase recorded as done and verified.
 
-## Last verified state · 2026-12-13 KST
+## Last verified state · 2026-12-13 KST · 검색어 없이 시작하기
+
+[초안 PR #801](https://github.com/club-paradiso/Visable/pull/801) · `codex/easy-start` · 기준 `cfb356a` (PR #800 병합 후) · 제품 코드 `cd8bdc4` · 측정 및 출력 검사 `20ab89e`. 이번 작업에는 main 병합과 운영 배포가 포함되지 않는다.
+
+- [모바일 주요 화면 전후, 시나리오, 성능 원시값, 실행·복구 방법](preparation/easy/README.md) · [27개 기능의 경로·입력·실패·검증](preparation/mobile-inventory.md)
+- 직접 검색과 **질문에 답하며 찾기**를 함께 제공한다. 업무를 고르면 필요한 분기만 묻고 미입력, 모름, 상위·세부 유형, 현재·희망 자격을 나눠 처리한다. 검색이나 답을 고친 뒤 이전 안내가 남지 않는지와 Waymaker 동의 전후를 확인했다.
+- 17개 도구와 내 준비의 표시 이름을 15개 언어에서 대조했다. 검색 결과에 이미 있는 도구를 뒤늦게 로드된 안내가 밀어내는 문제를 재현하고 고쳤다. 문서 탭 지연 생성, 중복 자료 요청 제거, 기존 예약과 목적별 탐색, 에이전시 링크의 검색어 노출도 함께 수정했다.
+- 빌드·타입·로컬 전체 검증 통과. 시각 기준선은 Linux CI 실행 `49055391096`과 `49056137607`의 변경 화면을 검토한 뒤 반영했다. 최신 커밋의 CI와 예외는 [PR 검사](https://github.com/club-paradiso/Visable/pull/801/checks)와 설명을 확인한다. 실기기 및 사용자 관찰, 외부 제공자의 운영 응답과 원어민 감수는 미검증이다. 별도 PreView 앱의 독립성 검사 2건은 기존 브랜드와 홈 링크 때문에 실패한다.
+
+## 이전 통합 · 2026-12-13 KST · 내 준비와 문서
 
 **검토용 브랜치** `codex/preparation-workspace` · 기준 `2d3a10cd03db3055e415ccfb863316efc1077215` · [초안 PR #800](https://github.com/club-paradiso/Visable/pull/800) · 추가 통합 기준 `61757e9`. 아래 11월 기록은 이전 재구축 이력이다. 이 변경은 운영 배포나 main 병합을 포함하지 않는다.
 
