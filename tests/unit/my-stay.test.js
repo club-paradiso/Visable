@@ -100,3 +100,16 @@ test('calendar exports are all-day, use a real exclusive end and only the reques
   assert.doesNotMatch(cal.buildIcs({...item,alarm:0}),/VALARM/);
   assert.equal(cal.buildIcs(item).match(/BEGIN:VALARM/g).length,2);
 });
+test('calendar output folds multilingual text, quotes content and never puts a memo into a provider URL',()=>{
+  const cal=app().VisableCalendar.create(k=>k,(k,f)=>f);
+  const item={id:'r_valid',date:'2028-02-29',type:'appointment',memo:'비공개😉'.repeat(12)+'\r\nBEGIN:OTHER,;\\'};
+  const ics=cal.buildIcs(item);
+  assert.ok(ics.split('\r\n').every(line=>Buffer.byteLength(line)<=75));
+  const unfolded=ics.replace(/\r\n /g,'');
+  assert.equal(unfolded.split('\r\n').filter(l=>l.startsWith('BEGIN:OTHER')).length,0);
+  assert.ok(unfolded.includes('비공개😉'.repeat(12)+'\\nBEGIN:OTHER\\,\\;\\\\'));
+  assert.equal(new URL(cal.googleCalUrl(item)).searchParams.get('text'),'appointment');
+  assert.throws(()=>cal.buildIcs({...item,id:'bad\nuid'}));
+  assert.throws(()=>cal.buildIcs({...item,date:'2029-02-29'}));
+  assert.throws(()=>cal.googleCalUrl({...item,date:'9999-12-31'}));
+});

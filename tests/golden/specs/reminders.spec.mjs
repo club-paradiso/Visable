@@ -60,7 +60,24 @@ test.describe('all-day export in Korea', () => {
     await clickHomeTool(page, normalize(ko.civic.reminders));
     const dialog = page.locator('#reminderDialog');
     await expect(dialog).toBeVisible({ timeout: 30000 });
-    const href = await dialog.locator('a[href*="calendar.google.com"]').first().getAttribute('href');
+    // Do not put a personal date in the DOM before consent. Preserve the
+    // previous export assertions on the actual navigation target. Stub only
+    // window.open so the calendar provider never receives a test record.
+    await expect(dialog.locator('a[href*="calendar.google.com"]')).toHaveAttribute('href', 'https://calendar.google.com/');
+    await page.evaluate(() => {
+      window.calendarTargets = [];
+      window.open = (...args) => { window.calendarTargets.push(args); return null; };
+    });
+    const exportButton = dialog.getByRole('link', { name: ko.reminderGcalBtn });
+    page.once('dialog', prompt => prompt.dismiss());
+    await exportButton.click();
+    expect(await page.evaluate(() => window.calendarTargets.length)).toBe(0);
+    page.once('dialog', prompt => prompt.accept());
+    await exportButton.click();
+    const [[href, target, flags]] = await page.evaluate(() => window.calendarTargets);
+    expect(target).toBe('_blank');
+    expect(flags).toContain('noreferrer');
+    expect(new URL(href).origin).toBe('https://calendar.google.com');
     expect(decodeURIComponent(href)).not.toContain('검증,테스트');
     expect(new URL(href).searchParams.get('dates')).toBe('20320229/20320301');
     const [download] = await Promise.all([

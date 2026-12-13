@@ -656,9 +656,9 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             </button>
             <button type="button" class="p-journey-entry" data-action="reveal-home-section" data-target="reminderSection" aria-controls="reminderSection" aria-expanded="false">
                 <small>03 · IMPORTANT DATES</small>
-                <strong data-i18n="reminderSectionTitle">중요한 날짜를 미리 알려 드려요.</strong>
-                <span data-i18n="reminderSectionCopy">날짜를 저장하면 남은 일수를 보여드리고 캘린더로 이어갑니다.</span>
-                <b data-i18n="reminderSubmit">알림 저장</b>
+                <strong data-i18n="reminderSectionTitle">중요한 날짜 관리</strong>
+                <span data-i18n="reminderSectionCopy">이 기기에 저장하면 남은 일수를 볼 수 있어요. 알림은 파일을 캘린더에 추가한 후 확인하세요.</span>
+                <b data-i18n="reminderSubmit">이 기기에 저장</b>
             </button>
         </div>
         <div class="p-section-head">
@@ -987,15 +987,15 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
         <div class="p-section-head">
             <div>
                 <p class="p-kicker" data-i18n="reminderKicker">기한 알림</p>
-                <h2 class="p-section-title" id="pReminderTitle" data-i18n="reminderSectionTitle">중요한 날짜를 미리 알려 드려요.</h2>
+                <h2 class="p-section-title" id="pReminderTitle" data-i18n="reminderSectionTitle">중요한 날짜 관리</h2>
             </div>
-            <p class="p-section-copy" data-i18n="reminderSectionCopy">날짜를 저장하면 이 사이트에 방문할 때마다 남은 일수를 보여드리고, 휴대폰 캘린더에 저장해 알림을 받을 수 있습니다.</p>
+            <p class="p-section-copy" data-i18n="reminderSectionCopy">이 기기에 저장하면 남은 일수를 볼 수 있어요. 알림은 파일을 캘린더에 추가한 후 확인하세요.</p>
         </div>
 
         <form id="reminderForm" class="p-reminder-form" novalidate>
             <div class="p-reminder-field">
                 <label for="reminderType" data-i18n="reminderTypeQuestion">어떤 기한입니까?</label>
-                <select id="reminderType" required>
+                <select id="reminderType" aria-errormessage="reminderFormError" required>
                     <option value="" data-i18n="reminderTypePlaceholder">선택하세요</option>
                     <option value="visa" data-i18n="reminderTypeVisa">체류기간 만료일</option>
                     <option value="arc" data-i18n="reminderTypeArc">외국인등록증 갱신일</option>
@@ -1004,22 +1004,41 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             </div>
             <div class="p-reminder-field">
                 <label for="reminderDate" data-i18n="reminderDateLabel">날짜</label>
-                <input type="date" id="reminderDate" required>
+                <input type="date" id="reminderDate" aria-errormessage="reminderFormError" min="0001-01-01" max="9999-12-30" required>
                 <span class="p-reminder-help" data-i18n="reminderDateHelp">예: 2026-12-31</span>
             </div>
             <div class="p-reminder-field">
-                <label for="reminderMemo" data-i18n-html="reminderMemoLabel">메모 <span class="p-reminder-optional">(선택)</span></label>
-                <input type="text" id="reminderMemo" maxlength="40" placeholder="예: 김민수 비자" data-i18n-attr="placeholder:reminderMemoPlaceholder">
+                <label for="reminderAlarm" data-i18n="reminderAlarm">캘린더 알림 (.ics)</label>
+                <select id="reminderAlarm">
+                    <option value="default">D−7 · D−1</option>
+                    <option value="0" data-i18n="reminderOff">알림 없음</option>
+                    <option value="1">D−1</option>
+                    <option value="3">D−3</option>
+                    <option value="7">D−7</option>
+                    <option value="14">D−14</option>
+                    <option value="30">D−30</option>
+                    <option value="60">D−60</option>
+                    <option value="90">D−90</option>
+                </select>
             </div>
-            <button type="submit" class="p-reminder-submit" data-i18n="reminderSubmit">알림 저장</button>
+            <div class="p-reminder-field">
+                <label for="reminderMemo" data-i18n-html="reminderMemoLabel">메모 <span class="p-reminder-optional">(선택)</span></label>
+                <input type="text" id="reminderMemo" aria-errormessage="reminderFormError" maxlength="40" autocomplete="off" aria-describedby="reminderPrivacy" placeholder="예시 · 서류 확인" data-i18n-attr="placeholder:reminderMemoPlaceholder">
+            </div>
+            <div class="reminder-privacy">
+                <p id="reminderPrivacy" data-i18n="reminderPrivacy">메모는 기기와 캘린더 파일에 들어갑니다. 이름과 개인 번호는 적지 마세요.</p>
+                <label hidden id="reminderShowMemoLabel"><input type="checkbox" id="reminderShowMemo"><span data-i18n="reminderShowMemo">홈 화면에도 메모 표시</span></label>
+            </div>
+            <button type="submit" class="p-reminder-submit" data-i18n="reminderSubmit">이 기기에 저장</button>
             <button type="button" class="p-reminder-cancel" id="reminderCancelEdit" data-i18n="reminderCancelEdit" hidden>수정 취소</button>
             <p id="reminderFormError" class="p-reminder-error" role="alert" hidden></p>
         </form>
 
         <div id="reminderSaveStatus" class="p-reminder-success" role="status" aria-live="polite" hidden>
-            <span aria-hidden="true">✅</span> <span data-i18n="reminderSaved">저장되었습니다.</span>
+            <span data-i18n="reminderSaved">저장되었습니다.</span>
         </div>
 
+        <a href="prepare.html#stay-schedule" id="reminderStay" data-i18n="reminderTemporary">내 체류에서 일정 관리</a>
         <div class="p-reminder-saved">
             <h3 class="p-reminder-listtitle" data-i18n="reminderSavedListTitle">저장된 기한</h3>
             <p id="reminderEmpty" class="p-reminder-empty" data-i18n="reminderEmptyState">아직 저장된 기한이 없습니다. 위에서 추가해 보세요.</p>

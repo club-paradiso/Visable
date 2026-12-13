@@ -28,14 +28,32 @@ function createVisableCalendar(typeLabel, rtx) {
     var now = new Date();
     return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
   }
+  /** @param {string} s */
+  function escapeText(s) {
+    return s.replace(/([,;\\])/g, '\\$1').replace(/\r\n?|\n/g, '\\n');
+  }
+  /** RFC 5545 limits a physical line to 75 octets, including continuation
+   * spaces. Never divide a multi-byte character between two lines.
+   * @param {string} line */
+  function fold(line) {
+    var bytes = 0, result = '';
+    for (const char of line) {
+      const point = char.codePointAt(0) || 0;
+      const width = point < 128 ? 1 : point < 2048 ? 2 : point < 65536 ? 3 : 4;
+      if (bytes + width > 75) { result += '\r\n '; bytes = 1; }
+      result += char;
+      bytes += width;
+    }
+    return result;
+  }
   /** @param {CalendarItem} item */
   function buildIcs(item) {
+    if (!validCalendarDay(item.date) || !/^[a-z0-9_-]{1,128}$/i.test(item.id)) throw new RangeError('Invalid calendar item');
     var d = item.date.replace(/-/g, '');
     var dEnd = exclusiveEnd(item.date);
     var stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     var summary = (typeLabel(item.type) || rtx('reminderFallbackLabel', '기한 알림')) + (item.memo ? ' - ' + item.memo : '');
-    summary = summary.replace(/([,;\\])/g, '\\$1');
-    summary = summary.replace(/\r\n?|\n/g, '\\n');
+    summary = escapeText(summary);
     var lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -48,7 +66,7 @@ function createVisableCalendar(typeLabel, rtx) {
       'DTSTART;VALUE=DATE:' + d,
       'DTEND;VALUE=DATE:' + dEnd,
       'SUMMARY:' + summary,
-      'DESCRIPTION:' + rtx('reminderCalendarDesc', 'Visable 기한 알림')
+      'DESCRIPTION:' + escapeText(rtx('reminderCalendarDesc', 'Visable 기한 알림'))
     ];
     // Existing tools retain their two original alerts. My Stay's explicit
     // choice is a single offset, with 0 meaning no requested alarm.
@@ -56,19 +74,19 @@ function createVisableCalendar(typeLabel, rtx) {
       'BEGIN:VALARM',
       'TRIGGER:-P7D',
       'ACTION:DISPLAY',
-      'DESCRIPTION:' + summary + ' ' + rtx('reminderBefore7', '(7일 전)'),
+      'DESCRIPTION:' + summary + ' ' + escapeText(rtx('reminderBefore7', '(7일 전)')),
       'END:VALARM',
       'BEGIN:VALARM',
       'TRIGGER:-P1D',
       'ACTION:DISPLAY',
-      'DESCRIPTION:' + summary + ' ' + rtx('reminderBefore1', '(1일 전)'),
+      'DESCRIPTION:' + summary + ' ' + escapeText(rtx('reminderBefore1', '(1일 전)')),
       'END:VALARM'
     );
     else if (Number.isInteger(item.alarm) && item.alarm>0 && item.alarm<=90) {
       lines.push('BEGIN:VALARM','TRIGGER:-P'+item.alarm+'D','ACTION:DISPLAY','DESCRIPTION:'+summary,'END:VALARM');
     }
     lines.push('END:VEVENT','END:VCALENDAR');
-    return lines.join('\r\n');
+    return lines.map(fold).join('\r\n') + '\r\n';
   }
   /** @param {CalendarItem} item */
   function downloadIcs(item) {
@@ -76,7 +94,7 @@ function createVisableCalendar(typeLabel, rtx) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = item.alarm === undefined ? 'paradiso-reminder-' + item.date + '.ics' : 'visable-calendar.ics';
+    a.download = 'visable-calendar.ics';
     document.body.appendChild(a);
     try { a.click(); } finally {
       a.remove();
@@ -85,9 +103,11 @@ function createVisableCalendar(typeLabel, rtx) {
   }
   /** @param {CalendarItem} item */
   function googleCalUrl(item) {
+    if (!validCalendarDay(item.date)) throw new RangeError('Invalid calendar date');
     var d = item.date.replace(/-/g, '');
     var dEnd = exclusiveEnd(item.date);
-    var title = (typeLabel(item.type) || rtx('reminderFallbackLabel', '기한 알림')) + (item.memo ? ' - ' + item.memo : '');
+    // Free text stays out of the URL even if a caller passed a whole item.
+    var title = typeLabel(item.type) || rtx('reminderFallbackLabel', '기한 알림');
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
       + '&text=' + encodeURIComponent(title)
       + '&dates=' + d + '/' + dEnd

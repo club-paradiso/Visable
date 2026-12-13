@@ -91,3 +91,16 @@ body[data-theme="dark"] #reminderDialog :is(input, select) { color-scheme: dark;
 .modal-body { overscroll-behavior: contain; min-height: 0; }
 .fh-brand, .cs-header .cs-brand-link { min-height: 44px; display: inline-flex; align-items: center; }
 .topbar-brand-area .brand img { height: auto; display: block; flex-shrink: 0; }
+
+#reminderDialog .reminder-privacy {
+  grid-column:1 / -1;
+  font-size:.95rem;
+  line-height:1.5;
+  color:var(--vs-muted, var(--t2));
+}
+#reminderDialog .reminder-privacy p { margin:0; }
+#reminderDialog .reminder-privacy label:not([hidden]) { display:flex; align-items:center; gap:.6rem; min-height:44px; }
+#reminderDialog .reminder-privacy input { width:20px; height:20px; margin:0; accent-color:var(--ac); }
+#reminderDialog #reminderStay { display:inline-flex; align-items:center; min-height:44px; margin-block:.6rem; color:var(--vs-ac, var(--ac)); text-underline-offset:.2em; }
+#reminderDialog :is(.p-reminder-submit,.p-reminder-item__btn,.p-reminder-cancel) { min-height:44px; overflow-wrap:anywhere; }
+#reminderDialog :is(.p-reminder-item__memo,.p-reminder-field,.p-reminder-form) { overflow-wrap:anywhere; }

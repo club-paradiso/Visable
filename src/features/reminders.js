@@ -2,7 +2,7 @@
 import "../../assets/js/preparation-calendar.js";
 /**
  * Deadline reminders (Phase 3, moved verbatim from index.html lines 25978-26288).
- * Legacy IIFE kept as-is; it uses the inline globals tx() and getLanguageOption() (compatibility
+ * Preserves the original reminder key, with conflict checks and scoped calendar exports; it uses the inline globals tx() and getLanguageOption() (compatibility
  * surface, ADR-009) and the shared localStorage keys paradisoReminders / paradisoReminderBannerDismiss.
  * It used to run at parse time; as a module it runs after parsing, before DOMContentLoaded and before
  * the i18n packs load — the same state it saw before (Korean fallbacks until paradiso-language-applied).
@@ -14,7 +14,7 @@ import "../../assets/js/preparation-calendar.js";
  * On every visit, shows a banner if any deadline is within 30 days.
  * Each saved item can be exported to the user's calendar via .ics download
  * or Google Calendar deep link — those native calendars fire the actual
- * push notifications (we have no notification server).
+ * reminders, subject to their import and notification settings.
  */
 (function () {
   'use strict';
@@ -56,22 +56,76 @@ import "../../assets/js/preparation-calendar.js";
   var cancelEditEl = document.getElementById('reminderCancelEdit');
   var editingId = null;
 
+  var MAX_ALARMS = [0,1,3,7,14,30,60,90];
+  var editingSnapshot = '';
+  var successTimer;
+  var memoVisibility = document.getElementById('reminderShowMemo');
+  var memoOption = document.getElementById('reminderShowMemoLabel');
+  var alarmEl = document.getElementById('reminderAlarm');
+  var stayLink = document.getElementById('reminderStay');
+
+  function syncMemo() {
+    memoOption.hidden = !memoEl.value.trim();
+    if (memoOption.hidden) memoVisibility.checked = false;
+  }
   function resetEditState() {
     editingId = null;
+    editingSnapshot = '';
     form.reset();
-    if (submitEl) submitEl.textContent = rtx('reminderSubmit', 'Save reminder');
+    syncMemo();
+    clearError();
+    if (submitEl) submitEl.textContent = rtx('reminderSubmit', '이 기기에 저장');
     if (cancelEditEl) cancelEditEl.hidden = true;
   }
+  function clearError() {
+    errorEl.hidden = true;
+    for (const input of [typeEl, dateEl, memoEl]) input.removeAttribute('aria-invalid');
+  }
+  function problem(key, input) {
+    successEl.hidden = true;
+    errorEl.textContent = rtx(key, '저장 상태를 확인하세요.');
+    errorEl.hidden = false;
+    if (input) {
+      input.setAttribute('aria-invalid','true');
+      input.focus();
+    } else {
+      errorEl.tabIndex = -1;
+      errorEl.focus();
+    }
+    return false;
+  }
 
-  function load() {
+  // Older versions used exactly the same key. Keep unrecognised properties
+  // on an edit and never turn malformed data into an empty writeable list.
+  function valid(item) {
+    return !!item && typeof item.id === 'string' && /^[\w-]{1,128}$/.test(item.id)
+      && Object.prototype.hasOwnProperty.call(TYPE_LABELS, item.type)
+      && typeof item.date === 'string' && window.VisableCalendar.valid(item.date)
+      && (item.memo == null || typeof item.memo === 'string')
+      && (item.showMemo === undefined || typeof item.showMemo === 'boolean')
+      && (item.alarm === undefined || MAX_ALARMS.includes(item.alarm));
+  }
+  function read() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return []; }
+      var values = raw === null ? [] : JSON.parse(raw);
+      var items = Array.isArray(values) ? values.filter(valid) : [];
+      var safe = Array.isArray(values) && items.length === values.length &&
+        new Set(items.map(it => it.id)).size === items.length;
+      return {items, raw, safe};
+    } catch (e) {
+      return {items:[], safe:false, blocked: !(e instanceof SyntaxError)};
+    }
   }
-  function save(items) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); return true; } catch (e) { return false; }
+  function save(snapshot, items) {
+    if (!snapshot.safe) return problem(snapshot.blocked ? 'reminderErrSave' : 'reminderConflict');
+    try {
+      if (localStorage.getItem(STORAGE_KEY) !== snapshot.raw) return problem('reminderConflict');
+      var next = JSON.stringify(items);
+      localStorage.setItem(STORAGE_KEY, next);
+      if (localStorage.getItem(STORAGE_KEY) !== next) return problem('reminderErrSave');
+      return true;
+    } catch (e) { return problem('reminderErrSave'); }
   }
   function uid() { return 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -94,12 +148,18 @@ import "../../assets/js/preparation-calendar.js";
   }
 
   function render() {
-    var items = load().slice().sort(function (a, b) {
+    stayLink.href = 'prepare.html?lang=' + encodeURIComponent(document.documentElement.lang || 'ko') + '#stay-schedule';
+    var snapshot = read();
+    if (!snapshot.safe) {
+      errorEl.textContent = rtx(snapshot.blocked ? 'reminderErrSave' : 'reminderConflict', '저장 상태를 확인하세요.');
+      errorEl.hidden = false;
+    }
+    var items = snapshot.items.slice().sort(function (a, b) {
       return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
     });
     listEl.innerHTML = '';
     if (items.length === 0) {
-      emptyEl.hidden = false;
+      emptyEl.hidden = !snapshot.safe;
     } else {
       emptyEl.hidden = true;
       items.forEach(function (item) {
@@ -123,7 +183,9 @@ import "../../assets/js/preparation-calendar.js";
         info.appendChild(head);
         var dateP = document.createElement('div');
         dateP.className = 'p-reminder-item__date';
-        dateP.textContent = formatReminderDate(item.date);
+        const option = Array.from(alarmEl.options).find(x =>
+          x.value === (item.alarm === undefined ? 'default' : String(item.alarm)));
+        dateP.textContent = formatReminderDate(item.date) + (option ? ' · ' + option.textContent : '');
         info.appendChild(dateP);
         li.appendChild(info);
 
@@ -144,15 +206,19 @@ import "../../assets/js/preparation-calendar.js";
         actions.appendChild(icsBtn);
 
         var gBtn = document.createElement('a');
-        gBtn.className = 'p-reminder-item__btn';
-        // A free-text memo stays in the local calendar file, out of external URLs.
-        gBtn.href = googleCalUrl({id:item.id, date:item.date, type:item.type});
-        gBtn.addEventListener('click', function (event) {
-          var preview = new URL(gBtn.href).searchParams;
-          if (!confirm(['Google Calendar', preview.get('text'), item.date, preview.get('details')].join('\n'))) event.preventDefault();
-        });
+        gBtn.href = 'https://calendar.google.com/';
         gBtn.target = '_blank';
         gBtn.rel = 'noopener noreferrer';
+        gBtn.className = 'p-reminder-item__btn';
+        // No per-user URL for crawlers, previews, copy-link or middle click.
+        gBtn.addEventListener('click', function (event) {
+          event.preventDefault();
+          var url = googleCalUrl({id:item.id, date:item.date, type:item.type});
+          var preview = new URL(url).searchParams;
+          if (confirm(['Google Calendar', preview.get('text'), item.date, preview.get('details')].join('\n'))) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        });
         gBtn.textContent = rtx('reminderGcalBtn', 'Google 캘린더에 추가');
         actions.appendChild(gBtn);
 
@@ -161,13 +227,19 @@ import "../../assets/js/preparation-calendar.js";
         editBtn.className = 'p-reminder-item__btn';
         editBtn.textContent = rtx('reminderEditBtn', 'Edit');
         editBtn.addEventListener('click', function () {
+          clearError();
+          successEl.hidden = true;
           editingId = item.id;
+          editingSnapshot = JSON.stringify(item);
+          alarmEl.value = item.alarm === undefined ? 'default' : String(item.alarm);
+          memoVisibility.checked = item.showMemo !== false;
           typeEl.value = item.type;
           dateEl.value = item.date;
           memoEl.value = item.memo || '';
+          syncMemo();
           if (submitEl) submitEl.textContent = rtx('reminderUpdateBtn', 'Save changes');
           if (cancelEditEl) cancelEditEl.hidden = false;
-          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          form.scrollIntoView({ behavior: 'instant', block: 'center' });
           typeEl.focus();
         });
         actions.appendChild(editBtn);
@@ -178,10 +250,14 @@ import "../../assets/js/preparation-calendar.js";
         delBtn.textContent = rtx('reminderDeleteBtn', '삭제');
         delBtn.addEventListener('click', function () {
           if (!confirm(rtx('reminderDeleteConfirm', '이 기한을 삭제하시겠습니까?'))) return;
-          save(load().filter(function (it) { return it.id !== item.id; }));
+          var latest = read();
+          var original = latest.items.find(it => it.id === item.id);
+          if (JSON.stringify(original) !== JSON.stringify(item)) return problem('reminderConflict');
+          if (!save(latest, latest.items.filter(it => it.id !== item.id))) return;
+          successEl.hidden = true;
           if (editingId === item.id) resetEditState();
           render();
-          showBanner();
+          typeEl.focus();
         });
         actions.appendChild(delBtn);
 
@@ -198,14 +274,14 @@ import "../../assets/js/preparation-calendar.js";
     var dismissed = null;
     try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) { dismissed = null; }
     if (dismissed === today) { banner.hidden = true; return; }
-    var items = load().map(function (it) {
+    var items = read().items.map(function (it) {
       return { it: it, n: daysUntil(it.date) };
     }).filter(function (x) { return x.n >= 0 && x.n <= 30; })
       .sort(function (a, b) { return a.n - b.n; });
     if (items.length === 0) { banner.hidden = true; return; }
     var first = items[0];
     var label = typeLabel(first.it.type);
-    var memo = first.it.memo ? ' (' + first.it.memo + ')' : '';
+    var memo = first.it.memo && first.it.showMemo !== false ? ' (' + first.it.memo + ')' : '';
     var dleft = first.n === 0 ? rtx('reminderBannerToday', '오늘이에요') : rtx('reminderBannerDaysLeft', '{days}일 남았어요').replace('{days}', first.n);
     bannerText.textContent = label + memo + ' — ' + dleft + '.';
     banner.hidden = false;
@@ -220,36 +296,53 @@ import "../../assets/js/preparation-calendar.js";
   }
 
   if (cancelEditEl) cancelEditEl.addEventListener('click', resetEditState);
-
+  form.addEventListener('input', function () {
+    clearError();
+    successEl.hidden = true;
+    syncMemo();
+  });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    errorEl.hidden = true;
+    clearError();
     var type = typeEl.value;
     var date = dateEl.value;
     var memo = (memoEl.value || '').trim();
-    if (!type) { errorEl.textContent = rtx('reminderErrType', '기한 종류를 선택해 주세요.'); errorEl.hidden = false; typeEl.focus(); return; }
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { errorEl.textContent = rtx('reminderErrDate', '날짜를 입력해 주세요.'); errorEl.hidden = false; dateEl.focus(); return; }
-    var items = load();
-    if (editingId) {
+    if (!Object.prototype.hasOwnProperty.call(TYPE_LABELS,type)) return problem('reminderErrType', typeEl);
+    if (!window.VisableCalendar.valid(date)) return problem('reminderErrDate', dateEl);
+    var snapshot = read();
+    if (!snapshot.safe) return problem(snapshot.blocked ? 'reminderErrSave' : 'reminderConflict');
+    var items = snapshot.items;
+    var original = editingId ? items.find(item => item.id === editingId) : null;
+    if (editingId && JSON.stringify(original) !== editingSnapshot) return problem('reminderConflict');
+    if (memo !== original?.memo &&
+        (memo.length > 40 || /@|(?:\d[\s.+()/-]*){7,}|[a-z]\d{3}[a-z]\d{4}/i.test(memo.normalize('NFKC')))) {
+      return problem('reminderNoPersonal',memoEl);
+    }
+    var update = { type, date, memo, showMemo: !!memo && memoVisibility.checked };
+    if (alarmEl.value !== 'default' && MAX_ALARMS.includes(Number(alarmEl.value))) update.alarm = Number(alarmEl.value);
+    if (original) {
       items = items.map(function (item) {
-        return item.id === editingId
-          ? Object.assign({}, item, { type: type, date: date, memo: memo, updatedAt: Date.now() })
-          : item;
+        if (item.id !== editingId) return item;
+        var entry = Object.assign({}, item, update, {updatedAt: Date.now()});
+        if (alarmEl.value === 'default') delete entry.alarm;
+        return entry;
       });
     } else {
-      items.push({ id: uid(), type: type, date: date, memo: memo, createdAt: Date.now() });
+      items.push(Object.assign({id:uid(),createdAt:Date.now()},update));
     }
-    if (!save(items)) {
-      errorEl.textContent = rtx('reminderErrSave', '저장하지 못했습니다. 브라우저 저장소가 차단되어 있을 수 있습니다.');
-      errorEl.hidden = false;
-      return;
-    }
+    if (!save(snapshot,items)) return;
     resetEditState();
     render();
     successEl.hidden = false;
-    setTimeout(function () { successEl.hidden = true; }, 3500);
+    clearTimeout(successTimer);
+    successTimer = setTimeout(function () { successEl.hidden = true; }, 3500);
   });
 
+  window.addEventListener('storage', function (event) {
+    if (event.key === STORAGE_KEY || event.key === null) render();
+  });
+  window.addEventListener('pageshow', function (event) { if (event.persisted) render(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) showBanner(); });
   window.addEventListener('paradiso-language-applied', function () {
     if (submitEl) submitEl.textContent = editingId ? rtx('reminderUpdateBtn', 'Save changes') : rtx('reminderSubmit', 'Save reminder');
     if (cancelEditEl) cancelEditEl.textContent = rtx('reminderCancelEdit', 'Cancel edit');
