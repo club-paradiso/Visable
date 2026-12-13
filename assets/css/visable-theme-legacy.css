@@ -108,19 +108,10 @@
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .step {
   color: var(--vs-ac-text);
 }
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .segmented span {
-  color: var(--vs-ink3);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .segmented input:focus-visible + span {
-  outline: 3px solid var(--vs-ac);
-}
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .field input,
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .field select,
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .field textarea {
   border: 1px solid var(--vs-line2);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .doc-card:hover {
-  border-color: var(--vs-line2);
 }
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .chip {
   color: var(--vs-ink3);
@@ -130,9 +121,6 @@
 }
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .doc-list li::marker {
   color: var(--vs-ac-text);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .card-quick-cta {
-  background: var(--vs-ac-soft);
 }
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .office-specific {
   border-left: 3px solid var(--vs-ac);

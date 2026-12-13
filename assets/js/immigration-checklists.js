@@ -442,9 +442,14 @@ function note(parent, title, value, cls) {
     String(value).split(/;\s*/).map(function (v) { return v.trim(); }).filter(Boolean).forEach(function (v) {
       ul.appendChild(element('li', '', v));
     });
+    ul.lang='ko';
+    ul.dir='ltr';
     block.appendChild(ul);
   } else {
-    block.appendChild(element('p', '', value));
+    var original = element('p', '', value);
+    original.lang='ko';
+    original.dir='ltr';
+    block.appendChild(original);
   }
   parent.appendChild(block);
 }
@@ -741,25 +746,24 @@ function card(original, search) {
   var lang = state.lang || 'ko';
 
   var head = element('div', 'card-head');
-  var left = element('div');
+  var left = element('div', 'card-key');
   var code = element('span', 'code-pill', item.status_code);
   var title=element('h3', '', item.scenario);
   title.lang='ko';
-  title.dir='auto';
+  title.dir='ltr';
   code.dir='ltr';
-  append(left, [code, title]);
-
-  var right = element('div', 'card-head-actions');
   var labels=window.VisableChecklistText(lang);
-  if (state.nationalDrafts[item.id]) right.appendChild(element('span', 'chip', labels.local));
-  // An edit is a local copy, never a revision of a published source.
-  var btn = element('button', 'outline-button', labels.edit);
-  btn.type = 'button';
-  btn.setAttribute('aria-label', btn.textContent + ' · ' + item.status_code + ' ' + item.scenario);
-  btn.addEventListener('click', function () { openEditor(original); });
-  right.appendChild(btn);
-
-  append(head, [left, right]);
+  var info=getVisaInfo(item.status_code,lang);
+  left.appendChild(code);
+  if (info.localized_name !== info.name_ko) {
+    var name = element('bdi','',info.localized_name);
+    name.lang=info.labelLang;
+    left.appendChild(name);
+  }
+  if (state.nationalDrafts[item.id]) left.appendChild(element('span', 'chip', labels.local));
+  append(head,[left,title]);
+  if (info.caution) head.appendChild(element('p','ic-result-alert',info.caution));
+  if (mentionsExemption(item)) head.appendChild(element('p','ic-result-alert',labels.exemption));
   cardEl.appendChild(head);
 
   // Quote complete matching lines together or leave the text in Details.
@@ -785,12 +789,14 @@ function card(original, search) {
   var body = element('div', 'card-body');
   note(body, getNoteTitle('required'), canonicalChecklistApplicationFormText(item.required_text, item.status_code));
   note(body, getNoteTitle('conditional'), item.conditional_text, 'conditional');
-  var defaultAppText = state.procedure === 'registration'
-    ? (lang === 'en'
-      ? 'For first registration or reporting domestic residence, you may need to attend in person depending on your age and biometric registration. Check the rules on representation and biometrics.'
-      : '신규 외국인등록 및 국내거소신고는 등록대상자의 연령·생체정보 등록 여부에 따라 본인 출석이 필요할 수 있습니다. 대리 접수 가능 여부와 생체정보 제공 절차는 별도로 확인해야 합니다.')
-    : '';
-  note(body, getNoteTitle('application'), item.application_text || defaultAppText);
+  note(body, getNoteTitle('application'), item.application_text);
+  if (state.procedure==='registration') {
+    var rules = element('section','doc-block ic-application');
+    rules.lang=lang;
+    rules.appendChild(element('h4','',labels.byProxy));
+    appendRegistrationRule(rules,item,labels);
+    body.appendChild(rules);
+  }
   note(body, getNoteTitle('notes'), item.note_text);
   var details = element('details', 'ic-reference');
   var label = window.VisableJourneyText?.(lang).detail || 'Details';
@@ -807,10 +813,13 @@ function card(original, search) {
   var prov = element('div', 'card-provenance');
   var provLine = labels.sourceLocation+' '+item.source_line;
   var provReview = labels.reference;
+  var sourceSection = element('bdi', '', item.source_section || '');
+  sourceSection.lang='ko';
+  sourceSection.dir='ltr';
   append(prov, [
     element('span', '', provLine),
     element('span', '', '·'),
-    element('span', '', item.source_section || ''),
+    sourceSection,
     element('span', '', '·'),
     element('span', '', provReview)
   ]);
@@ -830,6 +839,12 @@ function card(original, search) {
 
   details.appendChild(prov);
   tail.appendChild(quickBtn);
+  // An edit is a local copy, never a revision of a published source.
+  var edit = element('button','ic-edit',labels.edit);
+  edit.type='button';
+  edit.setAttribute('aria-label', labels.edit+' · '+item.status_code+' '+item.scenario);
+  edit.addEventListener('click',function () { openEditor(original); });
+  tail.appendChild(edit);
   cardEl.appendChild(tail);
   return cardEl;
 }
@@ -1662,22 +1677,50 @@ function renderConditionalDocs(item) {
   container.appendChild(cardEl);
 }
 
+function mentionsExemption(item) {
+  return state.procedure==='registration' && /^외국인등록\s*면제대상[. ]/.test(item.note_text || '');
+}
+
+function appendRegistrationRule(card, item, text) {
+  var overseas = /^F-4(?:-|$)/i.test(item.status_code);
+  // Immigration Act, effective 2026-10-02. Art 38(1)1(a) excludes
+  // voluntary registrations. Art 38(1)1(b) separately covers residence
+  // reports. Art 79 item 5 addresses those obliged to register under Art 31.
+  if (overseas) {
+    card.appendChild(element('p', '', text.overseas));
+  } else {
+    card.appendChild(element('p', '', text.biometric));
+    card.appendChild(element('p', '', text.voluntary));
+    card.appendChild(element('p', '', text.under17));
+  }
+  var sources = element('div', 'ic-law');
+  sources.appendChild(element('span', '', text.actName));
+  (overseas ? [38] : [31, 38, 79]).forEach(function (article) {
+    var title = '제' + article + '조';
+    var link = element('a', '', title);
+    link.href = 'https://www.law.go.kr/법령/출입국관리법/' + title;
+    link.lang = 'ko';
+    link.dir = 'ltr';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', '출입국관리법 ' + title);
+    sources.appendChild(link);
+  });
+  card.appendChild(sources);
+}
+
 function renderApplicationGuidance(item) {
   var container = $('application-docs-content');
   container.replaceChildren();
 
   var text = window.VisableChecklistText(state.lang);
-  var registration = state.procedure === 'registration';
-  var overseas = /^F-4(?:-|$)/i.test(item.status_code);
-  // Highlight the exception only when the published row actually mentions
-  // it. A status code alone cannot decide whether Article 31(2) applies.
-  var exempt = registration && /^외국인등록\s*면제대상[. ]/.test(item.note_text || '');
+  // A status alone cannot decide whether the exemption applies.
+  var exempt = mentionsExemption(item);
   var alert = $('summary-exception');
   if (alert) {
     alert.hidden = !exempt;
     alert.textContent = exempt ? text.exemption : '';
   }
-
   var card = element('div', 'app-guidance-card');
   if (item.application_text) {
     var published = element('p', '', item.application_text);
@@ -1685,32 +1728,7 @@ function renderApplicationGuidance(item) {
     published.dir = 'ltr';
     card.appendChild(published);
   }
-  if (registration) {
-    // Immigration Act, effective 2026-10-02. Art 38(1)1(a) excludes
-    // voluntary registrations. Art 38(1)1(b) separately covers residence
-    // reports. Art 79 item 5 addresses those obliged to register under Art 31.
-    if (overseas) {
-      card.appendChild(element('p', '', text.overseas));
-    } else {
-      card.appendChild(element('p', '', text.biometric));
-      card.appendChild(element('p', '', text.voluntary));
-      card.appendChild(element('p', '', text.under17));
-    }
-    var sources = element('div', 'ic-law');
-    sources.appendChild(element('span', '', text.actName));
-    (overseas ? [38] : [31, 38, 79]).forEach(function (article) {
-      var title = '제' + article + '조';
-      var link = element('a', '', title);
-      link.href = 'https://www.law.go.kr/법령/출입국관리법/' + title;
-      link.lang = 'ko';
-      link.dir = 'ltr';
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', '출입국관리법 ' + title);
-      sources.appendChild(link);
-    });
-    card.appendChild(sources);
-  }
+  if (state.procedure==='registration') appendRegistrationRule(card,item,text);
   if (card.childNodes.length) container.appendChild(card);
 }
 
@@ -2300,9 +2318,6 @@ function updateLanguage(locale, deferList) {
   if (officeSelect0) officeSelect0.textContent = c.officeBase;
   var resetBtn = $('reset');
   if (resetBtn) resetBtn.textContent=c.reset;
-
-  var resultsTitle = $('results-title');
-  if (resultsTitle) resultsTitle.textContent = c.lists;
 
   // Re-render active guided step
   if (state.step === 2) {

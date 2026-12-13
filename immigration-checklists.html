@@ -532,19 +532,13 @@
    </label>
   </div>
 
-  <div class="query-foot">
-   <button type="button" id="reset" class="text-btn">선택 초기화 ↺</button>
-   <span id="count" role="status" aria-live="polite">자료를 불러오는 중...</span>
-  </div>
  </section>
 
  <div class="work-area">
   <section class="results-section" id="results" tabindex="-1" aria-labelledby="results-title">
-   <div class="section-head">
-    <div>
-
-     <h2 id="results-title">상황별 준비서류</h2>
-    </div>
+   <div class="query-foot">
+    <h2 id="results-title"><span id="count" role="status" aria-live="polite">자료를 불러오는 중...</span></h2>
+    <button type="button" id="reset" class="text-btn">선택 초기화 ↺</button>
     <div class="export-actions">
      <button id="export-drafts" class="outline-button" type="button" hidden>공통 수정본 JSON ↓</button>
      <button id="export-office-drafts" class="outline-button" type="button" hidden>관서별 초안 JSON ↓</button>
