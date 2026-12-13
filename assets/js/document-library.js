@@ -286,6 +286,7 @@
   async function open(id,trigger) {
     if (!modal) {
       modal=node(document.body,'dialog','','vs-library');
+      modal.id='documentLibrary';
       modal.setAttribute('aria-labelledby','libraryTitle');
       // A populated search input consumes Escape in Chromium. One keystroke
       // should dismiss the sheet unless an IME is composing.
@@ -294,13 +295,22 @@
           event.preventDefault();event.stopPropagation();modal.close();
         }
       });
-      modal.addEventListener('close',()=>{modal.replaceChildren();if(origin?.isConnected)origin.focus({preventScroll:true});});
+      modal.addEventListener('close',()=>{
+        if(modal.open)return;
+        modal.replaceChildren();
+        if(origin?.isConnected && !document.querySelector('dialog[open]'))origin.focus({preventScroll:true});
+        modal.dispatchEvent(new Event('visable:close'));
+      });
     }
     origin=trigger||document.activeElement;
     modal.replaceChildren();
     const label=node(modal,'h2',text().docs+' …');label.id='libraryTitle';
     button(modal,text().close,()=>modal.close());
-    if (!modal.open) modal.showModal();
+    if (!modal.open) {
+      modal.showModal();
+      // Inline document details belong to the checklist that opened them.
+      if (!id) modal.dispatchEvent(new CustomEvent('visable:open', {detail:{opener:origin}}));
+    }
     try {
       await load();
       if (!modal.open) return;

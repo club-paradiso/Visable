@@ -140,8 +140,8 @@
     document.querySelectorAll('[data-target="pathwaySection"]').forEach(btn=>
       btn.setAttribute('aria-expanded',String(open)));
     if (!open) {
-      const back = opener && opener.isConnected && opener.getClientRects().length ? opener :
-        document.querySelector('#csTools summary');
+      const back = opener?.isConnected && !opener.closest('details:not([open])') && opener.getClientRects().length
+        ? opener : document.querySelector('#civicSearchForm .cs-submit') || document.querySelector('#csTools summary');
       back?.focus();
       if (location.hash==='#eligibility-path') history.replaceState(history.state,'',location.pathname+location.search);
       return;
@@ -160,7 +160,8 @@
   document.addEventListener('paradiso:data-ready',()=>{
     if (choices && root.classList.contains('is-home-revealed')) render();
   });
-  window.addEventListener('popstate',()=>{
+  window.addEventListener('popstate',event=>{
+    if (event.visablePanelOnly) return;
     if (!window.ParadisoUnifiedSearch?.currentQuery() && root.classList.contains('is-home-revealed'))
       requestAnimationFrame(align);
   });

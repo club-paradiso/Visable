@@ -1169,7 +1169,8 @@
     } catch (e) { /* history is best-effort */ }
   }
 
-  window.addEventListener('popstate', function () {
+  window.addEventListener('popstate', function (event) {
+    if (event.visablePanelOnly) return;
     var q = currentQuery();
     var input = document.getElementById('q');
     if (input && input.value !== q) {

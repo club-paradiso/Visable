@@ -24,6 +24,9 @@
       document.documentElement.style.scrollBehavior = previous.scrollBehavior;
     };
     restoreFrame = requestAnimationFrame(pendingRestore);
+    // Let shared navigation choose the final visible return target after
+    // the native scroll and focus restoration above.
+    dialog.dispatchEvent(new Event('visable:close'));
   }
   function open(trigger) {
     if (dialog.open) return;
@@ -42,6 +45,7 @@
     window.scrollTo({ left: state.x, top: state.y, behavior: 'instant' });
     document.documentElement.classList.add('vs-reminder-open');
     dialog.showModal();
+    dialog.dispatchEvent(new CustomEvent('visable:open', { detail: { opener: state.opener } }));
     if (state.opener && !state.suggestion) state.opener.setAttribute('aria-expanded', 'true');
     dialog.querySelector('[data-vs-reminder-close]').focus({ preventScroll: true });
     if (dialog.querySelector('.vs-reminder-content')) dialog.querySelector('.vs-reminder-content').scrollTop = 0;

@@ -352,7 +352,7 @@ body.searched .results-area .qf { opacity: 1; transform: translateY(0); pointer-
 .document-help-trigger { margin-left: auto; flex: 0 0 auto; min-height: 34px; border: 1px solid color-mix(in srgb, var(--ac) 45%, var(--bd2)); background: color-mix(in srgb, var(--ac) 7%, var(--bg1)); color: var(--ac); border-radius: 8px; padding: 0.35rem 0.62rem; font: inherit; font-size: 0.72rem; font-weight: 850; line-height: 1.35; cursor: pointer; white-space: nowrap; }
 .document-help-trigger:hover, .document-help-trigger:focus-visible { background: color-mix(in srgb, var(--ac) 14%, var(--bg1)); border-color: var(--ac); outline: none; }
 .document-help-trigger:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 20%, transparent); }
-.document-help-overlay { position: fixed; inset: 0; z-index: 4100; display: flex; justify-content: flex-end; background: rgba(15, 23, 42, 0.48); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0.2s ease; }
+.document-help-overlay { position: fixed; inset: 0; z-index: 4100; display: flex; justify-content: flex-end; background: rgba(15, 23, 42, 0.48); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease; }
 .document-help-overlay.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
 .document-help-backdrop { position: absolute; inset: 0; border: 0; background: transparent; cursor: default; }
 .document-help-panel { position: relative; width: min(760px, 92vw); height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--bg1); border-left: 1px solid var(--bd2); box-shadow: -18px 0 54px rgba(15, 23, 42, 0.2); transform: translateX(100%); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -483,6 +483,13 @@ body.searched .ft { opacity: 1; }
 /* Modals */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.3s; padding: 1rem; }
 .modal-overlay.active { display: flex; opacity: 1; }
+/* A secondary guide temporarily owns focus. Older browsers without inert
+   support must also hide the parent and its second scrim. */
+:is(.modal-overlay, .visa-drawer-overlay, .document-help-overlay)[inert] {
+  /* Visibility is inherited and animated by some buttons. Returning
+     focus to such a button during that transition silently fails. */
+  display: none;
+}
 .modal-box { background: var(--bg1); border: 1px solid var(--bd); border-radius: 16px; width: 100%; max-width: 540px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shD); transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); }
 .modal-overlay.active .modal-box { transform: scale(1); }
 .modal-header { padding: 1.2rem 1.4rem; border-bottom: 1px solid var(--bd2); display: flex; justify-content: space-between; align-items: center; color: var(--t1); }

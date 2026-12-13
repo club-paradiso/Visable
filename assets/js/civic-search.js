@@ -621,29 +621,10 @@
       showDirectory();
       return;
     }
-    var publicTool = new Map([
-      ['#job-codes','jobs'], ['#designated-hospitals','hospitals'], ['#agencies','agencies'],
-      ['#short-stay','short'], ['#eligibility-path','pathways'], ['#purpose','browse'],
-      ['#document-library','docs'], ['#questions','faq']
-    ]).get(location.hash);
-    if (publicTool && document.body.classList.contains('landing')) {
-      var entry=el('#csTools [data-tool-id="' + publicTool + '"]');
-      if (entry) {
-        if (!['pathways','browse'].includes(publicTool)) {
-          entry.closest('details').open=true;
-          entry.focus({preventScroll:true});
-        }
-        entry.click();
-      }
-      return;
-    }
-    var tool = location.hash === '#prepare-office' ? 'office' : location.hash === '#prepare-visit' ? 'reservation' :
-      location.hash === '#prepare-reminders' ? 'reminders' : '';
-    if (!tool || !document.body.classList.contains('landing')) return;
-    var button = el('.cs-tools-core [data-cs-tool="' + tool + '"]');
-    if (!button) return;
-    button.focus({ preventScroll: true });
-    button.click();
+    // These are full-page disclosures. The nine tool dialogs and the
+    // legacy reminder link are owned by src/features/tool-navigation.js.
+    const id = location.hash === '#eligibility-path' ? 'pathways' : location.hash === '#purpose' ? 'browse' : '';
+    if (id && document.body.classList.contains('landing')) el('#csTools [data-tool-id="'+id+'"]')?.click();
   }
 
   // Never install a language pack or fall back to a network recognizer.
@@ -847,7 +828,11 @@
     if (!panel) return;
     if (!track) {
       panel.hidden = true; panel.removeAttribute('data-track');
-      if (opts.focus !== false && previous !== 'CLOSED') { var back = journey.opener && journey.opener.isConnected ? journey.opener : entry; if (back) back.focus(); }
+      if (opts.focus !== false && previous !== 'CLOSED') {
+        const back = [journey.opener, entry, el('#civicSearchForm .cs-submit'), el('#csTools summary')]
+          .find(node => node?.isConnected && !node.closest('details:not([open])') && node.getClientRects().length);
+        back?.focus();
+      }
       return;
     }
     mountJourneySection();
@@ -1597,6 +1582,7 @@
       if (trigger) rememberJourney(trigger);
     },true);
     window.addEventListener('popstate', function (event) {
+      if (event.visablePanelOnly) return;
       if (guide && guide.restore()) return;
       var q = '', router = window.ParadisoUnifiedSearch;
       try { q = (router && router.currentQuery ? router.currentQuery() : new URL(location.href).searchParams.get('q')) || ''; }

@@ -2155,7 +2155,8 @@
   });
   document.addEventListener('paradiso:results-rendered', function (event) { legacyDirty = true; document.body.removeAttribute('data-legacy-card'); var q = event.detail && event.detail.query; if (state && bundle && String(q || '').trim() === state.query && lastQuery === state.query) { render(false); return; } start(q); });
   document.addEventListener('paradiso:landing-reset', function () { state = null; lastQuery = ''; if (host) host.innerHTML = ''; document.body.removeAttribute('data-sg-kind'); document.body.removeAttribute('data-sg-legacy'); document.body.removeAttribute('data-sg-state'); document.body.removeAttribute('data-legacy-card'); });
-  window.addEventListener('popstate', function () {
+  window.addEventListener('popstate', function (event) {
+    if (event.visablePanelOnly) return;
     // The shared router owns a changed query. It does not re-render the
     // same-query list/detail pair, so handle those local moves here.
     if (state && state.query === root.ParadisoUnifiedSearch?.currentQuery() &&

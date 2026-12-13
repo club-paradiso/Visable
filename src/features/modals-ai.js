@@ -14,42 +14,67 @@
  * Moved verbatim from index.html lines 16467-17516 (1027 lines; kept inline: ['docGuideData']).
  * Exposed on window.Visable.modals; 21 inline stubs with the same names delegate here.
  */
+// A visa drawer can open a document guide or Waymaker, and Waymaker can
+// itself open the office picker. Only the front layer is interactive.
+const modalStack = [];
+let activeModal = null;
+
+function enterLayer(panel, trigger = document.activeElement) {
+    if (activeModal === panel) return;
+    if (activeModal) {
+        activeModal.setAttribute('inert', '');
+        activeModal.setAttribute('aria-hidden', 'true');
+    }
+    modalStack.push({panel, trigger});
+    activeModal = panel;
+    panel.removeAttribute('inert');
+    panel.setAttribute('aria-hidden', 'false');
+    document.addEventListener('keydown', trapModalFocus);
+    syncModalScrollLock();
+}
+
+function leaveLayer(panel) {
+    const position = modalStack.findIndex(item => item.panel === panel);
+    if (position < 0) return;
+    const [{trigger}] = modalStack.splice(position, 1);
+    const front = activeModal === panel;
+    panel.removeAttribute('inert');
+    if (panel.contains(document.activeElement)) document.activeElement.blur();
+    panel.setAttribute('aria-hidden', 'true');
+    if (front) {
+        activeModal = modalStack[modalStack.length - 1]?.panel || null;
+        if (activeModal) {
+            activeModal.removeAttribute('inert');
+            activeModal.setAttribute('aria-hidden','false');
+        } else document.removeEventListener('keydown', trapModalFocus);
+        if (trigger?.isConnected && trigger.getClientRects().length && (!activeModal || activeModal.contains(trigger))) {
+            trigger.focus({preventScroll:true});
+        } else if (activeModal) modalFocusables(activeModal)[0]?.focus({preventScroll:true});
+    } else if (modalStack[position]) {
+        // A reset can close the parent before its child.
+        modalStack[position].trigger = trigger;
+    }
+    syncModalScrollLock();
+}
+
 function openModal(id) {
     const modal = document.getElementById(id);
     if (!modal || modal.classList.contains('active')) return;
-    lastFocusedElement = document.activeElement;
-    if(modal) {
-        modal.classList.add('active');
-        modal.setAttribute('aria-hidden', 'false');
-        activeModal = modal;
-        modal.dispatchEvent(new Event('visable:open'));
-        document.addEventListener('keydown', trapModalFocus);
-        syncModalScrollLock();
-        const focusable = modalFocusables(modal)[0];
-        if(focusable) focusable.focus({ preventScroll: true });
-    }
+    modal.classList.add('active');
+    enterLayer(modal);
+    modal.dispatchEvent(new Event('visable:open'));
+    modalFocusables(modal)[0]?.focus({ preventScroll: true });
 }
 function closeModal(id) {
     const modal = document.getElementById(id);
-    const wasActive = activeModal === modal;
-    if(modal) {
-        modal.classList.remove('active');
-        modal.setAttribute('aria-hidden', 'true');
-    }
-    if (wasActive && modal) modal.dispatchEvent(new Event('visable:close'));
+    if (!modal?.classList.contains('active')) return;
+    modal.classList.remove('active');
+    leaveLayer(modal);
+    modal.dispatchEvent(new Event('visable:close'));
     if (id === 'docModalOverlay') activeDocumentView = null;
     if (id === 'faqModalOverlay') {
         activeFaq = null;
         document.getElementById('faqModalBody')?.replaceChildren();
-    }
-    if (activeModal && modal === activeModal) {
-        activeModal = null;
-        document.removeEventListener('keydown', trapModalFocus);
-    }
-    syncModalScrollLock();
-    if(wasActive && lastFocusedElement) {
-        if (lastFocusedElement.isConnected) lastFocusedElement.focus({ preventScroll: true });
-        lastFocusedElement = null;
     }
 }
 
@@ -90,13 +115,9 @@ function openVisaDrawer(code) {
     hydrateScenarioChecklistState(clone);
     body.scrollTop = 0;
 
-    lastFocusedElement = document.activeElement;
     overlay.classList.add('active');
-    overlay.setAttribute('aria-hidden', 'false');
-    activeModal = overlay;
-    document.addEventListener('keydown', trapModalFocus);
     document.body.classList.add('drawer-open');
-    syncModalScrollLock();
+    enterLayer(overlay);
     const closeBtn = overlay.querySelector('.visa-drawer-close');
     if (closeBtn) closeBtn.focus();
     return true;
@@ -106,24 +127,13 @@ function closeVisaDrawer() {
     const overlay = document.getElementById('visaDrawerOverlay');
     if (!overlay || !overlay.classList.contains('active')) return;
     overlay.classList.remove('active');
-    overlay.setAttribute('aria-hidden', 'true');
-    if (activeModal === overlay) {
-        activeModal = null;
-        document.removeEventListener('keydown', trapModalFocus);
-    }
     document.body.classList.remove('drawer-open');
-    syncModalScrollLock();
+    leaveLayer(overlay);
     // Defer body clear until after the transition so it doesn't flash
     setTimeout(() => {
         const body = document.getElementById('visaDrawerBody');
         if (body && !overlay.classList.contains('active')) body.innerHTML = '';
     }, 320);
-    if (!activeModal && lastFocusedElement) {
-        try { lastFocusedElement.focus(); } catch (e) {}
-        lastFocusedElement = null;
-    } else if (!activeModal) {
-        lastFocusedElement = null;
-    }
 }
 
 // --- AI Modal ---
@@ -904,6 +914,7 @@ function renderGroundingSourcePanel(metadata) {
 
 
 async function submitAiAnalysis(actionType, btnEl) {
+    if (actionType === 'jurisdiction' || actionType === 'job_code') btnEl?.focus({preventScroll:true});
     if (actionType === 'jurisdiction') return openJurisdictionModal();
     if (actionType === 'job_code') return openJobCodeModal();
     const userInput = document.getElementById('aiInput').value.trim();
@@ -994,7 +1005,6 @@ async function submitAiAnalysis(actionType, btnEl) {
 // ── Source-grounded document explainer (data/document_help.json) ────────────
 let documentHelpData = null;
 let documentHelpMatcher = null;
-let documentHelpLastTrigger = null;
 
 async function loadDocumentHelp() {
     try {
@@ -1028,29 +1038,25 @@ function openDocumentHelp(recordId, trigger) {
     if (!record || !overlay || !content || !window.ParadisoDocumentHelp) return;
     const isEn = String(currentLanguage || '').toLowerCase().startsWith('en');
     const labels = window.ParadisoDocumentHelp.ui(currentLanguage);
-    documentHelpLastTrigger = trigger || document.activeElement;
     document.getElementById('documentHelpTitle').textContent = isEn ? (record.titleEn || record.titleKo) : record.titleKo;
     document.getElementById('documentHelpTitleEn').textContent = isEn ? record.titleKo : (record.titleEn || '');
     document.getElementById('documentHelpKicker').textContent = isEn ? 'Official-source-based document guide' : '공식 출처 기반 문서 안내';
     content.innerHTML = window.ParadisoDocumentHelp.renderPanel(record, currentLanguage);
     overlay.querySelectorAll('[data-action="close-document-help"]').forEach(btn => btn.setAttribute('aria-label', labels.close));
     overlay.classList.add('is-open');
-    overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('document-help-open');
+    enterLayer(overlay, trigger || document.activeElement);
     const body = document.getElementById('documentHelpBody');
     if (body) body.scrollTop = 0;
-    requestAnimationFrame(() => document.getElementById('documentHelpTitle')?.focus());
+    document.getElementById('documentHelpTitle')?.focus({preventScroll:true});
 }
 
 function closeDocumentHelp() {
     const overlay = document.getElementById('documentHelpOverlay');
     if (!overlay || !overlay.classList.contains('is-open')) return;
     overlay.classList.remove('is-open');
-    overlay.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('document-help-open');
-    const restore = documentHelpLastTrigger;
-    documentHelpLastTrigger = null;
-    if (restore && typeof restore.focus === 'function' && restore.isConnected) restore.focus();
+    leaveLayer(overlay);
 }
 
 // ── Document preparation guide (data/doc_guide.json) ────────────────────────
@@ -1241,26 +1247,25 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
 }
 
 
-// Modal focus trap + scroll lock (moved verbatim from index.html; the two `let`s are assigned by openModal/closeModal above).
-let lastFocusedElement = null;
-let activeModal = null;
+// One focus loop covers all legacy layers. Native dialogs own their own loop.
 function modalFocusables(modal) {
     return Array.from(modal.querySelectorAll('summary, button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-        .filter(el => !el.hidden && !el.closest('[inert]') && el.getClientRects().length > 0);
+        .filter(el => el.tabIndex !== -1 && !el.hidden && !el.closest('[inert]') && el.getClientRects().length > 0);
 }
 function syncModalScrollLock() {
-    document.documentElement.classList.toggle('vs-overlay-open', !!document.querySelector('.modal-overlay.active') || document.body.classList.contains('drawer-open'));
+    document.documentElement.classList.toggle('vs-overlay-open', !!activeModal || !!document.querySelector('.modal-overlay.active') || document.body.classList.contains('drawer-open'));
 }
 function trapModalFocus(e) {
-    if (e.key !== 'Tab' || !activeModal || document.querySelector('dialog[open]')) return;
-    const focusables = modalFocusables(activeModal);
-    if (!focusables.length) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.defaultPrevented || e.key !== 'Tab' || !activeModal || document.querySelector('dialog[open]')) return;
+    const focusable = modalFocusables(activeModal);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    // Initial focus can be on a heading with tabindex=-1.
+    if (e.shiftKey && (document.activeElement === first || !focusable.includes(document.activeElement))) {
         e.preventDefault();
         last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && (document.activeElement === last || !activeModal.contains(document.activeElement))) {
         e.preventDefault();
         first.focus();
     }

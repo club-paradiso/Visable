@@ -1199,7 +1199,8 @@
       try { injectCardCtas(e && e.detail); } catch (err) { /* non-fatal */ }
     });
     // Browser back/forward.
-    window.addEventListener('popstate', function () {
+    window.addEventListener('popstate', function (event) {
+      if (event.visablePanelOnly) return;
       if (applyingPop) return;
       applyingPop = true;
       try { applyUrlState(true); } finally { applyingPop = false; }

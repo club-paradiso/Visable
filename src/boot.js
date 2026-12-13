@@ -14,6 +14,8 @@
  * Moved verbatim from index.html lines 16852-17947 (1096 lines; kept inline: none).
  * Exposed on window.Visable.boot; 12 inline stubs with the same names delegate here.
  */
+import {bindToolNavigation} from './features/tool-navigation.js';
+
 function toggleTheme(){
     const newTheme = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.body.setAttribute('data-theme', newTheme);
@@ -329,6 +331,7 @@ async function readVisas() {
 // The DOMContentLoaded bootstrap. index.html registers it inline (`document.addEventListener('DOMContentLoaded',
 // () => Visable.boot.onDomReady())`) so it keeps running before the parse-time shims' own handlers.
 async function onDomReady() {
+    bindToolNavigation();
     ensureSearchDebugPanel();
     applyEditorialTheme();
     await loadI18nTranslations();
@@ -609,26 +612,8 @@ async function onDomReady() {
         if (e.key === 'Enter' && e.target.classList.contains('logo-area')) {
             if (document.body.classList.contains('searched')) resetToLanding();
         }
-        if (e.key === 'Tab') {
-            const helpOverlay = document.getElementById('documentHelpOverlay');
-            if (helpOverlay?.classList.contains('is-open')) {
-                const focusable = Array.from(helpOverlay.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), a[href]'))
-                    .filter(el => !el.hidden && el.getClientRects().length > 0);
-                if (focusable.length) {
-                    const first = focusable[0];
-                    const last = focusable[focusable.length - 1];
-                    if (e.shiftKey && (document.activeElement === first || !focusable.includes(document.activeElement))) {
-                        e.preventDefault();
-                        last.focus();
-                    } else if (!e.shiftKey && (document.activeElement === last || !helpOverlay.contains(document.activeElement))) {
-                        e.preventDefault();
-                        first.focus();
-                    }
-                }
-                return;
-            }
-        }
         if (e.key === 'Escape') {
+            if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || document.querySelector('dialog[open]')) return;
             if (document.getElementById('documentHelpOverlay')?.classList.contains('is-open')) {
                 e.preventDefault();
                 closeDocumentHelp();
@@ -641,7 +626,7 @@ async function onDomReady() {
             }
             const anyModalOpen = ['routeGuideOverlay', 'shortStayModalOverlay', 'jobCodeModalOverlay', 'jurisdictionModalOverlay', 'agentFinderModalOverlay', 'medFinderModalOverlay', 'aiModalOverlay', 'docModalOverlay', 'subcodeDetailOverlay', 'faqModalOverlay', 'hikoreaGuideOverlay', 'scenarioPickerOverlay', 'routePickerOverlay', 'issuanceGuideOverlay'].some(id => {
                 const el = document.getElementById(id);
-                if (el?.classList.contains('active')) { closeModal(id); return true; }
+                if (el?.classList.contains('active') && !el.hasAttribute('inert')) { closeModal(id); return true; }
                 return false;
             });
             if (anyModalOpen) return;
