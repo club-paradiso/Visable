@@ -1,0 +1,301 @@
+{
+  "browser": "158.0.8127.0",
+  "samples": [
+    {
+      "variant": "base",
+      "width": 390,
+      "i": 0,
+      "home": {
+        "paint": 168,
+        "cls": 0.011547237962537414,
+        "long": [
+          81
+        ],
+        "load": 292.09999999962747,
+        "bytes": 13525289
+      },
+      "toResult": 536.8000000007451,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 390,
+      "i": 0,
+      "home": {
+        "paint": 124,
+        "cls": 0,
+        "long": [
+          52
+        ],
+        "load": 226.2000000011176,
+        "bytes": 13575595
+      },
+      "toResult": 385.59999999962747,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 390,
+      "i": 1,
+      "home": {
+        "paint": 284,
+        "cls": 0.010802643048310825,
+        "long": [
+          54
+        ],
+        "load": 388.90000000037253,
+        "bytes": 13575595
+      },
+      "toResult": 407.69999999925494,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 390,
+      "i": 1,
+      "home": {
+        "paint": 124,
+        "cls": 0,
+        "long": [],
+        "load": 237.2999999988824,
+        "bytes": 13525289
+      },
+      "toResult": 385.59999999962747,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 390,
+      "i": 2,
+      "home": {
+        "paint": 116,
+        "cls": 0,
+        "long": [
+          50
+        ],
+        "load": 229.19999999925494,
+        "bytes": 13525289
+      },
+      "toResult": 441.09999999962747,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 390,
+      "i": 2,
+      "home": {
+        "paint": 112,
+        "cls": 0.010802643048310825,
+        "long": [],
+        "load": 223.30000000074506,
+        "bytes": 13575595
+      },
+      "toResult": 297,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 390,
+      "i": 3,
+      "home": {
+        "paint": 136,
+        "cls": 0,
+        "long": [
+          53
+        ],
+        "load": 239.2999999988824,
+        "bytes": 13575595
+      },
+      "toResult": 279.80000000074506,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 390,
+      "i": 3,
+      "home": {
+        "paint": 292,
+        "cls": 0,
+        "long": [],
+        "load": 422.69999999925494,
+        "bytes": 13525289
+      },
+      "toResult": 385,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 33100000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 1280,
+      "i": 0,
+      "home": {
+        "paint": 356,
+        "cls": 0.0009382520039876301,
+        "long": [
+          237
+        ],
+        "load": 483.2999999988824,
+        "bytes": 13525289
+      },
+      "toResult": 604.0999999996275,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 1280,
+      "i": 0,
+      "home": {
+        "paint": 144,
+        "cls": 0.17703174981011285,
+        "long": [
+          73
+        ],
+        "load": 276.7999999988824,
+        "bytes": 13575595
+      },
+      "toResult": 433.5,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 1280,
+      "i": 1,
+      "home": {
+        "paint": 140,
+        "cls": 0.17703174981011285,
+        "long": [
+          60
+        ],
+        "load": 255.80000000074506,
+        "bytes": 13575595
+      },
+      "toResult": 431.30000000074506,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 1280,
+      "i": 1,
+      "home": {
+        "paint": 120,
+        "cls": 0.0017021003723144531,
+        "long": [],
+        "load": 232.40000000037253,
+        "bytes": 13525289
+      },
+      "toResult": 422.19999999925494,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 1280,
+      "i": 2,
+      "home": {
+        "paint": 120,
+        "cls": 0.0007528832753499349,
+        "long": [
+          52
+        ],
+        "load": 217.30000000074506,
+        "bytes": 13525289
+      },
+      "toResult": 424.40000000037253,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 1280,
+      "i": 2,
+      "home": {
+        "paint": 120,
+        "cls": 0.00037467108832465275,
+        "long": [
+          56
+        ],
+        "load": 231.89999999850988,
+        "bytes": 13575595
+      },
+      "toResult": 334.59999999962747,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "candidate",
+      "width": 1280,
+      "i": 3,
+      "home": {
+        "paint": 128,
+        "cls": 0.17892066650390626,
+        "long": [
+          55
+        ],
+        "load": 243.30000000074506,
+        "bytes": 13575595
+      },
+      "toResult": 294.09999999962747,
+      "result": {
+        "manualBytes": 0,
+        "heap": 23100000
+      }
+    },
+    {
+      "variant": "base",
+      "width": 1280,
+      "i": 3,
+      "home": {
+        "paint": 144,
+        "cls": 0.0002981510162353516,
+        "long": [
+          62
+        ],
+        "load": 247.30000000074506,
+        "bytes": 13525289
+      },
+      "toResult": 518.1999999992549,
+      "result": {
+        "manualBytes": 3290117,
+        "heap": 29400000
+      }
+    }
+  ]
+}

@@ -75,10 +75,22 @@ test.describe('외국인등록증 재발급 (status-independent procedure)', () 
     expect(text).toContain(normalize(reissue.summary_ko));
     const required = docsByLevel(reissue, 'REQUIRED_BASELINE');
     const conditional = docsByLevel(reissue, 'CONDITIONAL_REQUIRED');
-    // The generated bundle still has the baseline list; the UI adds two passport forms.
+    // The bundle defines the baseline. The two extra passport forms are
+    // visit recommendations with no verified submission requirement in this entry.
     const extraPassportDocs = ['여권 원본', '여권 인적사항면 사본'];
-    expect(text).toContain(`${fill(STR.ko.docsCount, { n: required.length + extraPassportDocs.length })} · ${fill(STR.ko.docsCountCond, { n: conditional.length })}`);
-    for (const name of extraPassportDocs) expect(text).toContain(name);
+    expect(text).toContain(`${fill(STR.ko.docsCount, { n: required.length })} · ${fill(STR.ko.docsCountCond, { n: conditional.length })}`);
+    expect(text).toContain(fill(STR.ko.ovDocs, { n: required.length }));
+    const recommendations = page.getByRole('heading', { name: /방문 준비 권장 · 제출 여부 확인/ });
+    await expect(recommendations).toBeVisible();
+    const suggestions = recommendations.locator('..').getByRole('listitem');
+    await expect(suggestions).toHaveCount(extraPassportDocs.length);
+    const baseline = page.getByRole('heading', { name: /^필수\s*\d+$/ }).locator('..').getByRole('listitem');
+    await expect(baseline).toHaveCount(required.length);
+    for (const name of extraPassportDocs) {
+      expect(text).toContain(name);
+      await expect(suggestions.filter({ hasText: name })).toHaveCount(1);
+      await expect(baseline.filter({ hasText: name })).toHaveCount(0);
+    }
     for (const d of [...required, ...conditional]) expect(text, d.ref).toContain(normalize(d.name_ko));
     expect(text).toContain(won(reissueFee.amount));
     expect(text).toContain(reissueFee.label_ko);

@@ -5,7 +5,7 @@
  * preview) → review → preview / export. Browser Back walks the same screens with
  * every value kept in memory. Nothing typed here leaves the browser: the only
  * network requests are the static data files, the template PDF, the font and the
- * two PDF libraries; there is no analytics call and no storage of form values.
+ * two PDF libraries and optional local OCR runtime; there is no analytics call and no storage of form values.
  *
  * All rendering, validation and PDF placement go through assets/js/form-engine.js
  * so the preview canvas and the exported PDF draw the identical operations.
@@ -26,12 +26,44 @@
   var st = { lang: 'ko', screen: 'home', formId: null, values: {}, stepIndex: 0, ops: [], issues: [], validation: [], query: '', from: null, zoom: 1, focusKey: null, pageImages: {}, fontReady: false, measure: null, glyphs: null, dirtyForms: {} };
   var app = {};
   var els = {};
+  var originTask = new URLSearchParams(location.search).get('from');
+  var returnPath = originTask === 'prepare' ? './prepare.html' : originTask === 'search' ? './index.html' : originTask === 'waymaker' ? './ai.html' : '';
+  var entry = document.referrer ? new URL(document.referrer) : null;
+  var canResume = entry && entry.origin === location.origin && history.length > 1 && (
+    (originTask === 'search' && /\/(?:index\.html)?$/.test(entry.pathname)) ||
+    (originTask === 'waymaker' && entry.pathname.endsWith('/ai.html')) ||
+    (originTask === 'prepare' && entry.pathname.endsWith('/prepare.html')));
+  function resumeTask(event) {
+    if (!canResume || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var depth = history.state && history.state.formDepth;
+    if (!Number.isInteger(depth) || depth < 0 || depth >= history.length - 1) return;
+    event.preventDefault();
+    history.go(-1 - depth);
+  }
+  var documents = window.VisableFormDocuments;
+  function addDocuments(parent) {
+    if (!documents || !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) return;
+    var id = st.formId;
+    var fd = documents.target(id, E.visibleFields(form(), values()));
+    if (!fd || (st.screen === 'edit' && st.stepIndex && currentSteps()[st.stepIndex].id !== fd.step)) return;
+    parent.appendChild(documents.button(id, st.lang, fd, L(fd.label), values()[fd.key], function (value) {
+      if (st.formId !== id || !E.visibleFields(form(), values()).includes(fd)) return;
+      setValue(fd, value);
+      go('edit', { stepIndex: currentSteps().findIndex(function (step) { return step.id === fd.step; }) });
+      var field = document.getElementById('f_' + fd.key);
+      if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
+    }));
+  }
 
   /* ── i18n ──────────────────────────────────────────────────────────────── */
   function packFor(lang) { return data.packs[lang === 'zh-TW' ? 'zh-CN' : lang] || data.packs.ko || {}; }
   function t(key, vars) {
     var pack = packFor(st.lang), fh = pack.fh || {}, ko = (data.packs.ko && data.packs.ko.fh) || {};
     var s = fh[key] != null ? fh[key] : (ko[key] != null ? ko[key] : key);
+    if (key === 'validationRequired' && st.lang === 'ko' && /[가-힣]$/.test(vars?.label)) {
+      var last = vars.label.charCodeAt(vars.label.length - 1);
+      s = s.replace('을(를)', (last - 0xac00) % 28 ? '을' : '를');
+    }
     if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k])); });
     if (st.lang === 'zh-TW' && window.ParadisoZhT) s = window.ParadisoZhT.convert(s);
     return s;
@@ -89,17 +121,23 @@
     if (s.formId) p.push('form=' + s.formId);
     if (s.screen && s.screen !== 'home') p.push('screen=' + s.screen);
     if (s.screen === 'edit') p.push('step=' + s.stepIndex);
-    return p.length ? '#' + p.join('&') : location.pathname;
+    return p.length ? '#' + p.join('&') : location.pathname + (returnPath ? '?from=' + originTask : '');
   }
   function go(screen, opts, replace) {
     opts = opts || {};
     if (opts.formId !== undefined) st.formId = opts.formId;
     if (opts.stepIndex !== undefined) st.stepIndex = opts.stepIndex;
     st.screen = screen;
-    var state = { screen: screen, formId: st.formId, stepIndex: st.stepIndex };
+    var state = { screen: screen, formId: st.formId, stepIndex: st.stepIndex,
+      formDepth: (history.state && history.state.formDepth || 0) + (replace ? 0 : 1) };
     try { history[replace ? 'replaceState' : 'pushState'](state, '', hashFor(state)); } catch (e) {}
     render();
     window.scrollTo({ top: 0, behavior: 'auto' });
+    if (isMobile() && ['edit', 'review', 'preview'].includes(screen)) {
+      var title = els[screen].querySelector('h1');
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
   }
   window.addEventListener('popstate', function (ev) {
     var s = ev.state || parseHash();
@@ -151,10 +189,13 @@
 
   /* ── render root ──────────────────────────────────────────────────────── */
   function render() {
+    stopExport();
+    if (documents) documents.close();
     document.documentElement.lang = st.lang;
     document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
     document.title = t('title') + ' — Visable';
     renderChrome();
+    positionNavigation();
     ['home', 'explain', 'edit', 'review', 'preview'].forEach(function (s) { els[s].hidden = st.screen !== s; });
     closeSheet();
     if (st.screen === 'home') renderHome();
@@ -164,8 +205,43 @@
     else if (st.screen === 'preview') renderPreviewScreen();
     document.body.classList.toggle('fh-in-form', st.screen === 'edit');
   }
+  // Keep the existing links and their keyboard order together, below the mobile
+  // workflow. The header back arrow still returns to the originating task.
+  function positionNavigation() {
+    var compact = isMobile() && ['edit', 'review', 'preview'].includes(st.screen);
+    var nav = document.querySelector('[data-vs-service-nav]');
+    var checklist = document.querySelector('.fh-checklist-link');
+    var back = document.getElementById('fhReturn');
+    if (!nav || !checklist || !back || compact === document.body.classList.contains('fh-compact')) return;
+    document.body.classList.toggle('fh-compact', compact);
+    var appearance = document.getElementById('fhAppearance');
+    var themePicker = document.querySelector('.vt-fab.vt-inline');
+    if (compact) {
+      appearance.append(els.themeBtn);
+      if (themePicker) appearance.append(themePicker);
+      document.querySelector('.fh-footer').before(nav);
+      nav.append(checklist);
+      document.getElementById('fhMain').append(back);
+    } else {
+      document.querySelector('.fh-top').after(nav);
+      els.langSelect.before(checklist);
+      els.langSelect.after(els.themeBtn);
+      if (themePicker) els.themeBtn.after(themePicker);
+      els.privacy.before(back);
+    }
+  }
   function renderChrome() {
-    els.backLink.setAttribute('aria-label', t('back'));
+    var back = document.getElementById('fhReturn');
+    if (returnPath && back && documents) {
+      back.hidden = false;
+      back.textContent = originTask === 'prepare' ? documents.copy(st.lang, 'back') :
+        originTask === 'waymaker' ? 'Waymaker' : (packFor(st.lang).gwSearchTitle || t('back'));
+      back.setAttribute('href', returnPath);
+      back.onclick = resumeTask;
+      els.backLink.onclick = resumeTask;
+      els.backLink.href = back.href;
+    }
+    els.backLink.setAttribute('aria-label', returnPath && back ? back.textContent : t('back'));
     els.privacy.textContent = t('privacyShort');
     els.langSelect.setAttribute('aria-label', t('langLabel'));
     els.themeBtn.setAttribute('aria-label', t('themeToggle'));
@@ -326,6 +402,20 @@
     var step = steps[st.stepIndex];
     recompute();
     var rail = h('nav', { 'class': 'fh-rail', 'aria-label': t('stepsTitle'), id: 'fhRail' });
+    var stepMenu = h('button', { type:'button', id:'fhStepMenu', 'aria-controls':'fhRail', 'aria-expanded':'false',
+      onclick:function () {
+        var expanded = stepMenu.getAttribute('aria-expanded') !== 'true';
+        stepMenu.setAttribute('aria-expanded', String(expanded));
+        if (expanded) revealStep();
+      }
+    }, [h('span', { text:L(f.short) }), h('span', { text:t('stepOf', { n:st.stepIndex + 1, total:steps.length }) })]);
+    stepMenu.style.setProperty('--step-progress', (100 * (st.stepIndex + 1) / steps.length) + '%');
+    rail.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && isMobile()) {
+        stepMenu.setAttribute('aria-expanded','false');
+        stepMenu.focus();
+      }
+    });
     var main = h('div', { 'class': 'fh-editor' }, [
       h('div', { 'class': 'fh-editor-head' }, [
         h('p', { 'class': 'fh-kicker', text: L(f.short) + ' · ' + t('stepOf', { n: st.stepIndex + 1, total: steps.length }) }),
@@ -339,6 +429,7 @@
         h('button', { 'class': 'fh-btn fh-btn-primary', type: 'button', id: 'fhNext', text: st.stepIndex === steps.length - 1 ? t('review') : t('next'), onclick: function () { if (st.stepIndex === steps.length - 1) go('review'); else go('edit', { stepIndex: st.stepIndex + 1 }); } }),
       ]),
     ]);
+    addDocuments(main.querySelector('.fh-editor-head'));
     var aside = h('aside', { 'class': 'fh-aside', 'aria-label': t('previewTitle') }, [
       h('div', { 'class': 'fh-aside-head' }, [h('strong', { text: t('previewTitle') }), h('span', { 'class': 'fh-muted fh-small', id: 'fhIssueBadge' })]),
       h('div', { 'class': 'fh-aside-body', id: 'fhAsidePreview', dir: 'ltr' }),
@@ -348,19 +439,32 @@
         h('button', { 'class': 'fh-btn fh-btn-ghost fh-btn-small', type: 'button', text: t('changeForm'), onclick: function () { go('home'); } }),
       ]),
     ]);
-    root.appendChild(h('div', { 'class': 'fh-edit-grid' }, [rail, main, aside]));
+    root.appendChild(h('div', { 'class': 'fh-edit-grid' }, [stepMenu, rail, main, aside]));
     root.appendChild(h('div', { 'class': 'fh-mobile-bar', id: 'fhMobileBar' }, [
-      h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('prev'), disabled: st.stepIndex === 0 ? true : null, onclick: function () { go('edit', { stepIndex: st.stepIndex - 1 }); } }),
+      h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('prev'), onclick: function () {
+        if (st.stepIndex === 0) go('explain');
+        else go('edit', { stepIndex: st.stepIndex - 1 });
+      } }),
       h('button', { 'class': 'fh-btn fh-btn-secondary', type: 'button', id: 'fhOpenSheet', text: t('toPreview'), onclick: function () { openSheet(); } }),
       h('button', { 'class': 'fh-btn fh-btn-primary', type: 'button', text: st.stepIndex === steps.length - 1 ? t('review') : t('next'), onclick: function () { if (st.stepIndex === steps.length - 1) go('review'); else go('edit', { stepIndex: st.stepIndex + 1 }); } }),
     ]));
     renderFields(step);
-    updateRail();
+    updateRail(true);
     buildPreviewCanvases(document.getElementById('fhAsidePreview'), 'aside');
     schedulePreview();
   }
-  function updateRail() {
+  function revealStep() {
+    var rail = document.getElementById('fhRail');
+    if (!rail || st.screen !== 'edit' || !isMobile() || rail.scrollWidth <= rail.clientWidth) return;
+    var button = rail.querySelector('[aria-current="step"]');
+    if (!button) return;
+    var active = button.getBoundingClientRect();
+    var viewport = rail.getBoundingClientRect();
+    rail.scrollLeft += active.left + active.width / 2 - viewport.left - viewport.width / 2;
+  }
+  function updateRail(reveal) {
     var rail = document.getElementById('fhRail'); if (!rail) return;
+    var offset = rail.scrollLeft;
     rail.innerHTML = '';
     var steps = currentSteps();
     var ol = h('ol', { 'class': 'fh-rail-list' });
@@ -373,6 +477,8 @@
       ])]));
     });
     rail.appendChild(ol);
+    if (reveal) revealStep();
+    else rail.scrollLeft = offset;
     var badge = document.getElementById('fhIssueBadge');
     if (badge) badge.textContent = st.issues.length ? t('fitIssues') + ' ' + st.issues.length : '';
     var sheetBtn = document.getElementById('fhOpenSheet');
@@ -429,8 +535,11 @@
       control.addEventListener('focus', function () { st.focusKey = fd.key; drawAllPreviews(); scrollPreviewTo(fd.key); });
       control.addEventListener('blur', function () { if (st.focusKey === fd.key) { st.focusKey = null; drawAllPreviews(); } });
     }
+    var described = fd.type === 'yesno' ? cb : control;
+    if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
+    described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
     wrap.appendChild(control);
-    if (fd.help) wrap.appendChild(h('p', { 'class': 'fh-help', text: L(fd.help) }));
+    if (fd.help) wrap.appendChild(h('p', { 'class': 'fh-help', id: id + '_help', text: L(fd.help) }));
     wrap.appendChild(h('p', { 'class': 'fh-field-issue', id: id + '_issue', role: 'status' }));
     markIssue(wrap, fd.key);
     return wrap;
@@ -472,7 +581,7 @@
       var c = h('canvas', { 'class': 'fh-canvas', 'data-page': String(p), 'data-mode': mode, 'aria-label': t('previewPage', { n: p + 1 }), role: 'img' });
       c.addEventListener('click', onCanvasClick);
       container.appendChild(h('figure', { 'class': 'fh-page' }, [c, h('figcaption', { 'class': 'fh-muted fh-small', text: t('previewPage', { n: p + 1 }) + ' · ' + ed })]));
-      pageImage(ed, p + 1);
+      if (mode !== 'aside' || container.clientWidth) pageImage(ed, p + 1);
     }
   }
   function drawAllPreviews() {
@@ -482,7 +591,11 @@
     var s = spec(); if (!s) return;
     var p = parseInt(c.getAttribute('data-page'), 10) || 0;
     var mode = c.getAttribute('data-mode');
-    var cssW = mode === 'sheet' ? Math.max(320, Math.floor((window.innerWidth - 32) * st.zoom)) : (mode === 'full' ? Math.floor(Math.min(s.pageWidth * 1.4, (c.parentElement.parentElement.clientWidth || 800) - 8) * st.zoom) : (c.parentElement.parentElement.clientWidth || 360));
+    // A figure fills the available content width, excluding the scroll pane's
+    // padding. Never rasterize a hidden desktop preview while typing on mobile.
+    var available = c.parentElement.clientWidth;
+    if (!available) return;
+    var cssW = mode === 'aside' ? available : Math.floor(Math.min(s.pageWidth * 1.4, available) * st.zoom);
     var scale = cssW / s.pageWidth; var cssH = Math.round(s.pageHeight * scale);
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
@@ -537,7 +650,7 @@
     if (idx < 0) return;
     closeSheet();
     if (st.screen !== 'edit' || idx !== st.stepIndex) go('edit', { stepIndex: idx });
-    setTimeout(function () { var el = document.getElementById('f_' + key) || document.querySelector('[data-key="' + key + '"] input, [data-key="' + key + '"] textarea'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 30);
+    setTimeout(function () { var el = document.getElementById('f_' + key) || document.querySelector('[data-key="' + key + '"] input, [data-key="' + key + '"] textarea'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); } }, 30);
   }
   function scrollPreviewTo(key) {
     var box = document.getElementById('fhAsidePreview'); if (!box) return;
@@ -551,13 +664,31 @@
   }
 
   /* ── mobile preview sheet ─────────────────────────────────────────────── */
+  function zoomControls(min, max, step) {
+    var out = h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', 'aria-label': t('zoomOut'), text: '−', onclick: function () { adjust(-step); } });
+    var up = h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', 'aria-label': t('zoomIn'), text: '+', onclick: function () { adjust(step); } });
+    function adjust(delta) {
+      st.zoom = Math.max(min, Math.min(max, st.zoom + delta));
+      out.disabled = st.zoom === min;
+      up.disabled = st.zoom === max;
+      if (delta) drawAllPreviews();
+    }
+    adjust(0);
+    return h('div', { 'class': 'fh-zoom' }, [out, up]);
+  }
+  var sheetBackground = [];
   function openSheet() {
     var sheet = els.sheet; sheet.hidden = false; document.body.classList.add('fh-sheet-open');
+    sheet.setAttribute('aria-label', t('previewTitle'));
+    sheetBackground = Array.from(document.body.children).filter(function (node) {
+      return node !== sheet && node instanceof HTMLElement && !node.inert;
+    });
+    sheetBackground.forEach(function (node) { node.inert = true; });
     sheet.innerHTML = '';
     var body = h('div', { 'class': 'fh-sheet-body', dir: 'ltr' });
     sheet.appendChild(h('div', { 'class': 'fh-sheet-head' }, [
       h('strong', { text: t('previewTitle') }),
-      h('div', { 'class': 'fh-zoom' }, [h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', 'aria-label': t('zoomOut'), text: '−', onclick: function () { st.zoom = Math.max(1, st.zoom - 0.5); drawAllPreviews(); } }), h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', 'aria-label': t('zoomIn'), text: '+', onclick: function () { st.zoom = Math.min(3, st.zoom + 0.5); drawAllPreviews(); } })]),
+      zoomControls(1, 3, 0.5),
       h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', id: 'fhSheetClose', text: t('closePreview'), onclick: closeSheet }),
     ]));
     sheet.appendChild(h('p', { 'class': 'fh-muted fh-small fh-sheet-hint', text: t('previewHint') + (st.issues.length ? ' · ' + t('fitIssues') + ' ' + st.issues.length : '') }));
@@ -565,7 +696,17 @@
     buildPreviewCanvases(body, 'sheet'); drawAllPreviews();
     setTimeout(function () { var b = document.getElementById('fhSheetClose'); if (b) b.focus(); }, 20);
   }
-  function closeSheet() { if (!els.sheet || els.sheet.hidden) return; els.sheet.hidden = true; els.sheet.innerHTML = ''; document.body.classList.remove('fh-sheet-open'); st.zoom = 1; }
+  function closeSheet() {
+    if (!els.sheet || els.sheet.hidden) return;
+    els.sheet.hidden = true;
+    els.sheet.innerHTML = '';
+    document.body.classList.remove('fh-sheet-open');
+    st.zoom = 1;
+    sheetBackground.forEach(function (node) { node.inert = false; });
+    sheetBackground = [];
+    var trigger = document.getElementById('fhOpenSheet');
+    if (trigger) trigger.focus({ preventScroll: true });
+  }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && els.sheet && !els.sheet.hidden) closeSheet(); });
 
   /* ── REVIEW ───────────────────────────────────────────────────────────── */
@@ -576,11 +717,16 @@
     var comp = E.completeness(f, values());
     root.appendChild(h('nav', { 'class': 'fh-crumbs' }, [h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('explain'); }, text: L(f.short) }), h('span', { text: ' / ' }), h('span', { text: t('review') })]));
     root.appendChild(h('h1', { 'class': 'fh-h1', text: t('reviewTitle') }));
-    root.appendChild(h('p', { 'class': 'fh-progress', text: t('progress', comp) }));
+    root.appendChild(h('p', { 'class': 'fh-progress', text: t('progress', comp) }, [
+      comp.required ? h('progress', { max: comp.required, value: comp.filled, 'aria-label': t('progress', comp) }) : null,
+    ]));
     function list(title, items, tone, fmt) {
       if (!items.length) return null;
       return h('section', { 'class': 'fh-issues fh-issues-' + tone }, [h('h2', { 'class': 'fh-h3', text: title + ' (' + items.length + ')' }), h('ul', {}, items.map(function (i) {
-        return h('li', {}, [h('span', { text: fmt(i) }), ' ', h('button', { type: 'button', 'class': 'fh-link', text: t('goFix'), onclick: function () { focusField(i.field || i.key); } })]);
+        var message = fmt(i);
+        return h('li', {}, [h('button', { type: 'button', 'class': 'fh-link', 'aria-label': message + ' · ' + t('goFix'), onclick: function () { focusField(i.field || i.key); } }, [
+          h('span', {text:message}), h('span', {'class':'fh-fix-label',text:t('goFix')})
+        ])]);
       }))]);
     }
     var e1 = list(t('errors'), errs, 'error', function (i) { return i.msg; });
@@ -600,11 +746,12 @@
     root.appendChild(h('nav', { 'class': 'fh-crumbs' }, [h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('explain'); }, text: L(f.short) }), h('span', { text: ' / ' }), h('span', { text: t('previewTitle') })]));
     root.appendChild(h('h1', { 'class': 'fh-h1', text: t('previewTitle') }));
     var head = h('div', { 'class': 'fh-preview-tools' }, [
-      h('div', { 'class': 'fh-zoom' }, [h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', 'aria-label': t('zoomOut'), text: '−', onclick: function () { st.zoom = Math.max(0.5, st.zoom - 0.25); drawAllPreviews(); } }), h('button', { type: 'button', 'class': 'fh-btn fh-btn-ghost fh-btn-small', 'aria-label': t('zoomIn'), text: '+', onclick: function () { st.zoom = Math.min(2.5, st.zoom + 0.25); drawAllPreviews(); } })]),
+      zoomControls(0.5, 2.5, 0.25),
       h('span', { 'class': 'fh-muted fh-small', text: t('previewHint') }),
     ]);
     root.appendChild(head);
     var pages = h('div', { 'class': 'fh-preview-pages', dir: 'ltr', id: 'fhFullPreview' });
+    addDocuments(root);
     root.appendChild(pages);
     buildPreviewCanvases(pages, 'full');
     var status = h('p', { 'class': 'fh-status', id: 'fhExportStatus', role: 'status', 'aria-live': 'polite' });
@@ -614,6 +761,7 @@
       errs ? h('p', { 'class': 'fh-warn', text: t('errors') + ': ' + errs }) : null,
       h('div', { 'class': 'fh-actions' }, [
         h('button', { 'class': 'fh-btn fh-btn-primary', type: 'button', id: 'fhExport', text: t('export'), onclick: function () { if (st.issues.length) openExportDialog(); else exportPdf(); } }),
+        h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', id: 'fhCancelExport', hidden: true, text: t('cancel'), onclick: function () { stopExport(); setStatus(t('cancel')); } }),
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('toEdit'), onclick: function () { go('edit', { stepIndex: 0 }); } }),
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('reset'), onclick: openReset }),
       ]),
@@ -623,58 +771,58 @@
     ]));
     drawAllPreviews();
   }
-  var vendorsLoaded = null;
-  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error(src)); }; document.head.appendChild(s); }); }
-  function ensureVendors() {
-    if (!vendorsLoaded) vendorsLoaded = Promise.all([window.PDFLib ? null : loadScript(data.schemas.vendor.pdfLib), window.fontkit ? null : loadScript(data.schemas.vendor.fontkit)]);
-    return vendorsLoaded;
+  var pendingPDF = null, releasePDF = null;
+  function stopExport() {
+    if (pendingPDF) pendingPDF.abort();
+    if (releasePDF) releasePDF();
+    pendingPDF = releasePDF = null;
   }
+  window.addEventListener('pagehide', function () {
+    stopExport();
+    if (documents) documents.reset();
+    closeSheet();
+    // Discard in-memory values even if restored from the browser's back-forward cache.
+    if (data.defs) {
+      st.values = {}; st.dirtyForms = {}; st.ops = []; st.validation = []; st.issues = [];
+      st.measure = makeMeasure(); delete app.lastExport;
+      els.exportDialog.replaceChildren(); els.resetDialog.replaceChildren();
+      ['edit', 'review', 'preview'].forEach(function (name) { els[name].replaceChildren(); });
+      if (st.formId) ensureValues(st.formId);
+    }
+  });
+  window.addEventListener('pageshow', function (event) { if (event.persisted && data.defs) render(); });
   function setStatus(msg, cls) { var el = document.getElementById('fhExportStatus'); if (!el) return; el.textContent = msg; el.className = 'fh-status' + (cls ? ' fh-status-' + cls : ''); }
-  function exportPdf() {
-    var f = form(); var s = spec(); var btn = document.getElementById('fhExport'); if (btn && btn.disabled) return;
+  async function exportPdf() {
+    var f = form(), s = spec(), btn = document.getElementById('fhExport'), cancel = document.getElementById('fhCancelExport');
+    if (pendingPDF || (btn && btn.disabled)) return;
+    stopExport();
+    var controller = new AbortController(); pendingPDF = controller;
     if (btn) btn.disabled = true;
+    if (cancel) cancel.hidden = false;
     var filename = E.filename(f, values(), edition(), st.lang === 'ko' ? 'ko' : 'en');
     setStatus(t('exporting'), 'busy');
     var ops = st.ops.slice();
-    return ensureVendors().then(function () {
-      return Promise.all([
-        fetch(s.pdf).then(function (r) { if (!r.ok) throw new Error(t('pdfLoadFail')); return r.arrayBuffer(); }),
-        fetch(data.schemas.fontKorean).then(function (r) { if (!r.ok) throw new Error(t('fontLoadFail')); return r.arrayBuffer(); }),
-      ]);
-    }).then(function (res) {
-      var PDFLib = window.PDFLib;
-      return PDFLib.PDFDocument.load(res[0]).then(function (doc) {
-        doc.registerFontkit(window.fontkit);
-        return doc.embedFont(res[1]).then(function (font) {
-          var pages = doc.getPages(); var H = s.pageHeight;
-          var ink = PDFLib.rgb(s.ink[0] / 255, s.ink[1] / 255, s.ink[2] / 255); var white = PDFLib.rgb(1, 1, 1);
-          ops.forEach(function (op) {
-            var page = pages[op.page]; if (!page) return;
-            if (op.type === 'rect') { page.drawRectangle({ x: op.x0, y: H - op.y1, width: op.x1 - op.x0, height: op.y1 - op.y0, color: white }); return; }
-            if (op.type === 'check') {
-              var cx = op.cx, cy = H - op.cy, sz = op.s;
-              page.drawLine({ start: { x: cx - 0.45 * sz, y: cy + 0.02 * sz }, end: { x: cx - 0.12 * sz, y: cy - 0.38 * sz }, thickness: 1.1, color: ink });
-              page.drawLine({ start: { x: cx - 0.12 * sz, y: cy - 0.38 * sz }, end: { x: cx + 0.55 * sz, y: cy + 0.5 * sz }, thickness: 1.1, color: ink });
-              return;
-            }
-            page.drawText(op.text, { x: op.x, y: H - op.y, size: op.size, font: font, color: ink });
-          });
-          return doc.save();
-        });
-      });
-    }).then(function (bytes) {
-      var blob = new Blob([bytes], { type: 'application/pdf' }); var url = URL.createObjectURL(blob);
-      var a = document.createElement('a'); a.href = url; a.download = filename;
-      document.body.appendChild(a);
-      try { a.click(); } finally {
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      }
+    var timer = setTimeout(function () { controller.abort(); }, 60000);
+    try {
+      var bytes = await window.VisableFormPDF({ ops: ops, pdf: s.pdf, pageHeight: s.pageHeight, ink: s.ink }, controller.signal);
+      if (controller.signal.aborted) return;
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      var a = h('a', { href: url, download: filename, text: t('export'), 'class': 'fh-btn' });
       setStatus(t('exported'), 'ok');
-      app.lastExport = { filename: a.download, bytes: bytes.length, ops: ops.length };
-    }).catch(function (err) {
-      setStatus(t('exportFailed', { error: err && err.message ? err.message : String(err) }), 'err');
-    }).then(function () { if (btn) btn.disabled = false; });
+      var status = document.getElementById('fhExportStatus');
+      (status || document.body).appendChild(a);
+      var expiry = setTimeout(function () { if (releasePDF) releasePDF(); }, 60000);
+      releasePDF = function () { clearTimeout(expiry); a.remove(); URL.revokeObjectURL(url); releasePDF = null; };
+      a.click();
+      app.lastExport = { filename: filename, bytes: bytes.length, ops: ops.length };
+    } catch (err) {
+      if (pendingPDF === controller) setStatus(t('exportFailed', { error: t('pdfLoadFail') }), 'err');
+    } finally {
+      clearTimeout(timer);
+      if (pendingPDF === controller) pendingPDF = null;
+      if (btn) btn.disabled = false;
+      if (cancel) cancel.hidden = true;
+    }
   }
   function openExportDialog() {
     var d = els.exportDialog; d.innerHTML = '';
@@ -696,7 +844,7 @@
       h('h2', { text: t('resetTitle') }), h('p', { text: t('resetBody') }),
       h('div', { 'class': 'fh-actions' }, [h('button', { 'class': 'fh-btn fh-btn-ghost', value: 'cancel', text: t('cancel') }), h('button', { 'class': 'fh-btn fh-btn-danger', value: 'reset', text: t('resetConfirm') })]),
     ]));
-    d.onclose = function () { if (d.returnValue === 'reset') { delete st.values[st.formId]; delete st.dirtyForms[st.formId]; ensureValues(st.formId); st.ops = []; st.issues = []; go('explain', { stepIndex: 0 }); } };
+    d.onclose = function () { if (d.returnValue === 'reset') { if (documents) documents.reset(st.formId); delete st.values[st.formId]; delete st.dirtyForms[st.formId]; ensureValues(st.formId); st.ops = []; st.issues = []; go('explain', { stepIndex: 0 }); } };
     d.showModal();
   }
 
@@ -730,6 +878,16 @@
     els.langSelect.value = st.lang;
     els.langSelect.addEventListener('change', function () { setLang(els.langSelect.value); });
     initTheme();
+    var resizeFrame;
+    window.addEventListener('resize', function () {
+      if (!data.defs) return;
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(function () {
+        positionNavigation();
+        revealStep();
+        if (st.screen === 'edit' || st.screen === 'preview') drawAllPreviews();
+      });
+    });
     st.measure = makeMeasure();
     var params = new URLSearchParams(location.search);
     return Promise.all([fetchJson('data/form_definitions.json'), fetchJson('data/form_schemas.json'), fetchJson('data/forms_inventory.json').catch(function () { return null; }), fetchJson('assets/forms/fonts/NanumGothic-Regular.charset.json').catch(function () { return null; }), loadPack('ko'), loadPack(st.lang)])
@@ -747,7 +905,7 @@
         if (initial.formId) { st.formId = initial.formId; ensureValues(st.formId); st.screen = initial.screen; st.stepIndex = initial.stepIndex; }
         if (target) { st.formId = target; var v = ensureValues(target); Object.keys(preset).forEach(function (k) { v[k] = preset[k]; }); st.screen = initial.formId ? initial.screen : 'explain'; }
         if (st.screen !== 'home' && !st.formId) st.screen = 'home';
-        try { history.replaceState({ screen: st.screen, formId: st.formId, stepIndex: st.stepIndex }, '', hashFor(st)); } catch (e) {}
+        try { history.replaceState({ screen: st.screen, formId: st.formId, stepIndex: st.stepIndex, formDepth: history.state && history.state.formDepth || 0 }, '', hashFor(st)); } catch (e) {}
         render();
         document.body.classList.add('fh-ready');
         return loadFont().then(function () { st.measure = makeMeasure(); if (st.formId) { recompute(); drawAllPreviews(); } });

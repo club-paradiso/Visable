@@ -37,11 +37,20 @@ export function buildIndex() {
     }
     codes[code] = { kind: entry.kind, parent: entry.parent || null, name_ko: entry.name_ko || '', name_en: entry.name_en || '', lifecycle: entry.lifecycle || 'active', procedures };
   }
+  const sha = createHash('sha256').update(raw).digest('hex');
+  // Keep the first generation timestamp across deterministic rebuilds. This
+  // belongs to the index artifact, never the publication or verification date.
+  let previous;
+  try { previous = JSON.parse(readFileSync(join(ROOT, OUT), 'utf8')); } catch { /* first build */ }
+  const generated = previous?.source_sha256 === sha && Number.isFinite(Date.parse(previous.generated_at))
+    ? previous.generated_at : new Date().toISOString();
   return {
     schema: 'visable.search-suggest-index/1',
     generated_by: 'scripts/build_search_suggest_index.mjs',
     generated_from: SOURCE,
-    source_sha256: createHash('sha256').update(raw).digest('hex'),
+    source_sha256: sha,
+    generated_at: generated,
+    editions: Object.values(bundle.sources).map(({ id, edition }) => ({ id, edition })),
     note: 'Derived, not authored. Regenerate after the guidance bundle changes.',
     procedures: bundle.procedures.map((p) => ({ id: p.id, domain: p.domain, ko: p.ko, en: p.en, keywords: p.keywords })),
     procedure_registry: (bundle.procedure_registry || []).map((r) => ({ procedure: r.procedure, context_requirement: r.context_requirement })),

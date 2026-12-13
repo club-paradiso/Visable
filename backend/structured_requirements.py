@@ -60,6 +60,14 @@ def _load_raw() -> Dict[str, Any]:
             data = {"raw": loaded if isinstance(loaded, dict) else {}, "entries": entries}
         except (OSError, json.JSONDecodeError):
             data = {"raw": {}, "entries": []}
+        # Keep raw order and object identity, with the same lifetime as the source.
+        # Readiness, confidence and subcode checks still run on every lookup.
+        by_status: Dict[str, List[Dict[str, Any]]] = {}
+        for entry in data["entries"]:
+            code = entry.get("statusCode") if isinstance(entry, dict) else None
+            if isinstance(code, str) and code:
+                by_status.setdefault(code, []).append(entry)
+        data["by_status"] = by_status
         _cache = data
         return _cache
 
@@ -117,13 +125,11 @@ def get_structured_requirements(
     entries — safe for user-facing use. Pass ``{"includeNeedsReview": True}``
     to include candidate/needs-review entries (internal/debug only).
     """
-    if not status_code:
+    if not isinstance(status_code, str) or not status_code:
         return []
     opts = _normalize_options(options)
     out: List[Dict[str, Any]] = []
-    for e in _load_raw()["entries"]:
-        if e.get("statusCode") != status_code:
-            continue
+    for e in _load_raw()["by_status"].get(status_code, ()):
         if not opts["includeNeedsReview"] and not is_source_confirmed(e):
             continue
         if not _matches_filters(e, opts):
@@ -142,16 +148,7 @@ def get_source_confirmed_structured_requirements(
     """
     opts = _normalize_options(options)
     opts["includeNeedsReview"] = False
-    out: List[Dict[str, Any]] = []
-    for e in _load_raw()["entries"]:
-        if e.get("statusCode") != status_code:
-            continue
-        if not is_source_confirmed(e):
-            continue
-        if not _matches_filters(e, opts):
-            continue
-        out.append(e)
-    return out
+    return get_structured_requirements(status_code, opts)
 
 
 def has_source_confirmed_structured_requirements(status_code: str) -> bool:
@@ -161,12 +158,8 @@ def has_source_confirmed_structured_requirements(status_code: str) -> bool:
 
 def source_confirmed_status_codes() -> List[str]:
     """Sorted list of status codes that have at least one source-confirmed entry."""
-    codes = {
-        e.get("statusCode")
-        for e in _load_raw()["entries"]
-        if is_source_confirmed(e) and e.get("statusCode")
-    }
-    return sorted(codes)
+    return sorted(code for code, rows in _load_raw()["by_status"].items()
+                  if any(is_source_confirmed(row) for row in rows))
 
 
 def public_summary(entry: Dict[str, Any]) -> Dict[str, Any]:

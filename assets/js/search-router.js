@@ -127,7 +127,12 @@
   USER_PROGRAMS.forEach(function (p) { p.terms = withFolded(p.terms); });
 
   function lower(s) { return String(s || '').toLowerCase(); }
-  function hasTerm(text, term) { return text.indexOf(lower(term)) >= 0; }
+  function hasTerm(text, term) {
+    var word = lower(term);
+    if (word === 'arc') return /(^|[^a-z])arc($|[^a-z])/.test(text);
+    if (word === 'lease') return /(^|[^a-z])lease($|[^a-z])/.test(text);
+    return text.indexOf(word) >= 0;
+  }
   function findTerms(text, list) { var hits = []; list.forEach(function (t) { if (hasTerm(text, t)) hits.push(t); }); return hits; }
   function longest(hits) { return hits.slice().sort(function (a, b) { return b.length - a.length; })[0] || null; }
 
@@ -247,6 +252,45 @@
   }
 
   /* ----------------------------------------------------------------- route -- */
+  // Direction, not mention order, assigns a pair. Consumers without the full
+  // guidance interpreter must provide a Set of known, exact public codes.
+  function statusRoles(query, knownCodes, parsed) {
+    var q = String(query || '').replace(/[‐‑‒–—―−﹣－]/g, '-');
+    var tokens = [], unknown = false;
+    if (parsed) {
+      tokens = parsed.codes.filter(function (c) { return !c.fromUnknown && !c.fromAlias; });
+      unknown = parsed.unknownCodes.length > 0;
+    } else if (knownCodes && typeof knownCodes.has === 'function') {
+      q = q.replace(/\bnot\s+[A-Z]-\d+(?:-[A-Z0-9]+)?\b|[A-Z]-\d+(?:-[A-Z0-9]+)?\s*(?:은|는|이|가)?\s*(?:말고|아니라|아닌|아님)/gi, ' ');
+      var re = /(^|[^a-z0-9])([a-z]-?\d{1,2}(?:-[a-z0-9]+)?)(?![a-z0-9])/gi, match;
+      while ((match = re.exec(q))) {
+        var code = match[2].toUpperCase().replace(/^([A-Z])(\d)/, '$1-$2');
+        if (!knownCodes.has(code)) { unknown = true; continue; }
+        if (!tokens.some(function (t) { return t.code === code; })) tokens.push({ code: code, at: re.lastIndex - match[2].length, end: re.lastIndex });
+      }
+    }
+    var codes = tokens.map(function (c) { return c.code; });
+    var result = { currentStatus: null, targetStatus: null, statusCodes: codes, needsRoleConfirmation: unknown || codes.length > 1 };
+    if (unknown || codes.length !== 2) return result;
+    var a = tokens[0], b = tokens[1];
+    var between = q.slice(a.end, b.at).trim(), after = q.slice(b.end).trim();
+    var prefix = q.slice(0, a.at);
+    if (/비교|차이|\b(?:vs\.?|or|versus|compare|between)\b|또는|아니면|比较|比較/i.test(q)) return result;
+    if (/적혀|표기|printed|written/i.test(q)) return result;
+    var direct = /^(?:->|→|⇒|to|into|sang|ke|至|到|转为|轉為|换成|換成|إلى|الى|から|에서|부터|на|vers|a|à)$/i.test(between);
+    var change = /변경|바꾸|바꿀|바꿔|바꿨|전환|\bchange\b|\bswitch\b|chuyển|chuyen|ganti|ubah|变更|换签|換簽|変更|تغيير|смен|змін|changer|changement|cambiar|cambio|wechsel|ändern|değiş|degis|palit/i.test(q);
+    var from = /^(?:에서|부터|から)/.test(between) || /(?:\bfrom|từ|dari|현재(?:는)?|지금(?:은)?)\s*$/i.test(prefix);
+    var to = /^(?:으로|로|へ|に)/.test(after) || /(?:->|→|\bto|\bsang|\bke|\binto)\s*$/i.test(between);
+    var reverse = /(?:\bto|\binto|목표)\s*$/i.test(prefix) || /^(?:으로|로|へ|に)/.test(between) || /(?:\bfrom|현재(?:는)?)\s*$/i.test(between) || /^(?:에서|부터|から)/.test(after);
+    if (reverse && !(from || to) && (change || /\bfrom$/i.test(between))) {
+      result.currentStatus = b.code; result.targetStatus = a.code;
+    } else if (!reverse && ((direct && !/^(?:에서|부터|から|a|à|на)$/i.test(between)) || (change && (direct || from || to)) || (from && to))) {
+      result.currentStatus = a.code; result.targetStatus = b.code;
+    } else return result;
+    result.needsRoleConfirmation = false;
+    return result;
+  }
+
   function route(query, bundle, opts) {
     opts = opts || {};
     var SG = root.VisableStatusGuidance;
@@ -276,8 +320,18 @@
     var userProgram = extractUserProgram(text);
     var isQuestion = QUESTION_RE.test(q) || QUESTION_RE.test(text) || (q.length > 18 && /[가-힣]{2,}(요|죠|어|까|나)\s*$/.test(q));
     var facet = isQuestion ? facetOf(text) : facetOf(text);
+    var roles = interp.roles || statusRoles(q, null, interp);
     var status = interp.codes.length ? interp.codes[0].code : null;
-    var statusExact = !!(interp.codes.length && interp.codes[0].exact);
+    if (roles.targetStatus && procedure !== 'status_change') {
+      // The user also specified another task. Ask which status it concerns.
+      roles.currentStatus = null; roles.targetStatus = null; roles.needsRoleConfirmation = true;
+    }
+    if (roles.statusCodes.length === 1 && !roles.needsRoleConfirmation) {
+      if (procedure === 'status_change') roles.targetStatus = status;
+      else roles.currentStatus = status;
+    }
+    if (roles.statusCodes.length > 1 && roles.needsRoleConfirmation) status = null;
+    var statusExact = !!(status && interp.codes[0].exact);
     // A user program can stand in for the status family (GKS → student statuses) so the question is not a dead end.
     var aliasQuestion = interp.aliasQuestion || null;
     var statusCandidates = interp.aliasCandidates || [];
@@ -317,8 +371,11 @@
     if (procedure && (status || requirement === 'STATUS_INDEPENDENT' || requirement === 'STATUS_OPTIONAL')) confidence = 'HIGH';
     else if (procedure || status || interp.program) confidence = 'MEDIUM';
     if (composed && composed.assumedObject) confidence = 'MEDIUM';
+    if (roles.needsRoleConfirmation) confidence = 'LOW';
     return {
       query: q, intent: intent, structure: structure, isQuestion: isQuestion, facet: facet,
+      currentStatus: roles.currentStatus, targetStatus: roles.targetStatus,
+      statusCodes: roles.statusCodes, needsRoleConfirmation: roles.needsRoleConfirmation,
       status: status, statusExact: statusExact, statusCandidates: statusCandidates, aliasQuestion: aliasQuestion,
       substatus: statusExact ? status : null,
       procedure: procedure, procedureCandidates: candidates, procedureAmbiguous: !!(composed && composed.ambiguous),
@@ -352,7 +409,7 @@
     return { complex: complex, reason: complex ? (compare ? 'comparison' : exception ? 'exception' : 'multiple_procedures') : 'single_lookup', topics: topics };
   }
 
-  var api = { fold: fold, route: route, assessComplexity: assessComplexity, INTENTS: INTENTS, WORKPLACE_MOVE: WORKPLACE_MOVE, FIRST_ARRIVAL: FIRST_ARRIVAL, OBJECTS: OBJECTS, ACTIONS: ACTIONS, facetOf: facetOf, extractOffice: extractOffice, composeProcedure: composeProcedure, registryFor: registryFor };
+  var api = { fold: fold, route: route, statusRoles: statusRoles, assessComplexity: assessComplexity, INTENTS: INTENTS, WORKPLACE_MOVE: WORKPLACE_MOVE, FIRST_ARRIVAL: FIRST_ARRIVAL, OBJECTS: OBJECTS, ACTIONS: ACTIONS, facetOf: facetOf, extractOffice: extractOffice, composeProcedure: composeProcedure, registryFor: registryFor };
   root.VisableSearchRouter = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

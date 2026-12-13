@@ -1,3 +1,4 @@
+import { copyFormOCR } from './scripts/forms/copy-ocr.mjs';
 // Vite multi-page build for Visable (docs/rebuild/DECISIONS.md ADR-008).
 //
 // Staged approach: the HTML pages are the entries; Vite bundles their
@@ -18,6 +19,7 @@ const pages = readdirSync(root).filter((f) => f.endsWith('.html') && statSync(jo
 // Public paths that must exist byte-identical in dist/ (see phase0-inventory.md §A,
 // phase0 data canon, .vercelignore). Directories are copied recursively.
 const STATIC_COPIES = [
+  'preparation-sw.js',
   'data',
   'assets',
   'agency-directory',
@@ -63,6 +65,7 @@ function copyStatic() {
     apply: 'build',
     closeBundle() {
       const out = resolve(root, 'dist');
+      copyFormOCR(root, out);
       for (const rel of STATIC_COPIES) {
         const src = resolve(root, rel);
         if (!existsSync(src)) { this.warn(`static copy skipped, missing: ${rel}`); continue; }

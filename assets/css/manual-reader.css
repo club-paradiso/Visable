@@ -125,8 +125,8 @@ footer.foot p{margin:0;max-width:52rem}
 .tab{all:unset;cursor:pointer;padding:.6rem .9rem;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;display:grid;line-height:1.3}
 .tab small{font-size: .75rem;color:var(--muted)}
 .tab b{font-weight:600}
-.tab[aria-selected="true"]{border-bottom-color:var(--accent)}
-.tab[aria-selected="true"] b{color:var(--accent-ink)}
+.tab[aria-pressed="true"]{border-bottom-color:var(--accent)}
+.tab[aria-pressed="true"] b{color:var(--accent-ink)}
 .tab[disabled]{opacity:.45;cursor:not-allowed}
 .tab:focus-visible{outline:3px solid var(--accent)}
 
@@ -275,3 +275,24 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .mr-pending-source__links a, .srcline a { display: inline-flex; align-items: center; min-height: 44px; }
 /* padding, not display:flex, so the disclosure marker stays */
 details > summary { padding-block: 12px; }
+
+/* Keep the edition next to the excerpt even on direct chapter entry. */
+.mr-access{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:1.5rem;margin-top:1rem}
+.mr-access>a,.mr-return,.mr-source-line a{display:inline-flex;min-height:44px;align-items:center;font-weight:650}
+.mr-return{color:inherit;text-underline-offset:.24em}
+.mr-source-line{font-size:max(14px,.875rem);line-height:1.5;display:flex;align-items:center;gap:0 1rem;flex-wrap:wrap;justify-content:space-between;color:var(--muted);border-block-end:1px solid var(--line);padding:.25rem 1rem;margin-bottom:.75rem;font-variant-numeric:tabular-nums}
+.mr-source-line a{color:var(--accent-ink);text-underline-offset:.25em}
+.mr-live{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#mr-app,#mr-app :focus-visible{scroll-margin-block-start:calc(var(--mr-top-h,84px) + 12px)}
+#mr-app .sec:focus-visible{outline-offset:1px}
+#mr-app .toc a{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+#mr-app .res{background:none;border:0;border-radius:0;border-block-start:1px solid var(--line);padding:1rem 0;margin:0}
+#mr-app .res:focus-visible,#mr-app .res:hover{background:var(--surface)}
+#mr-app .res p{font-size:max(16px,1rem);line-height:1.65;max-width:74ch}
+#mr-app .res .where{font-size:max(14px,.875rem)}
+#mr-app .res b{font-size:1.125rem;margin:.4rem 0}
+.mr-search input:focus-visible{outline:3px solid var(--hdr-ink);outline-offset:2px}
+@media (max-width:900px){#mr-app .tocd summary{display:block;min-height:44px}}
+@media (max-width:640px){.mr-access{grid-template-columns:auto;gap:0}.mr-source-line{padding-block:.5rem}}
+@media (max-height:420px){.mr-top{position:static}#mr-app,#mr-app :focus-visible,.sec{scroll-margin-block-start:12px}}
+@media print{.mr-access,.mr-source-line a{display:none}}

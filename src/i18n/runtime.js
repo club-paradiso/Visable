@@ -47,6 +47,26 @@ function normalizeLocaleCode(code) {
     return (I18N_MANIFEST.localeAliases && I18N_MANIFEST.localeAliases[code]) || code;
 }
 
+const pendingPacks = new Map();
+let languageRevision = 0;
+function loadLocalePack(locale) {
+    if (UI_TRANSLATIONS[locale]) return Promise.resolve(true);
+    if (pendingPacks.has(locale)) return pendingPacks.get(locale);
+    // Caller has already checked the UI registry. A manifest cannot redirect requests.
+    const file = I18N_MANIFEST.files?.[locale] || (locale + '.json');
+    if (file !== locale + '.json') return Promise.resolve(false);
+    const pending = Visable.data.fetchJsonWithTimeout(I18N_BASE_PATH + file, 10000)
+        .then(pack => {
+            if (!pack || typeof pack.languageButton !== 'string' || typeof pack.civic !== 'object' || !pack.civic) return false;
+            UI_TRANSLATIONS[locale] = pack;
+            return true;
+        })
+        .catch(() => false)
+        .finally(() => pendingPacks.delete(locale));
+    pendingPacks.set(locale, pending);
+    return pending;
+}
+
 async function loadI18nTranslations() {
     const fetchJson = (url) => Visable.data.fetchJson(url, { errorMessage: 'i18n load failed: ' + url });
     try {
@@ -54,18 +74,8 @@ async function loadI18nTranslations() {
     } catch (err) {
         console.warn('[i18n] manifest unavailable; using built-in ko fallback shell', err);
     }
-    const files = I18N_MANIFEST.files || { ko: 'ko.json', en: 'en.json', 'zh-CN': 'zh-CN.json' };
-    const supported = I18N_MANIFEST.supportedLocales || Object.keys(files);
-    const loaded = await Promise.all(supported.map(async (locale) => {
-        const file = files[locale] || (locale + '.json');
-        try {
-            UI_TRANSLATIONS[locale] = await fetchJson(I18N_BASE_PATH + file);
-            return true;
-        } catch (err) {
-            console.warn('[i18n] ' + locale + ' unavailable', err);
-            return false;
-        }
-    }));
+    const initial = contentLocaleFor(getInitialLanguage());
+    const loaded = await Promise.all([...new Set(['ko', initial])].map(loadLocalePack));
     if (!UI_TRANSLATIONS.ko) UI_TRANSLATIONS.ko = BOOTSTRAP_KO_FALLBACK;
     try {
         const glossary = await fetchJson(OFFICIAL_TERMS_PATH);
@@ -450,6 +460,20 @@ function applyLanguage(code, options = {}) {
     // Never activate a non-selectable (preparing) or unknown language; keep the
     // current language if it is valid, otherwise fall back to Korean.
     if (!isLanguageSelectable(code)) code = isLanguageSelectable(selectedLocale) ? selectedLocale : 'ko';
+    const revision = ++languageRevision;
+    const locale = contentLocaleFor(code);
+    const picker = document.getElementById('languageBtn');
+    picker?.removeAttribute('aria-busy');
+    if (!UI_TRANSLATIONS[locale]) {
+        picker?.setAttribute('aria-busy', 'true');
+        return loadLocalePack(locale).then(ok => {
+            if (revision !== languageRevision) return;
+            picker?.removeAttribute('aria-busy');
+            if (ok) return applyLanguage(code, options);
+            if (options.silent) applyLanguage('ko', options);
+            showToast(getLanguageOption(code).name + ' · ' + tx('retryButton'), 'warning');
+        });
+    }
     selectedLocale = code;
     // Content renders in the content locale (zh-TW → zh-CN); the Traditional
     // script conversion is applied to the rendered DOM by zh-traditional.js.

@@ -17,9 +17,16 @@
     uk: ['Усі сервіси', 'Візи та перебування', 'Запитати Waymaker'],
     tl: ['Lahat ng serbisyo', 'Visa at pananatili', 'Magtanong sa Waymaker']
   };
+  const prep = {ko:'내 준비',en:'My preparation','zh-CN':'我的准备','zh-TW':'我的準備',ja:'準備中の手続き',vi:'Việc của tôi',ar:'تحضيراتي',id:'Persiapan saya',fr:'Mes démarches',es:'Mis trámites',de:'Meine Vorbereitung',ru:'Мои задачи',uk:'Мої справи',tr:'Hazırlıklarım',tl:'Paghahanda ko'};
+  document.querySelectorAll('[data-vs-service-nav]').forEach(nav => {
+    const a = document.createElement('a');
+    a.href = 'prepare.html';
+    a.dataset.preparation = '';
+    nav.appendChild(a);
+  });
   function update() {
     var text = labels[document.documentElement.lang] || labels.en;
-    document.querySelectorAll('[data-vs-service-nav] a').forEach(function (link, i) { link.textContent = text[i]; });
+    document.querySelectorAll('[data-vs-service-nav] a').forEach(function (link, i) { if (link.hasAttribute('data-preparation')) { const lang = document.documentElement.lang;link.textContent = prep[lang]||prep.en;link.href = 'prepare.html?lang='+encodeURIComponent(lang); } else if(text[i]) link.textContent = text[i]; });
   }
   update();
 

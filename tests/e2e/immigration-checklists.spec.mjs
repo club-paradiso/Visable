@@ -309,4 +309,6 @@ test('F-4 subtype guided checklist uses the overseas Korean application-form lab
   await expect(page.locator('#guided-step-4')).toBeVisible();
   await expect(page.locator('#baseline-docs-list .checklist-doc-name').first()).toContainText('재외동포 통합신청서');
   await expect(page.locator('#baseline-docs-list .checklist-form-helper-link')).toHaveCount(0);
+  await page.locator('#baseline-docs-list input[type=checkbox]').first().check();
+  await expect(page.locator('#baseline-docs-list a[href*="prepare.html"]')).toHaveCount(0);
 });

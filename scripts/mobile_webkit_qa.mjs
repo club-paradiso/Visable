@@ -327,10 +327,17 @@ try {
       const wmReport = { name: wmName, failures: [] };
       const fixture = await fs.readFile(path.join(ROOT, 'tests', 'fixtures', 'waymaker', wmFixture), 'utf8');
       try {
-        await page.route('**/api/ask', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: fixture }));
+        let requestLanguage = '';
+        await page.route('**/api/ask', (route) => {
+          requestLanguage = route.request().postDataJSON().lang;
+          return route.fulfill({ status: 200, contentType: 'application/json', body: fixture });
+        });
         await page.goto(`http://127.0.0.1:${PORT}/ai.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
         await page.waitForSelector('#aiQ', { timeout: 20000 });
         await page.locator('.ai-mode-btn[data-mode="fast"]').tap();
+        // The language-sheet test above persists Arabic on this same device.
+        // Pick the reply language of this fixture without changing that UI preference.
+        await page.locator('#wmAnswerLanguage').selectOption('ko');
         await page.fill('#aiQ', 'D-2 연장시 필수 서류');
         await page.locator('#sendBtn').tap();
         const agree = page.locator('#consentModal .btn-agree');
@@ -355,6 +362,7 @@ try {
             sourceCard: Boolean(el.querySelector('.pa-source-card')),
           };
         });
+        if (requestLanguage !== 'ko') wmReport.failures.push('Korean fixture requested with unexpected language');
         if (card.commonDocs !== 4) wmReport.failures.push(`expected 4 basic documents, got ${card.commonDocs}`);
         if (card.modeChip !== '빠른 답변') wmReport.failures.push(`mode chip shows "${card.modeChip}"`);
         if (/openrouter|groq|ollama|nemotron|gemma|nvidia|inkling/i.test(card.text + card.attrs)) wmReport.failures.push('provider/model identity visible');

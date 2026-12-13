@@ -105,11 +105,40 @@
     return s.replace(/[‐‑‒–—―−﹣－]/g, '-').replace(/[​-‍﻿]/g, '').replace(/\s+/g, ' ').trim().slice(0, 300);
   }
   function lower(s) { return String(s || '').toLowerCase(); }
-  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  // Most terms do not occur at all. Native substring search first, ASCII
+  // boundaries only on hits. This preserves matches after a rejected prefix.
+  function latin(c) { return c >= 97 && c <= 122; }
   function hasTerm(text, term) {
-    var t = lower(term);
-    if (!/[a-z]/.test(t)) return text.indexOf(t) >= 0;
-    return new RegExp('(^|[^a-z])' + escapeRe(t) + '($|[^a-z])').test(text);
+    var at = text.indexOf(term);
+    if (at < 0 || !/[a-z]/.test(term)) return at >= 0;
+    while (at >= 0) {
+      if (!latin(text.charCodeAt(at - 1)) && !latin(text.charCodeAt(at + term.length))) return true;
+      at = text.indexOf(term, at + 1);
+    }
+    return false;
+  }
+
+  function isIndex(index) {
+    function list(x) { return Array.isArray(x) && x.length > 0 && x.every(function (t) { return typeof t === 'string' && t.length > 0; }); }
+    function record(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+    function validProcedure(p) { return PROCEDURE_ORDER.indexOf(p) >= 0; }
+    if (!record(index) || index.__hydrated || index.schema !== 'visable.search-suggest-index/1' ||
+        !/^[a-f0-9]{64}$/.test(index.source_sha256) || !record(index.codes) || !Object.keys(index.codes).length ||
+        !Array.isArray(index.procedures) || !Array.isArray(index.procedure_registry) || !Array.isArray(index.aliases)) return false;
+    return index.procedures.length > 0 && index.procedures.every(function (p) {
+      return record(p) && validProcedure(p.id) && typeof p.ko === 'string' && typeof p.en === 'string' && list(p.keywords);
+    }) && index.procedure_registry.every(function (r) {
+      return record(r) && validProcedure(r.procedure) && typeof r.context_requirement === 'string';
+    }) && index.aliases.every(function (a) {
+      return record(a) && list(a.terms) && list(a.candidates);
+    }) && Object.keys(index.codes).every(function (key) {
+      var c = index.codes[key];
+      return /^(?:[A-H]-[0-9]|PROGRAM:)/.test(key) && record(c) &&
+        ['status', 'substatus', 'scenario', 'program'].indexOf(c.kind) !== -1 &&
+        typeof c.name_ko === 'string' && typeof c.name_en === 'string' && record(c.procedures) &&
+        (c.kind !== 'substatus' || (typeof c.parent === 'string' && Object.prototype.hasOwnProperty.call(index.codes, c.parent))) &&
+        Object.keys(c.procedures).every(function (pid) { return validProcedure(pid) && record(c.procedures[pid]) && typeof c.procedures[pid].s === 'string'; });
+    });
   }
 
   /* -------------------------------------------------------------- hydrate -- */
@@ -139,7 +168,7 @@
     (index.procedures || []).forEach(function (p) { procedures[p.id] = p; });
     var registry = {};
     (index.procedure_registry || []).forEach(function (r) { registry[r.procedure] = r.context_requirement; });
-    Object.defineProperty(index, '__hydrated', { value: { parents: parents, children: children, procedures: procedures, registry: registry }, enumerable: false });
+    Object.defineProperty(index, '__hydrated', { value: { parents: parents, children: children, procedures: procedures, registry: registry, verified: new WeakMap() }, enumerable: false });
     return index;
   }
 
@@ -223,12 +252,19 @@
   // same status and procedure (the guard against labels that promise more than
   // the search delivers, e.g. an English procedure name the keywords miss).
   function readsAs(interp, index, query, code, procedure) {
+    // Only generated code/procedure labels reach this cache, never free text.
+    var cache = index.__hydrated.verified.get(interp);
+    if (!cache) { cache = new Map(); index.__hydrated.verified.set(interp, cache); }
+    var key = [query, code, procedure].join('|');
+    if (cache.has(key)) return cache.get(key);
     var r;
     try { r = interp(query, index); } catch (e) { return false; }
     var got = r.codes && r.codes[0] ? r.codes[0].code : null;
     if ((code || null) !== got) return false;
     if (code && r.unknownCodes && r.unknownCodes.length) return false;
-    return (procedure || null) === (r.procedure || null);
+    var ok = (procedure || null) === (r.procedure || null);
+    cache.set(key, ok);
+    return ok;
   }
 
   /* -------------------------------------------------------------- suggest -- */
@@ -256,7 +292,7 @@
     var rows = [], seen = {};
     function add(row) {
       var key = row.kind + '|' + (row.query || row.href || (row.action + (row.target ? '#' + row.target : '')));
-      if (seen[key]) { if (row.score > seen[key].score) seen[key].score = row.score; return; }
+      if (seen[key]) { if (row.score > seen[key].score) { seen[key].score = row.score; seen[key].match = row.match; } return; }
       if (row.query) {
         if (!interp || !readsAs(interp, index, row.query, row.code || null, row.procedure || null)) {
           // An English label the keywords do not read falls back to the Korean canonical label.
@@ -285,7 +321,8 @@
       if (c.kind === 'substatus') subs.push({ key: 'subOf', vars: { parent: statusLabel(index, c.parent, lang) } });
       if (st.s === 'NOT_APPLICABLE') subs.push({ key: 'stateNotApplicable' });
       else if (st.s === 'GENERALLY_NOT_PERMITTED' || st.s === 'EXCEPTION_ONLY') subs.push({ key: 'stateRestricted' });
-      add({ kind: 'status_procedure', code: code, procedure: pid, label: code + ' ' + procName(index, pid, lang), labelLang: lang, query: code + ' ' + procName(index, pid, lang), queryKo: code + ' ' + procName(index, pid, 'ko'), sub: compact(subs), match: match, score: score });
+      var pair = pid === 'status_change' && I.transitionFrom && I.codes[0].code === code ? I.transitionFrom + ' → ' : '';
+      add({ kind: 'status_procedure', code: code, procedure: pid, label: code + ' ' + procName(index, pid, lang) + (pair ? ' (' + pair + code + ')' : ''), labelLang: lang, query: pair + code + ' ' + procName(index, pid, lang), queryKo: pair + code + ' ' + procName(index, pid, 'ko'), sub: compact(subs), match: match, score: score });
     }
     function procedureRow(pid, score, match) {
       if (!H.procedures[pid]) return;
@@ -306,13 +343,16 @@
     var procedure = I.procedure || null;
 
     // 1. the code(s) the interpreter recognised
-    if (primary && !primary.fromUnknown) {
+    if (I.route && I.route.needsRoleConfirmation && I.route.statusCodes.length > 1) {
+      I.route.statusCodes.forEach(function (code) { statusRow(code, 700, 'code'); });
+    } else if (primary && !primary.fromUnknown) {
       var whole = !!codeOnly && !procedure;
       var isSub = index.codes[primary.code] && index.codes[primary.code].kind === 'substatus';
       var score = primary.fromAlias ? 650 : (whole ? (isSub ? 990 : 1000) : 950);
       if (procedure) comboRow(primary.code, procedure, 900, 'strong');
       statusRow(primary.code, procedure ? 700 : score, primary.fromAlias ? 'alias' : (whole ? 'exact' : 'code'));
-      if (!procedure) likelyProcedures(primary.code, 3).forEach(function (pid, i) { comboRow(primary.code, pid, 600 - i, 'likely'); });
+      if (I.transitionFrom) statusRow(I.transitionFrom, 690, 'code');
+      if (!procedure && !(I.unknownCodes || []).length) likelyProcedures(primary.code, 3).forEach(function (pid, i) { comboRow(primary.code, pid, 600 - i, 'likely'); });
     } else if (primary && primary.fromUnknown) {
       out.notes.push({ key: 'unknownCode', vars: { code: primary.fromUnknown } });
       statusRow(primary.code, 520, 'parent');
@@ -349,6 +389,15 @@
       });
     }
 
+    // Narrow misspellings are opt-in labels, never a silent reinterpretation.
+    if (!procedure && !(I.unknownCodes || []).length && (!I.codes || I.codes.length <= 1)) {
+      var typo = /^(?:[a-h]-[0-9]{1,2}(?:-[a-z0-9]+)?\s+)?(?:extention|extensoin|extenstion|연쟝|체류기간 연쟝|gia hanh)$/i.test(fold(q));
+      if (typo) {
+        if (primary) comboRow(primary.code, 'extension', 960, 'spelling');
+        else procedureRow('extension', 690, 'spelling');
+      }
+    }
+
     // 4. names: "결혼이민" → F-6, "전문인력" → E-7-1 (only when the query is not just a code)
     if (!codeOnly && q.length >= 2) {
       var needle = text.replace(/[?？!.,]/g, '').trim();
@@ -364,6 +413,10 @@
       }
     }
 
+    rows.forEach(function (row) {
+      if (row.match === 'spelling') row.label += lang === 'ko' ? ' · 비슷한 검색어' : ' · Did you mean this?';
+    });
+
     // 5. tools — named outright (above everything but a typed code), next to a procedure the
     //    user typed without a code, or quietly alongside a code
     var bandTool = primary ? 300 : ((procedure || (I.aliasCandidates || []).length) ? 760 : 860);
@@ -374,7 +427,7 @@
     }
 
     // 6. a code-shaped token the sources do not know ("XYZ-999") is said, never matched
-    if (!primary && (I.unknownCodes || []).length) {
+    if ((!primary || !primary.fromUnknown) && (I.unknownCodes || []).length) {
       out.notes.push({ key: 'notACode', vars: { code: I.unknownCodes[0] } });
     } else if (!primary) {
       var shape = q.match(CODE_SHAPE) || q.match(CODE_SHAPE_WHOLE);
@@ -386,7 +439,7 @@
     return out;
   }
 
-  var api = { normalize: normalize, fold: fold, hydrate: hydrate, suggest: suggest, matchTools: matchTools, compareCodes: compareCodes, TOOLS: TOOLS, TOOL_TARGETS: TOOL_TARGETS, PROCEDURE_ORDER: PROCEDURE_ORDER };
+  var api = { isIndex: isIndex, normalize: normalize, fold: fold, hydrate: hydrate, suggest: suggest, matchTools: matchTools, compareCodes: compareCodes, TOOLS: TOOLS, TOOL_TARGETS: TOOL_TARGETS, PROCEDURE_ORDER: PROCEDURE_ORDER };
   root.VisableSearchSuggest = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

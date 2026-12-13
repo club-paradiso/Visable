@@ -214,6 +214,7 @@ dialog.fh-dialog-root::backdrop { background: rgba(23, 37, 33, .45); }
 .fh-sheet-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: var(--cs-row); border-radius: 10px; padding: 8px; }
 .fh-sheet-body .fh-page canvas { width: auto; max-width: none; }
 body.fh-sheet-open { overflow: hidden; }
+body.fh-sheet-open .vt-fab { visibility:hidden; }
 
 /* footer */
 .fh-footer { max-width: 1240px; margin: 0 auto; padding: 24px 20px 40px; border-top: 1px solid var(--cs-line); font-size: 13px; color: var(--cs-muted); }
@@ -290,3 +291,215 @@ body.fh-sheet-open { overflow: hidden; }
 .fh-back, .fh-theme { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .fh-checklist-link { display: inline-flex; align-items: center; }
 .fh-search-input { min-height: 44px; }
+
+/* Source and form have different roles. Keep the original beside the editable
+   candidate on wide screens, and ahead of it on a small screen. */
+.fh-return { display:inline-flex; align-items:center; min-height:44px; font-weight:700; color:var(--cs-green); }
+.fh-open-docs { margin-block:12px; font-size:15px; color:var(--cs-green); }
+.fh-docs { width:min(1220px, 96vw); max-width:none; max-height:92vh; max-height:92dvh; padding:0; border:1px solid var(--cs-line); border-radius:12px; background:var(--cs-bg); color:var(--cs-ink); overscroll-behavior:contain; overflow:auto; overflow-wrap:anywhere; }
+.fh-docs::backdrop { background:rgba(15,21,39,.6); }
+.fh-docs header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid var(--cs-line); }
+.fh-docs h2, .fh-docs h3 { margin:0; font-weight:750; font-size:20px; letter-spacing:-.02em; }
+.fh-docs h3 { font-size:18px; }
+.fh-doc-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.45fr); }
+.fh-doc-grid > section { min-width:0; padding:20px; }
+.fh-doc-grid p { font-size:14px; line-height:1.6; margin:12px 0; }
+.fh-docs button, .fh-docs a { min-height:44px; max-width:100%; white-space:normal; font-size:15px; padding:8px 12px; line-height:1.45; }
+.fh-doc-grid label { display:flex; gap:10px; align-items:center; min-height:44px; cursor:pointer; }
+.fh-doc-grid input[type="checkbox"] { width:20px; height:20px; flex-shrink:0; accent-color:var(--cs-green); }
+.fh-doc-tools, .fh-doc-import { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px; }
+.fh-doc-list { padding:0; list-style:none; margin:0; }
+.fh-doc-list button, .fh-doc-choices button { width:100%; background:none; border:0; border-top:1px solid var(--cs-line); text-align:start; padding-block:12px; cursor:pointer; overflow-wrap:anywhere; }
+.fh-doc-list small { display:block; font-size:13px; color:var(--cs-muted); }
+.fh-doc-list button[aria-pressed="true"] { border-inline-start:4px solid var(--cs-green); background:var(--cs-soft); font-weight:700; }
+.fh-doc-source { background:var(--cs-soft); }
+.fh-doc-source canvas { display:block; width:100%; height:auto; border:1px solid var(--cs-line); margin-block:8px 16px; }
+.fh-doc-verify label + button { margin-block-start:12px; }
+.fh-doc-choices button:hover, .fh-doc-list button:hover { color:var(--cs-green); text-decoration:underline; }
+.fh-doc-verify [role="alert"], .fh-doc-status { font-weight:700; color:var(--cs-green); }
+.fh-doc-verify p:empty { margin:0; }
+.fh-docs :focus-visible { outline:3px solid var(--cs-green); outline-offset:2px; }
+.fh-docs :disabled { opacity:.55; cursor:default; }
+#fhExportStatus a { margin-inline-start:10px; }
+@media (max-width:920px) {
+  .fh-doc-grid { display:block; }
+  .fh-doc-grid > section, .fh-docs header { padding:14px 16px; }
+}
+@media print { .fh-docs, .fh-return, .fh-open-docs { display:none !important; } }
+.fh-doc-verify label[for="fhDocValue"] { font-weight:700; }
+.fh-doc-verify #fhDocValue { border-radius:6px; padding:10px; width:100%; font-size:16px; background:var(--cs-bg); border:1px solid var(--cs-muted); }
+@media (max-width:480px) {
+  .fh-in-form .vt-fab.vt-inline { display:inline-flex; margin-inline-start:0; }
+  .fh-in-form .vt-fab-narrow { display:none; }
+  .fh-in-form .fh-top-right { flex-wrap:wrap; }
+  .fh-in-form .fh-fields :is(input,textarea,select) { scroll-margin-block:96px; }
+}
+.fh-doc-viewport { overflow:auto; max-height:56vh; }
+.fh-doc-viewport canvas { max-width:none; margin:0; }
+.fh-doc-pages { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; font-weight:650; margin-block-end:10px; }
+.fh-doc-pages label { flex-wrap:wrap; max-width:100%; }
+.fh-doc-pages select {
+  min-height:44px; min-width:7em; padding:6px 12px; font:inherit;
+  color:var(--cs-ink); background:var(--cs-bg); border:1px solid var(--cs-line); border-radius:6px;
+}
+/* Keep Close reachable when the page and verification fields scroll. */
+@media (min-height:480px) {
+  .fh-docs[open] { display:flex; flex-direction:column; }
+  .fh-docs header { flex-shrink:0; }
+  .fh-doc-grid { overflow:auto; scroll-padding:12px; }
+}
+.fh-doc-manifest summary { min-height:44px; line-height:1.5; padding-block:10px; cursor:pointer; font-weight:650; }
+.fh-doc-manifest p { white-space:pre-line; }
+
+/* Mobile form workflow. Use the ink/paper and accent pair of the active skin.
+   The picker, instructions, print layout and original PDFs stay independent. */
+.fh-progress progress { display:none; }
+@media screen and (max-width:900px) {
+  .fh-compact {
+    --fh-accent:var(--vs-ac-text,var(--cs-green));
+    --fh-edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --fh-dock:calc(96px + env(safe-area-inset-bottom));
+  }
+  .fh-compact :is(#fhMain,.fh-sheet,.fh-footer) { overflow-wrap:anywhere; }
+  .fh-compact .fh-top {
+    flex-wrap:nowrap;
+    padding:max(6px,env(safe-area-inset-top)) calc(var(--fh-edge) - 6px) 6px;
+    gap:6px; background:var(--cs-bg);
+  }
+  .fh-compact :is(.fh-top-left,.fh-top-right) { gap:4px; }
+  .fh-compact .fh-top-right { flex-wrap:nowrap; }
+  .fh-compact .fh-lang { max-width:clamp(76px,26vw,144px); font-size:14px; min-width:0; }
+  .fh-compact .vt-fab.vt-inline { display:inline-flex; margin:0; }
+  .fh-compact .vt-fab-narrow { display:none; }
+  .fh-compact .fh-brand img { width:clamp(64px,21vw,104px); height:auto; }
+  .fh-compact:dir(rtl) .fh-back svg { transform:scaleX(-1); }
+  .fh-compact #fhMain { padding:0 var(--fh-edge) 18px; max-width:740px; }
+  .fh-compact .fh-privacy {
+    margin:12px 0 4px; border:0; padding:0; font-size:13px; line-height:1.55; text-wrap:pretty;
+  }
+  .fh-compact .fh-return { margin-top:12px; color:var(--fh-accent); }
+  .fh-compact .fh-footer { padding:16px var(--fh-edge) max(18px,env(safe-area-inset-bottom)); }
+  .fh-compact.fh-in-form .fh-footer { padding-bottom:var(--fh-dock); }
+  .fh-compact .vs-service-nav .fh-checklist-link { grid-column:1 / -1; min-height:44px; font-size:14px; }
+  .fh-compact :focus { scroll-margin-block:14px var(--fh-dock); }
+
+  /* Numbered tabs keep a stable baseline even when the next title is long. */
+  .fh-compact .fh-edit-grid { gap:18px; padding-top:4px; }
+  .fh-compact .fh-rail { scrollbar-width:thin; overscroll-behavior-inline:contain; }
+  .fh-compact .fh-rail { margin-inline:calc(-1 * var(--fh-edge)); padding-inline:var(--fh-edge); border-bottom:1px solid var(--cs-line); }
+  .fh-compact .fh-rail-list { width:max-content; min-width:100%; gap:12px; }
+  .fh-compact .fh-rail-item button {
+    grid-template-columns:24px minmax(0,1fr); gap:6px; padding:10px 4px;
+    min-width:44px; max-width:68vw; text-align:start; border:0;
+    border-bottom:3px solid transparent; border-radius:0;
+  }
+  .fh-compact .fh-rail-item button:focus-visible { outline-offset:-3px; }
+  .fh-compact .fh-rail-item button[aria-current] { border-color:var(--cs-green); }
+  .fh-compact .fh-rail-n { width:24px; height:24px; background:var(--cs-bg); }
+  .fh-compact .fh-rail-done .fh-rail-n { background:var(--cs-soft); color:var(--fh-accent); }
+  .fh-compact .fh-rail-current .fh-rail-n { background:var(--cs-green); color:var(--vs-ac-ink,var(--cs-bg)); }
+  .fh-compact .fh-rail-current .fh-rail-label span,
+  .fh-compact :is(.fh-kicker,.fh-crumbs a,.fh-progress,.fh-tag-req) { color:var(--fh-accent); }
+  .fh-compact .fh-kicker { letter-spacing:0; text-transform:none; font-size:14px; }
+  .fh-compact :is(.fh-h1,.fh-h2) { font-size:26px; line-height:1.3; margin:4px 0; }
+  .fh-compact .fh-editor-head { margin-bottom:20px; }
+  .fh-compact .fh-editor-head p { margin:4px 0 0; }
+  .fh-compact .fh-open-docs {
+    width:100%; gap:10px; margin:14px 0 0; padding:12px 14px;
+    justify-content:start; text-align:start; line-height:1.5;
+    background:var(--cs-soft); color:var(--fh-accent); border:1px solid transparent;
+  }
+  .fh-compact .fh-open-docs:hover { border-color:currentColor; }
+  .fh-compact .fh-open-docs::before,
+  .fh-compact .fh-open-docs::after,
+  .fh-compact .fh-mobile-bar .fh-btn-primary::after {
+    content:""; flex:none; width:18px; height:18px; background:currentColor;
+    mask:url(../icons/civic/chevron-right.svg) center/contain no-repeat;
+  }
+  .fh-compact .fh-open-docs::before {
+    width:21px; height:21px;
+    mask-image:url(../icons/civic/file-text.svg);
+  }
+  .fh-compact .fh-open-docs::after { margin-inline-start:auto; }
+  .fh-compact:dir(rtl) :is(.fh-open-docs,.fh-mobile-bar .fh-btn-primary)::after { transform:scaleX(-1); }
+  .fh-compact :is(.fh-field,.fh-fields) { min-width:0; grid-template-columns:minmax(0,1fr); }
+  .fh-compact .fh-fields { gap:22px; }
+  .fh-compact .fh-label { gap:6px; font-size:17px; line-height:1.45; }
+  .fh-compact .fh-tag { font-size:13px; border:0; padding:0 3px; }
+  .fh-compact .fh-choice { flex:1 1 128px; min-width:0; min-height:48px; padding:10px 12px; }
+  .fh-compact .fh-choice input { width:18px; height:18px; }
+  .fh-compact .fh-field :is(textarea,input:not([type="radio"],[type="checkbox"])) { min-width:0; max-width:100%; font-size:16px; }
+  .fh-compact :is(.fh-help,.fh-field-issue,.fh-official,.fh-small) { font-size:14px; line-height:1.5; }
+  .fh-compact[data-theme="dark"] :is(.fh-field-issue,.fh-status-err) { color:#ffb7ac; }
+  .fh-compact .fh-mobile-bar {
+    padding-inline:var(--fh-edge); box-shadow:0 -4px 14px #1723420a;
+    background:var(--cs-bg); gap:6px;
+  }
+  .fh-compact .fh-mobile-bar .fh-btn { min-height:48px; font-size:15px; line-height:1.3; gap:3px; }
+  .fh-compact .fh-mobile-bar .fh-btn-ghost { flex:.7; border-color:transparent; }
+  .fh-compact .fh-mobile-bar .fh-btn-secondary { color:var(--fh-accent); }
+  .fh-compact .fh-btn:active:not(:disabled) { filter:brightness(.91); }
+
+  .fh-compact .fh-crumbs { padding:0; }
+  .fh-compact .fh-crumbs a { display:inline-flex; min-height:44px; align-items:center; }
+  .fh-compact .fh-progress { display:flex; gap:14px; align-items:center; margin:12px 0 22px; }
+  .fh-compact .fh-progress progress { display:block; flex:1; min-width:64px; height:12px; accent-color:var(--cs-green); }
+  .fh-compact .fh-issues { background:var(--cs-bg); border:none; padding:16px; }
+  .fh-compact .fh-issues ul { list-style:none; padding:0; margin-top:10px; }
+  .fh-compact .fh-issues li {
+    display:flex; gap:8px; align-items:center; justify-content:space-between;
+    margin:0; border-top:1px solid var(--cs-line); padding-block:6px; line-height:1.45;
+  }
+  .fh-compact .fh-issues .fh-link {
+    min-height:44px; min-width:44px; flex:none; max-width:100%; text-decoration:none;
+    font-size:14px; color:var(--fh-accent); text-align:start;
+  }
+  .fh-compact .fh-issues .fh-link:hover { text-decoration:underline; }
+  .fh-compact .fh-actions .fh-btn { flex:1 1 128px; line-height:1.4; padding:12px; }
+  .fh-compact .fh-export .fh-btn-primary { flex-basis:100%; }
+  .fh-compact .fh-preview-tools { flex-wrap:nowrap; margin:12px 0 0; }
+  .fh-compact .fh-preview-pages { margin:14px 0 0; padding:0; }
+  .fh-compact .fh-sheet-head { flex-wrap:wrap; }
+  .fh-compact .fh-sheet { padding-inline:var(--fh-edge); }
+  .fh-compact .fh-sheet-body { padding-inline:0; border-radius:4px; }
+  .fh-compact .fh-sheet-body canvas { margin-inline:auto; }
+  .fh-compact .fh-btn-small { min-height:44px; min-width:44px; }
+  .fh-compact .fh-zoom button { background:var(--cs-bg); font-size:20px; }
+}
+
+/* Keep the step menu outside the live field updates so focus survives edits. */
+#fhStepMenu { display:none; }
+.fh-issues .fh-link { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:start; white-space:normal; }
+.fh-issues .fh-link span:first-child { color:var(--cs-ink); font-weight:500; }
+.fh-fix-label { flex:none; }
+@media screen and (max-width:900px) {
+  .fh-compact #fhStepMenu {
+    display:flex; align-items:center; gap:10px; position:relative; min-height:46px; width:100%;
+    padding:6px 0 10px; text-align:start; border:0; background:none;
+    font-size:14px; font-weight:650; cursor:pointer; color:var(--fh-accent);
+  }
+  #fhStepMenu span:first-child { margin-inline-end:auto; color:var(--cs-ink); }
+  #fhStepMenu::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin-inline-end:5px; flex:none; }
+  #fhStepMenu[aria-expanded=true]::after { transform:rotate(225deg); }
+  #fhStepMenu::before {
+    content:''; position:absolute; inset:auto 0 0; height:3px; border-radius:2px;
+    background:linear-gradient(to right,currentColor var(--step-progress),var(--cs-line) var(--step-progress));
+  }
+  #fhStepMenu:dir(rtl)::before { transform:scaleX(-1); }
+  #fhStepMenu[aria-expanded=false] + #fhRail,.fh-compact .fh-editor-head .fh-kicker { display:none; }
+  .fh-compact .fh-edit-grid { gap:10px; }
+  .fh-compact .fh-open-docs { margin-top:6px; padding:8px 0; min-height:44px; background:none; border:0; width:fit-content; }
+  .fh-compact .fh-open-docs::after { display:none; }
+  .fh-compact .fh-editor-head { margin-bottom:12px; }
+  .fh-compact #fhOpenSheet { background:transparent; border-color:transparent; }
+  .fh-compact .fh-issues li { padding:0; }
+  .fh-compact .fh-issues .fh-link { padding:12px 2px; min-height:54px; font-size:16px; line-height:1.5; text-decoration:none; }
+  .fh-compact .fh-fix-label { display:none; }
+  .fh-compact .fh-issues .fh-link::after {
+    content:''; width:8px; height:8px; flex:none; border:solid var(--fh-accent);
+    border-width:2px 2px 0 0; transform:rotate(45deg); margin-inline-end:5px;
+  }
+  .fh-compact .fh-link:dir(rtl)::after { transform:rotate(-135deg); }
+  .fh-compact .fh-issues .fh-link:active { background:var(--cs-soft); }
+}
+#fhAppearance:not(:empty) { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px; }

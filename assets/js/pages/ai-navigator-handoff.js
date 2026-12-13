@@ -55,9 +55,10 @@
         // Consent state mirrors the legacy chat: the user must accept the
         // 개인정보·면책 modal before any free-text question is sent to /api/ask.
         function isWaymakerConsentGranted() {
+            if (typeof _isConsentGranted !== 'undefined' && _isConsentGranted) return true;
             try {
                 var p = JSON.parse(localStorage.getItem('paradiso_ai_consent') || 'null');
-                return !!(p && p.agreed && (Date.now() - (p.at || 0)) < 24 * 60 * 60 * 1000);
+                return !!(p && p.agreed === true && Number.isFinite(p.at) && p.at <= Date.now() && (Date.now() - p.at) < 24 * 60 * 60 * 1000);
             } catch (e) { return false; }
         }
 
@@ -67,25 +68,36 @@
         //   * a 75s timeout budget (mirrors the main sendAi path) so a hung server
         //     never leaves the "…" spinner spinning forever,
         //   * a monotonic sequence token so ONLY the latest request renders — a
-        //     superseded request adopts a never-settling promise so the navigator
-        //     never clears a newer answer with a stale earlier one.
+        //     superseded request settles with a cancelled result.
         var _followupController = null;
         var _followupSeq = 0;
         var FOLLOWUP_TIMEOUT_MS = 75000; // same budget as sendAi's AI_REQUEST_TIMEOUT_MS
+
+        function cancelFollowup() {
+            ++_followupSeq;
+            if (_followupController) _followupController.abort();
+            _followupController = null;
+        }
+        window.addEventListener('pagehide', cancelFollowup);
 
         // AI follow-up — SECONDARY support. Sends ONLY safe categorical identifiers
         // + the user's typed question. No checklist, no personal identifiers, and
         // ALWAYS stream:false so the buffered, fully-gated path runs (Phase 10).
         function onAskFollowup(context, question) {
+            var locale = supportedLanguage(context && context.locale) || getChosenLang() || 'ko';
             // Gate on the existing consent modal — never post the user's question
             // to /api/ask before they have accepted the privacy/disclaimer notice.
             if (!isWaymakerConsentGranted()) {
                 try { if (typeof showConsent === 'function') showConsent(); } catch (e) {}
                 return Promise.resolve({
                     ok: false,
-                    message: context && context.locale === 'en'
-                        ? 'Please accept the privacy & disclaimer notice, then tap “Ask” again.'
-                        : '개인정보·면책 동의 후 ‘질문하기’를 다시 눌러 주세요.'
+                    message: tt(locale, {
+                        ko:'개인정보·면책 동의 후 ‘질문하기’를 다시 눌러 주세요.',
+                        en:'Please accept the privacy & disclaimer notice, then tap “Ask” again.',
+                        zh:'请先同意隐私和免责声明，然后再次点击提问。',
+                        vi:'Vui lòng đồng ý với thông báo bảo mật và miễn trừ trách nhiệm, sau đó nhấn Hỏi lần nữa.',
+                        ar:'يُرجى الموافقة على إشعار الخصوصية وإخلاء المسؤولية ثم الضغط على اسأل مجددًا.'
+                    })
                 });
             }
             var body = {
@@ -93,10 +105,10 @@
                 consent: true,
                 stream: false,                              // force buffered/gated path
                 answer_mode: 'basic',
-                lang: context.locale === 'en' ? 'en' : 'ko',
+                lang: locale,
                 visa_code: context.exactStatusCode || context.statusCode || undefined,
                 selected_procedure_key: context.procedureKey || undefined,
-                context: 'Waymaker procedure-packet follow-up (' + (context.packetType || '') +
+                context: languageRequest(locale) + ' Waymaker procedure-packet follow-up (' + (window.WaymakerNavigator.packetTypeForProcedureKey(context.procedureKey) || '') +
                          '). Explain the already-generated deterministic packet only; do not invent ' +
                          'documents, fees, deadlines, citations, or HiKorea tasks; recommend official confirmation.'
             };
@@ -111,11 +123,10 @@
                 didTimeout = true;
                 try { controller.abort(); } catch (e) {}
             }, FOLLOWUP_TIMEOUT_MS);
-            var localeEn = !!(context && context.locale === 'en');
+            var localeEn = locale !== 'ko';
             // A superseded request must not render at all: its late resolution would
             // clear the newer answer (the navigator clears `out` before rendering).
-            // Adopt a never-settling promise so the navigator's .then never fires.
-            var stale = function () { return new Promise(function () {}); };
+            var stale = function () { return {cancelled:true}; };
             var isStale = function () { return mySeq !== _followupSeq; };
             // Returns a structured result so the navigator can render the same
             // trust/safety card the legacy chat shows (renderSafetyResponse) and
@@ -141,8 +152,9 @@
                           ? 'Too many requests right now. Please wait a moment and try again.'
                           : '요청이 많아 잠시 제한되었습니다. 잠시 후 다시 시도해 주세요.' };
                   }
-                  if (!res || (res.detail && typeof res.detail === 'object')) return { ok: false };
+                  if (didTimeout || status < 200 || status >= 300 || !res || (res.detail && typeof res.detail === 'object')) return { ok: false };
                   var answer = res.copy_safe_answer || res.answer || (res.safety_notice || '');
+                  if (typeof answer !== 'string') return {ok:false};
                   var safetyBlocked = !!res.safety_blocked;
                   var safetyAlternatives = Array.isArray(res.safety_alternatives) ? res.safety_alternatives : [];
                   // The backend's blocked answer is "<refusal paragraph>\n\n<alt heading>\n- ...".
@@ -167,6 +179,9 @@
                           : 'AI 응답이 지연되어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요. 급한 경우 HiKorea(hikorea.go.kr) 또는 1345로 확인하세요.' };
                   }
                   return { ok: false };
+              }).finally(function () {
+                  clearTimeout(timeoutId);
+                  if (!isStale()) _followupController = null;
               });
         }
 
@@ -196,7 +211,7 @@
         try {
             window.__waymakerNav = window.WaymakerNavigator.createNavigator({
                 root: root, apiBase: apiBase, getRecords: getRecords,
-                onAskFollowup: onAskFollowup, openHiKorea: openHiKorea, analytics: analytics,
+                onAskFollowup: onAskFollowup, cancelFollowup: cancelFollowup, openHiKorea: openHiKorea, analytics: analytics,
                 initialScenario: navInitialScenario
             }).mount();
         } catch (e) {

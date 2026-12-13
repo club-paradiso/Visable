@@ -285,11 +285,15 @@ def _manual_source_from_visa_refs(manual_refs: Any) -> List[Dict[str, Any]]:
 # ---------------------------------------------------------------------------
 # Document normalization + grouping
 # ---------------------------------------------------------------------------
+_LOWER_PLACEHOLDERS = tuple(marker.lower() for marker in _PLACEHOLDER_MARKERS)
+
+
 def _is_placeholder(text: str) -> bool:
     t = (text or "").strip()
     if not t:
         return True
-    return any(marker.lower() in t.lower() for marker in _PLACEHOLDER_MARKERS)
+    lower = t.lower()
+    return any(marker in lower for marker in _LOWER_PLACEHOLDERS)
 
 
 def _is_official_form(text: str) -> bool:
@@ -837,7 +841,7 @@ def build_procedure_packet(
             sr_entries = _sr.get_source_confirmed_structured_requirements(
                 parent, {"procedureType": sr_type, "subCode": exact_code if exact_code != parent else None}
             )
-            if not sr_entries:  # parent-level entries (subCode None) still apply
+            if not sr_entries and exact_code != parent:  # parent-level entries (subCode None) still apply
                 sr_entries = _sr.get_source_confirmed_structured_requirements(parent, {"procedureType": sr_type})
         except Exception:  # pragma: no cover - defensive
             sr_entries = []

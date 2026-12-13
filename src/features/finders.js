@@ -2,12 +2,12 @@
 /**
  * Registered-agent finder and designated-hospital finder (Phase 3, moved verbatim from
  * index.html lines 25572-25775 and 25574-25773).
- * Legacy IIFEs kept as-is: they fetch data/agent_registry_2026-04-30.json and
+ * On first open, fetch data/agent_registry_2026-04-30.json and
  * data/designated_medical_institutions_2026_11_02.json with cache:'no-cache', use the inline globals
  * tx(), localizeRegion() and the paradiso-language-applied event, and expose window.updateAgentFinderLanguage /
  * window.updateMedFinderLanguage for applyLanguage() (compatibility surface, ADR-009).
- * They used to run at parse time; as a module they run after parsing, so the two fetches start a few
- * milliseconds later — both render into modals that are closed at that point. Covered by
+ * Opening a finder is the only trigger for the first request. Reopening a loaded
+ * finder keeps its filters. A failed request offers the existing retry button.
  * tests/golden/specs/finders.spec.mjs.
  */
 
@@ -117,6 +117,7 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     }
   }
   function applyFilter() {
+    if (!dataset.agencies.length) return;
     const region = regionSel.value;
     const kw = (keywordIn.value || '').trim().toLowerCase();
     const hasSearch = !!(region || kw || selectedJejuCity);
@@ -203,21 +204,23 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
   }
 
   function loadDataset() {
+    regionSel.hidden = true;
+    jejuFilterEl?.querySelectorAll('button').forEach(button => { button.disabled = true; });
     loadingEl.hidden = false;
     promptEl.hidden = true;
     errorEl.hidden = true;
-    // Parse-time IIFE: runs before the module entry, so it cannot use window.Visable (ADR-009 note).
-    fetch('data/agent_registry_2026-04-30.json', { cache: 'no-cache' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
+    Visable.data.fetchJsonWithTimeout('data/agent_registry_2026-04-30.json', 20000, { cache: 'no-cache' })
       .then(function (json) {
+        if (!Array.isArray(json?.regions) || !Array.isArray(json?.agencies) || !json.agencies.length) {
+          throw new Error('Invalid directory');
+        }
         loadingEl.hidden = true;
         dataset.meta = json && json._meta ? json._meta : {};
         dataset.regions = Array.isArray(json && json.regions) ? json.regions : [];
         dataset.agencies = Array.isArray(json && json.agencies) ? json.agencies : [];
         populateRegions(dataset.regions);
+        regionSel.hidden = false;
+        jejuFilterEl?.querySelectorAll('button').forEach(button => { button.disabled = false; });
         window.updateAgentFinderLanguage();
         applyFilter();
       })
@@ -227,7 +230,8 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       });
   }
   if (retryBtn) retryBtn.addEventListener('click', loadDataset);
-  loadDataset();
+  loadingEl.setAttribute('role', 'status');
+  root.closest('[role="dialog"]').addEventListener('visable:open', loadDataset, { once: true });
 })();
 
 // ── Ministry of Justice designated medical institution finder ──
@@ -330,6 +334,7 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     }
   }
   function applyFilter() {
+    if (!dataset.institutions.length) return;
     const kw = (keywordIn.value || '').trim().toLowerCase();
     const hasSearch = !!(activeRegion || kw.length >= 2);
     if (clearBtn) clearBtn.hidden = !(activeRegion || kw);
@@ -415,13 +420,11 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     loadingEl.hidden = false;
     promptEl.hidden = true;
     errorEl.hidden = true;
-    // Parse-time IIFE: runs before the module entry, so it cannot use window.Visable (ADR-009 note).
-    fetch('data/designated_medical_institutions_2026_11_02.json', { cache: 'no-cache' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
+    Visable.data.fetchJsonWithTimeout('data/designated_medical_institutions_2026_11_02.json', 20000, { cache: 'no-cache' })
       .then(function (json) {
+        if (!Array.isArray(json?.regions) || !Array.isArray(json?.institutions) || !json.institutions.length) {
+          throw new Error('Invalid directory');
+        }
         loadingEl.hidden = true;
         dataset.meta = json && json._meta ? json._meta : {};
         dataset.institutions = Array.isArray(json && json.institutions) ? json.institutions : [];
@@ -434,5 +437,6 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       });
   }
   if (retryBtn) retryBtn.addEventListener('click', loadDataset);
-  loadDataset();
+  loadingEl.setAttribute('role', 'status');
+  root.closest('[role="dialog"]').addEventListener('visable:open', loadDataset, { once: true });
 })();

@@ -63,6 +63,26 @@ class StructuredRequirementsHelperTests(unittest.TestCase):
         sr.reset_cache_for_tests()
         self.sr = sr
 
+    def test_index_keeps_order_and_rechecks_readiness_after_cache_reset(self):
+        import json
+        from tempfile import TemporaryDirectory
+        ready = {"statusCode": "D-2", "confidence": "HIGH",
+                 "readinessLabel": "STRUCTURED_EVIDENCE_READY", "procedureType": "extension"}
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "entries.json"
+            entries = [None, {**ready, "statusCode": []}, {**ready, "id": 1},
+                       {**ready, "confidence": "LOW", "id": 2}, {**ready, "id": 3}]
+            path.write_text(json.dumps({"entries": entries}), encoding="utf8")
+            with patch.dict(os.environ, {"STRUCTURED_REQUIREMENTS_PATH": str(path)}):
+                confirmed = self.sr.get_source_confirmed_structured_requirements
+                rows = confirmed("D-2", {"includeNeedsReview": True})
+                self.assertEqual([r["id"] for r in rows], [1, 3])
+                path.write_text(json.dumps({"entries": [entries[3]]}), encoding="utf8")
+                self.sr.reset_cache_for_tests()
+                self.assertEqual(confirmed("D-2"), [])
+                self.assertEqual(self.sr.source_confirmed_status_codes(), [])
+        self.sr.reset_cache_for_tests()
+
     def test_helper_loads_successfully(self):
         # Test 1: helper loads every source-confirmed status (post-expansion).
         codes = self.sr.source_confirmed_status_codes()

@@ -22,6 +22,7 @@ function openModal(id) {
         modal.classList.add('active');
         modal.setAttribute('aria-hidden', 'false');
         activeModal = modal;
+        modal.dispatchEvent(new Event('visable:open'));
         document.addEventListener('keydown', trapModalFocus);
         syncModalScrollLock();
         const focusable = modalFocusables(modal)[0];

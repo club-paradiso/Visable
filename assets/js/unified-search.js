@@ -849,7 +849,7 @@
     buildUnifiedLayerHtml: buildUnifiedLayerHtml,
     classifyAiResponse: classifyAiResponse,
     resolveAiOverviewState: resolveAiOverviewState,
-    readQueryFromUrl: readQueryFromUrl,
+    readQueryFromUrl: readQueryFromUrl, currentQuery: currentQuery,
     buildShareableUrl: buildShareableUrl,
     OFFICIAL_HOSTS: OFFICIAL_HOSTS,
     MAX_QUERY: MAX_QUERY
@@ -1122,17 +1122,50 @@
   }
 
   /* --------------------------------------------------------- URL state --- */
+  // Existing public links stay readable. New links may contain a code or
+  // a fixed task label only; free text stays in this tab, never browser history.
+  var pendingQueries = new Map();
+  var RECENT = 'visable.search-session.v1';
+  function currentQuery() {
+    var direct = readQueryFromUrl(window.location.href);
+    if (direct) return direct;
+    var key = window.history.state && window.history.state.searchKey;
+    if (!key) return '';
+    if (pendingQueries.has(key)) return pendingQueries.get(key);
+    try {
+      var rows = JSON.parse(sessionStorage.getItem(RECENT) || '[]');
+      var row = Array.isArray(rows) && rows.find(function (r) { return r && r.key === key; });
+      if (row && typeof row.q === 'string' && Date.now() - row.at < 1800000) return row.q.slice(0, MAX_QUERY);
+    } catch (e) { /* disabled, damaged or expired */ }
+    return '';
+  }
+  function publicLabel(query) {
+    return /^(?:[A-H]-\d{1,2}(?:-[A-Z0-9]{1,3})?(?: |$))?(?:연장|체류기간 연장|체류자격 변경|외국인등록|등록사항 변경신고|체류지 변경 신고|주소 변경 신고|외국인등록증 재발급|Extension of stay|Change of status|Foreign resident registration)?$/i.test(query);
+  }
   function syncUrl(query) {
     try {
-      var next = buildShareableUrl(window.location.href, query);
-      if (next && next !== (window.location.pathname + window.location.search + window.location.hash)) {
-        window.history.pushState({ paradisoQuery: query }, '', next);
+      if (currentQuery() === query) return;
+      if (publicLabel(query)) {
+        window.history.pushState({ paradisoQuery: query }, '', buildShareableUrl(window.location.href, query));
+        return;
       }
+      var key = 's' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      var q = String(query).slice(0, MAX_QUERY);
+      pendingQueries.set(key, q);
+      if (pendingQueries.size > 10) pendingQueries.delete(pendingQueries.keys().next().value);
+      try {
+        var rows = JSON.parse(sessionStorage.getItem(RECENT) || '[]');
+        var recent = Array.isArray(rows) ? rows.filter(function (r) {
+          return r && typeof r.q === 'string' && typeof r.key === 'string' && Date.now() - r.at < 1800000;
+        }).slice(-9) : [];
+        sessionStorage.setItem(RECENT, JSON.stringify(recent.concat({ key: key, at: Date.now(), q: q })));
+      } catch (e) { /* same-page back/forward still works in memory */ }
+      window.history.pushState({ searchKey: key }, '', buildShareableUrl(window.location.href, ''));
     } catch (e) { /* history is best-effort */ }
   }
 
   window.addEventListener('popstate', function () {
-    var q = readQueryFromUrl(window.location.href);
+    var q = currentQuery();
     var input = document.getElementById('q');
     if (input && input.value !== q) {
       input.value = q;
@@ -1191,7 +1224,15 @@
         if (editInput) { editInput.focus(); try { editInput.select(); } catch (e) { /* ignore */ } }
       } else if (name === 'open-waymaker') {
         var q = (lastPayload && lastPayload.query) || '';
-        window.location.href = 'ai.html' + (q ? ('?q=' + encodeURIComponent(q)) : '');
+        var href = 'ai.html';
+        if (q) {
+          try {
+            var lang = document.documentElement.lang || usLang();
+            sessionStorage.setItem('visable.search-handoff', JSON.stringify({ version: 1, query: q.slice(0, 300), at: Date.now(), lang: lang }));
+            href += '?handoff=search&lang=' + encodeURIComponent(lang);
+          } catch (e) { /* allow a new question without exposing the previous one */ }
+        }
+        window.location.href = href;
       } else if (name === 'open-legal') {
         try {
           window.dispatchEvent(new CustomEvent('paradiso:legal-search', {
@@ -1230,8 +1271,22 @@
   });
 
   // Deep link: ?q=... runs a search on load once the base app is ready.
+  var editedDuringBoot = false;
+  document.addEventListener('input', function (event) {
+    if (event.target && event.target.id === 'civicQuery') editedDuringBoot = true;
+  }, true);
   function bootFromUrl() {
-    var q = readQueryFromUrl(window.location.href);
+    if (editedDuringBoot) return;
+    // WebKit may retain the previous opaque key when navigating to the same
+    // home URL. Restore this tab's private text only on reload or traversal.
+    var nav = window.performance?.getEntriesByType?.('navigation')[0];
+    if (nav?.type === 'navigate' && window.history.state?.searchKey && !readQueryFromUrl(window.location.href)) {
+      var remaining = Object.assign({}, window.history.state);
+      delete remaining.searchKey;
+      window.history.replaceState(remaining, '', window.location.href);
+      return;
+    }
+    var q = currentQuery();
     if (!q) return;
     var input = document.getElementById('q');
     if (!input || input.disabled) { setTimeout(bootFromUrl, 300); return; }

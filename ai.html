@@ -7,7 +7,8 @@
     <title>Waymaker — 판례·법령 기반 이민 AI</title>
     <meta name="description" content="공개 법령·판례·출입국 매뉴얼을 근거로 한국 비자·체류 질문과 절차 준비를 돕는 AI 상담 도구입니다.">
     <link rel="icon" href="assets/brand/visable-favicon.svg?v=1" type="image/svg+xml">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <!-- Keep the inputs usable even if the optional font host is slow. -->
+    <link rel="stylesheet" media="print" onload="this.media='all'" referrerpolicy="no-referrer" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <!-- Waymaker procedure navigator (optional guided surface). The public
          default is the unified chat workspace; ?nav=1 opens this navigator. -->
     <link rel="stylesheet" href="assets/css/waymaker-navigator.css?v=20260628-mobile">
@@ -44,9 +45,7 @@
 <script defer src="assets/js/ui-pictograms.js"></script>
 </head>
 <body class="product-waymaker">
-<!-- Welcome-state aurora. It belongs to the arrival moment only: the first
-     message (body.wm-conversing), the navigator (.wm-active) and research
-     (.wm-research-open) all remove it — see waymaker-workspace.css. -->
+<!-- Hidden legacy selector retained for visual checks. -->
 <div class="wm-aurora" aria-hidden="true"></div>
 <script>
 /* Follow the shared brightness chosen on the other Visable pages. Like the
@@ -96,7 +95,7 @@
             <svg class="wm-nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>
             <span class="wm-nav-text"><span class="wm-nav-label" data-shell="navResearch">법령·판례 찾기</span><span class="wm-nav-desc" data-shell="navResearchDesc">공식 근거를 직접 검색</span></span>
           </a>
-        <a href="index.html#csTools" class="wm-workspace-nav-link"><img class="wm-nav-icon" src="assets/icons/civic/compass.svg" width="20" height="20" alt=""><span class="wm-nav-text"><span class="wm-nav-label">전체 도구</span><span class="wm-nav-desc">Visable 서비스 둘러보기</span></span></a>
+        <a href="index.html#csTools" class="wm-workspace-nav-link"><img class="wm-nav-icon" src="assets/icons/civic/compass.svg" width="20" height="20" alt=""><span class="wm-nav-text"><span class="wm-nav-label" data-shell="tools">전체 도구</span><span class="wm-nav-desc" data-shell="toolsDesc">Visable 서비스 둘러보기</span></span></a>
         </nav>
         <div class="wm-workspace-links">
           <p class="wm-workspace-links-label" data-shell="navMore">다른 도구</p>
@@ -130,7 +129,7 @@
     <main class="chat-history" id="chatHistory" aria-live="polite" aria-atomic="false">
         <div class="msg-row ai" id="welcomeMessage">
             <div class="ai-title">
-                <p class="ai-title-row"><span class="wm-welcome-kicker">Waymaker</span><span class="ai-ref-chip" aria-label="참고용 안내">참고용</span></p>
+                <p class="ai-title-row"><span class="wm-welcome-kicker">Waymaker</span><span class="ai-ref-chip">참고용</span></p>
                 <div class="wm-brand-wordmark" aria-hidden="true">
                     <img class="wm-brand-wordmark-img product-wordmark-light" src="assets/brand/waymaker-wordmark.svg" alt="" width="206" height="60">
                     <img class="wm-brand-wordmark-img product-wordmark-dark" src="assets/brand/waymaker-wordmark-dark.svg" alt="" width="206" height="60">
@@ -140,7 +139,7 @@
             </div>
             <div class="msg-bubble">
                 <p class="wm-welcome-lead">안녕하세요. <strong>Waymaker</strong>는 공개 법령·매뉴얼을 기반으로 비자·체류 절차를 정리해 드리는 참고용 도우미입니다.</p>
-                <p class="wm-welcome-how">국적, 현재 체류자격, 상황을 가능한 한 상세히 적어주시면, 관련 출처를 함께 안내해 드립니다.</p>
+                <p class="wm-welcome-how">어떤 일을 준비하고 있나요? 체류자격과 할 일만 적어 주세요. 이름이나 여권번호는 입력하지 마세요.</p>
                 <p class="wm-welcome-fine">답변은 법적 효력이 없으며, 최종 판단은 HiKorea·1345·관할 출입국기관에서 확인하세요.</p>
                 <div class="ai-welcome-chips" role="group" aria-label="예시 질문">
                     <button type="button" class="ai-welcome-chip" data-chip-text="D-2 연장에 필요한 서류는?">D-2 연장 서류</button>
@@ -170,11 +169,20 @@
       </div>
     </div>
 
+    <div class="wm-task-bar" id="wmTaskBar" hidden>
+        <a id="wmPrepare" href="prepare.html" data-shell="prepare">내 준비</a>
+        <label id="wmShare" hidden><input type="checkbox" id="wmShareTask"><span id="wmShareText"></span></label>
+        <label class="wm-language"><span data-shell="answerLanguage">답변 언어</span>
+            <select id="wmAnswerLanguage" data-s2t="off"></select>
+        </label>
+        <span id="wmLanguageNote" role="status" hidden></span>
+    </div>
+
     <!-- Composer -->
     <footer class="chat-input-area">
         <div class="wm-composer">
             <label for="aiQ" class="sr-only">상황 분석 요청 입력창</label>
-            <textarea id="aiQ" class="ai-textarea" rows="1" placeholder="예: 미국 국적, 이태원 거주, D-10 비자 상태인데 E-7 취업을 희망합니다..." aria-describedby="charCount"></textarea>
+            <textarea id="aiQ" dir="auto" class="ai-textarea" rows="1" placeholder="예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?" aria-describedby="charCount"></textarea>
             <div class="wm-composer-bar">
                 <div class="wm-composer-mode">
                     <span class="ai-mode-label" id="aiModeLabel">답변 방식</span>
@@ -190,12 +198,13 @@
                     </div>
                 </div>
                 <span class="char-counter" id="charCount">0 / 500자</span>
+                <button type="button" id="wmCancel" data-shell="stop" hidden>대기 중지</button>
                 <button type="button" class="send-btn" id="sendBtn" onclick="sendAi()" aria-label="분석 요청 전송" disabled><svg class="send-btn-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg><span class="send-btn-label">전송</span></button>
             </div>
         </div>
         <div class="input-footer">
-            <span class="ai-status"><span class="status-dot" aria-hidden="true"></span><span id="systemStatus">시스템 대기 중</span></span>
-            <span class="composer-detect" id="composerDetect">질문에서 국적·현재 체류자격·목표를 자동 감지합니다.</span>
+            <span class="ai-status"><span class="status-dot" aria-hidden="true"></span><span id="systemStatus" role="status">시스템 대기 중</span></span>
+            <span class="composer-detect" id="composerDetect">자격 코드나 절차가 다르면 질문을 수정하세요.</span>
             <span class="composer-hint" data-shell="composerHint">Enter 전송 · Shift+Enter 줄바꿈</span>
         </div>
     </footer>
@@ -326,12 +335,15 @@
                 </ul>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn-cancel" onclick="handleConsent(false)">동의 거부 (이전으로)</button>
+                <button type="button" class="btn-cancel" onclick="handleConsent(false)">동의하지 않음</button>
                 <button type="button" class="btn-agree" onclick="handleConsent(true)">확인 및 동의</button>
             </div>
         </div>
     </div>
 
+    <script src="assets/js/preparation-store.js"></script>
+    <script src="assets/js/preparation-locale.js"></script>
+    <script src="assets/js/search-router.js"></script>
     <script src="assets/js/pages/ai-main.js?v=20261104-p5"></script>
 
     <!-- Waymaker procedure navigator: deterministic, official-source-grounded.

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noImplicitAny": true, "moduleDetection": "legacy" },
+  "include": ["assets/js/preparation-store.js", "assets/js/preparation-calendar.js","assets/js/preparation-evidence.js","assets/js/form-pdf-source.mjs","assets/js/form-scan-batch.mjs","assets/js/form-heic*.mjs","assets/js/form-scan-locale.mjs"]
+}

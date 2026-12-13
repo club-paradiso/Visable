@@ -9,13 +9,28 @@
 (function(){
 'use strict';
 const BASE = 'data/manual-reader/';
+const fromPrep = new URLSearchParams(location.search).get('from') === 'prepare';
+const returnTo = fromPrep && new URLSearchParams(location.search).get('return') === 'compare' ? 'prepare.html#compare' : 'prepare.html';
+if (fromPrep) {
+  document.querySelector('.mr-access > a').hidden = true;
+  document.querySelector('.mr-access').style.gridTemplateColumns = 'minmax(0, 1fr)';
+}
+window.VisableOffline?.mount(document.getElementById('mr-offline'), 'ko');
 const IMG_BASE = 'assets/manual-reader/img/';
 const app = document.getElementById('mr-app');
 let CAT = null, ED = null, MU_DATA = null;            // catalog (sections only) + editorial layer
 let GROUPS, VISAS, EXTRA_CHAPTERS, SEC, TASKS, QUICK, GLOSSARY;
 const CH = {};                         // chapter cache: CH['F-6/s'] = {blocks}
 const ROUTE = () => window.VisableManualReaderRoute;
-function fetchJson(url){ return fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url); return r.json(); }); }
+async function fetchJson(url){
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const edition = r.headers.get('X-Visable-Edition');
+  if (edition && CAT && edition !== [CAT.sources.v.date, CAT.sources.s.date].join('/')) {
+    throw new Error('Offline edition changed; reopen the reader.');
+  }
+  return r.json();
+}
 // Edition text comes from catalog.json (data/manual-reader), so a new edition needs no edit here.
 function koDate(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[1]}. ${+m[2]}. ${+m[3]}.` : (iso || ''); }
 function srcLinks(tab){
@@ -57,7 +72,7 @@ function renderEditionBanner(){
   if (!box || !CAT || !CAT.sources) return;
   const v = CAT.sources.v, st = CAT.sources.s;
   const hwpOnly = [v, st].some(x => x.official_kind !== 'pdf');
-  box.innerHTML = `<div class="mr-pending-source__info"><strong>사증 ${esc(koDate(v.date))}자 · 체류 ${esc(koDate(st.date))}자 매뉴얼 (최신 반입 판본)</strong>`
+  box.innerHTML = `<div class="mr-pending-source__info"><strong>사증 ${esc(koDate(v.date))}자 · 체류 ${esc(koDate(st.date))}자 매뉴얼 (수록 판본)</strong>`
     + `<p>이 화면은 ${esc(koDate(v.date))}자 사증 안내매뉴얼과 ${esc(koDate(st.date))}자 체류 안내매뉴얼을 변환해 보여 줍니다. 변환된 본문을 사람이 한 줄씩 대조한 것은 아니며, 표·문단의 순서가 원문과 다를 수 있습니다.`
     + (hwpOnly ? ' 이 판본은 PDF 없이 HWP 원본에서 가져왔기 때문에 쪽 번호가 없고, 쪽 단위 근거(검색·AI 답변)는 아직 이전 판 PDF를 따릅니다.' : '')
     + ' 확인이 필요하면 HiKorea 공지의 공식 파일을 열어 주세요.</p></div>'
@@ -139,11 +154,33 @@ let task = store.get('task', null);
 function go(h){ if (location.hash === '#' + h) route(); else location.hash = h; }
 window.addEventListener('hashchange', route);
 
-function route(){
+// Only the constant fragment enters history. The query and list position
+// live in this document's memory, never in history.state, URLs or storage.
+let lastSearch = null;
+let observer = null;
+function resetView(back){
+  clearTimeout(st);
+  renderSeq++;
   closePop();
-  const h = decodeURIComponent(location.hash.slice(1));
+  observer?.disconnect();
+  const link = $('.mr-return');
+  link.hidden = !back && !fromPrep;
+  link.href = back ? '#results' : returnTo;
+  link.textContent = back ? '← 검색 결과' : '← 내 준비';
+  $('.mr-name').hidden = !link.hidden;
+}
+function route(){
+  if (!CAT) return;
+  let h;
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch { h = 'home'; }
+  if (h === 'results' && lastSearch){
+    $('#mr-q').value = lastSearch.q;
+    renderSearch(lastSearch.q, lastSearch);
+    return;
+  }
+  resetView(h.startsWith('c-') && !!lastSearch);
   const q = $('#mr-q');
-  if (!h || h === 'home'){ q.value = ''; renderHome(); return; }
+  if (!h || h === 'home'){ lastSearch = null; q.value = ''; renderHome(); return; }
   if (h === 'glossary'){ renderGlossary(); return; }
   if (h.startsWith('c-')){
     const parts = h.slice(2).split('.');
@@ -220,7 +257,7 @@ function quickHref(x){
 }
 function footer(){
   return `<footer class="foot">
-    <p><b>법무부 출입국·외국인정책본부 「사증발급 안내매뉴얼」(2026. 10. 19.)·「외국인체류 안내매뉴얼」(2026. 11. 2.) 원문을 Visable이 읽기 쉽게 나눠 보여 주는 화면입니다.</b> 원문 문장은 고치지 않았고, 쪽 넘김 때문에 반복된 항목명과 표지 그림만 뺐습니다. 쉬운 말 제목·자격 소개·용어 풀이·서류 체크는 Visable 편집 안내이며 법적 요건이 아닙니다. 원문 내용 검토는 아직 진행 중이므로, 표·그림과 적용 조건은 공식 PDF에서 확인하세요. 허가 여부는 심사로 결정되며, 출입국·외국인관서는 필요하면 제출서류를 더하거나 줄일 수 있습니다.</p>
+    <p><b>법무부 출입국·외국인정책본부 「사증발급 안내매뉴얼」(${esc(koDate(CAT.sources.v.date))})·「외국인체류 안내매뉴얼」(${esc(koDate(CAT.sources.s.date))}) 원문을 Visable이 읽기 쉽게 나눠 보여 주는 화면입니다.</b> 원문 문장은 고치지 않았고, 쪽 넘김 때문에 반복된 항목명과 표지 그림만 뺐습니다. 쉬운 말 제목·자격 소개·용어 풀이·서류 체크는 Visable 편집 안내이며 법적 요건이 아닙니다. 원문 내용 검토는 아직 진행 중이므로, 표·그림과 적용 조건은 HiKorea 공지의 해당 판 원본에서 확인하세요. 허가 여부는 심사로 결정되며, 출입국·외국인관서는 필요하면 제출서류를 더하거나 줄일 수 있습니다.</p>
     <p>문의: 외국인종합안내센터 <span class="sel">1345</span> · 하이코리아 <a href="https://www.hikorea.go.kr" target="_blank" rel="noopener">www.hikorea.go.kr</a> · <a href="index.html">Visable로 돌아가기</a></p>
     <p lang="en">This reader shows the Korean original text. Use your browser's translate feature to read it in another language.</p>
   </footer>`;
@@ -242,16 +279,24 @@ let renderSeq = 0;
 function renderChapter(key, tab, secIdx, opts){
   const entry = catEntry(key);
   if (!entry){ renderHome(); return; }
-  if (!tab || !entry[tab]) tab = entry.v ? 'v' : 's';
+  if (!['v','s'].includes(tab) || !entry[tab]) tab = entry.v ? 'v' : 's';
   const seq = ++renderSeq;
   if (!app.querySelector('#secs') || !current || current.key !== key || current.tab !== tab) app.innerHTML = '<p class="mr-loading" role="status">원문을 불러오는 중입니다.</p>';
-  const want = ['v', 's'].filter(s => entry[s]);
-  Promise.all(want.map(s => chapterData(key, s))).then(list => {
+  // The catalog already tells us which tabs exist. Fetch only the
+  // selected source and never borrow quick facts from the other manual.
+  chapterData(key, tab).then(data => {
     if (seq !== renderSeq) return;
-    const ch = {}; want.forEach((s, i) => { ch[s] = list[i]; });
+    const ch = { [tab]: data };
     const secs = ch[tab].blocks;
     const resolved = sectionIndex(secs, secIdx);
     drawChapter(key, tab, ch, resolved >= 0 ? String(resolved) : null, opts);
+    if (secIdx && resolved < 0) {
+      const note = document.createElement('p');
+      note.setAttribute('role','status');
+      note.textContent = '요청한 항목을 이 판본에서 찾지 못해 장의 처음을 열었어요. 목차에서 해당 내용을 확인하세요.';
+      app.prepend(note);
+      note.scrollIntoView({block:'center'});
+    }
   }).catch(err => {
     if (seq !== renderSeq) return;
     app.innerHTML = `<div class="mr-err" role="alert">원문을 불러오지 못했어요. <button type="button" id="mr-retry">다시 시도</button> 또는 <a href="${esc(CAT.sources.v.official_url)}" target="_blank" rel="noopener">HiKorea 공지</a>에서 공식 파일을 여세요.</div>`;
@@ -265,7 +310,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
   const blocks = ch[tab].blocks;
   document.title = `${info.name}${/[A-Z]-/.test(info.code) ? ' (' + info.code + ')' : ''} | 매뉴얼 원문 읽기 | VISABLE`;
 
-  // quick facts from both manuals
+  // quick facts from the selected manual only
   const facts = [];
   const pick = (src, k) => { const c = ch[src]; if (!c) return null; const i = c.blocks.findIndex(b => b.t === 'sec' && b.k === k); return i < 0 ? null : { i, b: c.blocks[i], src }; };
   const per = pick('s','period') || pick('v','period');
@@ -274,9 +319,8 @@ function drawChapter(key, tab, ch, secIdx, opts){
   if (per) facts.push(`<div class="fact"><small>한 번에 받을 수 있는 최대 체류기간</small><div>${esc(firstSentence(per.b.h, 110))}</div><a href="#c-${key}.${per.src}.${per.i}">원문 보기</a></div>`);
 
   const tabBtn = s => {
-    const has = !!ch[s];
-    const n = has ? ch[s].blocks.filter(b => b.t === 'sec').length : 0;
-    return `<button class="tab" role="tab" type="button" data-tab="${s}" aria-selected="${s === tab}" ${has ? '' : 'disabled'}><small>${TAB[s].t}</small><b>${TAB[s].b}</b></button>`;
+    const has = !!catSections(key, s);
+    return `<button class="tab" type="button" data-tab="${s}" aria-pressed="${s === tab}" ${has ? '' : 'disabled'}><small>${TAB[s].t}</small><b>${TAB[s].b}</b></button>`;
   };
 
   // toc
@@ -301,7 +345,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
       ${info.d ? `<p class="lead">${esc(info.d)}<span class="ed">Visable 편집 설명</span></p>` : ''}
     </div>
     ${facts.length ? `<div class="facts">${facts.join('')}</div>` : ''}
-    <div class="tabs" role="tablist" aria-label="매뉴얼 선택">${tabBtn('v')}${tabBtn('s')}</div>
+    <div class="tabs" role="group" aria-label="매뉴얼 선택">${tabBtn('v')}${tabBtn('s')}</div>
     <div class="layout">
       <nav class="toc" aria-label="목차"><details class="tocd" ${matchMedia('(max-width:900px)').matches ? '' : 'open'}><summary>이 탭의 목차</summary>${toc}</details></nav>
       <div class="doc">
@@ -320,7 +364,10 @@ function drawChapter(key, tab, ch, secIdx, opts){
     s.id = `s${i}`;
     const orig = b.t === 'sec' && SEC[b.k] ? `<span class="orig">${esc(b.l)}</span>` : '';
     const title = b.t === 'sec' ? `<header><h2>${esc(secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length === 1 ? esc(info.name) + ' 안내 본문' : '본문'}</h2></header>`;
-    s.innerHTML = `${title}<div class="sec-body${b.t === 'html' ? ' free' : ''}"></div>`;
+    const kind = tab === 's' ? '체류' : '사증';
+    const task = fromPrep ? `<a href="${returnTo}">내 준비로 돌아가기</a>` : tab === 's' && ['extend','reg'].includes(b.k) && /^[A-H]-\d{1,2}$/.test(key) ?
+      `<a href="prepare.html?procedure=${b.k === 'extend' ? 'extension' : 'registration'}&amp;current=${key}">${b.k === 'extend' ? '연장' : '등록'} 준비 열기</a>` : '';
+    s.innerHTML = `<div class="mr-source-line"><span>${esc(info.code)} · ${kind} / ${esc(CAT.sources[tab].date)} · 변환본</span>${task}</div>${title}<div class="sec-body${b.t === 'html' ? ' free' : ''}"></div>`;
     const body = s.querySelector('.sec-body');
     body.innerHTML = b.h;
     enhance(body, `${key}|${tab}|${i}`);
@@ -365,6 +412,8 @@ function scrollToSec(i, h, term){
     const m = markTerm(body, term);
     if (m) target = m;
   }
+  target.tabIndex = -1;
+  target.focus({preventScroll:true});
   target.scrollIntoView({ block: target === s ? 'start' : 'center' });
   s.classList.add('hit'); setTimeout(() => s.classList.remove('hit'), 1600);
 }
@@ -382,12 +431,13 @@ function setupSpy(){
       }
     });
   }, { rootMargin: '-30% 0px -60% 0px' });
+  observer = io;
   $$('#secs > section').forEach(s => io.observe(s));
 }
 
 // ---------- enhancements: images, checklists, glossary terms
 function enhance(body, base){
-  $$('img[data-img]', body).forEach(img => { img.src = IMG_BASE + img.dataset.img + '.webp'; img.decoding = 'async'; });
+  $$('img[data-img]', body).forEach(img => { img.loading = 'lazy'; img.src = IMG_BASE + img.dataset.img + '.webp'; img.decoding = 'async'; });
   // checklist lists
   $$('ul.docs', body).forEach((ul, li_i) => {
     const items = $$(':scope > li.doc', ul);
@@ -499,7 +549,9 @@ function loadIndex(){
     INDEX = rows.map(([key, src, i, text]) => {
       const secs = catSections(key, src) || [];
       const b = secs[i] || { t: 'html' };
-      return { key, src, i, title: secTitle(b), orig: b.l || '', text };
+      const info = chapterInfo(key);
+      const head = norm(`${info.code} ${info.name} ${secTitle(b)} ${b.l || ''}`);
+      return { key, src, i, title: secTitle(b), head, body: text.toLowerCase(), info, text };
     });
     return INDEX;
   }).catch(e => { indexPromise = null; throw e; });
@@ -522,10 +574,28 @@ function snippet(text, terms){
   }
   return s;
 }
-function renderSearch(q){
+function countUpToThree(haystack, term){
+  let count = 0, pos = 0;
+  while (count < 3 && (pos = haystack.indexOf(term, pos)) >= 0){ count++; pos += term.length; }
+  return count;
+}
+function renderSearch(q, restore){
+  if (!CAT) return;
+  resetView(false);
+  const seq = renderSeq;
+  if (!restore) {
+    lastSearch = {q};
+    if (location.hash !== '#results') history.pushState(null, '', '#results');
+  }
   if (!INDEX){
     app.innerHTML = '<p class="mr-loading" role="status">검색 색인을 불러오는 중입니다.</p>';
-    loadIndex().then(() => { if ($('#mr-q').value.trim() === q) renderSearch(q); }).catch(() => { app.innerHTML = '<div class="mr-err" role="alert">검색 색인을 불러오지 못했어요. 잠시 뒤 다시 검색하세요.</div>'; });
+    loadIndex().then(() => {
+      if (seq === renderSeq && $('#mr-q').value.trim() === q) renderSearch(q, restore);
+    }).catch(() => {
+      if (seq !== renderSeq) return;
+      app.innerHTML = '<div class="mr-err" role="alert">검색 색인을 불러오지 못했어요. 연결이나 저장한 자료를 확인하세요. <button type="button">다시 시도</button></div>';
+      $('button', app).onclick = () => renderSearch(q, restore);
+    });
     return;
   }
   const raw = norm(q);
@@ -533,7 +603,7 @@ function renderSearch(q){
   // map task words
   const taskWords = { '연장':'extend', '변경':'change', '등록':'reg', '재입국':'reentry', '근무처':'work', '아르바이트':'extra', '자격외':'extra', '시간제':'extra', '부여':'grant', '비자':'visa', '사증':'visa' };
   const codeRx = /^[a-z]-?\d{1,2}(-[a-z0-9]{1,3})*$/i;
-  const codeTerm = terms.find(t => codeRx.test(t));
+
   const visaHits = VISAS.filter(v => {
     const hay = norm(`${v.code} ${v.name} ${v.en} ${v.alias || ''} ${v.d}`);
     return terms.some(t => hay.includes(t));
@@ -541,15 +611,13 @@ function renderSearch(q){
   // section hits
   const scored = [];
   for (const e of INDEX){
-    const info = chapterInfo(e.key);
-    const head = norm(`${info.code} ${info.name} ${e.title} ${e.orig}`);
-    const body = e.text.toLowerCase();
+    const {info, head, body} = e;
     let ok = true, score = 0;
     for (const t of terms){
       const inHead = head.includes(t), inBody = body.includes(t);
       const vk = codeRx.test(t) && (info.code.toLowerCase() === t || (info.alias || '').toLowerCase().includes(t));
       if (!(inHead || inBody || vk)){ ok = false; break; }
-      score += (vk ? 6 : 0) + (inHead ? 4 : 0) + (inBody ? Math.min(3, body.split(t).length - 1) : 0);
+      score += (vk ? 6 : 0) + (inHead ? 4 : 0) + (inBody ? countUpToThree(body, t) : 0);
       const tk = taskWords[t];
       if (tk && ((e.src === 's' && SEC[tk] && e.title === SEC[tk].t) || (tk === 'visa' && e.src === 'v'))) score += 5;
     }
@@ -573,19 +641,35 @@ function renderSearch(q){
   }
   html += `</div>`;
   app.innerHTML = html;
-  $$('.res').forEach(a => a.addEventListener('click', ev => {
+  document.title = '매뉴얼 검색 결과 | VISABLE';
+  $('.mr-live').textContent = `체류자격 ${visaHits.length}건, 본문 ${scored.length}건`;
+  const links = $$('.results a.res, .results a.card');
+  links.forEach((a, index) => a.addEventListener('click', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
+    lastSearch = {q, index, y:scrollY};
     history.pushState(null, '', a.getAttribute('href'));
-    renderChapter(a.dataset.key, a.dataset.src, a.dataset.i, { term: terms.filter(t => !codeRx.test(t)).join(' ') || terms[0] });
+    resetView(true);
+    renderChapter(a.dataset.key || a.hash.slice(3), a.dataset.src, a.dataset.i, { term: terms.filter(t => !codeRx.test(t)).join(' ') || terms[0] });
   }));
+  requestAnimationFrame(() => {
+    if (seq !== renderSeq) return;
+    if (restore && links[restore.index]) {
+      links[restore.index].focus({preventScroll:true});
+      window.scrollTo(0, restore.y);
+    } else app.scrollIntoView({block:'start'});
+  });
 }
 let st = null;
 $('#mr-q').addEventListener('input', e => {
   clearTimeout(st);
   const v = e.target.value.trim();
-  st = setTimeout(() => { if (v.length >= 1) renderSearch(v); else route(); }, 220);
+  st = setTimeout(() => {
+    if (v) renderSearch(v);
+    else { lastSearch = null; if (location.hash === '#results') history.replaceState(null, '', '#home'); route(); }
+  }, 160);
 });
-$('#mr-q').addEventListener('keydown', e => { if (e.key === 'Enter'){ clearTimeout(st); const v = e.target.value.trim(); if (v) renderSearch(v); } });
+$('#mr-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ clearTimeout(st); const v = e.target.value.trim(); if (v) renderSearch(v); } });
 
 Promise.all([fetchJson(BASE + 'catalog.json'), fetchJson(BASE + 'editorial.json'), fetchJson('data/manual-updates/pending_revisions.json').catch(() => null)]).then(([cat, ed, mu]) => {
   CAT = cat; ED = ed; MU_DATA = mu;
@@ -593,7 +677,7 @@ Promise.all([fetchJson(BASE + 'catalog.json'), fetchJson(BASE + 'editorial.json'
   TASKS = ed.tasks; QUICK = ed.quick; GLOSSARY = ed.glossary.map(g => [g.term, g.text]);
   GL_SKIP_IDX = GLOSSARY.map((g, i) => ['사증','체류자격','근무처','약호','TOPIK'].includes(g[0]) ? i : -1).filter(i => i >= 0);
   renderEditionBanner();
-  route();
+  if ($('#mr-q').value.trim()) renderSearch($('#mr-q').value.trim()); else route();
 }).catch(err => {
   console.error(err);
   app.innerHTML = '<div class="mr-err" role="alert">매뉴얼 원문을 불러오지 못했어요. 새로고침하거나 HiKorea 공지에서 공식 파일을 여세요: <a href="https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&amp;BBS_GB_CD=BS10&amp;NTCCTT_SEQ=1062&amp;page=1" target="_blank" rel="noopener">HiKorea 공지</a></div>';

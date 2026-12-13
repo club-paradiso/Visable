@@ -1,5 +1,5 @@
 ---
-version: "2026.10"
+version: "2026.12"
 name: Visable
 description: >
   대한민국 비자·체류 정보 안내 플랫폼(Visable). 공식 출처 기반 civic-tech.
@@ -377,9 +377,17 @@ HeroGateway(기능적 진입 관문) → StatBridge(신뢰 수치) → FeatureTr
 - 새 코드에 `!important` 추가 금지(기존 사용분은 cascade 부채로, 시각 회귀 확인과 함께 줄인다).
 
 
-## Service discovery, October 2026
+## Service discovery, December 2026
 
-Keep the existing paper, ink and forest-green system. The home remains search-first. The service catalogue is an open, searchable grid with explicit task descriptions and filters for applications, daily life and support; settings remain separate. Reuse the civic icon assets. On phones, show the catalogue entry in the header and all four rotating example searches. Secondary service pages provide the same three routes back to services, search and Waymaker.
+The default skin uses Visable Blue, paper and ink. Reserve the accent for the search action, the preparation heading and actions that move work forward. Keep the civic fallback tokens for older skins.
+
+| Home structure | Reading order and mobile behaviour | Cost |
+| --- | --- | --- |
+| Centered search above the old tool grid | Easy to scan the first query. A returning user passes examples and large tools to resume work. | Small |
+| Search beside a short preparation list | Search, then three specific tasks and a resume link. On phones they stack in DOM order above the compact tool list. | Small. Reuses the existing landing shell, controls and SVGs. |
+| Persistent workspace sidebar | More space for many tasks. A mobile drawer would hide actions and add keyboard navigation. | Larger. Requires two navigation states. |
+
+Use the second arrangement. Keep active work visible without storing questions or form fields. A disclosure holds the searchable service catalogue, with the theme and language controls separate. Preserve the reading order of the answer, its preparation action, qualifications and source links. The four skins can still style the same semantic elements independently.
 
 Reference study: https://www.designerhoon.com/ (large type, whitespace, quiet separators) and https://www.neonnuri.com/ (grouped project discovery). Translate hierarchy and grouping into a civic service; do not copy branding or add portfolio decoration.
 
