@@ -804,7 +804,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
     <div class="section-divider" aria-hidden="true"></div>
 
     <link rel="stylesheet" href="assets/css/index-brand-intro-2026.css?v=20261104-p4">
-    <link rel="stylesheet" href="assets/css/jobcode-refinement.css?v=20261105-ux3">
+    <link rel="stylesheet" href="assets/css/jobcode-refinement.css?v=20261213-pair">
     <!-- About Me — Visable brand story (upgraded 2026) -->
     <section id="aboutMe" class="about-me figma-about-section bi-upgraded" aria-labelledby="aboutMeTitle">
         <div class="bi-head">
@@ -1166,8 +1166,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                 <symbol id="jc-i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
             </svg>
 
-            <!-- Two screens: ask (input only) → result (one recommendation per side +
-                 memo). The bar shows what was typed and is the only way back. -->
+            <!-- Legacy controls remain addressable. The query now stays editable in results. -->
             <div class="jc2-stepbar" id="jcStepbar" hidden>
                 <span class="jc2-result-index" aria-hidden="true">02</span>
                 <button type="button" class="jc2-back" data-action="jobcode-back"><svg class="jc-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-pencil"/></svg><span data-i18n="jobCodeBack">다시 적기</span></button>
@@ -1185,10 +1184,11 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             </div>
 
             <div class="jc2-searchpanel">
+                <p id="jcPairPrompt" hidden></p>
                 <div class="jc2-search-wrap">
                     <svg class="jc2-search-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-search"/></svg>
                     <label for="jcSearchInput" class="sr-only">직종 또는 업종 검색</label>
-                    <input type="search" id="jcSearchInput" class="jc2-search-input" placeholder="직종명, 업종명 또는 하는 일을 검색하세요" autocomplete="off" enterkeyhint="search" maxlength="600" spellcheck="false" aria-describedby="jcPrivacy jcSearchStatus">
+                    <input type="search" id="jcSearchInput" class="jc2-search-input" placeholder="직종명, 업종명 또는 하는 일을 검색하세요" autocomplete="off" enterkeyhint="search" maxlength="600" spellcheck="false" aria-describedby="jcPairPrompt jcPrivacy jcSearchStatus">
                 </div>
                 <div class="jc-consent">
                     <label><input type="checkbox" id="jcLocal"><span data-i18n="jobCodeLocal">이 기기에서만 검색</span></label>
@@ -1227,6 +1227,11 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
             </div>
 
 
+            <div id="jcPair" hidden>
+                <span id="jcPairName" dir="auto" role="status"></span>
+                <button type="button" id="jcKeep" aria-describedby="jcPairName"></button>
+                <button type="button" id="jcRestart" data-i18n="jobRestart">선택 지우고 새로 찾기</button>
+            </div>
             <!-- guidance / status notes -->
             <div id="jcAmbiguity" class="jc2-note jc2-note--ambig" role="status" hidden></div>
             <div id="jcBoundaryWarn" class="jc2-note jc2-note--warn" role="status" hidden></div>

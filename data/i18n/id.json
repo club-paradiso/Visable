@@ -1768,5 +1768,10 @@
   "statusFindByName": "Nama, aktivitas, atau kode",
   "statusChooseFamily": "Pilih {code} saja",
   "statusAllFamilies": "Semua izin tinggal",
-  "jobCodeTitleMatch": "Nama cocok. Periksa apakah kategori ini sesuai dengan pekerjaan Anda."
+  "jobCodeTitleMatch": "Nama cocok. Periksa apakah kategori ini sesuai dengan pekerjaan Anda.",
+  "jobKeepOcc": "Simpan pilihan pekerjaan dan cari industri",
+  "jobKeepInd": "Simpan pilihan industri dan cari pekerjaan",
+  "jobOtherOcc": "Masukkan tugas atau kode pekerjaan Anda.",
+  "jobOtherInd": "Masukkan kegiatan usaha atau kode industri perusahaan.",
+  "jobRestart": "Hapus pilihan dan mulai lagi"
 }

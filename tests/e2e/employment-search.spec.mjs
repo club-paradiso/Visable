@@ -201,3 +201,82 @@ test('literal titles stay on this device, before any optional question or inferr
   await expect(page.locator('#jcTitleQuestion')).toBeHidden();
   await expect(page.locator('#jcRefine')).toBeVisible();
 });
+
+test('two independent searches share only a choice explicitly kept in this open tool', async ({ page }) => {
+  const sent = [];
+  await page.route(api, (r) => {
+    sent.push(r.request().postDataJSON());
+    return r.abort();
+  });
+  const find = await open(page);
+  const input = page.locator('#jcSearchInput');
+  const keep = page.locator('#jcKeep');
+  const reset = page.locator('#jcRestart');
+  const copy = page.locator('#jcCopyBtn');
+  const pair = page.locator('#jcPair');
+  // A new search normally clears a previous choice.
+  await find('KSCO 2224');
+  await page.locator(jobs + ' .jc2-select').click();
+  await expect(keep).toBeFocused();
+  await find('KSIC 56221');
+  await expect(pair).toBeHidden();
+  await expect(copy).toBeDisabled();
+  await page.locator(sectors + ' .jc2-select').click();
+  await expect(keep).toBeFocused();
+  await keep.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(input).toBeFocused();
+  await expect(keep).toBeHidden();
+  await expect(pair).toContainText('56221');
+  await expect(page.locator('#jcFilterOcc')).toHaveAttribute('aria-selected', 'true');
+  await page.evaluate(() => window.applyLanguage('en'));
+  await expect(page.locator('#jcPairPrompt')).toBeVisible();
+  await expect(page.locator('#jcPairPrompt')).toContainText(/occupation code/);
+  await expect(input).toHaveAccessibleDescription(/occupation code/);
+  await expect(reset).toContainText('start over');
+  await find('I make drinks');
+  await expect.poll(() => sent.length).toBe(1);
+  expect(JSON.stringify(sent)).not.toMatch(/56221|커피/);
+  await expect(copy).toBeDisabled();
+  await find('KSCO 2224');
+  await page.locator(jobs + ' .jc2-select').click();
+  await expect(page.locator('#jcSelOcc')).toContainText('2224');
+  await expect(page.locator('#jcSelInd')).toContainText('56221');
+  await expect(copy).toBeEnabled();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (s) => { window.copiedJobCodes = s; } } });
+  });
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => window.copiedJobCodes)).toContain('2224 웹 개발자');
+  expect(await page.evaluate(() => window.copiedJobCodes)).toContain('56221 커피 전문점');
+  await reset.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await expect(pair).toBeHidden();
+  await expect(copy).toBeDisabled();
+  await find('웹 개발자');
+  await page.locator(jobs + ' .jc2-select').click();
+  await keep.click();
+  await expect(page.locator('#jcFilterInd')).toHaveAttribute('aria-selected', 'true');
+  await find('커피 전문점');
+  await page.locator(sectors + ' .jc2-select').click();
+  await expect(copy).toBeEnabled();
+  // The operating system might return a denial after the tool is closed.
+  await page.evaluate(() => {
+    window.jobFallbacks = 0;
+    document.execCommand = () => { window.jobFallbacks++; return false; };
+    window.prompt = () => { window.jobFallbacks++; return null; };
+    navigator.clipboard.writeText = () => new Promise((resolve, reject) => {
+      window.denyJobCopy = () => reject(new Error('denied'));
+    });
+  });
+  await copy.click();
+  await page.locator('[data-action=close-jobcode-modal]').click();
+  await page.evaluate(() => window.denyJobCopy());
+  expect(await page.evaluate(() => window.jobFallbacks)).toBe(0);
+  await expect(pair).toBeHidden();
+  await expect(page.locator('#jcPairName')).toBeEmpty();
+  await expect(input).toHaveValue('');
+  expect(await page.evaluate(() => JSON.stringify([location.href, localStorage, sessionStorage])))
+    .not.toMatch(/56221|커피 전문점|I make drinks|웹 개발자/);
+});

@@ -1768,5 +1768,10 @@
   "statusFindByName": "Tên, hoạt động hoặc mã",
   "statusChooseFamily": "Chỉ chọn {code}",
   "statusAllFamilies": "Tất cả tư cách lưu trú",
-  "jobCodeTitleMatch": "Tên trùng khớp. Hãy kiểm tra xem nhóm này có phù hợp với công việc thực tế của bạn không."
+  "jobCodeTitleMatch": "Tên trùng khớp. Hãy kiểm tra xem nhóm này có phù hợp với công việc thực tế của bạn không.",
+  "jobKeepOcc": "Giữ nghề này và tìm ngành",
+  "jobKeepInd": "Giữ ngành này và tìm nghề",
+  "jobOtherOcc": "Nhập công việc hoặc mã nghề của bạn.",
+  "jobOtherInd": "Nhập hoạt động của công ty hoặc mã ngành.",
+  "jobRestart": "Xóa lựa chọn và tìm lại"
 }

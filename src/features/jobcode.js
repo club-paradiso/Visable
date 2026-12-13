@@ -33,6 +33,8 @@ let _jobcodeData = null; let _jobcodeLoadPromise = null; let _jcSearchDebounce =
 let _jcFilter = 'all';
 let _jcLevel = 'all'; // 'all' | 'leaf' (가장 구체적인 단계 = 세세분류/세분류 leaf 코드만)
 let _jcSelected = { occupation: null, industry: null };
+let _jcKeepType = '';
+let _jcMemoRevision = 0;
 let _jcIncome = '';
 // Last natural-language analysis + rendered card counts — the source for the
 // guided checklist, so selection/income changes can rebuild it without re-running.
@@ -108,6 +110,7 @@ async function loadJobcodeData() {
     return _jobcodeLoadPromise;
 }
 function updateJobcodeNaturalSearchLabel() {
+    jcRenderPair();
     const label = document.getElementById('jcNaturalSearchLabel');
     if (!label) return;
     label.textContent = API_BASE && !document.getElementById('jcLocal')?.checked ? tx('jobCodeNaturalSearchApi') : tx('jobCodeNaturalSearchLocal');
@@ -561,6 +564,7 @@ async function openJobCodeModal() {
     const opening = ++_jcOpening;
     jcIdle();
     openModal('jobCodeModalOverlay');
+    _jcKeepType = '';
     _jcFilter = 'all'; _jcLevel = 'all'; _jcSelected = { occupation: null, industry: null }; _jcIncome = '';
     _jcAnalysis = null; _jcResultCounts = { occupation: null, industry: null }; _jcClarificationAnswered = false;
     _jcFlow = { state: 'idle', revealed: false };
@@ -682,7 +686,7 @@ function jcEditQuery() {
     if (root.dataset.jcStep !== 'result') return;
     _jcAnalysis = null;
     _jcClarificationAnswered = false;
-    _jcSelected = { occupation: null, industry: null };
+    _jcSelected = jcSelectionForQuery();
     _jcResultCounts = { occupation: null, industry: null };
     _jcFlow = { state: 'idle', revealed: false };
     root.classList.add('jc2--editing');
@@ -842,6 +846,60 @@ function renderJobcodeResults(query) {
         }
     }
 }
+// Only an explicit “keep” action carries a confirmed choice to another
+// search. This state stays inside this modal, never in the request or URL.
+function jcSelectionForQuery() {
+    const next = { occupation: null, industry: null };
+    if (_jcKeepType) next[_jcKeepType] = _jcSelected[_jcKeepType];
+    return next;
+}
+function jcOnlyChoice() {
+    if (_jcSelected.occupation && _jcSelected.industry) return '';
+    return _jcSelected.occupation ? 'occupation' : _jcSelected.industry ? 'industry' : '';
+}
+function jcRenderPair() {
+    const group = document.getElementById('jcPair');
+    const label = document.getElementById('jcPairName');
+    const keep = document.getElementById('jcKeep');
+    const input = document.getElementById('jcSearchInput');
+    if (!group || !label || !keep || !input) return;
+    const single = jcOnlyChoice();
+    const selected = ['occupation', 'industry'].filter(type => _jcSelected[type]);
+    group.hidden = !selected.length;
+    label.textContent = selected.map(type => {
+        const { code, name } = _jcSelected[type];
+        const row = _jobcodeData?.data.find(r => jcType(r) === type && jcCode(r) === code);
+        return (type === 'occupation' ? 'KSCO8 ' : 'KSIC11 ') + code + ' · ' + (row ? jcDisplayName(row) : name);
+    }).join(' / ');
+    keep.hidden = !single || !!_jcKeepType;
+    keep.textContent = tx(single === 'occupation' ? 'jobKeepOcc' : 'jobKeepInd');
+    const promptKey = _jcKeepType === 'occupation' ? 'jobOtherInd' : 'jobOtherOcc';
+    const prompt = document.getElementById('jcPairPrompt');
+    if (prompt) {
+        prompt.hidden = !_jcKeepType;
+        prompt.textContent = _jcKeepType ? tx(promptKey) : '';
+    }
+    input.placeholder = _jcKeepType ? '' : tx('jobCodePlaceholder');
+}
+function jcBeginLookup(keepType) {
+    const input = document.getElementById('jcSearchInput');
+    if (!input) return;
+    _jcKeepType = keepType;
+    _jcSelected = jcSelectionForQuery();
+    if (!keepType) {
+        _jcIncome = '';
+        const income = document.getElementById('jcIncome');
+        if (income) income.value = '';
+    }
+    input.value = '';
+    jcEditQuery();
+    jcSetStep('ask');
+    setJobcodeFilter(keepType === 'occupation' ? 'industry' : keepType === 'industry' ? 'occupation' : 'all');
+    renderJobcodeSelectedSummary();
+    renderEmploymentChecklist();
+    jcApplyFlow();
+    input.focus();
+}
 function selectJobcode(type, code) {
     if (!_jobcodeData || !['occupation', 'industry'].includes(type)) return;
     const row = _jobcodeData.data.find(r => jcType(r) === type && jcCode(r) === code);
@@ -864,8 +922,12 @@ function selectJobcode(type, code) {
     // The pressed button reads "✓ 선택됨", the summary row (role=status) updates,
     // and the screen moves to the next thing to pick.
     // 한쪽만 골랐으면 나머지(직종↔업종) 후보로 바로 이동 — 휴대폰에서 스크롤로 찾지 않아도 된다.
-    if (!bothPicked && _jcFilter === 'all') {
-        const otherType = type === 'occupation' ? 'industry' : 'occupation';
+    const otherType = type === 'occupation' ? 'industry' : 'occupation';
+    const prompt = document.getElementById('jcKeep');
+    if (!bothPicked && prompt && !prompt.hidden && (_jcFilter === type || !_jcResultCounts[otherType])) {
+        prompt.focus();
+        prompt.scrollIntoView({block:'nearest'});
+    } else if (!bothPicked && _jcFilter === 'all') {
         const pane = document.querySelector(`#jobCodeModalOverlay .jc2-pane[data-pane="${otherType}"]`);
         const results = document.getElementById('jcResults');
         if (pane && results && !results.hidden && typeof pane.scrollIntoView === 'function') {
@@ -877,13 +939,15 @@ function selectJobcode(type, code) {
     if (bothPicked) {
         const sum = document.getElementById('jcSummary');
         if (sum) {
-            if (typeof sum.scrollIntoView === 'function') sum.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            sum.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
             sum.classList.add('jc2-summary--pulse');
             setTimeout(() => sum.classList.remove('jc2-summary--pulse'), 1400);
         }
     }
 }
 function renderJobcodeSelectedSummary() {
+    jcRenderPair();
     const occEl = document.getElementById('jcSelOcc'), indEl = document.getElementById('jcSelInd');
     const setCell = (el, sel) => {
         if (!el) return;
@@ -897,7 +961,9 @@ function renderJobcodeSelectedSummary() {
     const sum = document.getElementById('jcSummary');
     if (sum) sum.classList.toggle('is-active', !!(_jcSelected.occupation || _jcSelected.industry));
     const copyBtn = document.getElementById('jcCopyBtn');
+    _jcMemoRevision++;
     if (copyBtn) {
+        copyBtn.classList.remove('copied');
         const ready = !!(_jcSelected.occupation && _jcSelected.industry);
         const label = document.getElementById('jcCopyLabel');
         if (label) label.textContent = ready ? tx('jobCodeCopyMemo')
@@ -933,14 +999,21 @@ function copyJobcodeMemo() {
     const btn = document.getElementById('jcCopyBtn');
     const label = document.getElementById('jcCopyLabel') || btn;
     const text = buildJobcodeMemo();
+    const revision = ++_jcMemoRevision;
+    const current = () => revision === _jcMemoRevision && text === buildJobcodeMemo();
     const done = () => {
-        if (!btn || !label) return;
-        const original = label.textContent;
+        if (!btn || !label || !current()) return;
         btn.classList.add('copied');
         label.textContent = currentLanguage === 'zh-CN' ? '已复制' : jcEnLike() ? 'Copied' : '복사됨';
-        setTimeout(() => { btn.classList.remove('copied'); label.textContent = original; }, 1600);
+        setTimeout(() => {
+            if (revision !== _jcMemoRevision) return;
+            btn.classList.remove('copied');
+            label.textContent = tx('jobCodeCopyMemo');
+        }, 1600);
     };
     const manual = () => {
+        // A denied clipboard promise may settle after a new search or close.
+        if (!current()) return;
         if (fallbackCopy(text)) return done();
         window.prompt(currentLanguage === 'zh-CN' ? '请手动复制' : jcEnLike() ? 'Select and copy the memo' : '메모를 선택해 직접 복사하세요', text);
     };
@@ -1450,7 +1523,7 @@ async function searchJobcodeWithAI() {
     }
     inputEl.removeAttribute('aria-invalid');
     jcShow('jcRetry', false);
-    _jcSelected = { occupation: null, industry: null };
+    _jcSelected = jcSelectionForQuery();
     _jcAnalysis = null;
     _jcResultCounts = { occupation: null, industry: null };
     _jcClarificationAnswered = false;
@@ -1489,7 +1562,10 @@ async function searchJobcodeWithAI() {
             const az = await ensureEmploymentAnalyzer();
             if (!isCurrentRequest()) return;
             let facts = null;
-            if (!title && !document.getElementById('jcLocal')?.checked) {
+            // A filter may hide an exact title. Its spelling still never
+            // needs to be sent to the optional sentence interpreter.
+            const literal = title || window.EmploymentCodeAnalyzer?.lookupEmploymentTitle?.(_jobcodeData?.data, input);
+            if (!literal && !document.getElementById('jcLocal')?.checked) {
                 const controller = new AbortController();
                 _jcInterpreter = controller;
                 try {
@@ -1509,7 +1585,7 @@ async function searchJobcodeWithAI() {
         // Fresh search → store analysis, clear stale selections/clarification so the
         // checklist never inherits a previous query's progress.
         _jcAnalysis = analysis;
-        _jcSelected = { occupation: null, industry: null };
+        _jcSelected = jcSelectionForQuery();
         _jcClarificationAnswered = false;
         _jcFlow = { state: 'analyzing', revealed: false };
         renderJobcodeSelectedSummary();
@@ -1594,11 +1670,17 @@ function wireJobcodeInputs() {
     const jcSearchInput = document.getElementById('jcSearchInput');
     if (jcSearchInput) {
         const overlay = document.getElementById('jobCodeModalOverlay');
+        document.getElementById('jcKeep')?.addEventListener('click', () => {
+            const single = jcOnlyChoice();
+            if (single) jcBeginLookup(single);
+        });
+        document.getElementById('jcRestart')?.addEventListener('click', () => jcBeginLookup(''));
         const clearPrivate = () => {
             if (!overlay) return;
             ++_jcOpening;
             jcIdle();
             jcSearchInput.value = '';
+            _jcKeepType = '';
             _jcSelected = {occupation:null, industry:null};
             _jcAnalysis = null;
             _jcIncome = '';

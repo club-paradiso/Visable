@@ -1768,5 +1768,10 @@
   "statusFindByName": "Name, activity or code",
   "statusChooseFamily": "Use {code} only",
   "statusAllFamilies": "All statuses",
-  "jobCodeTitleMatch": "The name matches. Check that the category fits the work you do."
+  "jobCodeTitleMatch": "The name matches. Check that the category fits the work you do.",
+  "jobKeepOcc": "Keep this occupation and find an industry",
+  "jobKeepInd": "Keep this industry and find an occupation",
+  "jobOtherOcc": "Enter your work or occupation code.",
+  "jobOtherInd": "Enter the employer’s business or industry code.",
+  "jobRestart": "Clear choices and start over"
 }

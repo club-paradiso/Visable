@@ -1768,5 +1768,10 @@
   "statusFindByName": "Ad, faaliyet veya kod",
   "statusChooseFamily": "Yalnızca {code} seç",
   "statusAllFamilies": "Tüm ikamet statüleri",
-  "jobCodeTitleMatch": "Ad eşleşiyor. Kategorinin yaptığınız işe uygunluğunu kontrol edin."
+  "jobCodeTitleMatch": "Ad eşleşiyor. Kategorinin yaptığınız işe uygunluğunu kontrol edin.",
+  "jobKeepOcc": "Mesleği koru ve sektör ara",
+  "jobKeepInd": "Sektörü koru ve meslek ara",
+  "jobOtherOcc": "Yaptığınız işi veya meslek kodunu girin.",
+  "jobOtherInd": "Şirketin faaliyetini veya sektör kodunu girin.",
+  "jobRestart": "Seçimleri temizle ve yeniden ara"
 }

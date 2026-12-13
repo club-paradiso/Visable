@@ -971,3 +971,32 @@
 }
 #jobCodeModalOverlay .jc2-card-more > summary { min-height:44px; }
 #jobCodeModalOverlay .jc2-search-input[aria-invalid="true"] { border-color:var(--color-error); }
+
+/* A single explicit choice can stay while looking up the other taxonomy.
+   The current tab is the only owner of this state. */
+#jobCodeModalOverlay #jcPairPrompt { margin:0; font-size:1rem; line-height:1.5; font-weight:650; }
+#jobCodeModalOverlay .jc2[data-jc-step="result"] #jcPairPrompt { display:none; }
+#jobCodeModalOverlay #jcPair:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-block: 6px;
+  border-block: 1px solid var(--bd2);
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#jobCodeModalOverlay #jcPairName { flex: 1 1 220px; font-weight: 650; }
+#jobCodeModalOverlay #jcPair button {
+  min-block-size: 44px;
+  color: var(--ac2,var(--ac));
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  text-align: start;
+  cursor: pointer;
+}
+#jobCodeModalOverlay #jcPair button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }

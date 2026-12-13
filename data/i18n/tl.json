@@ -1768,5 +1768,10 @@
   "statusFindByName": "Pangalan, gawain o code",
   "statusChooseFamily": "Piliin lang ang {code}",
   "statusAllFamilies": "Lahat ng uri ng pananatili",
-  "jobCodeTitleMatch": "Tugma ang pangalan. Tingnan kung ang kategorya ay angkop sa aktuwal mong trabaho."
+  "jobCodeTitleMatch": "Tugma ang pangalan. Tingnan kung ang kategorya ay angkop sa aktuwal mong trabaho.",
+  "jobKeepOcc": "Panatilihin ang trabaho at maghanap ng industriya",
+  "jobKeepInd": "Panatilihin ang industriya at maghanap ng trabaho",
+  "jobOtherOcc": "Ilagay ang iyong gawain o code ng trabaho.",
+  "jobOtherInd": "Ilagay ang negosyo ng kompanya o code ng industriya.",
+  "jobRestart": "Alisin ang mga pinili at magsimulang muli"
 }

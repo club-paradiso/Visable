@@ -99,7 +99,7 @@ ok(polish.includes('@media (prefers-reduced-motion: reduce)'),
 has('class="jc2-hero-rule"', 'editorial taxonomy index missing');
 has('class="jc2-pane-ordinal" aria-hidden="true">A</span>', 'occupation comparison index missing');
 has('class="jc2-pane-ordinal" aria-hidden="true">B</span>', 'industry comparison index missing');
-has('jobcode-refinement.css?v=20261105-ux3', 'one-screen usability stylesheet cache version missing');
+has('jobcode-refinement.css?v=20261213-pair', 'one-screen usability stylesheet cache version missing');
 ok(polish.includes('grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr)'),
   'large-screen ask view must give the editor and search distinct columns');
 ok(polish.includes('.jc2[data-jc-step="ask"] > :not(.jc2-hero):not(.jc2-searchpanel)'),

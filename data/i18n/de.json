@@ -1768,5 +1768,10 @@
   "statusFindByName": "Name, Tätigkeit oder Code",
   "statusChooseFamily": "Nur {code} auswählen",
   "statusAllFamilies": "Alle Aufenthaltsstatus",
-  "jobCodeTitleMatch": "Der Name stimmt überein. Prüfen Sie, ob die Kategorie zu Ihrer Tätigkeit passt."
+  "jobCodeTitleMatch": "Der Name stimmt überein. Prüfen Sie, ob die Kategorie zu Ihrer Tätigkeit passt.",
+  "jobKeepOcc": "Beruf beibehalten und Branche suchen",
+  "jobKeepInd": "Branche beibehalten und Beruf suchen",
+  "jobOtherOcc": "Tätigkeit oder Berufscode eingeben.",
+  "jobOtherInd": "Geschäftstätigkeit oder Branchencode eingeben.",
+  "jobRestart": "Auswahl löschen und neu suchen"
 }

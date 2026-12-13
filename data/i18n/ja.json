@@ -1768,5 +1768,10 @@
   "statusFindByName": "名称、活動、コードで検索",
   "statusChooseFamily": "{code} のみ選ぶ",
   "statusAllFamilies": "すべての在留資格",
-  "jobCodeTitleMatch": "名称が一致しました。実際の業務に合う分類か確認してください。"
+  "jobCodeTitleMatch": "名称が一致しました。実際の業務に合う分類か確認してください。",
+  "jobKeepOcc": "この職種を残して業種を検索",
+  "jobKeepInd": "この業種を残して職種を検索",
+  "jobOtherOcc": "仕事内容または職種コードを入力してください。",
+  "jobOtherInd": "勤務先の事業内容または業種コードを入力してください。",
+  "jobRestart": "選択を消してやり直す"
 }

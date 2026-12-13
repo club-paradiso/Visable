@@ -1768,5 +1768,10 @@
   "statusFindByName": "名称、活动或代码",
   "statusChooseFamily": "仅选择 {code}",
   "statusAllFamilies": "全部居留资格",
-  "jobCodeTitleMatch": "名称相符。请确认此分类符合您的实际工作。"
+  "jobCodeTitleMatch": "名称相符。请确认此分类符合您的实际工作。",
+  "jobKeepOcc": "保留此职业并查找行业",
+  "jobKeepInd": "保留此行业并查找职业",
+  "jobOtherOcc": "请输入工作内容或职业代码。",
+  "jobOtherInd": "请输入雇主的业务或行业代码。",
+  "jobRestart": "清除选择并重新查找"
 }

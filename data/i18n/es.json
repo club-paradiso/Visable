@@ -1768,5 +1768,10 @@
   "statusFindByName": "Nombre, actividad o código",
   "statusChooseFamily": "Elegir solo {code}",
   "statusAllFamilies": "Todos los tipos de estancia",
-  "jobCodeTitleMatch": "El nombre coincide. Comprueba que la categoría corresponda a tu trabajo."
+  "jobCodeTitleMatch": "El nombre coincide. Comprueba que la categoría corresponda a tu trabajo.",
+  "jobKeepOcc": "Mantener la ocupación y buscar el sector",
+  "jobKeepInd": "Mantener el sector y buscar la ocupación",
+  "jobOtherOcc": "Escribe tu trabajo o el código de ocupación.",
+  "jobOtherInd": "Escribe la actividad de la empresa o el código del sector.",
+  "jobRestart": "Borrar la selección y volver a empezar"
 }

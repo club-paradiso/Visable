@@ -1768,5 +1768,10 @@
   "statusFindByName": "Nom, activité ou code",
   "statusChooseFamily": "Choisir uniquement {code}",
   "statusAllFamilies": "Tous les statuts de séjour",
-  "jobCodeTitleMatch": "Le nom correspond. Vérifiez que la catégorie correspond bien à votre activité."
+  "jobCodeTitleMatch": "Le nom correspond. Vérifiez que la catégorie correspond bien à votre activité.",
+  "jobKeepOcc": "Garder ce métier et chercher un secteur",
+  "jobKeepInd": "Garder ce secteur et chercher un métier",
+  "jobOtherOcc": "Saisissez votre activité ou le code du métier.",
+  "jobOtherInd": "Saisissez l’activité de votre employeur ou le code du secteur.",
+  "jobRestart": "Effacer les choix et recommencer"
 }
