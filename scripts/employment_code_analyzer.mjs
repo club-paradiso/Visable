@@ -704,6 +704,46 @@ const LEVEL_RANK = { major: 1, middle: 2, minor: 3, unit: 4, detailed_unit: 5 };
 // (see the compound-containment rule in scoreRow).
 const GENERIC_NAME_WORDS = new Set(['및', '기타', '관련', '일반', '유사', '전문', '서비스', '종사자', '종사원']);
 
+// Literal classification titles are lookup keys, even when typed without
+// spaces. Keep punctuation (notably "·") and never turn a partial word, a
+// description or an alias into an official title. Cache only the public table.
+const titlesByTable = new WeakMap();
+function titleKey(text) {
+  return String(text || '').normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
+}
+export function lookupEmploymentTitle(rows, text, type = 'all') {
+  if (!Array.isArray(rows)) return null;
+  const key = titleKey(text);
+  if (!key) return null;
+  let catalog = titlesByTable.get(rows);
+  if (!catalog) {
+    const byName = new Map();
+    for (const row of rows) {
+      for (const name of new Set([titleKey(row.name_ko), titleKey(row.name_en)])) {
+        if (!name) continue;
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push(row);
+      }
+    }
+    catalog = byName;
+    titlesByTable.set(rows, catalog);
+  }
+  const matches = catalog.get(key)?.filter(r => type === 'all' || r.type === type);
+  if (!matches?.length || matches.some(r => r.type !== matches[0].type)) return null;
+  if (matches.length === 1) return matches[0];
+  // A repeated title can denote successive levels of the same branch.
+  // Never guess between different reporting leaves or unrelated branches.
+  const deepest = matches.filter(r => !matches.some(other => other.parent_code === r.code));
+  if (deepest.length !== 1) return null;
+  let current = deepest[0];
+  const chain = new Set();
+  while (current && !chain.has(current)) {
+    chain.add(current);
+    current = matches.find(r => r.code === current.parent_code);
+  }
+  return !current && chain.size === matches.length ? deepest[0] : null;
+}
+
 /**
  * Build a reusable search index from the canonical dataset. Precomputes
  * normalized name/terms and the TYPE-SEGREGATED set of parent codes (KSCO8 and
@@ -731,7 +771,8 @@ export function buildIndex(dataset) {
       isLeaf: !parentByType[r.type] || !parentByType[r.type].has(String(r.code || ''))
     };
   });
-  return { indexed, parentByType, meta: dataset && !Array.isArray(dataset) ? dataset : null };
+  const entryByRow = new WeakMap(indexed.map(entry => [entry.row, entry]));
+  return { indexed, parentByType, rows, entryByRow, meta: dataset && !Array.isArray(dataset) ? dataset : null };
 }
 
 /**
@@ -941,6 +982,13 @@ export function searchTrack(index, classificationType, rawQuery, terms, options 
   const limit = options.limit || 5;
   const sourceMeta = options.sourceMeta || null;
   const normalizedQuery = normalize(rawQuery);
+  const title = index.entryByRow?.get(lookupEmploymentTitle(index.rows, rawQuery, classificationType));
+  if (title?.isLeaf) {
+    // Use the same scoring, source, confidence cap and caveats as an exact
+    // official title with spaces. Extra terms must not displace that title.
+    const scored = scoreRow(title, title.normName, [], title.normName);
+    return [toCandidate(title, scored, classificationType, sourceMeta, scored.score, options)];
+  }
   const ownWords = [...new Set((options.ownWords || []).filter((t) => t && t.length >= 2 && !t.includes(' ')
     && !STOP_TERMS.has(t) && !/^[0-9]+$/.test(t)))];
   const scoredRows = [];
@@ -1340,7 +1388,10 @@ export function createEmploymentAnalyzer(deps = {}) {
   function analyze(input) {
     const safeInput = typeof input === 'string' ? { text: input } : (input || { text: '' });
     const understanding = understandEmploymentInput(safeInput.text, surfaces);
-    const workRelation = inferEmploymentRelation(safeInput.text, roles);
+    // The complete, unique title of a classification is a lookup, not a
+    // sentence asserting a relationship to any of the people it names.
+    const literalTitle = lookupEmploymentTitle(index.rows, safeInput.text);
+    const workRelation = literalTitle ? null : inferEmploymentRelation(safeInput.text, roles);
     const managedStaff = workRelation && workRelation.kind === 'managed_staff';
     const extraction = safeInput.facts && typeof safeInput.facts === 'object' ? safeInput.facts : null;
     // AI supplies descriptions only. Official codes always come from searchTrack.
@@ -1423,7 +1474,8 @@ export function createEmploymentAnalyzer(deps = {}) {
       ? administrativeNames.flatMap((name) => searchTrack(index, 'occupation', name, [name], {
           limit: 5, sourceMeta: occMeta, confidenceCap: 'medium', caveats: occCaveats, ownWords: []
         }).filter((c) => c.officialName === name).slice(0, 1)).slice(0, 5)
-      : searchTrack(index, 'occupation', roleText || workText, occTerms, {
+      : searchTrack(index, 'occupation', literalTitle?.type === 'occupation'
+          ? safeInput.text : roleText || workText, occTerms, {
           limit: 5, sourceMeta: occMeta, confidenceCap, caveats: occCaveats, ownWords: occOwnWords
         });
     const effectiveOccupationTerms = managedStaff ? administrativeNames : occTerms;
@@ -1447,7 +1499,8 @@ export function createEmploymentAnalyzer(deps = {}) {
     const effectiveIndustryTerms = managedStaff ? relationIndustryTerms : indTerms;
     const industryMatches = industryUnknown ? []
       : searchTrack(index, 'industry',
-          managedStaff ? relationIndustryText : (extraction && extraction.employerMainBusiness || workText),
+          literalTitle?.type === 'industry' ? safeInput.text
+            : managedStaff ? relationIndustryText : (extraction && extraction.employerMainBusiness || workText),
           effectiveIndustryTerms,
           { limit: 5, sourceMeta: indMeta,
             confidenceCap: managedStaff ? 'medium' : (understanding.employerUnclear ? 'low' : confidenceCap),
@@ -1654,6 +1707,7 @@ if (typeof window !== 'undefined') {
     detectMode,
     evaluateDisambiguation,
     buildIndex,
+    lookupEmploymentTitle,
     searchTrack,
     createEmploymentAnalyzer,
     analyzeEmploymentText
@@ -1673,6 +1727,7 @@ export default {
   detectMode,
   evaluateDisambiguation,
   buildIndex,
+  lookupEmploymentTitle,
   searchTrack,
   createEmploymentAnalyzer,
   analyzeEmploymentText

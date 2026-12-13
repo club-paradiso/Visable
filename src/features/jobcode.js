@@ -123,6 +123,11 @@ function jcCodeLookup(text) {
     const type = !source ? 'all' : /^(KSCO|직종|직업|OCCUPATION)/.test(source) ? 'occupation' : 'industry';
     return { type, code };
 }
+function jcTitleLookup(text) {
+    const row = window.EmploymentCodeAnalyzer?.lookupEmploymentTitle?.(_jobcodeData?.data, text, _jcFilter);
+    if (!row || (_jcLevel === 'leaf' && !jcIsLeaf(row))) return null;
+    return {type:jcType(row), code:jcCode(row), byTitle:true};
+}
 function jcExactRows(lookup, type) {
     if (lookup.type !== 'all' && lookup.type !== type) return [];
     return _jobcodeData.data.filter(row => jcType(row) === type && jcCode(row) === lookup.code &&
@@ -700,7 +705,19 @@ function jcSetHasQuery(on) {
     const root = document.querySelector('#jobCodeModalOverlay .jc2');
     if (root) root.classList.toggle('jc2--has-query', !!on);
 }
-function jcExactResults(lookup, submitted) {
+// A literal name can identify one classification without saying anything
+// about the other. Offer the usual follow-up below the lookup; keep legal
+// warnings above it. Move the existing controls so actions remain identical.
+function jcPositionQuestion(belowResults) {
+    const question = document.getElementById('jcRefine');
+    const host = document.getElementById('jcTitleQuestion');
+    if (!host || !question) return;
+    host.open = false;
+    host.hidden = !belowResults || question.hidden;
+    if (!host.hidden) host.append(question);
+    else if (question.parentElement === host) document.getElementById('jcFollowup')?.before(question);
+}
+function jcExactResults(lookup, submitted, analysis = null) {
     const jobBox = document.getElementById('jcJobResults');
     const indBox = document.getElementById('jcIndResults');
     const root = document.querySelector('#jobCodeModalOverlay .jc2');
@@ -751,10 +768,16 @@ function jcExactResults(lookup, submitted) {
     jcShow('jcCountBadge', false);
     renderJobcodeGuidance('', [], []);
     if (!submitted) return;
-    _jcAnalysis = null;
+    _jcAnalysis = analysis;
+    if (analysis) {
+        renderEmploymentRefine(analysis);
+        jcPositionQuestion(true);
+        renderEmploymentSpecialStates(analysis);
+        renderEmploymentTips(analysis);
+    }
     _jcResultCounts = {occupation:rows.occupation.length, industry:rows.industry.length};
     const found = rows.occupation.length + rows.industry.length;
-    jcSetSearchStatus(found ? tx('jobCodeExact') : tx('jobCodeEmptyTitle') + ' ' + tx('jobCodeFormat'));
+    jcSetSearchStatus(found ? tx(lookup.byTitle ? 'jobCodeTitleMatch' : 'jobCodeExact') : tx('jobCodeEmptyTitle') + ' ' + tx('jobCodeFormat'));
     renderEmploymentChecklist();
     jcApplyFlow();
     jcRevealAnswer();
@@ -774,7 +797,7 @@ function renderJobcodeResults(query) {
     const jobBox = document.getElementById('jcJobResults'), indBox = document.getElementById('jcIndResults'), badge = document.getElementById('jcCountBadge');
     if (!jobBox || !indBox || !_jobcodeData) return;
     const q = (query || '').trim();
-    const lookup = jcCodeLookup(q);
+    const lookup = jcCodeLookup(q) || jcTitleLookup(q);
     if (lookup) return jcExactResults(lookup, false);
     const root = document.querySelector('#jobCodeModalOverlay .jc2');
     if (root) delete root.dataset.exactType;
@@ -1112,6 +1135,7 @@ function jcDismissClarification() {
     _jcFlow.revealed = true;
     const el = document.getElementById('jcRefine');
     if (el) { el.hidden = true; el.innerHTML = ''; }
+    jcPositionQuestion(false);
     renderEmploymentSpecialStates(_jcAnalysis);
     jcApplyFlow();
     renderEmploymentChecklist();
@@ -1210,7 +1234,12 @@ function runEmploymentSpecialAction(action) {
         case 'answer_followup':
             // Both are answered by the clarification question already on screen.
             { const r = document.getElementById('jcRefine');
-              if (r && !r.hidden) { r.scrollIntoView({ block: 'nearest' }); return; } }
+              if (r && !r.hidden) {
+                  const details = r.closest('details');
+                  if (details) details.open = true;
+                  r.scrollIntoView({ block: 'nearest' });
+                  return;
+              } }
             focusInput(true);
             return;
         case 'check_contract':
@@ -1377,6 +1406,7 @@ function renderEmploymentWeakHelp(analysis, occCount, indCount) {
     });
 }
 function clearEmploymentAnalysisUI() {
+    jcPositionQuestion(false);
     ['jcInterpret', 'jcRefine', 'jcFollowup', 'jcTips', 'jcWeakHelp', 'jcSpecialStates'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) { el.hidden = true; el.innerHTML = ''; }
@@ -1451,6 +1481,7 @@ async function searchJobcodeWithAI() {
         }
         if (!isCurrentRequest()) return;
         if (lookup) return jcExactResults(lookup, true);
+        const title = jcTitleLookup(input);
         // Deterministic analyzer: entity extraction → interpretation, ambiguity
         // chips, tips, AND entity-aware terms fed into the existing scorer.
         let analysis = null;
@@ -1458,7 +1489,7 @@ async function searchJobcodeWithAI() {
             const az = await ensureEmploymentAnalyzer();
             if (!isCurrentRequest()) return;
             let facts = null;
-            if (!document.getElementById('jcLocal')?.checked) {
+            if (!title && !document.getElementById('jcLocal')?.checked) {
                 const controller = new AbortController();
                 _jcInterpreter = controller;
                 try {
@@ -1474,6 +1505,7 @@ async function searchJobcodeWithAI() {
             if (az) analysis = az.analyze({ text: input, locale: jcEnLike() ? 'en' : currentLanguage, facts });
         } catch (_) { analysis = null; }
         if (!isCurrentRequest()) return;
+        if (title) return jcExactResults(title, true, analysis);
         // Fresh search → store analysis, clear stale selections/clarification so the
         // checklist never inherits a previous query's progress.
         _jcAnalysis = analysis;

@@ -1767,5 +1767,6 @@
   "statusFindCode": "Cari kode",
   "statusFindByName": "Nama, aktivitas, atau kode",
   "statusChooseFamily": "Pilih {code} saja",
-  "statusAllFamilies": "Semua izin tinggal"
+  "statusAllFamilies": "Semua izin tinggal",
+  "jobCodeTitleMatch": "Nama cocok. Periksa apakah kategori ini sesuai dengan pekerjaan Anda."
 }

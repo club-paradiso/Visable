@@ -1767,5 +1767,6 @@
   "statusFindCode": "Tìm mã",
   "statusFindByName": "Tên, hoạt động hoặc mã",
   "statusChooseFamily": "Chỉ chọn {code}",
-  "statusAllFamilies": "Tất cả tư cách lưu trú"
+  "statusAllFamilies": "Tất cả tư cách lưu trú",
+  "jobCodeTitleMatch": "Tên trùng khớp. Hãy kiểm tra xem nhóm này có phù hợp với công việc thực tế của bạn không."
 }

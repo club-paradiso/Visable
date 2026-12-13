@@ -157,3 +157,47 @@ test('editing a job cancels a pending response and keeps the new selection', asy
   await expect(page.locator('#jcCopyBtn')).toBeDisabled();
   expect(calls).toBe(1);
 });
+
+test('literal titles stay on this device, before any optional question or inferred match', async ({ page }) => {
+  let calls = 0;
+  await page.route(api, (r) => {
+    calls++;
+    return r.abort();
+  });
+  const find = await open(page);
+  await find('웹개발자');
+  await expect(page.locator('#jcSearchStatus')).toContainText('명칭');
+  const results = page.locator('#jcResults');
+  await expect(results.locator('.jc2-card')).toHaveCount(1);
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2224');
+  await expect(results.locator('.jc2-conf')).toHaveCount(0);
+  await expect(page.locator('#jcRefine')).toBeHidden();
+  await expect(page.locator('#jcTitleQuestion summary')).toBeVisible();
+  await page.locator('#jcTitleQuestion summary').click();
+  await expect(page.locator('#jcRefine')).toBeVisible();
+  await page.locator('[data-jc-dunno]').click();
+  await expect(page.locator('#jcTitleQuestion')).toBeHidden();
+  await expect(page.locator('#jcCopyBtn')).toBeDisabled();
+  await find('간호사');
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2440');
+  await find('WEB DEVELOPERS');
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2224');
+  await find('직원훈련기관');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', '85650');
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveCount(0);
+  await find('제조업');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', 'C');
+  await expect(page.locator(sectors + ' .jc-code-children')).toBeVisible();
+  await find('부동산업');
+  await expect(page.locator(sectors + ' .jc2-card')).toHaveAttribute('data-code', '68');
+  await find('가수 및 성악가');
+  await expect(page.locator('[data-jc-special=arts_entertainment]')).toBeVisible();
+  await expect(page.locator('#jcCopyBtn')).toBeDisabled();
+  expect(calls).toBe(0);
+  // Editing the title into a sentence must restore the normal follow-up.
+  await page.locator('#jcSearchInput').fill('웹 개발자로 일해요');
+  await page.locator('#jcLocal').check();
+  await find('웹 개발자로 일해요');
+  await expect(page.locator('#jcTitleQuestion')).toBeHidden();
+  await expect(page.locator('#jcRefine')).toBeVisible();
+});

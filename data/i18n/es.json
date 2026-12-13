@@ -1767,5 +1767,6 @@
   "statusFindCode": "Buscar código",
   "statusFindByName": "Nombre, actividad o código",
   "statusChooseFamily": "Elegir solo {code}",
-  "statusAllFamilies": "Todos los tipos de estancia"
+  "statusAllFamilies": "Todos los tipos de estancia",
+  "jobCodeTitleMatch": "El nombre coincide. Comprueba que la categoría corresponda a tu trabajo."
 }

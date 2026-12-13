@@ -1767,5 +1767,6 @@
   "statusFindCode": "Найти код",
   "statusFindByName": "Название, занятие или код",
   "statusChooseFamily": "Выбрать только {code}",
-  "statusAllFamilies": "Все статусы пребывания"
+  "statusAllFamilies": "Все статусы пребывания",
+  "jobCodeTitleMatch": "Название совпадает. Проверьте, подходит ли категория вашей работе."
 }

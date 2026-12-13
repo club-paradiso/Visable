@@ -1767,5 +1767,6 @@
   "statusFindCode": "Find code",
   "statusFindByName": "Name, activity or code",
   "statusChooseFamily": "Use {code} only",
-  "statusAllFamilies": "All statuses"
+  "statusAllFamilies": "All statuses",
+  "jobCodeTitleMatch": "The name matches. Check that the category fits the work you do."
 }

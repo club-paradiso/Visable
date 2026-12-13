@@ -1767,5 +1767,6 @@
   "statusFindCode": "코드 찾기",
   "statusFindByName": "이름, 활동 또는 코드",
   "statusChooseFamily": "{code}만 선택",
-  "statusAllFamilies": "전체 자격 보기"
+  "statusAllFamilies": "전체 자격 보기",
+  "jobCodeTitleMatch": "명칭이 일치해요. 실제 업무와 분류가 맞는지 확인하세요."
 }

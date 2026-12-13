@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { lookupEmploymentTitle, buildIndex, searchTrack } from './employment_code_analyzer.mjs';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -200,7 +201,7 @@ if (start !== -1 && end !== -1) {
   })();
   const sandbox = {
     document: { getElementById: (id) => dom.get(id), querySelector: () => null },
-    window: { location: { protocol: 'https:' } },
+    window: { location: { protocol: 'https:' }, EmploymentCodeAnalyzer: { lookupEmploymentTitle } },
     navigator: {},
     API_BASE: '',
     currentLanguage: 'ko',
@@ -216,7 +217,7 @@ if (start !== -1 && end !== -1) {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   const exportTail = `
-;globalThis.__JC = { jcCodeLookup, jcExactRows, jcPrivateInput, normalizeJobcodeText, getJobcodeSearchTerms, scoreJobcodeRow,
+;globalThis.__JC = { jcCodeLookup, jcTitleLookup, jcExactRows, jcPrivateInput, normalizeJobcodeText, getJobcodeSearchTerms, scoreJobcodeRow,
   getScoredJobcodeRows, jobcodeEmptyHtml, buildJobcodeMemo, renderJobcodeGuidance, renderJobcodeSelectedSummary,
   JC_AMBIGUOUS_TERMS, setData: (d)=>{_jobcodeData=d;}, setSelected:(s)=>{_jcSelected=s;} };`;
   try {
@@ -227,6 +228,50 @@ if (start !== -1 && end !== -1) {
   const JC = sandbox.__JC;
   if (JC) {
     JC.setData(data);
+
+    // A fully spelled-out Korean title must survive spacing differences.
+    // For repeated names, every matching row must be on the same branch.
+    const parents = new Set(data.data.map(r => r.type + ':' + r.parent_code));
+    const index = buildIndex(data);
+    let leaves = 0, english = 0;
+    for (const row of data.data) {
+      const name = row.name_ko.replace(/\s+/gu, '');
+      const lookup = JC.jcTitleLookup(name);
+      const id = row.type + ':' + row.code;
+      ok(lookup?.byTitle && lookup.type === row.type, 'missing or cross-classification title ' + id);
+      ok(!JC.jcPrivateInput(name), 'blocked official classification name ' + id);
+      if (!lookup) continue;
+      let [candidate] = JC.jcExactRows(lookup, row.type);
+      for (let level = 0; level < 6 && candidate && candidate !== row; level++) {
+        candidate = data.data.find(r => r.type === row.type && candidate.parent_code === r.code);
+      }
+      ok(candidate === row, 'unrelated branch ' + id);
+      if (parents.has(id)) continue;
+      leaves++;
+      if (row.name_en) {
+        english++;
+        const en = JC.jcTitleLookup(row.name_en.toUpperCase());
+        ok(en?.code === row.code && en.type === row.type, 'wrong English title ' + id);
+      }
+      ok(lookup.code === row.code, 'wrong reporting leaf ' + id);
+      const [match] = searchTrack(index, row.type, name, ['기타'], {
+        confidenceCap: 'low', caveats: ['review'], sourceMeta: data[row.type + '_source']
+      });
+      ok(match?.code === row.code && match.isReportingLeaf && match.officialName === row.name_ko,
+        'matched terms displaced the official title ' + id);
+      ok(match?.confidence === 'low' && match.caveats?.includes('review'), 'missing caution or cap ' + id);
+    }
+    const collision = [
+      {type:'occupation', name_ko:'같은 명칭', code:'1'},
+      {type:'occupation', name_ko:'같은 명칭', code:'2'},
+      {type:'industry', name_ko:'같은 명칭', code:'3'},
+    ];
+    ok(!lookupEmploymentTitle(collision, '같은명칭'), 'guessed across classifications');
+    ok(!lookupEmploymentTitle(collision, '같은명칭', 'occupation'), 'guessed between unrelated branches');
+    ok(lookupEmploymentTitle(collision, '같은명칭', 'industry') === collision[2], 'lost track scope');
+    ok(!JC.jcTitleLookup('간호사를 관리해요'), 'staff sentence treated as a title');
+    ok(!JC.jcTitleLookup('웹 개발자가 아니에요'), 'negative sentence treated as a title');
+    console.log('Official titles: ' + data.data.length + ' classifications, ' + leaves + ' reporting leaves, ' + english + ' English names');
 
     // Check the full canonical lookup table, including leading zeros, letter
     // categories and numbers whose meanings differ between the two systems.

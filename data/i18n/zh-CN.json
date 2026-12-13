@@ -1767,5 +1767,6 @@
   "statusFindCode": "查找代码",
   "statusFindByName": "名称、活动或代码",
   "statusChooseFamily": "仅选择 {code}",
-  "statusAllFamilies": "全部居留资格"
+  "statusAllFamilies": "全部居留资格",
+  "jobCodeTitleMatch": "名称相符。请确认此分类符合您的实际工作。"
 }

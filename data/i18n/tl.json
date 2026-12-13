@@ -1767,5 +1767,6 @@
   "statusFindCode": "Hanapin ang code",
   "statusFindByName": "Pangalan, gawain o code",
   "statusChooseFamily": "Piliin lang ang {code}",
-  "statusAllFamilies": "Lahat ng uri ng pananatili"
+  "statusAllFamilies": "Lahat ng uri ng pananatili",
+  "jobCodeTitleMatch": "Tugma ang pangalan. Tingnan kung ang kategorya ay angkop sa aktuwal mong trabaho."
 }

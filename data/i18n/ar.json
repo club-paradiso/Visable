@@ -1767,5 +1767,6 @@
   "statusFindCode": "البحث عن الرمز",
   "statusFindByName": "الاسم أو النشاط أو الرمز",
   "statusChooseFamily": "اختيار {code} فقط",
-  "statusAllFamilies": "جميع فئات الإقامة"
+  "statusAllFamilies": "جميع فئات الإقامة",
+  "jobCodeTitleMatch": "الاسم مطابق. تأكد من أن الفئة تناسب عملك الفعلي."
 }

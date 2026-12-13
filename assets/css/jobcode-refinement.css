@@ -947,6 +947,7 @@
 #jobCodeModalOverlay .jc2[data-jc-step="ask"] .jc-e7 { display:none; }
 #jobCodeModalOverlay .jc-retry,
 #jobCodeModalOverlay .jc-e7,
+#jobCodeModalOverlay #jcTitleQuestion summary,
 #jobCodeModalOverlay .jc-code-children :is(button, summary) {
   min-height:44px;
   padding:.5rem;

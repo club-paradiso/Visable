@@ -1767,5 +1767,6 @@
   "statusFindCode": "Code suchen",
   "statusFindByName": "Name, Tätigkeit oder Code",
   "statusChooseFamily": "Nur {code} auswählen",
-  "statusAllFamilies": "Alle Aufenthaltsstatus"
+  "statusAllFamilies": "Alle Aufenthaltsstatus",
+  "jobCodeTitleMatch": "Der Name stimmt überein. Prüfen Sie, ob die Kategorie zu Ihrer Tätigkeit passt."
 }

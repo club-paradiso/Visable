@@ -1767,5 +1767,6 @@
   "statusFindCode": "コード検索",
   "statusFindByName": "名称、活動、コードで検索",
   "statusChooseFamily": "{code} のみ選ぶ",
-  "statusAllFamilies": "すべての在留資格"
+  "statusAllFamilies": "すべての在留資格",
+  "jobCodeTitleMatch": "名称が一致しました。実際の業務に合う分類か確認してください。"
 }
