@@ -528,3 +528,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg-passport .sg-option { min-height:48px; text-align:start; font-size:16px; }
 .sg-passport-source { display:flex; flex-wrap:wrap; align-items:center; column-gap:8px; margin:16px 0 0; }
 .sg-passport-source a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; }
+.sg-interp.sg-undecided:empty {display:none}
+.sg-no-status .sg-code-form {margin-top:14px}
+.sg-recovery {display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px}
+.sg-recovery a {min-inline-size:44px;min-block-size:44px;align-items:center}

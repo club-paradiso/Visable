@@ -39,9 +39,26 @@
     tr:'Boş formu görüntüle|Formu doldur|Yakınlaştır|Genişliğe sığdır|Hazırlık notları|Kaynaktaki örnekler|Kontrol edilecekler|İşleminiz için en güncel kaynağı kontrol edin.|Kaynak yüklenemedi.',
     uk:'Переглянути бланк|Заповнити форму|Збільшити|За шириною|Підготовка|Приклади з джерела|Що перевірити|Перевірте останню редакцію джерела для вашої процедури.|Не вдалося завантажити джерело.'
   };
+  const questions = {
+    ko:['배우자의 국적과 체류자격 확인하기','외국인등록증으로 어떤 일을 하시나요?'],
+    en:['Check your spouse’s nationality and status','What do you need to do with your residence card?'],
+    'zh-CN':['确认配偶的国籍与居留资格','您要办理哪项外国人登录证业务？'],
+    'zh-TW':['確認配偶的國籍和居留資格','您要辦理哪項外國人登錄證業務？'],
+    vi:['Kiểm tra quốc tịch và tư cách lưu trú của vợ/chồng','Bạn muốn làm gì với thẻ cư trú?'],
+    id:['Periksa kewarganegaraan dan status tinggal pasangan','Apa yang ingin Anda lakukan dengan kartu tinggal?'],
+    ja:['配偶者の国籍と在留資格を確認する','外国人登録証についてどの手続きが必要ですか？'],
+    tl:['Tingnan ang nasyonalidad at katayuan ng asawa','Ano ang kailangan mo para sa iyong residence card?'],
+    ru:['Уточните гражданство и статус супруга или супруги','Что нужно сделать с картой иностранца?'],
+    ar:['تحقّق من جنسية الزوج أو الزوجة ونوع الإقامة','ما الإجراء المطلوب لبطاقة الإقامة؟'],
+    fr:['Vérifier la nationalité et le statut du conjoint','Que souhaitez-vous faire avec votre carte de séjour ?'],
+    es:['Consulta la nacionalidad y el estatus de tu cónyuge','¿Qué trámite necesitas para la tarjeta de residencia?'],
+    de:['Staatsangehörigkeit und Status des Ehepartners prüfen','Worum geht es bei Ihrer Aufenthaltskarte?'],
+    tr:['Eşinizin vatandaşlığını ve ikamet statüsünü kontrol edin','İkamet kartınızla ilgili hangi işlem gerekiyor?'],
+    uk:['Уточніть громадянство й статус чоловіка чи дружини','Що треба зробити з карткою іноземця?']
+  };
   const copy = new Map(Object.entries(rows).map(([locale, line]) => {
-    const values = (line+'|'+files[locale]).split('|');
-    return [locale,Object.freeze(Object.fromEntries(keys.concat(fileKeys).map((key,i)=>[key,values[i]])))];
+    const values = (line+'|'+files[locale]).split('|').concat(questions[locale]);
+    return [locale,Object.freeze(Object.fromEntries(keys.concat(fileKeys,['familyQuestion','cardQuestion']).map((key,i)=>[key,values[i]])))];
   }));
   window.VisableJourneyText = (lang = document.documentElement.lang) => copy.get(lang) || copy.get('en');
 })();

@@ -167,7 +167,26 @@
       return visible;
     };
   }
-  function suggest(value,items) {
+  // Never broaden an unrecognised code or make up a subtype-specific FAQ.
+  function faqFor(status,parent) {
+    if (typeof VISA_DATA==='undefined' || !Array.isArray(VISA_DATA)) return '';
+    return [status,parent].find(code=>code && VISA_DATA.some(v=>v.code===code && v.faq)) || '';
+  }
+  function faqIntent(query) {
+    const q=normalize(query);
+    const terms=[normalize(label().faq),'faq','자주묻는질문','자주하는질문','frequentlyaskedquestions'];
+    return terms.some(term=>q.includes(term) && /^[a-h]\d+[a-z0-9]*$/.test(q.replace(term,'')));
+  }
+  function taskPrompt(interp) {
+    if (!interp || interp.codes?.length || interp.unknownCodes?.length || interp.procedure || interp.office) return '';
+    const alternatives=interp.aliasQuestion?.candidates || [];
+    if (alternatives.includes('F-6') && alternatives.includes('F-3')) return label().familyQuestion;
+    const route=interp.route;
+    if (route?.object==='card' && route.procedureCandidates?.includes('registration') &&
+        route.procedureCandidates.includes('card_reissue')) return label().cardQuestion;
+    return '';
+  }
+  function suggest(value,items,interp) {
     const extra=find(value).filter(([id])=>id!=='stay' || !items.some(item=>item.tool==='prepare'))
       .map(([id])=>({kind:'destination',id,label:label()[id]}));
     // Short partial tool names (신청, for example) must keep a single,
@@ -178,14 +197,24 @@
         if (!items.some(x=>x.label===label)) extra.push({kind:'document',label,id:doc.id,labelLang:library.language(doc)});
       }
     }
-    if (!items.length || !items[0].tool && extra[0]?.kind==='destination') items.unshift(...extra);
+    // A precise task (interview practice) outranks its broader service (New Home).
+    if (!items.length || extra[0]?.id==='interview' || !items[0].tool && extra[0]?.kind==='destination') items.unshift(...extra);
     else items.push(...extra);
+    const recognized=interp?.codes?.[0];
+    if (recognized && interp.codes.length===1 && !interp.unknownCodes?.length &&
+        !recognized.fromAlias && !recognized.fromUnknown && faqIntent(value)) {
+      const code=faqFor(recognized.code,recognized.code.split('-').slice(0,2).join('-'));
+      if (code) items.unshift({kind:'destination',id:'faq',match:'faq',code,label:code+' · '+label().faq});
+    } else {
+      const prompt=taskPrompt(interp);
+      if (prompt) items.unshift({kind:'procedure',match:'clarify',label:prompt,query:value});
+    }
   }
   function choose(item,trigger) {
     const entry=entries.find(([id])=>id===item.id);
     if (entry?.[0]==='faq') {
       trigger?.focus({preventScroll:true});
-      window.openFaqModal();
+      window.openFaqModal(item.code);
     } else if (entry?.[2]) location.assign(href(entry[2]));
     else library?.open(item.kind==='document'?item.id:'',trigger);
   }
@@ -253,5 +282,8 @@
     }
     if (library) library.load().then(display,display); else display();
   }
-  window.VisableDiscovery=Object.freeze({bind,suggest,choose,render});
+  function specialized(value, tool) {
+    return tool==='newhome' && find(value).some(([id])=>id==='interview');
+  }
+  window.VisableDiscovery=Object.freeze({bind,suggest,choose,render,faqIntent,faqFor,specialized});
 })();

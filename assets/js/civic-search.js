@@ -933,7 +933,7 @@
   }
   function optionHtml(item, i, query) {
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
-    var labelLang = ['tool','destination'].includes(item.kind) || item.match==='passport' ? '' :
+    var labelLang = ['tool','destination'].includes(item.kind) || ['passport','clarify','guide'].includes(item.match) ? '' :
       ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
     if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
@@ -941,7 +941,9 @@
       sub = esc(window.VisableEasyText(currentLangCode(), 'jobQ'));
     }
     // Phones fold the type badge into the sub line, so a row is one label and one quiet line.
-    var kindText = esc(item.kind === 'document' ? window.VisableJourneyText().docs : t(KIND_KEY[item.kind] || 'kindTool'));
+    var guided = item.match === 'guide' || item.match === 'clarify';
+    var kindText = esc(guided && window.VisableEasyText ? window.VisableEasyText(currentLangCode(),'start') :
+      item.kind === 'document' ? window.VisableJourneyText().docs : t(KIND_KEY[item.kind] || 'kindTool'));
     var subHtml = '<span class="cs-sug-sub"><span class="cs-sug-kind-inline">' + kindText + '</span>' + (sub ? '<span class="cs-sug-sep" aria-hidden="true"> · </span>' + sub : '') + '</span>';
     var attrs = item.kind === 'tool' ? toolActionAttrs(item) : '';
     return '<li id="civicSuggest-' + i + '" class="cs-sug" role="option" aria-selected="false" data-cs-sug="' + i + '" data-kind="' + esc(item.kind) + '" data-match="' + esc(item.match) + '"' + attrs + '>' +
@@ -1016,7 +1018,12 @@
     if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
     var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
-    window.VisableDiscovery?.suggest(value,result.items);
+    window.VisableDiscovery?.suggest(value,result.items,result.interp);
+    var goal=guide && guide.intent(value,window.VisableSearchRouter);
+    if (window.VisableEasyText && ['work','unsure'].includes(goal)) {
+      var nextQuestion=window.VisableEasyText(currentLangCode(),goal==='work'?'workQ':'goal');
+      result.items.unshift({kind:'procedure',match:'guide',query:value,label:nextQuestion});
+    }
     var passportTopic=window.VisableSearchRouter?.passportTopic?.(value);
     if (passportTopic) {
       var key=passportTopic==='passport_photo'?'passportPhotoTitle':'passportStage';
@@ -1464,7 +1471,7 @@
       } else if (/\b[A-Ha-h]\s?-?\s?\d{1,2}\b/.test(q)) return [];
     }
     return matches.map(function (hit) { return hit.tool; }).filter(function (tool) {
-      if (!TOOL_ICON[tool.id]) return false;
+      if (!TOOL_ICON[tool.id] || window.VisableDiscovery?.specialized(q,tool.id)) return false;
       if (tool.href) return SAFE_TOOL_HREF.test(tool.href);
       return SAFE_TOOL_ACTION[tool.action] && (tool.action !== 'reveal-home-section' || SAFE_TOOL_TARGET[tool.target]);
     }).slice(0, 2);

@@ -90,9 +90,17 @@
       el(a,'small',localized(chapter,'title',lang)+' · PDF '+chapter.pdf_start+'–'+chapter.pdf_end);
     }
     if (!panel.children.length) link(panel,copy.source,'manual.html');
-    if (typeof VISA_DATA!=='undefined' && VISA_DATA.some(v=>v.code===code && v.faq)) {
-      const faq=button(panel,code+' · FAQ','sb-row');
-      faq.dataset.action='open-faq-modal';faq.dataset.vcode=code;
+    const faqFor=window.VisableDiscovery?.faqFor || ((s,parent)=>
+      typeof VISA_DATA!=='undefined' && [s,parent].find(c=>c && VISA_DATA.some(v=>v.code===c && v.faq)));
+    const exact=faqFor(status,code);
+    if (exact) {
+      const faq=button(panel,exact+' · FAQ','sb-row');
+      faq.dataset.action='open-faq-modal';faq.dataset.vcode=exact;
+      if (window.VisableDiscovery?.faqIntent(document.getElementById('q')?.value||'')) panel.prepend(faq);
+      if (exact!==code && faqFor(code)) {
+        const general=button(panel,code+' · FAQ','sb-row');
+        general.dataset.action='open-faq-modal';general.dataset.vcode=code;
+      }
     }
     link(panel,copy.legal,'ai.html#legalSourceSearchRoot');
     const confirm=link(panel,'HiKorea ↗','https://www.hikorea.go.kr/');
@@ -150,7 +158,8 @@
     if (children.length) makeTypes(panel('types',types[locale()]||types.en),code,children,bundle,model.lang,copy);
     makeTools(panel('tool',copy.tool),code,copy);
     makeSources(panel('source',copy.source),status,code,bundle,model.lang,copy);
-    const desired=/faq|자주\s*묻는\s*질문/i.test(document.getElementById('q')?.value||'')?'source':'guide';
+    const query=document.getElementById('q')?.value||'';
+    const desired=(window.VisableDiscovery?.faqIntent(query) || /faq|자주\s*묻는\s*질문/i.test(query))?'source':'guide';
     activate(panels.has(history.state?.sgPanel)?history.state.sgPanel:desired,false);
     container.addEventListener('click',e=>{
       const item=e.target.closest('[data-sg-action],.sb-row');

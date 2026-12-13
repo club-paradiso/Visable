@@ -958,6 +958,10 @@
     var name = status ? (lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) : '';
     var office = model.localPractice && model.localPractice.office;
     var officeHtml = office ? ' <span class="sg-interp-office">· ' + esc(tr(lang, 'understoodOffice', { office: lang === 'en' ? office.name_en : office.name_ko })) + '</span>' : '';
+    // The next question (or the no-results heading) already explains the ambiguity.
+    // Keep a lightweight anchor for the in-page Back and guide controls.
+    if (!status && !procLabel && !office && model.kind !== 'program' && !state.editing)
+      return '<div class="sg-interp sg-undecided" data-sg-match="' + mk + '"></div>' + interpEditor(model, state, bundle);
     if (definitive && (status || procLabel)) {
       var from = model.procedure === 'status_change' && interp.transitionFrom && status !== interp.transitionFrom ? interp.transitionFrom + ' → ' : '';
       var out = '<div class="sg-interp" role="status" aria-live="polite" data-sg-match="' + mk + '"><p class="sg-interp-text"><span class="sg-sr">' + esc(tr(lang, 'interpLabel')) + ': </span>' +
@@ -1692,7 +1696,8 @@
     }
     if (state.interp && state.interp.userProgram === 'gks' && state.interp.facet === 'fee' && bundle) html += '<p class="sg-warn">' + esc(gksFeeNote(bundle, lang)) + '</p>';
     html += '<p class="sg-editor-label">' + esc(tr(lang, 'noStatusTry')) + '</p><div class="sg-chips">' + COMMON_TASKS.map(function (t) { return '<button type="button" class="sg-chip" data-sg-action="search" data-sg-value="' + esc(t[0]) + '">' + esc(lang === 'en' ? t[1] : t[0]) + '</button>'; }).join('') + '</div>';
-    html += '<form class="sg-code-form" data-sg-form="code"><label class="sg-sr" for="sgCodeInput">' + esc(tr(lang, 'searchCode')) + '</label><input id="sgCodeInput" type="text" inputmode="text" autocomplete="off" placeholder="F-6-1" maxlength="12"><button type="submit" class="sg-btn">' + esc(tr(lang, 'searchCode')) + '</button></form></section>';
+    html += '<form class="sg-code-form" data-sg-form="code"><label class="sg-sr" for="sgCodeInput">' + esc(tr(lang, 'searchCode')) + '</label><input id="sgCodeInput" type="text" inputmode="text" autocomplete="off" placeholder="F-6-1" maxlength="12"><button type="submit" class="sg-btn">' + esc(tr(lang, 'searchCode')) + '</button></form>';
+    html += '<div class="sg-recovery"><a class="sg-link" href="https://www.hikorea.go.kr/" rel="noopener noreferrer" target="_blank">HiKorea ↗</a><a class="sg-link" href="tel:1345">1345</a></div></section>';
     html += renderWaymaker({ lang: lang, status: null, procedure: null }, step);
     return html;
   }
