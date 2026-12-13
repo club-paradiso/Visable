@@ -45,7 +45,16 @@ function readJson(file) {
 }
 
 // ── 1. All i18n JSON parses ────────────────────────────────────────────────
-for (const file of fs.readdirSync(i18nDir).filter((f) => f.endsWith('.json'))) {
+// Secondary dictionaries are loaded per language from subdirectories.
+// Apply the same parse and Unicode checks at every depth.
+function listDictionaries(dir, prefix = '') {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const name = path.join(prefix, entry.name);
+    return entry.isDirectory() ? listDictionaries(path.join(dir, entry.name), name) : [name];
+  });
+}
+const localeFiles = listDictionaries(i18nDir);
+for (const file of localeFiles.filter((f) => f.endsWith('.json'))) {
   readJson(path.join('data/i18n', file));
 }
 
@@ -192,7 +201,7 @@ const unicodeTargets = [
   'ai.html',
   'form-helper.html',
   ...PAGE_SCRIPTS,
-  ...fs.readdirSync(i18nDir).map((f) => path.join('data/i18n', f)),
+  ...localeFiles.map((f) => path.join('data/i18n', f)),
 ];
 for (const file of unicodeTargets) {
   const full = path.join(repoRoot, file);
