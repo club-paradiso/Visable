@@ -56,6 +56,8 @@ details>summary{padding:.65em 0}
 .line label{display:grid;gap:.22em;flex:1 1 9rem}
 .line select,.line input{font-size:1rem}
 form.line{align-items:end}
+#pending-date:not(:empty){flex-basis:100%}
+#pending-date:empty{display:none}
 .conditions{margin:1em 0}
 .compare{overflow:auto;max-height:70vh}
 .compare table{border-collapse:collapse;width:100%;min-width:40em;table-layout:fixed;text-align:start;line-height:1.55}

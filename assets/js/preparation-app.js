@@ -84,8 +84,12 @@ function go(id,scroll=false){
   for(let d=n.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;
   n.focus({preventScroll:true});if(scroll)n.scrollIntoView({block:'start'});
 }
-function save(task,focus,scroll=false,persistent,unsure){
+// Date edits are not part of a task until Apply succeeds. Keep a page-only
+// draft by task ID across language switches, checklist updates and tab changes.
+const dateDrafts=new Map();
+function save(task,focus,{scroll=false,persistent,unsure,applyDate=false}={}){
   if(!store.put(task,persistent,unsure)){render();$('notice').tabIndex=-1;go('notice',true);return;}
+  if(applyDate)dateDrafts.delete(task.id);
   render();go(focus,scroll);
 }
 function openTask(p,current='',target=''){
@@ -182,7 +186,7 @@ function sidebar(){
   el(privacy,'p',text('공용 기기에서는 작업 후 준비 정보를 지워 주세요. 서식 입력값과 첨부자료는 복원되지 않습니다.','Clear preparation data on shared devices. Form entries and files cannot be restored.'));
   btn(privacy,text('준비 정보 모두 삭제','Clear preparation data'),()=>{
     if(confirm(text('이 탭과 이 기기에 저장한 모든 준비 업무를 삭제할까요? 별도 알림과 기존 체크리스트는 그대로 남아요.','Delete all tasks in this tab and on this device? Separate reminders and older checklists are kept.'))){
-      store.erase();render();go('work',true);
+      if(store.erase())dateDrafts.clear();render();go('work',true);
     }
   },'quiet');
 }
@@ -202,11 +206,11 @@ function manage(root,task,persistent){
   const d=disclosure(root,t.manage,'manage');
   el(d,'p',text('저장 항목은 업무 종류, 자격 코드, 단계, 항목별 확인 상태와 판본, 직접 입력한 일정입니다. 서식 내용과 첨부자료는 제외합니다.','Only the procedure, status codes, stage, checklist states, edition and dates are saved. No files or form contents.'));
   const bar=el(d,'div','','line');
-  btn(bar,persistent?text('이 탭에서만 사용','Keep only in this tab'):t.save,()=>save(task,'storage',false,!persistent),'primary','storage');
+  btn(bar,persistent?text('이 탭에서만 사용','Keep only in this tab'):t.save,()=>save(task,'storage',{persistent:!persistent}),'primary','storage');
   for(const [k,label] of [['active',t.resume],['completed',t.complete],['archived',t.archive]]){
-    if(k!==task.stage)btn(bar,label,()=>save({...task,stage:k},'work',true));
+    if(k!==task.stage)btn(bar,label,()=>save({...task,stage:k},'work',{scroll:true}));
   }
-  btn(bar,t.remove,()=>{if(confirm(t.remove+'?')){store.remove();render();go('work',true);}},'quiet');
+  btn(bar,t.remove,()=>{if(confirm(t.remove+'?')){if(store.remove())dateDrafts.delete(task.id);render();go('work',true);}},'quiet');
 }
 function section(parent,id,n,title){
   const s=el(parent,'section');s.id=id;s.tabIndex=-1;
@@ -227,7 +231,7 @@ function situate(root,task,info,{changes,stale,canEdit:reviewed}){
     const s=codeField(optional?compareCodes:controls,t[k],k,previous,k,value=>{
       const currentChanged=planning?previous!==value:k==='current'&&task.current!==(value==='unknown'?'':value);
       if(currentChanged&&Object.keys(task.items).length&&!confirm(planning?t.changeReset:text('현재 자격을 바꾸면 이 업무의 항목을 다시 확인해야 합니다. 계속할까요?','Changing the current status resets this checklist. Continue?'))){s.value=previous;return;}
-      save({...task,[k]:value==='unknown'?'':value,confirmed:!planning&&k==='target'&&task.confirmed,...(currentChanged?{items:{},version:''}:{})},k,false,undefined,k==='current'?value==='unknown':undefined);
+      save({...task,[k]:value==='unknown'?'':value,confirmed:!planning&&k==='target'&&task.confirmed,...(currentChanged?{items:{},version:''}:{})},k,{unsure:k==='current'?value==='unknown':undefined});
     });
   }
   if(task.procedure==='extension'&&PrepScope.permanent(task.current)){
@@ -257,7 +261,7 @@ function situate(root,task,info,{changes,stale,canEdit:reviewed}){
   }
   btn(bar,reviewed?text('조건 다시 검토','Review again'):text('안내를 읽었어요','I reviewed the guidance'),()=>{
     const items=Object.fromEntries(store.review(task,info.requirements).map(({r,state})=>[r.id,state]));
-    save({...task,items,confirmed:!reviewed,version:info.version},reviewed?'conditions':'checklist',true);
+    save({...task,items,confirmed:!reviewed,version:info.version},reviewed?'conditions':'checklist',{scroll:true});
   },reviewed?'quiet':'primary','review');
   link(bar,t.sources,'#sources');
   if(store.guide(task.procedure))return;
@@ -293,7 +297,7 @@ function migration(parent,task,rows){
         }
         const items={...task.items};
         for(const {r,state} of matches)items[r.id]={...state,checked:true};
-        legacyScenario='';save({...task,items},'checklist',true);
+        legacyScenario='';save({...task,items},'checklist',{scroll:true});
       });
     }catch{action.disabled=false;action.textContent=text('목록을 읽지 못했어요. 다시 시도','Could not read checklist. Retry');}
   });
@@ -314,7 +318,7 @@ function packetImport(parent,task,rows){
     }
     const items={...task.items};
     for(const {r,state} of matches)items[r.id]={...state,checked:true};
-    save({...task,items},'checklist',true);
+    save({...task,items},'checklist',{scroll:true});
   });
 }
 function checklist(root,task,{rows,done,pending,count,canEdit},personal){
@@ -423,17 +427,37 @@ function dates(root,task){
   if(card)el(s,'p',card.checkCardDate,'sub');
   const cal=VisableCalendar.create(k=>labels[k],(k,f)=>({reminderCalendarDesc:t.my,reminderBefore7:text('7일 전','7 days before'),reminderBefore1:text('1일 전','1 day before')})[k]||f);
   const row=el(s,'form','','line screen');
-  const kind=select(row,t.schedule,Object.entries(labels),task.kind,'kind',()=>{});
+  const draft=dateDrafts.get(task.id)||task;
+  const kind=select(row,t.schedule,Object.entries(labels),draft.kind,'kind',remember);
   const date=el(el(row,'label',text('직접 입력한 날짜','Your date')),'input');
-  date.type='date';date.id='date';date.value=task.date;date.required=true;date.max='9999-12-30';date.min='0001-01-01';
-  row.onsubmit=e=>{e.preventDefault();if(VisableCalendar.valid(date.value))save({...task,date:date.value,kind:kind.value},'date');};
+  date.type='date';date.id='date';date.value=draft.date;date.required=true;date.max='9999-12-30';date.min='0001-01-01';
+  row.autocomplete='off';
+  row.onsubmit=e=>{
+    e.preventDefault();
+    if(VisableCalendar.valid(date.value))save({...task,date:date.value,kind:kind.value},'date',{applyDate:true});
+  };
   btn(row,t.apply,null,'','apply-date').type='submit';
+  const undo=btn(row,t.cancel,()=>{
+    kind.value=task.kind;date.value=task.date;remember();date.focus();
+  },'quiet','undo-date');
+  const pending=el(row,'small');
+  pending.id='pending-date';pending.setAttribute('role','status');
+  function remember(){
+    const dirty=kind.value!==task.kind||date.value!==task.date;
+    if(dirty)dateDrafts.set(task.id,{kind:kind.value,date:date.value});
+    else dateDrafts.delete(task.id);
+    undo.hidden=!dirty;
+    const message=dirty?text('아직 적용되지 않은 일정입니다.','Date changes have not been applied.'):'';
+    if(pending.textContent!==message)pending.textContent=message;
+  }
+  date.oninput=remember;date.onchange=remember;
+  remember();
   if(task.date){
     const item={id:task.id,type:task.kind,date:task.date};
     el(s,'strong',labels[task.kind]+' · '+task.date+' · '+cal.ddayLabel(cal.daysUntil(task.date)),'date');
     const bar=el(s,'div','','line screen');
     btn(bar,text('캘린더 파일 (.ics)','Calendar file (.ics)'),()=>cal.downloadIcs(item));
-    btn(bar,text('날짜 삭제','Clear date'),()=>save({...task,date:''},'date'));
+    btn(bar,text('날짜 삭제','Clear date'),()=>save({...task,date:''},'date',{applyDate:true}));
     const d=disclosure(s,'Google Calendar','screen');
     el(d,'p',text('Google로 보낼 내용','To be sent to Google')+' · '+[labels[task.kind],task.date,t.my].join(' / '));
     const a=link(d,text('Google에서 열기','Open in Google'),'#');
