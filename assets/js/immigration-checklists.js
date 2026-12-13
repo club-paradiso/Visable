@@ -453,6 +453,39 @@ function getDataset() {
   return state.datasets[state.procedure];
 }
 
+// Editions belong to the selected dataset. An older reference table is
+// retained as a separately dated link, never evidence for the current date.
+function sourceMonth(data) {
+  var value = data?.source_document_date;
+  if (typeof value==='string' && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value)) return value.replace('-','.');
+  return !value && state.releaseTag==='baseline-202609' ? '2026.09' : '';
+}
+
+function compilationDate(data) {
+  var value = data?.compiled_date;
+  if (typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+  var date = new Date(value+'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10)===value ? value.replace(/-/g,'.') : '';
+}
+
+var editionContext;
+function renderEdition(data, lang) {
+  if (editionContext?.data===data && editionContext.lang===lang) return;
+  var c = window.VisableChecklistText(lang);
+  var edition = sourceMonth(data);
+  var compiled = compilationDate(data);
+  var named = edition ? c.editionLabel+' '+edition : c.unconfirmedEdition;
+  var reference = named+' · '+c.reference;
+  var count = $('hero-meta-cases').textContent;
+  document.querySelector('#search-section .scope-note').textContent=count;
+  document.querySelector('#results .notice strong').textContent=reference;
+  document.querySelector('.cautions-content .caution-item:nth-child(2) p').textContent=reference+'. '+c.latestGuide;
+  document.querySelector('.footer-meta').textContent=[
+    named,compiled ? c.compiledOn+' '+compiled : '',count
+  ].filter(Boolean).join(' · ');
+  editionContext={data:data,lang:lang};
+}
+
 function activeRow(original) {
   var patch = state.nationalDrafts[original.id] || null;
   if (!patch) return original;
@@ -815,6 +848,7 @@ function render() {
   var dataset = getDataset();
   if (!dataset) return;
   var lang = state.lang || 'ko';
+  renderEdition(dataset,lang);
 
   target.setAttribute('aria-busy', 'true');
   var frag = document.createDocumentFragment();
@@ -935,7 +969,7 @@ window.addEventListener('pageshow',function(e){
   if (e.persisted && state.step===4 && state.selected_item) renderBaselineChecklist(state.selected_item);
 });
 
-function setStep(stepNumber) {
+function setStep(stepNumber, keepPosition) {
   var from=state.step;
   state.step = stepNumber;
   $('guided-discovery').dataset.step = String(stepNumber);
@@ -979,6 +1013,7 @@ function setStep(stepNumber) {
     renderGuidedStep4();
   }
 
+  if (keepPosition) return;
   if (from !== stepNumber) rememberStep(stepNumber < from);
   var container = $('guided-discovery');
   if (container) {
@@ -1229,12 +1264,9 @@ function renderGuidedStep4() {
     notice.hidden=!info.caution;
     notice.textContent=info.caution;
   }
-  var edition = getDataset().source_document_date;
-  // An active release can differ from the built-in snapshot. Only show an
-  // edition actually present on this dataset or the named baseline release.
-  var date = /^\d{4}-(?:0[1-9]|1[0-2])$/.test(edition) ? String(edition).replace('-', '.') :
-    state.releaseTag==='baseline-202609' ? '2026.09' : '';
-  $('summary-provenance').textContent = [date,window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line].filter(Boolean).join(' · ');
+  var labels = window.VisableChecklistText(state.lang);
+  var date = sourceMonth(getDataset()) || labels.unconfirmedEdition;
+  $('summary-provenance').textContent = date+' · '+labels.sourceLocation+' '+item.source_line;
   $('summary-provenance').dir = 'auto';
   $('summary-code-tag').dir = 'ltr';
   title.dir = 'auto';
@@ -1975,7 +2007,7 @@ function applyReleaseDatasets(release) {
 /* ------------------------------------------------------------------------- */
 /* MULTILINGUAL LOCALIZATION CONTROLLER (R4)                                 */
 /* ------------------------------------------------------------------------- */
-function updateLanguage(locale) {
+function updateLanguage(locale, deferList) {
   var loc = locale || (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
   state.lang = loc;
   prepareDocumentSearch(loc);
@@ -2220,14 +2252,11 @@ function updateLanguage(locale) {
 
   var caution2Strong = document.querySelector('.cautions-content .caution-item:nth-child(2) strong');
   if (caution2Strong) caution2Strong.textContent = t('cautionVersionTitle', null, '자료 기준 시점 및 검증 상태');
-  var caution2P = document.querySelector('.cautions-content .caution-item:nth-child(2) p');
-  if (caution2P) caution2P.textContent = t('cautionVersionDesc', null, '2026.09 · '+c.reference)
-    .replace('COMPILED_NEEDS_REVIEW', c.reference);
-
   var hikoreaBtn = document.querySelector('.official-links-row a.ext-btn:first-child');
   if (hikoreaBtn) hikoreaBtn.textContent = t('hikoreaBtn', null, '하이코리아 바로가기 (온라인 방문예약·전자민원) ↗');
   var snapshotBtn = document.querySelector('.official-links-row a.ext-btn.secondary-ext');
-  if (snapshotBtn) snapshotBtn.textContent = t('sourceSnapshotBtn', null, '이관 원문표 대조 확인 ↗');
+  var archivedTable = c.baselineTable+' · 2026.09 · 한국어 ↗';
+  if (snapshotBtn) snapshotBtn.textContent = archivedTable;
 
   var printBtnSpan = document.querySelector('#checklist-print-btn span:last-child');
   if (printBtnSpan) printBtnSpan.textContent = t('checklistPrintBtn', null, '체크리스트 인쇄 / PDF 저장');
@@ -2245,10 +2274,8 @@ function updateLanguage(locale) {
     input.nextElementSibling.textContent=loc==='ko'&&input.value==='registration'
       ? '외국인등록·거소신고' : getProcedureTitle(input.value,loc);
   });
-  document.querySelector('#search-section .scope-note').textContent='2026.09 · '+$('hero-meta-cases').textContent;
   document.querySelector('.filters .field:first-child small').textContent=c.byCode;
   document.querySelector('.filters .field:last-child small').textContent=c.noList;
-  document.querySelector('#results .notice strong').textContent='2026.09 · '+t('metaManualSource')+' · '+c.reference;
   document.querySelector('#results .notice p').textContent=c.latestGuide;
   var side=document.querySelector('.side-panel');
   side.setAttribute('aria-label',c.beforeVisit);
@@ -2258,8 +2285,8 @@ function updateLanguage(locale) {
     before[index].textContent=str;
   });
   side.querySelector('.aside-card a').textContent='HiKorea ↗';
-  side.querySelector('.aside-card a[href$=".md"]').textContent=journey.source+' · 한국어 ↗';
-  side.querySelector('.aside-details summary').textContent=c.notes+' · 한국어';
+  side.querySelector('.aside-card a[href$=".md"]').textContent=archivedTable;
+  side.querySelector('.aside-details summary').textContent=c.notes+' · 2026.09 · 한국어';
   side.querySelector('.aside-note').textContent=t('cautionApprovalDesc');
   $('common-notes').lang='ko';
   $('common-notes').dir='ltr';
@@ -2285,7 +2312,7 @@ function updateLanguage(locale) {
   } else if (state.step === 4) {
     renderGuidedStep4();
   }
-  render();
+  if (!deferList) render();
 }
 
 /* ------------------------------------------------------------------------- */
@@ -2315,6 +2342,7 @@ async function load() {
       state.datasets[t] = response[i];
     });
 
+    state.releaseTag = '';
     state.notes = response[3];
     state.overrides = Array.isArray(response[4].overrides) ? response[4].overrides : [];
     state.offices = Array.isArray(response[5].offices) ? response[5].offices : [];
@@ -2378,9 +2406,14 @@ async function load() {
     state.officeDrafts = safeRead(O_KEY);
 
     renderNotes();
-    updateLanguage(window.VisableI18n?.getLocale() || 'ko');
+    // Resolve procedure, scope and office before drawing the direct list.
+    // The registration view must not retain the default extension rows.
+    updateLanguage(window.VisableI18n?.getLocale() || 'ko',true);
     var resumed = restoreStep();
-    if (!resumed) handleUrlParams();
+    if (!resumed) {
+      handleUrlParams();
+      render();
+    }
     routeReady = true;
     if (!resumed && state.step>=2) rememberStep(true);
     if (state.step===1 && !history.state?.checklistWalk) {
@@ -2714,19 +2747,34 @@ $('operator-mode-toggle').addEventListener('click', function () {
   toggleOperatorMode();
 });
 
-// Legacy direct filters
+// A direct selection invalidates the old guided context, not the user's
+// saved progress. Preserve the list focus and avoid reopening the old
+// scenario on reload, even when session storage has been disabled.
+function applyProcedureFilter(value, anchor) {
+  var top = anchor?.getBoundingClientRect().top;
+  state.procedure = value;
+  state.limit = 30;
+  if (state.step>1) setStep(1,true);
+  if (!state.preview && !state.operator_mode) {
+    var url = new URL(location.href);
+    ['procedure','proc','status','code','scenario','office'].forEach(function (key) { url.searchParams.delete(key); });
+    try { history.replaceState(history.state,'',url.href); } catch { /* Optional on a restricted device. */ }
+    rememberStep(true);
+  }
+  render();
+  // The guided view above this radio can shrink by a whole checklist.
+  // Compensate only for the movement Safari/Chromium did not anchor.
+  if (anchor) {
+    var shift = anchor.getBoundingClientRect().top - top;
+    if (Math.abs(shift)>1) window.scrollBy({top:shift,behavior:'instant'});
+  }
+}
+
+// Direct filters
 document.querySelectorAll('[name="procedure"]').forEach(function (input) {
   input.addEventListener('change', function () {
     if (!input.checked) return;
-    state.procedure = input.value;
-    state.limit = 30;
-    render();
-    if (state.step > 1) {
-      state.status_code = '';
-      state.scenario_id = '';
-      state.selected_item = null;
-      setStep(1);
-    }
+    applyProcedureFilter(input.value, input);
   });
 });
 
@@ -2749,14 +2797,12 @@ $('office').addEventListener('change', function (e) {
 $('reset').addEventListener('click', function () {
   state.query = '';
   state.office = '';
-  state.procedure = 'extension';
-  state.limit = 30;
   $('query').value = '';
   $('office').value = '';
   if ($('checklist-office-select')) $('checklist-office-select').value = '';
   var rad = document.querySelector('[name="procedure"][value="extension"]');
   if (rad) rad.checked = true;
-  render();
+  applyProcedureFilter('extension');
   $('query').focus();
 });
 

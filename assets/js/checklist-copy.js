@@ -144,6 +144,23 @@
     'ar': ["نسخة", "الأصل", "الأصل ونسخة", "نسخة واحدة", "صورة شخصية واحدة", "أحضرها إذا كنت مسجلاً", "باسم الطفل، ولكل طفل إذا كان لديك أكثر من طفل", "شخص اعتباري في كوريا", "شهادة القبول الموحدة", "شهادة القيد الدراسي", "شهادة القيد الدراسي (طالب باحث)", "نسخة من عقد العمل الموحد"],
     'tr': ["Kopya", "Aslı", "Aslı ve kopyası", "Bir kopya", "Bir fotoğraf", "Kayıtlıysanız yanınızda getirin", "Çocuk adına, birden fazla çocuk varsa her biri için", "Kore’de yerleşik tüzel kişi", "Standart kabul belgesi", "Öğrenci belgesi", "Öğrenci belgesi (araştırma öğrencisi)", "Standart iş sözleşmesinin kopyası"],
   });
+  group('editionLabel unconfirmedEdition compiledOn baselineTable', {
+    'ko': ["매뉴얼 기준월", "매뉴얼 기준월 미확인", "편집일", "기존 원문표"],
+    'en': ["Manual edition", "Manual edition unconfirmed", "Compiled", "Baseline table"],
+    'zh-CN': ["手册版本", "手册版本待确认", "汇编日期", "原始对照表"],
+    'zh-TW': ["手冊版本", "手冊版本待確認", "彙編日期", "原始對照表"],
+    'ja': ["マニュアルの版", "マニュアルの版は未確認", "編集日", "元の対照表"],
+    'vi': ["Ấn bản cẩm nang", "Chưa xác nhận ấn bản cẩm nang", "Ngày biên soạn", "Bảng gốc để đối chiếu"],
+    'id': ["Edisi panduan", "Edisi panduan belum dikonfirmasi", "Tanggal penyusunan", "Tabel acuan awal"],
+    'tl': ["Edisyon ng manwal", "Hindi pa nakumpirma ang edisyon ng manwal", "Petsa ng pagtitipon", "Orihinal na talaan"],
+    'ru': ["Редакция руководства", "Редакция руководства не подтверждена", "Дата составления", "Исходная таблица"],
+    'uk': ["Редакція посібника", "Редакцію посібника не підтверджено", "Дата укладання", "Вихідна таблиця"],
+    'fr': ["Édition du manuel", "Édition du manuel non confirmée", "Date de compilation", "Tableau de référence initial"],
+    'es': ["Edición del manual", "Edición del manual sin confirmar", "Fecha de recopilación", "Tabla de referencia inicial"],
+    'de': ["Handbuchausgabe", "Handbuchausgabe nicht bestätigt", "Zusammengestellt am", "Ursprüngliche Tabelle"],
+    'ar': ["إصدار الدليل", "لم يتم تأكيد إصدار الدليل", "تاريخ التجميع", "الجدول المرجعي الأصلي"],
+    'tr': ["Kılavuz sürümü", "Kılavuz sürümü doğrulanmadı", "Derleme tarihi", "İlk referans tablosu"],
+  });
   for (const row of Object.values(copy)) Object.freeze(row);
   root.VisableChecklistText = lang => copy[lang] || copy.en;
 })(window);
