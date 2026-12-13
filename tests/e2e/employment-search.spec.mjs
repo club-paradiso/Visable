@@ -40,11 +40,19 @@ test('exact KSCO and KSIC have independent codes, children, leading zeros and no
   const positions = await page.evaluate(() =>
     ['.jc2-search-wrap', '.jc2-ai-btn', '#jcSearchStatus', '#jcResults'].map((selector) => {
       const rect = document.querySelector(selector).getBoundingClientRect();
-      return [rect.top, rect.bottom];
+      return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
     }),
   );
-  for (let i = 1; i < positions.length; i++)
-    expect(positions[i][0]).toBeGreaterThanOrEqual(positions[i - 1][1] - 1);
+  // The result toolbar stacks on phones and uses a two-column grid at 700px.
+  const [input, button, status, results] = positions;
+  if (page.viewportSize().width >= 700) {
+    expect(button.left).toBeGreaterThanOrEqual(input.right);
+    expect(Math.abs(button.top + button.bottom - input.top - input.bottom)).toBeLessThanOrEqual(2);
+  } else {
+    expect(button.top).toBeGreaterThanOrEqual(input.bottom - 1);
+  }
+  expect(status.top).toBeGreaterThanOrEqual(Math.max(input.bottom, button.bottom) - 1);
+  expect(results.top).toBeGreaterThanOrEqual(status.bottom - 1);
   await page.locator('.jc-code-children summary').click();
   await page.locator('.jc-code-children button').first().click();
   await expect(page.locator('#jcSearchInput')).toHaveValue('KSIC 22241');
