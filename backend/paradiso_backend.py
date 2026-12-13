@@ -35,7 +35,7 @@ from urllib.parse import quote
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from rate_limit import rate_limit
 from services import legal_evidence
 from services.law_grounding import (
@@ -7467,6 +7467,8 @@ class EnforcementExtractRequest(BaseModel):
 
 class EnforcementAnalyzeRequest(BaseModel):
     case_data: Dict[str, Any] = Field(alias="caseData")
+    baseline_only: StrictBool = Field(default=True, alias="baselineOnly")
+    include_prediction: StrictBool = Field(default=False, alias="includePrediction")
 
 
 ENFORCEMENT_STRUCTURED_SYSTEM_PROMPT = (

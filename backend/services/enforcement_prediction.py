@@ -332,9 +332,17 @@ def validate_ai_prediction(
         reasons.append("결과에 영향을 줄 수 있는 미확인 사실이 있습니다.")
     _apply_confidence_cap(payload, cap, reasons)
     try:
-        return EnforcementPrediction.model_validate(payload)
+        result = EnforcementPrediction.model_validate(payload)
     except ValidationError as exc:
         raise PredictionValidationError("prediction schema validation failed") from exc
+
+    # A type must be among the dispositions permitted for this exact case.
+    dispositions = list(result.alternative_dispositions)
+    if result.primary_disposition:
+        dispositions.append(result.primary_disposition)
+    if any(item.type not in baseline.legally_available_dispositions for item in dispositions):
+        raise PredictionValidationError("unsupported disposition for legal baseline")
+    return result
 
 
 def unavailable_prediction(
@@ -371,9 +379,18 @@ async def predict_enforcement_outcome(
         result = provider(prompt)
         if inspect.isawaitable(result):
             result = await result
-        return validate_ai_prediction(result, case, baseline, evidence)
+        prediction = validate_ai_prediction(result, case, baseline, evidence)
+        # A valid transport envelope with only uncertainty or limitations is a
+        # valid response to the schema probe. It contains no user-facing estimate.
+        money = prediction.monetary_prediction
+        if prediction.status == "UNAVAILABLE" or not (
+            (money and money.predicted_likely_range)
+            or prediction.primary_disposition
+            or prediction.alternative_dispositions
+        ):
+            return unavailable_prediction(baseline, evidence)
+        return prediction
     except Exception as exc:
-        # Log only the exception class/message. Never log the prompt, case facts,
-        # provider answer, or evidence payload; those can contain sensitive facts.
-        logger.warning("enforcement_prediction_unavailable: %s: %s", type(exc).__name__, str(exc)[:200])
+        # Exception messages themselves can contain a case or a model response.
+        logger.warning("enforcement_prediction_unavailable: %s", type(exc).__name__)
         return unavailable_prediction(baseline, evidence)

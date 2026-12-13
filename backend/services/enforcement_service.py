@@ -651,6 +651,35 @@ def _merge_extracted_facts(extracted: StructuredCase, fallback: StructuredCase) 
     return extracted
 
 
+def public_enforcement_case(data: dict) -> StructuredCase:
+    """Accept only typed codes and facts on the public prediction boundary.
+
+    Rebuild missing-fact labels and exclude any caller-supplied free text.
+    Deterministic extractors still return their warnings for the confirmation UI.
+    """
+    case = StructuredCase.model_validate(data)
+    if case.status_of_stay is not None and not re.fullmatch(
+        r"[A-Z]-[0-9]{1,2}(?:-[A-Z]?[0-9]{1,2}[A-Z]?)?", case.status_of_stay
+    ):
+        raise ValueError("invalid status")
+    if case.occupation_code is not None and not re.fullmatch(r"S?[0-9]{3,5}", case.occupation_code):
+        raise ValueError("invalid occupation")
+    codes = list(case.violation_candidates)
+    if case.violation_code is not None:
+        codes.append(case.violation_code)
+    if not set(codes).issubset(_ALLOWED_VIOLATION_CODES):
+        raise ValueError("invalid code")
+    case.nationality = case.ability_to_pay = None
+    if case.activity != "취업활동":
+        case.activity = None
+    if case.workplace_type != "음식점":
+        case.workplace_type = None
+    case.extraction_warnings = []
+    case.unknown_facts = []
+    case.unknown_facts = _unknown_facts_for(case)
+    return case
+
+
 async def extract_structured_case(
     text: str,
     *,

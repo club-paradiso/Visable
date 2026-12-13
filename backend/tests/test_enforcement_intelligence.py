@@ -6,6 +6,7 @@ import os
 import sys
 import time
 import unittest
+from unittest.mock import AsyncMock, patch
 from datetime import date
 from pathlib import Path
 
@@ -301,6 +302,48 @@ class ApiContractTests(unittest.TestCase):
         response = self.client.post("/api/enforcement/analyze", json={"caseData": sample_case().public_dict()})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["legalBaseline"]["baselineAmountKrw"], 2_000_000)
+
+    def test_sensitive_input_does_not_reach_model_or_response(self):
+        provider = AsyncMock()
+        with patch.object(self.pb, "OPENROUTER_API_KEY", "synthetic"), patch.object(
+            self.pb, "_enforcement_ai_provider", provider
+        ):
+            for text in ("Ｍ１２３Ａ４５６７입니다", "010-1234-0000", "비자 test@invalid.test입니다"):
+                resp = self.client.post("/api/enforcement/extract", json={"text": text})
+                self.assertEqual(resp.status_code, 422)
+                self.assertNotIn(text, resp.text)
+            # Even an ambiguous case that the provider previously tried to fill
+            # in stays on the deterministic path.
+            resp = self.client.post("/api/enforcement/extract", json={"text": "자격을 모르겠어요"})
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("no-store", resp.headers["cache-control"])
+            provider.assert_not_called()
+
+    def test_external_prediction_requires_a_deliberate_choice_and_only_typed_facts(self):
+        data = sample_case().public_dict()
+        data.update({
+            "unknownFacts": ["test-narrative"], "extractionWarnings": ["test-narrative"],
+            "nationality": "test-narrative", "workplaceType": "test-narrative",
+        })
+        mocked = AsyncMock(return_value={"body": {}})
+        with patch.object(self.pb, "OPENROUTER_API_KEY", "synthetic"), patch.object(
+            self.pb, "_enforcement_ai_provider", mocked
+        ):
+            for opts in ({}, {"baselineOnly": False}, {"includePrediction": True},
+                         {"baselineOnly": False, "includePrediction": False}):
+                resp = self.client.post("/api/enforcement/analyze", json={"caseData": data, **opts})
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("no-store", resp.headers["cache-control"])
+                self.assertNotIn("modelId", resp.json()["prediction"])
+                self.assertNotIn("test-narrative", resp.text)
+            mocked.assert_not_called()
+            resp = self.client.post("/api/enforcement/analyze", json={
+                "caseData": data, "baselineOnly": False, "includePrediction": True,
+            })
+            self.assertEqual(resp.status_code, 200)
+            mocked.assert_awaited_once()
+            self.assertNotIn("test-narrative", mocked.await_args.args[0])
+            self.assertEqual(resp.json()["prediction"]["status"], "UNAVAILABLE")
 
     def test_invalid_case_rejected(self):
         response = self.client.post("/api/enforcement/analyze", json={"caseData": {"unknown": "field"}})

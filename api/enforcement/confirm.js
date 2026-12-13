@@ -1,5 +1,7 @@
 'use strict';
 
+const { publicFacts } = require('../../lib/enforcement-public');
+
 const DEFAULT_MODEL = 'google/gemma-4-31b-it:free';
 const SAFE_FIELDS = [
   'statusOfStay',
@@ -95,11 +97,11 @@ function buildPrompt(caseData, locale) {
 }
 
 module.exports = async function handler(request, response) {
+  response.setHeader('Cache-Control', 'private, no-store');
   if (request.method === 'GET') {
     return response.status(200).json({
       service: 'visable-enforcement-confirmation-humanizer',
       status: 'ok',
-      model: String(process.env.ENFORCEMENT_CONFIRM_MODEL || DEFAULT_MODEL),
       role: 'copy-only-no-legal-judgment',
     });
   }
@@ -115,7 +117,10 @@ module.exports = async function handler(request, response) {
     catch { return response.status(400).json({ detail: 'invalid JSON body' }); }
   }
 
-  const caseData = safeCase(payload.caseData);
+  let caseData;
+  try { caseData = safeCase(publicFacts(payload.caseData)); }
+  catch { return response.status(422).json({ detail: 'invalid structured enforcement case' }); }
+  if (payload.allowCopy !== true) return response.status(200).json({ mode: 'unavailable', summary: null });
   if (!caseData) return response.status(422).json({ detail: 'invalid structured enforcement case' });
 
   const key = String(process.env.OPENROUTER_API_KEY || '').trim();
@@ -163,8 +168,7 @@ module.exports = async function handler(request, response) {
     }
 
     return response.status(200).json({
-      mode: 'gemma',
-      model: String(result?.model || model),
+      mode: 'assisted',
       summary,
     });
   } catch (error) {

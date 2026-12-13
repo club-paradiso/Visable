@@ -3,11 +3,39 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 let structuredCase = null;
 let currentStep = 1;
+let replaying = false;
 let analysisSequence = 0;
 let sessionNarrative = '';
 let sessionLocale = 'ko-KR';
 const skippedClarifications = new Set();
-const analysisCache = new Map();
+let currentRequest = null;
+let displayedBaseline = null;
+let displayedResult = null;
+const copy = key => window.VisableEnforcementCopy.text(key);
+
+function cancelRequest() {
+  analysisSequence++;
+  currentRequest?.abort();
+  currentRequest = null;
+  setBusy($('#case-form'), false);
+  setBusy($('#confirm-form'), false);
+  setLoading(false);
+  $('#analysis-cancel').hidden = true;
+  $('#result-root').removeAttribute('aria-busy');
+  $('#result-root').inert = false;
+}
+
+function evidenceItem(url, title, subtitle) {
+  const text = `<strong>${escapeHtml(title)}</strong><br><span class="subtle">${escapeHtml(subtitle)}</span>`;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
+      /(^|\.)(law|moj|hikorea|immigration|scourt|lawinfo|easylaw)\.go\.kr$/i.test(parsed.hostname)) {
+      return `<a class="evidence-item" href="${escapeHtml(parsed.href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+    }
+  } catch { /* display the citation even when there's no safe link */ }
+  return `<div class="evidence-item">${text}</div>`;
+}
 
 const violationLabels = {
   STATUS_OUTSIDE_ACTIVITY_ART20: '체류자격에서 허용된 범위를 벗어난 활동을 필요한 허가 없이 한 상황',
@@ -65,6 +93,13 @@ function resolveAssessmentDate() {
 }
 
 function showStep(number, { scroll = true } = {}) {
+  if (number !== currentStep && !replaying) {
+    // History tracks just the step. Never put the narrative or facts in a URL,
+    // history state, browser storage or outgoing links.
+    const next = { visableCase: number };
+    if (number > currentStep) history.pushState(next, '');
+    else history.replaceState(next, '');
+  }
   currentStep = number;
   document.body.dataset.enforcementStep = String(number);
   let activeSection = null;
@@ -81,9 +116,12 @@ function showStep(number, { scroll = true } = {}) {
     else button.removeAttribute('aria-current');
   });
   if (scroll && activeSection) {
+    // Focus synchronously. A deferred heading focus can steal the first edit
+    // after WebKit restores history and leave a previous case in the field.
+    activeSection.querySelector('h2')?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
+      if (currentStep !== number || !activeSection.querySelector('h2')?.matches(':focus')) return;
       activeSection.scrollIntoView({ block: 'start', behavior: 'auto' });
-      activeSection.querySelector('h2')?.focus({ preventScroll: true });
     });
   }
 }
@@ -100,7 +138,12 @@ function setBusy(form, active) {
   if (!form) return;
   form.setAttribute('aria-busy', String(active));
   const submit = form.querySelector('button[type="submit"]');
-  if (submit) submit.disabled = active;
+  if (submit) submit.disabled = active ||
+    (form.id === 'confirm-form' && Boolean(structuredCase && clarificationFor(structuredCase)));
+  if (form.id === 'case-form') {
+    $('#case-text').readOnly = active;
+    for (const field of $$('button[data-example], #assessment-date, #assessment-date-today', form)) field.disabled = active;
+  }
 }
 
 function setError(target, message = '') {
@@ -116,12 +159,14 @@ async function request(path, payload, { timeoutMs = 30000 } = {}) {
 
   const url = `${apiBase}${path}`;
   const controller = new AbortController();
+  currentRequest = controller;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload), cache: 'no-store', signal: controller.signal,
+      redirect: 'error', referrerPolicy: 'no-referrer',
     });
     // Keep the abort active through the body, not just until response headers.
     if (!(response.headers.get('content-type') || '').includes('application/json')) {
@@ -130,6 +175,7 @@ async function request(path, payload, { timeoutMs = 30000 } = {}) {
     const data = await response.json();
     if (!response.ok) {
       const friendly = {
+        'check case text': copy('privacy'),
         'case text is required': '사례 설명을 입력해 주세요.',
         'invalid assessmentDate': '분석 기준일 형식을 확인해 주세요.',
         'invalid structured enforcement case': '확인한 사실 중 형식이 맞지 않는 항목이 있습니다. 입력값을 다시 확인해 주세요.',
@@ -144,6 +190,7 @@ async function request(path, payload, { timeoutMs = 30000 } = {}) {
     throw error;
   } finally {
     clearTimeout(timer);
+    if (currentRequest === controller) currentRequest = null;
   }
 }
 
@@ -251,7 +298,7 @@ function displayValue(value, fallback = '확인되지 않음') {
   return String(value);
 }
 
-function renderFactList(caseData) {
+function factListHtml(caseData) {
   const facts = [
     ['체류자격', displayValue(caseData.statusOfStay)],
     ['상황', caseData.violationCode ? (violationLabels[caseData.violationCode] || caseData.violationCode) : '정확한 유형을 더 확인해야 함'],
@@ -266,14 +313,32 @@ function renderFactList(caseData) {
     ['자진신고·자진방문', caseData.voluntaryDisclosure == null ? '확인되지 않음' : (caseData.voluntaryDisclosure ? '예' : '아니요')],
     ['적발·사범조사 시작', caseData.investigationStarted == null ? '확인되지 않음' : (caseData.investigationStarted ? '예' : '아니요')],
   ];
-  $('#confirmed-facts').innerHTML = facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
+  const dates = {
+    assessmentDate: '분석 기준일', violationStartDate: '시작일', violationEndDate: '종료일',
+    workplaceChangeDate: '근무처 변경일', newWorkplaceStartDate: '새 근무 시작일', applicationOrReportDate: '신청·신고일',
+  };
+  for (const [key, title] of Object.entries(dates)) {
+    if (caseData[key]) facts.push([title, caseData[key]]);
+  }
+  for (const [key, title] of Object.entries({
+    employerConsent: '이전 고용주 동의', alienRegistered: '외국인등록', falseRepresentation: '허위·위조 관련 사실',
+    workplaceChangeAuthorized: '근무처 변경 허가', registrationExceptionUsed: '이전 등록 예외 사용',
+    overseasOnlineSeller: '해외 온라인 상품 판매', meetsNewWorkplaceQualifications: '새 근무처 자격요건 충족',
+    actuallyStartedWork: '실제 근무 시작', employerInvolvement: '고용주 관여',
+  })) {
+    if (typeof caseData[key] === 'boolean') facts.push([title, caseData[key] ? '예' : '아니요']);
+  }
+  if (caseData.activity) facts.push(['활동', caseData.activity]);
+  if (caseData.workplaceType) facts.push(['근무 장소 유형', caseData.workplaceType]);
+  return facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
 }
 
 function renderConfirmationNotes(caseData) {
   const warnings = caseData.extractionWarnings || [];
+  $('#confirmation-warning').textContent = '';
   const unknown = caseData.unknownFacts || [];
   const notes = [];
-  if (warnings.length) notes.push(`<strong>확인이 필요한 해석</strong><ul>${warnings.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
+  if (warnings.length) $('#confirmation-warning').textContent = '확인이 필요한 해석 · ' + warnings.join(' ');
   if (unknown.length) notes.push(`<strong>아직 확인되지 않은 정보</strong><ul>${unknown.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
   const target = $('#confirmation-notes');
   target.innerHTML = notes.join('');
@@ -446,6 +511,7 @@ function clarificationFor(caseData) {
 
 function renderClarification(caseData) {
   const card = $('#clarification-card');
+  const answering = card.contains(document.activeElement);
   const answers = $('#clarification-answers');
   const question = clarificationFor(caseData);
   const primary = $('#confirm-primary');
@@ -453,18 +519,22 @@ function renderClarification(caseData) {
   primary.disabled = Boolean(question);
   answers.innerHTML = '';
 
-  if (!question) return;
+  if (!question) {
+    if (answering) primary.focus();
+    return;
+  }
+  if (answering) $('#clarification-question').focus();
   $('#clarification-question').textContent = question.question;
 
   if (question.type === 'choice') {
     answers.innerHTML = `${question.options.map((option) => `<button type="button" class="clarification-option" data-clarify-value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</button>`).join('')}
-      <button type="button" class="clarification-option clarification-option--muted" data-clarify-skip="${escapeHtml(question.kind)}">잘 모르겠어요</button>`;
+      <button type="button" class="clarification-option clarification-option--muted" data-clarify-skip="${escapeHtml(question.kind)}" lang="${document.documentElement.lang}">${escapeHtml(copy("unknown"))}</button>`;
   } else {
     const type = question.type === 'number' ? 'number' : 'text';
     const attrs = type === 'number' ? 'min="0" max="36500" inputmode="numeric"' : 'maxlength="20" autocomplete="off"';
     const picks = (question.quickPicks || []).map(([value, label]) => `<button type="button" class="clarification-chip" data-clarify-value="${escapeHtml(value)}">${escapeHtml(label)}</button>`).join('');
     answers.innerHTML = `${picks ? `<div class="clarification-chips" role="group" aria-label="자주 쓰는 체류자격">${picks}</div><p class="field-hint">목록에 없으면 직접 입력하세요. 관광으로 들어왔다면 여권·사증에 적힌 코드(B-1, B-2, C-3 등)를 확인해 주세요.</p>` : ''}<div class="clarification-input-row"><input id="clarification-input" type="${type}" ${attrs} placeholder="${escapeHtml(question.hint || '')}" aria-label="${escapeHtml(question.question)}"><button type="button" class="primary-button secondary-button--small" id="clarification-apply">확인</button></div>
-      <button type="button" class="clarification-option clarification-option--muted" data-clarify-skip="${escapeHtml(question.kind)}">잘 모르겠어요</button>`;
+      <button type="button" class="clarification-option clarification-option--muted" data-clarify-skip="${escapeHtml(question.kind)}" lang="${document.documentElement.lang}">${escapeHtml(copy("unknown"))}</button>`;
   }
 
   $$('[data-clarify-value]', answers).forEach((button) => button.addEventListener('click', () => {
@@ -487,7 +557,7 @@ function renderClarification(caseData) {
         commit();
       }
     });
-    input.focus({ preventScroll: true });
+    if (answering) input.focus({ preventScroll: true });
   }
 }
 
@@ -497,7 +567,11 @@ function applyClarification(kind, rawValue) {
 
   if (kind === 'statusOfStay') {
     if (!value) return setError($('#confirm-error'), '체류자격을 입력하거나 잘 모르겠어요를 선택해 주세요.');
-    structuredCase.statusOfStay = normalizeStatus(value);
+    const status = normalizeStatus(value.normalize('NFKC'));
+    if (!/^[A-Z]-\d{1,2}(?:-[A-Z]?\d{1,2}[A-Z]?)?$/.test(status)) {
+      return setError($('#confirm-error'), '체류자격 코드만 적어 주세요. 예: D-2, E-7-4. 모르면 잘 모르겠어요를 선택하세요.');
+    }
+    structuredCase.statusOfStay = status;
     removeUnknownFacts(structuredCase, ['체류자격']);
     deriveViolationAfterStatus(structuredCase);
   } else if (kind === 'workplaceRegime') {
@@ -513,7 +587,9 @@ function applyClarification(kind, rawValue) {
     if (value === 'ADDITION') structuredCase.previousEmploymentEndReason = 'NOT_ENDED';
   } else if (kind === 'occupationCode') {
     if (!value) return setError($('#confirm-error'), '직종코드를 입력하거나 잘 모르겠어요를 선택해 주세요.');
-    structuredCase.occupationCode = value.replace(/\s+/g, '').toUpperCase().slice(0, 12);
+    const occupation = value.normalize('NFKC').replace(/\s+/g, '').toUpperCase();
+    if (!/^S?\d{3,5}$/.test(occupation)) return setError($('#confirm-error'), '숫자 3~5자리 또는 S로 시작하는 직종코드만 적어 주세요.');
+    structuredCase.occupationCode = occupation;
   } else if (kind === 'previousEmploymentEndReason') {
     const allowed = ['CONTRACT_EXPIRED', 'RESIGNED_MID_CONTRACT', 'DISMISSED_OWN_FAULT', 'DISMISSED_NO_OWN_FAULT', 'EMPLOYER_CLOSED', 'OTHER'];
     if (!allowed.includes(value)) return setError($('#confirm-error'), '실제 상황과 가장 가까운 항목을 선택해 주세요.');
@@ -531,7 +607,7 @@ function applyClarification(kind, rawValue) {
     // one statement as two independent facts.
   } else if (kind === 'durationDays') {
     const days = Number(value);
-    if (!Number.isInteger(days) || days < 0 || days > 36500) return setError($('#confirm-error'), '기간을 일수로 입력해 주세요.');
+    if (!/^\d+$/.test(value) || !Number.isInteger(days) || days < 0 || days > 36500) return setError($('#confirm-error'), '기간을 일수로 입력해 주세요.');
     structuredCase.durationDays = days;
     removeUnknownFacts(structuredCase, ['위반기간', '위반 시작일']);
   } else if (kind === 'violationCode') {
@@ -607,31 +683,17 @@ function renderAccuracyCard(caseData) {
 
 function renderConfirmation(caseData) {
   $('#confirmation-summary').textContent = deterministicSummary(caseData);
-  renderFactList(caseData);
+  $('#confirmed-facts').innerHTML = factListHtml(caseData);
   renderConfirmationNotes(caseData);
   renderClarification(caseData);
   renderAccuracyCard(caseData);
-}
-
-function analysisFingerprint(caseData) {
-  const keys = [
-    'statusOfStay', 'violationCode', 'durationDays', 'priorViolations',
-    'authorizationObtained', 'workplaceChangeAuthorized', 'workplaceRegime', 'workplaceRegimeSource',
-    'occupationCode', 'workplaceChangeType', 'previousEmploymentEndReason', 'employerConsent',
-    'alienRegistered', 'registrationExceptionUsed', 'overseasOnlineSeller', 'meetsNewWorkplaceQualifications', 'actuallyStartedWork',
-    'workplaceChangeDate', 'applicationOrReportDate', 'procedureStatus',
-    'voluntaryDisclosure',
-    'investigationStarted', 'falseRepresentation', 'violationStartDate',
-    'violationEndDate', 'assessmentDate'
-  ];
-  return JSON.stringify(keys.map((key) => caseData?.[key] ?? null));
 }
 
 const won = (value) => value == null ? '산출 불가' : `${Number(value).toLocaleString('ko-KR')}원`;
 const range = (value) => !value ? '예상 범위 산출 불가' : `${won(value.minimumKrw)} – ${won(value.maximumKrw)}`;
 const confidenceLabels = { VERY_HIGH: '매우 높음', HIGH: '높음', MEDIUM: '중간', LOW: '낮음', VERY_LOW: '매우 낮음', INSUFFICIENT: '근거 부족' };
 const likelihoodLabels = { VERY_HIGH: '매우 높음', HIGH: '높음', MODERATE: '중간', LOW: '낮음', VERY_LOW: '매우 낮음', UNKNOWN: '특정 어려움' };
-const groundingLabels = { VERIFIED: '법령 원문 대조 완료', AUDIT_ONLY: '법령 원문 대조 중', LIMITED: '법령 원문 일부 대조', UNAVAILABLE: '저장된 법령 기준' };
+const groundingLabels = { VERIFIED: '법령 원문 대조 완료', AUDIT_ONLY: '법령 원문 참고 · 적용 여부는 미확정', LIMITED: '법령 원문 일부 대조', UNAVAILABLE: '저장된 법령 기준' };
 const dispositionLabels = {
   STAY_PERMISSION_DISADVANTAGE: '체류허가상 불이익',
   DEPARTURE_ORDER: '출국명령',
@@ -788,7 +850,7 @@ function wireNextStep() {
   }
   $('[data-next-step-back]')?.addEventListener('click', (event) => {
     if (event.currentTarget.hasAttribute('data-reset-workplace-regime') && structuredCase) structuredCase.workplaceRegime = null;
-    analysisSequence++;
+    cancelRequest();
     skippedClarifications.delete('violationCode');
     // Re-open every workplace fact question so an edited answer immediately
     // re-runs the determination (the analysis fingerprint also changes).
@@ -824,7 +886,9 @@ function disposition(item, primary = false) {
 function emptyDispositionHtml(baseline, prediction) {
   const allowed = baseline.legallyAvailableDispositions || [];
   const reason = baseline.status !== 'AVAILABLE'
-    ? (needsExactDates(baseline) ? '위 “다음 단계”에서 날짜를 넣으면 처분 예상도 함께 계산해요.' : '위반 유형과 기간이 정해지면 처분 예상도 함께 계산해요.')
+    ? (needsExactDates(baseline) ? '정확한 날짜를 넣어 적용 기준을 다시 확인해 주세요.' : '해당하는 법령 기준을 먼저 확인해야 합니다.')
+    : prediction.status === 'NOT_REQUESTED'
+      ? '적용 가능성이 있는 처분을 법령에서 확인하세요. 실제로 어떤 처분을 받을지는 결정되지 않았습니다.'
     : prediction.status === 'UNAVAILABLE'
       ? 'AI 예상을 이번에 받지 못해 처분 가능성 순위는 비워 두었어요. 아래 “AI 예상 다시 확인”으로 다시 시도할 수 있어요.'
       : '이 사실관계만으로는 가장 유력한 처분을 하나로 좁히기 어려웠어요.';
@@ -866,12 +930,11 @@ function verdictSentence(baseline, prediction, grounding) {
 function accuracyBoostCard(caseData) {
   const html = accuracyQuestionsHtml(caseData);
   if (!html) return '';
-  return `<section class="accuracy-card accuracy-card--result" id="result-accuracy" aria-labelledby="result-accuracy-title">
-    <p class="card-kicker">예상 정확도 올리기</p>
-    <h3 id="result-accuracy-title">아래에 답하면 바로 다시 계산해요.</h3>
-    <p class="subtle">모르는 사실은 “모름”으로 남겨 두고, 그만큼 신뢰도를 낮춰 계산하고 있어요.</p>
+  return `<details class="accuracy-card accuracy-card--result" id="result-accuracy">
+    <summary>선택 사항을 확인하고 다시 계산하기</summary>
+    <p class="subtle">모르는 사실은 답하지 않아도 됩니다. 답하면 법령 기준을 다시 확인합니다.</p>
     ${html}
-  </section>`;
+  </details>`;
 }
 
 function resultNotice(className, title, body) {
@@ -884,8 +947,8 @@ function renderAnalysisLoading() {
     <div class="analysis-loading" role="status">
       <span class="loading-spinner" aria-hidden="true"></span>
       <div>
-        <strong>법령 기준과 예상 처분을 분석하고 있어요.</strong>
-        <p>공식 근거와 AI 응답을 함께 검증하므로 보통 수 초가 걸립니다. 이 화면에서 결과가 바로 이어집니다.</p>
+        <strong>법령 기준을 확인하고 있어요.</strong>
+        <p>확인한 사실과 적용할 수 있는 기준을 대조합니다.</p>
       </div>
     </div>`;
 }
@@ -911,24 +974,32 @@ function determinationCard(data) {
   if (!det) return '';
   const list = (items) => (items || []).length
     ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
-  const evidence = (det.evidence || []).map((source) => `<a class="evidence-item" href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(source.title)}</strong><br><span class="subtle">${escapeHtml(source.authority)} · 시행 ${escapeHtml(source.effectiveDate || '')}</span></a>`).join('');
+  const evidence = (det.evidence || []).map((source) => evidenceItem(source.url, source.title, `${source.authority || ''} · 시행 ${source.effectiveDate || ''}`)).join('');
   return `<article class="result-lead determination-card">
     <p class="card-kicker">근무처 변경·추가 판별 · 참고 분석이며 공식 처분 확정은 아닙니다</p>
     <h3>판별 결과: ${escapeHtml(regimeLabels[det.regime] || det.regime)} <span class="tag">${escapeHtml(determinationStatusLabels[det.determinationStatus] || det.determinationStatus)}</span></h3>
     ${det.regime === 'UNRESOLVED' ? `<p>지금까지 확인된 사실만으로는 사전허가 대상인지 사후신고 대상인지 확정할 수 없습니다. 가능한 경로는 두 가지입니다. <strong>사전허가 대상이면</strong> 근무 기간에 따른 범칙금 기준이 적용될 수 있고, <strong>사후신고 대상이면</strong> 범칙금이 아니라 과태료(법정 상한 200만원) 검토 대상입니다. 어느 쪽인지 확정되기 전에는 금액을 하나로 제시하지 않습니다.</p>` : ''}
+    <details><summary>판별에 쓰인 사실과 적용 예외</summary>
     ${det.verifiedFacts?.length ? `<div><strong>판별에 쓰인 사실</strong>${list(det.verifiedFacts)}</div>` : ''}
     ${det.exceptionsChecked?.length ? `<div><strong>확인한 고시 요건·적용제외</strong>${list(det.exceptionsChecked)}</div>` : ''}
+    </details>
     ${det.missingFacts?.length ? `<div><strong>아직 확인할 사항</strong>${list(det.missingFacts)}${det.nextQuestions?.length ? `<p class="subtle">확인 방법: 외국인등록증(체류자격·직종), 고용계약서와 계약종료 확인 자료, 허가서·신고 접수증을 보거나 관할 출입국·외국인관서(☎1345)에 문의해 주세요.</p>` : ''}</div>` : ''}
     ${det.warnings?.length ? `<div><strong>주의</strong>${list(det.warnings)}</div>` : ''}
     ${det.effectiveLawVersion ? `<p class="subtle">적용 법령 버전: ${escapeHtml(det.effectiveLawVersion)}</p>` : ''}
-    ${evidence ? `<div class="evidence-list">${evidence}</div>` : ''}
+    ${evidence ? `<details><summary>근무처 관련 근거</summary><div class="evidence-list">${evidence}</div></details>` : ''}
   </article>`;
 }
 
 function renderResult(data) {
+  displayedResult = data;
+  const optional = data.predictionOptional === true;
+  $('#result-status').textContent = data.analysisPending ? copy('waiting') : '';
+  $('#analysis-cancel').hidden = !data.analysisPending;
   $('#result-root').setAttribute('aria-busy', String(Boolean(data.analysisPending)));
   const baseline = data.legalBaseline || {};
-  const prediction = data.prediction || {};
+  const prediction = optional ? {
+    status: 'NOT_REQUESTED', evidence: data.prediction?.evidence, similarCases: data.prediction?.similarCases,
+  } : data.prediction || {};
   const grounding = data.lawGrounding || {};
   const monetary = prediction.monetaryPrediction;
   const confidence = prediction.confidence || { level: 'INSUFFICIENT', reasons: [] };
@@ -936,6 +1007,9 @@ function renderResult(data) {
   const similar = prediction.similarCases || [];
   const limitations = prediction.limitations || [];
   const displayLimitations = [...new Set(limitations.map(plainLimitation).filter(Boolean))];
+  const legalLimits = [...new Set([
+    ...((grounding.limitations || [])), ...((data.precedentGrounding?.limitations || [])),
+  ].map(plainLimitation).filter(Boolean))];
   const groundingLabel = groundingLabels[grounding.status] || '실시간 검증 없음 · 저장된 법령 기준';
   const baselineReady = baseline.status === 'AVAILABLE';
   // Failure categories are internal codes. Whatever the cause, the user
@@ -975,7 +1049,10 @@ function renderResult(data) {
     ? '법령 기준이 정해지면 AI 예상도 이어서 계산합니다. 위 “다음 단계”를 먼저 진행해 주세요.'
     : null;
 
-  const showVerdict = !data.analysisPending && baselineReady;
+  const proposed = !optional && baselineReady && !data.analysisPending && prediction.status !== 'UNAVAILABLE';
+  const showVerdict = proposed && Boolean(monetary || prediction.primaryDisposition || prediction.alternativeDispositions?.length);
+  const allowOptional = optional && baselineReady;
+  const hasAllowed = Boolean(baseline.legallyAvailableDispositions?.length);
   const caseForQuestions = data.case || structuredCase;
   const stayImpact = (prediction.stayImpact || []).filter(Boolean);
   const moneyReasons = monetary?.rationale || [];
@@ -989,7 +1066,7 @@ function renderResult(data) {
       <p class="verdict-confidence">예측 신뢰도 <strong>${escapeHtml(confidenceLabels[confidence.level] || confidence.level)}</strong>${(prediction.unresolvedFactors || []).length ? ` · 확인 안 된 사실 ${(prediction.unresolvedFactors || []).length}개` : ''}</p>
     </section>` : ''}
     ${!data.analysisPending ? optionalLawDateCard(data.case || structuredCase, baseline, grounding) : ''}
-    <div class="result-summary${baselineReady ? '' : ' result-summary--blocked'}">
+    <div class="result-summary${optional ? ' result-summary--single' : ''}${baselineReady ? '' : ' result-summary--blocked'}">
       <article class="result-card baseline">
         <p class="card-kicker">법령 기준 · 계산식으로 산출</p>
         <h3>법령 기준</h3>
@@ -998,11 +1075,13 @@ function renderResult(data) {
         <p>법정 조정 가능 범위: <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
         ${baseline.violationLabel ? `<p class="subtle">적용 기준: ${escapeHtml(baseline.violationLabel)}</p>` : ''}
         <p><span class="tag">${escapeHtml(groundingLabel)}</span></p>
+        ${legalLimits.length ? `<p class="subtle">${escapeHtml(legalLimits.join(' '))}</p>` : ''}
+        ${allowOptional && grounding.status !== 'VERIFIED' ? `<button type="button" id="verify-law" class="secondary-button">${data.checkedSources ? '원문 대조 다시 시도' : 'AI 없이 법령·판례 원문 대조'}</button>` : ''}
         ${(baseline.missingFacts || []).length && !datesRequested ? `<div class="baseline-boundary-note" role="status"><strong>추가 확인 필요</strong><ul>${baseline.missingFacts.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}
         ${(baseline.assumptions || []).length ? `<ul class="baseline-assumptions">${baseline.assumptions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
         ${boundaryNotice}
       </article>
-      <article class="result-card prediction">
+      ${optional ? '' : `<article class="result-card prediction">
         <p class="card-kicker">AI 보조 분석 · 법정 범위 안에서만</p>
         <h3>처분 전망</h3>
         <p class="subtle">예상 범칙금 범위</p>
@@ -1012,17 +1091,29 @@ function renderResult(data) {
         ${moneyReasons.length ? `<div class="money-reasons"><strong>이 범위인 이유</strong>${factors(moneyReasons)}</div>` : ''}
         <p class="subtle">${escapeHtml(modelLabel)}</p>
         ${aiBody ? '' : degradedNotice}
-      </article>
+      </article>`}
     </div>
 
-    ${showVerdict ? accuracyBoostCard(caseForQuestions) : ''}
+    ${allowOptional ? `<section class="case-prediction-choice" aria-labelledby="prediction-title" lang="${document.documentElement.lang}" dir="${document.documentElement.dir}">
+      <h3 id="prediction-title">${escapeHtml(copy('option'))}</h3>
+      <p id="case-disclosure">${escapeHtml(copy('consent'))}</p>
+      <details>
+        <summary>${escapeHtml(copy('details'))}</summary>
+        <dl class="fact-list" lang="ko" dir="ltr">${factListHtml(caseForQuestions)}</dl>
+      </details>
+      <button type="button" id="predict-once"  aria-describedby="case-disclosure" class="secondary-button">${escapeHtml(copy('request'))}</button>
+    </section>` : ''}
 
-    <article class="result-lead">
+    ${(showVerdict || allowOptional) ? accuracyBoostCard(caseForQuestions) : ''}
+
+    ${!optional || hasAllowed ? `<article class="result-lead">
+      ${optional ? '<details><summary>법령상 가능한 처분 보기</summary>' : ''}
       <p class="card-kicker">가능한 결과</p>
-      <h3>행정처분 전망</h3>
+      <h3>${optional ? '법령에 기재된 처분' : '행정처분 전망'}</h3>
       ${data.analysisPending ? '<p class="subtle">AI 예상 결과를 확인하고 있어요.</p>' : prediction.primaryDisposition ? disposition(prediction.primaryDisposition, true) : emptyDispositionHtml(baseline, prediction)}
       ${(prediction.alternativeDispositions || []).map((item) => disposition(item)).join('')}
-    </article>
+      ${optional ? '</details>' : ''}
+    </article>` : ''}
 
     ${!data.analysisPending && stayImpact.length ? `<article class="result-lead stay-impact">
       <p class="card-kicker">체류에 미치는 영향 · AI 예상</p>
@@ -1032,7 +1123,7 @@ function renderResult(data) {
     </article>` : ''}
 
     <div class="result-details">
-      <details>
+      ${optional ? '' : `<details>
         <summary>예측 신뢰도 · ${data.analysisPending ? '분석 중' : escapeHtml(confidenceLabels[confidence.level] || confidence.level)}</summary>
         <div class="detail-body">
           <h3>예측 신뢰도</h3>
@@ -1040,7 +1131,7 @@ function renderResult(data) {
         </div>
       </details>
 
-      <details${showVerdict ? ' open' : ''}>
+      <details>
         <summary>예상 근거</summary>
         <div class="detail-body">
           <p class="card-kicker">처분 전망</p>
@@ -1052,14 +1143,14 @@ function renderResult(data) {
             ${displayLimitations.length ? `<div><strong>분석 시 참고할 사항</strong><ul>${displayLimitations.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}
           </div>
         </div>
-      </details>
+      </details>`}
 
       ${similar.length ? `<details>
         <summary>공개된 관련 사례 (${similar.length})</summary>
         <div class="detail-body">
           <h3>유사사례</h3>
           ${similar.length
-            ? `<div class="evidence-list">${similar.map((item) => `<a class="evidence-item" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(item.sourceTitle || item.id)}</strong><br><span class="subtle">${escapeHtml(item.outcomeSummary)}</span></a>`).join('')}</div>`
+            ? `<div class="evidence-list">${similar.map((item) => evidenceItem(item.sourceUrl, item.sourceTitle || item.id, item.outcomeSummary)).join('')}</div>`
             : '<p class="subtle">현재 확인 가능한 유사 공개사례가 충분하지 않습니다.</p>'}
         </div>
       </details>` : ''}
@@ -1073,7 +1164,7 @@ function renderResult(data) {
           ${(baseline.appliedRules || []).length ? `<p class="subtle">적용 규칙: ${escapeHtml(baseline.appliedRules.join(' · '))}</p>` : ''}
           <p class="subtle">분석 기준일: <strong>${escapeHtml(data.case?.assessmentDate || resolveAssessmentDate())}</strong></p>
           <div class="evidence-list">${sources.length
-            ? sources.map((source) => `<a class="evidence-item" href="${escapeHtml(source.sourceUrl)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(source.title)}</strong><br><span class="subtle">${escapeHtml(source.authority)} · ${escapeHtml(source.excerpt || '')}</span></a>`).join('')
+            ? sources.map((source) => evidenceItem(source.sourceUrl, source.title, `${source.authority || ''} · ${source.excerpt || ''}`)).join('')
             : '<p class="subtle">검증된 공개 근거를 불러오지 못했습니다.</p>'}</div>
         </div>
       </details>
@@ -1081,6 +1172,8 @@ function renderResult(data) {
     <p class="subtle">${escapeHtml(data.disclaimer || '')}</p>`;
   if (!data.analysisPending) {
     wireNextStep();
+    $('#verify-law')?.addEventListener('click', verifySources);
+    $('#predict-once')?.addEventListener('click', () => analyzeCase(structuredCase, { predict: true }));
     const boost = $('#result-accuracy');
     if (boost) wireAccuracyButtons(boost, (key, value) => {
       analyzeCase(applyAccuracyAnswer(structuredCase, key, value));
@@ -1088,94 +1181,194 @@ function renderResult(data) {
   }
 }
 
-async function analyzeCase(caseData, { form, errorTarget } = {}) {
+function usablePrediction(data, verified) {
+  const prediction = data.prediction;
+  const baseline = data.legalBaseline;
+  if (!['AVAILABLE', 'LIMITED'].includes(prediction?.status) ||
+      !Array.isArray(prediction.evidence) || !prediction.evidence.length ||
+      baseline.baselineAmountKrw !== verified.baselineAmountKrw ||
+      baseline.violationCode !== verified.violationCode) return false;
+  const range = prediction.monetaryPrediction?.predictedLikelyRange;
+  const bounds = verified.legallyAdjustableRange;
+  if (prediction.monetaryPrediction && (!range || !bounds ||
+      !Number.isSafeInteger(range.minimumKrw) || !Number.isSafeInteger(range.maximumKrw) ||
+      range.minimumKrw < bounds.minimumKrw || range.maximumKrw > bounds.maximumKrw ||
+      range.minimumKrw > range.maximumKrw)) return false;
+  const choices = [prediction.primaryDisposition, ...(prediction.alternativeDispositions || [])].filter(Boolean);
+  return Boolean(range || choices.length) && choices.every(item =>
+    verified.legallyAvailableDispositions?.includes(item.type));
+}
+
+async function analyzeCase(caseData, { form, errorTarget = $('#confirm-error'), predict = false } = {}) {
+  if (currentRequest || !caseData) return;
   const generation = ++analysisSequence;
   const normalizedCase = { ...caseData, assessmentDate: resolveAssessmentDate() };
   structuredCase = normalizedCase;
-  const fingerprint = analysisFingerprint(normalizedCase);
-  if (analysisCache.has(fingerprint)) {
-    renderResult(analysisCache.get(fingerprint));
-    showStep(3);
-    return;
-  }
-
+  // The optional action is only valid for the exact facts visible right now.
+  const previous = predict ? displayedBaseline : null;
+  if (predict && (!previous || previous.legalBaseline.status !== 'AVAILABLE')) return;
+  displayedResult = null;
   setBusy(form, true);
-  renderAnalysisLoading();
-  showStep(3);
-  let baselineResponse = null;
+  if (predict) {
+    renderResult({ ...previous, analysisPending: true, predictionOptional: false });
+    $('#analysis-cancel').focus();
+  } else {
+    displayedBaseline = null;
+    renderAnalysisLoading();
+    $('#result-status').textContent = '';
+    $('#analysis-cancel').hidden = false;
+    showStep(3);
+  }
   try {
-    baselineResponse = await request('/api/enforcement/analyze', { caseData: normalizedCase, baselineOnly: true }, { timeoutMs: 10000 });
-    if (generation !== analysisSequence) return;
-    if (!baselineResponse.legalBaseline) throw new Error('법령 기준 응답이 비어 있습니다. 다시 시도해 주세요.');
-    if (baselineResponse.legalBaseline.status !== 'AVAILABLE') {
-      // The server never asks the AI without a verified legal baseline, so waiting up
-      // to 28 s for the full request only delays the "what to do next" card.
-      renderResult({ ...baselineResponse, analysisPending: false });
+    if (!predict) {
+      const baselineResponse = await request('/api/enforcement/analyze', {
+        caseData: normalizedCase, baselineOnly: true,
+      }, { timeoutMs: 10000 });
+      if (generation !== analysisSequence) return;
+      if (!baselineResponse.legalBaseline?.status) throw new Error('법령 기준 응답이 비어 있습니다. 다시 시도해 주세요.');
+      displayedBaseline = { ...baselineResponse, analysisPending: false, predictionOptional: true };
+      renderResult(displayedBaseline);
+      if (baselineResponse.legalBaseline.status !== 'AVAILABLE') {
+        $('#result-status').textContent = copy('check');
+      } else {
+        $('#result-status').textContent = copy('ready');
+      }
       return;
     }
-    renderResult({ ...baselineResponse, analysisPending: true });
-    const response = await request('/api/enforcement/analyze', { caseData: normalizedCase }, { timeoutMs: 28000 });
+
+    const response = await request('/api/enforcement/analyze', {
+      caseData: normalizedCase, baselineOnly: false, includePrediction: true,
+    }, { timeoutMs: 28000 });
     if (generation !== analysisSequence) return;
-    if (!response.legalBaseline) throw new Error('분석 응답이 비어 있습니다. 다시 시도해 주세요.');
-    // Do not cache transient provider failures, so another attempt really retries.
-    if (response.prediction?.status && response.prediction.status !== 'UNAVAILABLE') analysisCache.set(fingerprint, response);
-    renderResult(response);
-    if (response.legalBaseline?.status === 'AVAILABLE' && (!response.prediction?.status || response.prediction.status === 'UNAVAILABLE')) addAnalysisRetry();
+    if (!response.legalBaseline?.status) throw new Error('분석 응답이 비어 있습니다. 다시 시도해 주세요.');
+    if (response.legalBaseline.status !== 'AVAILABLE') {
+      displayedBaseline = { ...response, predictionOptional: true };
+      renderResult(displayedBaseline);
+      $('#result-status').textContent = copy('check');
+    } else if (!usablePrediction(response, previous.legalBaseline)) {
+      showUnavailable(response.prediction?.status === 'UNAVAILABLE' ? response : previous);
+    } else {
+      renderResult(response);
+      $('#result-status').textContent = copy('estimate');
+    }
   } catch (error) {
     if (generation !== analysisSequence) return;
-    if (baselineResponse) {
-      renderResult({
-        ...baselineResponse,
-        analysisPending: false,
-        prediction: { ...(baselineResponse.prediction || {}), failureCategory: 'timeout', status: 'UNAVAILABLE' },
-      });
-      const note = document.createElement('p'); note.className = 'prediction-degraded-note'; note.setAttribute('role', 'status');
-      note.textContent = error.message; $('#result-root').append(note); addAnalysisRetry();
-    } else {
-      if (errorTarget) setError(errorTarget, error.message);
+    if (previous) showUnavailable(previous);
+    else {
+      displayedBaseline = displayedResult = null;
+      renderConfirmation(structuredCase);
+      setError(errorTarget, error.message);
       showStep(2);
     }
   } finally {
-    setBusy(form, false);
+    if (generation === analysisSequence) {
+      setBusy(form, false);
+      $('#analysis-cancel').hidden = true;
+      if (predict && currentStep === 3 && document.activeElement === document.body) {
+        $('#result-title').focus({ preventScroll: true });
+      }
+    }
   }
 }
 
-function addAnalysisRetry() {
-  const button = document.createElement('button');
-  button.type = 'button'; button.className = 'secondary-button analysis-retry'; button.textContent = 'AI 예상 다시 확인';
-  button.addEventListener('click', () => { button.disabled = true; analyzeCase(structuredCase); }, { once: true });
-  $('#result-root').append(button);
+async function verifySources() {
+  if (currentRequest || !displayedBaseline || !structuredCase) return;
+  const generation = ++analysisSequence;
+  const previous = displayedBaseline;
+  const cancel = $('#analysis-cancel');
+  $('#result-status').textContent = '공식 법령과 판례를 대조하고 있습니다.';
+  $('#result-root').setAttribute('aria-busy', 'true');
+  cancel.hidden = false;
+  cancel.focus();
+  $('#result-root').inert = true;
+  try {
+    const data = await request('/api/enforcement/analyze', {
+      caseData: structuredCase, baselineOnly: false, includePrediction: false,
+    }, { timeoutMs: 28000 });
+    if (generation !== analysisSequence) return;
+    if (!data.legalBaseline?.status) throw new Error();
+    displayedBaseline = { ...data, checkedSources: true, analysisPending: false, predictionOptional: true };
+    renderResult(displayedBaseline);
+    $('#result-status').textContent = groundingLabels[data.lawGrounding?.status] || copy('check');
+  } catch {
+    if (generation !== analysisSequence) return;
+    renderResult(previous);
+    $('#result-status').textContent = '원문 대조에 실패했습니다. 기존 법령 기준과 공식 출처를 확인해 주세요.';
+  } finally {
+    if (generation === analysisSequence) {
+      cancel.hidden = true;
+      $('#result-root').inert = false;
+      $('#result-title').focus({preventScroll:true});
+    }
+  }
+}
+
+// A retry is another explicit one-time choice, even after a network failure.
+function showUnavailable(response) {
+  const base = { ...response, predictionOptional: true, analysisPending: false };
+  displayedBaseline = base;
+  renderResult(base);
+  const note = document.createElement('p');
+  note.className = 'prediction-degraded-note';
+  note.setAttribute('role', 'status');
+  note.textContent = copy('failed');
+  const button = $('#predict-once');
+  button.before(note);
+  button.textContent = copy('retry');
 }
 
 $('#case-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (currentRequest) return;
   const form = event.currentTarget;
-  setError($('#input-error'));
+  const input = $('#case-text');
+  const dateInput = $('#assessment-date');
+  const text = input.value.trim();
+  const error = $('#input-error');
+  setError(error);
+  if (!text || text.length > 3000 || window.VisableHasIdentifier(text)) {
+    input.setAttribute('aria-invalid', 'true');
+    setError(error, text ? copy('privacy') : copy('empty'));
+    input.focus();
+    return;
+  }
+  dateInput.max = localTodayIso();
+  if (!dateInput.validity.valid || dateInput.value !== resolveAssessmentDate()) {
+    dateInput.closest('details').open = true;
+    setError(error, copy('dateError'));
+    dateInput.focus();
+    return;
+  }
+
+  const generation = ++analysisSequence;
   setBusy(form, true);
-  setLoading(true, '사례에서 핵심 사실을 찾고 있어요.', '체류자격, 상황과 기간을 정리합니다.');
-
+  setLoading(true, copy('organize'), copy('verify'));
   try {
-    const text = $('#case-text').value.trim();
-    if (!text) throw new Error('사례 설명을 입력해 주세요.');
-    sessionNarrative = text;
-    sessionLocale = detectLocale(text);
-    skippedClarifications.clear();
-
     const response = await request('/api/enforcement/extract', {
       text,
       assessmentDate: resolveAssessmentDate(),
     }, { timeoutMs: 15000 });
+    if (generation !== analysisSequence) return;
+    if (!response.case || typeof response.case !== 'object' || Array.isArray(response.case) ||
+        response.case.schemaVersion !== '1') throw new Error(copy('incomplete'));
+    sessionNarrative = text;
+    sessionLocale = detectLocale(text);
+    skippedClarifications.clear();
     structuredCase = response.case;
+    displayedResult = displayedBaseline = null;
+    renderConfirmation(structuredCase);
     $('#case-text').value = '';
     updateCount();
-    renderConfirmation(structuredCase);
     setLoading(false);
     showStep(2);
   } catch (error) {
-    setError($('#input-error'), error.message);
+    if (generation !== analysisSequence) return;
+    setError($('#input-error'), document.documentElement.lang === 'ko' ? error.message : copy('incomplete'));
   } finally {
-    setBusy(form, false);
-    setLoading(false);
+    if (generation === analysisSequence) {
+      setBusy(form, false);
+      setLoading(false);
+    }
   }
 });
 
@@ -1204,26 +1397,51 @@ function restoreNarrativeForEditing() {
   }
 }
 
-$$('[data-back]').forEach((button) => button.addEventListener('click', () => {
-  analysisSequence++;
-  const target = Number(button.dataset.back);
-  if (target === 1) restoreNarrativeForEditing();
-  if (target === 2 && structuredCase) renderConfirmation(structuredCase);
-  showStep(target);
-}));
+function goBack(target) {
+  cancelRequest();
+  if (target === 1 || !structuredCase) {
+    restoreNarrativeForEditing();
+    displayedResult = displayedBaseline = structuredCase = null;
+    $('#result-root').replaceChildren();
+    showStep(1);
+    return;
+  }
+  displayedBaseline = displayedResult = null;
+  renderConfirmation(structuredCase);
+  showStep(2);
+}
 
-$$('[data-step-nav]').forEach((button) => button.addEventListener('click', () => {
-  const target = Number(button.dataset.stepNav);
-  if (target >= currentStep) return;
-  analysisSequence++;
-  if (target === 1) restoreNarrativeForEditing();
-  if (target === 2 && structuredCase) renderConfirmation(structuredCase);
-  showStep(target);
+$$('[data-back], [data-step-nav]').forEach(button => button.addEventListener('click', () => {
+  const target = Number(button.dataset.back || button.dataset.stepNav);
+  if (target < currentStep) goBack(target);
 }));
+window.addEventListener('popstate', event => {
+  replaying = true;
+  try {
+    const step = event.state?.visableCase;
+    goBack(step >= 2 && structuredCase ? 2 : 1);
+  } finally {
+    replaying = false;
+  }
+});
+$('#extract-cancel').addEventListener('click', () => {
+  cancelRequest();
+  $('#case-text').focus();
+});
+$('#analysis-cancel').addEventListener('click', () => {
+  if (!displayedBaseline) return goBack(2);
+  cancelRequest();
+  renderResult(displayedBaseline);
+  $('#predict-once')?.focus();
+});
 
 $$('[data-example]').forEach((button) => button.addEventListener('click', () => {
   const textarea = $('#case-text');
+  if (textarea.value && !$$('[data-example]').some(item => item.dataset.example === textarea.value) &&
+      !window.confirm(copy('replace'))) return;
   textarea.value = button.dataset.example || '';
+  textarea.removeAttribute('aria-invalid');
+  setError($('#input-error'));
   $$('[data-example]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
   textarea.focus();
   updateCount();
@@ -1233,17 +1451,21 @@ function updateCount() {
   const textarea = $('#case-text');
   const count = $('#case-count');
   if (!textarea || !count) return;
+  $('#clear-case').hidden = !(textarea.value || sessionNarrative);
   count.textContent = `${textarea.value.length} / 3000`;
 }
 
 $('#case-text').addEventListener('input', () => {
+  $('#case-text').removeAttribute('aria-invalid');
+  setError($('#input-error'));
   $$('[data-example]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
   updateCount();
 });
 $('#assessment-date-today').addEventListener('click', () => setAssessmentDateToday({ force: true }));
 
-$('#restart').addEventListener('click', () => {
-  analysisSequence++;
+function eraseCase({ focus = true } = {}) {
+  cancelRequest();
+  displayedBaseline = displayedResult = null;
   structuredCase = null;
   sessionNarrative = '';
   sessionLocale = 'ko-KR';
@@ -1252,14 +1474,37 @@ $('#restart').addEventListener('click', () => {
   $('#confirm-form').reset();
   $('#result-root').innerHTML = '';
   $('#confirmation-summary').textContent = '';
-  $('#confirmed-facts').innerHTML = '';
+  for (const node of $$('#confirmed-facts, #clarification-answers, #clarification-question, #confirmation-notes, #confirmation-warning, #accuracy-questions, #result-status')) {
+    node.replaceChildren();
+  }
+  $('#case-text').removeAttribute('aria-invalid');
+  for (const node of $$('main details')) node.open = false;
   $$('[data-example]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
   setError($('#input-error'));
   setError($('#confirm-error'));
   setAssessmentDateToday({ force: true });
   updateCount();
-  showStep(1);
-  $('#case-text').focus();
+  showStep(1, { scroll: focus });
+  if (focus) $('#case-text').focus();
+}
+
+function clearConfirmed() {
+  if (window.confirm(copy('confirmClear'))) eraseCase();
+}
+
+$('#restart').addEventListener('click', clearConfirmed);
+$('#clear-case').addEventListener('click', clearConfirmed);
+window.addEventListener('pagehide', () => {
+  replaying = true;
+  try { eraseCase({ focus: false }); }
+  finally { replaying = false; }
+});
+window.addEventListener('visable:enforcement-language', () => {
+  if (currentStep === 3 && displayedResult && !currentRequest) {
+    const failed = Boolean($('#predict-once')?.previousElementSibling?.classList.contains('prediction-degraded-note'));
+    if (failed) showUnavailable(displayedResult);
+    else renderResult(displayedResult);
+  }
 });
 
 setAssessmentDateToday();

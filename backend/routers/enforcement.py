@@ -8,8 +8,11 @@ No ``from __future__ import annotations`` here on purpose: FastAPI must see the 
 objects (``pb.X`` is a closure variable of the factory, not a module global).
 """
 
+import unicodedata
 from typing import Any
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
+from services.enforcement_service import public_enforcement_case
+from services.personal_identifiers import redact_personal_identifiers
 
 
 def build_router(pb) -> APIRouter:
@@ -37,14 +40,19 @@ def build_router(pb) -> APIRouter:
         "/api/enforcement/extract",
         dependencies=[Depends(pb.rate_limit("enforcement_extract", per_minute=10, per_day=200))],
     )
-    async def enforcement_extract(req: pb.EnforcementExtractRequest) -> Any:
+    async def enforcement_extract(req: pb.EnforcementExtractRequest, response: Response) -> Any:
         """Convert a sensitive narrative into non-identifying structured facts."""
         if not (req.text or "").strip():
             raise HTTPException(status_code=422, detail="case text is required")
-        provider = pb._enforcement_ai_provider if pb.OPENROUTER_API_KEY else None
+        response.headers["Cache-Control"] = "private, no-store"
+        text = unicodedata.normalize("NFKC", req.text)
+        if text != redact_personal_identifiers(text):
+            raise HTTPException(status_code=422, detail="check case text")
+        # A narrative can contain names or locations even after redaction.
+        # Keep the existing heuristic extraction, never send this body to AI.
         case = await pb.extract_structured_case(
-            req.text,
-            provider=provider,
+            text,
+            provider=None,
             assessment_date=req.assessment_date,
         )
         return {"schemaVersion": "1", "case": case.public_dict()}
@@ -54,13 +62,18 @@ def build_router(pb) -> APIRouter:
         "/api/enforcement/analyze",
         dependencies=[Depends(pb.rate_limit("enforcement_analyze", per_minute=8, per_day=160))],
     )
-    async def enforcement_analyze(req: pb.EnforcementAnalyzeRequest) -> Any:
+    async def enforcement_analyze(req: pb.EnforcementAnalyzeRequest, response: Response) -> Any:
         """Calculate the law first, then request a bounded outcome prediction."""
         try:
-            case = pb.StructuredCase.model_validate(req.case_data)
+            case = public_enforcement_case(req.case_data)
         except Exception as exc:
             raise HTTPException(status_code=422, detail="invalid structured enforcement case") from exc
-        provider = pb._enforcement_ai_provider if pb.OPENROUTER_API_KEY else None
+        response.headers["Cache-Control"] = "private, no-store"
+        allow = req.include_prediction and not req.baseline_only
+        provider = pb._enforcement_ai_provider if allow and pb.OPENROUTER_API_KEY else None
         analysis = await pb.analyze_enforcement_case(case, prediction_provider=provider)
-        return analysis.public_dict()
+        result = analysis.public_dict()
+        for key in ("modelId", "engineVersion", "promptVersion", "validationNotes"):
+            result.get("prediction", {}).pop(key, None)
+        return result
     return router
