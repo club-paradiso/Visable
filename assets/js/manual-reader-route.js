@@ -46,6 +46,11 @@
     var m = /^([A-H])-(\d{1,2})/.exec(c);
     return m ? m[1] + '-' + m[2] : null;
   }
+  // Keep in sync with the generated catalog, verified by check_manual_reader.
+  function available(chapter, tab) {
+    return !(tab === 'v' && ['regional','metro','youth'].includes(chapter))
+      && !(tab === 's' && chapter === 'D-3-rule');
+  }
   /* Returns 'manual.html#c-…' or null when the code is unknown to the manuals. */
   function href(code, procedure, opts) {
     opts = opts || {};
@@ -53,10 +58,11 @@
     if (!chapter) return null;
     var sec = PROCEDURE_SECTION[procedure] || null;
     var tab = sec ? sec[0] : (STAY_ONLY[procedure] ? 's' : (opts.domain === 'visa_issuance' ? 'v' : opts.domain === 'stay' ? 's' : ''));
+    if (!available(chapter,tab)) return null;
     var base = opts.base == null ? 'manual.html' : opts.base;
     return base + '#c-' + chapter + (tab ? '.' + tab + (sec ? '.' + sec[1] : '') : '');
   }
-  var api = { href: href, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
+  var api = { href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VisableManualReaderRoute = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-local-copy>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,11 +18,14 @@
 <link vite-ignore rel="manifest" href="assets/brand/preparation.webmanifest">
 <link rel="stylesheet" href="assets/css/preparation-offline.css">
 <script src="assets/js/preparation-offline.js" defer></script>
+<script defer src="assets/js/visable-i18n.js"></script>
+<script defer src="assets/js/journey-copy.js"></script>
+<script src="assets/js/manual-reader-copy.js" defer></script>
+<script src="assets/js/manual-reader-state.js" defer></script>
 <script src="assets/js/manual-reader-route.js" defer></script>
 <script src="assets/js/manual-updates.js" defer></script>
 <script src="assets/js/manual-reader.js" defer></script>
 <link rel="stylesheet" href="assets/css/service-navigation.css">
-<script defer src="assets/js/journey-copy.js"></script>
 <script defer data-doc-render-only src="assets/js/document-help.js"></script>
 <script defer src="assets/js/document-library.js"></script>
 <script defer src="assets/js/service-navigation.js"></script>
@@ -41,6 +44,7 @@
     <a class="mr-brand" href="index.html" aria-label="VISABLE 메인으로"><img vite-ignore src="assets/brand/visable-wordmark-white.svg" width="96" height="27" alt="VISABLE"></a>
     <a class="mr-name" href="#home">매뉴얼 원문 읽기</a>
     <a class="mr-return" hidden href="#results">← 검색 결과</a>
+    <button class="mr-contents" type="button" hidden aria-controls="mr-toc">목차</button>
     <div class="mr-search" role="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="mr-q" type="search" placeholder="예: D-2 연장, 시간제취업, 결혼, 재입국" aria-label="매뉴얼 원문 검색" autocomplete="off" maxlength="120">
@@ -55,6 +59,7 @@
 <div class="mr-wrap mr-access">
   <a href="prepare.html">내 준비로 이동</a>
   <div id="mr-offline"></div>
+  <select id="mr-lang" aria-label="언어 선택"></select>
 </div>
 <aside class="mr-pending-source mr-wrap" aria-label="매뉴얼 판본 안내">
  <div class="mr-pending-source__info"><strong>사증 2026. 11. 6.자 · 체류 2026. 12. 4.자 매뉴얼 (수록 판본)</strong><p>이 화면은 2026. 11. 6.자 사증 안내매뉴얼과 2026. 12. 4.자 체류 안내매뉴얼을 변환해 보여 줍니다. 변환된 본문을 사람이 한 줄씩 대조한 것은 아니며, 표·문단의 순서가 원문과 다를 수 있습니다. 이 판본은 PDF 없이 HWP 원본에서 가져왔기 때문에 쪽 번호가 없고, 쪽 단위 근거(검색·AI 답변)는 아직 이전 판 PDF를 따릅니다. 확인이 필요하면 HiKorea 공지의 공식 파일을 열어 주세요.</p></div>

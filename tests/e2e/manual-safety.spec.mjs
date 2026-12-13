@@ -1,0 +1,93 @@
+import {test,expect} from '@playwright/test';
+
+const search=async(page,text)=>{
+  const query=page.locator('#mr-q');
+  await query.fill(text);
+  await query.press('Enter');
+};
+test('read a specific task, switch language, reach the table of contents',async({page})=>{
+  await page.goto('/manual.html?lang=en');
+  await search(page,'Ｄ２ extension');
+  const match=page.locator('a.res').first();
+  await expect(match).toHaveAttribute('data-key','D-2');
+  await expect(match).toHaveAttribute('data-src','s');
+  await expect(match.locator('b').last()).toHaveText('체류기간 늘리기');
+  await match.click();
+  await expect(page.locator('#mr-app')).toHaveAttribute('data-chapter','D-2.s');
+  await expect(page.locator('.mr-contents')).toHaveText('Contents');
+  await page.selectOption('#mr-lang','ko');
+  await expect(page.locator('.mr-contents')).toHaveText('목차');
+  await expect(page.locator('#mr-q')).toHaveValue('Ｄ２ extension');
+  await expect(page.locator('#mr-app')).toHaveAttribute('data-chapter','D-2.s');
+  await page.locator('.mr-contents').click();
+  await expect(page.locator('#mr-toc a:focus')).toHaveCount(1);
+  await page.locator('#mr-toc a:focus').press('Enter');
+  await expect(page.locator('#secs :focus')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});
+test('search position and volume survive a return without logging free text', async({page})=>{
+  await page.goto('/manual.html');
+  await search(page,'연장');
+  const button=page.locator('[data-mr-filter=s]');
+  await button.click();
+  await expect(page.locator('a.res')).toHaveCount(8);
+  await page.locator('#mr-more').click();
+  const selected=page.locator('a.res').nth(8);
+  await expect(selected).toBeFocused();
+  const before=await page.evaluate(()=>window.scrollY);
+  await selected.click();
+  await expect(page.locator('#mr-app[data-chapter]')).toBeVisible();
+  await page.goBack();
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  await expect(selected).toBeFocused();
+  await expect(page.locator('#mr-q')).toHaveValue('연장');
+  await expect(page.locator('a.res[data-src=v]')).toHaveCount(0);
+  await expect.poll(async()=>Math.abs(await page.evaluate(()=>window.scrollY)-before)).toBeLessThan(8);
+  const needle='없는검색어-sample';
+  await search(page,needle);
+  await expect(page.locator('.results .empty')).toBeVisible();
+  const visible=await page.evaluate(()=>JSON.stringify([decodeURI(location.href),history.state,localStorage,sessionStorage]));
+  expect(visible).not.toContain(needle);
+});
+test('a missing volume does not silently open another manual',async({page})=>{
+  await page.goto('/manual.html#c-regional.v');
+  await expect(page.locator('#mr-app .mr-err')).toBeVisible();
+  await expect(page.locator('#secs')).toHaveCount(0);
+  await page.locator('#mr-app a[href="#c-regional.s"]').click();
+  await expect(page.locator('#mr-app')).toHaveAttribute('data-chapter','regional.s');
+});
+test('checklist storage is optional, changeable and linked to the correct form',async({page})=>{
+  await page.goto('/manual.html#c-A-1.v.consul');
+  const item=page.locator('ul.docs li.doc').first();
+  const stored=()=>page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('manual-reader:marks')));
+  await item.press('Space');
+  await expect(item).toHaveAttribute('aria-checked','true');
+  expect(await stored()).toHaveLength(0);
+  await page.locator('[data-a=keep]').first().click();
+  expect(await stored()).toHaveLength(1);
+  await page.reload();
+  await expect(item).toHaveAttribute('aria-checked','true');
+  await page.locator('.mr-terms summary').first().click();
+  await page.locator('[data-library=doc_visa_application_form]').first().click();
+  await expect(page.locator('dialog.vs-library')).toContainText('사증발급신청서');
+  await page.keyboard.press('Escape');
+  await page.locator('.mr-pending-source summary').first().click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('#mr-clear-checks').click();
+  await expect(item).toHaveAttribute('aria-checked','false');
+  expect(await stored()).toHaveLength(0);
+});
+test('reject a mismatched chapter, preserve a retry after an initial outage',async({page})=>{
+  await page.route('**/data/manual-reader/catalog.json',r=>r.abort(),{times:1});
+  await page.route('**/data/manual-reader/chapters/s/D-2.json',async r=>{
+    const response=await r.fetch();
+    await r.fulfill({response,json:{...(await response.json()),src:'v'}});
+  },{times:1});
+  await page.goto('/manual.html?lang=en#c-D-2.s.extend');
+  await expect(page.locator('#mr-retry')).toBeVisible();
+  await page.locator('#mr-retry').click();
+  await expect(page.locator('.mr-err a[href*="hikorea.go.kr"]')).toBeVisible();
+  await expect(page.locator('#secs')).toHaveCount(0);
+  await page.locator('#mr-retry').click();
+  await expect(page.locator('#mr-app')).toHaveAttribute('data-chapter','D-2.s');
+});

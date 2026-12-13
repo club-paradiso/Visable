@@ -350,14 +350,17 @@ function openDocModal(visaCode, type, subIdx) {
     }
     const manualBase = 'manual.html?lang=' + lang;
     const chapter = { 'K-STAR':'kstar', 'REGION-S':'regional', 'YOUTH-STAY':'youth' }[code];
-    const manual = window.VisableManualReaderRoute?.href(code, item?.manual, { base: manualBase, chapter }) || manualBase;
+    const router = window.VisableManualReaderRoute;
+    const notice = 'https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1';
+    const missingVolume = type === 'new' && router?.available(chapter || router.chapterFor(code), 'v') === false;
+    const manual = missingVolume ? notice : (router?.href(code, item?.manual, { base: manualBase, chapter }) || manualBase);
     titleEl.textContent = code + ' · ' + title;
     desc.textContent = (review ? tx('manualReviewNeededShort') + ' · ' : '') +
         tx(type === 'new' ? 'docConsulateFees' : 'cautionText');
     desc.style.display = 'block';
     body.innerHTML = `${content}
         <div class="stage-actions">
-            <a href="${escapeHtml(manual)}">${escapeHtml(copy.source)}</a>
+            <a href="${escapeHtml(manual)}"${missingVolume ? ' target="_blank" rel="noopener noreferrer"' : ''}>${missingVolume ? 'HiKorea · ' : ''}${escapeHtml(copy.source)}</a>
             <button type="button" data-library="" aria-haspopup="dialog">${escapeHtml(copy.docs)}</button>
             <a href="tel:1345">1345</a>
         </div>

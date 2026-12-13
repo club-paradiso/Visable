@@ -1,4 +1,11 @@
-.mr-pending-source{box-sizing:border-box;margin:16px auto 8px;padding:14px 18px;border:1px solid var(--line, #d3dad7);border-radius:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;background:var(--surface, #f7f9f8);color:var(--ink, #173f39)}
-.mr-pending-source__info{flex:1 1 340px}.mr-pending-source strong{font-size:.93rem}.mr-pending-source p{font-size:.81rem;line-height:1.55;margin:5px 0 0;color:var(--muted, #516963)}
-.mr-pending-source__links{display:flex;flex-wrap:wrap;gap:8px}.mr-pending-source__links a{display:inline-flex;align-items:center;min-height:44px;padding:7px 12px;border:1px solid currentColor;border-radius:9px;font-size:.82rem;color:var(--accent-ink, #0b5d4f);text-decoration:none;font-weight:650}
-.mr-pending-source__links a:hover,.mr-pending-source__links a:focus-visible{text-decoration:underline}
+/* Always show both reader edition dates. Open for the conversion notice,
+   source files and previous PDFs. Keep static links available without JS. */
+.mr-pending-source{margin:6px auto 8px;line-height:1.55;color:var(--ink)}
+.mr-pending-source details{border-block:1px solid var(--line);width:100%}
+.mr-pending-source summary{min-height:44px;font-weight:600;cursor:pointer}
+.mr-pending-source summary span{display:block;color:var(--muted);font-size:.94rem;font-weight:450}
+.mr-pending-source__info{max-width:48rem;margin-top:12px}
+.mr-pending-source p{font-size:.96rem;line-height:1.65;margin:8px 0 12px;color:var(--ink2)}
+.mr-pending-source__links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.mr-pending-source__links a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent-ink)}
+.mr-pending-source #mr-clear-checks{padding-inline:0}

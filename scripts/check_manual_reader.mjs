@@ -47,6 +47,7 @@ const keys = new Set(cat.chapters.map((c) => c.key));
 let blocksSeen = 0;
 const unsafe = /<script\b|<iframe\b|<object\b|<embed\b|\son[a-z]+\s*=|javascript:/i;
 for (const c of cat.chapters) {
+  for (const tag of ['s','v']) ok(route.available(c.key,tag) === !!c[tag], `${c.key}.${tag} reader route availability`);
   for (const tag of ['v', 's']) {
     if (!c[tag]) continue;
     const file = `${BASE}chapters/${tag}/${c.key}.json`;
