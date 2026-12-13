@@ -1685,5 +1685,13 @@
   "quickUnavailable": "Hiện không dùng được AI. Bạn vẫn có thể xem bản gốc.",
   "aiConsentOnce": "Tôi đồng ý gửi câu hỏi và hướng dẫn công khai đã chọn cho AI bên ngoài một lần.",
   "aiConsentRequired": "Vui lòng kiểm tra nội dung và đồng ý trước khi gửi.",
-  "aiFaqRequest": "Vui lòng đối chiếu căn cứ với luật và hướng dẫn chính thức."
+  "aiFaqRequest": "Vui lòng đối chiếu căn cứ với luật và hướng dẫn chính thức.",
+  "passportStage": "Bạn đã nhận hộ chiếu mới chưa?",
+  "passportBefore": "Nếu chưa, hãy hỏi đại sứ quán hoặc lãnh sự quán nước bạn về việc cấp hoặc gia hạn hộ chiếu.",
+  "passportAfter": "Nếu bạn đã đăng ký người nước ngoài theo Điều 31 Luật Quản lý xuất nhập cảnh và số hộ chiếu, ngày cấp hoặc thời hạn hiệu lực thay đổi, Điều 35 quy định phải khai báo trong vòng 15 ngày. Hỏi cơ quan xuất nhập cảnh phụ trách về ngày bắt đầu tính hạn.",
+  "passportReport": "Đã nhận hộ chiếu mới · Xem cách khai báo thay đổi",
+  "passportPhotoTitle": "Bạn cần loại ảnh nào?",
+  "passportPhotoGuide": "Hãy hỏi cơ quan cấp hộ chiếu về quy cách ảnh hộ chiếu. Với thủ tục lưu trú tại Hàn Quốc, xem yêu cầu ảnh của thủ tục đó.",
+  "passportPhoto": "Ảnh thẻ cho hồ sơ lưu trú",
+  "passportDocument": "Bản gốc và bản sao hộ chiếu"
 }

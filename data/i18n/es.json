@@ -1685,5 +1685,13 @@
   "quickUnavailable": "La IA no está disponible. Puedes leer el original.",
   "aiConsentOnce": "Acepto enviar esta pregunta y la guía pública elegida a una IA externa una sola vez.",
   "aiConsentRequired": "Revisa el contenido y da tu consentimiento antes de enviar.",
-  "aiFaqRequest": "Verifica el fundamento en la ley y el manual oficial."
+  "aiFaqRequest": "Verifica el fundamento en la ley y el manual oficial.",
+  "passportStage": "¿Ha recibido ya el nuevo pasaporte?",
+  "passportBefore": "Si aún no lo tiene, consulte a la embajada o al consulado de su país sobre la expedición o renovación.",
+  "passportAfter": "Si se registró según el artículo 31 de la Ley de Inmigración, el artículo 35 exige comunicar en 15 días cualquier cambio en el número, la fecha de expedición o la validez del pasaporte. Confirme con su oficina de inmigración cuándo empieza el plazo.",
+  "passportReport": "Ya lo recibí · Consultar la notificación de cambios",
+  "passportPhotoTitle": "¿Qué foto necesita?",
+  "passportPhotoGuide": "Para la foto del pasaporte, consulte a la autoridad que lo expide. Para una solicitud de estancia en Corea, consulte las instrucciones de ese trámite.",
+  "passportPhoto": "Foto para la solicitud de estancia",
+  "passportDocument": "Pasaporte original y copia"
 }

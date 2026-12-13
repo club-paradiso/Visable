@@ -45,6 +45,37 @@ function run(query, answers = {}, lang = 'ko', overrides = {}) {
 const groupOf = (model, ref) => (model.documentGroups.find((g) => g.items.some((d) => d.ref === ref)) || {}).key || null;
 
 /* 1. card reissue — the regression */
+const PASSPORT = [
+  ['여권 만료','여권 사진'], ['renew my passport','passport photo'],
+  ['护照到期','护照照片'], ['護照到期','護照照片'], ['パスポート更新','パスポート写真'],
+  ['hộ chiếu hết hạn','ảnh hộ chiếu'], ['perpanjang paspor','foto paspor'],
+  ['nawala ang pasaporte','larawan sa pasaporte'], ['замена паспорта','фото на паспорт'],
+  ['renouveler mon passeport','photo de passeport'], ['renovar mi pasaporte','foto de pasaporte'],
+  ['تجديد جواز السفر','صورة جواز السفر'], ['Reisepass abgelaufen','Passfoto'],
+  ['pasaport yenileme','pasaport fotoğrafı'], ['поновлення паспорта','фото на паспорт']
+];
+for(const [question,photo] of PASSPORT) {
+  check('passport renewal and passport photos are distinct · '+question,()=>{
+    const renewal=run(question), image=run(photo);
+    assert(!renewal.route.procedure && renewal.route.hint==='passport_reissue',question+' · '+renewal.route.procedure);
+    assert(!image.route.procedure && image.route.hint==='passport_photo',photo+' · '+image.route.procedure);
+    assert(renewal.html.includes('제31조') && renewal.html.includes('제35조') && renewal.html.includes('시행령/제44조'),question+' legal scope');
+    assert(!image.html.includes('제35조') && !image.html.includes('15일'),photo+' reporting date');
+    assert(!renewal.html.includes('sgCodeInput') && !image.html.includes('sgCodeInput'),question+' extra question');
+  });
+}
+check('the passport prompt preserves code, intent, action and application scope',()=>{
+  for (const q of ['여권을 새로 만들었어요','Report passport change','여권 변경 신고','여권 재발급 후 신고','I received a new passport']) {
+    assert(!R.passportTopic(q)&&run(q).route.procedure==='registration_info_report',q);
+  }
+  for (const q of ['D-2 여권 만료','여권 사본','여권 사진과 비자 연장','여권과 외국인등록증을 잃어버렸어요','passport photo for visa extension','new passport number changed']) {
+    assert(!R.passportTopic(q),q);
+  }
+  for (const q of ['여권 발급','여권을 바꾸고 싶어요','여권을 재발급 받고 싶어요','여권을 잃어버렸어요','I need a new passport','ho chieu het han','reisepass verlangern']) {
+    assert(run(q).route.hint==='passport_reissue',q);
+  }
+});
+
 const CARD = ['외국인등록증 재발급', '등록증 재발급', 'ARC 재발급', 'residence card reissue', '외국인등록증 재발급하려면?', 'ARC 잃어버렸어', '등록증 훼손됐어', '등록증 잃어버렸는데?', 'lost my alien registration card', 'arc reissue'];
 for (const q of CARD) {
   check(`card reissue: "${q}" → common procedure, no dead end`, () => {

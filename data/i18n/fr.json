@@ -1685,5 +1685,13 @@
   "quickUnavailable": "L’IA est indisponible. Vous pouvez lire l’original.",
   "aiConsentOnce": "J’accepte d’envoyer cette question et le guide public sélectionné à une IA externe pour cette fois.",
   "aiConsentRequired": "Vérifiez le contenu et donnez votre accord avant l’envoi.",
-  "aiFaqRequest": "Vérifiez le fondement juridique dans les textes et le guide officiel."
+  "aiFaqRequest": "Vérifiez le fondement juridique dans les textes et le guide officiel.",
+  "passportStage": "Avez-vous reçu votre nouveau passeport ?",
+  "passportBefore": "Si vous ne l’avez pas reçu, contactez l’ambassade ou le consulat de votre pays pour sa délivrance ou son renouvellement.",
+  "passportAfter": "Si vous êtes enregistré au titre de l’article 31 de la loi sur l’immigration, l’article 35 impose de signaler sous 15 jours tout changement du numéro, de la date de délivrance ou de la validité du passeport. Confirmez le point de départ du délai auprès du bureau d’immigration.",
+  "passportReport": "Passeport reçu · Vérifier la déclaration de changement",
+  "passportPhotoTitle": "Quelle photo vous faut-il ?",
+  "passportPhotoGuide": "Pour une photo de passeport, renseignez-vous auprès du service qui le délivre. Pour une démarche de séjour en Corée, suivez les consignes de la démarche.",
+  "passportPhoto": "Photo d’identité pour le séjour",
+  "passportDocument": "Original et copie du passeport"
 }

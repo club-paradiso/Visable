@@ -33,7 +33,7 @@
   var OBJECTS = {
     card: ['외국인등록증', '등록증', '거소증', '영주증', 'arc', 'residence card', 'registration card', 'alien card', 'alien registration', 'foreigner card', 'id card', '外国人登录证', '登录证', '居留卡', '外国人居留证', 'thẻ cư trú', 'thẻ người nước ngoài', 'thẻ arc', 'kartu tinggal', 'kartu registrasi orang asing', 'kartu arc', 'بطاقة الإقامة', 'بطاقة تسجيل الأجانب', 'بطاقة أجنبي', 'بطاقة الهوية', 'بطاقة arc', '外国人登録証', '登録証', '在留カード'],
     registration_info: ['외국인등록사항', '등록사항', 'registration information', 'registered information', 'registration details', '登录事项', '外国人登录事项', 'thông tin đăng ký người nước ngoài', 'informasi registrasi', 'بيانات تسجيل الأجانب', 'معلومات التسجيل', 'تفاصيل التسجيل', '登録事項', '外国人登録事項'],
-    passport: ['여권', 'passport', '护照', 'hộ chiếu', 'paspor', 'جواز السفر', 'جواز سفر', 'パスポート', '旅券'],
+    passport: ['여권', 'passport', '护照', '護照', 'hộ chiếu', 'paspor', 'جواز السفر', 'جواز سفر', 'パスポート', '旅券'],
     address: ['주소', '체류지', '거주지', '이사', '전입', 'address', 'moved', 'moving', 'new place', 'relocat', '地址', '居住地', '搬家', '迁入', 'địa chỉ', 'chuyển nhà', 'nơi cư trú', 'alamat', 'tempat tinggal', 'pindah rumah', 'عنوان', 'مكان الإقامة', 'تغيير السكن', 'نقل سكن', '住所', '居住地', '引越し', '引っ越し'],
     school: ['학교', '전학', '소속기관', '소속 기관', 'school', 'university', 'institution', '学校', '大学', '机构', 'trường học', 'đại học', 'cơ quan', 'sekolah', 'universitas', 'lembaga', 'جامعة', 'مدرسة', 'مؤسسة تعليمية'],
     name: ['이름', '성명', '개명', '국적 변경', '국적이 바뀌', '생년월일', 'my name', 'nationality change', 'date of birth', '姓名', '改名', '国籍变更', 'họ tên', 'đổi tên', 'thay đổi quốc tịch', 'nama', 'ganti nama', 'perubahan kewarganegaraan', 'اسم', 'تغيير الاسم', 'تغيير الجنسية', 'تاريخ الميلاد', '氏名', '改名', '国籍変更'],
@@ -58,6 +58,51 @@
     { id: 'gks', terms: ['gks', '정부초청장학', '정부 초청 장학', '정부초청 장학', 'korean government scholarship', 'government scholarship', '국비장학생', '국비 장학생'], statusCandidates: ['D-2', 'D-4'] },
   ];
   var PASSPORT_ONLY_REISSUE = /여권\s*(재발급|갱신|renew)|passport\s*(renew|reissue)|(تجديد|إعادة إصدار)\s*جواز\s*السفر/i;
+  // Readers often omit accents or punctuation. Restrict the extra vocabulary
+  // to complete phrases so a second task, code or a completed replacement can
+  // still be resolved by the normal object/action and status classifiers.
+  var passportPhotos = [
+    '여권 사진','여권용 사진','여권 사진 사이즈','여권 사진 크기','여권 사진 규격','여권 사진 조건',
+    'passport photo','passport picture','passport photo size','passport photo requirements','photo for passport','photo for my passport',
+    '护照照片','護照照片','パスポート写真','パスポート用写真','ảnh hộ chiếu','foto paspor',
+    'larawan sa pasaporte','фото на паспорт','photo de passeport','foto de pasaporte',
+    'صورة جواز السفر','Passfoto','pasaport fotoğrafı'
+  ];
+  var passportQuestions = [
+    '여권 만료','여권 만료일','여권 만료 기간','여권이 만료됐어요','여권이 곧 만료돼요','여권 기간 연장',
+    '여권 분실','여권을 잃어버렸어요','여권을 잃어버렸습니다','여권 분실했어요','여권을 잃었어요',
+    'passport renewal','passport replacement','passport expired','passport expiry','passport lost','passport expires soon',
+    'my passport expired','my passport is expiring','my passport expires soon','my passport is lost',
+    'i lost my passport','lost my passport','i need a new passport','i want a new passport','apply for a new passport',
+    'how to get a new passport','i want to renew my passport','i need to renew my passport',
+    'renew my passport','renew passport','replace my passport','reissue passport','reissue my passport',
+    '护照到期','护照过期','护照遗失','护照更新','护照换发','换发护照','更新护照',
+    '護照到期','護照過期','護照遺失','護照更新','護照換發','更換護照',
+    'パスポート更新','パスポートの更新','パスポート再発行','パスポート紛失','パスポート期限切れ',
+    'gia hạn hộ chiếu','cấp lại hộ chiếu','mất hộ chiếu','hộ chiếu hết hạn',
+    'perpanjang paspor','perpanjangan paspor','paspor hilang','paspor kedaluwarsa',
+    'nawala ang pasaporte','pag-renew ng pasaporte','замена паспорта','продление паспорта','паспорт просрочен',
+    'заміна паспорта','поновлення паспорта','паспорт прострочений',
+    'renouvellement du passeport','renouveler mon passeport','renouveler le passeport','passeport expiré',
+    'renovar mi pasaporte','renovar el pasaporte','renovar pasaporte','pasaporte vencido','pasaporte caducado',
+    'تجديد جواز السفر','فقدان جواز السفر','انتهت صلاحية جواز السفر',
+    'Reisepass verlängern','Reisepass abgelaufen','Reisepass erneuern','pasaport yenileme','pasaportumun süresi doldu'
+  ];
+  var passportHints;
+  function topicKey(value) {
+    return fold(lower(value).normalize('NFKC')).replace(/[\s.?!。؟]+/g,'');
+  }
+  function passportTopic(value) {
+    if (!value || value.length > 74) return '';
+    if (!passportHints) {
+      passportHints = new Map();
+      passportPhotos.forEach(function (s) { passportHints.set(topicKey(s),'passport_photo'); });
+      passportQuestions.forEach(function (s) { passportHints.set(topicKey(s),'passport_reissue'); });
+    }
+    var key=topicKey(value);
+    if (/^여권(?:을|이)?(?:새로)?(?:재발급|다시발급|갱신|발급|신청|만들|바꾸)(?:받고|하고|고|받아야|해야|하는|받는|하기|신청)?(?:싶어요?|싶습니다|방법|절차|하려면|받으려면|려면|해요)?$/.test(key)) return 'passport_reissue';
+    return passportHints.get(key)||'';
+  }
   var FORM_WORDS = /원본|사본|original|copy|copies|photocop/i;
   // Everyday phrasings the procedure keywords (근무처 변경, 이직, 외국인등록) do not cover. They are
   // consulted only when nothing else matched, so an explicit procedure word always wins.
@@ -322,7 +367,8 @@
       else if (/갱신/.test(text) && !/신고|변경|바뀌|바꿨|바꿔|등록사항|report/i.test(text)) delete actions.change;
     }
     if (!objects.passport && /^(?:(?:한국에?서?\s*)?(?:좀\s*)?더\s*(?:오래\s*)?(?:있|머물|살)고\s*싶(?:어|어요|습니다)?|(?:비자|체류\s*기간)(?:가|이)?\s*(?:곧|이제)\s*(?:끝나|끝나요|만료돼요)|(?:i want to )?stay longer(?: in korea)?|my visa (?:is expiring|expires) soon)[.!?。 ]*$/i.test(text.trim())) actions.extend = ["extension"];
-    var composed = composeProcedure(text, objects, actions);
+    var topic=passportTopic(q);
+    var composed = topic ? {procedure:null, candidates:[], hint:topic, why:'passport_standalone'} : composeProcedure(text, objects, actions);
     var procedure = composed && composed.procedure ? composed.procedure : ((composed && (composed.ambiguous || composed.hint)) ? null : interp.procedure);
     var candidates = composed && composed.candidates && composed.candidates.length ? composed.candidates : (procedure ? [procedure] : []);
     // Two explicitly requested procedures need a choice, not whichever object's
@@ -435,7 +481,7 @@
     return { complex: complex, reason: complex ? (compare ? 'comparison' : exception ? 'exception' : 'multiple_procedures') : 'single_lookup', topics: topics };
   }
 
-  var api = { fold: fold, isJobSwitch: isJobSwitch, route: route, statusRoles: statusRoles, assessComplexity: assessComplexity, INTENTS: INTENTS, WORKPLACE_MOVE: WORKPLACE_MOVE, FIRST_ARRIVAL: FIRST_ARRIVAL, OBJECTS: OBJECTS, ACTIONS: ACTIONS, facetOf: facetOf, extractOffice: extractOffice, composeProcedure: composeProcedure, registryFor: registryFor };
+  var api = { fold: fold, passportTopic: passportTopic, isJobSwitch: isJobSwitch, route: route, statusRoles: statusRoles, assessComplexity: assessComplexity, INTENTS: INTENTS, WORKPLACE_MOVE: WORKPLACE_MOVE, FIRST_ARRIVAL: FIRST_ARRIVAL, OBJECTS: OBJECTS, ACTIONS: ACTIONS, facetOf: facetOf, extractOffice: extractOffice, composeProcedure: composeProcedure, registryFor: registryFor };
   root.VisableSearchRouter = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

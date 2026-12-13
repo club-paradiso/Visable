@@ -1685,5 +1685,13 @@
   "quickUnavailable": "지금은 AI 요약을 사용할 수 없습니다. 원래 안내를 확인하세요.",
   "aiConsentOnce": "이번 질문과 선택한 공개 안내를 외부 AI에 보내는 데 동의합니다.",
   "aiConsentRequired": "전송하려면 보낼 내용을 확인하고 동의해 주세요.",
-  "aiFaqRequest": "관련 법령과 공식 매뉴얼에서 근거를 확인해 주세요."
+  "aiFaqRequest": "관련 법령과 공식 매뉴얼에서 근거를 확인해 주세요.",
+  "passportStage": "새 여권을 받으셨나요?",
+  "passportBefore": "아직이라면 자국 대사관이나 영사관에 발급·갱신 방법을 문의하세요.",
+  "passportAfter": "출입국관리법 제31조에 따라 외국인등록을 한 사람이 여권 번호, 발급일 또는 유효기간을 변경한 경우 제35조상 신고 기한은 15일 이내입니다. 내게 적용되는 기산일은 관할 출입국기관에 확인하세요.",
+  "passportReport": "새 여권을 받았어요 · 변경신고 확인",
+  "passportPhotoTitle": "어떤 사진을 준비하시나요?",
+  "passportPhotoGuide": "여권 발급용 사진은 발급 기관에 규격을 확인하세요. 한국 체류 업무의 증명사진은 해당 신청의 안내를 따르세요.",
+  "passportPhoto": "체류 업무용 증명사진",
+  "passportDocument": "여권 원본과 사본"
 }

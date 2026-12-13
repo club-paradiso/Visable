@@ -1685,5 +1685,13 @@
   "quickUnavailable": "Yapay zekâ kullanılamıyor. Asıl metni okuyabilirsiniz.",
   "aiConsentOnce": "Sorumu ve seçilen kamuya açık bilgileri bir kez harici yapay zekâya göndermeyi kabul ediyorum.",
   "aiConsentRequired": "Göndermeden önce içeriği inceleyin ve onaylayın.",
-  "aiFaqRequest": "İlgili kanun ve resmî kılavuzdaki dayanağı kontrol edin."
+  "aiFaqRequest": "İlgili kanun ve resmî kılavuzdaki dayanağı kontrol edin.",
+  "passportStage": "Yeni pasaportunuzu aldınız mı?",
+  "passportBefore": "Henüz almadıysanız pasaport çıkarma veya yenileme işlemi için ülkenizin büyükelçiliğine veya konsolosluğuna danışın.",
+  "passportAfter": "Göç Kanunu’nun 31. maddesine göre kayıtlıysanız pasaport numarası, düzenleme tarihi veya geçerlilik süresi değiştiğinde 35. madde uyarınca 15 gün içinde bildirim gerekir. Sürenin başlangıcını yetkili göçmenlik bürosuna sorun.",
+  "passportReport": "Yeni pasaportumu aldım · Değişiklik bildirimine bak",
+  "passportPhotoTitle": "Hangi fotoğrafı hazırlıyorsunuz?",
+  "passportPhotoGuide": "Pasaport fotoğrafı için belgeyi düzenleyen kuruma danışın. Kore’de ikamet işlemleri için ilgili başvurunun fotoğraf koşullarını inceleyin.",
+  "passportPhoto": "İkamet başvurusu için vesikalık",
+  "passportDocument": "Pasaport aslı ve kopyası"
 }

@@ -1685,5 +1685,13 @@
   "quickUnavailable": "AI 暂不可用。请查看原文。",
   "aiConsentOnce": "我同意仅此次将问题和所选的公开指南发送给外部 AI。",
   "aiConsentRequired": "请核对内容并同意后再发送。",
-  "aiFaqRequest": "请根据相关法律和官方手册查明依据。"
+  "aiFaqRequest": "请根据相关法律和官方手册查明依据。",
+  "passportStage": "已经拿到新护照了吗？",
+  "passportBefore": "如尚未拿到，请向本国大使馆或领事馆咨询护照签发或换发手续。",
+  "passportAfter": "根据《出入境管理法》第31条办理外国人登记后，如护照号码、签发日期或有效期有变化，第35条规定应在15天内申报。请向管辖的出入境机关确认起算日。",
+  "passportReport": "已拿到新护照 · 查看变更申报",
+  "passportPhotoTitle": "您需要哪种照片？",
+  "passportPhotoGuide": "护照照片的规格请向签发机关确认。在韩国办理居留业务时，请查看该业务的证件照要求。",
+  "passportPhoto": "居留申请证件照",
+  "passportDocument": "护照原件与复印件"
 }

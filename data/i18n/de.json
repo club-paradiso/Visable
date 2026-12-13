@@ -1685,5 +1685,13 @@
   "quickUnavailable": "KI ist nicht verfügbar. Sie können das Original lesen.",
   "aiConsentOnce": "Ich stimme zu, diese Frage und die ausgewählten öffentlichen Hinweise einmal an eine externe KI zu senden.",
   "aiConsentRequired": "Prüfen Sie den Inhalt und stimmen Sie vor dem Senden zu.",
-  "aiFaqRequest": "Bitte prüfen Sie die Grundlage im Gesetz und im offiziellen Handbuch."
+  "aiFaqRequest": "Bitte prüfen Sie die Grundlage im Gesetz und im offiziellen Handbuch.",
+  "passportStage": "Haben Sie Ihren neuen Reisepass erhalten?",
+  "passportBefore": "Falls noch nicht, fragen Sie die Botschaft oder das Konsulat Ihres Landes nach Ausstellung oder Verlängerung.",
+  "passportAfter": "Wenn Sie nach Artikel 31 des Einwanderungsgesetzes registriert sind, müssen Sie Änderungen der Passnummer, des Ausstellungsdatums oder der Gültigkeit gemäß Artikel 35 innerhalb von 15 Tagen melden. Klären Sie den Fristbeginn mit Ihrer Einwanderungsbehörde.",
+  "passportReport": "Pass erhalten · Meldung der Änderung prüfen",
+  "passportPhotoTitle": "Welches Foto brauchen Sie?",
+  "passportPhotoGuide": "Fragen Sie die ausstellende Behörde nach den Vorgaben für das Passfoto. Für einen Aufenthalt in Korea beachten Sie die Fotovorgaben des jeweiligen Antrags.",
+  "passportPhoto": "Foto für den Aufenthaltsantrag",
+  "passportDocument": "Reisepass im Original und als Kopie"
 }

@@ -1685,5 +1685,13 @@
   "quickUnavailable": "Hindi magagamit ang AI. Mababasa mo pa rin ang orihinal.",
   "aiConsentOnce": "Pumapayag akong ipadala ang tanong at napiling pampublikong gabay sa panlabas na AI nang isang beses.",
   "aiConsentRequired": "Suriin ang nilalaman at sumang-ayon bago ipadala.",
-  "aiFaqRequest": "Suriin ang batayan sa batas at opisyal na gabay."
+  "aiFaqRequest": "Suriin ang batayan sa batas at opisyal na gabay.",
+  "passportStage": "Natanggap mo na ba ang bagong pasaporte?",
+  "passportBefore": "Kung hindi pa, magtanong sa embahada o konsulado ng iyong bansa tungkol sa pagkuha o pag-renew nito.",
+  "passportAfter": "Kung nakarehistro ka sa ilalim ng Artikulo 31 ng Batas sa Imigrasyon at nagbago ang numero, petsa ng pag-isyu o bisa ng pasaporte, ayon sa Artikulo 35 ay dapat mag-ulat sa loob ng 15 araw. Kumpirmahin sa tanggapan ng imigrasyon kung kailan magsisimula ang bilang.",
+  "passportReport": "Nasa akin na ang bago · Tingnan ang pag-uulat",
+  "passportPhotoTitle": "Anong larawan ang kailangan mo?",
+  "passportPhotoGuide": "Para sa larawan sa pasaporte, tanungin ang nag-iisyu nito. Para sa pananatili sa Korea, tingnan ang gabay sa partikular na aplikasyon.",
+  "passportPhoto": "Larawan para sa aplikasyon sa pananatili",
+  "passportDocument": "Orihinal at kopya ng pasaporte"
 }

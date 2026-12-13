@@ -77,7 +77,7 @@
       legacyStop: '이 체류자격은 {date}부터 신규 발급이 중단되었어요. 기존 소지자에게만 적용돼요.', abolished: '이 세부약호는 폐지되었어요({date}). {superseded}로 정정된 기준을 확인하세요.',
       loading: '안내를 불러오는 중이에요.', failed: '안내를 불러오지 못했어요. 아래 원문 검색은 그대로 사용할 수 있어요.', retry: '다시 시도',
       unknownCode: '{code}은(는) 현재 기준 자료({edition}판)에서 확인되지 않는 코드예요. 오타가 아닌지 확인하거나 상위 코드로 검색해 보세요.',
-      noStatus: '무엇을 찾으시는지 조금 더 알려주세요', noStatusBody: '하려는 일(예: 외국인등록증 재발급, 주소 변경 신고), 체류자격 코드(예: F-6, D-2-1), 또는 상황(예: 배우자 비자 연장)으로 검색해 보세요.', noStatusTry: '자주 찾는 업무', passportHint: '여권 재발급은 자국 대사관·영사관 업무예요. 새 여권을 받은 뒤에는 15일 이내에 등록사항 변경신고를 해야 해요.',
+      noStatus: '무엇을 찾으시는지 조금 더 알려주세요', noStatusBody: '하려는 일(예: 외국인등록증 재발급, 주소 변경 신고), 체류자격 코드(예: F-6, D-2-1), 또는 상황(예: 배우자 비자 연장)으로 검색해 보세요.', noStatusTry: '자주 찾는 업무', passportHint: '아직이라면 자국 대사관이나 영사관에 발급·갱신 방법을 문의하세요.',
       confidenceLow: '해석이 확실하지 않아요. 맞지 않으면 수정해 주세요.',
       disclaimer: '공식 자료를 바탕으로 정리한 참고 안내예요. 법률 상담이나 민원 대행이 아니며, 최종 판단은 관할 기관에서 이루어집니다.', disclaimerMore: '안내 기준 보기',
       overviewTitle: '한눈에 보기', ovConfirmed: '확인된 내용', ovConditional: '조건에 따라 달라요', ovSource: '원문에서 확인할 내용',
@@ -146,7 +146,7 @@
       legacyStop: 'New issuance of this status stopped on {date}. It applies to existing holders only.', abolished: 'This subcode was abolished ({date}). See the rule now filed under {superseded}.',
       loading: 'Loading guidance…', failed: 'Guidance could not be loaded. The source search below still works.', retry: 'Try again',
       unknownCode: '{code} is not a code found in the current ({edition}) sources. Check for a typo or search the parent code.',
-      noStatus: 'Tell us a little more about what you are looking for', noStatusBody: 'Search with a task (e.g. residence card reissue, address change report), a status code (e.g. F-6, D-2-1) or a situation (e.g. spouse visa extension).', noStatusTry: 'Common tasks', passportHint: 'Passport renewal is done by your own embassy or consulate. After receiving the new passport, report the change within 15 days.',
+      noStatus: 'Tell us a little more about what you are looking for', noStatusBody: 'Search with a task (e.g. residence card reissue, address change report), a status code (e.g. F-6, D-2-1) or a situation (e.g. spouse visa extension).', noStatusTry: 'Common tasks', passportHint: 'If not, ask your country’s embassy or consulate about issuing or renewing it.',
       confidenceLow: 'This reading is uncertain. Edit it if it is wrong.',
       disclaimer: 'Reference guidance compiled from official sources — not legal advice and not an application agency. The final decision is made by the competent office.', disclaimerMore: 'How this guidance is compiled',
       overviewTitle: 'At a glance', ovConfirmed: 'Confirmed', ovConditional: 'Depends on your case', ovSource: 'Check in the source',
@@ -333,7 +333,7 @@
       }
       if (r.procedureAmbiguous) { out.procedure = null; out.procedureCandidates = r.procedureCandidates.slice(); }
       else if (r.procedure) out.procedure = r.procedure;
-      else if (r.hint === 'passport_reissue') { out.procedure = null; }
+      else if (r.hint === 'passport_reissue' || r.hint === 'passport_photo') { out.procedure = null; }
       out.hint = r.hint || null; out.hintObject = r.hintObject || null;
       if (!out.codes.length && !out.aliasQuestion && r.aliasQuestion) { out.aliasQuestion = r.aliasQuestion; out.aliasCandidates = r.statusCandidates || r.aliasQuestion.candidates; }
       out.office = r.office; out.conditions = r.conditions || {}; out.isQuestion = r.isQuestion; out.facet = r.facet; out.userProgram = r.userProgram;
@@ -1553,9 +1553,16 @@
 
   function renderProcedure(model, step, bundle, state) {
     var lang = model.lang; var e = model.entry;
+    var route = state.interp && state.interp.route;
+    var passport = model.procedure === 'registration_info_report' && route?.objects?.passport &&
+      Object.keys(route.objects).every(function (key) { return key === 'passport' || !route.objects[key]; });
     var lead = model.status ? tr(lang, 'commonLeadWithStatus', { status: model.status }) : tr(lang, 'commonLead');
-    var html = '<section class="sg-answer sg-common" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(tr(lang, 'commonKicker')) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(model.procedureLabel) + '</h2><p class="sg-lead">' + esc(lead) + '</p>';
-    if (e) html += '<p class="sg-summary">' + esc(canonicalStaySummary(L(lang, e, 'summary'), model)) + '</p>';
+    var html = '<section class="sg-answer sg-common" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(tr(lang, 'commonKicker')) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(model.procedureLabel) + '</h2>';
+    html += passport ? passportRule(lang) + passportSources(lang) : '<p class="sg-lead">' + esc(lead) + '</p>';
+    if (e) {
+      var summary = '<p class="sg-summary">' + esc(canonicalStaySummary(L(lang, e, 'summary'), model)) + '</p>';
+      html += passport ? '<details class="sg-basis"><summary>'+esc(model.procedureLabel)+' · '+esc(tr(lang,'overviewTitle'))+'</summary>'+summary+'</details>' : summary;
+    }
     html += renderFacts(model) + renderReason(model, step, bundle);
     if (step.optionalStatus && model.registry) html += '<div class="sg-optional"><button type="button" class="sg-link" data-sg-action="ask-status">' + esc(tr(lang, 'optionalStatus')) + '</button><span class="sg-muted">' + esc(L(lang, model.registry, 'status_optional_note') || tr(lang, 'optionalStatusWhy')) + '</span></div>';
     html += answerActions(model);
@@ -1621,9 +1628,59 @@
     if (!ext || !card) return '';
     return tr(lang, 'gksFeeNote', { exempt: tr(lang, 'gksExemptPart'), notExempt: tr(lang, 'gksNotExemptPart') });
   }
+  // A passport is issued by the applicant's country. The Korean reporting
+  // obligation has its own scope and cannot be dated from receipt alone.
+  function passportText(key, fallback) {
+    var value = typeof root.tx === 'function' ? root.tx(key) : '';
+    return esc(value && value !== key ? value : fallback);
+  }
+  function passportRule(lang) {
+    var ko = lang === 'ko';
+    var locale = root.document?.documentElement?.lang || lang;
+    return '<p class="sg-passport-rule" lang="'+esc(locale)+'" dir="'+(locale==='ar'?'rtl':'ltr')+'">'+passportText('passportAfter',ko ?
+        '출입국관리법 제31조에 따라 등록한 외국인은 여권 번호, 발급일 또는 유효기간 변경 시 제35조에 따라 15일 이내에 신고해야 합니다. 기산일은 관할 출입국기관에 확인하세요.' :
+        'For residents registered under Article 31 of the Immigration Act, changes to the passport number, issue date or validity must be reported within 15 days under Article 35. Check when that period starts with your immigration office.')+'</p>';
+  }
+  function passportSources(lang) {
+    var ko = lang === 'ko';
+    return '<p class="sg-passport-source"><a href="https://www.law.go.kr/법령/출입국관리법/제35조" target="_blank" rel="noopener noreferrer">'+
+        (ko?'출입국관리법 제35조':'<span lang="en">Immigration Act · Art. 35</span>')+'</a> · '+
+        '<a href="https://www.law.go.kr/법령/출입국관리법시행령/제44조" target="_blank" rel="noopener noreferrer">'+
+        (ko?'시행령 제44조':'<span lang="en">Enforcement Decree · Art. 44</span>')+'</a></p>';
+  }
+  function passportChoice(step, lang) {
+    var photo = step.hint === 'passport_photo';
+    var ko = lang === 'ko';
+    var locale = root.document?.documentElement?.lang || lang;
+    var heading = photo ? passportText('passportPhotoTitle', ko ? '어떤 사진을 준비하시나요?' : 'Which photo do you need?') :
+      passportText('passportStage', ko ? '새 여권을 받으셨나요?' : 'Have you received your new passport?');
+    var explanation = photo ? passportText('passportPhotoGuide', ko ? '여권 사진은 발급 기관에, 체류 업무는 해당 신청 안내에서 규격을 확인하세요.' :
+      'Check passport photo requirements with the issuing authority and immigration photos with your application guide.') :
+      passportText('passportBefore', tr(lang,'passportHint'));
+    var html = '<section class="sg-answer sg-passport" lang="'+esc(locale)+'" dir="'+(locale==='ar'?'rtl':'ltr')+'" aria-labelledby="sgAnswerTitle">' +
+      '<h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">'+heading+'</h2><p class="sg-lead">'+explanation+'</p>';
+    if (!photo) {
+      html += passportRule(lang);
+    }
+    html += '<div class="sg-options">';
+    if (!photo) {
+      html += '<button type="button" class="sg-option" data-sg-action="search" data-sg-value="'+
+        (ko?'여권 변경 신고':'Report passport change')+'">'+passportText('passportReport',ko?'새 여권을 받았어요 · 변경신고 확인':'I have the new passport · Check how to report a change')+'</button>';
+    }
+    if (root.VisableDocuments) {
+      if (photo) html += '<button type="button" class="sg-option" data-library="doc_photo" aria-haspopup="dialog">'+
+        passportText('passportPhoto',ko?'체류 업무용 증명사진':'ID photo for a stay application')+'</button>';
+      html += '<button type="button" class="sg-option" data-library="doc_passport" aria-haspopup="dialog">'+
+        passportText('passportDocument',ko?'여권 원본과 사본':'Passport originals and copies')+'</button>';
+    }
+    html += '</div>';
+    if (!photo) {
+      html += passportSources(lang);
+    }
+    return html+'</section>';
+  }
   function renderNoStatus(step, state, lang, bundle) {
     var html = '<section class="sg-answer sg-no-status" aria-labelledby="sgAnswerTitle"><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(tr(lang, 'noStatus')) + '</h2><p class="sg-lead">' + esc(tr(lang, 'noStatusBody')) + '</p>';
-    if (step.hint === 'passport_reissue') html += '<p class="sg-warn">' + esc(tr(lang, 'passportHint')) + '</p>';
     if (step.hint === 'form_varies' && bundle) {
       var ex = formExamples(bundle, step.hintObject, lang);
       html += '<div class="sg-premise"><p class="sg-warn">' + esc(tr(lang, 'formVaries')) + '</p>' + (ex.length ? '<ul class="sg-notes">' + ex.map(function (e) { return '<li><span class="sg-code">' + esc(e.target) + '</span> ' + esc(e.procedure) + ' — ' + esc(e.name) + ': <strong>' + esc(e.form) + '</strong></li>'; }).join('') + '</ul>' : '') + '<p class="sg-muted">' + esc(tr(lang, 'formVariesAsk')) + '</p></div>';
@@ -1664,6 +1721,10 @@
     // failure message, common-task buttons and visa-code form below it.
     if (toolFound && step.kind === 'no-status' && !step.hint && !step.office && !step.unknown && !state.interp.userProgram) {
       return { html: renderDisclaimer(lang, bundle), model: model };
+    }
+    if (step.kind === 'no-status' && !step.unknown && !step.office &&
+        (step.hint === 'passport_reissue' || step.hint === 'passport_photo')) {
+      return {html:passportChoice(step,lang) + renderDisclaimer(lang,bundle), model:model};
     }
     var html = renderInterpretation(model, state, bundle);
     var quick = null;

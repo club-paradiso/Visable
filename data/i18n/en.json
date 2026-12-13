@@ -1685,5 +1685,13 @@
   "quickUnavailable": "AI is unavailable. You can still read the original.",
   "aiConsentOnce": "I agree to send this question and the selected public guidance to an external AI once.",
   "aiConsentRequired": "Review the content and agree before sending.",
-  "aiFaqRequest": "Please check the legal basis in the law and official manual."
+  "aiFaqRequest": "Please check the legal basis in the law and official manual.",
+  "passportStage": "Have you received your new passport?",
+  "passportBefore": "If not, ask your country’s embassy or consulate about issuing or renewing it.",
+  "passportAfter": "If you registered under Article 31 of the Immigration Act and your passport number, issue date or validity changes, Article 35 requires a report within 15 days. Confirm when your period starts with your immigration office.",
+  "passportReport": "I have the new passport · Check how to report a change",
+  "passportPhotoTitle": "Which photo do you need?",
+  "passportPhotoGuide": "For a passport photo, ask the issuing authority about its specifications. For an immigration application in Korea, check that procedure’s photo instructions.",
+  "passportPhoto": "ID photo for a stay application",
+  "passportDocument": "Passport originals and copies"
 }

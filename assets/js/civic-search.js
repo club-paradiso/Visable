@@ -664,7 +664,7 @@
     Promise.resolve().then(function () {
       return api.available({ langs: [locale], processLocally: true });
     }).then(function (availability) {
-      if (availability !== 'available' || !input.isConnected) return;
+      if (availability !== 'available' || !input.isConnected || locale!==currentLangCode() || el('[data-cs-dictate]')) return;
       var mic = document.createElement('button');
       mic.type = 'button';
       mic.dataset.csDictate = '';
@@ -695,7 +695,7 @@
           mic.setAttribute('aria-pressed', 'true');
         } catch (e) { stopAudio(); homeStatus(t('dictationError')); }
       });
-      input.addEventListener('input', function () { if (recognition) stopAudio(); });
+
       el('#civicSearchForm').after(mic);
     }).catch(function () { /* unsupported or blocked: ordinary text input */ });
   }
@@ -933,7 +933,7 @@
   }
   function optionHtml(item, i, query) {
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
-    var labelLang = ['tool','destination'].includes(item.kind) ? '' :
+    var labelLang = ['tool','destination'].includes(item.kind) || item.match==='passport' ? '' :
       ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
     if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
@@ -1017,6 +1017,12 @@
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
     var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
     window.VisableDiscovery?.suggest(value,result.items);
+    var passportTopic=window.VisableSearchRouter?.passportTopic?.(value);
+    if (passportTopic) {
+      var key=passportTopic==='passport_photo'?'passportPhotoTitle':'passportStage';
+      var prompt=typeof window.tx==='function' && window.tx(key);
+      if (prompt && prompt!==key) result.items.unshift({kind:'procedure',match:'passport',query:value,label:prompt});
+    }
     result.items = result.items.slice(0,narrow() ? 6 : 7);
     if (asksForDirectory(value)) {
       result.items = [{ kind: 'tool', tool: 'directory', labelKey: 'allTools', match: 'tool', sub: [{ key: 'directoryIntro' }] }];
@@ -1142,6 +1148,7 @@
     if (!form || !input || !list) return;
     input.addEventListener('input', function (event) {
       sugg.dismissed=false;
+      if (recognition) stopAudio();
       if (event.isComposing) sugg.composingAt = Date.now();
       // An input event for the text the list was already built from (WebKit sends one after an
       // arrow key commits the last Korean syllable) must not drop the option picked with the
@@ -1170,6 +1177,7 @@
       warmDictionary();
       if (input.value.trim()) scheduleSuggest();
     });
+    dictionaries.set(form,warmDictionary);
     if (document.activeElement===input) warmDictionary();
     var sheetClose = el('[data-cs-sheet-close]');
     if (sheetClose) sheetClose.addEventListener('click', closeSheet);
@@ -1190,18 +1198,27 @@
     syncTyping();
   }
 
+  // One controller per mounted form. Retaining the input when a delayed
+  // translation arrives also retains its selection, composition and listeners.
+  var dictionaries = new WeakMap();
   function bindHome() {
     var form = root.querySelector('#civicSearchForm');
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (composingNow()) return;
-      closeSuggest();
-      searchFromHome(root.querySelector('#civicQuery').value);
-    });
+    if (!dictionaries.has(form)) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (composingNow()) return;
+        closeSuggest();
+        searchFromHome(root.querySelector('#civicQuery').value);
+      });
+      bindSuggest();
+    } else {
+      syncTyping();
+      dictionaries.get(form)();
+      if (!composingNow()) scheduleSuggest();
+    }
     root.querySelector('a[href="#civic-about"]').addEventListener('click', function () { root.querySelector('#civic-about').open = true; });
     var panel = journeyPanel();
     if (panel) panel.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && journey.state !== 'CLOSED') { e.preventDefault(); e.stopPropagation(); closeJourney(); } });
-    bindSuggest();
     bindPreparation();
     bindDictation();
     rotateExamples();
@@ -1216,6 +1233,39 @@
     var legacy = document.getElementById('mainContent'); if (!legacy) return;
     if (document.body.classList.contains('searched')) legacy.removeAttribute('role'); else legacy.setAttribute('role', 'region');
   }
+  function translateWhileTyping(html) {
+    var field=root.querySelector('#civicQuery');
+    if (!field || document.activeElement!==field || document.body.classList.contains('searched')) return false;
+    var template=document.createElement('template');
+    template.innerHTML=html;
+    var form=field.closest('#civicSearchForm'), fresh=template.content.querySelector('#civicSearchForm');
+    if (!form || !fresh) return false;
+    // The static and localized shells share this spine. Replacing an ancestor
+    // would destroy a pending keyboard edit between focus and beforeinput.
+    var path=[], current=form, next=fresh;
+    while (current!==root && next!==template.content) {
+      if (!current || !next || current.localName!==next.localName) return false;
+      path.push([current,next]);
+      current=current.parentNode;
+      next=next.parentNode;
+    }
+    if (current!==root || next!==template.content) return false;
+    path.forEach(function (pair) {
+      var live=pair[0], replacement=pair[1];
+      while (live.previousSibling) live.previousSibling.remove();
+      while (live.nextSibling) live.nextSibling.remove();
+      while (replacement.previousSibling) live.before(replacement.parentNode.firstChild);
+      while (replacement.nextSibling) live.after(replacement.parentNode.lastChild);
+    });
+    ['label[for="civicQuery"]','.cs-submit-label','[data-cs-sheet-close]'].forEach(function (selector) {
+      form.querySelector(selector).textContent=fresh.querySelector(selector).textContent;
+    });
+    ['[data-cs-clear]','#civicSuggest'].forEach(function (selector) {
+      form.querySelector(selector).setAttribute('aria-label',fresh.querySelector(selector).getAttribute('aria-label'));
+    });
+    field.placeholder=fresh.querySelector('#civicQuery').placeholder;
+    return true;
+  }
   function home(opts) {
     var chosenPurpose = opts && opts.keepJourney && journey.state === 'PRE_ENTRY_OPEN' &&
       document.querySelector('#visaManualDynamic [data-selected-purpose]');
@@ -1226,7 +1276,10 @@
     if (!journeySection) journeySection = document.getElementById('visaManualSection');
     var reuse = Boolean(opts.reuse) && root.getAttribute('data-cs-shell') === homeLanguage && root.querySelector('#civicBrowsePanel') && root.querySelector('.cs-tools-core');
     closeSuggest();
-    if (!reuse) root.innerHTML = homeHtml(t, { langCode: currentLangCode() });
+    if (!reuse) {
+      var markup=homeHtml(t,{langCode:currentLangCode()});
+      if (!translateWhileTyping(markup)) root.innerHTML=markup;
+    }
     root.setAttribute('data-cs-shell', homeLanguage);
     root.setAttribute('data-cs-hydrated', reuse ? 'reused' : 'rendered');
     bindHome();
@@ -1677,7 +1730,8 @@
       var aboutOpen = root.querySelector('.cs-about') && root.querySelector('.cs-about').open;
       home({ keepJourney: true });
       if (guide) guide.refresh();
-      if (draft && root.querySelector('#civicQuery')) { root.querySelector('#civicQuery').value = draft; syncTyping(); }
+      var searchField=root.querySelector('#civicQuery');
+      if (draft && searchField && searchField.value!==draft) { searchField.value=draft; syncTyping(); }
       if (directoryOpen) {
         toggleDirectory(true);
         var nextFilter = root.querySelector('[data-cs-tool-filter]');

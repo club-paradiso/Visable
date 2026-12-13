@@ -1685,5 +1685,13 @@
   "quickUnavailable": "AI tidak tersedia. Teks asli tetap dapat dibaca.",
   "aiConsentOnce": "Saya setuju mengirim pertanyaan ini dan panduan publik yang dipilih satu kali ke AI eksternal.",
   "aiConsentRequired": "Periksa isi dan setujui sebelum mengirim.",
-  "aiFaqRequest": "Periksa dasar hukum dan panduan resmi yang terkait."
+  "aiFaqRequest": "Periksa dasar hukum dan panduan resmi yang terkait.",
+  "passportStage": "Sudah menerima paspor baru?",
+  "passportBefore": "Jika belum, tanyakan cara penerbitan atau perpanjangan kepada kedutaan atau konsulat negara Anda.",
+  "passportAfter": "Jika Anda terdaftar menurut Pasal 31 UU Imigrasi dan nomor, tanggal terbit atau masa berlaku paspor berubah, Pasal 35 mengharuskan laporan dalam 15 hari. Konfirmasi tanggal mulai perhitungan dengan kantor imigrasi yang berwenang.",
+  "passportReport": "Sudah menerima · Lihat cara melaporkan perubahan",
+  "passportPhotoTitle": "Foto apa yang diperlukan?",
+  "passportPhotoGuide": "Tanyakan syarat foto paspor kepada penerbitnya. Untuk izin tinggal di Korea, lihat petunjuk foto pada prosedur terkait.",
+  "passportPhoto": "Pasfoto untuk permohonan izin tinggal",
+  "passportDocument": "Paspor asli dan salinan"
 }
