@@ -58,11 +58,12 @@ export function postRaw(url, body, options = {}) {
  * Optional data: a missing or broken file is logged and yields null (legacy `fetchOptionalJson`).
  * @template T
  * @param {string} path
+ * @param {number} [timeoutMs] Optional deadline for startup dependencies, including the response body.
  * @returns {Promise<T | null>}
  */
-export async function fetchOptionalJson(path) {
+export async function fetchOptionalJson(path, timeoutMs = 0) {
   try {
-    return await fetchJson(path);
+    return await (timeoutMs > 0 ? fetchJsonWithTimeout(path, timeoutMs) : fetchJson(path));
   } catch (e) {
     console.warn(`Optional Visable data not loaded: ${path}`, e);
     return null;

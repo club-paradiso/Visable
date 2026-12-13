@@ -68,30 +68,23 @@ function loadLocalePack(locale) {
 }
 
 async function loadI18nTranslations() {
-    const fetchJson = (url) => Visable.data.fetchJson(url, { errorMessage: 'i18n load failed: ' + url });
-    try {
-        I18N_MANIFEST = await fetchJson(I18N_MANIFEST_PATH);
-    } catch (err) {
-        console.warn('[i18n] manifest unavailable; using built-in ko fallback shell', err);
-    }
+    // Only locale selection depends on the manifest. The official glossary
+    // and status names have fixed local paths and independent fallbacks.
+    const fetchJson = (url, note) => Visable.data.fetchJsonWithTimeout(url, 10000)
+        .catch(() => { console.warn('[i18n] ' + note); return null; });
+    const manifest = fetchJson(I18N_MANIFEST_PATH, 'manifest unavailable, using built-in locale registry');
+    const glossary = fetchJson(OFFICIAL_TERMS_PATH, 'glossary unavailable, using canonical Korean text');
+    const names = fetchJson(VISA_NAME_I18N_PATH, 'name pack unavailable, using canonical Korean names');
+    const registry = await manifest;
+    if (Array.isArray(registry?.supportedLocales) && registry.files) I18N_MANIFEST = registry;
     const initial = contentLocaleFor(getInitialLanguage());
-    const loaded = await Promise.all([...new Set(['ko', initial])].map(loadLocalePack));
+    const [loaded, terms, statuses] = await Promise.all([
+        Promise.all([...new Set(['ko', initial])].map(loadLocalePack)), glossary, names
+    ]);
     if (!UI_TRANSLATIONS.ko) UI_TRANSLATIONS.ko = BOOTSTRAP_KO_FALLBACK;
-    try {
-        const glossary = await fetchJson(OFFICIAL_TERMS_PATH);
-        OFFICIAL_TERMS = (glossary && glossary.terms) || {};
-    } catch (err) {
-        console.warn('[i18n] glossary unavailable; labels fall back to Korean canonical text', err);
-        OFFICIAL_TERMS = {};
-    }
+    OFFICIAL_TERMS = terms?.terms || {};
     indexOfficialTerms();
-    try {
-        const visaNames = await fetchJson(VISA_NAME_I18N_PATH);
-        VISA_NAME_I18N = (visaNames && visaNames.names) || {};
-    } catch (err) {
-        console.warn('[i18n] name pack unavailable; falling back to Korean canonical names', err);
-        VISA_NAME_I18N = {};
-    }
+    VISA_NAME_I18N = statuses?.names || {};
     return loaded.some(Boolean);
 }
 

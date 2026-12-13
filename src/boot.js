@@ -265,7 +265,7 @@ function buildProcedureEvidenceIndex(records) {
 
 function fetchOptionalJson(path) {
     // Data layer (src/data/fetch-json.js) — same warn-and-null semantics.
-    return Visable.data.fetchOptionalJson(path);
+    return Visable.data.fetchOptionalJson(path, 15000);
 }
 
 async function loadVisaIssuanceData() {
@@ -284,17 +284,17 @@ async function loadVisaIssuanceData() {
 
 const VISA_DATA_API_TIMEOUT_MS = 4000;
 let visaRead = null;
-async function loadVisaData() {
+async function loadVisaData(labelsReady) {
     if (!visaRead) {
         document.dispatchEvent(new CustomEvent('paradiso:data-loading'));
-        visaRead = readVisas().finally(() => { visaRead = null; });
+        visaRead = readVisas(labelsReady).finally(() => { visaRead = null; });
     }
     return visaRead;
 }
-async function readVisas() {
-    // Issuance evidence is independent of the visa API. Start it in parallel
-    // with the primary read but never publish data-ready before both settle.
-    const issuanceReady = loadVisaIssuanceData();
+async function readVisas(labelsReady) {
+    // Download the public catalogue and evidence while language packs load.
+    // Stage the data until both the evidence and the translated UI are ready.
+    const publishReady = Promise.all([labelsReady, loadVisaIssuanceData()]);
     const parse = (raw) => {
         const rows = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : raw?.visas);
         // A placeholder FAQ must never turn an empty response into usable data.
@@ -302,9 +302,10 @@ async function readVisas() {
             throw new Error('Missing status catalogue');
         return injectLocalData(rows);
     };
-    const applySuccess = async (arr, label) => {
-        await issuanceReady;
-        VISA_DATA = arr; dataReady = true; if(rcEl) rcEl.textContent = tx('dataReady', { count: VISA_DATA.length, source: label });
+    const applySuccess = async (arr, sourceKey) => {
+        await publishReady;
+        VISA_DATA = arr; dataReady = true;
+        if (rcEl) rcEl.textContent = tx('dataReady', { count: VISA_DATA.length, source: tx(sourceKey) });
         setSearchEnabled(true); initUI(); updateCategoryCounts();
         document.dispatchEvent(new CustomEvent('paradiso:data-ready'));
     };
@@ -314,11 +315,15 @@ async function readVisas() {
         // On timeout we fall through to the committed ./visa_data.json below.
         // Data layer: the timer also covers a stalled response body.
         const apiJson = await Visable.data.fetchJsonWithTimeout(`${API_BASE}${Visable.data.API_ROUTES.visas}`, VISA_DATA_API_TIMEOUT_MS, { errorMessage: 'API Fail' });
-        await applySuccess(parse(apiJson), tx('sourceApi')); return;
+        await applySuccess(parse(apiJson), 'sourceApi'); return;
     } catch (e) {
         try {
-            await applySuccess(parse(await Visable.data.fetchJson(Visable.data.DATA_PATHS.visaData, { errorMessage: 'JSON Fail' })), tx('sourceStatic'));
+            const local = await Visable.data.fetchJsonWithTimeout(Visable.data.DATA_PATHS.visaData, 30000);
+            await applySuccess(parse(local), 'sourceStatic');
         } catch (err) {
+            // Do not localize a failure too early or let a previous evidence
+            // request overwrite a subsequent retry.
+            await publishReady;
             dataReady = false;
             if (rcEl) rcEl.textContent = tx('visaDataLoadError');
             setSearchEnabled(false);
@@ -334,13 +339,15 @@ async function onDomReady() {
     bindToolNavigation();
     ensureSearchDebugPanel();
     applyEditorialTheme();
-    await loadI18nTranslations();
-    renderLanguageMenu();
-    applyLanguage(getInitialLanguage(), { silent: true });
+    const labelsReady = loadI18nTranslations().then(() => {
+        renderLanguageMenu();
+        applyLanguage(getInitialLanguage(), { silent: true });
+    });
+    loadVisaData(labelsReady);
+    await labelsReady;
     loadDocumentHelp();
     loadDocGuide();
     loadDocComposerMeta();
-    loadVisaData();
     let composing = false;
     if(qEl) {
         qEl.addEventListener('compositionstart', event => { composing = true; handleInput(event); });
