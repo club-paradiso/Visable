@@ -359,6 +359,47 @@
     };
     load();
   },true);
+  // Public instructions consulted 2026-12-13. Scope and source titles are
+  // recorded in docs/simplicity/SOURCES.md. No lookup, account, or user input
+  // goes to an issuer until the reader follows a link. They decide which
+  // certificate matches the procedure, especially for local vs national tax.
+  const gov = 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=';
+  const court = 'https://efamily.scourt.go.kr/';
+  const familyRegister = new Set(['doc_fam_rel','doc_fam_rel_kr','doc_mar_rel','doc_basic']);
+  const issueSources = new Map([
+    ['doc_income_tax',['issueIncome',['소득금액증명', '12100000021']]],
+    ['doc_resident_reg',['issueRegister',['주민등록표 등본(초본)', '13100000015']]],
+    ['doc_tax_cert',['issueTax',['nationalTax', '12100000011'],['localTax', '13100000056']]]
+  ]);
+  function issuer(panel,doc) {
+    const family=familyRegister.has(doc.id);
+    const issue=issueSources.get(doc.id);
+    // Older explicitly saved text packs don't contain these instructions.
+    if (!words.issuers || (!family && !issue)) return;
+    const box=node(panel,'details','','dl-issue');
+    node(box,'summary',words.issuers);
+    const tip=family?words.issueFamily:words[issue[0]];
+    node(box,'p',tip);
+    const links=node(box,'div','','dl-portal');
+    if (family) {
+      link(links,words.courtPortal,court+'index.jsp');
+      link(links,words.courtGuide,court+'cs/CsBltnWrtGuide.do?bltnbordId=0000009&guideCd=0000009001&guideYn=Y');
+    } else {
+      node(links,'p',words.issueOnline);
+      for (const [label,code] of issue.slice(1)) {
+        const a=link(links,'',gov+code);
+        node(a,'bdi',ko()?'정부24':'GOV.KR').dir='ltr';
+        a.append(' · ');
+        const name=node(a,'bdi',words[label]||label);
+        if (!words[label]) name.lang='ko';
+      }
+    }
+    const stamp=node(box,'small',words.checked+' ');
+    const time=node(stamp,'time','2026-12-13');
+    time.dateTime=time.textContent;
+    time.dir='ltr';
+  }
+
   function notes(panel,id,t,context) {
     if (/^doc_.*fee/.test(id)) return;
     const slot=node(panel,'div');
@@ -694,6 +735,7 @@
     if (doc.family && !doc.family.editions.length) node(modal,'p',words.pending||t.verify,'dl-condition');
     const tip=words[hints.get(doc.id)||'proof'];
     if (tip) node(modal,'p',tip,'dl-tip');
+    issuer(modal,doc);
     const primary=ko()?'ko':'en';
     if (doc.family) {
       node(modal,'small',doc.family.number[primary]).lang=primary;

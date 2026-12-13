@@ -126,6 +126,17 @@
     "bank": "Giấy xác nhận số dư cho biết số tiền trong tài khoản vào một ngày cụ thể. Kiểm tra tên chủ tài khoản và ngày cần xác nhận, rồi hỏi ngân hàng.",
     "income": "Mức thu nhập và việc nộp thuế là hai thông tin khác nhau. Kiểm tra tên giấy tờ, người đứng tên và kỳ áp dụng.",
     "clinic": "Kiểm tra mục đích khám và loại giấy chứng nhận. Trước khi đặt lịch, hỏi xem có cần khám ở cơ sở được chỉ định hay không.",
-    "proof": "Xác định điều cần chứng minh. Hỏi nơi tiếp nhận về loại giấy tờ được chấp nhận, ngày cấp và yêu cầu bản gốc hay bản sao."
+    "proof": "Xác định điều cần chứng minh. Hỏi nơi tiếp nhận về loại giấy tờ được chấp nhận, ngày cấp và yêu cầu bản gốc hay bản sao.",
+    "issuers": "Tôi xin giấy này ở đâu?",
+    "checked": "Ngày kiểm tra liên kết",
+    "issueOnline": "Xem điều kiện và cách xin trên GOV.KR. Không thể nộp trực tuyến thay người khác.",
+    "issueFamily": "Với giấy tờ trong sổ đăng ký quan hệ gia đình Hàn Quốc, hãy chọn tên giấy trên trang của tòa án và kiểm tra tên người được cấp cũng như loại giấy.",
+    "issueIncome": "Giấy này cho biết số tiền thu nhập đã tính thuế. Hãy kiểm tra năm tính thuế được yêu cầu.",
+    "issueRegister": "Bản '등본' liệt kê thành viên của hộ, còn '초본' là hồ sơ của một người. Hãy kiểm tra loại cần xin.",
+    "issueTax": "Giấy chứng nhận thuế quốc gia và thuế địa phương khác nhau. Hãy chọn đúng tên được yêu cầu.",
+    "nationalTax": "Thuế quốc gia",
+    "localTax": "Thuế địa phương",
+    "courtPortal": "Sổ đăng ký gia đình của tòa án",
+    "courtGuide": "Hướng dẫn xin giấy trực tuyến"
   }
 }

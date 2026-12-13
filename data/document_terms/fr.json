@@ -126,6 +126,17 @@
     "bank": "L’attestation indique le solde d’un compte à une date précise. Vérifiez le titulaire et la date avant de contacter la banque.",
     "income": "Le revenu et le paiement des impôts sont deux informations différentes. Vérifiez le titre du document, le nom et la période.",
     "clinic": "Vérifiez le but de l’examen et le type de certificat. Avant de prendre rendez-vous, demandez si vous devez consulter un établissement désigné.",
-    "proof": "Déterminez ce que vous devez prouver. Demandez au service destinataire quels documents et dates de délivrance sont acceptés et s’il faut les originaux ou des copies."
+    "proof": "Déterminez ce que vous devez prouver. Demandez au service destinataire quels documents et dates de délivrance sont acceptés et s’il faut les originaux ou des copies.",
+    "issuers": "Où obtenir ce document ?",
+    "checked": "Liens vérifiés le",
+    "issueOnline": "Consultez les conditions et la procédure sur GOV.KR. La demande en ligne ne peut pas être faite pour autrui.",
+    "issueFamily": "Pour le registre familial coréen, sélectionnez le nom du certificat sur le site de la Cour. Vérifiez la personne concernée et la version demandée.",
+    "issueIncome": "Ce document indique le montant des revenus imposés. Vérifiez l’année fiscale demandée.",
+    "issueRegister": "Le document 등본 liste les membres du ménage. Le document 초본 concerne une personne. Vérifiez lequel est demandé.",
+    "issueTax": "Les certificats relatifs aux impôts nationaux et locaux sont différents. Vérifiez le titre demandé.",
+    "nationalTax": "Impôts nationaux",
+    "localTax": "Impôts locaux",
+    "courtPortal": "Registre familial de la Cour",
+    "courtGuide": "Guide de délivrance en ligne"
   }
 }

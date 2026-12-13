@@ -11,7 +11,7 @@ for (const { ref, name } of read('data/document_forms.json').forms) {
 }
 const names = [...ids.values()].sort();
 const tips =
-  'translated pending sourceText passport card address form photo charge family job school bank income clinic proof'.split(
+  'translated pending sourceText passport card address form photo charge family job school bank income clinic proof issuers checked issueOnline issueFamily issueIncome issueRegister issueTax nationalTax localTax courtPortal courtGuide'.split(
     ' ',
   );
 const locales = 'ko en zh-CN zh-TW ja vi id tl ar ru fr es tr uk de'.split(' ');

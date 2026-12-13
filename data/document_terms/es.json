@@ -126,6 +126,17 @@
     "bank": "El certificado indica el saldo en una fecha determinada. Confirme el titular de la cuenta y la fecha antes de preguntar al banco.",
     "income": "Los ingresos y el pago de impuestos son datos diferentes. Compruebe el título del documento, el titular y el período.",
     "clinic": "Compruebe el objetivo de la prueba y el tipo de informe. Antes de pedir cita, pregunte si debe acudir a un centro designado.",
-    "proof": "Confirme qué debe demostrar. Pregunte a la oficina receptora qué documentos y fechas de expedición se aceptan y si necesita originales o copias."
+    "proof": "Confirme qué debe demostrar. Pregunte a la oficina receptora qué documentos y fechas de expedición se aceptan y si necesita originales o copias.",
+    "issuers": "¿Dónde lo consigo?",
+    "checked": "Enlaces comprobados el",
+    "issueOnline": "Consulta los requisitos y los pasos en GOV.KR. No puedes solicitarlo en línea en nombre de otra persona.",
+    "issueFamily": "Para el registro familiar coreano, elige el nombre del certificado en la web del tribunal. Comprueba de quién debe ser el registro y qué versión necesitas.",
+    "issueIncome": "Muestra el importe de los ingresos gravados. Comprueba el año fiscal solicitado.",
+    "issueRegister": "El documento 등본 incluye a los miembros del hogar. El 초본 recoge datos de una persona. Comprueba cuál necesitas.",
+    "issueTax": "Los certificados de impuestos nacionales y locales son distintos. Comprueba el título solicitado.",
+    "nationalTax": "Impuestos nacionales",
+    "localTax": "Impuestos locales",
+    "courtPortal": "Registro familiar del tribunal",
+    "courtGuide": "Guía para obtener certificados en línea"
   }
 }

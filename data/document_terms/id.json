@@ -126,6 +126,17 @@
     "bank": "Surat saldo menunjukkan dana di rekening pada tanggal tertentu. Periksa nama pemilik rekening dan tanggalnya, lalu tanyakan kepada bank.",
     "income": "Jumlah penghasilan dan pembayaran pajak adalah informasi yang berbeda. Periksa nama dokumen, nama yang tercantum, dan periodenya.",
     "clinic": "Periksa tujuan tes dan jenis laporan. Sebelum membuat janji, tanyakan apakah tes harus dilakukan di fasilitas yang ditunjuk.",
-    "proof": "Pastikan apa yang harus dibuktikan. Tanyakan kepada kantor penerima tentang dokumen yang diterima, tanggal terbit, serta syarat dokumen asli atau salinan."
+    "proof": "Pastikan apa yang harus dibuktikan. Tanyakan kepada kantor penerima tentang dokumen yang diterima, tanggal terbit, serta syarat dokumen asli atau salinan.",
+    "issuers": "Di mana saya bisa mendapatkannya?",
+    "checked": "Tautan diperiksa",
+    "issueOnline": "Periksa syarat dan cara pengajuan di GOV.KR. Anda tidak bisa mengajukan secara daring atas nama orang lain.",
+    "issueFamily": "Untuk catatan keluarga Korea, pilih nama surat di situs pengadilan. Periksa nama orang dan jenis surat yang dibutuhkan.",
+    "issueIncome": "Surat ini menunjukkan jumlah penghasilan yang dikenai pajak. Periksa tahun pajak yang diminta.",
+    "issueRegister": "Salinan rumah tangga (등본) mencantumkan semua anggota. Kutipan pribadi (초본) memuat catatan satu orang. Periksa yang diminta.",
+    "issueTax": "Surat keterangan pajak nasional dan daerah berbeda. Cocokkan nama surat yang diminta.",
+    "nationalTax": "Pajak nasional",
+    "localTax": "Pajak daerah",
+    "courtPortal": "Daftar keluarga di situs pengadilan",
+    "courtGuide": "Panduan pengajuan daring"
   }
 }

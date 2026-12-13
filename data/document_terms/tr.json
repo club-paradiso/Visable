@@ -126,6 +126,17 @@
     "bank": "Belge belirli bir tarihteki hesap bakiyesini gösterir. Hesap sahibini ve tarihi kontrol ettikten sonra bankaya danışın.",
     "income": "Gelir tutarı ve vergi ödemesi farklı bilgilerdir. Belge başlığını, kimin adına olduğunu ve kapsadığı dönemi kontrol edin.",
     "clinic": "Muayenenin amacını ve rapor türünü kontrol edin. Randevudan önce belirli bir kuruma gitmeniz gerekip gerekmediğini sorun.",
-    "proof": "Neyi kanıtlamanız gerektiğini belirleyin. Başvuru yerine kabul edilen belgeleri, düzenleme tarihini ve asıl veya kopya koşullarını sorun."
+    "proof": "Neyi kanıtlamanız gerektiğini belirleyin. Başvuru yerine kabul edilen belgeleri, düzenleme tarihini ve asıl veya kopya koşullarını sorun.",
+    "issuers": "Bu belgeyi nereden alabilirim?",
+    "checked": "Bağlantı kontrol tarihi",
+    "issueOnline": "Başvuru şartlarını ve adımlarını GOV.KR üzerinden kontrol edin. İnternetten başkası adına başvuru yapılamaz.",
+    "issueFamily": "Kore aile sicili belgeleri için mahkeme sitesinde belgenin adını seçin. Kimin kaydı ve hangi belge türü gerektiğini kontrol edin.",
+    "issueIncome": "Vergi uygulanan gelir tutarını gösterir. İstenen vergi yılını kontrol edin.",
+    "issueRegister": "등본 hane üyelerini listeler. 초본 tek kişinin kaydını gösterir. Hangisinin istendiğini kontrol edin.",
+    "issueTax": "Ulusal ve yerel vergi belgeleri farklıdır. İstenen belgenin adını kontrol edin.",
+    "nationalTax": "Ulusal vergi",
+    "localTax": "Yerel vergi",
+    "courtPortal": "Mahkeme aile sicili",
+    "courtGuide": "İnternetten belge alma rehberi"
   }
 }

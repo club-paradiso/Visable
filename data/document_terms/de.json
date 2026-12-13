@@ -126,6 +126,17 @@
     "bank": "Die Bescheinigung zeigt den Kontostand an einem bestimmten Tag. Klären Sie vor der Anfrage bei der Bank den Namen des Kontoinhabers und den Stichtag.",
     "income": "Einkommen und Steuerzahlung sind unterschiedliche Angaben. Prüfen Sie Titel, Name und Zeitraum der Bescheinigung.",
     "clinic": "Klären Sie den Zweck der Untersuchung und die Art des Berichts. Fragen Sie vor dem Termin, ob Sie eine bestimmte Einrichtung aufsuchen müssen.",
-    "proof": "Klären Sie, was Sie belegen müssen. Fragen Sie die zuständige Stelle nach anerkannten Unterlagen, Ausstellungsdatum und Vorgaben für Originale oder Kopien."
+    "proof": "Klären Sie, was Sie belegen müssen. Fragen Sie die zuständige Stelle nach anerkannten Unterlagen, Ausstellungsdatum und Vorgaben für Originale oder Kopien.",
+    "issuers": "Wo bekomme ich das Dokument?",
+    "checked": "Links geprüft am",
+    "issueOnline": "Auf GOV.KR finden Sie die Voraussetzungen und die Anleitung. Online können Sie keinen Antrag für andere stellen.",
+    "issueFamily": "Für einen Nachweis aus dem koreanischen Familienregister wählen Sie den Namen der Urkunde auf der Gerichtsseite. Prüfen Sie, für wen und in welcher Fassung sie benötigt wird.",
+    "issueIncome": "Der Nachweis zeigt die Höhe des versteuerten Einkommens. Prüfen Sie das geforderte Steuerjahr.",
+    "issueRegister": "Im 등본 stehen die Haushaltsmitglieder, im 초본 die Angaben zu einer Person. Prüfen Sie, was Sie brauchen.",
+    "issueTax": "Bescheinigungen für nationale und lokale Steuern sind verschieden. Prüfen Sie die geforderte Bezeichnung.",
+    "nationalTax": "Nationale Steuern",
+    "localTax": "Lokale Steuern",
+    "courtPortal": "Familienregister des Gerichts",
+    "courtGuide": "Anleitung zum Online-Antrag"
   }
 }

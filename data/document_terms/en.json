@@ -126,6 +126,17 @@
     "bank": "A bank statement of balance shows the funds in an account on a certain date. Check the account holder and date, then ask the bank.",
     "income": "Income and payment of tax are different facts. Check the certificate title, the person named and the period covered.",
     "clinic": "Check the purpose of the test and the type of report. Before booking, ask if you need a designated clinic.",
-    "proof": "Check what you need to prove. Ask the receiving office for accepted documents, issue dates and whether to bring originals or copies."
+    "proof": "Check what you need to prove. Ask the receiving office for accepted documents, issue dates and whether to bring originals or copies.",
+    "issuers": "Where can I get this?",
+    "checked": "Links checked",
+    "issueOnline": "Check eligibility and instructions on GOV.KR. You cannot apply online on someone else’s behalf.",
+    "issueFamily": "For a Korean family register certificate, choose its name on the court site. Check whose record and which version you need.",
+    "issueIncome": "This shows the amount of income subject to tax. Check which tax year you need.",
+    "issueRegister": "A household copy (등본) lists household members. An individual extract (초본) covers one person. Check which you need.",
+    "issueTax": "National and local tax certificates are different. Match the title you were asked for.",
+    "nationalTax": "National tax",
+    "localTax": "Local tax",
+    "courtPortal": "Court family register",
+    "courtGuide": "Online certificate guide"
   }
 }

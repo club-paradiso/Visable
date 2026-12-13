@@ -126,6 +126,17 @@
     "bank": "Ipinakikita ng sertipiko ang balanse sa tiyak na petsa. Suriin ang pangalan ng may-ari ng account at ang petsa, saka magtanong sa bangko.",
     "income": "Magkaiba ang halaga ng kita at pagbabayad ng buwis. Tingnan ang pamagat, pangalan at saklaw na panahon ng sertipiko.",
     "clinic": "Tiyakin ang layunin ng pagsusuri at uri ng ulat. Bago magpa-iskedyul, itanong kung kailangan ng itinalagang klinika.",
-    "proof": "Alamin kung ano ang kailangang patunayan. Itanong sa tanggapan ang tinatanggap na dokumento, petsa ng pagkakaloob at kung orihinal o kopya ang kailangan."
+    "proof": "Alamin kung ano ang kailangang patunayan. Itanong sa tanggapan ang tinatanggap na dokumento, petsa ng pagkakaloob at kung orihinal o kopya ang kailangan.",
+    "issuers": "Saan ko ito makukuha?",
+    "checked": "Sinuri ang mga link",
+    "issueOnline": "Tingnan sa GOV.KR kung sino ang puwedeng mag-apply at kung paano. Hindi puwedeng mag-apply online para sa ibang tao.",
+    "issueFamily": "Para sa talaan ng pamilya sa Korea, piliin ang pangalan ng sertipiko sa site ng korte. Alamin kung kaninong tala at aling uri ang kailangan.",
+    "issueIncome": "Ipinapakita nito ang kita na binuwisan. Tingnan kung aling taon ng buwis ang kailangan.",
+    "issueRegister": "Nakalista sa 등본 ang mga kasapi ng sambahayan. Ang 초본 ay tala ng isang tao. Alamin kung alin ang kailangan.",
+    "issueTax": "Magkaiba ang sertipiko sa pambansa at lokal na buwis. Itugma ang pangalan sa hinihingi sa iyo.",
+    "nationalTax": "Pambansang buwis",
+    "localTax": "Lokal na buwis",
+    "courtPortal": "Talaan ng pamilya sa korte",
+    "courtGuide": "Gabay sa pagkuha online"
   }
 }
