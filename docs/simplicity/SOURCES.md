@@ -76,3 +76,9 @@ sha256sum visa_data.json doc_master.json backend/data/{visas,doc_master}.json
 | `legacy_holders_only` H-2, 그 하위 H-2-7 | 체류 매뉴얼 535쪽의 신규 발급 중단일 2026-02-12를 표시한다. 기존 소지자의 연장 안내는 유지한다. 세부 항목이 `active`여도 상위 자격의 제한을 적용해 신규 취득 목표로 제안하지 않는다. |
 
 위 쪽수는 검색 근거의 체류 매뉴얼 PDF 기준이다. 검색 결과와 뒤로가기, 직접 검색, 원문 접근은 `tests/e2e/status-lifecycle.spec.mjs`로 검사한다. `scripts/check_status_resolver.mjs`는 공개 258개 자격의 기본 경고와 확인이 필요한 자격별 16개 절차를 대조한다.
+
+## 체류 목적 예시와 언어
+
+`data/i18n/*.json`의 `statusExamples`는 `data/manual-reader/editorial.json`의 자격별 설명 `statuses[].d`를 짧은 예로 줄여 옮긴 것이다. 예시 레이블을 붙이고 상위 코드에서만 표시한다. 추천 자격 판정, 검색 점수, 세부 유형 선택, 신청 요건과 수수료 산출에는 사용하지 않는다. 14개 언어 파일을 두고 번체 중국어에는 기존 변환을 쓴다. `node scripts/check_i18n_quality.mjs`가 37개 자격의 일치 여부, 참고 설명 존재 여부와 문구의 치환 변수를 검사한다. 번역의 법적 효력이나 행정기관의 승인을 뜻하지 않는다.
+
+세부 유형 선택은 원본의 `lifecycle`과 `families[].dimensions`를 참조한다. 분류가 없는 자격에 새 분류를 추정하지 않는다. 이름 필터는 한국어·영어 원본과 코드에서만 찾는다. 새 검색에서는 화면 맨 위로, 뒤로 가기에서는 원래 누른 항목으로 돌아간다. 필터 입력값은 해당 탭의 문서 메모리에 최근 여덟 건까지만 두고 홈으로 초기화할 때 비운다. 새로고침 후 자유 입력값을 복원하지 않는다.

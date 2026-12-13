@@ -33,10 +33,20 @@
     a.href=url;
     return a;
   }
+  // Limit free text to this tab's live document. A short key lets Back
+  // restore a filter after reading a subtype, without writing it to history.
+  const filters = new Map();
+  document.addEventListener('paradiso:landing-reset',()=>filters.clear());
+  function compact(term) {
+    return term.normalize('NFKC').toLowerCase().replace(/[\s_\-‐‑‒–—−]+/g,'');
+  }
   function makeTypes(panel,code,children,bundle,lang,copy) {
     const group=bundle.families[code]?.dimensions?.[0];
     const prompt=group && localized(group,'question',lang);
-    el(panel,'h3',prompt || code+' · '+(types[locale()]||types.en));
+    const heading=el(panel,'h3',prompt || code+' · '+(types[locale()]||types.en));
+    heading.lang=prompt?lang:locale();
+    heading.dir=prompt?'auto':document.documentElement.dir||'ltr';
+    if (!prompt) heading.textContent='\u2066'+code+'\u2069 · '+(types[locale()]||types.en);
     const hint=window.PrepScope?.copy(locale())?.hint;
     if (hint) {
       const p=el(panel,'p',hint+' ','sg-muted');
@@ -50,24 +60,70 @@
       select.add(new Option(copy.all,''));
       choices.forEach(o=>select.add(new Option(o[lang]||o.ko,o.id)));
     }
+    let input, feedback, reset;
+    if (children.length>9 || (!select && children.length>4)) {
+      const box=el(panel,'div','','sb-refine');
+      box.lang=locale();box.dir=document.documentElement.dir||'ltr';
+      el(box,'label',tx('statusTypeSearch')).htmlFor='sbTypeFilter';
+      input=el(box,'input');
+      input.type='search';input.id='sbTypeFilter';input.dir='auto';
+      input.autocomplete='off';input.spellcheck=false;input.maxLength=64;
+      input.setAttribute('aria-controls','sbTypeRows');
+      input.setAttribute('autocorrect','off');
+      input.placeholder=children[0][0];
+      const stored=filters.get(history.state?.sgKey);
+      if (stored?.code===code) input.value=stored.value;
+      feedback=el(box,'span');
+      feedback.setAttribute('role','status');
+      reset=button(box,tx('medClearAria'),'sg-link');
+      reset.onclick=()=>{
+        input.value='';
+        if(select) select.selectedIndex=0;
+        apply(true);
+        input.focus();
+      };
+      input.oninput=()=>apply(true);
+    }
     const list=el(panel,'div');
+    list.id='sbTypeRows';
     const rows=children.map(([child,item])=>{
       const b=button(list,localized(item,'name',lang),'sb-row');
       b.dataset.sgAction='search';b.dataset.sgValue=child;
       el(b,'span',child,'sb-code');
-      return b;
+      return {b,terms:[child,item.name_ko,item.name_en].filter(Boolean).map(compact)};
     });
     function apply(remember) {
       const choice=choices.find(o=>o.id===select?.value);
-      for (const b of rows) b.hidden=!!choice && !choice.targets.includes(b.dataset.sgValue);
-      if (remember) replace({sgGroup:select.selectedIndex});
+      const text=input?.value||'';
+      const token=compact(text);
+      const parts=text.trim().split(/\s+/).map(compact).filter(Boolean);
+      let count=0;
+      for (const {b,terms} of rows) {
+        const matches=!token || terms.some(t=>t.includes(token)) ||
+          parts.every(word=>terms.some(t=>t.includes(word)));
+        b.hidden=!matches || (!!choice && !choice.targets.includes(b.dataset.sgValue));
+        if (!b.hidden) count++;
+      }
+      if (feedback) {
+        feedback.textContent=(!choice && !text)?'':count?tx('statusTypeCount',{n:count}):tx('resultEmptyTitle');
+        reset.hidden=!text && !choice;
+      }
+      if (remember) {
+        const key=history.state?.sgKey;
+        if (key) {
+          filters.delete(key);
+          if (text) filters.set(key,{code,value:text});
+          if (filters.size>8) filters.delete(filters.keys().next().value);
+        }
+        if (select && select.selectedIndex!==history.state?.sgGroup) replace({sgGroup:select.selectedIndex});
+      }
     }
     if (select) {
       const index=history.state?.sgGroup;
       if (Number.isInteger(index) && choices[index-1]) select.selectedIndex=index;
       select.onchange=()=>apply(true);
-      apply(false);
     }
+    apply(false);
     const confirm=link(panel,'HiKorea ↗','https://www.hikorea.go.kr/');
     confirm.rel='noopener noreferrer';confirm.target='_blank';
   }
@@ -160,6 +216,64 @@
       }
     };
   }
+  const conditionLabels = {
+    CONDITIONAL:'statusConditional', EXCEPTION_ONLY:'statusException',
+    GENERALLY_NOT_PERMITTED:'statusRestricted', SOURCE_ONLY:'statusOriginal'
+  };
+  function orient(host,question,model,code) {
+    const language=locale();
+    const direction=document.documentElement.dir||'ltr';
+    const title=question.querySelector('#sgQuestionTitle');
+    const hint=question.querySelector('.sg-muted:not(.sg-chip-legend)');
+    const examples=tx('statusExamples');
+    if (hint && model.status===code && examples?.[code]) {
+      // One illustrative purpose per family, not an eligibility condition.
+      // A subtype may serve a different purpose. Never repeat the family
+      // example as the definition of that subtype.
+      hint.classList.add('sb-purpose');
+      hint.textContent=examples.example+' · '+examples[code];
+      hint.lang=language;hint.dir=direction;
+      title.before(hint);
+    }
+    if (language===model.lang) return;
+    title.lang=language;title.dir=direction;
+    title.textContent=tx('statusActionPrompt',{code:'\u2066'+model.status+'\u2069'});
+    if (hint && !hint.classList.contains('sb-purpose')) {
+      hint.lang=language;hint.dir=direction;
+      hint.textContent=tx('statusActionHint');
+    }
+    const change=host.querySelector('.sg-interp [data-sg-action="edit"]');
+    if (change && change.getAttribute('aria-expanded')==='false') {
+      change.lang=language;change.dir=direction;change.textContent=tx('reminderEditBtn');
+    }
+    const name=host.querySelector('.sg-interp-name');
+    if (name && code===model.status && !model.scopeNotes?.length && typeof localizedVisaNameFromPack==='function') {
+      const localName=localizedVisaNameFromPack(code, language);
+      if (localName && localName!==model.statusName && localName!==model.statusNameEn) {
+        name.textContent=localName;name.lang=language;name.dir=direction;
+      }
+    }
+    const legend=question.querySelector('.sg-chip-legend');
+    if (legend) {
+      legend.lang=language;legend.dir=direction;legend.textContent=tx('statusOriginalDetail');
+    }
+    const label=window.VisableSearchChoices?.title;
+    if (!label) return;
+    for (const button of question.querySelectorAll('.sg-option[data-sg-value]')) {
+      const local=label({status:model.status,procedure:button.dataset.sgValue});
+      if (!local || button.firstChild?.nodeType!==Node.TEXT_NODE) continue;
+      const key=model.step.options.find(o=>o.id===button.dataset.sgValue)?.state;
+      const badge=button.querySelector('.sg-state');
+      if (badge && Object.hasOwn(conditionLabels,key)) {
+        badge.lang=language;badge.dir=direction;
+        badge.textContent=tx(conditionLabels[key]);
+      }
+      const text=document.createElement('span');
+      text.lang=language;text.dir=direction;text.textContent=local;
+      button.firstChild.replaceWith(text);
+      button.dir=direction;
+    }
+  }
   function mount(host,model,bundle) {
     const question=host.querySelector('.sg-question[data-sg-dim="__procedure"]');
     if (!question || !model.status || !window.VisableJourneyText) return;
@@ -196,6 +310,7 @@
     }
     panel('guide',copy.guide,question);
     const grid=question.querySelector('.sg-options-grid');
+    orient(host,question,model,code);
     if (model.referenceOnly) {
       // Historical rule text stays available. Offer the recorded successor
       // or the parent guide, without assigning a replacement status.
@@ -223,7 +338,8 @@
     const legend=question.querySelector('.sg-chip-legend');
     if (more.length>1 && first.length>=3) {
       const details=el(grid,'details','','sb-more');
-      el(details,'summary',copy.more+' · '+more.length);
+      const summary=el(details,'summary',copy.more+' · '+more.length);
+      summary.lang=locale();summary.dir=document.documentElement.dir||'ltr';
       details.open=history.state?.sgMore===true;
       details.append(...more);
       if (legend && !first.some(b=>b.querySelector('.sg-state-source_only'))) details.append(legend);

@@ -13,6 +13,7 @@
  *   6. Statutory supremacy disclaimers present in all Tier 1 translations.
  *   7. Placeholder variable integrity ({code}, {name}) across languages.
  *   8. Procedure title mapping across languages.
+ *   9. Status examples use public family codes and scope prompts retain their variables.
  * ============================================================================
  */
 import { readFileSync } from 'node:fs';
@@ -189,6 +190,32 @@ check('getProcedureName produces localized procedures for all Tier 1 locales', (
     for (const loc of tier1) {
       const name = VisableI18n.getProcedureName(proc, loc);
       assert(typeof name === 'string' && name.length > 0, `getProcedureName('${proc}', '${loc}') was empty`);
+    }
+  }
+});
+
+check('status examples cover each published family exactly once in every source pack', () => {
+  const read = file => JSON.parse(readFileSync(join(ROOT,'data',file),'utf8'));
+  const families = Object.entries(read('status-guidance-202609.json').codes)
+    .filter(([,v]) => v.kind === 'status').map(([code]) => code).sort();
+  const manual = new Set(read('manual-reader/editorial.json').statuses.filter(s => s.d).map(s => s.code));
+  assert(families.every(code => manual.has(code)), 'check family descriptions against the reader');
+  for (const loc of read('i18n/manifest.json').supportedLocales) {
+    const pack = read(`i18n/${loc}.json`);
+    const {example, ...items} = pack.statusExamples || {};
+    assert(example?.trim(), `${loc}: purpose must be labelled as an example`);
+    assert(JSON.stringify(Object.keys(items).sort()) === JSON.stringify(families), `${loc}: family codes`);
+    for (const [code, text] of Object.entries(items)) {
+      assert(typeof text === 'string' && text.trim() && !/[<>{}]/.test(text), `${loc} ${code}: plain text`);
+    }
+    const keys = ['statusActionPrompt','statusActionHint','statusTypeSearch','statusTypeCount',
+      'statusConditional','statusException','statusRestricted','statusOriginal','statusOriginalDetail',
+      'scopeRegistered','scopeExisting','scopeRetired','scopeReference','scopeUnchecked'];
+    const korean = read('i18n/ko.json');
+    const vars = s => (s.match(/\{\w+\}/g) || []).sort().join();
+    for (const key of keys) {
+      assert(typeof pack[key] === 'string' && pack[key].trim() && vars(pack[key]) === vars(korean[key]),
+        `${loc} ${key}: missing text or placeholder`);
     }
   }
 });

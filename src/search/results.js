@@ -204,11 +204,21 @@ function executeSearch(options) {
             document.body.setAttribute('data-scene', 'searched');
             document.querySelectorAll('.logo-brand .al').forEach(el => { el.style.transitionDelay = ''; el.style.removeProperty('--ax'); });
             closeSearchBlockingSurfaces();
-            document.body.classList.add('searched'); renderResults(query); window.scrollTo({ top: 0, behavior: 'smooth' });
+            document.body.classList.add('searched');
+            renderResults(query);
+            window.scrollTo({ top: 0, behavior: 'instant' });
         }, document.body.classList.contains('civic-refresh') ? 0 : 1200);
     } else {
         closeSearchBlockingSurfaces();
-        renderResults(query);
+        // A new destination starts at its own heading. Popstate, language
+        // changes and live edits use renderResults directly and keep their
+        // own scroll and focus restoration.
+        if (document.body.classList.contains('civic-refresh') &&
+            (options?.submitted || options?.focusResult || query !== window.ParadisoUnifiedSearch?.currentQuery())) {
+            document.body.classList.remove('cs-hdr-away');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        renderResults(query, options?.focusResult === true);
     }
 }
 function setDirectSearchToggleState(isOpen){
@@ -380,7 +390,7 @@ function watchLegacyFallback() {
     visibilityObserver.observe(document.body, { attributeFilter: ['data-sg-state', 'data-legacy-card'] });
 }
 
-function renderResults(query){
+function renderResults(query, focusResult = false){
     clearTimeout(dt);
     if(!dataReady) return;
     const box=document.getElementById('rlist'), rc=document.getElementById('rc');
@@ -425,7 +435,7 @@ function renderResults(query){
         box.innerHTML=`<div class="es"><div class="es-t">${escapeHtml(tx('resultEmptyTitle'))}</div><div class="es-d">${tx('resultEmptyDesc', { query: escapeHtml(query) })}</div><button type="button" class="cb" style="margin-top:1rem;" data-action="reset-to-landing">${currentLanguage === 'zh-CN' ? '← 返回开始' : currentLanguage === 'en' ? '← Back to start' : '← 처음으로 돌아가기'}</button></div>`;
         rc.textContent=tx('resultCount', { count: 0 });
         renderCompactResults([], kw);
-        document.dispatchEvent(new CustomEvent('paradiso:results-rendered', { detail: { query: rawQuery, primaryCode: primaryCodeQuery, codes: [] } }));
+        document.dispatchEvent(new CustomEvent('paradiso:results-rendered', { detail: { query: rawQuery, focusResult, primaryCode: primaryCodeQuery, codes: [] } }));
         return;
     }
     // Exact single-result searches should open directly into the detailed card.
@@ -519,7 +529,7 @@ function renderResults(query){
     const topCats=[...new Set(filtered.slice(0,3).map(v=>catMap[v.cat]||v.cat))];
     document.getElementById('rh').textContent=tx('sortMeta', { mode: modeStr, categories: topCats.join(', ') });
     // Notify external deferred modules (short-stay checker, F-4 route guide).
-    document.dispatchEvent(new CustomEvent('paradiso:results-rendered', { detail: { query: rawQuery, primaryCode: primaryCodeQuery, codes: filtered.map(v => v.code || '') } }));
+    document.dispatchEvent(new CustomEvent('paradiso:results-rendered', { detail: { query: rawQuery, focusResult, primaryCode: primaryCodeQuery, codes: filtered.map(v => v.code || '') } }));
 }
 
 let dt;

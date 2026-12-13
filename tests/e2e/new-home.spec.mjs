@@ -1,3 +1,4 @@
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 // Console errors that matter are first-party. The pages load Pretendard from a
@@ -103,6 +104,7 @@ test('homepage visa search settles without reopening blocking menus', async ({ p
   // "기존 체류자격 카드 보기" request (see procedure-first-search.spec.mjs).
   const guidance = page.locator('#statusGuidance[data-sg-kind]');
   await expect(guidance).toBeVisible({ timeout: 20_000 });
+  await openGuidance(page);
   await guidance.locator('[data-sg-action="legacy-card"]').click();
   await expect(page.locator('#cityMenu')).toBeHidden();
   await expect(page.locator('.vc[data-code="D-2"]')).toBeVisible();

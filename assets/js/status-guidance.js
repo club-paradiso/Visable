@@ -2089,7 +2089,7 @@
     saveState();
     if (focusTarget) {
       var f = h.querySelector('#sgMatchesTitle, #sgQuickTitle, #sgQuestionTitle, #sgAnswerTitle');
-      if (f) { try { f.focus({ preventScroll: false }); } catch (e) { f.focus(); } }
+      if (f) { try { f.focus({ preventScroll: focusTarget === 'entry' }); } catch (e) { f.focus(); } }
     }
     if (!out.list && lastKind !== step.kind) {
       if (step.kind === 'procedure' && !state.status) track('procedure_only_result', { procedure: step.procedure });
@@ -2157,7 +2157,7 @@
     var proc = model.procedure ? procedureMeta(bundle, model.procedure) : null;
     return { status: model.status || null, procedure: model.procedure || null, chapters: chapters, anchors: anchors, domain: proc ? (proc.domain === 'visa' ? 'visa_issuance' : 'stay') : null };
   }
-  function start(query) {
+  function start(query, focusResult) {
     query = String(query || '').trim();
     if (!query) { lastQuery = ''; state = null; if (host) host.innerHTML = ''; return; }
     var h = ensureHost();
@@ -2177,7 +2177,8 @@
       if (!state.history.length && root.history?.state?.sgRead) state.openPart = root.history.state.sgRead;
       if (!state.office && interp.office) state.office = interp.office.id;
       lastKind = null;
-      render(false);
+      // Do not steal focus from a newer edit while the bundle was loading.
+      render(focusResult && document.activeElement === document.body ? 'entry' : false);
     }).catch(function () {
       if (lastQuery !== query) return;
       h.innerHTML = '<div class="sg-failed" role="status"><p>' + esc(tr(lang(), 'failed')) + '</p><button type="button" class="sg-btn" data-sg-action="retry">' + esc(tr(lang(), 'retry')) + '</button></div>';
@@ -2191,7 +2192,7 @@
     var input = document.getElementById('civicQuery') || document.getElementById('q');
     var q = document.getElementById('q');
     if (q) q.value = value;
-    if (typeof executeSearch === 'function' && q) { executeSearch(); }
+    if (typeof executeSearch === 'function' && q) { executeSearch({ focusResult:true }); }
     else if (input) { input.value = value; var form = input.closest('form'); if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
   }
   function currentModel() { if (!state || !bundle) return null; var step = nextStep(state, bundle); return { step: step, model: compose(step, state, bundle) }; }
@@ -2342,7 +2343,16 @@
       input.focus();
     }
   });
-  document.addEventListener('paradiso:results-rendered', function (event) { legacyDirty = true; document.body.removeAttribute('data-legacy-card'); var q = event.detail && event.detail.query; if (state && bundle && String(q || '').trim() === state.query && lastQuery === state.query) { render(false); return; } start(q); });
+  document.addEventListener('paradiso:results-rendered', function (event) {
+    legacyDirty = true;
+    document.body.removeAttribute('data-legacy-card');
+    var q = event.detail?.query;
+    if (state && bundle && String(q || '').trim() === state.query && lastQuery === state.query) {
+      render(false);
+      return;
+    }
+    start(q, event.detail?.focusResult === true);
+  });
   document.addEventListener('paradiso:landing-reset', function () { state = null; lastQuery = ''; if (host) host.innerHTML = ''; document.body.removeAttribute('data-sg-kind'); document.body.removeAttribute('data-sg-legacy'); document.body.removeAttribute('data-sg-state'); document.body.removeAttribute('data-legacy-card'); });
   window.addEventListener('popstate', function (event) {
     if (event.visablePanelOnly) return;
