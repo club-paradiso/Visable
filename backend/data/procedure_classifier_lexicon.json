@@ -2,7 +2,7 @@
   "schema_version": "procedure-vocabulary/1",
   "provenance": "Repository B2 procedure catalog and object/action lexicons; no evaluation labels.",
   "sources": {
-    "assets/js/search-router.js": "a92b2e1b27389362318642c5da46404ca6df49e19956b21f5fa4bfcc8084421f",
+    "assets/js/search-router.js": "47766a373787483d57af1d3f4e0d85e4b10396f326aee64b02a76f1c6c280bad",
     "data/status-guidance-202609.json#procedures": "38d38453574cf8d834379b8a38c3c1706e996bdf9bc62c027f3e9f3a9510f93f"
   },
   "procedures": [

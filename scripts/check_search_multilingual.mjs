@@ -96,6 +96,24 @@ for (const [full, plain] of PLAIN) {
   });
 }
 
+// The same visible service must be found through Enter and autocomplete,
+// regardless of the language of the query or the selected interface.
+for (const locale of locales) {
+  const pack = JSON.parse(read('data/i18n/' + (locale === 'zh-TW' ? 'zh-CN' : locale) + '.json')).civic;
+  for (const tool of S.TOOLS) {
+    const title = locale === 'zh-TW' ? globalThis.ParadisoZhT.convert(pack[tool.label]) : pack[tool.label];
+    check(locale + ' ' + tool.label + ' → ' + tool.id, () => {
+      assert(title, 'missing title');
+      for (const query of [title, title.replace(/\s/g, '')]) {
+        const hit = S.matchTools(query, index)[0];
+        assert(hit?.tool.id === tool.id && hit.exactTitle, query + ' entered as ' + hit?.tool.id);
+        const option = run(query).items[0];
+        assert(option?.tool === tool.id, query + ' suggested as ' + show(run(query)));
+      }
+    });
+  }
+}
+
 /* folding is invisible for Korean and English */
 check('fold leaves Korean and plain English unchanged', () => {
   for (const q of ['F-6 체류기간 연장', '외국인등록증 재발급', '이사했어요', 'f-6 extension', 'i lost my residence card', '제주 무사증 국가']) {
