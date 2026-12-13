@@ -396,19 +396,25 @@
       link(copy(procedure), 'prepare.html?procedure=card_reissue');
     } else if (supported) {
       const params = new URLSearchParams({procedure});
-      const selected = guide ? guide.current : cleanCode(view.codes[0]);
+      const candidate = !same && !guide && window.WaymakerOptions?.statusChoice(text, getChosenLang() || 'ko');
+      // Never treat a lone code in free text as a confirmed current status.
+      // Both paths use the same private, same-tab transfer as an unavailable answer.
+      const mention = candidate && candidate.code === cleanCode(view.codes[0]) ? candidate : null;
+      const selected = guide ? guide.current : mention?.code;
+      const title = (name) => mention ? name + ' · ' + mention.use : name;
       if (selected) params.set('current', selected);
       if (guide?.status === 'unknown') params.set('status', 'unknown');
-      link(prepLabel('checklist') || label('준비 항목 보기', 'Open checklist', '查看清单'), same ? 'prepare.html#checklist' : 'prepare.html?' + params);
+      link(title(prepLabel('checklist') || label('준비 항목 보기', 'Open checklist', '查看清单')), same ? 'prepare.html#checklist' : 'prepare.html?' + params);
+      if (mention) link(mention.skip, 'prepare.html?procedure=' + procedure);
       const code = same ? task.current : selected;
       const f4 = /^F-4(?:-|$)/.test(code);
       const form = f4 ? {address:'form=F04&type=move_report', registration:'form=F04&type=overseas_reg', extension:'form=F04&type=extension'}[procedure] : TASKS.get(procedure);
       // An address report depends on the destination (office or community
       // centre). Use the task's choice of forms instead of assuming Form 34-4.
       if (form && code && (!guide || guide.status === 'exact')) {
-        link(label('서식 확인', 'Review form', '查看表格'), 'form-helper.html?' + form + (same ? '&from=prepare' : '&from=waymaker'));
+        link((mention ? mention.code + ' · ' : '') + label('서식 확인', 'Review form', '查看表格'), 'form-helper.html?' + form + (same ? '&from=prepare' : '&from=waymaker'));
       } else {
-        link(prepLabel('documents') || label('서식 선택', 'Choose form', '选择表格'), (same ? 'prepare.html' : 'prepare.html?' + params) + '#documents');
+        link(title(prepLabel('documents') || label('서식 선택', 'Choose form', '选择表格')), (same ? 'prepare.html' : 'prepare.html?' + params) + '#documents');
       }
       if (same) link(prepLabel('schedule') || label('일정 입력', 'Set a date', '添加日期'), 'prepare.html#schedule');
     } else {

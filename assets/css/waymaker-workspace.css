@@ -1049,6 +1049,7 @@ html:lang(ar) :is(.wm-simple,#wmStayCodes,.wm-situations,.wm-examples) {directio
 .wm-suggestions h3 {font-size:15px;color:var(--vp-ink-2);font-weight:600;margin:0 0 6px}
 .wm-suggestions > div {display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 18px}
 .wm-suggestions p {margin:0;font-weight:600;width:100%;color:var(--vp-ink)}
+.wm-suggestions .wm-use-status {width:100%;border-bottom:1px solid var(--vp-line-soft)}
 .wm-suggestions [data-wm-route] {width:100%;border-bottom:1px solid var(--vp-line-soft);text-decoration:none}
 .wm-suggestions [data-wm-route]:last-child {border:none}
 html:lang(ko) .wm-continue :is(button,a,p) {word-break:keep-all}

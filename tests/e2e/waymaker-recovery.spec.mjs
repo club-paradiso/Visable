@@ -196,7 +196,11 @@ test('a failed request never echoes error details or passes a proposed URL throu
   await expect(card).toContainText('Chưa nhận được câu trả lời');
   await expect(card).not.toContainText('test-private-diagnostic');
   await expect(card.locator('a[href^="javascript:"]')).toHaveCount(0);
-  const go = card.locator('a[href*="prepare.html"]');
+  const paths = card.locator('a[href*="prepare.html"]');
+  await expect(paths).toHaveCount(2);
+  const go = paths.filter({ hasText: 'làm tư cách lưu trú hiện tại' });
+  const skip = paths.filter({ hasText: 'Tiếp tục mà không cần mã' });
+  await expect(skip).toHaveAttribute('href', 'prepare.html?lang=vi');
   await expect(go).toContainText('D-2-2');
   await expect(go).toHaveAttribute('href', 'prepare.html?lang=vi');
   await go.click();
@@ -267,5 +271,61 @@ test('the summary is labeled separately and a late answer waits for a reader who
   await page.locator('#wmReadLatest').click();
   await expect(page.locator('#wmReadLatest')).toBeHidden();
   await expect(page.locator('.answer-card')).toBeInViewport();
+  expect(calls).toHaveLength(1);
+});
+
+test('a code in the question is not silently used as the current status for a checklist', async ({
+  page,
+}) => {
+  const calls = await setup(page);
+  const question = '친구의 D-2-2 체류기간 연장에 관해 알고 싶습니다.';
+  await send(page, question);
+  const help = page.locator('.wm-unavailable .wm-suggestions');
+  const paths = help.locator('a[href^="prepare.html"]');
+  await expect(paths).toHaveCount(2);
+  await expect(paths.first()).toContainText('D-2-2');
+  await expect(paths.first()).toContainText('현재');
+  for (const path of await paths.all()) await expect(path).toHaveAttribute('href', 'prepare.html?lang=ko');
+  await paths.last().click();
+  await expect(page.locator('#current')).toHaveValue('');
+  await expect(page.locator('#target')).toHaveValue('');
+  await expect(page.locator('#checklist input')).toHaveCount(0);
+  expect(page.url()).not.toMatch(/D-2|extension|current|question/);
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(question);
+  expect(calls).toHaveLength(1);
+});
+
+test('only using the described status transfers it. Unknown and ambiguous mentions do not produce a choice', async ({
+  page,
+}) => {
+  const calls = await setup(page);
+  const question = 'D-2-2 체류기간 연장';
+  const unknown = await page.evaluate(() => {
+    const panel = document.createElement('div');
+    for (const text of ['D-2-99 체류기간 연장', 'D-2-2 E-7-1 체류기간 연장', 'D-2-2에서 E-7-1로 변경']) {
+      WaymakerOptions.show(panel, text, 'ko');
+    }
+    return panel.querySelectorAll('.wm-use-status').length;
+  });
+  expect(unknown).toBe(0);
+  await send(page, question);
+  const use = page.locator('.wm-unavailable .wm-use-status').first();
+  await expect(use).toHaveAttribute('href', 'prepare.html?lang=ko');
+  await use.click();
+  await expect(page.locator('#current')).toHaveValue('D-2-2');
+  await expect(page.locator('#target')).toHaveValue('');
+  expect(page.url()).not.toMatch(/D-2|extension|current|question/);
+  expect(calls).toHaveLength(1);
+});
+
+test('related links on a successful answer also let a reader decline a mentioned code', async ({ page }) => {
+  const calls = await setup(page, { json: { answer: 'OK' } });
+  await send(page, '친구의 D-2-2 체류기간 연장');
+  const links = page.locator('.wm-task-links');
+  const skip = links.getByRole('link', { name: '코드 없이 계속' });
+  await expect(skip).toHaveAttribute('href', 'prepare.html?lang=ko');
+  await expect(links.getByRole('link', { name: /준비 목록.*현재 체류자격.*D-2-2/ })).toBeVisible();
+  await skip.click();
+  await expect(page.locator('#current')).toHaveValue('');
   expect(calls).toHaveLength(1);
 });
