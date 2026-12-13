@@ -192,6 +192,8 @@
     if (!langDialog) {
       langDialog = document.createElement('dialog'); langDialog.id = 'csLangDialog'; langDialog.className = 'cs-lang-dialog'; langDialog.setAttribute('aria-labelledby', 'csLangTitle'); document.body.append(langDialog);
       langDialog.addEventListener('close', function () {
+        if (langDialog.open) return;
+        document.documentElement.classList.remove('cs-language-open');
         if (langTrack) { langTrack(); langTrack = null; }
         document.querySelectorAll('[data-cs-lang-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
         // Picking a language re-renders the header buttons before this event fires: return focus to the button that replaced the opener.
@@ -224,6 +226,8 @@
     langDialog.querySelector('[data-cs-lang-close]').addEventListener('click', function () { langDialog.close(); });
     opener && opener.setAttribute('aria-expanded', 'true');
     if (typeof langDialog.showModal === 'function') langDialog.showModal(); else langDialog.setAttribute('open', '');
+    // Preserve the trigger's position when the user wheels on the backdrop.
+    document.documentElement.classList.add('cs-language-open');
     // Desktop: a popover under the opener, placed by the shared anchoring (assets/js/anchored-overlay.js) once the
     // dialog is displayed and measurable; it follows the opener on scroll/resize. ≤680px: the stylesheet makes it a bottom sheet.
     if (langTrack) langTrack();
