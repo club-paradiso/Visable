@@ -26,7 +26,7 @@ from the first unfinished step. Never redo a phase recorded as done and verified
 | A | 통합 | 업무별 자격 쌍과 절차, 저장 스키마·날짜·근거에 엄격한 JSDoc 및 런타임 검사. 기존 페이지, classic script, Visable 연결 유지. [타입 검사 범위](../../tsconfig.preparation.json) |
 | B | 통합 | [내 준비 PC](preparation/task-ko-1280.png) · [모바일](preparation/task-ko-390.png). 생성·전환·완료·보관·삭제, 조건별 항목, 기존 체크 선택 이관, 일정과 인쇄. [동작 검사](../../tests/e2e/preparation-workspace.spec.mjs) |
 | C | 지원 범위 통합 | [홈·검색 전후](preparation/home.md) · [원문 전](preparation/manual-before-390.png) · [후](preparation/manual-after-390.png). 세부코드·방향 유지, 모호성 확인, 원문 지연 로드와 목록 복귀. 유사 입력을 확정 자격으로 바꾸지 않는다. |
-| D | 형식 제한 | [서식 전후·OCR·출력](preparation/form-documents.md). F01·F04·F06·F08·F12 한글 주소, 사진(정적 PNG/JPEG 16 MP·한 변 8,192px)과 [스캔 PDF](preparation/scan-390.png)(최대 20쪽) 합계 3개, 파일당 8 MiB. 한 쪽씩 인식. HEIC·일괄 인식·병합 미지원. 직접 입력 가능. |
+| D | 형식 제한 | [서식 전후·OCR·출력](preparation/form-documents.md). F01·F04·F06·F08·F12 한글 주소, 사진(HEIC 단일 사진·정적 PNG·JPEG 16 MP·한 변 8,192px)과 [스캔 PDF](preparation/scan-390.png)(최대 20쪽) 합계 3개, 파일당 8 MiB. 열기 비밀번호 직접 입력, [쪽 범위 인식](preparation/scan-batch-390.png)과 실패한 쪽 재시도 지원. 원본 병합·서명 검증 미지원. 직접 입력 가능. |
 | E | 자료 제한 | [비교 PC](preparation/compare-1280.png) · [모바일](preparation/compare-390.png). 등록·연장 공통 목록은 D-1, D-2 및 1~8, E-7 및 1~4, F-3 및 F-3-1. 체류지 변경은 조건 확인을 제공한다. 전환 자격을 판정하지 않는다. |
 | F | 일부 미검증 | UI 15종, [아랍어 PC](preparation/task-ar-1280.png) · [모바일](preparation/task-ar-390.png). 병기는 주요 준비 항목에 적용한다. 원문은 한국어, 일부 안내는 영어로 대체된다. 현지어 의미 감수와 실제 음성 입출력은 남았다. |
 | G | 범위 제한 통합 | [매뉴얼·오프라인 검사](preparation/manual-offline.md). 선택한 공개 묶음, 준비 상태와 인쇄 지원. 공식 조회·서식 작성·AI·일반 홈 전체는 연결 필요. |
@@ -107,6 +107,11 @@ npm run preview
 - `61757e9`의 4개 GitHub 워크플로 통과를 확인하고 이어서 작업했다. 신규 통합 결과는 PR의 최신 커밋에서 확인한다. 이전 검사 수치와 합산하지 않는다.
 - [스캔 PDF](preparation/form-documents.md)의 선택한 쪽만 읽고 확대·회전·확인한 뒤 주소 필드에 반영한다. 모든 원본과 목록은 분리한다. 공식 템플릿이나 행정 원본, 운영 모델과 배포 설정은 변경하지 않았다. 이번 코드의 이전 상태는 `61757e9`이다.
 - 빌드, 타입, 준비·검색·근거 검사, 서식 검사, [URL 상태](preparation/links.md) 대조, 문서 E2E 25건과 [오프라인](preparation/manual-offline.md) 3개 엔진 검증을 실행했다. WebKit 격리 프로필의 404 직후 503 복원은 제한이 있다. 공개 자료는 저장일과 판본을 구분해 확인한다. 소스 서버와 빌드 모두에서 PDF.js 파일을 제공하려면 의존성 설치가 필요하다.
+
+### 모바일 서식과 문서 작업 · 7407bbb 이후
+
+- `2e30061`의 [편집](preparation/mobile-editor-390-after.png)·[미리보기](preparation/mobile-preview-390-after.png)와 `fb4593e`의 [HEIC](preparation/heic.md)·[잠긴 PDF와 쪽별 인식](preparation/form-documents.md)을 통합했다. 암호와 보호 문서 후보는 주소 가져오기 창을 닫으면 다시 사용하지 않는다. 한글 주소만 지원하며 서식 반영 전에 원본과 대조한다.
+- npm 빌드, 타입 검사, URL 376쌍, 서식 검사 2,492건과 PyMuPDF 표본 20개를 통과했다. 합성 PDF의 첫 20쪽 일괄 인식은 Chromium 390px에서 5,043ms였다. 실제 휴대폰과 HEVC·LGPL 배포 조건 검토가 남았다. CI는 PR 최신 커밋에서 확인한다.
 
 ### 참조한 구현 문서
 
