@@ -894,6 +894,9 @@ main {
   min-width: 0;
 }
 .checklist-doc-name { display:flex;align-items:center;min-height:44px;flex-wrap:wrap;gap:.3rem;cursor:pointer;font-size:1rem;font-weight:650;overflow-wrap:anywhere;line-height:1.5; }
+.checklist-doc-name.translated {row-gap:0}
+.ic-doc-translation {flex-basis:100%;min-width:0}
+.checklist-doc-name.translated [lang=ko] {font-weight:500;letter-spacing:normal;color:var(--quiet)}
 .checklist-item.checked .checklist-doc-name bdi { text-decoration:line-through; }
 .checklist-preparation-import {
   display: inline-flex;

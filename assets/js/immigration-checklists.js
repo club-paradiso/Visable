@@ -1181,6 +1181,50 @@ function renderGuidedStep4() {
   renderOfficeDifferences(item);
 }
 
+// A dictionary entry names a concept, not the required version of it.
+// Translate only a known complete line. Preserve copy/original instructions,
+// the Korean source and checkbox identity even if the glossary is delayed.
+function checklistCaption(entry, headings, words) {
+  var title = headings[entry.ref];
+  if (!title) return '';
+  var raw = entry.docItem.label.replace(/\s+/g, '');
+  switch (raw) {
+    case '표준입학허가서': return words.standardAdmission;
+    case '재학증명(재학자)':
+    case '재학증명서': return words.proofEnrolled;
+    case '재학(연구생)증명서': return words.researchEnrollment;
+    case '표준근로계약서사본': return words.standardContract;
+    case '사진1매': return words.onePhoto;
+    case '여권사본1부': return headings.doc_passport + ' · ' + words.oneCopy;
+    case '외국인등록증(등록자지참)': return title + ' · ' + words.bringCard;
+    case '자녀명의가족관계증명서(2명이상이면모두)': return title + ' · ' + words.eachChild;
+    case '사업자등록증사본':
+    case '고용허가서사본': return title + ' · ' + words.listedCopy;
+    case '신원보증서원본': return title + ' · ' + words.listedOriginal;
+    case '고용계약원본·사본': return title + ' · ' + words.originalAndCopy;
+    case '국내법인납세증명서': return title + ' · ' + words.domesticCorp;
+  }
+  return title;
+}
+
+function translateChecklist(entries, lang) {
+  if (!entries.length || lang==='ko' || !window.VisableDocuments?.labels) return;
+  var words = window.VisableChecklistText(lang);
+  window.VisableDocuments.labels(lang).then(function (headings) {
+    if (!headings || state.lang!==lang) return;
+    entries.forEach(function (entry) {
+      if (!entry.label.isConnected) return;
+      var title = checklistCaption(entry, headings, words);
+      if (!title) return;
+      var translated = element('bdi','ic-doc-translation',title);
+      translated.lang=lang;
+      entry.label.prepend(translated);
+      entry.label.classList.add('translated');
+      entry.help.setAttribute('aria-label',[entry.caption,title,entry.docItem.displayLabel].join(' · '));
+    });
+  }).catch(function () { /* The complete original is already visible. */ });
+}
+
 function renderBaselineChecklist(item) {
   var container = $('baseline-docs-list');
   container.replaceChildren();
@@ -1380,6 +1424,7 @@ function renderBaselineChecklist(item) {
   var condBadgeText = t('badgeConditional', null, text.condition);
   var formHelperText = t('formHelperLinkText', null, 'VISABLE 서식 도우미에서 바로 작성하기 ↗');
 
+  var translations = [];
   docs.forEach(function (docItem, idx) {
     var itemId = 'doc-chk-' + item.id + '-' + idx;
     var isChecked = checkedSet.has(docItem.label);
@@ -1440,6 +1485,7 @@ function renderBaselineChecklist(item) {
       help.setAttribute('aria-haspopup','dialog');
       help.setAttribute('aria-label',caption+' · '+docItem.displayLabel);
       textWrap.appendChild(help);
+      if (ref) translations.push({ref:ref, label:label, docItem:docItem, help:help, caption:caption});
     }
 
     if (docItem.isFormHelper) {
@@ -1464,6 +1510,8 @@ function renderBaselineChecklist(item) {
 
     container.appendChild(row);
   });
+
+  translateChecklist(translations, state.lang);
 
   // Statutory supremacy legal warning banner
   var legalNote = element('div', 'legal-warning-banner');

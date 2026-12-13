@@ -50,6 +50,17 @@
     }).catch(err=>{translations.delete(lang);throw err;}));
     return translations.get(lang);
   }
+  // Readers with existing source identifiers need only the current language,
+  // not the full master, form catalogue or government guide. Share this fetch
+  // with the detail sheet. A missing translation leaves the source untouched.
+  async function labels(lang) {
+    if (!locales.has(lang) || lang==='ko') return null;
+    const pack = await terms(lang);
+    return Object.freeze(Object.fromEntries(Object.entries(pack.labels).filter(([id,title]) =>
+      /^doc_[a-z0-9_]+$/.test(id) && typeof title==='string' && title.length<=90 &&
+      title.trim() && !/[<>\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(title)
+    )));
+  }
   const known = new Map();
   const familyId = key => ({
     F01:'doc_app_form', F07:'doc_guarantee', F08:'doc_address_change'
@@ -210,8 +221,12 @@
   }
   // Exact, unambiguous names only. Do not use fuzzy catalogue search to
   // choose a form or turn an alternative group into one required document.
+  // Preserve separators in a submitted name. “여권·사본” may refer to
+  // two things. The broader search normalizer must not turn it into “여권 사본”.
+  const referenceKey = value => String(value || '').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   const byName = new Map([
     ['여권','passport'],['여권사본','passport_copy'],['여권원본','passport_org'],
+    ['여권(사본)','passport_copy'],['여권(원본)','passport_org'],
     ['외국인등록증','id'],['통합신청서','app_form'],['통합신청서(신고서)','app_form'],
     ['신원보증서','guarantee'],['고용계약서','emp_contract'],['근로계약서','emp_contract'],
     ['체류지입증서류','address'],['거주숙소제공확인서','form_f06'],['재학증명서','enroll'],
@@ -235,9 +250,9 @@
     ['주민등록등본','resident_reg'],['건강진단서','health'],['사회통합프로그램 이수증','kiip_cert'],
     ['자녀 명의 가족관계증명서(2명 이상이면 모두)','fam_rel'],['고용허가서 사본','eps'],
     ['사증발급인정서','cvi'],['표준입학허가서','enroll'],['출석확인서','attend'],['신상기술서','personal_statement']
-  ].map(([name,id])=>[normalize(name),'doc_'+id]));
+  ].map(([name,id])=>[referenceKey(name),'doc_'+id]));
   function reference(label,code) {
-    const id=byName.get(normalize(label));
+    const id=byName.get(referenceKey(label));
     if (id==='doc_form_f04' && code && !/^F-4(?:-|$)/i.test(code)) return '';
     return id==='doc_app_form' && /^F-4(?:-|$)/i.test(code||'')?'':id||'';
   }
@@ -517,6 +532,7 @@
     const terms=new Set();
     // Do not extract possible alternatives from an omission or exemption.
     if (!label || /면제|생략|불요|제외|불필요|않(?:음|은)|불가/.test(label)) return [];
+    if (referenceKey(label)==='여권·사본') return ['doc_passport','doc_passport_copy'];
     for (const part of label.split(/(?:\s+(?:또는|혹은)\s+|[·,()/])/u)) {
       const key=normalize(part);
       if (!key) continue;
@@ -890,5 +906,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
+  window.VisableDocuments = Object.freeze({load,labels,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
 })();
