@@ -30,6 +30,14 @@ assert.equal(notes.proxy_candidates.length,24);
 assert.ok(notes.proxy_principles.length>=10);
 const practice=read('data/local-practice-202609.json');
 const officeIds=new Set(practice.offices.map(o=>o.id));
+assert.equal(officeIds.size,practice.offices.length,'duplicate immigration office id');
+for(const office of practice.offices) {
+ assert.ok(office.name_ko?.trim() && office.name_en?.trim(), 'missing office name '+office.id);
+ if(office.kind==='branch') {
+   assert.ok(officeIds.has(office.parent)&&office.parent!==office.id, 'missing parent of '+office.id);
+   assert.match(office.name_en,/^.+ Immigration Office — .+ Branch$/, 'review branch label '+office.id);
+ }
+}
 const ledger=read('data/immigration-checklists/local-overrides.json');
 assert.ok(Array.isArray(ledger.overrides));
 for (const o of ledger.overrides) {
@@ -42,6 +50,26 @@ for (const o of ledger.overrides) {
  if(o.review_state==='VERIFIED_LOCAL_PRACTICE')
    assert.ok(o.evidence?.some(e=>e.type==='corroborated_reports'&&e.count>=2),'corroboration needed');
  assert.equal(typeof o.changes,'object');
+ assert.ok(o.id && Object.hasOwn(expected,o.procedure),'missing id or invalid procedure');
+ if(o.expires_on!=null) {
+   assert.match(o.expires_on,/^\d{4}-\d{2}-\d{2}$/,'expiry format');
+   assert.equal(new Date(o.expires_on+'T00:00:00Z').toISOString().slice(0,10),o.expires_on,'invalid calendar date');
+ }
+ if(o.review_state==='OFFICIAL_LOCAL_GUIDANCE') {
+   assert.ok(o.evidence.some(e=>{
+     if(e?.type!=='office_notice'||typeof e.url!=='string'||/[\\\s\u0000-\u001f\u007f]/.test(e.url))return false;
+     try {
+       const u=new URL(e.url);
+       return /^https:\/\//i.test(e.url)&&!u.username&&!u.password&&!u.port&&
+         /^(?:www\.)?(?:hikorea|immigration|moj)\.go\.kr$/.test(u.hostname);
+     } catch {return false;}
+   }),'review the notice origin and the office notice reader');
+ }
+ if(o.review_state==='VERIFIED_LOCAL_PRACTICE') {
+   assert.ok(o.evidence.some(e=>e?.type==='corroborated_reports' &&
+     (typeof e.count==='number'||(typeof e.count==='string'&&/^\d+$/.test(e.count))) &&
+     Number.isSafeInteger(Number(e.count))&&Number(e.count)>=2),'invalid corroboration count');
+ }
 }
 const html=fs.readFileSync(path.join(root,'immigration-checklists.html'),'utf8');
 for (const s of ['id="cards"','id="office"','id="edit-dialog"','assets/js/immigration-checklists.js'])assert.ok(html.includes(s),s);

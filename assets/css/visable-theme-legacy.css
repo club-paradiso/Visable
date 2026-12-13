@@ -84,14 +84,6 @@
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .diff-val-new {
   color: var(--vs-ac-text);
 }
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .office-transparent-notice {
-  background: var(--vs-bg2);
-  border: 1px solid var(--vs-line2);
-  color: var(--vs-ink3);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .office-transparent-notice strong {
-  color: var(--vs-ac-text);
-}
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .ext-btn {
   background: var(--vs-hdr);
 }

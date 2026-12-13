@@ -501,15 +501,72 @@ function activeRow(original) {
   return copy;
 }
 
+// Office notices must come from a published immigration source, not a draft
+// or a link that only contains an official hostname in its path or user info.
+function officeNoticeUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\//i.test(value) || /[\\\s\u0000-\u001f\u007f]/.test(value)) return '';
+  try {
+    var url = new URL(value);
+    return !url.port && !url.username && !url.password &&
+      /^(?:www\.)?(?:hikorea|immigration|moj)\.go\.kr$/.test(url.hostname) ? url.href : '';
+  } catch (_) { return ''; }
+}
+
+function isCorroborated(evidence) {
+  var count = evidence?.count;
+  return evidence?.type==='corroborated_reports' &&
+    (typeof count==='number' || (typeof count==='string' && /^\d+$/.test(count))) &&
+    Number.isSafeInteger(Number(count)) && Number(count)>=2;
+}
+
 function approvedOverride(entry) {
-  if (!entry || !entry.office_id || !entry.item_id) return false;
-  if (!['OFFICIAL_LOCAL_GUIDANCE', 'VERIFIED_LOCAL_PRACTICE'].includes(entry.review_state)) return false;
-  if (!entry.evidence || !Array.isArray(entry.evidence) || entry.evidence.length === 0) return false;
-  if (entry.review_state === 'OFFICIAL_LOCAL_GUIDANCE' && !entry.evidence.some(function (e) { return e.type === 'office_notice' && e.url; })) return false;
-  if (entry.review_state === 'VERIFIED_LOCAL_PRACTICE' && !entry.evidence.some(function (e) { return e.type === 'corroborated_reports' && Number(e.count) >= 2; })) return false;
-  if (entry.expires_on && !/^\d{4}-\d{2}-\d{2}$/.test(entry.expires_on)) return false;
-  if (entry.expires_on && entry.expires_on < new Date().toISOString().slice(0, 10)) return false;
-  return true;
+  if (!entry?.id || !entry.office_id || !entry.item_id || entry.procedure !== state.procedure) return false;
+  if (!FIELDS.some(function (k) { return typeof entry.changes?.[k] === 'string' && entry.changes[k].trim(); })) return false;
+  if (!Array.isArray(entry.evidence) || !entry.evidence.length) return false;
+  if (entry.expires_on != null) {
+    var date = entry.expires_on;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    var stamp = Date.parse(date+'T00:00:00Z');
+    if (!Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0,10) !== date) return false;
+    // Publication validity is a Korean calendar date, not a user's deadline.
+    if (date < new Date(Date.now() + 9*3600000).toISOString().slice(0,10)) return false;
+  }
+  if (entry.review_state === 'OFFICIAL_LOCAL_GUIDANCE') {
+    return entry.evidence.some(function (e) { return e?.type === 'office_notice' && officeNoticeUrl(e.url); });
+  }
+  if (entry.review_state === 'VERIFIED_LOCAL_PRACTICE') {
+    return entry.evidence.some(isCorroborated);
+  }
+  return false;
+}
+
+// Romanised place names come from the existing office directory. Put the
+// branch before the parent so a narrow select cannot conflate two offices.
+function officePlace(record, lang) {
+  if (!record) return '';
+  var en = record.name_en || '';
+  var branch = record.kind==='branch' && /^(.+) Immigration Office — (.+) Branch$/.exec(en);
+  if (lang==='ko' || !en) {
+    var name = record.name_ko;
+    var suffix = branch && name.split(' ').pop();
+    return suffix && suffix.endsWith('출장소') ? suffix+' · '+name.slice(0,-suffix.length).trim() : name;
+  }
+  if (branch) return branch[2]+' · '+window.VisableChecklistText(lang).officeBranch+' ('+branch[1]+')';
+  return en.replace(/ Immigration Office$/, '');
+}
+
+function translateOfficeOptions(lang) {
+  [$('office'),$('checklist-office-select')].forEach(function (select) {
+    if (!select) return;
+    state.offices.forEach(function (record, index) {
+      var option = select.options[index+1];
+      if (!option || option.value!==record.id) return;
+      var place = officePlace(record,lang);
+      option.textContent = place;
+      option.title = record.name_ko + (lang!=='ko' && record.name_en ? ' · '+record.name_en : '');
+      option.dir='ltr';
+    });
+  });
 }
 
 function officeName(id) {
@@ -519,7 +576,7 @@ function officeName(id) {
 
 function localNotes(item, includeDraft) {
   var found = state.overrides.filter(function (o) {
-    return o.item_id === item.id && o.office_id === state.office && approvedOverride(o);
+    return o?.item_id === item.id && o.office_id === state.office && approvedOverride(o);
   });
   var draft = state.officeDrafts[item.id + '@' + state.office];
   if (draft && includeDraft) {
@@ -530,6 +587,8 @@ function localNotes(item, includeDraft) {
 
 function officeCallout(entry) {
   var card = element('div', 'office-specific');
+  card.lang = 'ko';
+  card.dir = 'ltr';
   var head = element('h4', '', entry.review_state === 'DRAFT' ? '관서별 편집 초안 · 공개되지 않음' : entry.review_state === 'OFFICIAL_LOCAL_GUIDANCE' ? '관서 공식 안내 · 전국 기준과 별도' : '검증된 관서 실무 · 전국 기준과 별도');
   append(card, [head, element('p', '', officeName(entry.office_id))]);
   FIELDS.forEach(function (k) {
@@ -538,9 +597,22 @@ function officeCallout(entry) {
     }
   });
   if (entry.evidence && entry.evidence.length) {
-    append(card, [element('p', 'evidence', '근거: ' + entry.evidence.map(function (e) { return e.url || e.type; }).join(' · '))]);
+    entry.evidence.forEach(function (evidence) {
+      var url = evidence?.type === 'office_notice' && officeNoticeUrl(evidence.url);
+      if (url) {
+        var link = element('a', 'evidence', window.VisableJourneyText(state.lang).source + ' ↗');
+        link.lang = state.lang;
+        link.dir = 'auto';
+        link.href = url;
+        link.rel = 'noopener noreferrer';
+        link.target = '_blank';
+        card.appendChild(link);
+      } else if (isCorroborated(evidence)) {
+        card.appendChild(element('p', 'evidence', '근거: 일치하는 제보 ' + Number(evidence.count) + '건'));
+      }
+    });
   }
-  if (entry.editor_note) {
+  if (entry.review_state==='DRAFT' && entry.editor_note) {
     append(card, [element('p', 'evidence', '검토 메모: ' + entry.editor_note)]);
   }
   return card;
@@ -1846,40 +1918,42 @@ function renderOfficeDifferences(item) {
   container.replaceChildren();
   var copy = window.VisableChecklistText(state.lang);
   var jump = $('ic-office');
+  var badge = $('office-status-badge');
+  var record = state.offices.find(function (o) { return o.id===state.office; });
+  var diffs = record ? localNotes(item) : [];
+  var notice = element('div', 'office-transparent-notice');
+  var picker = $('checklist-office-select');
+  picker.dir = record ? 'ltr' : 'auto';
   jump.textContent = '↓ ' + copy.office;
-  if (state.office) {
-    jump.append(' · ', element('bdi', '', officeName(state.office)));
+  badge.textContent = diffs.length ? window.VisableI18n.t('groupOfficeBadge') : copy.officeNational;
+  if (record) {
+    jump.append(' · ', element('bdi', '', officePlace(record,state.lang)));
+    if (state.lang==='ko') badge.textContent = record.name_ko + ' ' + (diffs.length ? '추가 확인' : copy.officeNational);
+    var name = element('strong', '', record.name_ko);
+    name.lang='ko';
+    name.dir='ltr';
+    notice.appendChild(name);
+    if (state.lang!=='ko' && record.name_en) {
+      var original = element('span', 'ic-office-name', record.name_en);
+      original.lang='en';
+      original.dir='ltr';
+      notice.appendChild(original);
+    }
   }
-
-  var t = function (k, vars, fallback) {
-    return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
-  };
-
-  if (!state.office) {
-    var notice = element('div', 'office-transparent-notice');
-    notice.appendChild(element('p','',window.VisableChecklistText(state.lang).noList));
-    container.appendChild(notice);
-    $('office-status-badge').textContent = state.lang === 'ko' ? '전국 기준 안내' : window.VisableChecklistText(state.lang).officeBase;
-    return;
-  }
-
-  var oName = officeName(state.office);
-  var diffs = localNotes(item);
-
   if (diffs.length) {
-    $('office-status-badge').textContent = oName + (state.lang === 'en' ? ' Local Notes' : ' 추가 확인');
-    diffs.forEach(function (entry) {
-      container.appendChild(officeCallout(entry));
-    });
+    diffs.forEach(function (entry) { notice.appendChild(officeCallout(entry)); });
   } else {
-    $('office-status-badge').textContent = oName + (state.lang === 'en' ? ' National Baseline' : ' 전국 기준 안내');
-    var notice2 = element('div', 'office-transparent-notice');
-    notice2.appendChild(element('strong', '', oName + (state.lang === 'en' ? ' Document Guidance' : ' 서류 안내')));
-    notice2.appendChild(element('p', '', (state.lang === 'en')
-      ? 'No local variances currently recorded for this office. Official national standards apply. The head of the local office may request additional evidence under administrative discretion.'
-      : '이 관서에 대해 별도로 확인된 서류 차이가 아직 없습니다. 출입국관리법령상 관할 청장의 재량에 따라 추가 소명서류가 요구될 수 있으므로, 방문 전 관할청의 최신 공지를 확인해 주세요.'));
-    container.appendChild(notice2);
+    notice.appendChild(element('p','',record ? copy.officeVerify : copy.noList));
   }
+  container.appendChild(notice);
+  var actions = element('div','ic-office-links');
+  var lookup = element('a','',copy.officeFind);
+  lookup.href='index.html?lang='+encodeURIComponent(state.lang)+'#prepare-office';
+  lookup.rel='noreferrer';
+  var help = element('a','','1345');
+  help.href='tel:1345';
+  actions.append(lookup,help);
+  container.appendChild(actions);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -2332,6 +2406,7 @@ function updateLanguage(locale, deferList) {
   var step4Desc = document.querySelector('#guided-step-4 .step-desc');
   if (step4Desc) step4Desc.textContent = PrepScope.copy(loc).scope;
 
+  translateOfficeOptions(loc);
   var officeLbl = document.querySelector('.office-lbl');
   if (officeLbl) officeLbl.textContent = c.office;
   $('ic-office').textContent = c.office;

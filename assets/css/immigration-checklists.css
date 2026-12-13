@@ -865,7 +865,7 @@ main {
 .baseline-group .group-desc { margin:0; }
 .conditional-badge { background: var(--warning-bg, #fdf8e2); color: var(--warning-text, #826307); border: 1px solid var(--warning-border, #ebd998); }
 .info-badge { background: var(--info-bg, #ebf5fe); color: var(--info-text, #10598b); border: 1px solid var(--info-border, #bde0fb); }
-.office-badge { background: #f2edf8; color: #582987; border: 1px solid #d9c5ed; }
+.office-badge { max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--vs-fg-2, var(--muted)); }
 .warning-badge { background: var(--error-bg, #fff4f0); color: var(--error-text, #aa3d17); border: 1px solid var(--error-border, #fac2b1); }
 .group-desc {
   margin: 0 0 16px;
@@ -1098,19 +1098,28 @@ main {
 
 /* Office Specific Notice in Checklist */
 .office-transparent-notice {
-  background: #f7faf8;
-  border: 1px solid #cfe0d6;
-  border-radius: 10px;
-  padding: 16px 20px;
-  color: #3b5f4c;
+  overflow-wrap:anywhere;
+  line-height:1.6;
 }
-.office-transparent-notice strong {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 4px;
-  color: #1a5137;
+.office-transparent-notice strong, .ic-office-name {
+  display:block;
+  font-weight:650;
+  text-align:match-parent;
+  font-size:1rem;
 }
-.office-transparent-notice p { margin: 0; font-size: 13px; line-height: 1.6; }
+.ic-office-name {font-weight:500;color:var(--vs-fg-2, var(--muted))}
+.office-transparent-notice p { margin-block:.55rem 0;font-size:1rem;line-height:1.6; }
+.ic-office-links {display:flex;flex-wrap:wrap;gap:0 1.25rem}
+.ic-office-links a,.office-specific a.evidence {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  min-width:44px;
+  color:var(--vs-ac-text,var(--green));
+  font-size:1rem;
+  text-underline-offset:.2em;
+}
+@media print { .ic-office-links {display:none} }
 
 .cautions-content {
   display: grid;
