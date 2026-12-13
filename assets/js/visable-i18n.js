@@ -74,7 +74,12 @@
       ja: 'カスタム案内',
       tl: 'Gabay sa Hakbang',
       ru: 'Индивидуальный гид',
-      ar: 'إرشادات مخصصة'
+      ar: 'إرشادات مخصصة',
+      fr: "Par étapes",
+      es: "Paso a paso",
+      de: "Schrittweise",
+      tr: "Adım adım",
+      uk: "Покроково"
     },
     navSearch: {
       ko: '전체 검색',
@@ -86,7 +91,12 @@
       ja: '全体検索',
       tl: 'Buong Paghahanap',
       ru: 'Общий поиск',
-      ar: 'البحث الشامل'
+      ar: 'البحث الشامل',
+      fr: "Tout rechercher",
+      es: "Buscar en todo",
+      de: "Alle durchsuchen",
+      tr: "Tümünde ara",
+      uk: "Загальний пошук"
     },
     navFeedback: {
       ko: '의견 보내기',
@@ -115,7 +125,12 @@
       ja: '書式作成',
       tl: 'Tulong sa Form',
       ru: 'Помощник по анкетам',
-      ar: 'مساعد تعبئة النماذج'
+      ar: 'مساعد تعبئة النماذج',
+      fr: "Formulaires",
+      es: "Formularios",
+      de: "Formulare",
+      tr: "Formlar",
+      uk: "Форми"
     },
     operatorMode: {
       ko: '운영자 모드',
@@ -127,7 +142,12 @@
       ja: '管理者モード',
       tl: 'Operator Mode',
       ru: 'Режим оператора',
-      ar: 'وضع المشرف'
+      ar: 'وضع المشرف',
+      fr: "Mode opérateur",
+      es: "Modo de edición",
+      de: "Bearbeitungsmodus",
+      tr: "Düzenleme modu",
+      uk: "Режим редактора"
     },
     languageSelectLabel: {
       ko: '언어 선택',
@@ -139,7 +159,12 @@
       ja: '言語を選択',
       tl: 'Pumili ng Wika',
       ru: 'Выбор языка',
-      ar: 'اختيار اللغة'
+      ar: 'اختيار اللغة',
+      fr: "Choisir une langue",
+      es: "Elegir idioma",
+      de: "Sprache wählen",
+      tr: "Dil seçin",
+      uk: "Вибрати мову"
     },
 
     // Hero Section
@@ -165,7 +190,12 @@
       ja: 'あなたの状況に合った書類、',
       tl: 'Mga dokumentong akma sa iyong sitwasyon,',
       ru: 'Документы под вашу ситуацию,',
-      ar: 'وثائق الهجرة الخاصة بوضعك،'
+      ar: 'وثائق الهجرة الخاصة بوضعك،',
+      fr: "Documents d’immigration",
+      es: "Documentos de inmigración",
+      de: "Einreisedokumente und Aufenthalt",
+      tr: "Göçmenlik belgeleri",
+      uk: "Імміграційні документи"
     },
     pageTitleSub: {
       ko: '필요한 것부터 쉽고 확실하게.',
@@ -189,7 +219,12 @@
       ja: '滞在資格と申請手続きを選択すると、必要な準備書類を確認できます。同じ資格でも申請状況によって書類が異なる場合があります。',
       tl: 'Piliin ang iyong visa status at pamamaraan upang makita ang mga kinakailangang dokumento. Maaaring mag-iba ang mga ito ayon sa sitwasyon.',
       ru: 'Выберите ваш визовый статус и процедуру, чтобы увидеть список необходимых документов. Требования могут различаться в зависимости от ситуации.',
-      ar: 'حدد وضع إقامتك والإجراء المطلوب لعرض المستندات اللازمة. حتى مع نفس نوع التأشيرة، تختلف المتطلبات بحسب تفاصيل حالتك.'
+      ar: 'حدد وضع إقامتك والإجراء المطلوب لعرض المستندات اللازمة. حتى مع نفس نوع التأشيرة، تختلف المتطلبات بحسب تفاصيل حالتك.',
+      fr: "Les pièces dépendent de votre statut, de la démarche et de votre situation.",
+      es: "Los documentos varían según tu estatus, el trámite y la situación.",
+      de: "Die Unterlagen hängen von Status, Verfahren und persönlicher Situation ab.",
+      tr: "Belgeler statünüze, işleme ve koşullara göre değişir.",
+      uk: "Документи залежать від статусу, процедури та ваших обставин."
     },
 
     // Stepper Labels
@@ -299,7 +334,12 @@
       ja: '手続き選択',
       tl: 'Pamamaraan',
       ru: 'Процедура',
-      ar: 'الإجراء'
+      ar: 'الإجراء',
+      fr: "Démarche",
+      es: "Trámite",
+      de: "Verfahren",
+      tr: "İşlem",
+      uk: "Процедура"
     },
     stepperStep2: {
       ko: '체류자격',
@@ -311,7 +351,12 @@
       ja: '滞在資格',
       tl: 'Visa Status',
       ru: 'Визовый статус',
-      ar: 'وضع الإقامة'
+      ar: 'وضع الإقامة',
+      fr: "Statut",
+      es: "Estatus",
+      de: "Status",
+      tr: "Statü",
+      uk: "Статус"
     },
     stepperStep3: {
       ko: '세부 상황',
@@ -323,7 +368,12 @@
       ja: '詳細状況',
       tl: 'Sitwasyon',
       ru: 'Сценарий',
-      ar: 'تفاصيل الحالة'
+      ar: 'تفاصيل الحالة',
+      fr: "Situation",
+      es: "Situación",
+      de: "Situation",
+      tr: "Durum",
+      uk: "Ситуація"
     },
     stepperStep4: {
       ko: '서류 체크리스트',
@@ -335,7 +385,12 @@
       ja: '書類リスト',
       tl: 'Checklist',
       ru: 'Чек-лист',
-      ar: 'قائمة المستندات'
+      ar: 'قائمة المستندات',
+      fr: "Liste",
+      es: "Lista",
+      de: "Checkliste",
+      tr: "Liste",
+      uk: "Перелік"
     },
     step4Title: {
       ko: '맞춤 서류 준비 체크리스트',
@@ -347,7 +402,12 @@
       ja: 'カスタム書類準備チェックリスト',
       tl: 'Naiangkop na Checklist ng mga Dokumento',
       ru: 'Индивидуальный чек-лист документов',
-      ar: 'قائمة مخصصة للمستندات المطلوبة'
+      ar: 'قائمة مخصصة للمستندات المطلوبة',
+      fr: "Ma liste de documents",
+      es: "Mi lista de documentos",
+      de: "Meine Dokumentenliste",
+      tr: "Kişisel belge listem",
+      uk: "Мій перелік документів"
     },
 
     // Step 1: Tasks
@@ -361,7 +421,12 @@
       ja: 'ステップ1: どの出入国手続きを準備していますか？',
       tl: 'Hakbang 1: Anong proseso sa imigrasyon ang iyong inihahanda?',
       ru: 'Шаг 1: Какую иммиграционную процедуру вы готовите?',
-      ar: 'الخطوة 1: ما هو إجراء الهجرة الذي تستعد له؟'
+      ar: 'الخطوة 1: ما هو إجراء الهجرة الذي تستعد له؟',
+      fr: "Quelle démarche préparez-vous ?",
+      es: "¿Qué trámite estás preparando?",
+      de: "Was möchten Sie vorbereiten?",
+      tr: "Hangi işleme hazırlanıyorsunuz?",
+      uk: "До якої процедури ви готуєтеся?"
     },
     step1Subtitle: {
       ko: '신청하고자 하는 행정 업무를 선택하세요. 세부 상황에 맞는 정확한 서류 목록으로 안내합니다.',
@@ -457,7 +522,12 @@
       ja: 'どの手続きが必要かよく分かりません',
       tl: 'Hindi ako sigurado kung anong pamamaraan ang kailangan ko',
       ru: 'Я не уверен, какая процедура мне нужна',
-      ar: 'لست متأكداً من الإجراء الذي أحتاجه'
+      ar: 'لست متأكداً من الإجراء الذي أحتاجه',
+      fr: "Je ne sais pas quelle démarche choisir",
+      es: "No sé qué trámite necesito",
+      de: "Ich bin mir beim Verfahren unsicher",
+      tr: "Hangi işlemi yapacağımı bilmiyorum",
+      uk: "Я не знаю, яку процедуру вибрати"
     },
 
     // Step 2: Visa Status
@@ -471,7 +541,12 @@
       ja: '現在どの滞在資格で滞在していますか？',
       tl: 'Ano ang iyong kasalukuyang visa status?',
       ru: 'По какому визовому статусу вы сейчас находитесь?',
-      ar: 'ما هو وضع إقامتك الحالي في كوريا؟'
+      ar: 'ما هو وضع إقامتك الحالي في كوريا؟',
+      fr: "Quel est votre statut actuel ?",
+      es: "¿Cuál es tu estatus actual?",
+      de: "Welchen Status haben Sie jetzt?",
+      tr: "Mevcut statünüz nedir?",
+      uk: "Який у вас зараз статус?"
     },
     step2TitleTarget: {
       ko: '어떤 체류자격으로 변경하고자 하나요?',
@@ -483,7 +558,12 @@
       ja: 'どの滞在資格に変更を希望しますか？',
       tl: 'Sa anong visa status mo gustong lumipat?',
       ru: 'На какой визовый статус вы хотите перейти?',
-      ar: 'ما هو وضع الإقامة الذي ترغب في التغيير إليه؟'
+      ar: 'ما هو وضع الإقامة الذي ترغب في التغيير إليه؟',
+      fr: "Quel statut souhaitez-vous obtenir ?",
+      es: "¿A qué estatus quieres cambiar?",
+      de: "Welchen Status streben Sie an?",
+      tr: "Hangi statüye geçmek istiyorsunuz?",
+      uk: "Який статус ви хочете отримати?"
     },
     step2TitleRegister: {
       ko: '등록 또는 거소신고할 체류자격을 선택하세요',
@@ -495,7 +575,12 @@
       ja: '登録または居所申告を行う滞在資格を選択してください',
       tl: 'Piliin ang visa status na irerehistro o iuulat',
       ru: 'Выберите статус для регистрации или подачи декларации',
-      ar: 'اختر وضع الإقامة المراد تسجيله أو الإبلاغ عنه'
+      ar: 'اختر وضع الإقامة المراد تسجيله أو الإبلاغ عنه',
+      fr: "Quel statut souhaitez-vous enregistrer ou déclarer ?",
+      es: "¿Qué estatus quieres registrar o declarar?",
+      de: "Welchen Status möchten Sie anmelden?",
+      tr: "Hangi statüyü kaydetmek veya bildirmek istiyorsunuz?",
+      uk: "Який статус бажаєте зареєструвати чи повідомити?"
     },
     step2SearchPlaceholder: {
       ko: '체류자격 검색 (예: D-2, E-7, 유학, 취업, 동포)',
@@ -507,7 +592,12 @@
       ja: '資格コードまたは名称で検索 (例: D-2, E-7, 留学, 就労)',
       tl: 'Maghanap ng visa code o pangalan (hal. D-2, E-7, mag-aaral)',
       ru: 'Поиск по коду или названию (напр. D-2, E-7, учеба, работа)',
-      ar: 'ابحث برمز التأشيرة أو اسمها (مثل D-2, E-7, دراسة, عمل)'
+      ar: 'ابحث برمز التأشيرة أو اسمها (مثل D-2, E-7, دراسة, عمل)',
+      fr: "Code ou nom du statut (D-2, E-7)",
+      es: "Código o nombre del estatus (D-2, E-7)",
+      de: "Status oder Code (D-2, E-7)",
+      tr: "Statü adı veya kodu (D-2, E-7)",
+      uk: "Код або назва статусу (D-2, E-7)"
     },
     candidateCountLabel: {
       ko: '{count}개 체류자격 선택 가능',
@@ -519,7 +609,12 @@
       ja: '{count}件の滞在資格が選択可能',
       tl: '{count} mga visa status ang available',
       ru: 'Доступно статусов: {count}',
-      ar: 'يتوفر {count} من أوضاع الإقامة'
+      ar: 'يتوفر {count} من أوضاع الإقامة',
+      fr: "{count} statuts",
+      es: "{count} estatus",
+      de: "{count} Statusoptionen",
+      tr: "{count} statü",
+      uk: "Варіантів статусу — {count}"
     },
     candidateEmptyTitle: {
       ko: '일치하는 체류자격을 찾지 못했어요.',
@@ -531,7 +626,12 @@
       ja: '一致する滞在資格が見つかりませんでした。',
       tl: 'Walang nahanap na tugmang visa status.',
       ru: 'Подходящий статус не найден.',
-      ar: 'لم يتم العثور على وضع إقامة مطابق.'
+      ar: 'لم يتم العثور على وضع إقامة مطابق.',
+      fr: "Aucun statut trouvé",
+      es: "No se encontró el estatus",
+      de: "Kein passender Status",
+      tr: "Statü bulunamadı",
+      uk: "Не знайдено статусу"
     },
     candidateEmptyDesc: {
       ko: '코드(예: D-2, E-7-1) 또는 명칭(예: 유학, 특정활동)으로 검색하거나 인기 체류자격을 눌러보세요.',
@@ -543,7 +643,12 @@
       ja: 'コード（例: D-2, E-7-1）や名称で検索するか、上記のクイックタグを押してみてください。',
       tl: 'Subukang maghanap gamit ang code (hal. D-2, E-7-1) o i-click ang mga mabilisang opsyon sa itaas.',
       ru: 'Попробуйте ввести код (напр. D-2, E-7-1) или выберите одну из популярных категорий выше.',
-      ar: 'جرب البحث بالرمز (مثل D-2, E-7-1) أو انقر على أحد الخيارات السريعة أعلاه.'
+      ar: 'جرب البحث بالرمز (مثل D-2, E-7-1) أو انقر على أحد الخيارات السريعة أعلاه.',
+      fr: "Essayez un code comme D-2 ou un nom en anglais.",
+      es: "Prueba un código como D-2 o un nombre en inglés.",
+      de: "Versuchen Sie einen Code wie D-2 oder einen englischen Namen.",
+      tr: "D-2 gibi bir kod veya İngilizce bir ad deneyin.",
+      uk: "Спробуйте код на зразок D-2 або англійську назву."
     },
 
     // Step 3: Scenarios
@@ -557,7 +662,12 @@
       ja: '{code}（{name}）の詳細申請状況を選択',
       tl: 'Pumili ng Tiyak na Sitwasyon para sa {code} ({name})',
       ru: 'Выберите конкретный сценарий для {code} ({name})',
-      ar: 'اختر الحالة المحددة لتأشيرة {code} ({name})'
+      ar: 'اختر الحالة المحددة لتأشيرة {code} ({name})',
+      fr: "Quelle situation pour {code} ({name}) ?",
+      es: "¿Qué situación corresponde a {code} ({name})?",
+      de: "Welche Situation trifft für {code} ({name}) zu?",
+      tr: "{code} ({name}) için hangi durum geçerli?",
+      uk: "Оберіть ситуацію для {code} ({name})"
     },
     step3Subtitle: {
       ko: '같은 체류자격이라도 세부 사유와 신청 조건에 따라 제출 서류가 달라집니다.',
@@ -569,7 +679,12 @@
       ja: '同じ滞在資格であっても、詳細な事由や申請条件によって提出書類が異なります。',
       tl: 'Kahit parehong status, ang mga dokumento ay nakadepende sa iyong dahilan at kondisyon.',
       ru: 'Даже при одинаковом статусе список документов зависит от конкретных обстоятельств.',
-      ar: 'حتى ضمن نفس فئة التأشيرة، تعتمد المستندات المطلوبة على أسبابك وشروط تقديمك الخاصة.'
+      ar: 'حتى ضمن نفس فئة التأشيرة، تعتمد المستندات المطلوبة على أسبابك وشروط تقديمك الخاصة.',
+      fr: "Les pièces dépendent du motif et de votre situation.",
+      es: "Los requisitos varían según el motivo y las circunstancias.",
+      de: "Je nach Grund und Situation können andere Unterlagen nötig sein.",
+      tr: "Belgeler başvuru nedenine ve koşullara göre değişir.",
+      uk: "Документи можуть різнитися залежно від підстави та обставин."
     },
     basicDocsPreviewLabel: {
       ko: '기본 서류: ',
@@ -581,7 +696,12 @@
       ja: '基本書類: ',
       tl: 'Pangunahing dokumento: ',
       ru: 'Основные документы: ',
-      ar: 'المستندات الأساسية: '
+      ar: 'المستندات الأساسية: ',
+      fr: "Documents · ",
+      es: "Documentos · ",
+      de: "Unterlagen · ",
+      tr: "Belgeler · ",
+      uk: "Документи · "
     },
 
     // Step 4: Checklist
@@ -631,7 +751,12 @@
       ja: '最初から選び直す',
       tl: 'Magsimula Muli',
       ru: 'Начать заново',
-      ar: 'البدء من جديد'
+      ar: 'البدء من جديد',
+      fr: "Recommencer",
+      es: "Volver al inicio",
+      de: "Neu beginnen",
+      tr: "Baştan başla",
+      uk: "Почати спочатку"
     },
     tabBasicDocs: {
       ko: '기본 제출 서류',
@@ -691,7 +816,12 @@
       ja: '{checked} / {total}件 準備完了（{percent}%）',
       tl: '{checked} sa {total} dokumento ay handa na ({percent}%)',
       ru: 'Подготовлено {checked} из {total} документов ({percent}%)',
-      ar: 'تم تجهيز {checked} من أصل {total} مستند ({percent}%)'
+      ar: 'تم تجهيز {checked} من أصل {total} مستند ({percent}%)',
+      fr: "{checked} / {total} ({percent} %)",
+      es: "{checked} / {total} ({percent} %)",
+      de: "{checked} / {total} ({percent} %)",
+      tr: "{checked} / {total} (%{percent})",
+      uk: "{checked} / {total} ({percent} %)"
     },
     formHelperLinkText: {
       ko: 'VISABLE 서식 도우미에서 바로 작성하기 ↗',
@@ -703,7 +833,12 @@
       ja: 'VISABLE 書式作成ヘルパーで今すぐ作成 ↗',
       tl: 'Punan agad sa VISABLE Form Helper ↗',
       ru: 'Заполнить в Помощнике по анкетам VISABLE ↗',
-      ar: 'تعبئة النموذج مباشرة عبر مساعد VISABLE ↗'
+      ar: 'تعبئة النموذج مباشرة عبر مساعد VISABLE ↗',
+      fr: "Remplir le formulaire ↗",
+      es: "Completar formulario ↗",
+      de: "Formular ausfüllen ↗",
+      tr: "Formu doldur ↗",
+      uk: "Заповнити форму ↗"
     },
     badgeAlternative: {
       ko: '택 1 제출 (대체 가능)',
@@ -727,7 +862,12 @@
       ja: '該当者のみ提出',
       tl: 'Kung naaangkop',
       ru: 'При наличии оснований',
-      ar: 'إذا كان ينطبق'
+      ar: 'إذا كان ينطبق',
+      fr: "Si applicable",
+      es: "Si corresponde",
+      de: "Falls zutreffend",
+      tr: "Geçerliyse",
+      uk: "За потреби"
     },
     legalWarningNote: {
       ko: '공식 문서명은 법무부 출입국 매뉴얼 원문 및 법령과 일치하도록 한국어로 보존됩니다. 본 안내는 공식 고시 및 체류관리 지침을 바탕으로 제작된 참고용 도구이며, 개별 심사관 재량에 따라 추가 소명 자료가 요구될 수 있습니다.',
@@ -739,7 +879,12 @@
       ja: '公式文書名は出入国マニュアルおよび法令と一致させるため韓国語原文を併記・保持しています。本案内は参考用ツールであり、審査官の裁量により追加の疎明資料が求められる場合があります。',
       tl: 'Ang mga opisyal na pangalan ng dokumento ay pinanatili sa Korean upang tumugma sa opisyal na manwal. Ang checklist na ito ay gabay lamang; maaaring humingi ng karagdagang ebidensya ang opisyal ng imigrasyon.',
       ru: 'Официальные наименования документов приводятся на корейском языке для сверки с законодательством. Данный чек-лист носит информационный характер; инспектор может запросить дополнительные подтверждающие документы.',
-      ar: 'يتم الاحتفاظ بأسماء المستندات الرسمية باللغة الكورية لمطابقتها مع الدليل واللوائح الرسمية. هذه القائمة هي أداة إرشادية فقط؛ ويحق لمسؤول الهجرة طلب مستندات توضيحية إضافية وفقاً لتقديره.'
+      ar: 'يتم الاحتفاظ بأسماء المستندات الرسمية باللغة الكورية لمطابقتها مع الدليل واللوائح الرسمية. هذه القائمة هي أداة إرشادية فقط؛ ويحق لمسؤول الهجرة طلب مستندات توضيحية إضافية وفقاً لتقديره.',
+      fr: "Pour le dépôt, vérifiez le nom officiel coréen de chaque document avec la source.",
+      es: "Al presentar documentos, comprueba el nombre oficial en coreano en la fuente.",
+      de: "Für die Einreichung die amtlichen koreanischen Dokumentnamen in der Quelle prüfen.",
+      tr: "Başvuru için belgelerin resmî Korece adlarını kaynaktan kontrol edin.",
+      uk: "Для подання звірте офіційні корейські назви документів із джерелом."
     },
 
     // Meta & badges
@@ -777,7 +922,12 @@
       ja: '法務省公式マニュアル編集版',
       tl: 'Opisyal na Manwal ng Ministry of Justice',
       ru: 'Редакция официального руководства Минюста',
-      ar: 'مقتطفات من دليل وزارة العدل الرسمي'
+      ar: 'مقتطفات من دليل وزارة العدل الرسمي',
+      fr: "Recueil du manuel du ministère de la Justice",
+      es: "Manual del Ministerio de Justicia, versión recopilada",
+      de: "Auszug aus dem Handbuch des Justizministeriums",
+      tr: "Adalet Bakanlığı kılavuzu derlemesi",
+      uk: "Зведення з посібника Міністерства юстиції"
     },
 
     // Step 2 & 3 back buttons & controls
@@ -791,7 +941,12 @@
       ja: '← 戻る: 手続き選択へ',
       tl: '← Bumalik: Pumili ng Pamamaraan',
       ru: '← Назад: Выбор процедуры',
-      ar: '← العودة: اختيار الإجراء'
+      ar: '← العودة: اختيار الإجراء',
+      fr: "← Changer de démarche",
+      es: "← Cambiar trámite",
+      de: "← Verfahren ändern",
+      tr: "← İşlemi değiştir",
+      uk: "← Змінити процедуру"
     },
     step3BackBtn: {
       ko: '← 이전: 체류자격 변경',
@@ -803,7 +958,12 @@
       ja: '← 戻る: 滞在資格を変更',
       tl: '← Bumalik: Palitan ang Visa Status',
       ru: '← Назад: Сменить статус',
-      ar: '← العودة: تغيير وضع الإقامة'
+      ar: '← العودة: تغيير وضع الإقامة',
+      fr: "← Changer de statut",
+      es: "← Cambiar estatus",
+      de: "← Status ändern",
+      tr: "← Statüyü değiştir",
+      uk: "← Змінити статус"
     },
     step4BackBtn: {
       ko: '← 이전: 세부 상황 변경',
@@ -815,7 +975,12 @@
       ja: '← 戻る: 詳細状況を変更',
       tl: '← Bumalik: Palitan ang Sitwasyon',
       ru: '← Назад: Сменить сценарий',
-      ar: '← العودة: تغيير الحالة'
+      ar: '← العودة: تغيير الحالة',
+      fr: "← Changer de situation",
+      es: "← Cambiar situación",
+      de: "← Situation ändern",
+      tr: "← Durumu değiştir",
+      uk: "← Змінити ситуацію"
     },
     subtabKnow: {
       ko: '체류자격을 알고 있어요',
@@ -827,7 +992,12 @@
       ja: '滞在資格を知っています',
       tl: 'Alam ko ang aking visa status',
       ru: 'Я знаю свой визовый статус',
-      ar: 'أعرف وضع إقامتي'
+      ar: 'أعرف وضع إقامتي',
+      fr: "Je connais mon statut",
+      es: "Conozco mi estatus",
+      de: "Ich kenne meinen Status",
+      tr: "Statümü biliyorum",
+      uk: "Я знаю свій статус"
     },
     subtabDontKnow: {
       ko: '체류자격을 확인하고 싶어요 (등록증 보는 법)',
@@ -851,7 +1021,12 @@
       ja: 'よく検索される資格:',
       tl: 'Mga Madalas Hanaping Visa:',
       ru: 'Популярные статусы:',
-      ar: 'تأشيرات شائعة:'
+      ar: 'تأشيرات شائعة:',
+      fr: "Statuts fréquents",
+      es: "Estatus frecuentes",
+      de: "Häufige Statuscodes",
+      tr: "Sık kullanılan statüler",
+      uk: "Поширені статуси"
     },
 
     // ARC Guide
@@ -1011,7 +1186,12 @@
       ja: '状況に応じて必要な書類（該当者提出）',
       tl: 'Mga Karagdagang Dokumento (Kung Naaangkop)',
       ru: 'Документы по обстоятельствам (при наличии оснований)',
-      ar: 'مستندات مشروطة بحسب الحالة (إذا كان ينطبق)'
+      ar: 'مستندات مشروطة بحسب الحالة (إذا كان ينطبق)',
+      fr: "Pièces selon la situation",
+      es: "Documentos según la situación",
+      de: "Situationsabhängige Unterlagen",
+      tr: "Duruma göre belgeler",
+      uk: "Документи за обставинами"
     },
     groupConditionalBadge: {
       ko: '조건부 확인',
@@ -1035,7 +1215,12 @@
       ja: '個別滞在条件、所得証明、家族同伴、高リスク国結核検診など特定の要件に該当する場合に提出します。',
       tl: 'Isumite kapag may partikular na kondisyon tulad ng patunay ng kita, kasamang pamilya, o pagsusuri sa TB.',
       ru: 'Подаются при наличии особых условий: подтверждение дохода, сопровождение семьи, справка о туберкулезе и т.д.',
-      ar: 'تُقدم عند انطباق شروط معينة، مثل إثبات الدخل، مرافقة العائلة، أو فحص السل للدول المحددة.'
+      ar: 'تُقدم عند انطباق شروط معينة، مثل إثبات الدخل، مرافقة العائلة، أو فحص السل للدول المحددة.',
+      fr: "Certaines pièces ne sont demandées que dans des situations précises. Vérifiez les conditions et les dispenses.",
+      es: "Algunos documentos solo se exigen en ciertos casos. Revisa los requisitos y las exenciones.",
+      de: "Einige Nachweise betreffen nur bestimmte Situationen. Bedingungen und Ausnahmen prüfen.",
+      tr: "Bazı belgeler yalnızca belirli durumlarda istenir. Koşulları ve muafiyetleri kontrol edin.",
+      uk: "Окремі документи стосуються лише певних ситуацій. Перевірте умови й винятки."
     },
     groupApplicationTitle: {
       ko: '방문 및 대리 신청 안내',
@@ -1047,7 +1232,12 @@
       ja: '出頭および代理申請のご案内',
       tl: 'Gabay sa Personal na Pagpunta at Pag-proxy',
       ru: 'Порядок личной явки и подачи по доверенности',
-      ar: 'إرشادات الحضور الشخصي والتقديم بالتوكيل'
+      ar: 'إرشادات الحضور الشخصي والتقديم بالتوكيل',
+      fr: "Présence et représentation",
+      es: "Asistencia y representación",
+      de: "Vorsprache und Vertretung",
+      tr: "Şahsen veya temsilciyle başvuru",
+      uk: "Особиста присутність і представництво"
     },
     groupApplicationBadge: {
       ko: '출석·대리 절차',
@@ -1059,7 +1249,12 @@
       ja: '出頭・代理規定',
       tl: 'Panuntunan sa Pagpunta',
       ru: 'Правила явки',
-      ar: 'قواعد الحضور'
+      ar: 'قواعد الحضور',
+      fr: "Dépôt",
+      es: "Solicitud",
+      de: "Einreichung",
+      tr: "Başvuru",
+      uk: "Подання"
     },
     groupApplicationDesc: {
       ko: '서류 접수 대리와 본인 출석(지문·생체정보 등록, 인터뷰, 실물 등록증 수령)은 별개의 절차입니다.',
@@ -1071,7 +1266,12 @@
       ja: '書類提出の代理と本人出頭（指紋等の生体認証登録、面接、実物カード受領）は別の手続きです。',
       tl: 'Ang pagsumite ng dokumento gamit ang kinatawan at ang personal na pagpunta (biometrics, panayam) ay magkahiwalay na proseso.',
       ru: 'Подача документов представителем и обязательное личное присутствие (сдача биометрии, дактилоскопия, собеседование) являются отдельными требованиями.',
-      ar: 'تقديم المستندات بالتوكيل والحضور الشخصي الإلزامي (تسجيل البصمات، المقابلة، استلام البطاقة) هما إجراءان منفصلان قانوناً.'
+      ar: 'تقديم المستندات بالتوكيل والحضور الشخصي الإلزامي (تسجيل البصمات، المقابلة، استلام البطاقة) هما إجراءان منفصلان قانوناً.',
+      fr: "Une personne habilitée peut parfois déposer le dossier. La biométrie, l’entretien ou la remise du titre peuvent exiger votre présence.",
+      es: "La presentación por un representante autorizado es distinta de la asistencia personal para la biometría, entrevista o entrega de la tarjeta.",
+      de: "Eine bevollmächtigte Person kann unter Umständen einreichen. Für Biometrie, Gespräch oder Aushändigung kann eine persönliche Vorsprache nötig sein.",
+      tr: "Yetkili temsilci belge verebilse de biyometri, görüşme veya kart teslimi için şahsen gitmek gerekebilir.",
+      uk: "Навіть якщо документи подає уповноважений представник, для біометрії, співбесіди чи отримання картки може знадобитися ваша присутність."
     },
     groupOfficeTitle: {
       ko: '관할 출입국관서별 안내',
@@ -1083,7 +1283,12 @@
       ja: '管轄出入国官署別のご案内',
       tl: 'Gabay ng Lokal na Tanggapan ng Imigrasyon',
       ru: 'Особенности региональных иммиграционных отделений',
-      ar: 'إرشادات مكاتب الهجرة الإقليمية'
+      ar: 'إرشادات مكاتب الهجرة الإقليمية',
+      fr: "Bureau compétent",
+      es: "Oficina competente",
+      de: "Zuständige Stelle",
+      tr: "Yetkili ofis",
+      uk: "Відповідальне відділення"
     },
     groupOfficeBadge: {
       ko: '지역별 안내',
@@ -1095,7 +1300,12 @@
       ja: '地域別案内',
       tl: 'Lokal na Gabay',
       ru: 'Региональная практика',
-      ar: 'الممارسات المحلية'
+      ar: 'الممارسات المحلية',
+      fr: "Informations locales",
+      es: "Información local",
+      de: "Örtliche Hinweise",
+      tr: "Yerel bilgiler",
+      uk: "Місцеві вказівки"
     },
     groupCautionsTitle: {
       ko: '방문 전 확인사항 및 법적 한계',
@@ -1107,7 +1317,12 @@
       ja: '訪問前のご確認事項および法的留意事項',
       tl: 'Mga Paalala Bago Bumisita at Limitasyon sa Batas',
       ru: 'Информация перед визитом и правовые ограничения',
-      ar: 'تنبيهات ما قبل الزيارة والحدود القانونية'
+      ar: 'تنبيهات ما قبل الزيارة والحدود القانونية',
+      fr: "Avant la visite",
+      es: "Antes de la visita",
+      de: "Vor dem Besuch",
+      tr: "Ziyaretten önce",
+      uk: "Перед візитом"
     },
     groupCautionsBadge: {
       ko: '유의사항',
@@ -1119,7 +1334,12 @@
       ja: '注意事項',
       tl: 'Mahalagang Paalala',
       ru: 'Важное уведомление',
-      ar: 'إشعار قانوني'
+      ar: 'إشعار قانوني',
+      fr: "Limites",
+      es: "Límites",
+      de: "Grenzen",
+      tr: "Sınırlar",
+      uk: "Обмеження"
     },
     cautionApprovalTitle: {
       ko: '체류허가 보장 여부',
@@ -1131,7 +1351,12 @@
       ja: '在留許可の保証について',
       tl: 'Walang Garantisadong Permiso',
       ru: 'Отсутствие гарантии получения разрешения',
-      ar: 'عدم ضمان منح التصريح'
+      ar: 'عدم ضمان منح التصريح',
+      fr: "Décision individuelle",
+      es: "Decisión individual",
+      de: "Einzelfallentscheidung",
+      tr: "Bireysel karar",
+      uk: "Індивідуальне рішення"
     },
     cautionApprovalDesc: {
       ko: '체류서류를 모두 준비했다고 해서 법적으로 체류기간 연장이나 자격변경 허가가 보장되는 것은 아닙니다. 심사 과정에서 관할 청 심사관의 판단에 따라 추가 소명자료 제출을 요구받을 수 있습니다.',
@@ -1143,7 +1368,12 @@
       ja: 'すべての書類を揃えても、在留期間の延長や資格変更が法的に保証されるわけではありません。審査官の裁量により、追加疎明資料の提出を求められる場合があります。',
       tl: 'Ang paghahanda ng lahat ng dokumento ay hindi garantisadong maaprubahan. May awtoridad ang immigration officer na humingi ng karagdagang katibayan.',
       ru: 'Сбор всех указанных документов не гарантирует автоматического одобрения. Инспектор вправе запросить дополнительные разъясняющие материалы.',
-      ar: 'تجهيز جميع المستندات لا يضمن قانوناً الحصول على تمديد الإقامة أو تغيير وضعها. يحق لمسؤول الهجرة طلب مستندات توضيحية إضافية أثناء الفحص.'
+      ar: 'تجهيز جميع المستندات لا يضمن قانوناً الحصول على تمديد الإقامة أو تغيير وضعها. يحق لمسؤول الهجرة طلب مستندات توضيحية إضافية أثناء الفحص.',
+      fr: "Même un dossier complet ne garantit pas l’autorisation.",
+      es: "Tener todos los documentos no garantiza la autorización.",
+      de: "Vollständige Unterlagen garantieren keine Genehmigung.",
+      tr: "Tüm belgelerin hazır olması onay garantisi vermez.",
+      uk: "Повний пакет документів не гарантує дозволу."
     },
     cautionVersionTitle: {
       ko: '자료 기준 시점 및 검증 상태',
@@ -1155,7 +1385,12 @@
       ja: '資料の基準時点および検証状況',
       tl: 'Petsa ng Batayan at Katayuan ng Pagsusuri',
       ru: 'Дата актуальности данных и статус верификации',
-      ar: 'تاريخ البيانات وحالة التدقيق'
+      ar: 'تاريخ البيانات وحالة التدقيق',
+      fr: "Date et vérification",
+      es: "Fecha y verificación",
+      de: "Stand und Prüfung",
+      tr: "Tarih ve doğrulama",
+      uk: "Дата й перевірка"
     },
     cautionVersionDesc: {
       ko: '본 체크리스트는 2026년 9월 출입국 매뉴얼을 기반으로 정리된 이관 편집자료(COMPILED_NEEDS_REVIEW)입니다. 최신 지침 고시나 관할관서 공지가 우선하므로, 중요한 신청 전에는 하이코리아 공지사항을 반드시 대조하세요.',
@@ -1167,7 +1402,12 @@
       ja: '本チェックリストは2026年9月の出入国管理マニュアルに基づき整理された編集資料（COMPILED_NEEDS_REVIEW）です。最新の告示や管轄官署の公式告知が優先されるため、重要な申請の前に必ずHiKoreaのお知らせをご確認ください。',
       tl: 'Ang checklist na ito ay batay sa opisyal na Manwal ng Imigrasyon ng Setyembre 2026 (COMPILED_NEEDS_REVIEW). Ang pinakabagong opisyal na anunsyo ang laging mangingibabaw. Tiyaking mag-cross-check sa HiKorea bago magsumite.',
       ru: 'Данный перечень составлен на основе официального Руководства по иммиграции от сентября 2026 года (COMPILED_NEEDS_REVIEW). Официальные ведомственные объявления имеют приоритет. Обязательно сверяйтесь с HiKorea перед подачей.',
-      ar: 'تم إعداد هذه القائمة بناءً على دليل الهجرة الرسمي لشهر سبتمبر 2026 (COMPILED_NEEDS_REVIEW). الإعلانات الرسمية الحديثة الصادرة عن الوزارة والمكاتب لها الأولوية دائماً. يرجى مراجعة إعلانات HiKorea قبل التقديم.'
+      ar: 'تم إعداد هذه القائمة بناءً على دليل الهجرة الرسمي لشهر سبتمبر 2026 (COMPILED_NEEDS_REVIEW). الإعلانات الرسمية الحديثة الصادرة عن الوزارة والمكاتب لها الأولوية دائماً. يرجى مراجعة إعلانات HiKorea قبل التقديم.',
+      fr: "Ce recueil s’appuie sur le manuel de septembre 2026. Vérifiez les règles actuelles et l’avis du bureau compétent.",
+      es: "Esta recopilación se basa en el manual de septiembre de 2026. Consulta las normas vigentes y los avisos de tu oficina.",
+      de: "Die Zusammenstellung beruht auf dem Handbuch vom September 2026. Aktuelle Regeln und Hinweise der Behörde prüfen.",
+      tr: "Bu derleme Eylül 2026 kılavuzuna dayanır. Güncel kuralları ve yetkili ofisin duyurularını kontrol edin.",
+      uk: "Зведення спирається на посібник за вересень 2026 року. Перевірте чинні правила та повідомлення відділення."
     },
     hikoreaBtn: {
       ko: '하이코리아 바로가기 (온라인 방문예약·전자민원) ↗',
@@ -1179,7 +1419,12 @@
       ja: 'HiKorea 公式サイト（訪問予約・電子申請）↗',
       tl: 'Pumunta sa HiKorea (Online Reservation at e-Application) ↗',
       ru: 'Перейти на портал HiKorea (онлайн-запись и услуги) ↗',
-      ar: 'الانتقال إلى موقع HiKorea (حجز المواعيد والمعاملات الإلكترونية) ↗'
+      ar: 'الانتقال إلى موقع HiKorea (حجز المواعيد والمعاملات الإلكترونية) ↗',
+      fr: "HiKorea · rendez-vous et démarches ↗",
+      es: "HiKorea · citas y trámites ↗",
+      de: "HiKorea · Termine und Anträge ↗",
+      tr: "HiKorea · randevu ve başvurular ↗",
+      uk: "HiKorea · запис і звернення ↗"
     },
     sourceSnapshotBtn: {
       ko: '이관 원문표 대조 확인 ↗',
@@ -1191,7 +1436,12 @@
       ja: '移管原本対照テーブルを確認 ↗',
       tl: 'Suriin ang orihinal na talahanayan ng pinagmulan ↗',
       ru: 'Сверить с исходной таблицей данных ↗',
-      ar: 'مقارنة جدول المصدر الأصلي ↗'
+      ar: 'مقارنة جدول المصدر الأصلي ↗',
+      fr: "Comparer avec la compilation ↗",
+      es: "Comparar con el documento base ↗",
+      de: "Mit der Zusammenstellung abgleichen ↗",
+      tr: "Derlemeyle karşılaştır ↗",
+      uk: "Зіставити зі зведенням ↗"
     },
     checklistPrintBtn: {
       ko: '체크리스트 인쇄 / PDF 저장',
@@ -1203,7 +1453,12 @@
       ja: 'チェックリスト印刷 / PDF保存',
       tl: 'I-print ang Checklist / I-save bilang PDF',
       ru: 'Печать чек-листа / Сохранить в PDF',
-      ar: 'طباعة القائمة / حفظ كملف PDF'
+      ar: 'طباعة القائمة / حفظ كملف PDF',
+      fr: "Imprimer ou enregistrer en PDF",
+      es: "Imprimir o guardar en PDF",
+      de: "Drucken oder als PDF speichern",
+      tr: "Yazdır veya PDF kaydet",
+      uk: "Роздрукувати або зберегти PDF"
     },
     checklistCopyLinkBtn: {
       ko: '결과 링크 복사',
@@ -1215,7 +1470,12 @@
       ja: '結果リンクをコピー',
       tl: 'Kopyahin ang Link ng Resulta',
       ru: 'Копировать ссылку на результат',
-      ar: 'نسخ رابط النتيجة'
+      ar: 'نسخ رابط النتيجة',
+      fr: "Copier le lien",
+      es: "Copiar enlace",
+      de: "Link kopieren",
+      tr: "Bağlantıyı kopyala",
+      uk: "Копіювати посилання"
     },
     checklistClearBtn: {
       ko: '체크 상태 초기화',
@@ -1227,7 +1487,12 @@
       ja: 'チェック状態をリセット',
       tl: 'I-clear ang mga Tsek',
       ru: 'Сбросить отметки',
-      ar: 'إلغاء تحديد الاختيارات'
+      ar: 'إلغاء تحديد الاختيارات',
+      fr: "Effacer les coches",
+      es: "Borrar marcas",
+      de: "Markierungen löschen",
+      tr: "İşaretleri temizle",
+      uk: "Очистити позначки"
     },
     linkCopiedAlert: {
       ko: '맞춤 서류 체크리스트 링크가 복사되었습니다!',
@@ -1239,7 +1504,12 @@
       ja: 'カスタム書類チェックリストのリンクをコピーしました！',
       tl: 'Nakopya ang link ng iyong checklist sa clipboard!',
       ru: 'Ссылка на персональный чек-лист скопирована в буфер обмена!',
-      ar: 'تم نسخ رابط قائمة المستندات المخصصة إلى الحافظة!'
+      ar: 'تم نسخ رابط قائمة المستندات المخصصة إلى الحافظة!',
+      fr: "Lien public copié.",
+      es: "Enlace público copiado.",
+      de: "Öffentlicher Link kopiert.",
+      tr: "Herkese açık bağlantı kopyalandı.",
+      uk: "Відкрите посилання скопійовано."
     }
   };
 

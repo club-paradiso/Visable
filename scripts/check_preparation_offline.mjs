@@ -168,6 +168,8 @@ try {
     await page.waitForSelector('#review');
     assert.ok(await page.evaluate(() => document.querySelector('.bar img').naturalWidth > 0));
     assert.ok(await page.evaluate(() => Boolean(window.VisablePrep)));
+    assert.ok(await page.evaluate(() => Boolean(window.VisableChecklistProgress && window.VisableChecklistText?.('ko')?.cardDate)));
+    assert.ok(await page.locator('#stay-head').isVisible());
     await page.locator('#review').click();
     await page.locator('[id="check-extension.passport"]').check();
     await page.selectOption('#kind','visa');

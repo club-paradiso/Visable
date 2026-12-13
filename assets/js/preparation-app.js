@@ -95,11 +95,45 @@ function currentLabel(task){
   if(!usesCodes(task.procedure))return '';
   return task.current||PrepScope.copy(lang)[store.statusKind(task.current,task.id)];
 }
+// Reference checklists remain separate from source-verified task requirements.
+// A resume link passes only a scenario ID using the existing tab transfer.
+function drawSavedLists(side){
+  const progress=window.VisableChecklistProgress, copy=window.VisableChecklistText?.(lang);
+  const lists=progress?.list()||[];
+  if(!lists.length||!copy||!window.VisablePreparationTransfer)return false;
+  const group=disclosure(side,copy.lists+' ('+lists.length+')','saved-lists');
+  group.id='my-checklists';group.tabIndex=-1;
+  group.open=lists.length<=3||location.hash==='#my-checklists';
+  el(group,'p',copy.notice,'sub');
+  for(const {id,procedure,code,done,total,persistent} of lists){
+    const row=el(group,'div','','saved-list');
+    const a=link(row,procedure==='change'?t.status_change:t[procedure],
+      'immigration-checklists.html?'+new URLSearchParams({procedure,scenario:id,lang}));
+    VisablePreparationTransfer.bind(a);
+    const description=el(a,'small');
+    el(description,'bdi',code+' · '+id).dir='ltr';
+    el(description,'span',copy.label+' '+done+' / '+total+' · '+(persistent?copy.device:copy.tab));
+    const clear=btn(row,copy.remove,()=>{
+      const before=progress.read(id);
+      if(!before.record||before.persistent!==persistent||before.record.marks.length!==done||
+          before.record.total!==total||before.record.code!==code){
+        $('notice').textContent=copy.changed;return;
+      }
+      if(!confirm(copy.clear+' '+code+' · '+id))return;
+      const next=progress.erase(before);
+      if(next.error){$('notice').textContent=copy.changed;return;}
+      sidebar();$('notice').textContent='';
+      go($('my-checklists')?'my-checklists':'work',true);
+    },'quiet');
+    clear.setAttribute('aria-label',copy.remove+' · '+code+' · '+id);
+  }
+  return true;
+}
 function sidebar(){
   const side=$('tasks');side.replaceChildren();
   const head=el(side,'div','','line');el(head,'h2',t.my);
   const list=store.summary(), current=store.get()?.task;
-  side.classList.toggle('is-empty',!list.length);
+  head.hidden=!list.length;
   if(list.length)btn(head,adding?t.cancel:'+ '+t.add,()=>{adding=!adding;render();go(adding?'pick-address':'work',true);},'','new');
   const nav=el(side,'nav');nav.setAttribute('aria-label',t.my);
   for(const stage of ['active','completed','archived']){
@@ -124,6 +158,9 @@ function sidebar(){
       }
     }
   }
+  nav.hidden=!list.length;
+  const hasLists=drawSavedLists(side);
+  side.classList.toggle('is-empty',!list.length&&!hasLists);
   const privacy=$('privacy');privacy.replaceChildren();
   el(privacy,'p',text('공용 기기에서는 작업 후 준비 정보를 지워 주세요. 서식 입력값과 첨부자료는 복원되지 않습니다.','Clear preparation data on shared devices. Form entries and files cannot be restored.'));
   btn(privacy,text('준비 정보 모두 삭제','Clear preparation data'),()=>{
@@ -179,6 +216,11 @@ function situate(root,task,info,{changes,stale,canEdit:reviewed}){
     });
     s.dir='auto';
   }
+  if(task.procedure==='extension'&&PrepScope.permanent(task.current)){
+    PrepScope.cardNotice(sectionEl,lang);
+    link(sectionEl,t.sources,'#sources');
+    return;
+  }
   if(!store.guide(task.procedure)&&task.procedure!=='address'&&(kind!=='exact'||!info.supported)){
     const note=el(sectionEl,'aside','','scope-note');
     el(note,'p',copy.scope);
@@ -222,14 +264,19 @@ function migration(parent,task,rows){
     try{
       const res=await fetch('data/immigration-checklists/'+task.procedure+'-202609.json',{credentials:'omit',referrerPolicy:'no-referrer'});
       if(!res.ok)throw Error();
-      const data=await res.json(), legacy=JSON.parse(localStorage.getItem('visable.checklists.checked.v1')||'{}');
+      const data=await res.json(), progress=window.VisableChecklistProgress;
+      const saved=progress?.read(identity);
       const record=data.items.find(x=>x.id===identity&&x.status_code===task.current);
-      if(!record||data.procedure!==task.procedure||!Array.isArray(legacy[identity]))throw Error();
-      const matches=rows.filter(({r,state})=>r.kind==='required'&&!state.checked&&legacy[identity].includes(r.labelKo)&&record.required_text.includes(r.labelKo));
+      if(!record||data.procedure!==task.procedure||!saved||saved.error||(!saved.record&&!saved.legacy.length))throw Error();
+      const matches=rows.filter(({r,state})=>r.kind==='required'&&!state.checked&&progress.has(saved,record,r.labelKo));
       if(!box.isConnected)return;
       const status=el(box,'p',record.scenario+' · 2026-09 · '+(matches.map(x=>x.r.label).join(', ')||text('새로 가져올 일치 항목 없음','No new matches')));
       status.setAttribute('role','status');
       if(matches.length)btn(box,text('표시된 항목만 가져오기','Import these items only'),()=>{
+        const fresh=progress.read(identity);
+        if(fresh.error||fresh.tab!==saved.tab||fresh.device!==saved.device||fresh.old!==saved.old){
+          status.textContent=VisableChecklistText(lang).changed;return;
+        }
         const items={...task.items};
         for(const {r,state} of matches)items[r.id]={...state,checked:true};
         legacyScenario='';save({...task,items},'checklist',true);
@@ -288,6 +335,10 @@ function checklist(root,task,{rows,done,pending,count,canEdit},personal){
 function documents(root,task,personal){
   const s=section(root,'documents','03',personal?t.related:t.documents);
   const journey=window.VisableJourneyText(lang);
+  if(task.procedure==='extension'&&PrepScope.permanent(task.current)){
+    link(s,t.documents,'form-helper.html?from=prepare&lang='+lang,'formlink');
+    return;
+  }
   if(personal){
     if(task.procedure==='naturalization'){
       link(s,t.checkNationality,'new-home.html?lang='+lang,'formlink');
@@ -331,7 +382,9 @@ function dates(root,task){
   const s=section(root,'schedule','04',t.schedule);
   // Saved kind IDs predate the UI keys. Use the same labels for the picker,
   // printed summary, ICS subject and calendar disclosure.
-  const labels={prepare:t.prepare,visa:t.expiry,appointment:t.visit};
+  const card=PrepScope.permanent(task.current)?PrepScope.cardText(lang):null;
+  const labels={prepare:t.prepare,visa:card?card.cardDate:t.expiry,appointment:t.visit};
+  if(card)el(s,'p',card.checkCardDate,'sub');
   const cal=VisableCalendar.create(k=>labels[k],(k,f)=>({reminderCalendarDesc:t.my,reminderBefore7:text('7일 전','7 days before'),reminderBefore1:text('1일 전','1 day before')})[k]||f);
   const row=el(s,'form','','line screen');
   const kind=select(row,t.schedule,Object.entries(labels),task.kind,'kind',()=>{});
@@ -426,5 +479,8 @@ function connection(){
   $('announce').textContent=navigator.onLine?'':text('오프라인 · 최신 자료 확인과 외부 조회는 연결 후 이용하세요.','Offline. Reconnect to verify sources and access external services.');
 }
 addEventListener('offline',connection);addEventListener('online',connection);connection();
-addEventListener('storage',e=>{if(e.key==='visable.preparation.v1'||e.key==='visable.my-stay.v1'||e.key==='paradisoReminders')$('notice').textContent=text('다른 탭에서 저장 자료가 변경되었어요. 다시 열어 확인하세요.','Saved tasks changed in another tab. Reopen to refresh.');});
+addEventListener('pageshow',event=>{if(event.persisted)sidebar();});
+addEventListener('storage',e=>{
+  if(e.key===null||e.key?.startsWith(window.VisableChecklistProgress?.prefix||'visable.checklists.progress.v2.'))sidebar();
+  if(e.key==='visable.preparation.v1'||e.key==='visable.my-stay.v1'||e.key==='paradisoReminders')$('notice').textContent=text('다른 탭에서 저장 자료가 변경되었어요. 다시 열어 확인하세요.','Saved tasks changed in another tab. Reopen to refresh.');});
 })();

@@ -90,5 +90,39 @@ var PrepScope = (() => {
     const row = Object.hasOwn(rows, lang) ? rows[lang] : rows.en;
     return Object.fromEntries(keys.map((key, i) => [key, row[i]]));
   }
-  return Object.freeze({copy});
+  // An expiry for a permanent resident is a card date, never the end of
+  // status. The same annotation is used on the status and scenario screens.
+  const permanent = code => /^F-5(?:$|[-\s])/.test(code);
+  // Keep existing plans editable if the optional scenario bundle is offline.
+  function cardText(lang) {
+    return window.VisableChecklistText?.(lang) || {
+      cardDate: '영주증 만료일',
+      checkCardDate: '영주증의 날짜를 확인하세요',
+      restrictionF5Note: '영주(F-5) 체류기간은 제한이 없습니다. 영주증은 유효기간이 끝나기 전까지 재발급받아야 합니다.'
+    };
+  }
+  function cardNotice(host, lang) {
+    const labels = cardText(lang);
+    const note = document.createElement('aside');
+    note.className = 'permanent-notice';
+    const p = document.createElement('p');
+    p.className = 'restriction-note';
+    p.textContent = labels.restrictionF5Note;
+    note.append(p);
+    const law = '출입국관리법';
+    // NLIC as checked on 2026-12-13. Link to the current text directly.
+    for (const [title, article] of [[law, '제10조의3'], [law, '제33조'], [law+' 시행령', '제42조의2']]) {
+      const link = document.createElement('a');
+      link.href = 'https://www.law.go.kr/법령/' + title.replace(/ /g, '') + '/' + article;
+      link.textContent = title + ' ' + article;
+      link.lang = 'ko';
+      link.dir = 'ltr';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      note.append(link);
+    }
+    host.append(note);
+    return note;
+  }
+  return Object.freeze({copy, permanent, cardNotice, cardText});
 })();

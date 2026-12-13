@@ -101,7 +101,9 @@ var VisablePrep = (() => {
   // or exposing document checks to the other service entry points.
   function calendarTasks(){
     init();
-    return Array.from(records.values(),({task:{id,procedure,date,kind,stage}})=>({id,procedure,date,kind,stage}));
+    return Array.from(records.values(),({task:{id,procedure,date,kind,stage,current}})=>({
+      id,procedure,date,kind,stage,...(kind==='visa'&&/^F-5(?:-|$)/.test(current)?{cardDate:true}:{})
+    }));
   }
   /** @param {boolean} permanent @param {string} raw */
   function write(permanent,raw){

@@ -36,7 +36,7 @@ forms.dom.window.close();
 const lists=page('immigration-checklists.html');
 lists.w.eval(source('assets/js/zh-traditional.js'));
 lists.w.eval(source('assets/js/visable-i18n.js'));
-lists.w.eval(source('assets/js/immigration-checklists.js'));
+for (const name of ['preparation-scope','preparation-transfer','checklist-progress','checklist-copy','journey-copy','immigration-checklists']) lists.w.eval(source('assets/js/'+name+'.js'));
 for(let i=0;i<100&&lists.w.document.querySelector('#office').options.length<2;i++)await wait();
 for(const locale of locales){
  await lists.w.VisableI18n.setLocale(locale);lists.w.__VISABLE_INTERNALS.updateLanguage(locale);

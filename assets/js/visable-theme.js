@@ -15,6 +15,24 @@
     root.setAttribute('data-vt-page', id);
   })();
 
+  // Reference pages use the same brightness as Search, independent of
+  // dormant skins. A blocked storage read keeps the default light palette.
+  if (['immigration-checklists','enforcement'].includes(root.getAttribute('data-vt-page'))) {
+    var system = window.matchMedia?.('(prefers-color-scheme: dark)');
+    var applyBrightness = function () {
+      var choice = '';
+      try { choice = localStorage.getItem('paradiso:brightness'); } catch {}
+      if (choice === 'dark' || (choice === 'system' && system?.matches)) root.dataset.theme='dark';
+      else root.removeAttribute('data-theme');
+    };
+    applyBrightness();
+    system?.addEventListener?.('change',applyBrightness);
+    window.addEventListener('pageshow',applyBrightness);
+    window.addEventListener('storage',function (e) {
+      if (!e.key || e.key==='paradiso:brightness') applyBrightness();
+    });
+  }
+
   /* Knowledge Studio follows the OS colour scheme with no brightness attribute;
      expose it so the skins pick their dark face there too. */
   if (root.getAttribute('data-vt-page') === 'knowledge-studio' && window.matchMedia) {

@@ -23,16 +23,19 @@
     const {plan,persistent,problem,populated}=store.view();
     const c=StayCopy[lang] || StayCopy.en;
     const copy=PrepScope.copy(lang), actions=VisableJourneyText(lang);
-    const label={appointment:t.visit,prepare:t.prepare,visa:t.expiry,history:c.history,arc:'ARC'};
+    const card = PrepScope.cardText(lang);
+    const permanent = PrepScope.permanent(plan.current);
+    const expiryKind = permanent ? 'card' : 'visa';
+    const label={appointment:t.visit,prepare:t.prepare,visa:t.expiry,history:c.history,arc:'ARC',card:card.cardDate};
     const cal=VisableCalendar.create(k=>label[k],()=>c.title);
     const {tasks,reminders}=store.dates();
     const active=tasks.filter(x=>x.stage==='active');
     const dates=[
       ...plan.events.filter(x=>x.kind!=='history'),
-      ...active.filter(x=>x.date).map(x=>({...x,task:true})),
+      ...active.filter(x=>x.date).map(x=>({...x,kind:x.cardDate?'card':x.kind,task:true})),
       ...reminders.map(x=>({date:x.date,kind:x.type,legacy:true}))
     ];
-    if (plan.expiry) dates.push({id:plan.id,date:plan.expiry,kind:'visa',alarm:plan.alarm,profile:true});
+    if (plan.expiry) dates.push({id:plan.id,date:plan.expiry,kind:expiryKind,alarm:plan.alarm,profile:true});
     dates.sort((a,b)=>a.date.localeCompare(b.date));
     const day=date=>cal.ddayLabel(cal.daysUntil(date));
     const current=plan.current==='unknown'?copy.unknown:plan.current;
@@ -83,7 +86,7 @@
     if (current) el(heading,'span',current).dir='auto';
     if (plan.expiry) {
       const expiry=el(head,'span','','stay-expiry');
-      el(expiry,'small',t.expiry+' · '+plan.expiry);
+      el(expiry,'small',label[expiryKind]+' · '+plan.expiry);
       el(expiry,'strong',day(plan.expiry)).dir='ltr';
     } else if (!expanded && active.length) el(head,'small',t.active+' · '+active.length);
     head.setAttribute('aria-expanded',String(expanded));head.setAttribute('aria-controls','stay-content');
@@ -103,6 +106,8 @@
     const info=el(box,'div','','stay-info');
     el(info,'small',storage);
     if (!populated && !panel) el(info,'small',c.empty);
+    if (permanent && plan.expiry) el(info,'small',card.checkCardDate);
+    if (permanent && !panel) PrepScope.cardNotice(box,lang);
     if (problem) {
       const error=el(box,'p',c.problem,'warning');error.id='stay-error';error.tabIndex=-1;error.setAttribute('role','alert');
     }
@@ -161,7 +166,7 @@
         if (unknown) choices.push(['unknown',copy.unknown]);
         choices.push(...VisablePrep.codes.map(code=>[code,code]));
         const item=select(form,title,choices,draft[key],'stay-'+key,v=>save(key,v));
-        item.dir='auto';item.required=required;
+        item.dir='auto';item.required=required;return item;
       }
       function date(key,title,id,required) {
         const input=el(el(form,'label',title),'input');
@@ -206,23 +211,36 @@
     function profile() {
       const draft=drafts.get('status') || {current:plan.current,target:plan.target,expiry:plan.expiry,alarm:plan.alarm};
       const f=fields(body,draft);
-      f.code('current',t.current,true);
+      const code=f.code('current',t.current,true);
       f.code('target',t.target);
       const date=f.date('expiry',t.expiry,'stay-expiry',false);
+      const published=PrepScope.cardNotice(body,lang);
+      published.id='stay-card-note';
+      published.setAttribute('aria-live','polite');
+      function syncCard() {
+        const isCard=PrepScope.permanent(code.value);
+        date.parentNode.firstChild.textContent=isCard?card.cardDate:t.expiry;
+        published.hidden=!isCard;
+        if (isCard) date.setAttribute('aria-describedby',published.id);
+        else date.removeAttribute('aria-describedby');
+      }
+      syncCard();
+      code.addEventListener('change',syncCard);
       f.alarm();
       f.submit(()=>commit({...plan,...draft,expiry:date.value},persistent,'stay-status'));
       note(copy.hint);
       note(c.note);
       if (plan.expiry) {
-        const bar=row(t.expiry,plan.expiry+' · '+day(plan.expiry));
-        exportDate(bar,{kind:'visa',date:plan.expiry,id:plan.id,alarm:plan.alarm});
+        const bar=row(label[expiryKind],plan.expiry+' · '+day(plan.expiry));
+        exportDate(bar,{kind:expiryKind,date:plan.expiry,id:plan.id,alarm:plan.alarm});
         note(c.calendar);
       }
       if (plan.current || plan.target) {
         el(body,'h3',c.reuse);
         const bar=el(body,'div','','line');
         el(bar,'bdi',[current,plan.target].filter(Boolean).join(' → '));
-        for (const k of ['extension','registration','address']) btn(bar,t[k],()=>open(k,plan));
+        const tasks=permanent?['registration','address']:['extension','registration','address'];
+        for (const k of tasks) btn(bar,t[k],()=>open(k,plan));
         if (plan.target && plan.target!==plan.current) {
           btn(bar,c.path,()=>{if(!openPath(plan,lang))note(c.problem).setAttribute('role','alert');});
           if(window.PrepGuides && t.status_change)btn(bar,t.status_change,()=>open('status_change',plan));

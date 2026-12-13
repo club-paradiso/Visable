@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-local-copy>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,7 +13,11 @@
 <script src="assets/js/visable-i18n.js" defer></script>
 <script src="assets/js/preparation-scope.js" defer></script>
 <script defer src="assets/js/preparation-transfer.js"></script>
+<script defer src="assets/js/checklist-progress.js"></script>
+<script defer src="assets/js/checklist-copy.js"></script>
 <script src="assets/js/preparation-evidence.js" defer></script>
+<script defer src="assets/js/identifier-guard.js"></script>
+<script defer src="assets/js/checklist-feedback.js"></script>
 <script src="assets/js/immigration-checklists.js" defer></script>
 <link rel="stylesheet" href="assets/css/service-navigation.css">
 <script defer src="assets/js/journey-copy.js"></script>
@@ -61,25 +65,7 @@
   <span class="bar-name">서류 안내</span>
  </div>
 
- <nav class="mode-nav" aria-label="탐색 방식">
-  <a href="#guided-discovery" class="mode-nav-btn active" id="jump-guided-btn">
-   <span aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.582 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg></span>
-   <span>맞춤 안내</span>
-  </a>
-  <a href="#search-section" class="mode-nav-btn" id="jump-search-btn">
-   <span aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-   <span>전체 검색</span>
-  </a>
- </nav>
-
  <div class="header-actions">
-  <button type="button" id="open-feedback-btn" class="header-link quiet-link" title="베타 개선 의견 보내기" style="background:none; border:none; cursor:pointer; font:inherit; color:inherit;">
-   <span>의견 보내기</span>
-  </button>
-  <a href="form-helper.html" class="header-link quiet-link" title="공식 서식 작성 도우미">
-   <span>서식 작성</span>
-   <span class="ext-arrow" aria-hidden="true">↗</span>
-  </a>
   <label class="lang-selector-wrap" aria-label="언어 선택" id="lang-selector-label">
    <select id="lang-select" class="lang-select" aria-label="언어 선택">
     <option value="ko">한국어 (KO)</option>
@@ -111,21 +97,36 @@
  <!-- Hero Section -->
  <section class="ic-intro" aria-labelledby="page-title">
   <div class="ic-intro-content">
-   <p class="eyebrow" id="hero-eyebrow">IMMIGRATION DOCUMENTS / 2026.09</p>
-   <h1 id="page-title">내 상황에 맞는 서류,<br><span>필요한 것부터 쉽고 확실하게.</span></h1>
-   <p class="hero-copy" id="hero-copy">체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.</p>
+   <h1 id="page-title">내 상황에 맞는 서류</h1>
    <div class="ic-links">
     <button type="button" class="vs-doc-open" id="ic-library" data-library="">서류 사전</button>
     <details><summary><span id="ic-source">공식 자료</span> · <span id="hero-meta-cases">647개 세부 상황</span></summary>
+   <p class="hero-copy" id="hero-copy">체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.</p>
     <div class="hero-meta">
     <span class="meta-badge"><strong id="hero-meta-offices">26개</strong> 관할관서 대응</span>
     <span class="meta-badge">법무부 매뉴얼 편집본</span>
     </div>
     <a href="manual.html" id="ic-manual">매뉴얼 원문 읽기</a>
+  <a href="form-helper.html" class="header-link quiet-link" title="공식 서식 작성 도우미">
+   <span>서식 작성</span>
+   <span class="ext-arrow" aria-hidden="true">↗</span>
+  </a>
+
     </details>
    </div>
   </div>
  </section>
+
+ <nav class="mode-nav" aria-label="탐색 방식">
+  <a href="#guided-discovery" class="mode-nav-btn active" id="jump-guided-btn">
+   <span aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.582 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg></span>
+   <span>맞춤 안내</span>
+  </a>
+  <a href="#search-section" class="mode-nav-btn" id="jump-search-btn">
+   <span aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+   <span>전체 검색</span>
+  </a>
+ </nav>
 
  <!-- Operator Notification Bar (Visible in operator mode) -->
  <section id="operator-banner" class="operator-banner" hidden aria-labelledby="op-banner-title">
@@ -155,19 +156,19 @@
  <!-- =================================================================== -->
  <!-- 01 / GUIDED DISCOVERY FLOW                                          -->
  <!-- =================================================================== -->
- <section id="guided-discovery" class="guided-container" aria-labelledby="guided-sec-title">
-  <div class="section-head guided-head">
+ <section id="guided-discovery" class="guided-container" data-step="1" aria-labelledby="guided-sec-title">
+  <div class="section-head guided-head ic-sr">
    <div>
-    <p class="step">01 / GUIDED DISCOVERY</p>
     <h2 id="guided-sec-title">맞춤 서류 단계별 찾기</h2>
    </div>
   </div>
 
+  <div id="ic-load" role="status" hidden></div>
   <!-- Stepper Bar -->
   <nav class="guided-stepper" aria-label="서류 안내 단계">
    <ol class="stepper-list">
     <li class="stepper-item active" data-step="1">
-     <button type="button" class="stepper-btn" id="stepper-btn-1">
+     <button type="button" class="stepper-btn" id="stepper-btn-1" aria-current="step">
       <span class="step-num">1</span>
       <span class="step-label">업무 선택</span>
      </button>
@@ -196,43 +197,34 @@
   <!-- STEP 1: TASK DISCOVERY (FLOW A) -->
   <div id="guided-step-1" class="guided-step active" aria-labelledby="step-1-title">
    <div class="step-header">
-    <p class="step-badge">STEP 01</p>
     <h3 id="step-1-title">한국에서 어떤 일을 하려고 하나요?</h3>
     <p class="step-desc">원하는 업무를 선택해 주세요. 각 업무에 따라 준비해야 할 기본 법적 절차가 달라집니다.</p>
    </div>
 
    <div class="task-grid">
     <button type="button" class="task-card" data-procedure="extension">
-     <div class="task-card-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-clock"></use></svg></div>
      <div class="task-card-body">
-      <div class="task-pill">체류기간 연장</div>
       <h4 class="task-title">한국에 더 머물고 싶어요</h4>
       <p class="task-desc">현재 체류자격을 유지하면서 허가된 체류기간 만료일을 뒤로 연장하고자 할 때 신청합니다.</p>
      </div>
     </button>
 
     <button type="button" class="task-card" data-procedure="change">
-     <div class="task-card-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-change"></use></svg></div>
      <div class="task-card-body">
-      <div class="task-pill">체류자격 변경</div>
       <h4 class="task-title">어떤 자격으로 바꾸고 싶으세요?</h4>
       <p class="task-desc">세부 유형에 따라 서류가 달라질 수 있어요. 모르는 코드는 추측해서 고르지 마세요.</p>
      </div>
     </button>
 
     <button type="button" class="task-card" data-procedure="registration">
-     <div class="task-card-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-id-card"></use></svg></div>
      <div class="task-card-body">
-      <div class="task-pill">외국인등록</div>
       <h4 class="task-title">외국인등록증을 처음 만들고 싶어요</h4>
       <p class="task-desc">대한민국에 90일을 초과하여 장기 체류하기 위해 입국 후 신규 외국인등록증을 발급받을 때 신청합니다.</p>
      </div>
     </button>
 
     <button type="button" class="task-card" data-procedure="registration" data-sub="residence">
-     <div class="task-card-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-globe"></use></svg></div>
      <div class="task-card-body">
-      <div class="task-pill">국내거소신고</div>
       <h4 class="task-title">재외동포로 거소신고를 하고 싶어요</h4>
       <p class="task-desc">재외동포(F-4) 자격 소지자가 대한민국 내에 거소를 정하여 국내거소신고증을 발급받을 때 신청합니다.</p>
      </div>
@@ -256,7 +248,6 @@
      <button type="button" class="back-link-btn" id="step-2-back">← 이전: 업무 선택으로</button>
      <span class="active-proc-badge" id="step-2-proc-badge">체류기간 연장</span>
     </div>
-    <p class="step-badge">STEP 02</p>
     <h3 id="step-2-title">현재 어떤 체류자격으로 머무르고 있나요?</h3>
     <p class="step-desc" id="step-2-desc">세부 유형에 따라 서류가 달라질 수 있어요. 모르는 코드는 추측해서 고르지 마세요.</p>
    </div>
@@ -329,7 +320,6 @@
       <span class="tag-name" id="step-3-name-label">유학</span>
      </div>
     </div>
-    <p class="step-badge">STEP 03</p>
     <h3 id="step-3-title">어떤 세부 상황에 해당하시나요?</h3>
     <p class="step-desc">같은 체류자격이라도 세부 신청 상황(직장 계약, 재학 상태, 가족관계 등)에 따라 필요한 서류가 달라집니다. 본인에게 맞는 상황을 선택해 주세요.</p>
    </div>
@@ -349,7 +339,6 @@
      <button type="button" class="back-link-btn" id="step-4-back">← 이전: 세부 상황 변경</button>
      <button type="button" class="text-btn reset-flow-btn" id="guided-reset-btn">처음부터 다시 찾기 ↺</button>
     </div>
-    <p class="step-badge">STEP 04 · PERSONALIZED CHECKLIST</p>
     <h3 id="step-4-title">맞춤 서류 준비 체크리스트</h3>
     <p class="step-desc">선택하신 조건에 맞춰 준비해야 할 서류를 정리했습니다. 준비한 서류를 체크하며 방문을 준비해 보세요.</p>
    </div>
@@ -387,8 +376,11 @@
     <div class="progress-track" role="progressbar" id="checklist-progress-track" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="서류 준비율">
      <div class="progress-fill" id="checklist-progress-fill" style="width: 0%"></div>
     </div>
-    <p class="progress-note">※ 숫자는 확정된 기본 제출서류만을 기준으로 계산되며, 조건부 서류는 개별 상황에 따라 별도 확인이 필요합니다.</p>
+    <div id="ic-progress" hidden></div>
+    <p class="progress-note">체크는 개인 메모입니다. 적용 조건은 원문에서 확인하세요.</p>
    </div>
+
+   <details id="ic-raw"></details>
 
    <!-- Document Checklist Groups -->
    <div class="checklist-sections" id="checklist-sections-wrap">
@@ -399,9 +391,9 @@
        <span class="group-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-clipboard"></use></svg></span>
        <h4 id="baseline-group-title">기본 제출서류</h4>
       </div>
-      <span class="group-badge required-badge">반드시 준비</span>
+      <span class="group-badge required-badge">참고용 · 원문 확인</span>
      </div>
-     <p class="group-desc">해당 신청 업무와 상황에서 공통적으로 제출하도록 명시된 서류입니다.</p>
+     <p class="group-desc">조건과 예외를 확인하세요.</p>
      <div id="baseline-docs-list" class="checklist-item-list" role="group" aria-label="기본 제출서류 체크리스트"></div>
     </section>
 
@@ -473,6 +465,7 @@
     </section>
    </div>
 
+   <p id="ic-share-note"></p>
    <!-- Action Toolbar: Print, Share, Copy Link, Reset -->
    <div class="checklist-actions-bar">
     <div class="actions-left">
@@ -480,7 +473,7 @@
       <span aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-printer"></use></svg></span>
       <span>체크리스트 인쇄 / PDF 저장</span>
      </button>
-     <button type="button" id="checklist-copy-link-btn" class="outline-button action-btn">
+     <button type="button" id="checklist-copy-link-btn" aria-describedby="ic-share-note" class="outline-button action-btn">
       <span aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-link"></use></svg></span>
       <span>결과 링크 복사</span>
      </button>
@@ -495,10 +488,13 @@
  <!-- =================================================================== -->
  <!-- 02 / DIRECT SEARCH & ALL SCENARIOS SECTION                          -->
  <!-- =================================================================== -->
+ <div class="ic-feedback">
+  <button type="button" id="open-feedback-btn" hidden class="ic-action" aria-haspopup="dialog"><span>개선 의견</span></button>
+ </div>
  <section id="search-section" class="query-panel" aria-labelledby="search-title">
   <div class="section-head">
    <div>
-    <p class="step">02 / SEARCH ALL DOCUMENTS</p>
+
     <h2 id="search-title">서류 찾아보기</h2>
    </div>
    <span class="scope-note">2026년 9월 편집본 (647개 항목)</span>
@@ -536,7 +532,7 @@
   <section class="results-section" id="results" tabindex="-1" aria-labelledby="results-title">
    <div class="section-head">
     <div>
-     <p class="step">03 / REVIEW BY SCENARIO</p>
+
      <h2 id="results-title">상황별 준비서류</h2>
     </div>
     <div class="export-actions">
@@ -550,7 +546,7 @@
     <p>이 목록은 2026년 9월 매뉴얼에 기반한 편집 자료이며 관서 공식 확정 목록이 아닙니다. '목록 미제시'는 서류가 필요 없다는 뜻이 아니에요. 최신 고시, 관할청 공지, 개별 보완 요청이 우선합니다.</p>
    </div>
 
-   <div id="cards" class="cards" aria-live="polite" aria-busy="true"></div>
+   <div id="cards" class="cards" aria-busy="true"></div>
    <div class="more-area">
     <button id="show-more" type="button" class="more-button" hidden>결과 더 보기 <span aria-hidden="true">↓</span></button>
    </div>
@@ -558,7 +554,7 @@
 
   <aside class="side-panel" aria-label="서류 안내 이용 전 확인">
    <div class="aside-card">
-    <p class="step">BEFORE YOU VISIT</p>
+
     <h3>방문 전 확인</h3>
     <ol>
      <li>신청 업무와 체류자격 코드 확인</li>
@@ -617,57 +613,39 @@
 <dialog id="feedback-dialog" class="help-dialog feedback-dialog" aria-labelledby="feedback-dialog-title">
  <form method="dialog" id="feedback-form">
   <div class="dialog-head">
-   <p class="step">PUBLIC BETA FEEDBACK</p>
-   <h2 id="feedback-dialog-title">베타 개선 의견 보내기</h2>
-   <p class="muted">실제 출입국 방문 경험이나 번역, 검색 결과에 대해 알려주세요. 개인 식별 정보는 저장되지 않습니다.</p>
+   <h2 id="feedback-dialog-title" data-feedback="title">개선 의견</h2>
+   <p id="fb-note" data-feedback="note">이 기기에만 저장됩니다. 개인정보를 적지 마세요.</p>
   </div>
-
-  <div class="privacy-alert" role="note" style="background:#fef7ea; border:1px solid #ebd39b; border-radius:10px; padding:12px; margin:14px 0; font-size:13px; color:#5c4207;">
-   <strong>개인정보 보호 안내 (Zero-PII):</strong> 외국인등록번호, 여권번호, 전화번호, 실명 등 개인 식별 정보를 절대 입력하지 마세요.
-  </div>
-
-  <div class="feedback-context-pills" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:12px;">
-   <span class="badge" id="fb-context-proc" style="background:#eef6f1; padding:4px 8px; border-radius:6px; color:#1b6345; font-weight:600;">절차: 연장</span>
-   <span class="badge" id="fb-context-code" style="background:#eef6f1; padding:4px 8px; border-radius:6px; color:#1b6345; font-weight:600;">체류자격: 전체</span>
-   <span class="badge" id="fb-context-lang" style="background:#eef6f1; padding:4px 8px; border-radius:6px; color:#1b6345; font-weight:600;">언어: ko</span>
-  </div>
-
-  <label class="field" style="display:block; margin-bottom:12px;">
-   <span style="font-weight:600; font-size:14px;">의견 유형</span>
-   <select id="fb-category" class="lang-select" style="width:100%; margin-top:4px;" required>
-    <option value="translation">번역·다국어 표기 오류 / Translation or wording issue</option>
-    <option value="document_mismatch">실제 관서 요구 서류와 다름 / Document requirement mismatch</option>
-    <option value="search_issue">검색 결과에서 체류자격·절차를 못 찾음 / Search couldn't find status</option>
-    <option value="navigation">화면 이동 및 사용 방법 불편 / Confusing UI or workflow</option>
-    <option value="other">기타 개선 제안 / Other feedback</option>
+  <label class="field">
+   <span data-feedback="category">의견 유형</span>
+   <select id="fb-category" required>
+    <option value="translation" data-feedback="translation">번역과 표현</option>
+    <option value="document_mismatch" data-feedback="documents">서류 안내</option>
+    <option value="search_issue" data-feedback="search">검색</option>
+    <option value="navigation" data-feedback="flow">이용 방법</option>
+    <option value="other" data-feedback="other">기타</option>
    </select>
   </label>
-
-  <label class="field" style="display:block; margin-bottom:12px;">
-   <span style="font-weight:600; font-size:14px;">도움 정도</span>
-   <select id="fb-rating" class="lang-select" style="width:100%; margin-top:4px;">
-    <option value="helpful">도움이 되었어요 / Helpful</option>
-    <option value="needs_improvement">개선이 필요해요 / Needs improvement</option>
-    <option value="confusing">이해하기 어려워요 / Difficult to understand</option>
+  <label class="field">
+   <span data-feedback="rating">도움 정도</span>
+   <select id="fb-rating">
+    <option value="helpful" data-feedback="helpful">도움이 됐어요</option>
+    <option value="needs_improvement" data-feedback="improve">개선이 필요해요</option>
+    <option value="confusing" data-feedback="confusing">이해하기 어려워요</option>
    </select>
   </label>
-
-  <label class="field" style="display:block; margin-bottom:12px;">
-   <span style="font-weight:600; font-size:14px;">상세 내용</span>
-   <textarea id="fb-comment" rows="4" maxlength="1500" placeholder="어떤 부분이 불편했거나 사실과 달랐는지 구체적인 상황을 적어주세요. (개인정보 제외)" required style="width:100%; margin-top:4px; box-sizing:border-box; border-radius:8px; border:1px solid #c9d6ce; padding:10px;"></textarea>
-  </label>
-
-  <div id="fb-pii-warning" class="pii-warning" hidden style="color:#b91c1c; font-weight:600; font-size:13px; margin:8px 0;" role="alert">
-   외국인등록번호 또는 여권번호 형태의 식별 번호가 포함되어 있습니다. 개인정보를 지우고 다시 시도해 주세요.
-  </div>
-
-  <div id="fb-status-message" class="status-message" hidden style="color:#1b6345; font-weight:600; font-size:13px; margin:8px 0;" role="status"></div>
-
+  <label for="fb-comment" data-feedback="message">내용</label>
+  <textarea id="fb-comment" rows="4" maxlength="1500" autocomplete="off" aria-describedby="fb-note" required></textarea>
+  <div id="fb-status-message" hidden role="status"></div>
   <div class="dialog-actions">
-   <button type="button" id="fb-copy-btn" class="outline-button">진단 보고서 복사</button>
+   <button type="button" id="fb-copy-btn" class="outline-button" data-feedback="copy">보고서 복사</button>
    <button type="button" id="fb-cancel-btn" class="outline-button">닫기</button>
-   <button type="submit" id="fb-submit-btn" class="primary-button">의견 제출</button>
+   <button type="submit" id="fb-submit-btn" class="primary-button">기기에 저장</button>
   </div>
+  <details id="fb-stored" hidden>
+   <summary>기기에 저장됨</summary>
+   <div id="fb-entries"></div>
+  </details>
  </form>
 </dialog>
 

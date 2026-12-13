@@ -5,7 +5,6 @@
 var base = 'data/immigration-checklists/';
 var N_KEY = 'visable.checklists.nationalDrafts.v1';
 var O_KEY = 'visable.checklists.officeDrafts.v1';
-var C_KEY = 'visable.checklists.checked.v1';
 
 var state = {
   procedure: 'extension',
@@ -24,7 +23,9 @@ var state = {
   overrides: [],
   nationalDrafts: {},
   officeDrafts: {},
-  checked_docs: {},
+  editing_item: null,
+  preview: false,
+  temporary: new Map(),
   notes: null
 };
 
@@ -320,7 +321,7 @@ function searchChecklistsByDocQuery(query, items) {
   if (!q) return pool;
   var docAliases = findDocumentAliases(query);
   return pool.filter(function (i) {
-    var itemMeta = normalize(meta(activeRow(i)));
+    var itemMeta = normalize(meta(i));
     if (itemMeta.includes(q)) return true;
     for (var a = 0; a < docAliases.length; a++) {
       if (itemMeta.includes(normalize(docAliases[a]))) return true;
@@ -334,7 +335,7 @@ function note(parent, title, value, cls) {
   var block = element('section', 'doc-block ' + (cls || ''));
   var h = element('h4', '', title);
   block.appendChild(h);
-  if (title === '기본·명시 서류' && String(value).includes('; ')) {
+  if (title === getNoteTitle('required') && String(value).includes('; ')) {
     var ul = element('ul', 'doc-list');
     String(value).split(/;\s*/).map(function (v) { return v.trim(); }).filter(Boolean).forEach(function (v) {
       ul.appendChild(element('li', '', v));
@@ -376,13 +377,13 @@ function officeName(id) {
   return p ? p.name_ko : id;
 }
 
-function localNotes(item) {
+function localNotes(item, includeDraft) {
   var found = state.overrides.filter(function (o) {
     return o.item_id === item.id && o.office_id === state.office && approvedOverride(o);
   });
   var draft = state.officeDrafts[item.id + '@' + state.office];
-  if (draft) {
-    found.push(Object.assign({ review_state: 'DRAFT', office_id: state.office }, draft));
+  if (draft && includeDraft) {
+    found.push(Object.assign({}, draft, { review_state: 'DRAFT', office_id: state.office, evidence: [] }));
   }
   return found;
 }
@@ -407,6 +408,9 @@ function officeCallout(entry) {
 
 function getProcedureTitle(proc, optLang) {
   var lang = optLang || state.lang || (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
+  var c=window.VisableChecklistText?.(lang);
+  if (lang==='en' && proc==='extension') return 'Extension of Stay';
+  if (c) return proc==='registration'?c.registration+' / '+c.f4:c[proc];
   if (window.VisableI18n && window.VisableI18n.getProcedureName) {
     return window.VisableI18n.getProcedureName(proc, lang);
   }
@@ -528,7 +532,7 @@ function splitParenSafe(text) {
 
     var isDelimiter = (ch === ';' || ch === '\n' || ch === '、' ||
       (ch === ',' && parenDepth === 0 && bracketDepth === 0 &&
-       /,\s*(?=[가-힣A-Za-z0-9]+[의·\s]*(?:서류|증명|신청서|사본|계약서|여권|사진|확인서|동의서|등록증|진술서|표|공문|영수증|소견서|통장|납세))/
+       /,\s*(?=(?:(?:여권(?: 원본| 사본| 및 사본 1부)?|외국인등록증|수수료|사진(?: 1매)?|신분증 사본|통합신청서|표준규격사진 1매|체류지 입증(?:서류)?)(?=\s*[,;、(\n]|$)|(?:단기취업 관련 )?연장 필요성 소명서류|[가-힣A-Za-z0-9]+[의·\s]*(?:서류|증명|신청서|사본|계약서|여권|사진|확인서|동의서|등록증|진술서|표|공문|영수증|소견서|통장|납세)))/
        .test(text.slice(i, i + 35))));
 
     if (isDelimiter && parenDepth === 0 && bracketDepth === 0) {
@@ -562,13 +566,13 @@ function parseRequiredDocsStructured(text, item) {
     if (!trimmed) return;
 
     // Check for ineligibility or domestic change prohibition
-    if (/대상\s*아님|해당\s*없음|변경\s*불가|자격변경\s*불가|신청\s*불가/i.test(trimmed)) {
+    if (/(?:대상|목적\s*자격)이?\s*아님|해당(?:사항)?\s*없음|(?:변경|신청)\s*불가(?!피)/i.test(trimmed)) {
       restrictions.push(trimmed);
       return;
     }
 
     // Check for unlisted standalone manual requirements
-    if (/확인\s*불가|원문\s*미기재|별도\s*기재\s*없음|목록\s*미기재/i.test(trimmed)) {
+    if (/확인\s*불가|원문\s*미기재|별도\s*기재\s*없음|목록\s*미기재|(?:목록|제출서류표).{0,24}(?:없음|하지\s*않음)|해당\s*행\s*참조|^일반 D-2 해당 세부코드의 연장서류$|^각 원자격의 연장서류/i.test(trimmed)) {
       unlistedText = trimmed;
       return;
     }
@@ -595,7 +599,9 @@ function parseRequiredDocsStructured(text, item) {
     restrictions: restrictions,
     unlisted: Boolean(unlistedText),
     unlistedText: unlistedText,
-    items: docs
+    // Some compiled rows prefix an unavailable or restricted procedure with
+    // boilerplate forms. The original remains visible, never as actionable items.
+    items: restrictions.length || unlistedText ? [] : docs
   };
 }
 
@@ -612,13 +618,8 @@ function parseRequiredDocs(text) {
 
 function getNoteTitle(key) {
   var lang = state.lang || 'ko';
-  var map = {
-    required: { ko: '기본·명시 서류', en: 'Mandatory Baseline Documents', 'zh-CN': '基本必备材料', 'zh-TW': '基本必備材料', vi: 'Hồ sơ cơ bản bắt buộc', id: 'Dokumen Dasar Wajib' },
-    conditional: { ko: '해당자·대체·생략 조건', en: 'Conditional / Alternative Requirements', 'zh-CN': '条件·替代·免除要求', 'zh-TW': '條件·替代·免除要求', vi: 'Hồ sơ có điều kiện / thay thế', id: 'Dokumen Bersyarat & Alternatif' },
-    application: { ko: '본인·대리 신청', en: 'In-Person / Proxy Rules', 'zh-CN': '本人·代办申请须知', 'zh-TW': '本人·代辦申請須知', vi: 'Quy định có mặt / nộp thay', id: 'Ketentuan Kehadiran / Kuasa' },
-    notes: { ko: '비고 및 원문 주의', en: 'Notes & Official Remarks', 'zh-CN': '备注与特别说明', 'zh-TW': '備註與特別說明', vi: 'Ghi chú & lưu ý chính thức', id: 'Catatan & Keterangan Resmi' }
-  };
-  return (map[key] && (map[key][lang] || map[key].en)) || map[key].ko;
+  var c=window.VisableChecklistText(lang);
+  return {required:c.asListed,conditional:c.condition,application:c.byProxy,notes:c.notes}[key];
 }
 
 /* ------------------------------------------------------------------------- */
@@ -632,16 +633,17 @@ function card(original) {
   var head = element('div', 'card-head');
   var left = element('div');
   var code = element('span', 'code-pill', item.status_code);
-  append(left, [code, element('h3', '', item.scenario)]);
+  var title=element('h3', '', item.scenario);
+  title.lang='ko';
+  title.dir='auto';
+  code.dir='ltr';
+  append(left, [code, title]);
 
   var right = element('div', 'card-head-actions');
-  var chipText = state.nationalDrafts[item.id]
-    ? (lang === 'en' ? 'Local Draft' : lang === 'zh-CN' ? '本地草案' : '로컬 문구 초안')
-    : (lang === 'en' ? 'Source Edition' : lang === 'zh-CN' ? '官方汇编版' : '원문 편집본');
-  append(right, [element('span', 'chip', chipText)]);
-
-  // Editing is local. Never imply a change to the official checklist.
-  var btn = element('button', 'outline-button', lang === 'en' ? 'Edit copy' : lang === 'zh-CN' ? '编辑副本' : '문구 편집');
+  var labels=window.VisableChecklistText(lang);
+  if (state.nationalDrafts[item.id]) right.appendChild(element('span', 'chip', labels.local));
+  // An edit is a local copy, never a revision of a published source.
+  var btn = element('button', 'outline-button', labels.edit);
   btn.type = 'button';
   btn.setAttribute('aria-label', btn.textContent + ' · ' + item.status_code + ' ' + item.scenario);
   btn.addEventListener('click', function () { openEditor(original); });
@@ -655,7 +657,7 @@ function card(original) {
   note(body, getNoteTitle('conditional'), item.conditional_text, 'conditional');
   var defaultAppText = state.procedure === 'registration'
     ? (lang === 'en'
-      ? 'First-time Alien Registration and Residence Reporting require personal attendance for biometric registration. Verify in-person requirements separately.'
+      ? 'For first registration or reporting domestic residence, you may need to attend in person depending on your age and biometric registration. Check the rules on representation and biometrics.'
       : '신규 외국인등록 및 국내거소신고는 등록대상자의 연령·생체정보 등록 여부에 따라 본인 출석이 필요할 수 있습니다. 대리 접수 가능 여부와 생체정보 제공 절차는 별도로 확인해야 합니다.')
     : '';
   note(body, getNoteTitle('application'), item.application_text || defaultAppText);
@@ -668,13 +670,13 @@ function card(original) {
   cardEl.appendChild(details);
 
   if (state.office) {
-    localNotes(item).forEach(function (o) { cardEl.appendChild(officeCallout(o)); });
+    localNotes(item, true).forEach(function (o) { cardEl.appendChild(officeCallout(o)); });
   }
 
   var tail = element('div', 'card-tail');
   var prov = element('div', 'card-provenance');
-  var provLine = (lang === 'en') ? ('Source Edition Line ' + item.source_line) : ('원문 편집본 ' + item.source_line + '행');
-  var provReview = (lang === 'en') ? 'Reference · check the source' : '참고용 · 원문 확인';
+  var provLine = labels.sourceLocation+' '+item.source_line;
+  var provReview = labels.reference;
   append(prov, [
     element('span', '', provLine),
     element('span', '', '·'),
@@ -684,15 +686,15 @@ function card(original) {
   ]);
 
   var quickBtnText = (window.VisableI18n && window.VisableI18n.t)
-    ? window.VisableI18n.t('quickOpenChecklistBtn', null, '맞춤 체크리스트로 열기 →')
+    ? window.VisableI18n.t('stepperStep4', null, '맞춤 체크리스트로 열기 →')
     : '맞춤 체크리스트로 열기 →';
   var quickBtn = element('button', 'card-quick-cta', quickBtnText);
   quickBtn.type = 'button';
   quickBtn.setAttribute('aria-label', quickBtnText + ' · ' + item.status_code + ' ' + item.scenario);
   quickBtn.addEventListener('click', function () {
     state.status_code = item.status_code;
-    state.selected_item = item;
-    state.scenario_id = item.id;
+    state.selected_item = original;
+    state.scenario_id = original.id;
     setStep(4);
   });
 
@@ -735,8 +737,8 @@ function render() {
 
   if (!results.length) {
     var empty = element('div', 'empty');
-    var emptyTitle = lang === 'en' ? 'No results found.' : lang === 'zh-CN' ? '未找到相关结果。' : lang === 'vi' ? 'Không tìm thấy kết quả.' : lang === 'id' ? 'Tidak ada hasil yang ditemukan.' : '결과를 찾지 못했어요.';
-    var emptyDesc = lang === 'en' ? 'Try shortening your keyword (e.g. D-2, student) or clear filters.' : lang === 'zh-CN' ? '请尝试输入简短的签证代码或材料名称，或重置搜索条件。' : lang === 'vi' ? 'Hãy thử rút ngắn từ khóa (VD: D-2) hoặc đặt lại bộ lọc.' : lang === 'id' ? 'Coba perpendek kata kunci atau setel ulang filter.' : '체류자격 코드나 서류명을 짧게 입력하거나 검색을 초기화해 보세요.';
+    var emptyTitle = window.VisableChecklistText(lang).empty;
+    var emptyDesc = window.VisableChecklistText(lang).byCode + ' · D-2, E-7-1';
     append(empty, [
       element('strong', '', emptyTitle),
       element('p', '', emptyDesc)
@@ -751,24 +753,12 @@ function render() {
   target.replaceChildren(frag);
   target.setAttribute('aria-busy', 'false');
 
-  if (lang === 'en') {
-    $('count').textContent = results.length + ' scenario items' + (state.query ? ' found' : '') + (state.office ? ' · ' + officeName(state.office) + ' selected (local variances only)' : '');
-  } else if (lang === 'zh-CN') {
-    $('count').textContent = results.length + '项情形' + (state.query ? ' 已检索到' : '') + (state.office ? ' · 已选 ' + officeName(state.office) : '');
-  } else if (lang === 'vi') {
-    $('count').textContent = results.length + ' trường hợp' + (state.query ? ' tìm thấy' : '') + (state.office ? ' · Đã chọn ' + officeName(state.office) : '');
-  } else if (lang === 'id') {
-    $('count').textContent = results.length + ' skenario' + (state.query ? ' ditemukan' : '') + (state.office ? ' · Dipilih ' + officeName(state.office) : '');
-  } else {
-    $('count').textContent = results.length + '건의 상황별 항목' + (state.query ? ' 검색됨' : '') + (state.office ? ' · ' + officeName(state.office) + ' 선택 (검증된 지역 차이만 표시)' : '');
-  }
-
+  var labels=window.VisableChecklistText(lang);
+  var count=lang==='ko'?results.length+'건의 상황별 항목':labels.lists+' · '+results.length;
+  $('count').textContent=count+(state.office?' · '+officeName(state.office):'');
   var more = $('show-more');
   more.hidden = results.length <= state.limit;
-  if (!more.hidden) {
-    var remaining = results.length - state.limit;
-    more.textContent = lang === 'en' ? ('Show more (' + remaining + ' remaining) ↓') : ('더 보기 (' + remaining + '건 남음) ↓');
-  }
+  if (!more.hidden) more.textContent = PrepScope.copy(lang).more+' ('+(results.length-state.limit)+') ↓';
 
   $('export-drafts').hidden = !Object.keys(state.nationalDrafts).some(function (id) {
     return dataset.items.some(function (i) { return i.id === id; });
@@ -795,8 +785,76 @@ function renderNotes() {
 /* ------------------------------------------------------------------------- */
 /* GUIDED STEPPER & PROGRESSIVE DISCLOSURE                                   */
 /* ------------------------------------------------------------------------- */
+// The URL stays bookmarkable for published inbound links. Guided navigation
+// restores only a validated public code/scenario in this tab. User searches,
+// selected offices, draft text and document marks are never history entries.
+var walkKey = 'visable.checklists.navigation.v1';
+var routeReady = false;
+var restoring = false;
+function readWalk() {
+  try {
+    var data = JSON.parse(sessionStorage.getItem(walkKey) || '[]');
+    return Array.isArray(data) ? data.filter(function(x) {
+      return x && /^[a-f0-9]{24}$/.test(x.key) && [1,2,3,4].includes(x.step) &&
+        ['change','registration','extension'].includes(x.procedure) &&
+        typeof x.code==='string' && x.code.length<=40 &&
+        typeof x.id==='string' && (!x.id || /^[erc]-[0-9]{4}$/.test(x.id));
+    }) : [];
+  } catch {return [];}
+}
+function rememberStep(replace) {
+  if (!routeReady || restoring || state.preview || state.operator_mode) return;
+  try {
+    var key=Array.from(crypto.getRandomValues(new Uint8Array(12)),function(n){return n.toString(16).padStart(2,'0');}).join('');
+    var rows=readWalk().slice(-39);
+    rows.push({key:key,procedure:state.procedure,step:state.step,code:state.step>=3 ? state.status_code : '',id:state.scenario_id});
+    sessionStorage.setItem(walkKey,JSON.stringify(rows));
+    var next = Object.assign({},history.state,{checklistWalk:key});
+    if (replace) history.replaceState(next,'');
+    else history.pushState(next,'',location.pathname+'?lang='+encodeURIComponent(state.lang));
+  } catch { /* The stepper and direct links still work without storage. */ }
+}
+function restoreStep() {
+  if (!history.state?.checklistWalk || state.preview || state.operator_mode) return false;
+  var point=readWalk().find(function(x){return x.key===history.state.checklistWalk;});
+  if (!point) return false;
+  var rows=state.datasets[point.procedure]?.items;
+  if (!rows) return false;
+  var item=rows.find(function(row){return row.id===point.id;});
+  if ((point.step===4 && (!item || !matchesStatus(item.status_code,point.code))) ||
+      (point.step===3 && !rows.some(function(row){return matchesStatus(row.status_code,point.code);}))) return false;
+  restoring = true;
+  try {
+    state.procedure=point.procedure;
+    state.status_code=point.code;
+    state.selected_item=point.step===4?item:null;
+    state.scenario_id=point.step===4?point.id:'';
+    state.unsure_code='';
+    document.querySelector('[name="procedure"][value="'+state.procedure+'"]').checked=true;
+    if (point.step>=3) {
+      $('step-3-code-pill').textContent=point.code;
+      $('step-3-name-label').textContent=getVisaInfo(point.code,state.lang).name;
+    }
+    setStep(point.step);
+    render();
+  } finally {restoring=false;}
+  return true;
+}
+window.addEventListener('popstate',function(){
+  if (!routeReady || state.preview || state.operator_mode || location.hash) return;
+  if (!restoreStep()) {
+    restoring=true;
+    try {setStep(1);} finally {restoring=false;}
+  }
+});
+window.addEventListener('pageshow',function(e){
+  if (e.persisted && state.step===4 && state.selected_item) renderBaselineChecklist(state.selected_item);
+});
+
 function setStep(stepNumber) {
+  var from=state.step;
   state.step = stepNumber;
+  $('guided-discovery').dataset.step = String(stepNumber);
   if (stepNumber === 1) {
     state.unsure_code = '';
     $('status-picker-input').value = '';
@@ -837,11 +895,17 @@ function setStep(stepNumber) {
     renderGuidedStep4();
   }
 
+  if (from !== stepNumber) rememberStep(stepNumber < from);
   var container = $('guided-discovery');
   if (container) {
     var title = $('step-' + stepNumber + '-title');
     if (title) { title.tabIndex = -1; title.focus({preventScroll:true}); }
-    container.scrollIntoView({block:'start', behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+    var align=function() {
+      if (state.step===stepNumber) container.scrollIntoView({block:'start',behavior:!routeReady||restoring||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    };
+    if (!routeReady) requestAnimationFrame(function(){if(state.step===stepNumber)container.scrollIntoView({block:'start',behavior:'instant'});});
+    else align();
   }
 }
 
@@ -851,7 +915,8 @@ function renderGuidedStep2() {
   if (changeNotice) {
     changeNotice.hidden = (state.procedure !== 'change');
     var strong = changeNotice.querySelector('strong');
-    if (strong) strong.textContent = (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t('changeNoticeTitle', null, '체류자격 변경 안내') : '체류자격 변경 안내';
+    if (strong) strong.textContent = window.VisableChecklistText(state.lang).change;
+    changeNotice.querySelector('p').textContent=PrepScope.copy(state.lang).target;
   }
 
   var t = function (k, vars, fallback) {
@@ -990,7 +1055,7 @@ function selectStatusCode(code, items) {
 
   // A lone parent-tagged row can be just one special case (E-7).
   if (items.length === 1 && items[0].status_code === code && /^[A-H]-\d{1,2}-[A-Z0-9]+$/.test(code)) {
-    state.selected_item = activeRow(items[0]);
+    state.selected_item = items[0];
     state.scenario_id = items[0].id;
     setStep(4);
   } else {
@@ -1016,7 +1081,7 @@ function renderGuidedStep3() {
   $('step-3-title').textContent = t('step3TitlePattern', { code: state.status_code, name: info.name_ko }, state.status_code + ' (' + info.name + ') 세부 상황 선택');
 
   matching.forEach(function (rawItem) {
-    var item = activeRow(rawItem);
+    var item = rawItem;
     var cardEl = element('button', 'scenario-choice-card');
     cardEl.type = 'button';
 
@@ -1034,9 +1099,7 @@ function renderGuidedStep3() {
     if (!/^[A-H]-\d{1,2}$/.test(state.status_code)) body.appendChild(element('p', '', docsPreview));
 
     var metaRow = element('div', 'scenario-meta-row');
-    var lineLabel = (state.lang === 'en')
-      ? ('Manual line ' + item.source_line + ' (' + (item.source_section || 'General') + ')')
-      : ('원문 ' + item.source_line + '행 (' + (item.source_section || '공통') + ')');
+    var lineLabel = window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line;
     metaRow.appendChild(element('span', '', lineLabel));
     body.appendChild(metaRow);
 
@@ -1060,11 +1123,13 @@ function renderGuidedStep4() {
   $('summary-proc-tag').textContent = getProcedureTitle(state.procedure, state.lang);
   $('summary-code-tag').textContent = item.status_code + ' ' + info.name_ko;
   $('summary-scenario-title').textContent = item.scenario;
-  $('summary-provenance').textContent = (state.lang === 'en')
-    ? ('2026.09 Official Manual Line ' + item.source_line + ' (' + (item.source_section || 'General') + ')')
-    : ('2026.09 매뉴얼 편집본 ' + item.source_line + '행 (' + (item.source_section || '') + ')');
+  $('summary-provenance').textContent = '2026.09 · '+window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line;
+  $('summary-provenance').dir = 'auto';
+  $('summary-code-tag').dir = 'ltr';
+  $('summary-scenario-title').lang = 'ko';
+  $('summary-scenario-title').dir = 'ltr';
   // Never print the internal review enum: every compiled checklist is reference guidance.
-  $('summary-review-tag').textContent = state.lang === 'en' ? 'Reference · check the source' : '참고용 · 원문 확인';
+  $('summary-review-tag').textContent = window.VisableChecklistText(state.lang).reference;
 
   $('checklist-office-select').value = state.office;
 
@@ -1083,24 +1148,36 @@ function renderBaselineChecklist(item) {
   };
 
   var structured = parseRequiredDocsStructured(item.required_text, item);
+  var qualifier = window.VisableChecklistText(state.lang);
+  var raw = $('ic-raw');
+  raw.replaceChildren();
+  raw.appendChild(element('summary','',window.VisableJourneyText(state.lang).source+' · '+qualifier.reference));
+  raw.appendChild(element('p','',item.source_section));
+  raw.appendChild(element('p','',item.required_text));
+  raw.appendChild(element('p','',item.note_text));
+  raw.querySelectorAll('p').forEach(function(p){p.lang='ko';p.dir='ltr';});
+  raw.open = !structured.items.length;
 
   // 1. Legal restrictions or ineligibility
   if (structured.restrictions.length) {
     var resCard = element('div', 'restriction-card');
     var resHead = element('div', 'restriction-head');
     resHead.appendChild(pictogram('ban', 'restriction-icon'));
-    resHead.appendChild(element('h4', '', t('restrictionTitle', null, '신청 불가 또는 별도 절차 대상 안내')));
+    resHead.appendChild(element('h4', '', qualifier.restriction));
     resCard.appendChild(resHead);
 
     var resBody = element('div', 'restriction-body');
     structured.restrictions.forEach(function (r) {
-      resBody.appendChild(element('p', '', r));
+      var original = element('p', '', r);
+      original.lang = 'ko';
+      original.dir = 'auto';
+      resBody.appendChild(original);
     });
 
-    if (state.procedure === 'extension' && item.status_code.includes('F-5')) {
-      resBody.appendChild(element('p', 'restriction-note', t('restrictionF5Note', null, '※ 영주(F-5) 자격은 체류기간 제한이 없으므로 체류기간 연장허가 대상이 아닙니다. 10년 주기 영주증(등록증) 만료 시에는 관할 출입국관서에서 영주증 재발급·갱신을 신청해야 합니다.')));
-    } else if (state.procedure === 'change') {
-      resBody.appendChild(element('p', 'restriction-note', t('restrictionChangeNote', null, '※ 이 체류자격은 출입국관리법령상 국내에서 다른 자격으로(또는 다른 자격에서 이 자격으로) 변경허가를 신청할 수 없는 원칙이 적용됩니다. 출국 후 재외공관을 통한 신규 사증(Visa) 발급 대상입니다.')));
+    if (state.procedure === 'extension' && PrepScope.permanent(item.status_code)) {
+      PrepScope.cardNotice(resBody, state.lang);
+    } else if (state.procedure === 'change' && structured.restrictions.some(r=>/변경\s*불가/.test(r))) {
+      resBody.appendChild(element('p', 'restriction-note', qualifier.restrictionChangeNote));
     }
 
     resCard.appendChild(resBody);
@@ -1112,51 +1189,152 @@ function renderBaselineChecklist(item) {
     var unCard = element('div', 'unlisted-card');
     var unHead = element('div', 'unlisted-head');
     unHead.appendChild(pictogram('info', 'unlisted-icon'));
-    unHead.appendChild(element('h4', '', t('unlistedTitle', null, '원문 매뉴얼 상 독립 제출서류 목록 미기재')));
+    unHead.appendChild(element('h4', '', qualifier.gap));
     unCard.appendChild(unHead);
-    unCard.appendChild(element('p', '', structured.unlistedText || t('unlistedDesc', null, '2026년 9월 공식 매뉴얼에 독립된 제출서류 목록이 수록되어 있지 않습니다. 관할 출입국관서 또는 1345에 확인하세요.')));
-    unCard.appendChild(element('p', 'muted', t('unlistedMuted', null, '출입국관리법령상 개별 심사관 판단에 따라 제출 서류가 정해지므로 방문 전 관할청에 문의하시기 바랍니다.')));
+    unCard.appendChild(element('p', '', structured.unlistedText || qualifier.noList));
+    unCard.appendChild(element('p', 'muted', qualifier.noList));
     container.appendChild(unCard);
   }
 
   // 3. Document items
   var docs = structured.items;
+  $('ic-progress').replaceChildren();
+  $('ic-progress').hidden = true;
+  $('checklist-clear-checks-btn').disabled = true;
+  $('checklist-clear-checks-btn').onclick = null;
+  $('checklist-progress-track').hidden = !docs.length;
   if (!docs.length) {
     if (!structured.restrictions.length && !structured.unlisted) {
       container.appendChild(element('p', 'muted', (state.lang === 'en')
         ? 'No mandatory baseline documents listed in official source. Check requirements with the local office or HiKorea.'
         : '명시된 기본 제출 서류가 원문에 기재되지 않았습니다. 관할 출입국관서 또는 하이코리아에 서류 요건을 확인하세요.'));
     }
-    updateProgressBar(0, 0, structured.restrictions.length > 0 ? (state.lang === 'en' ? 'Ineligible / Special Procedure' : '신청 제한 / 별도 절차 대상') : structured.unlisted ? (state.lang === 'en' ? 'Check Required with Office' : '공식 서류 목록 개별 확인 필요') : (state.lang === 'en' ? '0 / 0 Ready (0%)' : '0 / 0개 준비 완료 (0%)'));
+    updateProgressBar(0,0,structured.restrictions.length && state.lang === 'ko' ? '신청 제한 / 별도 절차 대상' : qualifier.noList);
     return;
   }
 
-  // Preserve the original scenario and label keys. Migration to revisioned IDs
-  // happens only after the user opens this exact scenario in the workspace.
-  var previous = state.checked_docs[item.id];
-  var checkedSet = new Set(Array.isArray(previous) ? previous.filter(function(x){return typeof x === 'string';}) : []);
+  // A previous checklist may have referred to a different version. Only
+  // restore marks that match the exact record and the current parser output.
+  var text = window.VisableChecklistText(state.lang);
+  var labels = docs.map(function (d) { return d.label; });
+  var progress = window.VisableChecklistProgress;
+  var snapshot = progress && !state.preview ? progress.read(item.id) : null;
+  var restored = snapshot ? progress.markSet(snapshot, item, labels) : {labels:[]};
+  var temporary = !snapshot || snapshot.error === 'blocked';
+  var checkedSet = new Set(temporary ? state.temporary.get(item.id) : restored.labels);
   var scope = window.VisableEvidence && ['extension', 'registration'].includes(state.procedure)
     && /^[er]-[0-9]{4}$/.test(item.id) && window.VisableEvidence.get(state.procedure, item.status_code);
   var resume;
+  var storage = $('ic-progress');
+  storage.hidden = false;
+  var bar = element('div','ic-save-actions');
+  var place = element('span','');
+  var storeButton = element('button','ic-action');
+  storeButton.type = 'button';
+  storeButton.id = 'ic-save';
+  var stay = element('a','ic-action',text.stay);
+  stay.id = 'ic-stay';
+  stay.href = 'prepare.html?lang=' + encodeURIComponent(state.lang) + '#my-checklists';
+  var privacy = element('details','ic-privacy');
+  append(privacy,[element('summary','',text.privacyTitle),element('p','',text.private)]);
+  var warning = element('p','ic-status');
+  warning.setAttribute('role','status');
+  warning.id = 'ic-status';
+  append(bar,[place,storeButton,stay]);
+  append(storage,[bar,privacy,warning]);
+  function report(error) {
+    warning.textContent = error === 'review' ? text.review : error === 'blocked' ? text.error : text.changed;
+  }
+  function refresh() {
+    var disabled = !snapshot || snapshot.error || restored.review;
+    storeButton.hidden = !!disabled;
+    place.textContent = disabled ? '' : snapshot.persistent ? text.device : text.tab;
+    storeButton.textContent = snapshot?.persistent ? text.tab : text.save;
+    stay.hidden = !snapshot?.record;
+    privacy.hidden = !snapshot;
+    if (temporary) warning.textContent = (state.preview ? '' : text.error+' ')+text.saveFailed;
+    else if (snapshot.error) report(snapshot.error);
+    else if (restored.review) report('review');
+    else warning.textContent = '';
+    $('checklist-clear-checks-btn').disabled = !snapshot?.record;
+  }
+  function clear(old) {
+    if (!snapshot || !confirm((old ? text.legacy + ' · ' : '') + text.clear)) return;
+    var next = progress.erase(snapshot,old);
+    if (next.error) return report(next.error);
+    renderBaselineChecklist(item);
+    $('progress-title').tabIndex = -1;
+    $('progress-title').focus();
+  }
+  function commit(nextSet,persistent) {
+    if (temporary) {
+      checkedSet = nextSet;
+      state.temporary.set(item.id, nextSet);
+      updateProgressBar(checkedSet.size,docs.length);
+      return true;
+    }
+    if (snapshot.error || restored.review) return false;
+    var next = progress.save(snapshot,item,labels,nextSet,persistent);
+    if (next.error) {
+      report(next.error);
+      return false;
+    }
+    checkedSet = nextSet;
+    snapshot = next;
+    refresh();
+    showImport();
+    updateProgressBar(checkedSet.size,docs.length);
+    return true;
+  }
+  $('checklist-clear-checks-btn').onclick = function () { clear(false); };
+  storeButton.onclick = function () {
+    if (commit(checkedSet,!snapshot.persistent)) warning.textContent = place.textContent;
+  };
+  if (snapshot?.legacy.length) {
+    var old = element('details','ic-old');
+    var remove = element('button','ic-action',text.remove);
+    remove.type = 'button';
+    remove.onclick = function () { clear(true); };
+    append(old,[element('summary','',text.legacy),element('p','',text.review)]);
+    var exact = labels.filter(function (s) {return snapshot.legacy.includes(s);});
+    if (exact.length) {
+      var list = element('ul','');
+      list.lang = 'ko';
+      list.dir = 'ltr';
+      exact.forEach(function (label) { list.appendChild(element('li','',label)); });
+      var copy = element('button','ic-action',text.oldApply);
+      copy.type = 'button';
+      copy.onclick = function () {
+        if (!commit(new Set([...checkedSet,...exact]),snapshot.persistent)) return;
+        renderBaselineChecklist(item);
+        $('ic-save').focus();
+      };
+      append(old,[list,copy]);
+    }
+    append(old,[remove]);
+    storage.appendChild(old);
+  }
+  refresh();
   function showImport() {
-    if (!scope || !scope.supported) return;
+    if (!snapshot || !scope || !scope.supported || restored.review) return;
     var matches = scope.requirements.some(function (r) {
-      return r.kind === 'required' && checkedSet.has(r.labelKo) && String(item.required_text || '').includes(r.labelKo);
+      return r.kind === 'required' && progress.has(snapshot,item,r.labelKo);
     });
     if (!matches) {
       if (resume) resume.remove();
       return;
     }
     if (!resume) {
-      resume = element('a', 'checklist-preparation-import', state.lang === 'ko' ? '내 준비로 가져오기' : 'Import into My preparation');
+      resume = element('a', 'checklist-preparation-import', text.import);
       resume.href = 'prepare.html?' + new URLSearchParams({procedure:state.procedure, current:item.status_code, scenario:item.id, lang:state.lang});
+      if (!snapshot.legacy.length) window.VisablePreparationTransfer?.bind(resume);
     }
     if (!resume.isConnected) container.appendChild(resume);
   }
   var totalCount = docs.length;
   var checkedCount = 0;
 
-  var altBadgeText = t('badgeAlternative', null, '택 1 제출 (대체 가능)');
+  var altBadgeText = text.alternative;
   var condBadgeText = t('badgeConditional', null, '해당자 제출');
   var formHelperText = t('formHelperLinkText', null, 'VISABLE 서식 도우미에서 바로 작성하기 ↗');
 
@@ -1166,20 +1344,24 @@ function renderBaselineChecklist(item) {
     if (isChecked) checkedCount++;
 
     var row = element('div', 'checklist-item' + (isChecked ? ' checked' : ''));
-    var chkWrap = element('div', 'checklist-checkbox-wrap');
+    var chkWrap = element('label', 'checklist-checkbox-wrap');
+    chkWrap.htmlFor = itemId;
 
     var input = document.createElement('input');
     input.type = 'checkbox';
     input.id = itemId;
     input.checked = isChecked;
-    input.setAttribute('aria-label', docItem.displayLabel + (state.lang === 'en' ? ' marked ready' : ' 준비 완료'));
+    input.disabled = !temporary && !!restored.review;
     chkWrap.appendChild(input);
 
     var textWrap = element('div', 'checklist-text-wrap');
     var label = document.createElement('label');
     label.htmlFor = itemId;
     label.className = 'checklist-doc-name';
-    label.textContent = docItem.displayLabel;
+    var sourceName=element('bdi','',docItem.displayLabel);
+    sourceName.lang='ko';
+    sourceName.dir='ltr';
+    label.appendChild(sourceName);
 
     if (docItem.type === 'alternative') {
       var altBadge = element('span', 'item-badge alternative-badge', altBadgeText);
@@ -1214,17 +1396,11 @@ function renderBaselineChecklist(item) {
     append(row, [chkWrap, textWrap]);
 
     input.addEventListener('change', function () {
-      if (input.checked) {
-        checkedSet.add(docItem.label);
-        row.classList.add('checked');
-      } else {
-        checkedSet.delete(docItem.label);
-        row.classList.remove('checked');
-      }
-      state.checked_docs[item.id] = Array.from(checkedSet);
-      if (safeSave(C_KEY, state.checked_docs)) showImport();
-      else if (resume) resume.remove();
-      updateProgressBar(docs.filter(function(d){return checkedSet.has(d.label);}).length, totalCount);
+      var next = new Set(checkedSet);
+      if (input.checked) next.add(docItem.label);
+      else next.delete(docItem.label);
+      if (!commit(next,!!snapshot?.persistent)) input.checked = checkedSet.has(docItem.label);
+      row.classList.toggle('checked',input.checked);
     });
 
     container.appendChild(row);
@@ -1247,7 +1423,7 @@ function updateProgressBar(checked, total, customText) {
   var label = $('progress-fraction');
 
   if (fill) fill.style.width = percent + '%';
-  if (track) track.setAttribute('aria-valuenow', String(percent));
+  if (track) {track.setAttribute('aria-valuenow', String(percent));track.setAttribute('aria-labelledby','progress-title');}
   if (label) {
     if (customText) {
       label.textContent = customText;
@@ -1265,31 +1441,17 @@ function renderConditionalDocs(item) {
   container.replaceChildren();
 
   if (!item.conditional_text || item.conditional_text === '별도 기재 없음') {
-    var emptyText = (state.lang === 'en')
-      ? 'No conditional or alternative documents specified for this scenario.'
-      : (state.lang === 'zh-CN')
-      ? '此情形下无单独列明的条件性或替代性材料。'
-      : (state.lang === 'vi')
-      ? 'Trường hợp này không có yêu cầu hồ sơ có điều kiện hoặc thay thế riêng.'
-      : (state.lang === 'id')
-      ? 'Tidak ada dokumen bersyarat atau alternatif yang ditentukan untuk skenario ini.'
-      : '이 세부 상황에는 별도로 명시된 조건부·대체 서류가 없습니다.';
+    var emptyText = window.VisableChecklistText(state.lang).noextra;
     container.appendChild(element('p', 'muted', emptyText));
     return;
   }
 
   var cardEl = element('div', 'condition-card');
-  var cardTitle = (state.lang === 'en')
-    ? 'Additional or Exemptible Documents When Applicable'
-    : (state.lang === 'zh-CN')
-    ? '符合条件时追加提交或可免除之材料'
-    : (state.lang === 'vi')
-    ? 'Hồ sơ bổ sung hoặc được miễn khi thỏa mãn điều kiện'
-    : (state.lang === 'id')
-    ? 'Dokumen Tambahan atau yang Dapat Dikecualikan Jika Berlaku'
-    : '해당 시 추가 제출 또는 생략 가능한 서류';
+  var cardTitle = window.VisableChecklistText(state.lang).condition;
   cardEl.appendChild(element('h4', '', cardTitle));
-  cardEl.appendChild(element('p', '', item.conditional_text));
+  var conditions=element('p','',item.conditional_text);
+  conditions.lang='ko';conditions.dir='ltr';
+  cardEl.appendChild(conditions);
   container.appendChild(cardEl);
 }
 
@@ -1337,10 +1499,9 @@ function renderOfficeDifferences(item) {
 
   if (!state.office) {
     var notice = element('div', 'office-transparent-notice');
-    notice.appendChild(element('strong', '', t('officeNationalNoticeTitle', null, '전국 기준 안내가 적용 중입니다.')));
-    notice.appendChild(element('p', '', t('officeNationalNoticeBody', null, '방문 예정인 관할 출입국·외국인관서를 선택하시면 해당 관서에 대해 별도로 확인된 요구서류가 있는지 안내해 드립니다.')));
+    notice.appendChild(element('p','',window.VisableChecklistText(state.lang).noList));
     container.appendChild(notice);
-    $('office-status-badge').textContent = (state.lang === 'en') ? 'National Baseline' : '전국 기준 안내';
+    $('office-status-badge').textContent = state.lang === 'ko' ? '전국 기준 안내' : window.VisableChecklistText(state.lang).officeBase;
     return;
   }
 
@@ -1428,7 +1589,7 @@ function updateEditorDiff() {
   var diffContent = $('edit-diff-content');
   if (!diffBox || !diffContent) return;
 
-  var item = state.selected_item;
+  var item = state.editing_item;
   if (!item) {
     diffBox.hidden = true;
     return;
@@ -1475,7 +1636,7 @@ function updateEditorDiff() {
 }
 
 function openEditor(item) {
-  state.selected_item = item;
+  state.editing_item = item;
   var row = activeRow(item);
   var dialog = $('edit-dialog');
   var form = $('edit-form');
@@ -1496,7 +1657,7 @@ function openEditor(item) {
 
 function toggleScope() {
   var national = $('edit-scope').value === 'national';
-  var item = state.selected_item;
+  var item = state.editing_item;
   var form = $('edit-form');
   $('edit-office-wrap').hidden = national;
   $('edit-evidence-wrap').hidden = national;
@@ -1517,7 +1678,7 @@ function toggleScope() {
 
 function saveDraft(e) {
   e.preventDefault();
-  var item = state.selected_item;
+  var item = state.editing_item;
   if (!item) return;
   var form = $('edit-form');
   var values = {};
@@ -1579,13 +1740,18 @@ function validateData(data, type) {
   }
   var seen = new Set();
   for (var item of data.items) {
-    if (!item.id || !item.status_code || seen.has(item.id)) {
-      throw Error(type + ' 데이터 ID 중복 또는 누락');
+    if (!item || typeof item.id!=='string' || !/^[ecr]-[0-9]{4}$/.test(item.id) ||
+        item.id[0]!==type[0] || seen.has(item.id) || !Number.isInteger(item.source_line) ||
+        item.source_line<=0 || !['status_code','scenario','source_section','review_state',...FIELDS]
+          .every(key=>typeof item[key]==='string') || !item.status_code.trim() ||
+        !item.scenario.trim() || !item.review_state.trim() || item.editor_note || item.curation_review ||
+        (!state.preview && !['COMPILED_NEEDS_REVIEW','PUBLISHED','APPROVED'].includes(item.review_state))) {
+      throw Error(type + ' 데이터 형식 또는 검토 상태를 확인하세요.');
     }
     seen.add(item.id);
   }
   var count = { extension: 224, change: 251, registration: 172 }[type];
-  if (data.items.length !== count) {
+  if (data.items.length !== count || (data.row_count!=null && data.row_count!==count)) {
     throw Error(type + ' 행 수 불일치: ' + data.items.length);
   }
 }
@@ -1595,7 +1761,14 @@ function validateData(data, type) {
 // public checklists, and a partly valid release must not mix editions.
 function applyReleaseDatasets(release) {
   var procedures = ['extension', 'change', 'registration'];
-  procedures.forEach(function (type) { validateData(release && release[type], type); });
+  if (!release || release.editor_export || (release.total_items!=null && release.total_items!==647))
+    throw Error('incomplete_checklist_release');
+  procedures.forEach(function (type) {
+    var published=release[type];
+    validateData(published,type);
+    var baseIds=new Set(state.datasets[type].items.map(item=>item.id));
+    if (published.editor_export || published.items.some(item=>!baseIds.has(item.id))) throw Error('unrecognized_checklist_row');
+  });
   procedures.forEach(function (type) { state.datasets[type] = release[type]; });
 }
 
@@ -1605,6 +1778,8 @@ function applyReleaseDatasets(release) {
 function updateLanguage(locale) {
   var loc = locale || (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
   state.lang = loc;
+  var c = window.VisableChecklistText(loc);
+  var journey = window.VisableJourneyText(loc);
 
   var t = function (k, vars, fallback) {
     return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
@@ -1631,17 +1806,17 @@ function updateLanguage(locale) {
   }
 
   // Document Title
-  document.title = (loc === 'ko') ? '서류 안내 | VISABLE' : (t('navDocuments', null, 'Document Guide') + ' | VISABLE');
+  document.title = c.director+' | VISABLE';
 
   // Skip links
   var skip1 = document.querySelector('a.skip[href="#main-content"]');
-  if (skip1) skip1.textContent = t('skipToContent', null, '본문 바로가기');
+  if (skip1) skip1.textContent = loc==='ko'?'본문 바로가기':c.steps;
   var skip2 = document.querySelector('a.skip[href="#results"]');
-  if (skip2) skip2.textContent = t('skipToResults', null, '전체 검색 결과로 이동');
+  if (skip2) skip2.textContent = loc==='ko'?'전체 검색 결과로 이동':t('navSearch');
 
   // Topbar
   var barName = document.querySelector('.bar-name');
-  if (barName) barName.textContent = t('navDocuments', null, '서류 안내');
+  if (barName) barName.textContent = c.director;
 
   var jumpGuided = document.querySelector('#jump-guided-btn span:last-child');
   if (jumpGuided) jumpGuided.textContent = t('navGuided', null, '맞춤 안내');
@@ -1672,16 +1847,14 @@ function updateLanguage(locale) {
     $('ic-manual').textContent=copy.detail;
     $('ic-manual').href='manual.html?lang='+encodeURIComponent(loc);
   }
-  var heroEyebrow = $('hero-eyebrow');
-  if (heroEyebrow) heroEyebrow.textContent = t('heroEyebrow', null, 'IMMIGRATION DOCUMENTS / 2026.09');
 
   var pageTitle = $('page-title');
   if (pageTitle) {
-    pageTitle.innerHTML = t('pageTitleMain', null, '내 상황에 맞는 서류,') + '<br><span>' + t('pageTitleSub', null, '필요한 것부터 쉽고 확실하게.') + '</span>';
+    pageTitle.textContent = t('pageTitleMain',null,c.director).replace(/[,，]$/,'');
   }
 
   var heroCopy = $('hero-copy');
-  if (heroCopy) heroCopy.textContent = t('heroCopy', null, '체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.');
+  if (heroCopy) heroCopy.textContent = t('heroCopy',null,PrepScope.copy(loc).hint);
 
   var metaCases = $('hero-meta-cases');
   // This count covers the complete published September snapshot, including
@@ -1698,11 +1871,21 @@ function updateLanguage(locale) {
     metaOffices.nextSibling.textContent = loc === 'ko' ? ' 관할관서 대응' : ' offices';
   }
   var metaSource = document.querySelector('.hero-meta .meta-badge:last-child');
-  if (metaSource) metaSource.textContent = t('heroMetaSource', null, '법무부 매뉴얼 편집본');
+  if (metaSource) metaSource.textContent = t('metaManualSource', null, '법무부 매뉴얼 편집본');
+
+  $('lang-select').setAttribute('aria-label',t('languageSelectLabel'));
+  $('lang-selector-label').setAttribute('aria-label',t('languageSelectLabel'));
+  document.querySelector('.guided-stepper').setAttribute('aria-label',c.steps);
+  document.querySelector('.mode-nav').setAttribute('aria-label',c.director);
+  document.querySelector('.subtabs-bar').setAttribute('aria-label',journey.status);
+  $('baseline-docs-list').setAttribute('aria-label',c.lists);
+  $('checklist-copy-link-btn').title=c.share;
+  $('ic-share-note').textContent=c.share;
+  document.querySelector('#guided-step-3 .step-desc').textContent = t('step3Subtitle');
 
   // Stepper Header & Items
   var guidedSecTitle = $('guided-sec-title');
-  if (guidedSecTitle) guidedSecTitle.textContent = t('guidedDiscoveryTitle', null, '맞춤 서류 단계별 찾기');
+  if (guidedSecTitle) guidedSecTitle.textContent = c.steps;
 
   var step1Label = document.querySelector('#stepper-btn-1 .step-label');
   if (step1Label) step1Label.textContent = t('stepperStep1', null, '업무 선택');
@@ -1721,54 +1904,34 @@ function updateLanguage(locale) {
   var step1Title = $('step-1-title');
   if (step1Title) step1Title.textContent = t('step1Title', null, '한국에서 어떤 일을 하려고 하나요?');
   var step1Desc = document.querySelector('#guided-step-1 .step-desc');
-  if (step1Desc) step1Desc.textContent = t('step1Desc', null, '원하는 업무를 선택해 주세요. 각 업무에 따라 준비해야 할 기본 법적 절차가 달라집니다.');
+  if (step1Desc) step1Desc.textContent = PrepScope.copy(loc).hint;
 
-  var cardExt = document.querySelector('.task-card[data-procedure="extension"]');
-  if (cardExt) {
-    var pExt = cardExt.querySelector('.task-pill');
-    if (pExt) pExt.textContent = getProcedureTitle('extension',loc);
-    var hExt = cardExt.querySelector('.task-title');
-    if (hExt) hExt.textContent = t('taskExtensionTitle', null, '한국에 더 머물고 싶어요');
-    var dExt = cardExt.querySelector('.task-desc');
-    if (dExt) dExt.textContent = t('taskExtensionDesc', null, '현재 체류자격을 유지하면서 허가된 체류기간 만료일을 뒤로 연장하고자 할 때 신청합니다.');
-  }
-
-  var cardChg = document.querySelector('.task-card[data-procedure="change"]');
-  if (cardChg) {
-    var pChg = cardChg.querySelector('.task-pill');
-    if (pChg) pChg.textContent = getProcedureTitle('change',loc);
-    var hChg = cardChg.querySelector('.task-title');
-    if (hChg) hChg.textContent = PrepScope.copy(loc).target;
-    var dChg = cardChg.querySelector('.task-desc');
-    if (dChg) dChg.textContent = PrepScope.copy(loc).hint;
-  }
-
-  var cardReg = document.querySelector('.task-card[data-procedure="registration"]:not([data-sub="residence"])');
-  if (cardReg) {
-    var pReg = cardReg.querySelector('.task-pill');
-    if (pReg) pReg.textContent = (loc === 'ko' ? '외국인등록' : 'Alien Registration');
-    var hReg = cardReg.querySelector('.task-title');
-    if (hReg) hReg.textContent = t('taskRegistrationTitle', null, '외국인등록증을 처음 만들고 싶어요');
-    var dReg = cardReg.querySelector('.task-desc');
-    if (dReg) dReg.textContent = t('taskRegistrationDesc', null, '대한민국에 90일을 초과하여 장기 체류하기 위해 입국 후 신규 외국인등록증을 발급받을 때 신청합니다.');
-  }
-
-  var cardRes = document.querySelector('.task-card[data-procedure="registration"][data-sub="residence"]');
-  if (cardRes) {
-    var pRes = cardRes.querySelector('.task-pill');
-    if (pRes) pRes.textContent = (loc === 'ko' ? '국내거소신고' : 'Residence Reporting (F-4)');
-    var hRes = cardRes.querySelector('.task-title');
-    if (hRes) hRes.textContent = t('taskResidenceTitle', null, '재외동포로 거소신고를 하고 싶어요');
-    var dRes = cardRes.querySelector('.task-desc');
-    if (dRes) dRes.textContent = t('taskResidenceDesc', null, '재외동포(F-4) 자격 소지자가 대한민국 내에 거소를 정하여 국내거소신고증을 발급받을 때 신청합니다.');
-  }
-
+  document.querySelectorAll('.task-card').forEach(function(card,index) {
+    var proc = card.dataset.sub === 'residence' ? 'f4' : card.dataset.procedure;
+    var title = c[proc] + (proc === 'f4' ? ' (F-4)' : '');
+    var desc = proc === 'change' ? PrepScope.copy(loc).target : c[proc+'Desc'];
+    card.querySelector('.task-title').textContent = title;
+    card.querySelector('.task-desc').textContent = desc;
+    var guide = document.querySelectorAll('.procedure-guide-grid .guide-item')[[1,2,0,3][index]];
+    if (guide) {
+      var detail = guide.querySelector('p');
+      if (detail) detail.lang = 'ko';
+      var intro = guide.querySelector('.ic-guide-intro') || element('div','ic-guide-intro');
+      intro.textContent = desc;
+      intro.hidden = loc === 'ko';
+      guide.prepend(intro);
+    }
+  });
+  $('task-help-title').textContent = loc==='ko'?'출입국 행정 절차, 어떤 차이가 있나요?':t('taskUnsure');
+  $('task-help-close').textContent = journey.back;
+  document.querySelector('#task-help-dialog .dialog-head .muted').textContent = PrepScope.copy(loc).hint;
+  document.querySelector('#task-help-dialog .guide-help-foot p').textContent = c.noList;
   var taskHelpTextStrong = document.querySelector('.task-help-text strong');
-  if (taskHelpTextStrong) taskHelpTextStrong.textContent = t('taskHelpTitle', null, '어떤 절차에 해당하는지 잘 모르겠나요?');
+  if (taskHelpTextStrong) taskHelpTextStrong.textContent = t('taskUnsure', null, '어떤 절차에 해당하는지 잘 모르겠나요?');
   var taskHelpTextSpan = document.querySelector('.task-help-text span');
-  if (taskHelpTextSpan) taskHelpTextSpan.textContent = t('taskHelpSubtitle', null, '상황별 차이점과 하이코리아·1345 공식 상담 번호를 확인하세요.');
+  if (taskHelpTextSpan) taskHelpTextSpan.textContent = c.noList;
   var taskHelpBtn = $('task-help-btn');
-  if (taskHelpBtn) taskHelpBtn.textContent = t('taskHelpBtnText', null, '절차 구별 가이드 보기');
+  if (taskHelpBtn) taskHelpBtn.textContent = journey.detail;
 
   // Step 2
   var step2Back = $('step-2-back');
@@ -1778,11 +1941,11 @@ function updateLanguage(locale) {
   var subtabDontKnow = $('subtab-dont-know');
   if (subtabDontKnow) subtabDontKnow.textContent = PrepScope.copy(loc).unknown;
   var searchLabelSpan = document.querySelector('.status-search-label span');
-  if (searchLabelSpan) searchLabelSpan.textContent = t('statusSearchLabel', null, '체류자격 코드 또는 명칭 검색');
+  if (searchLabelSpan) searchLabelSpan.textContent = journey.status;
   var pickerInput = $('status-picker-input');
-  if (pickerInput) pickerInput.placeholder = t('statusSearchPlaceholder', null, '예: D-2, E-7-1, 유학, 특정활동, 결혼이민...');
+  if (pickerInput) pickerInput.placeholder = t('step2SearchPlaceholder', null, '예: D-2, E-7-1, 유학, 특정활동, 결혼이민...');
   var mutedHint = document.querySelector('.status-search-box .muted-hint');
-  if (mutedHint) mutedHint.textContent = t('statusSearchHint', null, '코드(D-2, F-4, E-7), 공식명칭(유학, 재외동포), 영문명(Study, Work)으로 검색할 수 있습니다.');
+  if (mutedHint) mutedHint.textContent = PrepScope.copy(loc).hint;
   var chipsLabel = document.querySelector('.chips-label');
   if (chipsLabel) chipsLabel.textContent = t('popularChipsLabel', null, '자주 찾는 체류자격:');
 
@@ -1796,108 +1959,124 @@ function updateLanguage(locale) {
   var step3Back = $('step-3-back');
   if (step3Back) step3Back.textContent = t('step3BackBtn', null, '← 이전: 체류자격 변경');
   var scenarioDisclaimer = document.querySelector('.scenario-disclaimer-note span');
-  if (scenarioDisclaimer) scenarioDisclaimer.textContent = t('scenarioDisclaimer', null, '※ 위 상황 목록은 2026년 9월 매뉴얼 공식 편제 항목을 기준으로 분류된 정본입니다. 임의로 조건을 추가하거나 생략하지 않았습니다.');
+  if (scenarioDisclaimer) scenarioDisclaimer.textContent = PrepScope.copy(loc).scope;
 
   // Step 4
   var step4Back = $('step-4-back');
   if (step4Back) step4Back.textContent = t('step4BackBtn', null, '← 이전: 세부 상황 변경');
   var guidedResetBtn = $('guided-reset-btn');
-  if (guidedResetBtn) guidedResetBtn.textContent = t('step4ResetBtn', null, '처음부터 다시 찾기 ↺');
+  if (guidedResetBtn) guidedResetBtn.textContent = t('startOverBtn', null, '처음부터 다시 찾기 ↺');
   var step4Title = $('step-4-title');
   if (step4Title) step4Title.textContent = t('step4Title', null, '맞춤 서류 준비 체크리스트');
   var step4Desc = document.querySelector('#guided-step-4 .step-desc');
-  if (step4Desc) step4Desc.textContent = t('step4Desc', null, '선택하신 조건에 맞춰 준비해야 할 서류를 정리했습니다. 준비한 서류를 체크하며 방문을 준비해 보세요.');
+  if (step4Desc) step4Desc.textContent = PrepScope.copy(loc).scope;
 
   var officeLbl = document.querySelector('.office-lbl');
-  if (officeLbl) officeLbl.textContent = t('officeSelectLabel', null, '방문 예정 관할 출입국관서:');
+  if (officeLbl) officeLbl.textContent = c.office;
   var officeNoticeText = $('checklist-office-notice-text');
-  if (officeNoticeText) officeNoticeText.textContent = t('officeSelectNotice', null, '관서 정보는 검증 단계에 따라 별도로 구분 표시됩니다.');
+  if (officeNoticeText) officeNoticeText.textContent = c.noList;
   var checkOfficeSelect = $('checklist-office-select');
   if (checkOfficeSelect && checkOfficeSelect.options.length > 0) {
-    checkOfficeSelect.options[0].textContent = t('officeSelectDefault', null, '전국 공통 기준');
+    checkOfficeSelect.options[0].textContent = c.officeBase;
   }
 
   var progressTitle = $('progress-title');
-  if (progressTitle) progressTitle.textContent = t('progressTitle', null, '기본 서류 준비 진행 상황');
+  if (progressTitle) progressTitle.textContent = c.label;
   var progressNote = document.querySelector('.progress-note');
-  if (progressNote) progressNote.textContent = t('progressNote', null, '※ 숫자는 확정된 기본 제출서류만을 기준으로 계산되며, 조건부 서류는 개별 상황에 따라 별도 확인이 필요합니다.');
+  if (progressNote) progressNote.textContent = c.notice;
 
   var baselineGroupTitle = $('baseline-group-title');
-  if (baselineGroupTitle) baselineGroupTitle.textContent = t('baselineGroupTitle', null, '기본 제출서류');
+  if (baselineGroupTitle) baselineGroupTitle.textContent = c.director;
   var baselineBadge = document.querySelector('.baseline-group .group-badge');
-  if (baselineBadge) baselineBadge.textContent = t('badgeRequired', null, '반드시 준비');
+  if (baselineBadge) baselineBadge.textContent = c.reference;
   var baselineGroupDesc = document.querySelector('.baseline-group .group-desc');
-  if (baselineGroupDesc) baselineGroupDesc.textContent = t('baselineGroupDesc', null, '해당 신청 업무와 상황에서 공통적으로 제출하도록 명시된 서류입니다.');
+  if (baselineGroupDesc) baselineGroupDesc.textContent = c.condition;
 
   var conditionalGroupTitle = $('conditional-group-title');
-  if (conditionalGroupTitle) conditionalGroupTitle.textContent = t('conditionalGroupTitle', null, '상황에 따라 필요한 서류 (해당자 제출)');
+  if (conditionalGroupTitle) conditionalGroupTitle.textContent = t('groupConditionalTitle', null, '상황에 따라 필요한 서류 (해당자 제출)');
   var conditionalBadge = document.querySelector('.conditional-group .group-badge');
   if (conditionalBadge) conditionalBadge.textContent = t('badgeConditional', null, '조건부 확인');
   var conditionalGroupDesc = document.querySelector('.conditional-group .group-desc');
-  if (conditionalGroupDesc) conditionalGroupDesc.textContent = t('conditionalGroupDesc', null, '개별 체류조건, 소득 증명, 가족 동반, 고위험국 결핵검진 등 특정 요건이 충족될 때 제출합니다.');
+  if (conditionalGroupDesc) conditionalGroupDesc.textContent = t('groupConditionalDesc', null, '개별 체류조건, 소득 증명, 가족 동반, 고위험국 결핵검진 등 특정 요건이 충족될 때 제출합니다.');
 
   var appGroupTitle = $('application-group-title');
-  if (appGroupTitle) appGroupTitle.textContent = t('applicationGroupTitle', null, '방문 및 대리 신청 안내');
+  if (appGroupTitle) appGroupTitle.textContent = t('groupApplicationTitle', null, '방문 및 대리 신청 안내');
   var appBadge = document.querySelector('.application-group .group-badge');
-  if (appBadge) appBadge.textContent = t('badgeApplication', null, '출석·대리 절차');
+  if (appBadge) appBadge.textContent = t('groupApplicationBadge', null, '출석·대리 절차');
   var appGroupDesc = document.querySelector('.application-group .group-desc');
-  if (appGroupDesc) appGroupDesc.textContent = t('applicationGroupDesc', null, '서류 접수 대리와 본인 출석(지문·생체정보 등록, 인터뷰, 실물 등록증 수령)은 별개의 절차입니다.');
+  if (appGroupDesc) appGroupDesc.textContent = t('groupApplicationDesc', null, '서류 접수 대리와 본인 출석(지문·생체정보 등록, 인터뷰, 실물 등록증 수령)은 별개의 절차입니다.');
 
   var officeGroupTitle = $('office-group-title');
-  if (officeGroupTitle) officeGroupTitle.textContent = t('officeGroupTitle', null, '관할 출입국관서별 안내');
+  if (officeGroupTitle) officeGroupTitle.textContent = t('groupOfficeTitle', null, '관할 출입국관서별 안내');
 
   var cautionsGroupTitle = $('cautions-group-title');
-  if (cautionsGroupTitle) cautionsGroupTitle.textContent = t('cautionsGroupTitle', null, '방문 전 확인사항 및 법적 한계');
+  if (cautionsGroupTitle) cautionsGroupTitle.textContent = t('groupCautionsTitle', null, '방문 전 확인사항 및 법적 한계');
   var cautionsBadge = document.querySelector('.cautions-group .group-badge');
-  if (cautionsBadge) cautionsBadge.textContent = t('badgeWarning', null, '유의사항');
+  if (cautionsBadge) cautionsBadge.textContent = t('groupCautionsBadge', null, '유의사항');
 
   var caution1Strong = document.querySelector('.cautions-content .caution-item:nth-child(1) strong');
-  if (caution1Strong) caution1Strong.textContent = t('cautionPermitTitle', null, '체류허가 보장 여부');
+  if (caution1Strong) caution1Strong.textContent = t('cautionApprovalTitle', null, '체류허가 보장 여부');
   var caution1P = document.querySelector('.cautions-content .caution-item:nth-child(1) p');
-  if (caution1P) caution1P.textContent = t('cautionPermitBody', null, '체류서류를 모두 준비했다고 해서 법적으로 체류기간 연장이나 자격변경 허가가 보장되는 것은 아닙니다. 심사 과정에서 관할 청 심사관의 판단에 따라 추가 소명자료 제출을 요구받을 수 있습니다.');
+  if (caution1P) caution1P.textContent = t('cautionApprovalDesc', null, '체류서류를 모두 준비했다고 해서 법적으로 체류기간 연장이나 자격변경 허가가 보장되는 것은 아닙니다. 심사 과정에서 관할 청 심사관의 판단에 따라 추가 소명자료 제출을 요구받을 수 있습니다.');
 
   var caution2Strong = document.querySelector('.cautions-content .caution-item:nth-child(2) strong');
-  if (caution2Strong) caution2Strong.textContent = t('cautionTimingTitle', null, '자료 기준 시점 및 검증 상태');
+  if (caution2Strong) caution2Strong.textContent = t('cautionVersionTitle', null, '자료 기준 시점 및 검증 상태');
   var caution2P = document.querySelector('.cautions-content .caution-item:nth-child(2) p');
-  if (caution2P) caution2P.textContent = t('cautionTimingBody', null, '본 체크리스트는 2026년 9월 출입국 매뉴얼을 기반으로 정리된 이관 편집자료(COMPILED_NEEDS_REVIEW)입니다. 최신 지침 고시나 관할관서 공지가 우선하므로, 중요한 신청 전에는 하이코리아 공지사항을 반드시 대조하세요.');
+  if (caution2P) caution2P.textContent = t('cautionVersionDesc', null, '2026.09 · '+c.reference)
+    .replace('COMPILED_NEEDS_REVIEW', c.reference);
 
   var hikoreaBtn = document.querySelector('.official-links-row a.ext-btn:first-child');
-  if (hikoreaBtn) hikoreaBtn.textContent = t('hikoreaOfficialBtn', null, '하이코리아 바로가기 (온라인 방문예약·전자민원) ↗');
+  if (hikoreaBtn) hikoreaBtn.textContent = t('hikoreaBtn', null, '하이코리아 바로가기 (온라인 방문예약·전자민원) ↗');
   var snapshotBtn = document.querySelector('.official-links-row a.ext-btn.secondary-ext');
-  if (snapshotBtn) snapshotBtn.textContent = t('snapshotCompareBtn', null, '이관 원문표 대조 확인 ↗');
+  if (snapshotBtn) snapshotBtn.textContent = t('sourceSnapshotBtn', null, '이관 원문표 대조 확인 ↗');
 
   var printBtnSpan = document.querySelector('#checklist-print-btn span:last-child');
-  if (printBtnSpan) printBtnSpan.textContent = t('btnPrint', null, '체크리스트 인쇄 / PDF 저장');
+  if (printBtnSpan) printBtnSpan.textContent = t('checklistPrintBtn', null, '체크리스트 인쇄 / PDF 저장');
   var copyLinkBtnSpan = document.querySelector('#checklist-copy-link-btn span:last-child');
-  if (copyLinkBtnSpan) copyLinkBtnSpan.textContent = t('btnCopyLink', null, '결과 링크 복사');
+  if (copyLinkBtnSpan) copyLinkBtnSpan.textContent = t('checklistCopyLinkBtn', null, '결과 링크 복사');
   var clearChecksBtn = $('checklist-clear-checks-btn');
-  if (clearChecksBtn) clearChecksBtn.textContent = t('btnClearChecks', null, '체크 상태 초기화');
+  if (clearChecksBtn) clearChecksBtn.textContent = t('checklistClearBtn', null, '체크 상태 초기화');
 
   // Direct Search Section
-  var searchTitle = $('search-title');
-  if (searchTitle) searchTitle.textContent = (loc === 'ko') ? '서류 찾아보기' : 'Search All Documents';
-  var queryLegend = document.querySelector('.segmented legend');
-  if (queryLegend) queryLegend.textContent = (loc === 'ko') ? '신청 업무 선택' : 'Select Procedure';
-  var radExtSpan = document.querySelector('input[name="procedure"][value="extension"] + span');
-  if (radExtSpan) radExtSpan.textContent = (loc === 'ko') ? '체류기간 연장' : (window.VisableI18n ? window.VisableI18n.getProcedureName('extension', loc) : '체류기간 연장');
-  var radChgSpan = document.querySelector('input[name="procedure"][value="change"] + span');
-  if (radChgSpan) radChgSpan.textContent = (loc === 'ko') ? '체류자격 변경' : (window.VisableI18n ? window.VisableI18n.getProcedureName('change', loc) : '체류자격 변경');
-  var radRegSpan = document.querySelector('input[name="procedure"][value="registration"] + span');
-  if (radRegSpan) radRegSpan.textContent = (loc === 'ko') ? '외국인등록·거소신고' : (window.VisableI18n ? window.VisableI18n.getProcedureName('registration', loc) : '외국인등록·거소신고');
-
+  $('search-title').textContent = loc==='ko'?'서류 찾아보기':t('navSearch');
+  var segmented=document.querySelector('.segmented');
+  segmented.querySelector('legend').textContent=t('stepperStep1');
+  segmented.setAttribute('aria-label',t('stepperStep1'));
+  segmented.querySelectorAll('input').forEach(function(input){
+    input.nextElementSibling.textContent=loc==='ko'&&input.value==='registration'
+      ? '외국인등록·거소신고' : getProcedureTitle(input.value,loc);
+  });
+  document.querySelector('#search-section .scope-note').textContent='2026.09 · '+$('hero-meta-cases').textContent;
+  document.querySelector('.filters .field:first-child small').textContent=c.byCode;
+  document.querySelector('.filters .field:last-child small').textContent=c.noList;
+  document.querySelector('#results .notice strong').textContent='2026.09 · '+t('metaManualSource')+' · '+c.reference;
+  document.querySelector('#results .notice p').textContent=c.latestGuide;
+  var side=document.querySelector('.side-panel');
+  side.setAttribute('aria-label',c.beforeVisit);
+  side.querySelector('h3').textContent=c.beforeVisit;
+  var before=side.querySelectorAll('.aside-card li');
+  [t('stepperStep1')+' · '+journey.status,t('stepperStep3'),c.condition+' · '+c.byProxy,c.noList].forEach(function(str,index){
+    before[index].textContent=str;
+  });
+  side.querySelector('.aside-card a').textContent='HiKorea ↗';
+  side.querySelector('.aside-card a[href$=".md"]').textContent=journey.source+' · 한국어 ↗';
+  side.querySelector('.aside-details summary').textContent=c.notes+' · 한국어';
+  side.querySelector('.aside-note').textContent=t('cautionApprovalDesc');
+  $('common-notes').lang='ko';
+  $('common-notes').dir='ltr';
   var querySpan = document.querySelector('.filters .field:first-child span');
-  if (querySpan) querySpan.textContent = (loc === 'ko') ? '체류자격·서류 검색' : 'Search Visa / Documents';
+  if (querySpan) querySpan.textContent = journey.status+" · "+c.director;
   var queryInput = $('query');
-  if (queryInput) queryInput.placeholder = (loc === 'ko') ? '예: E-7-1, D-2, 재학증명서' : 'e.g., E-7-1, D-2, Certificate of Enrollment...';
+  if (queryInput) queryInput.placeholder = loc==='ko'?'예: E-7-1, D-2, 재학증명서':'E-7-1, D-2';
   var officeSpan = document.querySelector('.filters .field:last-child span');
-  if (officeSpan) officeSpan.textContent = (loc === 'ko') ? '관할 출입국관서' : 'Jurisdiction Immigration Office';
+  if (officeSpan) officeSpan.textContent = c.office;
   var officeSelect0 = document.querySelector('#office option[value=""]');
-  if (officeSelect0) officeSelect0.textContent = t('officeSelectDefault', null, '전국 공통 기준');
+  if (officeSelect0) officeSelect0.textContent = c.officeBase;
   var resetBtn = $('reset');
-  if (resetBtn) resetBtn.textContent = (loc === 'ko') ? '선택 초기화 ↺' : 'Reset Filters ↺';
+  if (resetBtn) resetBtn.textContent=c.reset;
 
   var resultsTitle = $('results-title');
-  if (resultsTitle) resultsTitle.textContent = (loc === 'ko') ? '상황별 준비서류' : 'Documents by Scenario';
+  if (resultsTitle) resultsTitle.textContent = c.lists;
 
   // Re-render active guided step
   if (state.step === 2) {
@@ -1911,130 +2090,17 @@ function updateLanguage(locale) {
 }
 
 /* ------------------------------------------------------------------------- */
-/* PRIVACY-PRESERVING BETA DIAGNOSTICS & FEEDBACK (R5)                       */
-/* ------------------------------------------------------------------------- */
-var PII_ARC_RE = /\b\d{6}[-\s]?[1-8]\d{6}\b/;
-var PII_PHONE_RE = /\b01[016789][-\s]?\d{3,4}[-\s]?\d{4}\b/;
-
-function containsPii(text) {
-  return PII_ARC_RE.test(String(text || '')) || PII_PHONE_RE.test(String(text || ''));
-}
-
-function sanitizeFeedbackText(text) {
-  var s = String(text || '');
-  s = s.replace(PII_ARC_RE, '[REDACTED_ARC]');
-  s = s.replace(PII_PHONE_RE, '[REDACTED_PHONE]');
-  return s.trim();
-}
-
-function setupFeedbackDialog() {
-  var openBtn = $('open-feedback-btn');
-  var dialog = $('feedback-dialog');
-  var form = $('feedback-form');
-  var cancelBtn = $('fb-cancel-btn');
-  var copyBtn = $('fb-copy-btn');
-  var piiWarn = $('fb-pii-warning');
-  var statusMsg = $('fb-status-message');
-
-  if (!openBtn || !dialog || !form) return;
-
-  openBtn.addEventListener('click', function () {
-    if ($('fb-context-proc')) $('fb-context-proc').textContent = '절차: ' + getProcedureTitle(state.procedure, state.lang);
-    if ($('fb-context-code')) $('fb-context-code').textContent = '체류자격: ' + (state.status_code || '전체');
-    if ($('fb-context-lang')) $('fb-context-lang').textContent = '언어: ' + (state.lang || 'ko');
-    $('fb-comment').value = '';
-    if (piiWarn) piiWarn.hidden = true;
-    if (statusMsg) statusMsg.hidden = true;
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
-  });
-
-  if (cancelBtn) {
-    cancelBtn.addEventListener('click', function () {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    });
-  }
-
-  function getDiagnosticPayload() {
-    var comment = $('fb-comment') ? $('fb-comment').value : '';
-    return {
-      id: 'fb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      timestamp: new Date().toISOString(),
-      category: $('fb-category') ? $('fb-category').value : 'other',
-      rating: $('fb-rating') ? $('fb-rating').value : 'helpful',
-      comment: sanitizeFeedbackText(comment),
-      context: {
-        procedure: state.procedure,
-        statusCode: state.status_code || null,
-        step: state.step,
-        lang: state.lang,
-        office: state.office || null
-      }
-    };
-  }
-
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
-      var comment = $('fb-comment') ? $('fb-comment').value : '';
-      if (containsPii(comment)) {
-        if (piiWarn) piiWarn.hidden = false;
-        if (statusMsg) statusMsg.hidden = true;
-        return;
-      }
-      if (piiWarn) piiWarn.hidden = true;
-      var payload = getDiagnosticPayload();
-      var md = '```json\n' + JSON.stringify(payload, null, 2) + '\n```';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(md).then(function () {
-          if (statusMsg) {
-            statusMsg.textContent = '진단 보고서가 클립보드에 복사되었습니다.';
-            statusMsg.hidden = false;
-          }
-        }).catch(function () {
-          if (statusMsg) {
-            statusMsg.textContent = '클립보드 접근이 거부되었습니다.';
-            statusMsg.hidden = false;
-          }
-        });
-      } else {
-        if (statusMsg) {
-          statusMsg.textContent = '클립보드 API가 지원되지 않는 브라우저입니다.';
-          statusMsg.hidden = false;
-        }
-      }
-    });
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var comment = $('fb-comment') ? $('fb-comment').value : '';
-    if (containsPii(comment)) {
-      if (piiWarn) piiWarn.hidden = false;
-      if (statusMsg) statusMsg.hidden = true;
-      return;
-    }
-    if (piiWarn) piiWarn.hidden = true;
-    var payload = getDiagnosticPayload();
-    try {
-      var existing = JSON.parse(localStorage.getItem('visable.beta.feedback.v1') || '[]');
-      existing.push(payload);
-      localStorage.setItem('visable.beta.feedback.v1', JSON.stringify(existing));
-    } catch (_) {}
-    if (statusMsg) {
-      statusMsg.textContent = '소중한 피드백이 안전하게 저장되었습니다. 감사합니다!';
-      statusMsg.hidden = false;
-    }
-    setTimeout(function () {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    }, 1200);
-  });
-}
-
-/* ------------------------------------------------------------------------- */
 /* INITIALIZATION & EVENT LISTENERS                                          */
 /* ------------------------------------------------------------------------- */
+async function loadJson(url,timeout) {
+  var controller=typeof AbortController==='function'?new AbortController():null;
+  var timer=controller && setTimeout(function(){controller.abort();},timeout);
+  try{
+    var response=await fetch(url,{cache:'no-cache',referrerPolicy:'no-referrer',signal:controller?.signal});
+    if(!response.ok)throw Error('checklist_unavailable');
+    return await response.json();
+  } finally {if(timer)clearTimeout(timer);}
+}
 async function load() {
   try {
     var files = ['extension-202609.json', 'change-202609.json', 'registration-202609.json', 'reference-notes-202609.json', 'local-overrides.json'];
@@ -2042,10 +2108,7 @@ async function load() {
     urls.push('data/local-practice-202609.json');
 
     var response = await Promise.all(urls.map(function (u) {
-      return fetch(u, { cache: 'no-cache' }).then(function (r) {
-        if (!r.ok) throw Error('HTTP ' + r.status + ': ' + u);
-        return r.json();
-      });
+      return loadJson(u,15000);
     }));
 
     ['extension', 'change', 'registration'].forEach(function (t, i) {
@@ -2061,6 +2124,7 @@ async function load() {
     var params = new URLSearchParams(window.location.search);
     var previewRelease = params.get('preview_release') || params.get('preview');
 
+    state.preview = Boolean(previewRelease);
     if (previewRelease) {
       try {
         var previewApiUrl = (window.VisableBackend && window.VisableBackend.url)
@@ -2087,13 +2151,8 @@ async function load() {
         var pubApiUrl = (window.VisableBackend && window.VisableBackend.url)
           ? window.VisableBackend.url('/api/checklists/published')
           : '/api/checklists/published';
-        var pubRes = await fetch(pubApiUrl, { cache: 'no-cache' });
-        if (pubRes.ok) {
-          var pubData = await pubRes.json();
-          if (pubData && pubData.extension && pubData.change && pubData.registration) {
-            applyReleaseDatasets(pubData);
-          }
-        }
+        var pubData = await loadJson(pubApiUrl,3500);
+        if (pubData && pubData.extension && pubData.change && pubData.registration) applyReleaseDatasets(pubData);
       } catch (_) {
         // Fallback to static datasets
       }
@@ -2103,6 +2162,9 @@ async function load() {
     var editorOffice = $('edit-office');
     var checkOffice = $('checklist-office-select');
 
+    [officeSelect,editorOffice,checkOffice].forEach(function(select) {
+      if (select) while (select.options.length>1) select.remove(1);
+    });
     state.offices.forEach(function (o) {
       [officeSelect, editorOffice, checkOffice].forEach(function (select) {
         if (!select) return;
@@ -2115,33 +2177,44 @@ async function load() {
 
     state.nationalDrafts = safeRead(N_KEY);
     state.officeDrafts = safeRead(O_KEY);
-    state.checked_docs = safeRead(C_KEY);
 
     renderNotes();
-    render();
-
-    // Check URL parameters
-    handleUrlParams();
-
-    // Initialize & apply localization
-    var currentLocale = (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
-    state.lang = currentLocale;
-    updateLanguage(state.lang);
-    setupFeedbackDialog();
+    updateLanguage(window.VisableI18n?.getLocale() || 'ko');
+    var resumed = restoreStep();
+    if (!resumed) handleUrlParams();
+    routeReady = true;
+    if (!resumed && state.step>=2) rememberStep(true);
+    if (state.step===1 && !history.state?.checklistWalk) {
+      try {history.replaceState(Object.assign({},history.state,{checklistStart:true}), '');}catch{}
+    }
+    $('ic-load').hidden=true;
   } catch (err) {
+    var notice=$('ic-load');
+    var locale=window.VisableI18n?.getLocale()||'ko';
+    var message=window.VisableChecklistText?.(locale)?.reload || '서류 목록을 불러오지 못했어요. / Could not load checklists.';
+    notice.replaceChildren();
+    notice.hidden=false;
+    notice.setAttribute('role','alert');
+    var retry=element('button','ic-action',window.VisableJourneyText?.(locale)?.retry || '다시 시도 / Retry');
+    retry.type='button';
+    retry.onclick=function(){
+      retry.disabled=true;
+      if(!window.VisableChecklistText||!window.VisableJourneyText||!window.PrepScope) { location.reload();return; }
+      $('cards').setAttribute('aria-busy','true');
+      load();
+    };
+    append(notice,[element('strong','',message),retry]);
     var cards = $('cards');
     if (cards) {
       cards.replaceChildren();
       var div = element('div', 'empty');
       append(div, [
-        element('strong', '', '서류 데이터를 가져오지 못했어요.'),
-        element('p', '', err.message),
-        element('p', '', '연결을 확인하고 페이지를 새로고침해 주세요.')
+        element('strong','',message)
       ]);
       cards.appendChild(div);
       cards.setAttribute('aria-busy', 'false');
     }
-    if ($('count')) $('count').textContent = '불러오기 실패';
+    if ($('count')) $('count').textContent = message;
   }
 }
 
@@ -2227,7 +2300,7 @@ function handleUrlParams() {
   var office = params.get('office');
   var lang = params.get('lang');
 
-  if (lang && window.VisableI18n) {
+  if (lang && lang !== state.lang && window.VisableI18n) {
     window.VisableI18n.setLocale(lang);
     state.lang = window.VisableI18n.getLocale();
   }
@@ -2237,20 +2310,19 @@ function handleUrlParams() {
     var radio = document.querySelector('[name="procedure"][value="' + proc + '"]');
     if (radio) radio.checked = true;
   }
-  if (office) {
+  if (office && state.offices.some(function(o){return o.id === office;})) {
     state.office = office;
     if ($('office')) $('office').value = office;
     if ($('checklist-office-select')) $('checklist-office-select').value = office;
   }
-  if (code) {
-    state.status_code = code;
-  }
   if (scenarioId && state.datasets[state.procedure]) {
     var found = state.datasets[state.procedure].items.find(function (i) { return i.id === scenarioId; });
     if (found && (!code || matchesStatus(found.status_code, String(code).trim().toUpperCase()))) {
-      state.selected_item = activeRow(found);
+      state.selected_item = found;
       state.scenario_id = found.id;
       state.status_code = found.status_code;
+      $('step-3-code-pill').textContent=found.status_code;
+      $('step-3-name-label').textContent=getVisaInfo(found.status_code,state.lang).name;
       setStep(4);
     }
   }
@@ -2309,6 +2381,7 @@ document.querySelectorAll('.task-card').forEach(function (cardEl) {
     var radio = document.querySelector('[name="procedure"][value="' + proc + '"]');
     if (radio) radio.checked = true;
     render();
+    $('status-picker-input').value = cardEl.dataset.sub === 'residence' ? 'F-4' : '';
     setStep(2);
   });
 });
@@ -2416,9 +2489,8 @@ $('checklist-print-btn').addEventListener('click', function () {
 $('checklist-copy-link-btn').addEventListener('click', function () {
   var url = new URL('immigration-checklists.html',window.location.href);
   url.searchParams.set('procedure', state.procedure);
-  url.searchParams.set('code', state.selected_item.status_code);
   if (state.scenario_id) url.searchParams.set('scenario', state.scenario_id);
-  if (state.office) url.searchParams.set('office', state.office);
+  // A shared link identifies only a public catalogue row, never the visitor's office or marks.
   if (state.lang) url.searchParams.set('lang', state.lang);
   var alertMsg = (window.VisableI18n && window.VisableI18n.t)
     ? window.VisableI18n.t('linkCopiedAlert', null, '맞춤 서류 체크리스트 링크가 복사되었습니다!')
@@ -2429,18 +2501,6 @@ $('checklist-copy-link-btn').addEventListener('click', function () {
     window.alert(alertMsg);
   }, manual);
 });
-$('checklist-clear-checks-btn').addEventListener('click', function () {
-  if (state.selected_item) {
-    state.checked_docs[state.selected_item.id] = [];
-    safeSave(C_KEY, state.checked_docs);
-    renderBaselineChecklist(state.selected_item);
-    var alertMsg = (window.VisableI18n && window.VisableI18n.t)
-      ? window.VisableI18n.t('checksClearedAlert', null, '서류 체크 상태가 초기화되었습니다.')
-      : '서류 체크 상태가 초기화되었습니다.';
-    window.alert(alertMsg);
-  }
-});
-
 // Operator Mode Toggle
 $('operator-mode-toggle').addEventListener('click', function () {
   toggleOperatorMode();
@@ -2518,6 +2578,11 @@ $('export-office-drafts').addEventListener('click', exportOffice);
 // Language select & synchronization (R4)
 $('lang-select').addEventListener('change', function (e) {
   var newLang = e.target.value;
+  if (!state.operator_mode && !state.preview) {
+    var url = new URL(location.href);
+    url.searchParams.set('lang',newLang);
+    history.replaceState(history.state,'',url.href);
+  }
   if (window.VisableI18n) {
     window.VisableI18n.setLocale(newLang);
   } else {
@@ -2561,5 +2626,6 @@ window.__VISABLE_INTERNALS = {
   state: state
 };
 
-load();
+// The CLI benchmarks evaluate the pure search helpers with no browser page.
+if (document.documentElement) load();
 })();

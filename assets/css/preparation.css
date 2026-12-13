@@ -201,3 +201,16 @@ footer{padding-bottom:6rem}
 @media(min-width:761px) {
   body:has(#tasks.is-empty) :is(#shell, #stay, footer) {max-width:900px}
 }
+
+/* One compact list for saved, non-authoritative scenario checklists. */
+.saved-lists {margin-block:1rem; overflow-wrap:anywhere}
+.saved-lists summary {font-weight:650;min-height:44px;line-height:1.5;padding:.6rem 0}
+.saved-list {border-block-start:1px solid var(--vs-line2);padding-block:.65em;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}
+.saved-list a {flex:1 1 13rem;display:block;min-width:0;padding:.4rem 0;font-weight:600;text-decoration:none}
+.saved-list a:hover {text-decoration:underline}
+.saved-list :is(small,bdi,span) {display:block;line-height:1.55}
+.saved-list small {margin-block-start:.25em;font-weight:400}
+.saved-list button {min-height:44px}
+.permanent-notice { border-inline-start:3px solid var(--vs-ac); margin-block:1rem; padding-inline-start:1rem; overflow-wrap:anywhere; }
+.permanent-notice p { margin-block:0 .25rem; }
+.permanent-notice a { display:inline-flex; align-items:center; min-height:44px; margin-inline-end:1rem; max-width:100%; }
