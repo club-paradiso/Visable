@@ -145,10 +145,20 @@ const ew = enforcementDom.window;
 ew.HTMLElement.prototype.scrollIntoView = function () {};
 const { extractStructuredCaseV2 } = require('../lib/enforcement-grounded-ai.js');
 let analyzeCalls = 0;
+const attempts = [];
+// Use both real scripts that run before the controller on enforcement.html.
+// A missing privacy guard must block a submission, not silently simulate consent.
+for (const file of ['identifier-guard', 'enforcement-copy']) {
+  ew.eval(readFileSync(new URL(`../assets/js/${file}.js`, import.meta.url), 'utf8'));
+}
+assert.equal(typeof ew.VisableHasIdentifier, 'function');
 ew.fetch = async (url, options) => {
   const body = JSON.parse(options.body);
   const result = url.endsWith('/extract') ? { case: extractStructuredCaseV2(body.text, body.assessmentDate) } : analyzeBaselineCase(body.caseData);
-  if (url.endsWith('/analyze')) analyzeCalls++;
+  if (url.endsWith('/analyze')) {
+    analyzeCalls++;
+    attempts.push({ baseline: body.baselineOnly, predict: body.includePrediction, raw: Object.hasOwn(body, 'text') });
+  }
   return { ok: true, headers: { get: () => 'application/json' }, json: async () => result };
 };
 ew.eval(src);
@@ -162,15 +172,31 @@ assert.equal(ed.body.dataset.enforcementStep, '2');
 ed.querySelector('#confirm-form').dispatchEvent(new ew.Event('submit', { bubbles: true, cancelable: true }));
 await new Promise(resolve => setTimeout(resolve, 30));
 assert.equal(ed.body.dataset.enforcementStep, '3');
-assert.equal(analyzeCalls, 2, 'return baseline, then attempt enrichment');
+assert.equal(analyzeCalls, 1, 'confirmation alone must only get the legal baseline');
+assert.deepEqual(attempts, [{ baseline: true, predict: undefined, raw: false }]);
+const optIn = ed.querySelector('#predict-once');
+assert(optIn && !optIn.disabled);
+assert.equal(optIn.textContent.trim(), '동의하고 한 번만 요청');
+optIn.click();
+await new Promise(resolve => setTimeout(resolve, 30));
+assert.equal(analyzeCalls, 2, 'return baseline, then attempt enrichment on explicit consent');
 assert(ed.querySelector('#result-root').textContent.includes('법령 기준'));
 assert(!ed.querySelector('#result-root .analysis-loading'), 'spinner must be replaced by results');
 assert.equal(ed.querySelector('#result-root').getAttribute('aria-busy'), 'false');
-const retry = [...ed.querySelectorAll('#result-root button')].find(b => b.textContent === 'AI 예상 다시 확인');
+const retry = [...ed.querySelectorAll('#result-root button')].find(b => b.textContent === '동의하고 다시 요청');
 assert(retry && !retry.disabled);
 retry.click();
 await new Promise(resolve => setTimeout(resolve, 30));
+assert.equal(analyzeCalls, 3, 'a new opt-in must request exactly one uncached prediction');
+const retryAgain = ed.querySelector('#predict-once');
+assert(retryAgain && !retryAgain.disabled);
+assert.equal(retryAgain.textContent.trim(), '동의하고 다시 요청');
+retryAgain.click();
+await new Promise(resolve => setTimeout(resolve, 30));
 assert.equal(analyzeCalls, 4, 'unavailable predictions must not be cached');
+assert.deepEqual(attempts.slice(1), Array(3).fill({ baseline: false, predict: true, raw: false }));
+assert(ed.querySelector('#result-root').textContent.includes('법령 기준'));
+assert.equal(ed.querySelector('#result-root').getAttribute('aria-busy'), 'false');
 enforcementDom.window.close();
 console.log('Full enforcement controller passed: input, confirmation, baseline, enrichment failure, enabled retry.');
 

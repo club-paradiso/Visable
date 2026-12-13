@@ -11,7 +11,15 @@ const skippedClarifications = new Set();
 let currentRequest = null;
 let displayedBaseline = null;
 let displayedResult = null;
-const copy = key => window.VisableEnforcementCopy.text(key);
+function copy(key) {
+  if (window.VisableEnforcementCopy?.text) return window.VisableEnforcementCopy.text(key);
+  // Only local edit / clear actions are available if the disclosure failed to load.
+  const english = (new URLSearchParams(location.search).get('lang') || document.documentElement.lang) !== 'ko';
+  if (key === 'confirmClear') return english ? 'Clear the draft?' : '작성 중인 내용을 지울까요?';
+  if (key === 'replace') return english ? 'Replace the draft with the example?' : '예시로 바꿀까요?';
+  return english ? 'Your text was not sent. Check your connection and reopen this page.' :
+    '안내를 불러오지 못해 전송하지 않았습니다. 연결을 확인하고 다시 열어 주세요.';
+}
 
 function cancelRequest() {
   analysisSequence++;
@@ -890,7 +898,7 @@ function emptyDispositionHtml(baseline, prediction) {
     : prediction.status === 'NOT_REQUESTED'
       ? '적용 가능성이 있는 처분을 법령에서 확인하세요. 실제로 어떤 처분을 받을지는 결정되지 않았습니다.'
     : prediction.status === 'UNAVAILABLE'
-      ? 'AI 예상을 이번에 받지 못해 처분 가능성 순위는 비워 두었어요. 아래 “AI 예상 다시 확인”으로 다시 시도할 수 있어요.'
+      ? 'AI 예상을 이번에 받지 못해 처분 가능성 순위는 비워 두었어요. 다시 요청하려면 전송할 항목을 확인하고 동의해 주세요.'
       : '이 사실관계만으로는 가장 유력한 처분을 하나로 좁히기 어려웠어요.';
   return `<p class="subtle">${escapeHtml(reason)}</p>
     ${allowed.length ? `<div class="legal-dispositions">
@@ -1326,6 +1334,11 @@ $('#case-form').addEventListener('submit', async (event) => {
   const text = input.value.trim();
   const error = $('#input-error');
   setError(error);
+  if (typeof window.VisableHasIdentifier !== 'function' || !window.VisableEnforcementCopy?.text) {
+    setError(error, copy('blocked'));
+    input.focus();
+    return;
+  }
   if (!text || text.length > 3000 || window.VisableHasIdentifier(text)) {
     input.setAttribute('aria-invalid', 'true');
     setError(error, text ? copy('privacy') : copy('empty'));

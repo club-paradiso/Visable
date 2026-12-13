@@ -230,3 +230,23 @@ test('returning to input never lets a deferred focus handler steal a new edit',a
   });
   expect(state).toBe(true);
 });
+
+for (const script of ['identifier-guard','enforcement-copy']) {
+  test('an unavailable '+script+' blocks submission and preserves the unsent text',async({page})=>{
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const requests=await localEnforcement(page);
+    await page.route('**/assets/js/'+script+'.js*',route=>route.abort());
+    await page.goto('/enforcement.html?lang=en');
+    const input=page.locator('#case-text');
+    await input.fill('D-2 study, 18 days of work.');
+    await page.click(submit);
+    await expect(page.locator('#input-error')).toBeVisible();
+    await expect(page.locator('#input-error')).toContainText('not sent');
+    await expect(input).toHaveValue('D-2 study, 18 days of work.');
+    await expect(input).toBeFocused();
+    await expect(page.locator('body')).toHaveAttribute('data-enforcement-step','1');
+    expect(requests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
