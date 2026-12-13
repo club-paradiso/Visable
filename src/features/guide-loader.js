@@ -173,10 +173,14 @@ function progress(host, retry = null) {
 // on window. Only the most recent still-open request may populate its body.
 function opener(host, overlay, load) {
   let revision = 0;
-  overlay.addEventListener('visable:close', () => {
+  const invalidate = () => {
     revision++;
     clear(host);
-  });
+  };
+  // The real API is callable between script evaluation and script.onload.
+  // A second open in that interval must win over the first pending request.
+  overlay.addEventListener('visable:guide-open', invalidate);
+  overlay.addEventListener('visable:close', invalidate);
   return function open(options) {
     const request = ++revision;
     const current = () => revision === request && overlay.classList.contains('active');

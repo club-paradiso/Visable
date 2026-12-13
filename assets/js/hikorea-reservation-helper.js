@@ -2444,6 +2444,9 @@
   function open(opts) {
     reset(opts || {});
     render();
+    // Opening via the installed API supersedes a still-pending first visit.
+    // A language-only render must not cancel the pending visa prefill.
+    if (container) container.dispatchEvent(new Event('visable:guide-open'));
   }
 
   var container = document.getElementById('hikoreaGuideOverlay');

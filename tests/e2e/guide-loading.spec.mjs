@@ -218,3 +218,23 @@ test('a slow guide requested during startup cannot hold the whole page load open
     guide.release();
   }
 });
+
+test('selecting a status as the reservation guide arrives keeps the last wizard open', async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 844 });
+  await page.goto(directory);
+  // A second entry from a detail page can see the real API after evaluation
+  // but before the first, general-purpose load handler has resolved.
+  await page.evaluate((file) => {
+    document.addEventListener('load', (event) => {
+      const el = event.target;
+      if (el instanceof HTMLScriptElement && new URL(el.src, location.href).pathname.endsWith('/' + file)) {
+        window.ParadisoReservationHelper.open({ visaCode: 'F-4-11' });
+      }
+    }, true);
+  }, visit);
+  await tool(page, 'reservation').click();
+  const box = modal(page, 'hikoreaGuideOverlay');
+  await expect(box.locator('[data-guide-progress]')).toHaveCount(0);
+  await expect(box.locator('[data-prh-field="purpose"][data-prh-value="registration"]')).toBeVisible();
+  await expect(box.locator('[aria-busy=true]')).toHaveCount(0);
+});
