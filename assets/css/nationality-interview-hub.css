@@ -49,17 +49,17 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 :focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 4px; }
 
 /* ── Top bar ── */
-.ni-topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem clamp(0.9rem, 3vw, 1.6rem); background: color-mix(in srgb, var(--bg0) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--bd2); }
+.ni-topbar { position: relative; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem clamp(0.9rem, 3vw, 1.6rem); background: color-mix(in srgb, var(--bg0) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--bd2); }
 .ni-back { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.9rem; color: var(--t1); text-decoration: none; padding: 0.4rem 0.6rem; border-radius: var(--r-sm); }
 .ni-back:hover { background: var(--bg2); }
 .ni-topbar-ctl { display: flex; gap: 0.4rem; position: relative; }
-.ni-lang-note { position: absolute; top: 100%; inset-inline-end: 0; margin-top: 0.3rem; z-index: 60; max-width: 280px; padding: 0.35rem 0.55rem; border: 1px solid var(--bd); border-radius: var(--r-sm); background: var(--bg1); box-shadow: var(--sh2); font-size: .75rem; line-height: 1.45; font-weight: 400; color: var(--t3); text-align: start; }
+.ni-lang-note { padding: 4px 16px; margin:0; text-align:center; font-size:.9rem; line-height:1.5; color:var(--t2); }
 .ni-ctl { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 0.7rem; border: 1px solid var(--bd); background: var(--bg1); color: var(--t1); border-radius: var(--r-sm); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .ni-ctl:hover { background: var(--bg2); }
 
 /* ── Layout ── */
 .ni-wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 clamp(0.9rem, 3vw, 1.6rem); }
-.ni-block { padding: clamp(1.6rem, 4vw, 2.6rem) 0; border-top: 1px solid var(--bd2); }
+.ni-block { padding-block:clamp(1.25rem, 3vw, 2rem); border-top: 1px solid var(--bd2); }
 .ni-block:first-of-type { border-top: 0; }
 .ni-section-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.6rem 0.9rem; margin: 0 0 0.5rem; }
 .ni-section-h h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
@@ -75,7 +75,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-hero-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.3rem; }
 
 /* ── Section nav ── */
-.ni-nav { position: sticky; top: 53px; z-index: 40; display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.5rem clamp(0.9rem, 3vw, 1.6rem); background: color-mix(in srgb, var(--bg0) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--bd2); scrollbar-width: thin; }
+.ni-nav { position: sticky; top: 0; z-index: 40; display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.5rem clamp(0.9rem, 3vw, 1.6rem); background: color-mix(in srgb, var(--bg0) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--bd2); scrollbar-width: thin; }
 .ni-nav a { white-space: nowrap; font-size: 0.84rem; font-weight: 700; color: var(--t2); text-decoration: none; padding: 0.4rem 0.7rem; border-radius: 999px; }
 .ni-nav a:hover { background: var(--bg2); color: var(--t1); }
 /* 모바일에서 뒤로가기 36px, 네비 링크 34px 로 손가락 대상보다 작았다.
@@ -126,7 +126,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 
 /* ── Filter bar ── */
 .ni-filterbar { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin: 0 0 1.1rem; }
-.ni-search { flex: 1 1 220px; min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--bd); border-radius: var(--r-md); background: var(--bg1); color: var(--t1); font: inherit; }
+.ni-search { min-width:0; max-width:100%; flex: 1 1 220px; min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--bd); border-radius: var(--r-md); background: var(--bg1); color: var(--t1); font: inherit; }
 /* ::placeholder 규칙이 없어 브라우저 기본 #757575 로 떨어졌고, 다크 입력창
    (#113B32) 위에서 2.69:1 로 AA 미달이었다. --t2 는 6.75:1. */
 .ni-search::placeholder, .ni-textarea::placeholder { color: var(--t2); opacity: 1; }
@@ -154,7 +154,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 
 /* ── Interview room tabs ── */
 .ni-roomtabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.3rem; }
-.ni-roomtab { min-height: 44px; padding: 0 1rem; border: 1px solid var(--bd); border-radius: 999px; background: var(--bg1); color: var(--t2); font: inherit; font-weight: 700; cursor: pointer; }
+.ni-roomtab { min-height:44px; padding:6px .65rem; font-size:.94rem; line-height:1.45; border: 1px solid var(--bd); border-radius: 999px; background: var(--bg1); color: var(--t2); font: inherit; font-weight: 700; cursor: pointer; }
 .ni-roomtab[aria-selected="true"] { background: var(--ac); border-color: var(--ac); color: #fff; }
 .ni-panel[hidden] { display: none; }
 
@@ -173,7 +173,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-disclosure > div { display: grid; gap: 0.5rem; padding-top: 0.6rem; }
 
 /* ── Mock interview ── */
-.ni-mock { display: grid; gap: 1rem; max-width: 760px; }
+.ni-mock { display: grid; grid-template-columns:minmax(0,1fr); gap:.7rem; max-width: 760px; }
 .ni-mock-q { padding: 1.1rem 1.2rem; background: var(--bg1); border: 1px solid var(--bd); border-radius: var(--r-lg); box-shadow: var(--shCard); }
 .ni-mock-q .ni-q-text { margin-bottom: 0.4rem; }
 .ni-textarea { width: 100%; min-height: 130px; padding: 0.8rem 0.9rem; border: 1px solid var(--bd); border-radius: var(--r-md); background: var(--bg1); color: var(--t1); font: inherit; resize: vertical; }
@@ -207,7 +207,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-empty { padding: 1.4rem; text-align: center; color: var(--t3); border: 1px dashed var(--bd); border-radius: var(--r-md); }
 
 @media (max-width: 720px) {
-  .ni-nav { top: 52px; }
+
   .ni-hero-cta .ni-btn, .ni-waymaker-cta .ni-btn { flex: 1 1 100%; }
   .ni-grid { grid-template-columns: 1fr; }
 }
@@ -218,3 +218,75 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-chip, .ni-btn { min-height: 44px; display: inline-flex; align-items: center; }
 .ni-source-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ni-wrap details > summary { padding-block: 11px; }
+
+/* A section opens in place. Only the section switcher sticks on a long page. */
+.ni-nav[hidden],.ni-block[hidden],#niStart[hidden],.ni-btn[hidden] { display:none; }
+.ni-nav { align-items:center; flex-wrap:wrap; gap:0 4px; padding-block:4px; }
+#niJump { display:none; }
+.ni-nav a[aria-current] { color:var(--vp-green); text-decoration:underline; text-underline-offset:6px; }
+#langToggle { font-size:16px; width:8.6rem; padding-inline:6px; }
+body.product-nationality-hub .ni-brand-group { flex-wrap:nowrap; gap:4px; }
+.ni-back { white-space:nowrap; }
+.ni-topbar-ctl { min-width:0; }
+:is(.ni-block,.ni-block :focus-visible) { scroll-margin-block-start:76px; }
+#main { overflow-wrap:anywhere; }
+.ni-roomtabs button,.ni-tabs button { max-width:100%; }
+.ni-hero h1 { line-height:1.22; letter-spacing:-.025em; text-wrap:balance; }
+.ni-hubgrid { display:grid; grid-template-columns:1fr 1fr; gap:0 40px; }
+.ni-hubcard { display:grid; gap:6px; text-decoration:none; color:var(--vp-ink); align-content:start; border-top:1px solid var(--vp-line); padding-block:18px; }
+.ni-hubcard-title { font-weight:720; font-size:18px; }
+.ni-hubcard-title::after { content:' →'; color:var(--vp-green); }
+.ni-hubcard:hover .ni-hubcard-title,.ni-coachband:hover strong { text-decoration:underline; text-underline-offset:5px; }
+.ni-hubcard-body,.ni-coachband-text span { color:var(--vp-ink-2); font-size:16px; }
+.ni-coachband { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; text-decoration:none; color:var(--vp-ink); border-top:1px solid var(--vp-line); padding-block:22px; }
+.ni-coachband-text { display:grid; gap:6px; }
+.ni-coachband-cta { color:var(--vp-green); font-weight:650; }
+.ni-page-foot { margin-top:24px; font-size:14px; line-height:1.6; color:var(--vp-ink-2); }
+.ni-progress { display:flex; gap:4px 16px; flex-wrap:wrap; align-items:center; color:var(--vp-ink-2); font-size:15px; line-height:1.5; margin-bottom:10px; }
+.ni-progress output { font-weight:650; }
+.ni-progress button { min-height:44px; font:inherit; font-weight:650; color:var(--vp-green); border:0; background:none; padding:0; text-decoration:underline; cursor:pointer; }
+.ni-progress button:disabled { display:none; }
+.ni-ctl,.ni-nav a,.ni-tab,.ni-roomtab,.ni-btn { white-space:normal; line-height:1.4; max-width:100%; }
+#mockLabel,#mockDraft,#mockPrivacy,.ni-mock-q .ni-q-detail { font-size:16px; line-height:1.55; }
+#mockDraft,#mockPrivacy { margin:0; color:var(--vp-ink-2); }
+.ni-mock-actions button,.ni-share button { flex:1 1 auto; padding:10px 14px; }
+.ni-mock-actions button:disabled,.ni-share button:disabled { background:var(--vp-paper); color:var(--vp-ink-3); cursor:default; }
+.ni-share { border-top:1px solid var(--vp-line); padding-block:14px; }
+.ni-share label { display:flex; align-items:center; gap:.7rem; min-height:48px; padding:8px 0; font-size:16px; cursor:pointer; }
+.ni-share input { flex-shrink:0; width:20px; height:20px; margin:0; accent-color:var(--vp-green); }
+.ni-ai-label { color:var(--vp-green); font-weight:720; }
+#qMore { margin-top:20px; width:100%; }
+#qGrid .ni-q-detail,.ni-card p,.ni-q-en,.ni-source-summary,.ni-flow li,.ni-feedback { font-size:16px; line-height:1.6; }
+.ni-ctl:focus-visible,.ni-nav a:focus-visible,.ni-block :focus-visible,#niJump:focus-visible { outline:3px solid var(--vp-green); outline-offset:2px; }
+.ni-block h2[tabindex]:focus,.ni-q-text[tabindex]:focus { outline:0; text-decoration:underline; text-underline-offset:4px; }
+@media (max-width:1200px) {
+  .ni-nav a:not(#niHome) { display:none; }
+  .ni-nav #niHome { flex-shrink:0; padding-inline:6px; }
+  .ni-nav { flex-wrap:nowrap; }
+  #niJump { display:block; min-width:0; flex:1; height:44px; padding-inline:4px; border:0; color:var(--vp-ink); background:var(--vp-paper); font:inherit; font-size:16px; }
+}
+@media(max-width:700px) {
+  .ni-hubgrid { grid-template-columns:minmax(0,1fr); }
+  .ni-topbar { gap:6px; }
+  .ni-topbar-ctl { gap:5px; }
+  #langToggle { width:clamp(94px,26vw,110px); font-size:15px; }
+  .ni-topbar .ni-back { display:inline-flex; justify-content:center; align-items:center; font-size:14px; white-space:nowrap; min-height:44px; padding:4px; }
+  .ni-topbar .ni-ctl { padding-inline:4px; }
+  .ni-block .ni-filterbar .ni-search { min-height:46px; width:100%; font-size:16px; }
+  .ni-mock-actions .ni-btn-primary { flex-basis:100%; }
+  .ni-progress { justify-content:space-between; }
+  .ni-block .ni-roomtab { font-size:15px; }
+}
+@media (max-width:365px) {
+  body.product-nationality-hub .ni-brand-group { gap:0; }
+  .ni-topbar .vs-brand-logo { width:68px; }
+  .ni-topbar #langToggle { width:88px; font-size:14px; }
+  .ni-topbar .ni-back { font-size:13px; padding:0 1px; }
+}
+@media (max-height:480px) {
+  body.product-nationality-hub .ni-nav { position:static; }
+}
+.ni-flow-jump { display:inline-flex; align-items:center; min-height:44px; color:var(--vp-green); font-weight:680; }
+#mockPrivacy { padding-inline-start:10px; border-inline-start:3px solid var(--vp-line-strong); }
+#qGrid .ni-q-card { min-width:0; }
+#mockFeedback:not(:empty) { border-top:1px solid var(--vp-line); padding-top:10px; }

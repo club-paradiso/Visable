@@ -998,6 +998,8 @@
     return '';
   }
   var lang = (function () {
+    var requested=resolveLang(new URLSearchParams(location.search).get('lang'));
+    if (requested) return requested;
     try {
       var resolved = resolveLang(localStorage.getItem('paradiso:language') || '');
       if (resolved) return resolved;
@@ -1017,8 +1019,13 @@
   }
   function el(id) { return document.getElementById(id); }
   function safeUrl(raw) {
-    try { var u = new URL(raw); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '#'; }
-    catch (e) { return '#'; }
+    try {
+      var u=new URL(raw);
+      var hosts=['www.law.go.kr','www.immigration.go.kr','mojminwon.moj.go.kr','www.hikorea.go.kr',
+        'www.socinet.go.kr','www.kiiptest.org','www.moj.go.kr','gwanbo.go.kr','easylaw.go.kr','youtube.com','www.youtube.com'];
+      if (u.protocol==='https:' && !u.username && !u.password && hosts.includes(u.host)) return esc(u.href);
+    } catch (_) {}
+    return '';
   }
   function getJson(path) {
     return fetch(path, { cache: 'no-store' }).then(function (r) {
@@ -1051,25 +1058,7 @@
   var sourceById = {};
 
   /* ----------------------------------------------------------- i18n apply */
-  // Full canonical site locale cycle, in index.html LANGUAGE_OPTIONS order. The
-  // toggle must advance through EVERY site locale (not a ko/en/zh subset) so a
-  // click starting from a globally-stored ja/vi/etc. lands on the genuine next
-  // locale instead of overwriting the shared paradiso:language key with a
-  // coerced value and destroying the user's real choice.
   var LANG_ORDER = ['ko', 'en', 'zh-CN', 'zh-TW', 'ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
-  var LANG_SHORT = {
-    ko: '한', en: 'EN', 'zh-CN': '简', 'zh-TW': '繁', ja: '日', vi: 'VI',
-    tl: 'TL', id: 'ID', ru: 'RU', fr: 'FR', es: 'ES', ar: 'ع', de: 'DE', tr: 'TR', uk: 'UK'
-  };
-  // Locales this page renders natively (I18N packs; zh-TW is a display layer over
-  // zh-CN). A selected locale outside this set keeps its selection but renders via
-  // the ko fallback in t(), flagged by the note below — never silently coerced.
-  // Derive from the locales that actually have an I18N pack (plus zh-TW, a
-  // display layer over zh-CN) — NOT SUPPORTED_LANGS, which also lists locales
-  // the page accepts but has no pack for (e.g. tr/uk). Those fall back to ko in
-  // t(), so they must be flagged untranslated and get the note below.
-  var LANG_TRANSLATED = { 'zh-TW': true };
-  for (var _lk in I18N) { if (Object.prototype.hasOwnProperty.call(I18N, _lk)) LANG_TRANSLATED[_lk] = true; }
   // Selected site locale — may differ from the content `lang` (zh-TW selects
   // zh-CN content + the Traditional display layer).
   function selectedLang() { return langTrad ? 'zh-TW' : lang; }
@@ -1078,7 +1067,7 @@
     var holder = lt ? lt.parentElement : null;
     if (!holder) return;
     var note = el('niLangNote');
-    var untranslated = sel !== 'ko' && !LANG_TRANSLATED[sel];
+    var untranslated = sel !== 'ko';
     if (untranslated) {
       if (!note) {
         note = document.createElement('div');
@@ -1086,13 +1075,84 @@
         note.className = 'ni-lang-note';
         note.setAttribute('role', 'note');
         note.setAttribute('data-s2t', 'off');
-        holder.appendChild(note);
+        document.querySelector('.ni-topbar').insertAdjacentElement('afterend',note);
       }
-      note.textContent = '이 페이지는 선택한 언어 번역 준비 중입니다 · This page is not yet translated into the selected language.';
+      note.textContent = labels().fallback;
     } else if (note) {
       note.remove();
     }
   }
+  const localeNames = ['한국어','English','简体中文','繁體中文','日本語','Tiếng Việt','Tagalog','Bahasa Indonesia','Русский','Français','Español','العربية','Deutsch','Türkçe','Українська'];
+  const controls = () => window.VisableInterviewText(selectedLang());
+  const shared = () => window.VisableJourneyText(selectedLang());
+  const labels = () => window.VisableNationalityText(selectedLang());
+  const sectionIds=['about','laws','flow','interview','kiip','videos','waymaker'];
+  function activeSection(){
+    const id=location.hash.slice(1);
+    return sectionIds.includes(id) ? id : '';
+  }
+  function showSection(move) {
+    const id=activeSection();
+    const nav=document.querySelector('.ni-nav');
+    el('niStart').hidden=!!id;
+    nav.hidden=!id;
+    for (const key of sectionIds){
+      el(key).hidden=key!==id;
+      const link=nav.querySelector('a[href="#'+key+'"]');
+      if (key===id) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    el('niJump').value='';
+    document.title=(id ? t(id+'.title') : t('hero.kicker'))+' | Visable';
+    if (id!=='interview') cancelCoach();
+    if (id && !mounted.has(id)){
+      if (id==='about') {renderGuideFilters();renderGuides();}
+      if (id==='laws') {renderSourceTabs();renderSources();}
+      if (id==='flow') renderFlow(el('flowSelect').value);
+      if (id==='kiip') renderKiip();
+      if (id==='videos') renderVideos();
+      if (id==='interview') selectRoom();
+      mounted.add(id);
+    }
+    if (move){
+      window.scrollTo(0,0);
+      const target=document.querySelector(id ? '#'+id+' h2' : '#niStart h1');
+      target.tabIndex=-1;
+      target.focus({preventScroll:true});
+    }
+  }
+  function setupLabels(){
+    const choice=el('langToggle');
+    choice.setAttribute('aria-label',controls().language);
+    choice.replaceChildren(...LANG_ORDER.map((code,i)=>new Option(localeNames[i],code,false,code===selectedLang())));
+    el('brightToggle').setAttribute('aria-label',controls().light);
+    el('niHome').textContent='← '+shared().all;
+    const jump=el('niJump');
+    jump.replaceChildren(new Option(labels().sections,''));
+    jump.setAttribute('aria-label',labels().sections);
+    document.querySelector('.ni-nav').setAttribute('aria-label',labels().sections);
+    for (const key of sectionIds){
+      const title=t(key+'.title');
+      document.querySelector('.ni-nav a[href="#'+key+'"]').textContent=title;
+      jump.add(new Option(title,key));
+      const card=document.querySelector('.ni-hubcard[href="#'+key+'"]');
+      if (card){
+        card.querySelector('.ni-hubcard-title').textContent=title;
+        const summary=card.querySelector('.ni-hubcard-body');
+        if (!summary.dataset.ko) summary.dataset.ko=summary.textContent;
+        summary.textContent=lang==='ko'?summary.dataset.ko:t(key+'.intro');
+      }
+    }
+    document.querySelector('.ni-coachband-text strong').textContent=t('waymaker.title');
+    document.querySelector('.ni-coachband-text span').textContent=t('waymaker.note');
+    document.querySelector('.ni-coachband-cta').textContent=t('waymaker.ctaGuide')+' →';
+    el('guideSearch').placeholder=shared().search;
+    el('guideSearch').setAttribute('aria-label',t('about.title')+' · '+shared().search);
+    for (const [id,key] of [['guideFilters','about'],['sourceTabs','laws'],['flowSelect','flow'],['roomTabs','interview']])
+      el(id).setAttribute('aria-label',t(key+'.title'));
+    document.querySelector('.ni-hubgrid').setAttribute('aria-label',labels().sections);
+  }
+
   function applyStatic() {
     document.documentElement.lang = langTrad ? 'zh-TW' : lang;
     applyTradLayer(langTrad);
@@ -1103,7 +1163,9 @@
       if (val != null) nodes[i].textContent = val;
     }
     var cur = selectedLang();
-    var lt = el('langToggle'); if (lt) { lt.textContent = LANG_SHORT[cur] || LANG_SHORT.ko; lt.setAttribute('data-s2t', 'off'); }
+    document.documentElement.dir=RTL_LANGS[lang]?'rtl':'ltr';
+    el('langToggle').setAttribute('data-s2t','off');
+    setupLabels();
     updateLangNote(cur);
   }
 
@@ -1129,18 +1191,24 @@
       b.className = 'ni-chip'; b.type = 'button';
       b.setAttribute('aria-pressed', guideFilter === g.id ? 'true' : 'false');
       b.textContent = g[lang] || g.ko;
-      b.addEventListener('click', function () { guideFilter = g.id; renderGuideFilters(); renderGuides(); });
+      b.addEventListener('click', function () { guideFilter = g.id; renderGuideFilters(); renderGuides(); box.querySelector('[aria-pressed=true]').focus(); });
       box.appendChild(b);
     });
   }
   function renderGuides() {
-    var q = (el('guideSearch').value || '').trim().toLowerCase();
+    var q=normalize(el('guideSearch').value);
+    var aliases = {
+      naturalization:'귀화', citizenship:'국적', marriage:'혼인', restoration:'국적회복',
+      interview:'면접', dual:'복수국적', recovery:'국적회복', 归化:'귀화', 歸化:'귀화', 帰化:'귀화',
+      nhaptich:'귀화', 'nhậptịch':'귀화', naturalisation:'귀화'
+    };
+    if (Object.hasOwn(aliases,q)) q=aliases[q];
     var grid = el('guideGrid'); grid.innerHTML = '';
     var list = DATA.guides.filter(function (g) {
       if (guideFilter !== 'all' && groupOf(g.category) !== guideFilter) return false;
       if (!q) return true;
       var hay = (g.title_ko + ' ' + g.short_summary_ko + ' ' + g.who_it_is_for_ko + ' ' + g.category).toLowerCase();
-      return hay.indexOf(q) >= 0;
+      return normalize(hay).includes(q);
     });
     if (!list.length) { grid.innerHTML = '<p class="ni-empty">' + esc(t('noResults')) + '</p>'; return; }
     list.forEach(function (g) {
@@ -1150,7 +1218,7 @@
         : '<span class="ni-badge ni-badge-warn">' + esc(t('confirmNeeded')) + '</span>';
       var lawChips = (g.related_laws || []).concat(g.related_sources || []).map(function (id) {
         var s = sourceById[id]; if (!s) return '';
-        return '<a class="ni-chip" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title_ko) + ' ↗</a>';
+        return '<a class="ni-chip" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(referenceTitle(s)) + ' ↗</a>';
       }).join('');
       var card = document.createElement('article');
       card.className = 'ni-card';
@@ -1167,6 +1235,15 @@
           '<p class="ni-source-caution"><b>' + esc(t('caution')) + ':</b> ' + esc(g.caution_ko) + '</p>' +
           (lawChips ? '<div class="ni-card-foot"><span class="ni-badge ni-badge-neutral">' + esc(t('relatedSources')) + '</span>' + lawChips + '</div>' : '') +
         '</div></details>';
+      const step=document.createElement('a');
+      step.href='#flow';
+      step.className='ni-flow-jump';
+      step.textContent=t('flow.title')+' →';
+      step.onclick=function(){
+        el('flowSelect').value=g.id;
+        mounted.delete('flow');
+      };
+      card.querySelector('.ni-disclosure>div').append(step);
       grid.appendChild(card);
     });
   }
@@ -1199,10 +1276,18 @@
       var b = document.createElement('button');
       b.className = 'ni-tab'; b.type = 'button'; b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', sourceTab === tb.id ? 'true' : 'false');
+      b.id='source-'+tb.id;
+      b.tabIndex=sourceTab===tb.id?0:-1;
+      b.setAttribute('aria-controls','sourceList');
+      if (sourceTab===tb.id) el('sourceList').setAttribute('aria-labelledby',b.id);
       b.textContent = tb[lang] || tb.ko;
-      b.addEventListener('click', function () { sourceTab = tb.id; renderSourceTabs(); renderSources(); });
+      b.addEventListener('click', function () { sourceTab = tb.id; renderSourceTabs(); renderSources(); el(b.id).focus(); });
       box.appendChild(b);
     });
+  }
+  function referenceTitle(item) {
+    const title=(lang==='en' && item.title_en) || item.title_ko;
+    return item.id==='law-nationality-act-2026-amendment'?title.split(' (')[0]:title;
   }
   function renderSources() {
     var tab = SOURCE_TABS.filter(function (x) { return x.id === sourceTab; })[0];
@@ -1213,21 +1298,24 @@
     var box = el('sourceList');
     if (!list.length) { box.innerHTML = '<p class="ni-empty">' + esc(t('noResults')) + '</p>'; return; }
     box.innerHTML = list.map(function (s) {
+      const historical=s.id==='law-nationality-act-2026-amendment';
       var localWarn = (s.official_level === 'local_notice' || s.source_kind === 'local_notice')
         ? '<p class="ni-source-caution">⚠ ' + esc('지역 공지 예시 — 전국 공통 규칙으로 일반화할 수 없습니다.') + '</p>' : '';
       var secWarn = (s.source_kind === 'secondary_explainer')
         ? '<p class="ni-source-caution">⚠ ' + esc('보조 설명자료 — 1차 법령이 아닙니다.') + '</p>' : '';
       return '<div class="ni-source-card">' +
         '<div class="ni-source-top">' +
-          '<a class="ni-source-link" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title_ko) + '</a>' +
+          '<a class="ni-source-link" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(referenceTitle(s)) + '</a>' +
           levelBadge(s.official_level) +
           '<span class="ni-badge ni-badge-neutral">' + esc(kindLabel(s.source_kind)) + '</span>' +
         '</div>' +
-        '<p class="ni-source-summary">' + esc(s.summary_ko) + '</p>' +
+        (historical? '<p class="ni-source-caution">'+esc(labels().now)+'</p><details><summary>'+
+          esc(labels().recorded)+' · '+esc(s.checked_at)+'</summary><p lang="ko">'+esc(s.title_ko)+'</p>':'')+
+        '<p class="ni-source-summary" lang="ko" dir="ltr">' + esc(s.summary_ko) + '</p>' +
         localWarn + secWarn +
         '<p class="ni-source-caution">' + esc(s.caution_ko) + '</p>' +
         '<div class="ni-source-meta"><span>' + esc(s.publisher) + '</span><span>확인일 ' + esc(s.checked_at) + '</span>' +
-          '<span>' + esc((s.topic_tags || []).slice(0, 4).join(' · ')) + '</span></div>' +
+          '<span>' + esc((s.topic_tags || []).slice(0, 4).join(' · ')) + '</span></div>' + (historical?'</details>':'')+
       '</div>';
     }).join('');
   }
@@ -1239,14 +1327,14 @@
       var o = document.createElement('option'); o.value = g.id; o.textContent = g.title_ko; sel.appendChild(o);
     });
     sel.addEventListener('change', function () { renderFlow(sel.value); });
-    if (DATA.guides.length) renderFlow(DATA.guides[0].id);
+
   }
   function renderFlow(id) {
     var g = DATA.guides.filter(function (x) { return x.id === id; })[0];
     var box = el('flowView'); if (!g) { box.innerHTML = ''; return; }
     var srcChips = (g.related_sources || []).map(function (sid) {
       var s = sourceById[sid]; if (!s) return '';
-      return '<a class="ni-chip" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title_ko) + ' ↗</a>';
+      return '<a class="ni-chip" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(referenceTitle(s)) + ' ↗</a>';
     }).join('');
     box.innerHTML =
       '<div class="ni-card" style="gap:0.9rem;">' +
@@ -1269,22 +1357,47 @@
     { id: 'videos', key: 'rooms.videos', panel: 'panel-videos' }
   ];
   var activeRoom = 'understand';
+  const loadedRooms=new Set();
+  function bindTabList(id) {
+    el(id).addEventListener('keydown',function(event){
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      const tabs=Array.from(this.querySelectorAll('[role=tab]'));
+      const step=(event.key==='ArrowRight'?1:-1)*(RTL_LANGS[lang]?-1:1);
+      const index=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+        (tabs.indexOf(event.target)+step+tabs.length)%tabs.length;
+      event.preventDefault();
+      tabs[index]?.click();
+    });
+  }
   function renderRoomTabs() {
-    var box = el('roomTabs'); box.innerHTML = '';
+    const box=el('roomTabs');
+    box.replaceChildren();
     ROOM_TABS.forEach(function (tb) {
-      var b = document.createElement('button');
-      b.className = 'ni-roomtab'; b.type = 'button'; b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', activeRoom === tb.id ? 'true' : 'false');
-      b.textContent = t(tb.key);
-      b.addEventListener('click', function () { activeRoom = tb.id; selectRoom(); });
-      box.appendChild(b);
+      const b=document.createElement('button');
+      b.className='ni-roomtab';
+      b.type='button';
+      b.id='tab-'+tb.id;
+      b.setAttribute('role','tab');
+      b.setAttribute('aria-selected', String(activeRoom===tb.id));
+      b.setAttribute('aria-controls',tb.panel);
+      b.tabIndex=activeRoom===tb.id?0:-1;
+      el(tb.panel).setAttribute('aria-labelledby',b.id);
+      b.textContent=t(tb.key);
+      b.onclick=function(){activeRoom=tb.id;selectRoom();el(b.id).focus({preventScroll:true});};
+      box.append(b);
     });
   }
   function selectRoom() {
-    ROOM_TABS.forEach(function (tb) {
-      el(tb.panel).hidden = (tb.id !== activeRoom);
-    });
+    if (activeRoom!=='mock') cancelCoach();
+    ROOM_TABS.forEach(function (tb) {el(tb.panel).hidden=tb.id!==activeRoom;});
     renderRoomTabs();
+    updateProgress();
+    if (!loadedRooms.has(activeRoom)) {
+      const views={understand:renderUnderstand,topics:renderTopics,questions:renderQuestionsPanel,
+        mock:renderMockPanel,videos:renderVideos};
+      views[activeRoom]();
+      loadedRooms.add(activeRoom);
+    }
   }
 
   function renderUnderstand() {
@@ -1317,18 +1430,18 @@
   }
 
   /* practice question cards */
-  var qCat = 'all', qDiff = 'all';
+  var qCat = 'all', qDiff = 'all', qText = '', qLimit=6, qPick=null;
   function diffBadge(d) { return '<span class="ni-badge ni-badge-diff ni-badge-' + d + '">' + esc(t('difficulty.' + d)) + '</span>'; }
   function questionCardHtml(q) {
     var bad = (q.bad_answer_patterns || []).map(function (b) { return esc(b); }).join(' · ');
-    var labels = (q.labels || []).map(function (l) { return '<span class="ni-badge ni-badge-warn">' + esc(l) + '</span>'; }).join('');
+    var labels = '<span class="ni-badge ni-badge-warn">'+esc(t('badge.notOfficial'))+'</span>';
     var enLine = (lang === 'en' && q.question_en) ? '<p class="ni-q-en">' + esc(q.question_en) + '</p>' : '';
     return '<article class="ni-q-card">' +
       '<div class="ni-q-top"><span class="ni-badge ni-badge-neutral">' + esc(catLabel(q.category)) + '</span>' + diffBadge(q.difficulty) + labels + '</div>' +
-      '<p class="ni-q-text">' + esc(q.question_ko) + '</p>' + enLine +
+      '<p class="ni-q-text" lang="ko" dir="ltr">' + esc(q.question_ko) + '</p>' + enLine +
       '<details class="ni-disclosure"><summary>' + esc(t('guidance')) + '</summary><div>' +
-        '<p class="ni-q-detail"><b>' + esc(t('guidance')) + ':</b> ' + esc(q.answer_guidance_ko) + '</p>' +
-        '<p class="ni-q-detail"><b>' + esc(t('goodStructure')) + ':</b> ' + esc(q.good_answer_structure_ko) + '</p>' +
+        '<p class="ni-q-detail" lang="ko" dir="ltr"><b>' + esc(t('guidance')) + ':</b> ' + esc(q.answer_guidance_ko) + '</p>' +
+        '<p class="ni-q-detail" lang="ko" dir="ltr"><b>' + esc(t('goodStructure')) + ':</b> ' + esc(q.good_answer_structure_ko) + '</p>' +
         (bad ? '<p class="ni-q-bad"><b>' + esc(t('riskyPatterns')) + ':</b> ' + bad + '</p>' : '') +
       '</div></details>' +
       '<div class="ni-card-foot"><button class="ni-btn ni-btn-sm ni-btn-primary" type="button" data-practice="' + esc(q.id) + '">' + esc(t('practiceWaymaker')) + '</button></div>' +
@@ -1340,34 +1453,72 @@
     var diffOpts = '<option value="all">' + esc(t('allDiffs')) + '</option>' + ['easy', 'medium', 'hard'].map(function (d) { return '<option value="' + d + '">' + esc(t('difficulty.' + d)) + '</option>'; }).join('');
     el('panel-questions').innerHTML =
       '<div class="ni-filterbar">' +
-        '<input class="ni-search" id="qSearch" type="search" placeholder="' + esc(t('searchQ')) + '" aria-label="' + esc(t('searchQ')) + '">' +
+        '<input class="ni-search" id="qSearch" type="search" dir="auto" maxlength="90" autocomplete="off" placeholder="' + esc(t('searchQ')) + '" aria-label="' + esc(t('searchQ')) + '">' +
         '<label class="sr-only" for="qCat">' + esc(t('allCats')) + '</label><select class="ni-search" id="qCat" style="flex:0 1 180px;">' + catOpts + '</select>' +
         '<label class="sr-only" for="qDiff">' + esc(t('allDiffs')) + '</label><select class="ni-search" id="qDiff" style="flex:0 1 150px;">' + diffOpts + '</select>' +
-        '<button class="ni-btn ni-btn-sm" id="qRandom" type="button">🎲 ' + esc(t('randomQ')) + '</button>' +
-      '</div><div class="ni-grid" id="qGrid"></div>';
-    el('qSearch').addEventListener('input', renderQuestionGrid);
-    el('qCat').addEventListener('change', function () { qCat = this.value; renderQuestionGrid(); });
-    el('qDiff').addEventListener('change', function () { qDiff = this.value; renderQuestionGrid(); });
-    el('qRandom').addEventListener('click', function () {
-      var pool = filteredQuestions(); if (!pool.length) return;
-      var pick = pool[Math.floor(Math.random() * pool.length)];
-      el('qGrid').innerHTML = questionCardHtml(pick);
-    });
+        '<button class="ni-btn ni-btn-sm" id="qRandom" type="button">' + esc(t('randomQ')) + '</button>' +
+      '<button class="ni-btn ni-btn-sm" id="qReset" type="button">'+esc(shared().all)+'</button>'+
+      '<output id="qCount" aria-label="'+esc(t('rooms.questions'))+'"></output></div><div class="ni-grid" id="qGrid"></div>'+
+      '<button class="ni-btn" type="button" id="qMore"></button>';
+    el('qSearch').value=qText;
+    el('qCat').value=qCat;
+    el('qDiff').value=qDiff;
+    function search() {
+      qText=el('qSearch').value;
+      qCat=el('qCat').value;
+      qDiff=el('qDiff').value;
+      qLimit=6;
+      qPick=null;
+      renderQuestionGrid();
+    }
+    el('qSearch').oninput=search;
+    el('qCat').onchange=search;
+    el('qDiff').onchange=search;
+    el('qRandom').onclick=function () {
+      const pool=filteredQuestions();
+      if (!pool.length) return;
+      const remain=pool.filter(q=>!practiced.has(q.id) && q.id!==qPick);
+      const next=remain.length ? remain : pool;
+      qPick=next[Math.floor(Math.random()*next.length)].id;
+      renderQuestionGrid();
+      el('qGrid').querySelector('summary')?.focus();
+    };
+    el('qReset').onclick=function(){
+      el('qSearch').value='';
+      el('qCat').value=el('qDiff').value='all';
+      search();
+      el('qSearch').focus();
+    };
+    el('qMore').onclick=function(){
+      const previous=qLimit;
+      qLimit+=6;
+      renderQuestionGrid();
+      el('qGrid').querySelectorAll('summary')[previous]?.focus();
+    };
     renderQuestionGrid();
   }
+  const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[\s_-]+/g,'');
   function filteredQuestions() {
-    var s = (el('qSearch') && el('qSearch').value || '').trim().toLowerCase();
-    return DATA.questions.filter(function (q) {
-      if (qCat !== 'all' && q.category !== qCat) return false;
-      if (qDiff !== 'all' && q.difficulty !== qDiff) return false;
-      if (s && (q.question_ko + ' ' + (q.question_en || '') + ' ' + q.answer_guidance_ko).toLowerCase().indexOf(s) < 0) return false;
-      return true;
-    });
+    const s=normalize(qText);
+    return DATA.questions.filter(q=>(qCat==='all'||qCat===q.category) && (qDiff==='all'||qDiff===q.difficulty)
+        && (!s||[q.question_ko,q.question_en,q.answer_guidance_ko,q.category,catLabel(q.category)]
+            .some(term=>normalize(term).includes(s))));
   }
   function renderQuestionGrid() {
-    var list = filteredQuestions();
-    var grid = el('qGrid');
-    grid.innerHTML = list.length ? list.map(questionCardHtml).join('') : '<p class="ni-empty">' + esc(t('noResults')) + '</p>';
+    const list=filteredQuestions();
+    const visible=qPick?list.filter(q=>q.id===qPick):list.slice(0,qLimit);
+    const grid=el('qGrid');
+    const opened=Array.from(grid.querySelectorAll('details[open]'),d=>d.closest('article').dataset.q);
+    grid.innerHTML=visible.length?visible.map(questionCardHtml).join(''):'<p class="ni-empty">'+esc(t('noResults'))+'</p>';
+    grid.querySelectorAll('article').forEach(function(card,i){
+      card.dataset.q=visible[i].id;
+      if (opened.includes(visible[i].id)) card.querySelector('details').open=true;
+    });
+    el('qCount').textContent=visible.length+' / '+list.length;
+    el('qMore').hidden=!!qPick || visible.length===list.length;
+    el('qRandom').disabled=!list.length;
+    el('qReset').hidden=!(qText || qCat!=='all' || qDiff!=='all' || qPick);
+    el('qMore').textContent=shared().more+' ('+visible.length+'/'+list.length+')';
   }
 
   /* videos panel (shared markup with top-level section) */
@@ -1399,26 +1550,85 @@
     if (prev) pool = pool.filter(function (q) { return q.id !== prev; });
     return pool[Math.floor(Math.random() * pool.length)];
   }
+  // Nothing typed in practice persists outside the document. A question ID
+  // keys its own draft so a later response cannot attach to a new question.
+  const drafts=new Map();
+  const practiced=new Set();
+  function updateProgress() {
+    const box=el('niProgress');
+    box.innerHTML='<output>'+esc(controls().practiced)+' '+practiced.size+' / '+DATA.questions.length+'</output>'+
+      '<button type="button" id="niClear">'+esc(controls().clear)+'</button>';
+    el('niClear').disabled=!drafts.size && !practiced.size;
+    el('niClear').onclick=function(){
+      if (!confirm(controls().confirm)) return;
+      cancelCoach();
+      drafts.clear();
+      practiced.clear();
+      if (loadedRooms.has('mock')) renderMockPanel();
+      else el('panel-mock').replaceChildren();
+      updateProgress();
+    };
+  }
+  function recordPractice(){
+    practiced.add(mockQ.id);
+    updateProgress();
+  }
   function renderMockPanel() {
+    cancelCoach();
+    const copy=controls();
     el('panel-mock').innerHTML =
       '<div class="ni-mock">' +
         '<div class="ni-mock-q" id="mockQBox"></div>' +
-        '<label class="sr-only" for="mockAnswer">답변 입력</label>' +
-        '<textarea class="ni-textarea" id="mockAnswer" placeholder="' + esc(t('mock.placeholder')) + '"></textarea>' +
+        '<p id="mockPrivacy">'+esc(copy.privacy)+'</p>'+
+        '<label id="mockLabel" for="mockAnswer">'+esc(t('mock.placeholder'))+'</label>'+
+        '<textarea class="ni-textarea" id="mockAnswer" dir="auto" autocomplete="off" autocapitalize="off" '+
+         'spellcheck="false" maxlength="2000" aria-describedby="mockPrivacy mockDraft"></textarea>' +
+        '<p id="mockDraft">'+esc(copy.drafts)+'</p>'+
         '<div class="ni-mock-actions">' +
-          '<button class="ni-btn ni-btn-primary" id="mockWaymaker" type="button">' + esc(t('mock.startWaymaker')) + '</button>' +
-          '<button class="ni-btn" id="mockLocal" type="button">' + esc(t('mock.checkLocal')) + '</button>' +
+          '<button class="ni-btn ni-btn-primary" id="mockLocal" type="button">'+esc(copy.local)+'</button>'+
           '<button class="ni-btn" id="mockNext" type="button">' + esc(t('mock.next')) + '</button>' +
           '<button class="ni-btn" id="mockRetry" type="button">' + esc(t('mock.retry')) + '</button>' +
         '</div>' +
-        '<div class="ni-feedback" id="mockFeedback" aria-live="polite"></div>' +
+        '<div class="ni-share">'+
+          '<label><input id="mockShare" type="checkbox" autocomplete="off">'+esc(copy.share)+'</label>'+
+          '<button class="ni-btn" id="mockWaymaker" type="button" disabled>'+esc(t('mock.startWaymaker'))+'</button>'+
+          '<button class="ni-btn" id="mockCancel" type="button" hidden>'+esc(copy.cancel)+'</button></div>'+
+        '<div class="ni-feedback" id="mockFeedback" role="status" aria-live="polite" aria-atomic="true"></div>' +
       '</div>';
     if (!mockQ) mockQ = pickMockQuestion(null);
     drawMockQuestion();
-    el('mockNext').addEventListener('click', function () { mockQ = pickMockQuestion(mockQ.id); drawMockQuestion(); el('mockAnswer').value = ''; el('mockFeedback').innerHTML = ''; });
-    el('mockRetry').addEventListener('click', function () { el('mockAnswer').value = ''; el('mockFeedback').innerHTML = ''; el('mockAnswer').focus(); });
-    el('mockLocal').addEventListener('click', function () { showLocalFeedback(); });
-    el('mockWaymaker').addEventListener('click', function () { requestCoachFeedback(); });
+    const input=el('mockAnswer');
+    input.value=drafts.get(mockQ.id)||'';
+    input.oninput=function(){
+      cancelCoach();
+      el('mockFeedback').replaceChildren();
+      if (this.value) drafts.set(mockQ.id,this.value);
+      else drafts.delete(mockQ.id);
+      el('niClear').disabled=!drafts.size&&!practiced.size;
+    };
+    el('mockShare').onchange=()=>{
+      el('mockWaymaker').disabled=!el('mockShare').checked;
+    };
+    el('mockCancel').onclick=function(){ cancelCoach(); input.focus(); };
+    el('mockNext').onclick=function(){
+      const candidates=DATA.questions.filter(q=>q.id!==mockQ.id&&!practiced.has(q.id));
+      mockQ=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:pickMockQuestion(mockQ.id);
+      renderMockPanel();
+      focusQuestion();
+    };
+    el('mockRetry').onclick=function(){
+      input.value='';
+      input.oninput();
+      input.focus();
+    };
+    el('mockLocal').onclick=function(){cancelCoach();showLocalFeedback();};
+    el('mockWaymaker').onclick=requestCoachFeedback;
+  }
+  function focusQuestion(){
+    const question=el('mockQBox').querySelector('.ni-q-text');
+    question.tabIndex=-1;
+    question.focus({preventScroll:true});
+    question.scrollIntoView({block:'center'});
   }
   function drawMockQuestion() {
     var enLine = (lang === 'en' && mockQ.question_en) ? '<p class="ni-q-en">' + esc(mockQ.question_en) + '</p>' : '';
@@ -1426,7 +1636,7 @@
       '<div class="ni-q-top"><span class="ni-badge ni-badge-neutral">' + esc(t('mock.todayQ')) + '</span>' +
         '<span class="ni-badge ni-badge-neutral">' + esc(catLabel(mockQ.category)) + '</span>' + diffBadge(mockQ.difficulty) +
         '<span class="ni-badge ni-badge-warn">' + esc(t('badge.notOfficial')) + '</span></div>' +
-      '<p class="ni-q-text">' + esc(mockQ.question_ko) + '</p>' + enLine +
+      '<p class="ni-q-text" lang="ko" dir="ltr">' + esc(mockQ.question_ko) + '</p>' + enLine +
       '<p class="ni-q-detail">' + esc(mockQ.answer_guidance_ko) + '</p>';
   }
 
@@ -1484,6 +1694,7 @@
     var box = el('mockFeedback');
     var r = analyzeAnswer(ans);
     if (r.empty) { box.innerHTML = '<div class="ni-fb-card ni-fb-improve">' + esc(t('mock.noAnswer')) + '</div>'; return; }
+    recordPractice();
     var fb = buildLocalFeedback(r);
     box.innerHTML = localFeedbackHtml(fb.strengths, fb.improvements, fb.risky, r);
   }
@@ -1498,42 +1709,95 @@
   }
 
   // Waymaker coach: structured request with timeout + graceful fallback.
-  var coachPending = false; // in-flight guard: one /api/nationality-coach at a time
-  function requestCoachFeedback() {
-    if (coachPending) return; // ignore clicks while a request is in flight
-    var ans = el('mockAnswer').value;
-    var box = el('mockFeedback');
-    if (analyzeAnswer(ans).empty) { box.innerHTML = '<div class="ni-fb-card ni-fb-improve">' + esc(t('mock.noAnswer')) + '</div>'; return; }
-    box.innerHTML = '<div class="ni-loading"><span class="ni-spinner" aria-hidden="true"></span>' + esc(t('mock.loading')) + '</div>';
-    var btn = el('mockWaymaker');
-    coachPending = true;
-    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
-    // Re-enable on BOTH success and failure so the button never sticks; the last
-    // in-flight response can no longer be silently overwritten by a stale click.
-    var done = function () { coachPending = false; if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); } };
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 14000);
-    var payload = {
-      mode: 'naturalization_interview_prep', lang: lang,
-      category: mockQ.category, difficulty: mockQ.difficulty,
-      question: mockQ.question_ko, answer: ans,
-      is_official_past_question: false,
-      disclaimer: 'practice guidance only; not official adjudication'
+  let pendingCoach=null;
+  function consentOff(){
+    if (!el('mockShare')) return;
+    el('mockShare').checked=false;
+    el('mockShare').disabled=false;
+    el('mockWaymaker').disabled=true;
+    el('mockWaymaker').removeAttribute('aria-busy');
+    el('mockCancel').hidden=true;
+  }
+  function cancelCoach(){
+    consentOff();
+    if (!pendingCoach) return;
+    const request=pendingCoach;
+    pendingCoach=null;
+    clearTimeout(request.timer);
+    request.controller.abort();
+    el('mockFeedback')?.replaceChildren();
+  }
+  function privateText(raw){
+    const value=raw.normalize('NFKC');
+    return /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(value) ||
+      /\d{6}\s*-?\s*[1-8]\d{6}|\d{2,4}[ .-]?\d{3,4}[ .-]?\d{4}|\d{9,}/.test(value) ||
+      /(?:^|[^a-z0-9])(?:[a-z]\d{3}[a-z]\d{4}|[a-z]{1,2}\d{7,9})(?![a-z0-9])/i.test(value);
+  }
+  async function requestCoachFeedback(){
+    if (pendingCoach || !el('mockShare').checked) return;
+    const ans=el('mockAnswer').value;
+    const box=el('mockFeedback');
+    consentOff();
+    if (analyzeAnswer(ans).empty) { box.textContent=t('mock.noAnswer');return; }
+    if (privateText(ans) || ans.length>2000) {
+      box.textContent=controls().privacy;
+      el('mockAnswer').focus();
+      return;
+    }
+    if (typeof AbortController!=='function'){renderCoachFallback();return;}
+    const request={controller:new AbortController(),id:mockQ.id};
+    pendingCoach=request;
+    request.timer=setTimeout(()=>request.controller.abort(),14000);
+    el('mockShare').disabled=true;
+    el('mockWaymaker').setAttribute('aria-busy','true');
+    el('mockCancel').hidden=false;
+    box.textContent=t('mock.loading');
+    const payload={
+      mode:'naturalization_interview_prep', lang:lang, category:mockQ.category, difficulty:mockQ.difficulty,
+      question:mockQ.question_ko,answer:ans,is_official_past_question:false,
+      disclaimer:'practice guidance only; not official adjudication'
     };
-    fetch(apiBase + '/api/nationality-coach', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload), signal: controller.signal
-    }).then(function (r) { if (!r.ok) throw new Error('coach ' + r.status); return r.json(); })
-      .then(function (data) { clearTimeout(timer); done(); renderCoachFeedback(data); })
-      .catch(function () { clearTimeout(timer); done(); renderCoachFallback(); });
+    const current=()=>pendingCoach===request && mockQ.id===request.id && el('mockAnswer')?.value===ans;
+    try {
+      const result=await fetch(apiBase+'/api/nationality-coach',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
+        signal:request.controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'
+      });
+      if (!result.ok) throw new Error('coach unavailable');
+      const data=await result.json();
+      if (current()) {
+        if (data?.ai_available!==true || data.mode!==payload.mode) renderCoachFallback();
+        else renderCoachFeedback(data);
+      }
+    } catch (_) {
+      if (current()) renderCoachFallback();
+    } finally {
+      clearTimeout(request.timer);
+      if (pendingCoach===request) {
+        pendingCoach=null;
+        consentOff();
+      }
+    }
   }
   function listCard(cls, title, items) {
-    if (!items || !items.length) return '';
+    if (!Array.isArray(items) || !items.length) return '';
     return '<div class="ni-fb-card ' + cls + '"><h4>' + esc(title) + '</h4><ul>' + items.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>';
   }
   function renderCoachFeedback(d) {
     var box = el('mockFeedback');
-    d = d || {};
+    // A cached or older server might not yet enforce the current schema.
+    const valid=value=>typeof value==='string' && value.trim() && value.length<=1200 &&
+      !privateText(value) && !/https?:\/\/|<[^>]+>|(?:합격|불합격|허가|승인|불허|탈락|통과)\s*(?:확정|합니다|됩니다|될\s*것|입니다)|(?:무조건|반드시|확실히|100%)\s*(?:합격|허가|통과)|will (?:definitely )?(?:pass|fail|be approved|be rejected)|guaranteed? (?:approval|to pass)/i.test(value);
+    const safe={};
+    for (const key of ['strengths','improvements','riskyExpressions']){
+      if (Array.isArray(d[key])) safe[key]=d[key].slice(0,8).filter(valid);
+    }
+    for (const key of ['revisedAnswer','followUpQuestion','studyTip']){
+      if(valid(d[key])) safe[key]=d[key];
+    }
+    const original=new Set(el('mockAnswer').value.match(/\d+/g)||[]);
+    if (safe.revisedAnswer && (safe.revisedAnswer.match(/\d+/g)||[]).some(n=>!original.has(n))) delete safe.revisedAnswer;
+    d=safe;
     var html = '';
     html += listCard('ni-fb-good', t('mock.strengths'), d.strengths);
     html += listCard('ni-fb-improve', t('mock.improvements'), d.improvements);
@@ -1545,12 +1809,14 @@
     // appended — otherwise the fallback below is dead code and a 200 with an
     // empty body would render a nearly empty card instead of the local rubric.
     if (!html) { renderCoachFallback(); return; }
-    html += '<p class="ni-fb-meta">' + esc(d.caution || t('cautionCoach')) + (d.provider ? ' · ' + esc(d.provider) : '') + '</p>';
+    recordPractice();
+    html = '<p class="ni-ai-label">Waymaker · AI</p>'+html+'<p class="ni-fb-meta">'+esc(t('cautionCoach'))+'</p>';
     box.innerHTML = html;
   }
   function renderCoachFallback() {
     // Backend unavailable: never infinite-load. Show notice + local rubric feedback.
     var r = analyzeAnswer(el('mockAnswer').value);
+    recordPractice();
     var fb = buildLocalFeedback(r);
     el('mockFeedback').innerHTML =
       '<div class="ni-fb-card ni-fb-improve">' + esc(t('mock.aiFail')) + '</div>' +
@@ -1561,9 +1827,12 @@
   function practiceWithQuestion(id) {
     var q = DATA.questions.filter(function (x) { return x.id === id; })[0];
     if (!q) return;
-    mockQ = q; activeRoom = 'mock'; selectRoom(); renderMockPanel();
-    var box = el('mockFeedback'); if (box) box.innerHTML = '';
-    document.getElementById('interview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    cancelCoach();
+    mockQ=q;
+    activeRoom='mock';
+    loadedRooms.delete('mock');
+    selectRoom();
+    focusQuestion();
   }
 
   /* ----------------------------------------------------- 5. kiip flow */
@@ -1573,22 +1842,32 @@
     el('kiipFlow').innerHTML = steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
     var ids = g ? (g.related_sources || []) : ['socinet', 'kiiptest', 'moj-socinet-prog'];
     el('kiipSources').innerHTML = '<div class="ni-card-foot"><span class="ni-badge ni-badge-neutral">' + esc(t('relatedSources')) + '</span>' +
-      ids.map(function (sid) { var s = sourceById[sid]; return s ? '<a class="ni-chip" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title_ko) + ' ↗</a>' : ''; }).join('') + '</div>';
+      ids.map(function (sid) { var s = sourceById[sid]; return s ? '<a class="ni-chip" href="' + safeUrl(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(referenceTitle(s)) + ' ↗</a>' : ''; }).join('') + '</div>';
   }
 
   /* --------------------------------------------------------- bootstrapping */
   function wireGlobal() {
-    el('langToggle').addEventListener('click', function () {
-      var cur = selectedLang();
-      var idx = LANG_ORDER.indexOf(cur);
-      var next = idx < 0 ? 'ko' : LANG_ORDER[(idx + 1) % LANG_ORDER.length];
-      langTrad = (next === 'zh-TW');
-      lang = (next === 'zh-TW' || next === 'zh-CN') ? 'zh-CN' : next;
-      // Write the shared global key ONLY here, on an explicit user click.
+    el('langToggle').addEventListener('change', function () {
+      const next = this.value;
+      if (!LANG_ORDER.includes(next)) return;
+      cancelCoach();
+      langTrad = next === 'zh-TW';
+      lang = langTrad ? 'zh-CN' : next;
       try { localStorage.setItem('paradiso:language', next); } catch (e) {}
-      applyTradLayer(langTrad);
+      const url = new URL(location.href);
+      if (url.searchParams.has('lang')){
+        url.searchParams.set('lang',next);
+        history.replaceState(history.state,'',url);
+      }
       renderAll();
     });
+    el('niJump').onchange=function(){if(this.value) location.hash=this.value; this.value='';};
+    document.querySelector('body > a[href="#main"]').onclick=function(event){
+      event.preventDefault();
+      el('main').focus();
+    };
+    window.addEventListener('hashchange',function(){ showSection(true); });
+    window.addEventListener('pagehide',cancelCoach);
     el('brightToggle').addEventListener('click', function () {
       var dark = document.body.getAttribute('data-theme') === 'dark';
       if (dark) document.body.removeAttribute('data-theme'); else document.body.setAttribute('data-theme', 'dark');
@@ -1602,14 +1881,12 @@
     });
   }
 
+  const mounted=new Set();
   function renderAll() {
+    mounted.clear();
+    loadedRooms.clear();
     applyStatic();
-    renderGuideFilters(); renderGuides();
-    renderSourceTabs(); renderSources();
-    renderFlow(el('flowSelect').value || (DATA.guides[0] && DATA.guides[0].id));
-    renderRoomTabs(); selectRoom();
-    renderUnderstand(); renderTopics(); renderQuestionsPanel(); renderMockPanel(); renderVideos();
-    renderKiip();
+    showSection(false);
   }
 
   function boot() {
@@ -1626,13 +1903,25 @@
       DATA.videos = res[3].videos || [];
       DATA.topics = res[4].topics || [];
       DATA.sources.forEach(function (s) { sourceById[s.id] = s; });
+      for(const items of Object.values(DATA)) {
+        if (!Array.isArray(items) || !items.length || new Set(items.map(x=>x.id)).size!==items.length ||
+            !items.every(item=>item && /^[a-z0-9_-]+$/i.test(item.id))) throw new Error('Missing guide');
+      }
+      if (!DATA.questions.every(q=>q.is_official_past_question===false && q.question_ko && q.answer_guidance_ko) ||
+          !DATA.videos.every(v=>v.is_official===false && safeUrl(v.url)) || !DATA.sources.every(s=>safeUrl(s.url)))
+        throw new Error('Unexpected source');
       wireGlobal();
+      ['roomTabs','sourceTabs'].forEach(bindTabList);
       renderFlowSelect();
       renderAll();
-    }).catch(function (err) {
-      var m = document.getElementById('main');
-      if (m) m.insertAdjacentHTML('afterbegin', '<div class="ni-wrap" style="padding:2rem 0;"><p class="ni-empty">데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요. / Could not load data. Please refresh.</p></div>');
-      if (window.console) console.error(err);
+      if (activeSection()) requestAnimationFrame(function(){ window.scrollTo(0,0); });
+    }).catch(function () {
+      const main=el('main');
+      const text=shared();
+      main.innerHTML='<div class="ni-wrap"><p role="alert">'+esc(text.failed)+'</p>'+
+        '<button type="button" class="ni-btn" id="niRetry">'+esc(text.retry)+'</button> '+
+        '<a href="new-home.html">New Home</a> · <a href="tel:1345">1345</a></div>';
+      el('niRetry').onclick=()=>location.reload();
     });
   }
 

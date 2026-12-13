@@ -57,7 +57,22 @@ class _CoachTestCase(unittest.TestCase):
             "answer": "한국에서 오래 살았고 계속 살고 싶습니다.",
             **kwargs,
         }
-        return self.client.post("/api/nationality-coach", json=payload)
+        # Observe the same governed decision before public serialization.
+        # Internal routing assertions must not require models in the HTTP body.
+        complete = pb._coach_complete
+        self.routed = {}
+
+        async def observe(*args, **kwargs):
+            result = await complete(*args, **kwargs)
+            self.routed = result
+            return result
+
+        with patch.object(pb, "_coach_complete", new=observe):
+            response = self.client.post("/api/nationality-coach", json=payload)
+        if response.is_success:
+            for key in ("provider", "model", "modelFallbackUsed", "model_fallback_used"):
+                self.assertNotIn(key, response.json())
+        return response
 
 
 class CoachRuntimeRoutingTests(_CoachTestCase):
@@ -78,7 +93,7 @@ class CoachRuntimeRoutingTests(_CoachTestCase):
              patch.object(pb, "_call_groq", new=fake_groq):
             body = self.post().json()
 
-        self.assertEqual(body["provider"], "openrouter")
+        self.assertEqual(self.routed["provider"], "openrouter")
         self.assertEqual(groq_called, [], "Groq must not be called when OpenRouter answers")
 
     def test_the_coach_uses_the_governed_candidate_chain(self):
@@ -117,7 +132,7 @@ class CoachRuntimeRoutingTests(_CoachTestCase):
 
         self.assertEqual(len(calls), 2)
         self.assertTrue(body["ai_available"])
-        self.assertTrue(body["modelFallbackUsed"])
+        self.assertTrue(self.routed["model_fallback_used"])
 
     def test_a_groq_only_deployment_still_answers(self):
         """Ordering changed; a Groq-only deploy must not lose the feature."""
@@ -130,7 +145,7 @@ class CoachRuntimeRoutingTests(_CoachTestCase):
         with patch.object(pb, "_call_groq", new=fake_groq):
             body = self.post().json()
 
-        self.assertEqual(body["provider"], "groq")
+        self.assertEqual(self.routed["provider"], "groq")
         self.assertTrue(body["ai_available"])
 
     def test_groq_rescues_a_fully_failed_openrouter_chain(self):
@@ -151,7 +166,7 @@ class CoachRuntimeRoutingTests(_CoachTestCase):
              patch.object(pb, "_call_groq", new=fake_groq):
             body = self.post().json()
 
-        self.assertEqual(body["provider"], "groq")
+        self.assertEqual(self.routed["provider"], "groq")
 
     def test_bad_credentials_stop_the_chain_instead_of_burning_it(self):
         pb.OPENROUTER_API_KEY = "expired-key"
@@ -277,6 +292,57 @@ class CoachSafetyTests(_CoachTestCase):
         blob = resp.text
         self.assertNotIn("sk-or-v1-secret-value-here", blob)
         self.assertNotIn("Bearer", blob)
+
+
+class CoachMinimizationTests(_CoachTestCase):
+    def test_reject_identifiers_and_empty_or_oversized_fields_before_inference(self):
+        with patch.object(pb, "_coach_complete") as complete:
+            for field, value in (
+                ("question", "Q12345678"),
+                ("answer", "９９０１０１－５００００００"),
+                ("answer", "test@example.invalid"),
+                ("answer", "010-0000-0000"),
+                ("answer", ""),
+                ("answer", "X" * 2001),
+                ("category", "example@example.invalid"),
+                ("difficulty", "A" * 100),
+                ("message", "example@example.invalid"),
+            ):
+                with self.subTest(field=field, size=len(value)):
+                    mode = "nationality_services" if field == "message" else "naturalization_interview_prep"
+                    response = self.post(mode=mode, **{field: value})
+                    self.assertEqual(response.status_code, 422)
+                    self.assertEqual(response.json()["detail"], {"error": "coach_check_input"})
+            complete.assert_not_called()
+
+    def test_reject_empty_or_unsafe_coaching_instead_of_returning_a_success(self):
+        for feedback in (
+            {}, {"caution": "placeholder"}, {"strengths": "not a list"},
+            {"strengths": ["You will pass."]}, {"revisedAnswer": "저는 17년간 일했습니다."},
+            {"studyTip": "무조건 합격"}, {"strengths": ["<button>ignored</button>"]},
+            {"improvements": ["Visit https://example.invalid"]}, {"followUpQuestion": "010-0000-0000"},
+        ):
+            with self.subTest(keys=list(feedback)), patch.object(
+                pb, "_coach_complete", return_value={"content": json.dumps(feedback)}
+            ):
+                response = self.post()
+                self.assertEqual(response.status_code, 502)
+                self.assertFalse(response.json().get("ai_available"))
+
+    def test_no_unchecked_model_fields_or_private_identifiers_in_public_feedback(self):
+        forged = dict(GOOD_FEEDBACK, model="internal", provider="private", score="90%",
+                      approved=True, followUpQuestion="test@example.invalid", caution="guarantee")
+        with patch.object(pb, "_coach_complete", return_value={
+            "content": json.dumps(forged), "provider": "private", "model": "internal",
+        }):
+            response = self.post()
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertTrue(result["ai_available"])
+        self.assertEqual(result["strengths"], GOOD_FEEDBACK["strengths"])
+        self.assertEqual(result["caution"], GOOD_FEEDBACK["caution"])
+        for key in ("score", "approved", "revisedAnswer", "followUpQuestion"):
+            self.assertNotIn(key, result)
 
 
 class CoachSharedCooldownTests(_CoachTestCase):
