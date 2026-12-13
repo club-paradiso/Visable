@@ -220,6 +220,21 @@ check('status examples cover each published family exactly once in every source 
   }
 });
 
+check('legacy display dictionaries match the full set of source labels in all additional locales', () => {
+  const read = file => JSON.parse(readFileSync(join(ROOT, 'data', 'i18n', file), 'utf8'));
+  const keys = Object.keys(read('index-extra/ja.json')).sort();
+  assert(keys.length >= 233, 'Missing legacy labels');
+  for (const code of Object.keys(read('manifest.json').files)) {
+    if (['ko','en','zh-CN','zh-TW'].includes(code)) continue;
+    const dict = read('index-extra/' + code + '.json');
+    assert(JSON.stringify(Object.keys(dict).sort()) === JSON.stringify(keys), code + ': label mismatch');
+    for (const key of keys) {
+      assert(/[가-힣]/.test(key) && typeof dict[key] === 'string' && dict[key].trim() && dict[key] !== key,
+        code + ': missing translation for ' + key);
+    }
+  }
+});
+
 // Report
 console.log(`[check_i18n_quality] Passed ${passed} checks.`);
 if (failures.length > 0) {

@@ -55,6 +55,9 @@ function loadLocalePack(locale) {
     // Caller has already checked the UI registry. A manifest cannot redirect requests.
     const file = I18N_MANIFEST.files?.[locale] || (locale + '.json');
     if (file !== locale + '.json') return Promise.resolve(false);
+    // The older feature labels are optional. A slow response must not hold
+    // the main picker, search or the selected UI pack hostage.
+    window.ParadisoIndexFallback?.prepare?.(locale);
     const pending = Visable.data.fetchJsonWithTimeout(I18N_BASE_PATH + file, 10000)
         .then(pack => {
             if (!pack || typeof pack.languageButton !== 'string' || typeof pack.civic !== 'object' || !pack.civic) return false;
@@ -487,8 +490,10 @@ function applyLanguage(code, options = {}) {
     document.documentElement.dir = lang.dir || 'ltr';
     Visable.state.write(LANGUAGE_STORAGE_KEY, code);
     applyTraditionalChineseMode(code === 'zh-TW');
-    // Supplementary leak fallback for the 9 non-ko/en/zh locales (inactive otherwise).
-    if (typeof window !== 'undefined' && window.ParadisoIndexFallback) window.ParadisoIndexFallback.setLang(currentLanguage);
+    const supplement = window.ParadisoIndexFallback?.setLang(currentLanguage);
+    supplement?.then(ok => {
+        if (!ok && revision === languageRevision) showToast(tx('partialLanguageNotice'), 'warning');
+    });
 
     setAttr('#languageBtn', 'aria-label', tx('languageButton'));
     setAttr('#languageBtn', 'title', tx('languageButton'));

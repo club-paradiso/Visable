@@ -2485,7 +2485,7 @@ document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.instal
 <script defer src="assets/js/zh-traditional.js"></script>
 <!-- Supplementary Korean->target fallback for the few inline-ternary feature
      surfaces (job-code analyzer, fees, doc guide, form checklist) that would
-     otherwise leak Korean for the 9 non-ko/en/zh locales. -->
+     otherwise leak Korean. Only the selected language fetches additional terms. -->
 <script defer src="assets/js/index-i18n-fallback.js"></script>
 <!-- Guided tools: country data + route data stay in external JSON (data/short-stay/,
      data/f4/) and load lazily — index.html never embeds country lists. -->
