@@ -125,20 +125,52 @@ check('server enhancement shares the validator: faithful → ok; hallucinated �
   const cfg = { key: 'test', models: ['stub'], timeoutMs: 1000, siteUrl: '', siteTitle: '' };
   let calls = 0;
   const faithful = async () => { calls += 1; return { ok: true, model: 'stub', text: JSON.stringify({ summary: '외국인등록증 재발급은 통합신청서와 사진 1장을 내고 수수료 ₩35,000을 현금이나 현금 납입 증표로 냅니다. 분실이 아니면 기존 외국인등록증도 함께 냅니다.' }) }; };
-  const out = await AI.enhanceQuickAnswer({ lang: 'ko', model: compact }, { config: cfg, callOpenRouter: faithful }); assert(out.ok && out.status === 'OK' && /₩35,000/.test(out.summary), JSON.stringify(out));
-  const bad = await AI.enhanceQuickAnswer({ lang: 'ko', model: compact }, { config: cfg, callOpenRouter: async () => ({ ok: true, text: '{"summary":"여권 원본과 사본 2부, 수수료 5만원을 준비하세요."}' }) }); assert(!bad.ok && bad.status === 'REJECTED_OUTPUT', JSON.stringify(bad));
-  const nokey = await AI.enhanceQuickAnswer({ lang: 'ko', model: compact }, { config: { key: '', models: [], timeoutMs: 1 } }); assert(!nokey.ok && nokey.status === 'NOT_CONFIGURED', 'not configured');
-  const junk = await AI.enhanceQuickAnswer({ lang: 'ko', model: { mode: 'answer', summary: 'x' } }, { config: cfg }); assert(!junk.ok && junk.status === 'REJECTED_INPUT', 'rejected input');
+  const out = await AI.enhanceQuickAnswer({ consent: true, lang: 'ko', model: compact }, { config: cfg, callOpenRouter: faithful }); assert(out.ok && out.status === 'OK' && /₩35,000/.test(out.summary), JSON.stringify(out));
+  const bad = await AI.enhanceQuickAnswer({ consent: true, lang: 'ko', model: compact }, { config: cfg, callOpenRouter: async () => ({ ok: true, text: '{"summary":"여권 원본과 사본 2부, 수수료 5만원을 준비하세요."}' }) }); assert(!bad.ok && bad.status === 'REJECTED_OUTPUT', JSON.stringify(bad));
+  const nokey = await AI.enhanceQuickAnswer({ consent: true, lang: 'ko', model: compact }, { config: { key: '', models: [], timeoutMs: 1 } }); assert(!nokey.ok && nokey.status === 'NOT_CONFIGURED', 'not configured');
+  const junk = await AI.enhanceQuickAnswer({ consent: true, lang: 'ko', model: { mode: 'answer', summary: 'x' } }, { config: cfg }); assert(!junk.ok && junk.status === 'REJECTED_INPUT', 'rejected input');
   const feeQ = run('F-6 연장 수수료 얼마야?'); calls = 0;
-  const fee = await AI.enhanceQuickAnswer({ lang: 'ko', model: QA.compactForAi(feeQ.qa) }, { config: cfg, callOpenRouter: faithful }); assert(!fee.ok && fee.status === 'NOT_NEEDED' && calls === 0, 'fee mode never calls the model');
-  const prov = await AI.enhanceQuickAnswer({ lang: 'ko', model: compact }, { config: cfg, callOpenRouter: async () => ({ ok: false, error: 'timeout' }) }); assert(!prov.ok && prov.status === 'PROVIDER_FAILED', 'provider failure surfaces as ok:false');
+  const fee = await AI.enhanceQuickAnswer({ consent: true, lang: 'ko', model: QA.compactForAi(feeQ.qa) }, { config: cfg, callOpenRouter: faithful }); assert(!fee.ok && fee.status === 'NOT_NEEDED' && calls === 0, 'fee mode never calls the model');
+  const prov = await AI.enhanceQuickAnswer({ consent: true, lang: 'ko', model: compact }, { config: cfg, callOpenRouter: async () => ({ ok: false, error: 'timeout' }) }); assert(!prov.ok && prov.status === 'PROVIDER_FAILED', 'provider failure surfaces as ok:false');
   assert(/새로 만들지|do not add|Forbidden/i.test(AI.systemPrompt('ko') + AI.systemPrompt('en')), 'prompt forbids new facts');
+});
+check('wording opt-in omits queries and private fields, including from the set of allowed AI facts', async () => {
+  const { qa } = run('외국인등록증 재발급하려면 뭐 필요해?');
+  const privateQuery = 'SYNTHETIC_TOKEN 여권 사본 781일 user@example.invalid';
+  const altered = { ...qa, query: privateQuery };
+  const model = QA.compactForAi(altered);
+  assert(!('query' in model) && !JSON.stringify(model).includes('SYNTHETIC_TOKEN'), 'no question in request');
+  assert(!QA.allowedCorpus(altered).includes('781일'), 'query is not evidence');
+  assert(!QA.validateEnhancement(altered, '외국인등록증 재발급에는 여권 사본을 781일 이내에 제출합니다.').ok, 'query cannot authorize a deadline');
+  const requests = [];
+  const deps = { config: { key: 'test' }, callOpenRouter: async (messages) => { requests.push(JSON.stringify(messages)); return { ok: false, error: 'test' }; } };
+  for (const consent of [undefined, false, 1, 'true']) {
+    const rejected = await AI.enhanceQuickAnswer({ model, consent }, deps);
+    assert(rejected.status === 'CONSENT_REQUIRED', 'explicit boolean required');
+  }
+  const invalid = [
+    { ...model, documents: { ...model.documents, required: {} } },
+    { ...model, fees: [null] }, { ...model, sources: [null] },
+    { ...model, title: '전화 ０１０-１２３４-５６７８' },
+    { ...model, uncertainties: [{ id: 'test', text: 'user@example.invalid' }] }
+  ];
+  for (const tampered of invalid) {
+    const rejected = await AI.enhanceQuickAnswer({ model: tampered, consent: true }, deps);
+    assert(rejected.status === 'REJECTED_INPUT', 'reject malformed or identifying data locally');
+  }
+  assert(requests.length === 0, 'no external calls for missing consent or malformed data');
+  await AI.enhanceQuickAnswer({ consent: true, model: { ...model, query: privateQuery, history: [privateQuery],
+    fees: model.fees.map((f) => ({ ...f, notExempt: [{ nested: privateQuery }] })) } }, deps);
+  assert(requests.length === 1 && !/SYNTHETIC_TOKEN|user@example|"query"/.test(requests[0]), 'strip extra fields, even in lists');
 });
 check('the Vercel handler answers GET without secrets and turns a missing key into 503 NOT_CONFIGURED', async () => {
   const saved = process.env.OPENROUTER_API_KEY; delete process.env.OPENROUTER_API_KEY;
   const mk = () => ({ headers: {}, code: null, body: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } });
   const g = mk(); await handler({ method: 'GET' }, g); assert(g.code === 200 && g.body.status === 'NOT_CONFIGURED' && !JSON.stringify(g.body).includes('sk-'), 'GET');
-  const p = mk(); await handler({ method: 'POST', body: { lang: 'ko', model: QA.compactForAi(run('외국인등록증 재발급하려면 뭐 필요해?').qa) } }, p); assert(p.code === 503 && p.body.status === 'NOT_CONFIGURED', JSON.stringify([p.code, p.body]));
+  assert(!/modelCandidates|openrouter|timeoutMs|runtime/i.test(JSON.stringify(g.body)), 'no provider or routing details');
+  const missing = mk(); await handler({ method: 'POST', body: { model: {} } }, missing);
+  assert(missing.code === 400 && missing.body.status === 'CONSENT_REQUIRED', 'no silent opt-in');
+  const p = mk(); await handler({ method: 'POST', body: { consent: true, lang: 'ko', model: QA.compactForAi(run('외국인등록증 재발급하려면 뭐 필요해?').qa) } }, p); assert(p.code === 503 && p.body.status === 'NOT_CONFIGURED', JSON.stringify([p.code, p.body]));
   const m = mk(); await handler({ method: 'PUT' }, m); assert(m.code === 405, 'method');
   if (saved) process.env.OPENROUTER_API_KEY = saved;
 });
@@ -146,17 +178,17 @@ check('client afterRender: AI unavailable (404/network) stays silent; provider f
   const r = run('외국인등록증 재발급하려면 뭐 필요해?');
   function fakeHost(html) { const map = {}; const el = (id) => (map[id] = map[id] || { textContent: '', hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }); return { querySelector: (sel) => el(sel.replace('#', '')), map }; }
   async function scenario(fetchImpl) { const host = fakeHost(); const savedFetch = globalThis.fetch; globalThis.fetch = fetchImpl; try { QA.afterRender(host, r.model, r.state, bundle); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = savedFetch; } return host.map; }
-  const q1 = run('외국인등록증 재발급하려면 뭐 필요해? (1)'); // distinct cache keys per scenario
-  const notDeployed = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 404, json: async () => ({}) }); try { QA.afterRender(host, q1.model, q1.state, bundle); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
+  const q1 = run('외국인등록증 재발급하려면 뭐 필요해? (1)');
+  const notDeployed = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 404, json: async () => ({}) }); try { QA.afterRender(host, q1.model, q1.state, bundle); host.map.sgQuickRequest.onclick(); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
   assert(notDeployed.sgQuickNote.hidden === true && notDeployed.sgQuickSummary.textContent === '', '404 → silent');
   const q2 = run('외국인등록증 재발급하려면 뭐 필요해? (2)');
-  const failed = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 200, json: async () => ({ ok: false, status: 'PROVIDER_FAILED' }) }); try { QA.afterRender(host, q2.model, q2.state, bundle); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
+  const failed = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 200, json: async () => ({ ok: false, status: 'PROVIDER_FAILED' }) }); try { QA.afterRender(host, q2.model, q2.state, bundle); host.map.sgQuickRequest.onclick(); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
   assert(failed.sgQuickNote.hidden === false && /AI 요약을 만들지 못했지만/.test(failed.sgQuickNote.textContent), 'provider failure → fallback note, deterministic answer kept');
   const q3 = run('외국인등록증 재발급하려면 뭐 필요해? (3)');
-  const halluc = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 200, json: async () => ({ ok: true, summary: '여권 원본과 사본 2부를 준비하고 5만원을 내세요.' }) }); try { QA.afterRender(host, q3.model, q3.state, bundle); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
+  const halluc = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 200, json: async () => ({ ok: true, summary: '여권 원본과 사본 2부를 준비하고 5만원을 내세요.' }) }); try { QA.afterRender(host, q3.model, q3.state, bundle); host.map.sgQuickRequest.onclick(); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
   assert(halluc.sgQuickSummary.textContent === '' && halluc.sgQuickSummary.attrs['data-sg-ai'] !== 'enhanced', 'hallucinated summary never reaches the DOM');
   const q4 = run('외국인등록증 재발급하려면 뭐 필요해? (4)');
-  const good = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 200, json: async () => ({ ok: true, summary: '외국인등록증 재발급은 통합신청서와 사진 1장을 내고 ₩35,000을 냅니다. 분실이 아니면 기존 외국인등록증도 함께 냅니다.' }) }); try { QA.afterRender(host, q4.model, q4.state, bundle); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
+  const good = await (async () => { const host = fakeHost(); const saved = globalThis.fetch; globalThis.fetch = async () => ({ status: 200, json: async () => ({ ok: true, summary: '외국인등록증 재발급은 통합신청서와 사진 1장을 내고 ₩35,000을 냅니다. 분실이 아니면 기존 외국인등록증도 함께 냅니다.' }) }); try { QA.afterRender(host, q4.model, q4.state, bundle); host.map.sgQuickRequest.onclick(); await new Promise((res) => setTimeout(res, 30)); } finally { globalThis.fetch = saved; } return host.map; })();
   assert(good.sgQuickSummary.attrs['data-sg-ai'] === 'enhanced' && /₩35,000/.test(good.sgQuickSummary.textContent), 'validated summary applied via textContent');
   void scenario;
 });

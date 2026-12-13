@@ -1675,5 +1675,12 @@
   "purposeBefore": "¿Cuál es el motivo de su viaje a Corea?",
   "purposeAfter": "¿Qué trámite necesita hacer en Corea?",
   "purposeVisit": "Visita o turismo",
-  "purposeExisting": "Para titulares actuales"
+  "purposeExisting": "Para titulares actuales",
+  "quickSimplify": "Simplificar con IA",
+  "quickExplain": "Una IA externa recibirá el código de estancia, trámite, oficina, documentos, tasas y fuentes de la guía. Tu búsqueda y tus registros personales se quedan aquí.",
+  "quickRequest": "Enviar una vez",
+  "quickCancel": "Cancelar la reescritura",
+  "quickOriginal": "Ver el original",
+  "quickGenerated": "Texto reformulado por IA. Consulta las condiciones en el original.",
+  "quickUnavailable": "La IA no está disponible. Puedes leer el original."
 }

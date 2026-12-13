@@ -1675,5 +1675,12 @@
   "purposeBefore": "한국에 오는 주된 목적은 무엇인가요?",
   "purposeAfter": "한국에서 어떤 일을 처리하려고 하나요?",
   "purposeVisit": "방문·관광",
-  "purposeExisting": "기존 체류자 안내"
+  "purposeExisting": "기존 체류자 안내",
+  "quickSimplify": "AI로 쉽게 읽기",
+  "quickExplain": "외부 AI에 이번 안내의 체류자격, 절차, 관서, 서류, 비용과 근거를 보냅니다. 검색어와 내 준비 기록은 보내지 않습니다.",
+  "quickRequest": "한 번만 보내기",
+  "quickCancel": "요약 취소",
+  "quickOriginal": "원래 안내 보기",
+  "quickGenerated": "AI가 다듬은 문장입니다. 세부 조건은 원래 안내에서 확인하세요.",
+  "quickUnavailable": "지금은 AI 요약을 사용할 수 없습니다. 원래 안내를 확인하세요."
 }

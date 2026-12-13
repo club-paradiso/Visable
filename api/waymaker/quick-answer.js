@@ -11,7 +11,7 @@ module.exports = async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
   if (request.method === 'GET') {
     const runtime = publicRuntimeConfig();
-    return response.status(200).json({ service: 'visable-waymaker-quick-answer', status: runtime.openrouterConfigured ? 'ok' : 'NOT_CONFIGURED', mode: runtime.openrouterConfigured ? 'wording-enhancement' : 'deterministic-only', runtime });
+    return response.status(200).json({ service: 'visable-waymaker-quick-answer', status: runtime.openrouterConfigured ? 'ok' : 'NOT_CONFIGURED', mode: runtime.openrouterConfigured ? 'wording-enhancement' : 'deterministic-only' });
   }
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'GET, POST');
@@ -22,12 +22,15 @@ module.exports = async function handler(request, response) {
     try { payload = JSON.parse(payload); } catch { return response.status(400).json({ ok: false, status: 'INVALID_JSON' }); }
   }
   try {
+    if (JSON.stringify(payload).length > 50000) return response.status(413).json({ ok: false, status: 'REJECTED_INPUT' });
     const result = await enhanceQuickAnswer(payload);
+    if (result.status === 'CONSENT_REQUIRED') return response.status(400).json({ ok: false, status: 'CONSENT_REQUIRED' });
     if (result.status === 'NOT_CONFIGURED') return response.status(503).json({ ok: false, status: 'NOT_CONFIGURED' });
     if (result.status === 'REJECTED_INPUT') return response.status(422).json({ ok: false, status: 'REJECTED_INPUT' });
-    return response.status(200).json(result);
-  } catch (error) {
-    console.error('Quick Answer enhancement failed', { name: error && error.name, message: error && error.message });
+    return response.status(200).json(result.ok
+      ? { ok: true, summary: result.summary, status: 'OK' }
+      : { ok: false, status: result.status });
+  } catch {
     return response.status(200).json({ ok: false, status: 'PROVIDER_FAILED' });
   }
 };

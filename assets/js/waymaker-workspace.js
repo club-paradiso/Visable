@@ -164,8 +164,38 @@
   function sharedGuide() {
     return document.getElementById('wmShareTask')?.checked ? activeGuide : undefined;
   }
+  let quickContext = '';
+  function receiveQuickGuide(packet) {
+    const params = new URLSearchParams(location.search);
+    if (!packet || AI_SCENARIO || AI_DOMAIN || params.has('nav') || params.has('from') || activeGuide) return false;
+    const context = window.VisableQuickAnswer?.handoffContextLine(packet, packet.lang);
+    if (!context || !window.VisableHasIdentifier || window.VisableHasIdentifier(context)) return false;
+    const lang = getChosenLang() || 'ko';
+    const details = document.getElementById('wmQuickGuide');
+    const preview = document.getElementById('wmQuickFacts');
+    const checkbox = document.getElementById('wmShareTask');
+    details.querySelector('summary').textContent = [
+      window.VisableEasyText?.(lang,'given') || 'Waymaker',
+      cleanCode(packet.status), packet.procedureLabel
+    ].filter(Boolean).join(' · ');
+    // The exact attachment is visible before consent. The question comes only
+    // from the editable field, never this attachment or the navigation URL.
+    quickContext = context;
+    preview.lang = packet.lang;
+    preview.textContent = context;
+    checkbox.checked = false;
+    checkbox.setAttribute('aria-describedby', 'wmQuickTitle');
+    document.getElementById('wmShareText').textContent = includeOnce[lang] || includeOnce.en;
+    document.getElementById('wmShare').hidden = false;
+    details.hidden = false;
+    document.body.classList.add('wm-guide-active');
+    return true;
+  }
+  function sharedQuickContext() {
+    return document.getElementById('wmShareTask')?.checked ? quickContext : '';
+  }
   function endGuideTurn() {
-    if (!sharedGuide() && !(stayCodes && sharedTask())) return false;
+    if (!sharedGuide() && !sharedTask() && !sharedQuickContext()) return false;
     document.getElementById('wmShareTask').checked = false;
     return true;
   }
@@ -421,7 +451,7 @@
       const share = document.getElementById('wmShare');
       share.hidden = false;
       document.getElementById('wmShareText').textContent = [
-        label('질문에 포함', 'Include with question', '提问时附加', 'Gửi kèm câu hỏi', 'ضمّن في السؤال'),
+        includeOnce[chosen] || includeOnce.en,
         copy(activeTask.procedure), taskCodes(activeTask)
       ].filter(Boolean).join(' · ');
       document.getElementById('wmShareTask').onchange = () => updateContext(input.value);
@@ -504,7 +534,7 @@
     });
 
     // Returning to a prior question never re-enables sharing on its own.
-    window.addEventListener('pageshow', () => { if (activeGuide) endGuideTurn(); });
+    window.addEventListener('pageshow', () => { endGuideTurn(); });
 
     // A cached page can outlive the active task. Refresh categories and
     // require a fresh opt-in after back/forward or a cross-tab deletion.
@@ -530,5 +560,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
   else initialize();
 
-  window.WaymakerWorkspace = { privacyNotice:lang=>privacy[lang]||privacy.en, openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, endGuideTurn, guideClarification };
+  window.WaymakerWorkspace = { privacyNotice:lang=>privacy[lang]||privacy.en, openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, receiveQuickGuide, sharedQuickContext, endGuideTurn, guideClarification };
 })();

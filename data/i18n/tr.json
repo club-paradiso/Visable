@@ -1675,5 +1675,12 @@
   "purposeBefore": "Kore’ye geliş amacınız nedir?",
   "purposeAfter": "Kore’de hangi işlemi yapmak istiyorsunuz?",
   "purposeVisit": "Ziyaret veya turizm",
-  "purposeExisting": "Bu statüye sahip olanlar için"
+  "purposeExisting": "Bu statüye sahip olanlar için",
+  "quickSimplify": "Yapay zekâ ile sadeleştir",
+  "quickExplain": "Harici bir yapay zekâya rehberdeki statü kodu, işlem, kurum, belgeler, ücretler ve kaynaklar gönderilir. Aramanız ve kişisel kayıtlarınız burada kalır.",
+  "quickRequest": "Bir kez gönder",
+  "quickCancel": "Yeniden yazmayı iptal et",
+  "quickOriginal": "Aslını göster",
+  "quickGenerated": "Yapay zekâ tarafından yeniden yazıldı. Koşulları asıl metinden kontrol edin.",
+  "quickUnavailable": "Yapay zekâ kullanılamıyor. Asıl metni okuyabilirsiniz."
 }

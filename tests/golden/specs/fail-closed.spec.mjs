@@ -44,7 +44,12 @@ test.describe('Waymaker Quick Answer AI layer is optional', () => {
 
   test('AI endpoint aborted: the deterministic answer, fee and notices still render', async ({ page }) => {
     await boot(page);
+    const failedCall = page.waitForEvent('requestfailed', (req) => req.url().includes('/api/waymaker/quick-answer'));
     await search(page, question);
+    await page.locator('#sgWording summary').click();
+    await page.locator('#sgQuickRequest').click();
+    await expect(page.locator('#sgQuickLabel:visible, #sgQuickNote:visible').first()).toBeVisible();
+    expect((await failedCall).failure()).toBeTruthy();
     const text = normalize(await mainText(page));
     expect(text).toContain(won(reissueFee.amount));
     // The Quick Answer card carries its own review caveat (assets/js/waymaker-quick-answer.js `review`).
@@ -53,8 +58,13 @@ test.describe('Waymaker Quick Answer AI layer is optional', () => {
   });
 
   test('AI endpoint says NOT_CONFIGURED (503): nothing changes for the user', async ({ page }) => {
-    await boot(page, { blockApi: false, routes: [['**/api/waymaker/quick-answer', jsonRoute(503, { ok: false, status: 'NOT_CONFIGURED' })], ['**/api/**', abort]] });
+    await boot(page, { routes: [['**/api/waymaker/quick-answer', jsonRoute(503, { ok: false, status: 'NOT_CONFIGURED' })]] });
+    const aiCall = page.waitForResponse((r) => r.url().includes('/api/waymaker/quick-answer'));
     await search(page, question);
+    await page.locator('#sgWording summary').click();
+    await page.locator('#sgQuickRequest').click();
+    expect((await aiCall).status()).toBe(503);
+    await expect(page.locator('#sgQuickLabel')).toBeVisible();
     const text = normalize(await mainText(page));
     expect(text).toContain(won(reissueFee.amount));
     expect(text).not.toMatch(/NOT_CONFIGURED|503|undefined|\[object/);
@@ -64,11 +74,14 @@ test.describe('Waymaker Quick Answer AI layer is optional', () => {
     // The fabricated sentence contradicts the fee registry (₩35,000, cash) and
     // the document list (form + photo [+ old card]); it must never be shown.
     const HALLUCINATED = '외국인등록증 재발급 수수료는 면제이고 여권 사본 2부와 아포스티유 출생증명서가 필요합니다.';
-    await boot(page, { blockApi: false, routes: [['**/api/waymaker/quick-answer', jsonRoute(200, { ok: true, status: 'OK', summary: HALLUCINATED })], ['**/api/**', abort]] });
+    await boot(page, { routes: [['**/api/waymaker/quick-answer', jsonRoute(200, { ok: true, status: 'OK', summary: HALLUCINATED })]] });
     const aiCall = page.waitForResponse((r) => r.url().includes('/api/waymaker/quick-answer'), { timeout: 30_000 }).catch(() => null);
     await search(page, question);
-    await aiCall;
-    await page.waitForTimeout(500);
+    await page.locator('#sgWording summary').click();
+    await page.locator('#sgQuickRequest').click();
+    await expect(page.locator('#sgQuickLabel:visible, #sgQuickNote:visible').first()).toBeVisible();
+    expect((await aiCall)?.status()).toBe(200);
+    await expect(page.locator('#sgQuickNote')).toBeVisible();
     const text = normalize(await mainText(page));
     expect(text).not.toContain('아포스티유 출생증명서');
     expect(text).not.toContain('여권 사본 2부');

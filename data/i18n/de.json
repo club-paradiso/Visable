@@ -1675,5 +1675,12 @@
   "purposeBefore": "Warum reisen Sie nach Korea?",
   "purposeAfter": "Was möchten Sie in Korea erledigen?",
   "purposeVisit": "Besuch oder Tourismus",
-  "purposeExisting": "Für Personen mit diesem Status"
+  "purposeExisting": "Für Personen mit diesem Status",
+  "quickSimplify": "Mit KI vereinfachen",
+  "quickExplain": "Eine externe KI erhält den Aufenthaltscode, das Verfahren, die Behörde, Dokumente, Gebühren und Quellen aus diesem Leitfaden. Ihre Suche und persönlichen Einträge bleiben hier.",
+  "quickRequest": "Einmal senden",
+  "quickCancel": "Umschreiben abbrechen",
+  "quickOriginal": "Original anzeigen",
+  "quickGenerated": "Von KI umformuliert. Prüfen Sie die Bedingungen im Original.",
+  "quickUnavailable": "KI ist nicht verfügbar. Sie können das Original lesen."
 }

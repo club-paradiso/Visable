@@ -1675,5 +1675,12 @@
   "purposeBefore": "Pourquoi venez-vous en Corée ?",
   "purposeAfter": "Quelle démarche voulez-vous faire en Corée ?",
   "purposeVisit": "Visite ou tourisme",
-  "purposeExisting": "Pour les titulaires actuels"
+  "purposeExisting": "Pour les titulaires actuels",
+  "quickSimplify": "Simplifier avec l’IA",
+  "quickExplain": "Une IA externe recevra le code de séjour, la démarche, le bureau, les documents, les frais et les sources de ce guide. Votre recherche et vos notes personnelles restent ici.",
+  "quickRequest": "Envoyer une seule fois",
+  "quickCancel": "Annuler la reformulation",
+  "quickOriginal": "Voir l’original",
+  "quickGenerated": "Texte reformulé par IA. Vérifiez les conditions dans l’original.",
+  "quickUnavailable": "L’IA est indisponible. Vous pouvez lire l’original."
 }

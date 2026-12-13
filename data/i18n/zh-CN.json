@@ -1675,5 +1675,12 @@
   "purposeBefore": "来韩国的主要目的是什么？",
   "purposeAfter": "在韩国想办理什么手续？",
   "purposeVisit": "访问或旅游",
-  "purposeExisting": "已有该资格者"
+  "purposeExisting": "已有该资格者",
+  "quickSimplify": "用 AI 简化说明",
+  "quickExplain": "外部 AI 将收到本指南中的签证代码、手续、办事机构、材料、费用和依据。不会发送搜索词或个人居留记录。",
+  "quickRequest": "仅发送一次",
+  "quickCancel": "取消改写",
+  "quickOriginal": "查看原文",
+  "quickGenerated": "此段由 AI 改写。具体条件请查阅原文。",
+  "quickUnavailable": "AI 暂不可用。请查看原文。"
 }

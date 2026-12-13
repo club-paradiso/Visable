@@ -1675,5 +1675,12 @@
   "purposeBefore": "Why are you coming to Korea?",
   "purposeAfter": "What do you need to do in Korea?",
   "purposeVisit": "Visit or tourism",
-  "purposeExisting": "For current holders"
+  "purposeExisting": "For current holders",
+  "quickSimplify": "Simplify with AI",
+  "quickExplain": "An external AI receives this guide’s status code, procedure, office, documents, fees and sources. Your search and My Stay records stay here.",
+  "quickRequest": "Send once",
+  "quickCancel": "Cancel rewrite",
+  "quickOriginal": "Show original",
+  "quickGenerated": "AI wording. Check the original for conditions.",
+  "quickUnavailable": "AI is unavailable. You can still read the original."
 }

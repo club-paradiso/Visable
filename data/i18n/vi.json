@@ -1675,5 +1675,12 @@
   "purposeBefore": "Mục đích chính bạn đến Hàn Quốc là gì?",
   "purposeAfter": "Bạn cần làm gì ở Hàn Quốc?",
   "purposeVisit": "Thăm hoặc du lịch",
-  "purposeExisting": "Dành cho người đang có tư cách này"
+  "purposeExisting": "Dành cho người đang có tư cách này",
+  "quickSimplify": "Đọc bản đơn giản với AI",
+  "quickExplain": "AI bên ngoài sẽ nhận mã tư cách lưu trú, thủ tục, cơ quan, giấy tờ, lệ phí và nguồn trong hướng dẫn. Nội dung tìm kiếm và hồ sơ cá nhân không được gửi đi.",
+  "quickRequest": "Chỉ gửi lần này",
+  "quickCancel": "Hủy viết lại",
+  "quickOriginal": "Xem bản gốc",
+  "quickGenerated": "AI đã viết lại đoạn này. Xem điều kiện trong bản gốc.",
+  "quickUnavailable": "Hiện không dùng được AI. Bạn vẫn có thể xem bản gốc."
 }

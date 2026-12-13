@@ -1675,5 +1675,12 @@
   "purposeBefore": "韓国に来る主な目的は何ですか？",
   "purposeAfter": "韓国で何の手続きをしますか？",
   "purposeVisit": "訪問・観光",
-  "purposeExisting": "既にこの資格をお持ちの方"
+  "purposeExisting": "既にこの資格をお持ちの方",
+  "quickSimplify": "AIで読みやすくする",
+  "quickExplain": "この案内の在留資格、手続き、窓口、書類、費用、出典を外部AIに送ります。検索語と個人の滞在記録は送りません。",
+  "quickRequest": "今回だけ送る",
+  "quickCancel": "要約を中止",
+  "quickOriginal": "元の案内を見る",
+  "quickGenerated": "AIが書き換えた文章です。条件は元の案内で確認してください。",
+  "quickUnavailable": "現在AIは使えません。元の案内をご覧ください。"
 }

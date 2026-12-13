@@ -911,6 +911,9 @@ body:is(.wm-research-open, .wm-active) .wm-task-bar {display: none;}
 /* A reviewed guide replaces automatic guesses and unrelated starter chips. */
 .wm-guide-active :is(#wmContextStrip, .ai-welcome-chips, #welcomeMessage > .msg-time,
   .wm-brand-wordmark, #wmPrepare, .ai-title-sub) {display: none;}
+#wmQuickGuide { flex-basis: 100%; min-inline-size: 0; overflow-wrap: anywhere; }
+#wmQuickGuide summary { padding-block: 10px; min-height: 44px; cursor: pointer; color: var(--vp-green); font-weight: 600; }
+#wmQuickFacts { max-height: min(28vh, 18rem); overflow: auto; padding-block: .5rem; white-space: pre-line; line-height: 1.6; font-size: 16px; }
 .wm-guide-active #wmGuide {flex-basis: 100%; overflow-wrap: anywhere;}
 .wm-guide-header {display:flex; align-items:center; justify-content:space-between; gap:12px;}
 #wmGuideSummary {white-space: pre-line; font-size: 16px; line-height:1.55; color:var(--vp-ink);}

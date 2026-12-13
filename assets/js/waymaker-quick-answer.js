@@ -276,7 +276,7 @@
   }
   // Text corpus the AI may draw from: everything the model states. Anything numeric or fact-like outside it is rejected.
   function allowedCorpus(qa) {
-    var parts = [qa.title, qa.summary, qa.query];
+    var parts = [qa.title, qa.summary];
     ['required', 'conditional', 'applicableOnly', 'omittable'].forEach(function (k) { (qa.documents[k] || []).forEach(function (d) { parts.push(d.name, d.appliesWhen || ''); }); });
     (qa.documents.alternatives || []).forEach(function (a) { parts.push(a.name); parts.push.apply(parts, a.options); });
     (qa.fees || []).forEach(function (f) {
@@ -302,6 +302,7 @@
     var s = String(text || '').replace(/\s+/g, ' ').trim();
     if (!s) return { ok: false, reasons: ['empty'] };
     if (s.length < 20 || s.length > 420) reasons.push('length');
+    if (root.VisableHasIdentifier && root.VisableHasIdentifier(s)) reasons.push('identifier');
     if (/<|>|https?:|javascript:|\[|\]|\{|\}/i.test(s)) reasons.push('markup');
     var corpus = allowedCorpus(qa);
     var corpusNorm = normalizeToken(corpus);
@@ -359,75 +360,146 @@
       actions = '<div class="sg-quick-actions">' +
         (opts && opts.collapsesDetail ? '<button type="button" class="sg-btn sg-btn-primary" data-sg-action="toggle-full" aria-expanded="' + (opts.fullOpen ? 'true' : 'false') + '" aria-controls="sgFull">' + esc(t(lang, 'full')) + '</button>' : '') +
         '<button type="button" class="sg-btn" data-sg-action="show-evidence">' + esc(t(lang, 'evidence')) + '</button>' +
-        '<a class="sg-btn" href="ai.html?' + (qa.interpretation.status ? 'visa_code=' + encodeURIComponent(qa.interpretation.status) + '&' : '') + (qa.interpretation.procedure ? 'selected_procedure_key=' + encodeURIComponent(qa.interpretation.procedure) + '&' : '') + 'lang=' + esc(lang) + '" data-sg-action="followup">' + esc(t(lang, 'followup')) + '</a></div>';
+        '<a class="sg-btn" href="ai.html?lang=' + esc(lang) + '" data-sg-action="followup">' + esc(t(lang, 'followup')) + '</a></div>';
     }
     return '<section class="sg-quick sg-quick-' + esc(qa.mode) + '" aria-labelledby="sgQuickTitle" data-sg-quick-mode="' + esc(qa.mode) + '">' +
       '<div class="sg-quick-brand">' + esc(t(lang, 'brand')) + ' <span class="sg-state">' + esc(t(lang, 'badge')) + '</span></div>' +
       '<h2 id="sgQuickTitle" class="sg-quick-title" tabindex="-1">' + esc(qa.title) + '</h2>' +
       '<p id="sgQuickSummary" class="sg-quick-summary" data-sg-ai="deterministic" aria-live="polite">' + esc(qa.summary) + '</p>' +
-      '<p id="sgQuickNote" class="sg-quick-note" role="status" hidden></p>' + grid + unc + actions + '</section>';
+      '<p id="sgQuickNote" class="sg-quick-note" role="status" hidden></p>' + renderWording(qa, lang) + grid + unc + actions + '</section>';
   }
 
   /* ------------------------------------------------- AI wording (optional) -- */
   var AI_ENDPOINT = '/api/waymaker/quick-answer';
   var AI_TIMEOUT_MS = 9000;
-  var aiCache = {};
   function compactForAi(qa) {
-    return { version: 1, query: qa.query, mode: qa.mode, interpretation: qa.interpretation, title: qa.title, summary: qa.summary,
+    return { version: 1, mode: qa.mode, interpretation: qa.interpretation, title: qa.title, summary: qa.summary,
       documents: { required: qa.documents.required.map(function (d) { return { name: d.name, form: d.form }; }), conditional: qa.documents.conditional.map(function (d) { return { name: d.name, appliesWhen: d.appliesWhen }; }), applicableOnly: qa.documents.applicableOnly.map(function (d) { return { name: d.name }; }), alternatives: qa.documents.alternatives, omittable: qa.documents.omittable.map(function (d) { return { name: d.name }; }) },
       fees: qa.fees, localPractice: qa.localPractice, sources: qa.sources.map(function (s) { return { type: s.type, title: s.title, article: s.article || null, page: s.page || null }; }), uncertainties: qa.uncertainties };
   }
-  function shouldEnhance(qa, state) {
+  function shouldEnhance(qa) {
     if (typeof root.VISABLE_QUICK_ANSWER_AI !== 'undefined' && root.VISABLE_QUICK_ANSWER_AI === false) return false;
     if (qa.mode !== 'answer') return false;                 // fee / clarify / fallback are deterministic
-    if (root.navigator && root.navigator.onLine === false) return false;
     return true;
   }
-  function afterRender(host, model, state, bundle) {
-    var qa = model.quick;
-    if (!qa || !host || typeof fetch !== 'function') return;
-    var summaryEl = host.querySelector('#sgQuickSummary');
-    var noteEl = host.querySelector('#sgQuickNote');
-    if (!summaryEl) return;
-    var key = (state.lang || 'ko') + '|' + qa.query + '|' + qa.title + '|' + qa.summary;
-    summaryEl.setAttribute('data-sg-ai-key', key);
-    if (aiCache[key]) { applyCached(aiCache[key]); return; }
-    if (!shouldEnhance(qa, state)) return;
-    // The guidance can re-render while the request is in flight (e.g. when local-practice data
-    // arrives): apply the outcome to the quick answer now on the page for this same answer,
-    // not to the elements captured at request time.
-    function applyCached(entry) {
-      var doc = root.document;
-      var sum = summaryEl, note = noteEl;
-      if (summaryEl.isConnected === false) {
-        sum = doc && doc.querySelector('#sgQuickSummary');
-        if (!sum || sum.getAttribute('data-sg-ai-key') !== key) return;   // the page moved on to another answer
-        note = doc.querySelector('#sgQuickNote');
-      }
-      if (entry.ok) { sum.textContent = entry.text; sum.setAttribute('data-sg-ai', 'enhanced'); }
-      else if (entry.failed && note) { note.textContent = t(state.lang || 'ko', 'aiFailed'); note.hidden = false; }
-    }
-    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (controller) controller.abort(); }, AI_TIMEOUT_MS);
-    aiCache[key] = { pending: true };
-    fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: state.lang || 'ko', model: compactForAi(qa) }), signal: controller ? controller.signal : undefined })
-      .then(function (res) {
-        if (res.status === 404 || res.status === 501 || res.status === 405) { aiCache[key] = { ok: false, failed: false }; return null; } // not deployed here: stay silent
-        return res.json().catch(function () { return { ok: false }; }).then(function (data) { return { status: res.status, data: data }; });
-      })
-      .then(function (r) {
-        if (!r) return;
-        var data = r.data || {};
-        if (data && data.ok && data.summary) {
-          var v = validateEnhancement(qa, data.summary);
-          if (v.ok) { aiCache[key] = { ok: true, text: v.text }; applyCached(aiCache[key]); return; }
-        }
-        if (data && data.status === 'NOT_CONFIGURED') { aiCache[key] = { ok: false, failed: false }; return; }
-        aiCache[key] = { ok: false, failed: true }; applyCached(aiCache[key]);
-      })
-      .catch(function () { aiCache[key] = { ok: false, failed: false }; }) // no network / aborted: the feature is simply unavailable here
-      .then(function () { clearTimeout(timer); });
+  // Only the current result can own a rewrite. A rerender of the same public
+  // facts can reattach to it. Never include the submitted question in a DOM
+  // attribute, a request, the allowed facts, or a cache key.
+  var activeWording = null;
+  function wordingText(lang, key) {
+    var value = typeof root.tx === 'function' && root.tx(key);
+    if (value && value !== key) return value;
+    var pair = {
+      quickSimplify: ['AI로 쉽게 읽기', 'Simplify with AI'],
+      quickExplain: ['외부 AI에 안내의 체류자격, 절차, 관서, 서류, 비용과 근거만 보냅니다.', 'Send only the guide’s status code, procedure, office, documents, fees and sources to an external AI.'],
+      quickRequest: ['한 번만 보내기', 'Send once'],
+      quickCancel: ['요약 취소', 'Cancel rewrite'],
+      quickOriginal: ['원래 안내 보기', 'Show original'],
+      quickGenerated: ['AI가 다듬은 문장입니다. 세부 조건은 원래 안내에서 확인하세요.', 'AI wording. Check the original for conditions.'],
+      quickUnavailable: ['지금은 AI 요약을 사용할 수 없습니다. 원래 안내를 확인하세요.', 'AI is unavailable. You can still read the original.']
+    }[key];
+    return pair[lang === 'ko' ? 0 : 1];
   }
+  function renderWording(qa, lang) {
+    if (!shouldEnhance(qa) || typeof fetch !== 'function') return '';
+    return '<p id="sgQuickLabel" class="sg-quick-label" role="status" dir="auto" hidden></p>' +
+      '<details class="sg-wording" id="sgWording" dir="auto"><summary>' + esc(wordingText(lang, 'quickSimplify')) + '</summary>' +
+      '<p id="sgQuickExplain">' + esc(wordingText(lang, 'quickExplain')) + '</p>' +
+      '<button class="sg-btn" id="sgQuickRequest" type="button" aria-describedby="sgQuickExplain">' + esc(wordingText(lang, 'quickRequest')) + '</button></details>';
+  }
+  function resetWording() {
+    var previous = activeWording;
+    activeWording = null;
+    if (previous && previous.controller) previous.controller.abort();
+    if (previous) clearTimeout(previous.timer);
+  }
+  function afterRender(host, model, state) {
+    var qa = model && model.quick;
+    var btn = host && host.querySelector('#sgQuickRequest');
+    var summary = host && host.querySelector('#sgQuickSummary');
+    if (!qa || !btn || !summary || !shouldEnhance(qa) || typeof fetch !== 'function') { resetWording(); return; }
+    var details = host.querySelector('#sgWording');
+    var note = host.querySelector('#sgQuickNote');
+    var label = host.querySelector('#sgQuickLabel');
+    var lang = state.lang || 'ko';
+    var body = JSON.stringify({ lang: lang, model: compactForAi(qa), consent: true });
+    if (activeWording && activeWording.body !== body) resetWording();
+    if (!activeWording) activeWording = { body: body, phase: 'ready' };
+    var view = activeWording;
+    view.paint = function () {
+      if (activeWording !== view || summary.isConnected === false) return;
+      var enhanced = view.phase === 'enhanced';
+      var pending = view.phase === 'pending';
+      btn.textContent = wordingText(lang, enhanced ? 'quickOriginal' : pending ? 'quickCancel' : 'quickRequest');
+      btn.setAttribute('aria-controls', 'sgQuickSummary');
+      if (view.phase !== 'ready' && !details.open && !view.hasRendered) details.open = true;
+      view.hasRendered = true;
+      summary.setAttribute('aria-busy', String(pending));
+      summary.setAttribute('data-sg-ai', enhanced ? 'enhanced' : 'deterministic');
+      if (enhanced) summary.textContent = view.text;
+      label.hidden = !enhanced && view.phase !== 'unavailable';
+      label.textContent = label.hidden ? '' : wordingText(lang, enhanced ? 'quickGenerated' : 'quickUnavailable');
+      note.hidden = view.phase !== 'failed';
+      note.textContent = note.hidden ? '' : t(lang, 'aiFailed');
+    };
+    view.hasRendered = false;
+    view.paint();
+    btn.onclick = function () {
+      if (activeWording !== view || btn.isConnected === false) return;
+      if (view.phase === 'pending' || view.phase === 'enhanced') {
+        if (view.controller) view.controller.abort();
+        clearTimeout(view.timer);
+        view.attempt = null;
+        view.text = '';
+        view.phase = 'ready';
+        summary.textContent = qa.summary;
+        view.paint();
+        return;
+      }
+      if (root.navigator && root.navigator.onLine === false) { view.phase = 'unavailable'; view.paint(); return; }
+      var attempt = {};
+      view.attempt = attempt;
+      view.phase = 'pending';
+      view.paint();
+      function finish(phase, text) {
+        if (activeWording !== view || view.attempt !== attempt) return;
+        clearTimeout(view.timer);
+        view.attempt = null;
+        view.phase = phase;
+        view.text = text;
+        view.paint();
+      }
+      var controller = view.controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      view.timer = setTimeout(function () {
+        if (controller) controller.abort();
+        finish('unavailable');
+      }, AI_TIMEOUT_MS);
+      fetch(AI_ENDPOINT, { method: 'POST', referrerPolicy: 'no-referrer', cache: 'no-store', credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' }, body: body, signal: controller ? controller.signal : undefined })
+        .then(function (res) {
+          if ([404, 405, 501].indexOf(res.status) >= 0) return finish('unavailable');
+          return res.json().then(function (data) {
+            if (data && data.status === 'NOT_CONFIGURED') return finish('unavailable');
+            if (res.status === 200 && data && data.ok === true && typeof data.summary === 'string') {
+              var verdict = validateEnhancement(qa, data.summary);
+              if (verdict.ok) return finish('enhanced', verdict.text);
+            }
+            finish('failed');
+          });
+        })
+        .catch(function () { finish('unavailable'); });
+    };
+  }
+  if (root.document && root.document.addEventListener) root.document.addEventListener('paradiso:landing-reset', resetWording);
+  if (root.addEventListener) root.addEventListener('pagehide', function () {
+    if (activeWording && activeWording.phase === 'pending') {
+      if (activeWording.controller) activeWording.controller.abort();
+      clearTimeout(activeWording.timer);
+      activeWording.attempt = null;
+      activeWording.phase = 'ready';
+      activeWording.paint();
+    }
+  });
 
   /* ---------------------------------------------------------- follow-up --- */
   var HANDOFF_KEY = 'visable.waymaker.handoff';
@@ -450,22 +522,40 @@
   function handoff(model, state, bundle) {
     if (typeof sessionStorage === 'undefined' || typeof location === 'undefined') return false;
     var packet = buildHandoff(model, state, bundle, state.lang);
-    try { sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(packet)); } catch (e) { return false; }
-    var url = 'ai.html?handoff=quick-answer' + (packet.status ? '&visa_code=' + encodeURIComponent(packet.status) : '') + (packet.procedure ? '&selected_procedure_key=' + encodeURIComponent(packet.procedure) : '') + '&lang=' + encodeURIComponent(packet.lang);
-    location.href = url;
+    if (typeof root.VisableHasIdentifier !== 'function' || root.VisableHasIdentifier(packet.query)) return false;
+    try {
+      var serialized = JSON.stringify(packet);
+      if (serialized.length > 50000 || root.VisableHasIdentifier(serialized)) return false;
+      sessionStorage.setItem(HANDOFF_KEY, serialized);
+    } catch (e) { return false; }
+    location.href = 'ai.html?handoff=quick-answer&lang=' + encodeURIComponent(packet.lang);
     return true;
   }
   function readHandoff() {
     if (typeof sessionStorage === 'undefined') return null;
-    try { var raw = sessionStorage.getItem(HANDOFF_KEY); if (!raw) return null; var p = JSON.parse(raw); if (!p || p.version !== 1) return null; return p; } catch (e) { return null; }
+    try {
+      var raw = sessionStorage.getItem(HANDOFF_KEY);
+      sessionStorage.removeItem(HANDOFF_KEY);
+      if (!raw || raw.length > 50000 || typeof root.VisableHasIdentifier !== 'function' || root.VisableHasIdentifier(raw)) return null;
+      var p = JSON.parse(raw);
+      if (!p || p.version !== 1 || p.source !== 'quick-answer' || !p.documents ||
+        typeof p.query !== 'string' || p.query.length > 500 || !p.query.trim() || root.VisableHasIdentifier(p.query)) return null;
+      var age = Date.now() - Date.parse(p.at);
+      if (!Number.isFinite(age) || age < 0 || age >= 60000) return null;
+      if (![p.documents.required, p.documents.conditional, p.fees, p.exemptions, p.localPractice, p.sources, p.uncertainties]
+        .every(function (xs) { return Array.isArray(xs) && xs.every(function (s) { return typeof s === 'string'; }); })) return null;
+      if (!Array.isArray(p.forms) || !p.forms.every(function (item) { return item && typeof item.name === 'string' && typeof item.form === 'string'; })) return null;
+      if (p.status && !/^[A-H]-[0-9]{1,2}(-[A-Z0-9]{1,6})?$/.test(p.status)) return null;
+      return p;
+    } catch (e) { return null; }
   }
   // Context text for the chatbot: facts it must not contradict or extend. Plain text, escaped by the consumer.
   function handoffContextLine(p, lang) {
     if (!p) return '';
     var ko = lang !== 'en';
     var lines = [];
-    lines.push(ko ? '[Visable 확인된 안내] 사용자는 검색 결과의 빠른 답에서 이어서 질문합니다. 아래는 공식 자료에서 확인된 구조화 사실입니다. 이 사실을 설명·정리·번역만 하고, 여기에 없는 서류·원본/사본 요건·수수료·면제·기한·관서별 관행·자격 요건을 새로 만들지 마십시오. 불확실하면 관할 관서 확인을 안내하십시오.' : '[Visable confirmed guidance] The user continues from a Quick Answer. Below are structured facts confirmed from official sources. Explain, organize or translate them only; do not add documents, original/copy rules, fees, exemptions, deadlines, office practices or eligibility rules that are not listed. When unsure, recommend confirming with the office.');
-    lines.push((ko ? '원래 질문: ' : 'Original question: ') + p.query);
+    lines.push(ko ? '[Visable 빠른 답변] 검색 결과에서 선택한 참고 자료입니다. 공식 근거와 대조한 사실만 설명·정리·번역하고, 여기에 없는 서류·원본/사본 요건·수수료·면제·기한·관서별 관행·자격 요건을 새로 만들지 마십시오. 불확실하면 관할 관서 확인을 안내하십시오.' : '[Visable Quick Answer] User-selected reference material. Cross-check with official sources before explaining, organizing or translating these facts; do not add documents, original/copy rules, fees, exemptions, deadlines, office practices or eligibility rules that are not listed. When unsure, recommend confirming with the office.');
+    // The editable input is the sole source of the user's question.
     lines.push((ko ? '해석: ' : 'Interpretation: ') + [p.status, p.procedureLabel, p.office ? p.office.name : null, p.reason ? (ko ? '사유 ' : 'reason ') + p.reason : null].filter(Boolean).join(' · '));
     if (p.documents.required.length) lines.push((ko ? '필수서류: ' : 'Required documents: ') + p.documents.required.join(', '));
     if (p.documents.conditional.length) lines.push((ko ? '조건부 서류: ' : 'Conditional documents: ') + p.documents.conditional.join(', '));

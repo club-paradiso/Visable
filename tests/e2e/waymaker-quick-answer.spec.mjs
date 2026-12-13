@@ -40,9 +40,16 @@ async function search(page, query) {
 }
 // Search and wait for the optional AI call to come back, so assertions about its outcome
 // run after it instead of after a guessed delay.
+async function requestWording(sg) {
+  const details = sg.locator('#sgWording');
+  if (!(await details.evaluate((el) => el.open))) await details.locator('summary').click();
+  await expect(details.locator('#sgQuickExplain')).toBeVisible();
+  await sg.locator('#sgQuickRequest').click();
+}
 async function searchAwaitingAi(page, query) {
   const ai = page.waitForResponse((r) => r.url().includes('/api/waymaker/quick-answer'), { timeout: 20_000 });
   const sg = await search(page, query);
+  await requestWording(sg);
   await ai;
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   return sg;
@@ -116,9 +123,54 @@ test.describe('deterministic Quick Answer', () => {
 
 test.describe('optional AI wording is validated, never trusted', () => {
   test('a faithful rewrite replaces the summary and is marked enhanced', async ({ page }) => {
-    await boot(page, '/index.html', json(200, { ok: true, status: 'OK', summary: FAITHFUL }));
+    const requests = [];
+    await boot(page, '/index.html', (route) => {
+      requests.push(route.request().postDataJSON());
+      return json(200, { ok: true, status: 'OK', summary: FAITHFUL })(route);
+    });
+    const query = '외국인등록증 재발급하려면 뭐 필요해?';
+    const sg = await search(page, query);
+    const summary = sg.locator('#sgQuickSummary');
+    const original = await summary.textContent();
+    await expect(summary).toHaveAttribute('data-sg-ai', 'deterministic');
+    await sg.locator('#sgWording summary').click();
+    await expect(sg.locator('#sgQuickExplain')).toContainText('외부 AI');
+    expect(requests).toHaveLength(0);
+    await requestWording(sg);
+    await expect(summary).toHaveAttribute('data-sg-ai', 'enhanced', { timeout: 10_000 });
+    expect(requests).toHaveLength(1);
+    expect(requests[0].consent).toBe(true);
+    expect(requests[0].model).not.toHaveProperty('query');
+    expect(JSON.stringify(requests)).not.toContain(query);
+    await expect(sg.locator('#sgQuickLabel')).toContainText('AI');
+    await expect(summary).toHaveText(FAITHFUL);
+    await expect(sg.locator('.sg-quick-grid')).toContainText('₩35,000');
+    await sg.locator('#sgQuickRequest').click();
+    await expect(summary).toHaveText(original);
+    await expect(summary).toHaveAttribute('data-sg-ai', 'deterministic');
+    await expect(sg.locator('#sgQuickLabel')).toBeHidden();
+    expect(requests).toHaveLength(1);
+  });
+
+  test('cancelling preserves the source answer and enables a fresh one-use request', async ({ page }) => {
+    let release, attempts = 0;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await boot(page, '/index.html', async (route) => {
+      if (++attempts === 1) await gate;
+      await json(200, { ok: true, status: 'OK', summary: FAITHFUL })(route);
+    });
     const sg = await search(page, '외국인등록증 재발급하려면 뭐 필요해?');
     const summary = sg.locator('#sgQuickSummary');
+    const original = await summary.textContent();
+    await requestWording(sg);
+    await expect.poll(() => attempts).toBe(1);
+    await expect(sg.locator('#sgQuickRequest')).toHaveText(/취소/);
+    await sg.locator('#sgQuickRequest').click();
+    release();
+    await expect(summary).toHaveAttribute('aria-busy', 'false');
+    await expect(summary).toHaveText(original);
+    await requestWording(sg);
+    await expect.poll(() => attempts).toBe(2);
     await expect(summary).toHaveAttribute('data-sg-ai', 'enhanced', { timeout: 10_000 });
     await expect(summary).toHaveText(FAITHFUL);
     await expect(sg.locator('.sg-quick-grid')).toContainText('₩35,000');
@@ -130,6 +182,7 @@ test.describe('optional AI wording is validated, never trusted', () => {
     const sg = await search(page, '외국인등록증 재발급하려면 뭐 필요해?');
     const summary = sg.locator('#sgQuickSummary');
     const before = await summary.textContent();
+    await requestWording(sg);
     await ai;
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(summary).toHaveAttribute('data-sg-ai', 'deterministic');
@@ -151,6 +204,7 @@ test.describe('optional AI wording is validated, never trusted', () => {
     await page.route('**/api/waymaker/quick-answer', json(404, { error: 'not found' }));
     await searchAwaitingAi(page, '체류지 변경 신고하려면 어떻게 해?');
     await expect(sg.locator('#sgQuickNote')).toBeHidden();
+    await expect(sg.locator('#sgQuickLabel')).toContainText('사용할 수 없');
 
     await page.unroute('**/api/waymaker/quick-answer');
     await page.route('**/api/waymaker/quick-answer', json(502, { ok: false, status: 'PROVIDER_FAILED' }));
@@ -162,16 +216,76 @@ test.describe('optional AI wording is validated, never trusted', () => {
 
 test.describe('follow-up handoff', () => {
   test('the follow-up link stores the handoff packet and prefills the Waymaker question', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (location.pathname.endsWith('ai.html')) {
+        window.packetBeforeRead = JSON.parse(sessionStorage.getItem('visable.waymaker.handoff') || 'null');
+      }
+    });
     await boot(page);
     const sg = await search(page, '외국인등록증 재발급하려면 뭐 필요해?');
     const link = sg.locator('.sg-quick [data-sg-action="followup"]');
     await expect(link).toHaveAttribute('href', /ai\.html\?/);
     await link.click();
     await page.waitForURL(/ai\.html\?handoff=quick-answer/, { timeout: 15_000 });
-    const packet = await page.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('visable.waymaker.handoff') || 'null'); } catch (e) { return null; } });
+    const packet = await page.evaluate(() => window.packetBeforeRead);
+    expect(page.url()).not.toMatch(/visa_code|selected_procedure|card_reissue/);
     expect(packet && packet.query).toBe('외국인등록증 재발급하려면 뭐 필요해?');
     expect(packet.procedure).toBe('card_reissue');
     expect(JSON.stringify(packet)).not.toMatch(/passport_no|arc_no|resident_registration/);
-    await expect(page.locator('#aiQ')).toHaveValue('외국인등록증 재발급하려면 뭐 필요해?', { timeout: 15_000 });
+    const input = page.locator('#aiQ');
+    await expect(input).toHaveValue('외국인등록증 재발급하려면 뭐 필요해?', { timeout: 15_000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('visable.waymaker.handoff'))).toBeNull();
+    await expect(input).not.toBeFocused();
+    await expect(page.locator('#wmShareTask')).not.toBeChecked();
+    await page.locator('#wmQuickTitle').click();
+    const preview = await page.locator('#wmQuickFacts').innerText();
+    expect(preview).toContain('₩35,000');
+    expect(preview).not.toContain(packet.query);
+    const turns = [];
+    await page.route('**/api/ask', async (route) => {
+      turns.push(route.request().postDataJSON());
+      await route.fulfill({ json: { answer: 'Please verify at 1345.' } });
+    });
+    await input.fill('다른 질문으로 변경합니다.');
+    await page.click('#sendBtn');
+    await expect(page.locator('#consentModal')).toBeVisible();
+    expect(turns).toHaveLength(0);
+    await page.click('#consentModal .btn-agree');
+    await expect(page.locator('.answer-body')).toHaveCount(1);
+    expect(turns[0].question).toBe('다른 질문으로 변경합니다.');
+    expect(JSON.stringify(turns[0])).not.toContain(packet.query);
+    expect(turns[0].context).not.toContain('₩35,000');
+    await page.check('#wmShareTask');
+    await input.fill('이 안내의 근거를 확인해 주세요.');
+    await page.click('#sendBtn');
+    await expect(page.locator('.answer-body')).toHaveCount(2);
+    expect(turns[1].context).toContain(preview);
+    expect(JSON.stringify(turns[1])).not.toContain(packet.query);
+    await expect(page.locator('#wmShareTask')).not.toBeChecked();
+    await input.fill('새로운 질문을 시작합니다.');
+    await page.click('#sendBtn');
+    await expect(page.locator('.answer-body')).toHaveCount(3);
+    expect(turns[2].history).toEqual([]);
+    expect(turns[2].context).not.toContain('₩35,000');
+    await page.reload();
+    await expect(page.locator('#wmQuickGuide')).toBeHidden();
+    await expect(input).toHaveValue('');
   });
+});
+
+test('a stale or identifying quick-answer packet is consumed without a prefill or attachment', async ({ page }) => {
+  await page.goto('/ai.html');
+  for (const [age, query] of [[61000, 'stale handoff'], [0, 'user@example.invalid']]) {
+    await page.evaluate(({ age, query }) => {
+      sessionStorage.setItem('visable.waymaker.handoff', JSON.stringify({
+        at: new Date(Date.now() - age).toISOString(), source: 'quick-answer', version: 1, query, lang: 'ko',
+        documents: { required: [], conditional: [] }, forms: [], fees: [], exemptions: [], localPractice: [],
+        sources: [], uncertainties: [],
+      }));
+    }, { age, query });
+    await page.goto('/ai.html?handoff=quick-answer&lang=ko');
+    await expect(page.locator('#aiQ')).toHaveValue('');
+    await expect(page.locator('#wmQuickGuide')).toBeHidden();
+    expect(await page.evaluate(() => sessionStorage.getItem('visable.waymaker.handoff'))).toBeNull();
+  }
 });

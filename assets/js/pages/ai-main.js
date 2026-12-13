@@ -481,25 +481,8 @@
                 : '[모드: 귀화면접 준비] 사용자는 귀화면접과 기본소양 학습을 연습하러 왔습니다. 텍스트 기반 면접 코치로서 연습 답변을 검토하고, 더 자연스러운 예시 답변과 후속 질문 하나, 학습 팁을 제시하십시오. 이는 연습이며 실제 심사가 아닙니다. 합격·불합격을 예측하지 말고, 허가를 보장하지 말며, 연습 질문을 공식 기출문제라고 말하지 마십시오.';
         }
 
-        // Quick Answer handoff (index.html search → "이어서 질문하기"): the confirmed structured facts travel as
-        // context the model must explain but never extend. Resolved lazily because
-        // assets/js/waymaker-quick-answer.js is included after this inline script.
-        let QA_HANDOFF_CACHE;
-        function qaHandoff() {
-            if (QA_HANDOFF_CACHE !== undefined) return QA_HANDOFF_CACHE;
-            try {
-                const p = new URLSearchParams(location.search);
-                if (p.get('handoff') !== 'quick-answer') { QA_HANDOFF_CACHE = null; return null; }
-                const QA = window.VisableQuickAnswer;
-                if (!QA || typeof QA.readHandoff !== 'function') return null; // script not loaded yet: try again later
-                QA_HANDOFF_CACHE = QA.readHandoff();
-            } catch (e) { QA_HANDOFF_CACHE = null; }
-            return QA_HANDOFF_CACHE;
-        }
-        function quickAnswerContextLine(lang) {
-            const packet = qaHandoff();
-            if (!packet || !window.VisableQuickAnswer) return '';
-            try { return window.VisableQuickAnswer.handoffContextLine(packet, String(lang).indexOf('en') === 0 ? 'en' : 'ko'); } catch (e) { return ''; }
+        function quickAnswerContextLine() {
+            return window.WaymakerWorkspace?.sharedQuickContext?.() || '';
         }
         function buildAskContext(lang) {
             if (!['ko','en','zh-CN','zh-TW'].includes(lang)) {
@@ -2716,10 +2699,14 @@
             if (!document.body.classList.contains('wm-active')) loadVisaData();
             setupAiModeSelector();
             // Quick Answer handoff: bring the original question into the box so the user continues, not restarts.
-            const handoffPacket = new URLSearchParams(location.search).get('handoff') === 'quick-answer' ? qaHandoff() : null;
+            const handoffPacket = new URLSearchParams(location.search).get('handoff') === 'quick-answer' ? window.VisableQuickAnswer?.readHandoff() : null;
             if (handoffPacket && handoffPacket.query) {
                 const box = document.getElementById('aiQ');
-                if (box && !box.value) { box.value = handoffPacket.query; try { box.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} box.focus(); }
+                if (box && !box.value) {
+                    box.value = handoffPacket.query;
+                    box.dispatchEvent(new Event('input', { bubbles: true }));
+                    window.WaymakerWorkspace?.receiveQuickGuide(handoffPacket);
+                }
             }
             // Easy Mode: load the shared i18n packs and wire the per-answer toggle.
             // The skip link ships with its Korean text inline so it works before

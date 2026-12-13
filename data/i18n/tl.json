@@ -1675,5 +1675,12 @@
   "purposeBefore": "Ano ang pangunahing layunin mo sa pagpunta sa Korea?",
   "purposeAfter": "Ano ang kailangan mong asikasuhin sa Korea?",
   "purposeVisit": "Pagbisita o turismo",
-  "purposeExisting": "Para sa kasalukuyang may hawak"
+  "purposeExisting": "Para sa kasalukuyang may hawak",
+  "quickSimplify": "Gawing mas madali sa AI",
+  "quickExplain": "Matatanggap ng panlabas na AI ang code, proseso, tanggapan, dokumento, bayad at sanggunian ng gabay. Mananatili rito ang tanong at mga tala mo sa My Stay.",
+  "quickRequest": "Ipadala nang isang beses",
+  "quickCancel": "Kanselahin ang pagsulat",
+  "quickOriginal": "Basahin ang orihinal",
+  "quickGenerated": "Muling isinulat ng AI. Tingnan ang mga kondisyon sa orihinal.",
+  "quickUnavailable": "Hindi magagamit ang AI. Mababasa mo pa rin ang orihinal."
 }

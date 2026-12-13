@@ -1913,7 +1913,7 @@
     }
     lastKind = step.kind;
     fillSourcePreview(h, state.lang);
-    if (root.VisableQuickAnswer && typeof root.VisableQuickAnswer.afterRender === 'function' && out.model.quick) root.VisableQuickAnswer.afterRender(h, out.model, state, bundle);
+    if (root.VisableQuickAnswer && typeof root.VisableQuickAnswer.afterRender === 'function') root.VisableQuickAnswer.afterRender(h, out.model, state, bundle);
     var route = state.interp.route;
     // A user choice supersedes ambiguous mentions. Keep the interpretation
     // immutable so Back can ask the original question again.

@@ -1675,5 +1675,12 @@
   "purposeBefore": "Apa tujuan utama Anda datang ke Korea?",
   "purposeAfter": "Apa yang ingin Anda urus di Korea?",
   "purposeVisit": "Kunjungan atau wisata",
-  "purposeExisting": "Untuk pemegang saat ini"
+  "purposeExisting": "Untuk pemegang saat ini",
+  "quickSimplify": "Sederhanakan dengan AI",
+  "quickExplain": "AI eksternal menerima kode izin tinggal, prosedur, kantor, dokumen, biaya, dan sumber panduan ini. Pencarian dan catatan pribadi Anda tetap di sini.",
+  "quickRequest": "Kirim sekali",
+  "quickCancel": "Batalkan penulisan ulang",
+  "quickOriginal": "Lihat teks asli",
+  "quickGenerated": "Teks ini ditulis ulang oleh AI. Periksa ketentuan pada teks asli.",
+  "quickUnavailable": "AI tidak tersedia. Teks asli tetap dapat dibaca."
 }

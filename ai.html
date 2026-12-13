@@ -173,6 +173,10 @@
             <p id="wmGuideSummary"></p>
         </section>
         <a id="wmPrepare" href="prepare.html" data-shell="prepare">내 준비</a>
+        <details id="wmQuickGuide" hidden>
+            <summary id="wmQuickTitle" dir="auto"></summary>
+            <p id="wmQuickFacts" tabindex="0" dir="auto"></p>
+        </details>
         <div id="wmStayCodes" hidden></div>
         <label id="wmShare" hidden><input type="checkbox" id="wmShareTask" autocomplete="off"><span id="wmShareText"></span></label>
         <label class="wm-language"><span data-shell="answerLanguage">답변 언어</span>
@@ -361,7 +365,7 @@
     <script src="assets/js/backend-origin.js?v=20260826"></script>
     <script src="assets/js/zh-traditional.js"></script>
     <script src="assets/js/waymaker-navigator.js"></script>
-    <!-- Quick Answer handoff reader (sessionStorage packet from index.html search): prefills the question and adds the confirmed structured facts as chatbot context. -->
+    <!-- Quick Answer handoff reader (sessionStorage packet from index.html search): prefills an editable question and previews optional guidance for one turn. -->
     <script src="assets/js/waymaker-quick-answer.js"></script>
     <script defer src="assets/js/identifier-guard.js"></script>
     <script defer src="assets/js/legal-lookup-copy.js"></script>
