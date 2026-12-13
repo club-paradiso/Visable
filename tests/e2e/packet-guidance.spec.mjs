@@ -15,9 +15,11 @@ function packets() {
           `
 from services.procedure_packet_builder import build_procedure_packet as packet
 import json
-result = {code:packet(code,"extension") for code in ("D-2","D-2-2","D-4","D-4-7","F-5","E-7")}
+result = {code:packet(code,"extension") for code in ("D-2","D-2-2","D-4","D-4-7","F-4","F-5","E-7")}
 result["C-3"] = packet("C-3","visaIssuance")
+result["C-3-change"] = packet("C-3","statusChange")
 result["E-10"] = packet("E-10","registration")
+result["F-4-registration"] = packet("F-4","registration")
 print(json.dumps(result))
 `,
         ],
@@ -195,7 +197,7 @@ test('pre-entry application and permanent card renewal do not offer a domestic e
   await expect(page.locator('.wm-docs')).toContainText('사증발급신청서');
   await expect(page.locator('.wm-docs')).not.toContainText('통합신청서');
   await expect(page.locator('.wm-actionbar a[href^="https://www.visa.go.kr"]')).toBeVisible();
-  await drive(page, 'F-5');
+  await drive(page, 'F-5', '영주증 재발급');
   await expect(page.locator('.wm-packet-title')).toContainText('영주증 재발급');
   await expect(page.locator('.wm-form-helper-link,.wm-stay-link')).toHaveCount(0);
 });
@@ -343,4 +345,69 @@ test('legacy marks require review, stay intact until removal and never auto-tran
       old,
     ),
   ).toEqual([null, []]);
+});
+
+test('F-4 uses Annex 1, retains the conditions and opens only its public form preset', async ({ page }) => {
+  await drive(page, 'F-4');
+  const root = page.locator('#waymakerNavigatorRoot');
+  await expect(root).not.toContainText('제34호');
+  await expect(root.locator('.wm-doc-row').first()).toContainText('표기가 다릅니다');
+  await expect(root.locator('.wm-doc-row').last()).toContainText(
+    '임대차계약서 또는 부동산등기사항전부증명서',
+  );
+  await root.locator('.wm-doc-help').first().click();
+  await expect(page.locator('#documentLibrary a[href*="F04"]').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await root.locator('.wm-form-helper-link').click();
+  await expect(page.locator('#fhStart')).toBeVisible();
+  const url = new URL(page.url());
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    from: 'waymaker',
+    form: 'F04',
+    type: 'extension',
+    lang: 'ko',
+  });
+  await page.locator('#fhStart').click();
+  await expect(page.locator('input[type="radio"][value="extension"]')).toBeChecked();
+});
+
+test('older re-entry links still select the printed F01 checkbox', async ({ page }) => {
+  await page.goto('/form-helper.html?source=waymaker&form=F01&type=reentry_permission&lang=ko');
+  await page.locator('#fhStart').click();
+  await expect(page.locator('input[type="radio"][value="reentry_permit"]')).toBeChecked();
+});
+
+test('F-4 starts with a domestic residence report and keeps the printed choice after a language change', async ({
+  page,
+}) => {
+  respond = () => packets()['F-4-registration'];
+  await drive(page, 'F-4', '국내거소신고');
+  await expect(page.locator('.wm-packet-title')).toContainText('국내거소신고');
+  const link = page.locator('.wm-form-helper-link');
+  await expect(link).toHaveAttribute('href', /form=F04&type=overseas_reg/);
+  await page.locator('.wm-lang-toggle').click();
+  await page.getByText('Türkçe', { exact: true }).first().click();
+  await expect(page.locator('.wm-packet-title')).not.toContainText('Yabancı kaydı');
+  await expect(link).toHaveAttribute('href', /form=F04&type=overseas_reg&lang=tr/);
+  await link.click();
+  await page.locator('#fhStart').click();
+  await expect(page.locator('input[type="radio"][value="overseas_reg"]')).toBeChecked();
+});
+
+test('a task marked unavailable can browse blank forms without preselecting a form or purpose', async ({
+  page,
+}) => {
+  respond = () => ({ ...packets()['C-3-change'], formHelper: { formId: 'F01', type: 'status_change' } });
+  await drive(page, 'C-3', '체류자격 변경');
+  await expect(page.locator('.wm-form-helper-link')).toHaveCount(0);
+  const catalog = page.locator('.wm-form-catalog-link');
+  await expect(catalog).toHaveText('전체 서식 보기');
+  await expect(catalog).toHaveAttribute('href', 'form-helper.html?from=waymaker&lang=ko');
+  await catalog.click();
+  await expect(page.locator('.fh-card').first()).toBeVisible();
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ from: 'waymaker', lang: 'ko' });
+  await page.evaluate(() => localStorage.setItem('paradiso:language', 'de'));
+  await page.reload();
+  await expect(page.locator('.fh-card').first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
 });

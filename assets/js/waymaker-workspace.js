@@ -402,7 +402,7 @@
       link(prepLabel('checklist') || label('준비 항목 보기', 'Open checklist', '查看清单'), same ? 'prepare.html#checklist' : 'prepare.html?' + params);
       const code = same ? task.current : selected;
       const f4 = /^F-4(?:-|$)/.test(code);
-      const form = f4 ? {address:'form=F04&type=move_report', registration:'form=F04', extension:'form=F04&type=extension'}[procedure] : TASKS.get(procedure);
+      const form = f4 ? {address:'form=F04&type=move_report', registration:'form=F04&type=overseas_reg', extension:'form=F04&type=extension'}[procedure] : TASKS.get(procedure);
       // An address report depends on the destination (office or community
       // centre). Use the task's choice of forms instead of assuming Form 34-4.
       if (form && code && (!guide || guide.status === 'exact')) {

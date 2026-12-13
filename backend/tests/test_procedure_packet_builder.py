@@ -65,6 +65,51 @@ def _all_doc_rows(packet):
 # 1. Packet model
 # ---------------------------------------------------------------------------
 class PacketModelTests(unittest.TestCase):
+    def test_f4_form_has_its_own_annex_not_the_generic_form34_extract(self):
+        for proc, expected in (
+            ("registration", "overseas_reg"), ("extension", "extension"), ("statusChange", "status_change")
+        ):
+            packet = ppb.build_procedure_packet("F-4", proc)
+            self.assertEqual(packet["formHelper"], {"formId": "F04", "type": expected})
+            self.assertNotIn("34호", json.dumps(packet, ensure_ascii=False))
+            guide = packet["applicationTypingHelper"]
+            self.assertIn("별지 제1호서식", guide["referencesOfficialForm"]["basisKo"])
+            self.assertEqual(guide["mode"], "typing_guide_only")
+            self.assertTrue(all(f["doNotStore"] for g in guide["fieldGroups"] for f in g["fields"]))
+        packet = ppb.build_procedure_packet("F-4", "extension")
+        form = packet["documents"]["commonDocs"][0]
+        self.assertFalse(form["sourceBacked"])
+        self.assertIn("표기가 다릅니다", form["noteKo"])
+        self.assertEqual(form["sourceRefs"][0]["versionDate"], "2022-04-12")
+        self.assertEqual(form["sourceRefs"][0]["url"], "assets/forms/pdf/F04.pdf")
+        self.assertEqual(packet["sourceLens"]["overallLevel"], "contextual")
+        self.assertEqual(sum(r["isOfficialForm"] for r in _all_doc_rows(packet)), 1)
+        conditional = packet["documents"]["conditionalDocs"][0]
+        self.assertTrue(conditional["nameKo"].startswith("한국어능력 입증서류, 체류지 입증서류"))
+        self.assertIn("임대차계약서 또는 부동산등기사항전부증명서", conditional["nameKo"])
+        self.assertIsNone(ppb.build_procedure_packet("F-4-41", "extension")["formHelper"])
+        self.assertIsNone(ppb.build_procedure_packet("F-4", "visaIssuance")["formHelper"])
+        self.assertIsNone(ppb.build_procedure_packet("F-4", "statusGrant")["formHelper"])
+
+    def test_packet_form_presets_exist_in_the_working_form_picker(self):
+        forms = json.loads((REPO_ROOT / "data/form_definitions.json").read_text(encoding="utf-8"))["forms"]
+        for form_id, presets in (("F04", ppb._F4_FORM_TYPES), ("F01", ppb._FORM_HELPER_TYPE_BY_PACKET)):
+            for key, preset in presets.items():
+                with self.subTest(form_id=form_id, procedure=key):
+                    self.assertIn(preset, forms[form_id]["waymakerTypes"])
+        self.assertEqual(ppb.build_procedure_packet("D-2", "reentry")["formHelper"]["type"], "reentry_permit")
+
+    def test_unsupported_workflow_never_selects_a_form_or_reservation(self):
+        for code in ppb._load_visa_index():
+            for key in ppb.PACKET_TYPE_BY_PROCEDURE_KEY:
+                p = ppb.build_procedure_packet(code, key)
+                if not p["coverageSummary"]["procedureAvailable"]:
+                    self.assertIsNone(p["formHelper"], (code, key))
+                    self.assertNotIn("hikoreaReservation", p["channels"], (code, key))
+                    if key != "visaIssuance":
+                        self.assertIsNone(p["applicationTypingHelper"], (code, key))
+                        self.assertNotIn("별지 제34호", str(p["nextActions"]), (code, key))
+
     def test_packet_has_required_top_level_fields(self):
         p = ppb.build_procedure_packet("D-2", "extension")
         for key in ("packetId", "packetType", "titleKo", "sourceLens", "nextActions", "finalAgencyNoteKo", "applicationTypingHelper"):

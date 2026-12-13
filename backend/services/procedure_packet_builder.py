@@ -400,7 +400,8 @@ def _documents_from_sr_entries(entries: List[Dict[str, Any]]) -> Tuple[Dict[str,
 
 
 def _documents_from_visa_groups(
-    required_docs: Dict[str, Any], source_refs: List[Dict[str, Any]], *, issuance_summary: Optional[str] = None
+    required_docs: Dict[str, Any], source_refs: List[Dict[str, Any]], *,
+    issuance_summary: Optional[str] = None, overseas_form: bool = False,
 ) -> Dict[str, List[Dict[str, Any]]]:
     """Documents from visa_data procedure.requiredDocs (already grouped strings)."""
     groups = _empty_doc_groups()
@@ -418,6 +419,23 @@ def _documents_from_visa_groups(
             # or keep the uncertainty visible. Never substitute a domestic form.
             if issuance_summary is not None and item == "doc_app_form":
                 item = "사증발급신청서" if "사증발급신청서" in issuance_summary else "신청서 (서식은 재외공관에 문의)"
+            # The older F-4 extension extract uses the generic domestic form
+            # label. A form checkbox is evidence for the template, not for
+            # eligibility or requiredness. Keep this row contextual and retain
+            # the source difference without changing the protected extract.
+            generic_prefix = "통합신청서 (별지 제34호 서식), "
+            if overseas_form and _F4_FORM_NAME in seen and item.startswith(generic_prefix):
+                item = item[len(generic_prefix):]
+            if overseas_form and item in ("doc_app_form", "통합신청서 (별지 제34호 서식)"):
+                if _F4_FORM_NAME not in seen:
+                    groups[group_key].append({
+                        "nameKo": _F4_FORM_NAME,
+                        "isOfficialForm": True, "sourceBacked": False,
+                        "sourceRefs": [_f4_form_source(), *source_refs],
+                        "noteKo": _F4_FORM_CHECK,
+                    })
+                    seen.add(_F4_FORM_NAME)
+                continue
             packet_doc = _make_document(
                 item,
                 requiredness="conditional" if group_key == "conditionalDocs" else "required",
@@ -426,7 +444,7 @@ def _documents_from_visa_groups(
             )
             if packet_doc is None:
                 continue
-            key = (packet_doc["nameKo"],)
+            key = packet_doc["nameKo"]
             if key in seen:
                 continue
             seen.add(key)
@@ -633,6 +651,57 @@ def _visa_application_guide(helper_id: str, groups: List[Dict[str, Any]]) -> Dic
     }
 
 
+_F4_FORM_NAME = "재외동포(F-4) 통합신청서(신고서)"
+_F4_FORM_CHECK = (
+    "일반 서류 목록과 서식 표기가 다릅니다. F-4 전용 별지 제1호서식에 체류기간 연장허가란이 있습니다. "
+    "최신 서식과 제출 여부를 관할기관에 확인하세요."
+)
+_F4_FORM_TYPES = {
+    "foreigner_registration": "overseas_reg",
+    "extension": "extension",
+    "status_change": "status_change",
+    "status_grant": "status_grant",
+}
+
+
+def _f4_form_source() -> Dict[str, Any]:
+    return _packet_source(
+        source_family="law",
+        source_name_ko="재외동포의 출입국과 법적 지위에 관한 법률 시행규칙",
+        evidence_level="contextual", version_date="2022-04-12",
+        article="별지 제1호서식", url="assets/forms/pdf/F04.pdf",
+    )
+
+
+def _f4_application_guide(
+    helper_id: str, packet_type: str, groups: List[Dict[str, Any]]
+) -> Dict[str, Any]:
+    # F04, p.1: surname, given and Korean names, birth date, sex, nationality.
+    # Do not copy the field layout or requiredness of Immigration Rule Form 34.
+    source = _f4_form_source()
+    caveat = "별지 제1호서식의 신청·신고 구분과 최신 항목을 관할기관에 확인하세요."
+    selected = [group for group in groups if group["groupId"] == "applicant_identity"]
+    for group in selected:
+        group["limitationKo"] = caveat
+    return {
+        "helperId": helper_id,
+        "titleKo": _F4_FORM_NAME + " 작성 준비",
+        "procedureType": packet_type,
+        "mode": "typing_guide_only",
+        "privacyMode": "no_storage_no_llm_for_personal_data",
+        "referencesOfficialForm": {
+            "nameKo": _F4_FORM_NAME, "nameEn": "Overseas Korean (F-4) Application Form (Report Form)",
+            "basisKo": source["sourceNameKo"] + " " + source["article"],
+            "noteKo": caveat,
+        },
+        "fieldGroups": selected,
+        "preparationNotes": [caveat, "개인정보는 공식 서식에 직접 입력하세요."],
+        "sourceLens": _source_lens("limited", [source], limitation_ko=caveat),
+        "warnings": _HELPER_WARNINGS_KO[:3] + [caveat],
+        "finalAgencyNoteKo": FINAL_AGENCY_NOTE_KO,
+    }
+
+
 def build_application_typing_helper(
     packet_type: str,
     *,
@@ -677,6 +746,8 @@ def build_application_typing_helper(
     helper_id = f"typing-helper.{packet_type}" + (f".{status_code}" if status_code else "")
     if packet_type == "visa_issuance":
         return _visa_application_guide(helper_id, field_groups)
+    if _parent_code(status_code or "") == "F-4" and packet_type in _F4_FORM_TYPES:
+        return _f4_application_guide(helper_id, packet_type, field_groups)
     preparation_notes = [
         "공식 통합신청서(별지 제34호 서식)는 정부 공식 양식을 사용해 직접 작성합니다.",
         "이 도우미는 작성 전에 어떤 정보를 준비하면 되는지 안내만 합니다.",
@@ -733,7 +804,8 @@ _FORM_HELPER_TYPE_BY_PACKET = {
     "status_change": "status_change",
     "workplace_change": "workplace_change",
     "activities_outside_status": "activity_outside_status",
-    "reentry_permit": "reentry_permission",
+    "reentry_permit": "reentry_permit",
+    "status_grant": "status_granting",
     "address_report": "address_change",
 }
 
@@ -825,7 +897,9 @@ def _next_actions(packet_type: str, has_docs: bool, status_code: str) -> List[st
         actions.append("준비 서류 목록을 공식 기준에 맞춰 하나씩 확인·준비하세요.")
     else:
         actions.append("필요 서류는 1345/HiKorea/관할 출입국·외국인관서에서 공식 목록을 확인하세요.")
-    if packet_type in _FORM_HELPER_TYPE_BY_PACKET:
+    if _parent_code(status_code) == "F-4" and packet_type in _F4_FORM_TYPES:
+        actions.append("재외동포(F-4) 통합신청서(별지 제1호서식)의 적용 여부를 확인하고 개인정보는 공식 서식에 직접 작성하세요.")
+    elif packet_type in _FORM_HELPER_TYPE_BY_PACKET:
         actions.append("통합신청서(별지 제34호 서식)가 필요한지 확인한 뒤 개인정보는 공식 서식에 직접 작성하세요.")
     actions.append("HiKorea 예약 또는 관할 출입국·외국인관서 방문 가능 여부를 확인하세요.")
     actions.append("정확한 수수료·신청 시점·관할기관은 1345 또는 HiKorea에서 확인하세요.")
@@ -930,6 +1004,7 @@ def build_procedure_packet(
         sr_entries or (isinstance(procedure_obj, dict) and procedure_obj.get("available"))
     )
     family_reference = bool(record and not exact_record and not sr_entries)
+    overseas_form = parent == "F-4" and packet_type in _F4_FORM_TYPES
     select_subtype = bool(choices and not sr_entries)
     scope = {
         "knownStatus": bool(record),
@@ -965,6 +1040,7 @@ def build_procedure_packet(
             visa_sources = _manual_source_from_visa_refs(procedure_obj.get("manualRefs"))
             doc_groups = _documents_from_visa_groups(
                 procedure_obj["requiredDocs"], visa_sources,
+                overseas_form=overseas_form and packet_type == "extension",
                 issuance_summary=str(procedure_obj.get("summary") or "") if packet_type == "visa_issuance" else None,
             )
             if _doc_count(doc_groups) > 0:
@@ -1038,6 +1114,8 @@ def build_procedure_packet(
 
     # --- source lens (overall = best evidence level reached) ----------------
     all_sources = list(doc_sources)
+    if overseas_form and procedure_available and not (select_subtype or family_reference):
+        all_sources.append(_f4_form_source())
     overall = documents_level if documents_level in SOURCE_LENS_LEVELS else "limited"
     source_lens = _source_lens(overall, all_sources, limitation_ko=(
         None if overall in ("source_confirmed", "contextual")
@@ -1051,7 +1129,10 @@ def build_procedure_packet(
 
     # Avoid directing people to a domestic Form 34 or an extension appointment
     # when the selected subject is a visa abroad or permanent residence card.
-    related_form = _FORM_HELPER_TYPE_BY_PACKET.get(packet_type)
+    form_catalog = _F4_FORM_TYPES if overseas_form else _FORM_HELPER_TYPE_BY_PACKET
+    related_form = form_catalog.get(packet_type) if procedure_available else None
+    if overseas_form and packet_type == "foreigner_registration":
+        title_ko, title_en = "국내거소신고", "Report domestic residence"
     jurisdiction = {
         "summaryKo": "체류지에 따른 관할 출입국·외국인관서를 확인하세요.",
         "limitationKo": "정확한 관할 기관은 체류지에 따라 다르므로 HiKorea/1345에서 확인하세요.",
@@ -1075,10 +1156,13 @@ def build_procedure_packet(
         channels = {"limitationKo": actions[0]}
         jurisdiction = {"summaryKo": actions[0], "limitationKo": actions[0]}
         applicability["summaryKo"] = summary_ko or actions[0]
-    elif select_subtype or family_reference:
+    elif select_subtype or family_reference or not procedure_available:
+        # A reference to a general form is not confirmation that the selected
+        # task exists for this status. Keep the questions, not a form preset.
         scope["noticeKo"] = doc_limitation
         actions = [doc_limitation, "정확한 적용 조건은 1345 또는 관할기관에서 확인하세요."]
-        related_form = None
+        channels = {"limitationKo": actions[1]}
+        related_form, helper = None, None
     packet_id = f"packet.{exact_code}.{packet_type}"
     return {
         "packetId": packet_id,
@@ -1106,7 +1190,7 @@ def build_procedure_packet(
         "applicationTypingHelper": helper,
         "nextActions": actions,
         "decisionSupport": support,
-        "formHelper": {"formId": "F01", "type": related_form} if related_form else None,
+        "formHelper": {"formId": "F04" if overseas_form else "F01", "type": related_form} if related_form else None,
         "finalAgencyNoteKo": helper["finalAgencyNoteKo"] if issuance and helper else FINAL_AGENCY_NOTE_KO,
         "finalAgencyNoteEn": (
             "Confirm visa issuance and application requirements with the responsible Korean mission."

@@ -121,7 +121,13 @@
     if (s.formId) p.push('form=' + s.formId);
     if (s.screen && s.screen !== 'home') p.push('screen=' + s.screen);
     if (s.screen === 'edit') p.push('step=' + s.stepIndex);
-    return p.length ? '#' + p.join('&') : location.pathname + (returnPath ? '?from=' + originTask : '');
+    if (p.length) return '#' + p.join('&');
+    var params = new URLSearchParams();
+    if (returnPath) params.set('from', originTask);
+    // A language set by an incoming link must survive refresh, including on
+    // devices that don't allow the site to save preferences.
+    if (new URLSearchParams(location.search).has('lang')) params.set('lang', st.lang);
+    return location.pathname + (params.toString() ? '?' + params : '');
   }
   function go(screen, opts, replace) {
     opts = opts || {};
@@ -915,6 +921,9 @@
         st.glyphs = data.charset ? E.makeGlyphChecker(data.charset) : null;
         // entry from Waymaker / deep links
         var formParam = (params.get('form') || '').toUpperCase(); var typeParam = params.get('type') || ''; var proc = params.get('procedure') || '';
+        // Older Waymaker links used the procedure synonym, while F01
+        // expects the value of its printed checkbox.
+        if (formParam === 'F01' && typeParam === 'reentry_permission') typeParam = 'reentry_permit';
         var initial = parseHash();
         if (params.get('source') === 'waymaker') st.from = { visa: params.get('visa') || '', procedure: proc };
         var target = null, preset = {};

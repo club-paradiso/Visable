@@ -1289,7 +1289,26 @@
     var pack = STRINGS[locale] || STRINGS.ko;
     return (pack[key] != null) ? pack[key] : (STRINGS.ko[key] != null ? STRINGS.ko[key] : key);
   }
-  function procedureLabel(key, locale) {
+  navigatorText('browseForms', {
+    ko:'전체 서식 보기', en:'Browse all forms', 'zh-CN':'查看全部表格', ja:'すべての書式を見る',
+    vi:'Xem tất cả mẫu đơn', tl:'Tingnan ang lahat ng form', id:'Lihat semua formulir',
+    ru:'Все бланки', fr:'Voir tous les formulaires', es:'Ver todos los formularios',
+    ar:'عرض جميع النماذج', de:'Alle Formulare ansehen', tr:'Tüm formlara göz at', uk:'Усі бланки'
+  });
+  navigatorText('cardRenew', {
+    ko:'영주증 재발급 확인', en:'Permanent residence card reissue', 'zh-CN':'确认永久居民证补发手续',
+    ja:'永住証の再発給を確認', vi:'Cấp lại thẻ thường trú', tl:'Muling pag-isyu ng permanent resident card',
+    id:'Penerbitan ulang kartu penduduk tetap', ru:'Переоформление карты постоянного жителя',
+    fr:'Réédition de la carte de résident permanent', es:'Reexpedición de la tarjeta de residencia permanente',
+    ar:'إعادة إصدار بطاقة الإقامة الدائمة', de:'Neuausstellung der Daueraufenthaltskarte',
+    tr:'Daimi ikamet kartının yeniden düzenlenmesi', uk:'Повторна видача посвідки на постійне проживання'
+  });
+  function procedureLabel(key, locale, status) {
+    if (key === 'registration' && /^F-4(?:-|$)/.test(status || '')) {
+      var words = global.VisableChecklistText && global.VisableChecklistText(locale);
+      return words && words.f4 || (locale === 'ko' ? '국내거소신고' : 'Report domestic residence');
+    }
+    if (key === 'extension' && /^F-5(?:-|$)/.test(status || '')) return t(locale, 'cardRenew');
     var l = PROCEDURE_LABELS[key];
     if (!l) return key;
     return l[locale] || ((locale === 'en') ? l.en : l.ko);
@@ -1488,8 +1507,8 @@
         packetType: packetType || 'unknown',
         statusCode: statusCode,
         exactStatusCode: statusCode,
-        titleKo: (PROCEDURE_LABELS[procedureKey] && PROCEDURE_LABELS[procedureKey].ko) || '절차',
-        titleEn: (PROCEDURE_LABELS[procedureKey] && PROCEDURE_LABELS[procedureKey].en) || 'Procedure',
+        titleKo: PROCEDURE_LABELS[procedureKey] ? procedureLabel(procedureKey, 'ko', statusCode) : '절차',
+        titleEn: PROCEDURE_LABELS[procedureKey] ? procedureLabel(procedureKey, 'en', statusCode) : 'Procedure',
         documents: { commonDocs: [], requiredDocs: [], conditionalDocs: [], additionalDocs: [], sourceBacked: false },
         fees: { items: [], sourceBacked: false },
         channels: {},
@@ -1748,7 +1767,7 @@
       var procs = proceduresForStatus(entry);
       if (beforeEntry) procs = procs.filter(function (item) { return item.procedureKey === 'visaIssuance'; });
       var rows = procs.map(function (p) {
-        var children = [h('span', { class: 'wm-proc-name', text: procedureLabel(p.procedureKey, state.locale) })];
+        var children = [h('span', { class: 'wm-proc-name', text: procedureLabel(p.procedureKey, state.locale, entry.code) })];
         if (!p.available) children.push(h('span', { class: 'wm-proc-hint', text: L('procedureLimitedHint') }));
         return h('button', {
           class: 'wm-proc-row' + (p.available ? '' : ' wm-proc-limited'), type: 'button',
@@ -2119,7 +2138,7 @@
     sectionProcedure: function (c, packet) {
       var title = c.locale === 'en' ? (packet.titleEn || packet.titleKo) : (packet.titleKo || packet.titleEn);
       if (c.locale !== 'ko' && c.locale !== 'en' && c.state.procedureKey) {
-        title = packet.scope && packet.scope.kind === 'permanentCard' ? packet.titleEn : procedureLabel(c.state.procedureKey,c.locale);
+        title = procedureLabel(c.state.procedureKey,c.locale,packet.statusCode);
       }
       if (packet._unknownStatus) title = c.L('statusUnknown');
       var cov = deriveCoverage(packet);
@@ -2158,7 +2177,7 @@
 
     sectionNext: function (c, packet, cov) {
       var actions = packet.nextActions || [];
-      var list = c.h('ol', { class: 'wm-next-list', lang: 'ko' }, actions.map(function (a) {
+      var list = c.h('ol', { class: 'wm-next-list', lang: 'ko', dir: 'ltr' }, actions.map(function (a) {
         return c.h('li', { text: a });
       }));
       var more = c.h('button', {type:'button',class:'wm-expand-actions', 'aria-expanded':'false'}, [
@@ -2599,12 +2618,18 @@
         bar.appendChild(toStay);
       }
       var fh = packet.formHelper || {};
-      if (fh.formId && fh.type && !issuance && !card) {
-        var formUrl = 'form-helper.html?source=waymaker&visa=' + encodeURIComponent(packet.statusCode || '')
-          + '&procedure=' + encodeURIComponent(packet.packetType || '')
-          + '&form=' + encodeURIComponent(fh.formId)
-          + '&type=' + encodeURIComponent(fh.type)
-          + '&lang=' + encodeURIComponent(c.state.tradCN ? 'zh-TW' : c.locale);
+      var unavailable = packet.coverageSummary && packet.coverageSummary.procedureAvailable === false;
+      if (unavailable && packet.scope && packet.scope.knownStatus && !issuance && !card && ['familyReference','selectSubtype'].indexOf(packet.scope.kind) === -1) {
+        bar.appendChild(c.h('a', {
+          class:'wm-btn wm-btn-secondary wm-btn-block wm-form-catalog-link', text:c.L('browseForms'),
+          href:'form-helper.html?from=waymaker&lang='+encodeURIComponent(c.state.tradCN?'zh-TW':c.locale)
+        }));
+      } else if (fh.formId && fh.type && !unavailable && !issuance && !card) {
+        // The blank form and its checkbox are public presets. No status,
+        // personal answers or checklist state belong in a form URL.
+        var formUrl = 'form-helper.html?' + new URLSearchParams({
+          from:'waymaker', form:fh.formId, type:fh.type, lang:c.state.tradCN ? 'zh-TW' : c.locale
+        });
         bar.appendChild(c.h('a', {
           class: 'wm-btn wm-btn-secondary wm-btn-block wm-form-helper-link',
           href: formUrl,
