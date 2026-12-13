@@ -48,6 +48,15 @@ check('index carries no UNVERIFIED procedure state', () => {
   for (const [code, c] of Object.entries(index.codes)) for (const [pid, st] of Object.entries(c.procedures)) assert(st.s !== 'UNVERIFIED', `${code}/${pid}`);
 });
 
+// Tool discovery while typing, independent of the procedural oracle.
+for (const [q,id] of [['신 청','forms'],['영문','address'],['직업','jobs'],['웨이','waymaker'],
+  ['way','waymaker'],['appoint','reservation'],['đặt lị','reservation'],['출입국','office'],['달력','reminders']]) {
+  check('tool discovery ' + q, () => assert(top(q)?.tool === id, show(run(q))));
+}
+for (const q of ['체류','출입국','비자','visa','E-7','E-7-4','D-2-99']) {
+  check('no enforcement shortcut for ' + q, () => assert(!run(q).items.some(i => i.tool === 'enforcement'), show(run(q))));
+}
+
 /* 2. mandatory matrix ---------------------------------------------------- */
 check('E-7-1 → the exact subcode, under its parent', () => {
   const t = top('E-7-1');
