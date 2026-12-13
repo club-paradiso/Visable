@@ -39,7 +39,7 @@
       manyTypes: '{status}에는 여러 체류 유형이 있어요. 정확한 안내를 위해 현재 상황을 조금만 확인할게요.',
       twoTypes: '두 가지 유형이 가능해요. 한 가지만 더 확인할게요.',
       unsure: '잘 모르겠어요', back: '이전 질문', answered: '확인한 내용', change: '변경',
-      closest: '현재 정보로는 {target} 안내와 가장 가까워 보여요.', exact: '{target} 기준으로 안내해요.', inherited: '{parent} 공통 기준이 적용돼요. 세부유형별 차이는 없어요.',
+      closest: '현재 정보로는 {target} 안내와 가장 가까워 보여요.', exact: '{target} 기준으로 안내해요.', inherited: '{parent} 공통 기준이 적용돼요. 세부 유형에 따른 추가 조건은 확인하세요.',
       commonLead: '체류자격과 관계없이 같은 기준이 적용돼요.', commonLeadWithStatus: '{status}도 같은 공통 기준이 적용돼요.', commonKicker: '공통 절차',
       optionalStatus: '체류자격을 알려주기 (선택)', optionalStatusWhy: '체류자격을 알려주시면 해당되는 추가 서류와 조건을 함께 보여드려요.',
       needStatusTitle: '{procedure}은(는) 체류자격에 따라 서류가 달라요', needStatusLead: '한 가지만 확인할게요.', pickCloser: '조금 더 구체적으로 골라 주세요.',
@@ -108,7 +108,7 @@
       manyTypes: '{status} covers several types of stay. A quick check will make the guidance exact.',
       twoTypes: 'Two types are possible. One more question.',
       unsure: "I'm not sure", back: 'Previous question', answered: 'What you told us', change: 'Change',
-      closest: 'Your situation looks closest to the {target} guidance.', exact: 'Guidance for {target}.', inherited: 'The common {parent} rule applies; subtypes are not treated differently.',
+      closest: 'Your situation looks closest to the {target} guidance.', exact: 'Guidance for {target}.', inherited: 'The common {parent} rule applies. Check additional conditions for your subtype.',
       commonLead: 'The same rule applies regardless of your status.', commonLeadWithStatus: 'The same common rule applies to {status}.', commonKicker: 'Common procedure',
       optionalStatus: 'Tell us your status (optional)', optionalStatusWhy: 'With your status we can add the documents and conditions that apply to you.',
       needStatusTitle: 'Documents for {procedure} depend on your status', needStatusLead: 'One quick question.', pickCloser: 'Pick the closest one.',
@@ -375,25 +375,42 @@
   function effectiveStatus(state) {
     if (state.status) return state.status;
     if (state.interp.route && state.interp.route.needsRoleConfirmation && state.interp.route.statusCodes.length > 1) return null;
-    if (state.interp.codes.length) return state.interp.codes[0].code;
+    if (state.interp.codes.length && !state.interp.codes[0].fromAlias) return state.interp.codes[0].code;
     var a = state.answers.__alias;
     if (a && state.interp.aliasQuestion) {
       var o = state.interp.aliasQuestion.options.filter(function (x) { return x.id === a; })[0];
-      if (o) return o.targets[0];
+      if (o && o.targets.length === 1) return o.targets[0];
     }
     return null;
   }
   function statusQuestion(bundle, lang, state) {
     var prompt = bundle.status_prompt;
     var picked = state.answers.__status;
-    if (picked && picked !== 'unsure') {
-      var opt = prompt.options.filter(function (o) { return o.id === picked; })[0];
-      if (opt && opt.targets.length > 1) {
-        return { kind: 'question', dimension: '__status2', question_ko: tr('ko', 'pickCloser'), question_en: tr('en', 'pickCloser'),
-          options: opt.targets.map(function (c) { var info = bundle.codes[c] || {}; return { id: c, ko: c + ' ' + (info.name_ko || ''), en: c + ' ' + (info.name_en || info.name_ko || ''), targets: [c] }; }), allowUnsure: true, why: 'status' };
-      }
-    }
-    return { kind: 'question', dimension: '__status', question_ko: prompt.question_ko, question_en: prompt.question_en, hint_ko: prompt.hint_ko, hint_en: prompt.hint_en, options: prompt.options, allowUnsure: true, why: 'status', showCodeForm: true };
+    var opt = prompt.options.find(function (o) { return o.id === picked; });
+    var alias = state.interp.aliasQuestion && state.interp.aliasQuestion.options.find(function (o) { return o.id === state.answers.__alias; });
+    var first = state.interp.codes[0];
+    var targets = opt ? opt.targets : (alias ? alias.targets : first && first.fromAlias ? [first.code] : []);
+    if (targets.length) return statusChoices(bundle, targets);
+    var changing = effectiveProcedure(state) === 'status_change';
+    return { kind: 'question', dimension: '__status',
+      question_ko: changing ? '어떤 자격으로 바꾸고 싶으세요?' : prompt.question_ko,
+      question_en: changing ? 'Which status do you want to switch to?' : prompt.question_en,
+      hint_ko: '아는 코드만 입력하거나 아래에서 가까운 상황을 고르세요.',
+      hint_en: 'Enter a code you know or pick the closest situation below.',
+      options: changing ? prompt.options.map(function (o) {
+        return { id:o.id, targets:o.targets, ko:o.targets.map(function (code) { return bundle.codes[code].name_ko; }).join(' · '),
+          en:o.targets.map(function (code) { return bundle.codes[code].name_en || bundle.codes[code].name_ko; }).join(' · ') };
+      }) : prompt.options, allowUnsure: true, why: 'status', showCodeForm: true };
+  }
+  function statusChoices(bundle, targets) {
+    return { kind:'question', dimension:'__status2', why:'status', allowUnsure:true,
+      question_ko:'어떤 자격의 안내를 볼까요?', question_en:'Which status would you like to look up?',
+      hint_ko:'입력한 내용과 관련 있는 후보예요. 실제 체류자격을 조회한 결과는 아니에요.',
+      hint_en:'These are possible matches for your input. Your actual status has not been verified.',
+      options:targets.map(function (c) {
+        var info = bundle.codes[c] || {};
+        return { id:c, ko:c + ' ' + (info.name_ko || ''), en:c + ' ' + (info.name_en || info.name_ko || ''), targets:[c] };
+      }) };
   }
   /* The procedure chooser's badge says what picking that procedure leads to, not only the raw cell
    * state. A SOURCE_ONLY cell answered by a structured rule (e.g. the common 체류지 변경·재발급 rule)
@@ -434,9 +451,12 @@
       return { kind: 'unresolved', reason: 'status', candidates: interp.aliasCandidates.map(function (c) { return { target: c }; }) };
     }
     var status = effectiveStatus(state);
+    if (!status && answers.__status === 'unsure' && !statusFree) {
+      return {kind:'need-status', unknown:true, procedure:procedure, registry:reg};
+    }
     if (!status && interp.route && interp.route.needsRoleConfirmation && interp.route.statusCodes.length > 1) {
       var targetQuestion = procedure === 'status_change';
-      return { kind: 'question', dimension: '__status2', why: 'status', allowUnsure: false,
+      return { kind: 'question', dimension: '__status2', why: 'status', allowUnsure: true,
         question_ko: targetQuestion ? '어떤 자격으로 변경하려고 하나요?' : '어떤 자격부터 확인할까요?',
         question_en: targetQuestion ? 'Which status do you want to change to?' : 'Which status would you like to check first?',
         options: interp.route.statusCodes.map(function (code) {
@@ -456,6 +476,7 @@
         sq.kind = 'need-status'; sq.procedure = procedure; sq.optional = !!statusFree; sq.registry = reg;
         return sq;
       }
+      if ((interp.codes[0] && interp.codes[0].fromAlias) || answers.__alias) return statusQuestion(bundle, state.lang, state);
       if (!procedure && interp.procedureCandidates && interp.procedureCandidates.length > 1 && !interp.codes.length) {
         return { kind: 'question', dimension: '__procedure', question_ko: tr('ko', 'askWhich'), question_en: tr('en', 'askWhich'), hint_ko: tr('ko', 'askWhichHint'), hint_en: tr('en', 'askWhichHint'),
           options: interp.procedureCandidates.map(function (pid) { var p = procedureMeta(bundle, pid); return { id: pid, ko: p.ko, en: p.en, targets: [pid] }; }), allowUnsure: false, why: 'procedure' };
@@ -525,7 +546,11 @@
       for (var i = 0; i < dims.length; i++) {
         var d = dims[i];
         if (answers[d.id]) continue;
-        if (interp.preAnswers && interp.preAnswers[d.id]) { answers[d.id] = interp.preAnswers[d.id]; return nextStep(state, bundle); }
+        if (!answers.__ignorePrefill && interp.preAnswers && interp.preAnswers[d.id]) {
+          answers[d.id] = interp.preAnswers[d.id];
+          answers['__suggest_' + d.id] = true;
+          return nextStep(state, bundle);
+        }
         if (unsureCount && dimCoverage(d, remaining) < remaining.length) continue;
         var buckets = {};
         d.options.forEach(function (o) { var hits = remaining.filter(function (g) { return optionMatches(bundle, d, o, g, procedure); }); if (hits.length) buckets[o.id] = hits.map(targetKey).sort().join('|'); });
@@ -548,7 +573,8 @@
     var uniq = []; var seen = {};
     remaining.forEach(function (g) { var k = targetKey(g); if (!seen[k]) { seen[k] = true; uniq.push(g); } });
     var baseEntries = uniq.filter(function (g) { return !g.scenario; });
-    if (uniq.length > 1 && baseEntries.length === 1 && uniq.every(function (g) { return g.target === baseEntries[0].target; })) {
+    if (uniq.length > 1 && baseEntries.length === 1 &&
+        (exact || chosenCode || baseEntries[0].target === status) && uniq.every(function (g) { return g.target === baseEntries[0].target; })) {
       var main = baseEntries[0];
       return { kind: 'resolved', status: status, procedure: procedure, entries: [main], target: main.target, scenario: null, inherited: inherited || (chosenCode && chosenCode !== main.target), displayCode: chosenCode || (inherited ? status : main.target.split('~')[0]), exact: exact, answered: answeredDims, transition: transition, variants: uniq.filter(function (g) { return g !== main; }), confidence: exact || chosenCode ? 'HIGH' : 'MEDIUM' };
     }
@@ -863,6 +889,10 @@
     model.overlays = procedure && (status || step.common) ? applicableOverlays(bundle, status, procedure, entry) : [];
     model.overlayTiers = tierOverlays(model.overlays, entry);
     var targetStatus = procedure === 'status_change' ? (model.target || status) : null;
+    model.statusInferred = !state.status && !!(state.interp.codes[0] && (state.interp.codes[0].fromAlias || state.interp.codes[0].fromUnknown));
+    model.subtypeSuggested = !!(step.answered || []).some(function (a) {
+      return state.answers['__suggest_' + a.dimension.id];
+    });
     model.fees = procedure && step.kind !== 'question' && step.kind !== 'need-status' ? feesFor(bundle, procedure, status, targetStatus) : null;
     model.feeEvidence = feeEvidence(entry);
     model.entryFeeNote = entry && entry.fee_ko ? { ko: entry.fee_ko, en: entry.fee_en } : null;
@@ -950,7 +980,7 @@
       if (!opts.length) opts = PROCEDURE_ORDER.slice(0, 10);
       html += '<div id="sgEditor" class="sg-editor"><p class="sg-editor-label">' + esc(tr(lang, 'changeProcedure')) + '</p><div class="sg-chips" role="group" aria-label="' + esc(tr(lang, 'changeProcedure')) + '">' +
         opts.map(function (pid) { var p = procedureMeta(bundle, pid); return '<button type="button" class="sg-chip" data-sg-action="set-procedure" data-sg-value="' + esc(pid) + '" aria-pressed="' + (pid === model.procedure) + '">' + esc(lang === 'en' ? p.en : p.ko) + '</button>'; }).join('') + '</div>' +
-        '<p class="sg-editor-label">' + esc(tr(lang, 'changeStatus')) + '</p><form class="sg-code-form" data-sg-form="code"><label class="sg-sr" for="sgCodeInput">' + esc(tr(lang, 'searchCode')) + '</label><input id="sgCodeInput" type="text" inputmode="text" autocomplete="off" placeholder="F-1-5" maxlength="12"><button type="submit" class="sg-btn">' + esc(tr(lang, 'searchCode')) + '</button></form></div>';
+        '<p class="sg-editor-label">' + esc(tr(lang, 'changeStatus')) + '</p><form class="sg-code-form" data-sg-form="code"><label class="sg-sr" for="sgEditedCode">' + esc(tr(lang, 'searchCode')) + '</label><input id="sgEditedCode" type="text" inputmode="text" autocomplete="off" placeholder="F-1-5" maxlength="12"><button type="submit" class="sg-btn">' + esc(tr(lang, 'searchCode')) + '</button></form></div>';
     }
     return html;
   }
@@ -963,7 +993,8 @@
       list.push({ dimension: { id: 'current_status' }, option: { ko: tr('ko', 'currentStatus') + ': ' + cqLabel.ko, en: tr('en', 'currentStatus') + ': ' + cqLabel.en } });
     }
     if (!list.length) return '';
-    return '<div class="sg-answered"><span class="sg-answered-label">' + esc(tr(lang, 'answered')) + '</span>' + list.map(function (a) {
+    var answerLabel = model.subtypeSuggested ? (lang === 'ko' ? '검색어에서 찾은 후보' : 'Possible match from your search') : tr(lang, 'answered');
+    return '<div class="sg-answered"><span class="sg-answered-label">' + esc(answerLabel) + '</span>' + list.map(function (a) {
       return '<span class="sg-answered-item">' + esc(LL(lang, a.option)) + ' <button type="button" class="sg-link" data-sg-action="reopen" data-sg-dim="' + esc(a.dimension.id) + '">' + esc(tr(lang, 'change')) + '</button></span>';
     }).join('') + '</div>';
   }
@@ -985,8 +1016,26 @@
     return html;
   }
 
+  function unknownHelp(model) {
+    var locale = root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang;
+    var copy = root.PrepScope?.copy(locale);
+    if (!copy) return '<p class="sg-lead">' + esc(tr(model.lang, 'needStatusLead')) + '</p><a class="sg-btn" href="tel:1345">1345</a>';
+    var canStart = ['extension','registration'].includes(model.procedure);
+    return '<div class="sg-scope-help" lang="' + esc(locale) + '" dir="auto"><p>' + esc(copy.scope) + '</p><p>' + esc(copy.hint) +
+      '</p><p>' + esc(copy.ask) + '</p><a class="sg-link" href="tel:1345">1345</a>' +
+      '<a class="sg-link" href="https://www.hikorea.go.kr/" rel="noopener noreferrer" target="_blank">Hi Korea</a>' +
+      (canStart ? '<a class="sg-btn sg-btn-primary" href="prepare.html?from=search&amp;procedure=' + model.procedure +
+        '&amp;status=unknown&amp;lang=' + encodeURIComponent(locale) + '">' + esc(copy.next) + '</a>' : '') + '</div>';
+  }
   function renderNeedStatus(step, model, state, bundle) {
     var lang = model.lang;
+    if (step.unknown) {
+      var copy = root.PrepScope?.copy(root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang);
+      return '<section class="sg-answer sg-need-status" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(model.procedureLabel) +
+        '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(copy?.unknown || tr(lang, 'unsure')) + '</h2>' + unknownHelp(model) +
+        '<button type="button" class="sg-link" data-sg-action="ask-status">' + esc(copy?.edit || tr(lang, 'changeStatus')) + '</button></section>' +
+        renderWaymaker(model, step);
+    }
     var head = '<section class="sg-answer sg-need-status" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(tr(lang, 'needStatusTitle', { procedure: model.procedureLabel })) + '</h2>' +
       '<p class="sg-lead">' + esc(step.registry ? L(lang, step.registry, 'basis') : tr(lang, 'needStatusLead')) + '</p></section>';
     return head + renderQuestion(step, model, state) + renderWaymaker(model, step);
@@ -1349,7 +1398,7 @@
       (model.basisDate ? '<p class="sg-muted sg-ov-basis">' + esc(tr(lang, 'ovBasis', { date: model.basisDate, n: model.evidence.length })) + '</p>' : '') + '</section>';
   }
   function aiHref(model) {
-    return 'ai.html?' + (model.status ? 'visa_code=' + encodeURIComponent(model.status) + '&' : '') + (model.procedure ? 'selected_procedure_key=' + encodeURIComponent(model.procedure) + '&' : '') + 'lang=' + model.lang;
+    return 'ai.html?' + (model.status && !model.statusInferred ? 'visa_code=' + encodeURIComponent(model.status) + '&' : '') + (model.procedure ? 'selected_procedure_key=' + encodeURIComponent(model.procedure) + '&' : '') + 'lang=' + encodeURIComponent(root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang);
   }
   // Result kinds whose answer depends on more context: Waymaker is offered as the resolver once, after the actions.
   var WAYMAKER_RESOLVER_KINDS = { unresolved: true, 'need-status': true, 'no-status': true, 'source-only': true };
@@ -1475,11 +1524,14 @@
     // Certainty follows the match, not a blanket hedge: a code the user typed (or
     // picked) is answered definitively; only a reading inferred from words says "closest".
     var mk = matchKind(state, model);
-    var definitive = step.exact || step.confidence === 'HIGH' || mk === 'EXACT_CODE' || mk === 'CONFIRMED';
+    var definitive = !model.subtypeSuggested && !model.statusInferred && (step.exact || step.confidence === 'HIGH' || mk === 'EXACT_CODE' || mk === 'CONFIRMED');
     var lead = step.inherited ? tr(lang, 'inherited', { parent: ruleCode }) : (definitive ? tr(lang, 'exact', { target: targetCode }) : tr(lang, 'closest', { target: targetCode }));
     var html = '<section class="sg-answer" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) +
       '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
       '<p class="sg-lead">' + esc(lead) + '</p>' + renderLifecycle(model);
+    if (model.subtypeSuggested) html += '<p class="sg-warn">' + esc(lang === 'ko' ?
+      '검색어와 관련된 유형의 예시예요. 실제 세부코드는 확인되지 않았어요. 아래 서류는 이 유형에 해당할 때만 참고하세요.' :
+      'Example for a possible match. Your subtype is unverified. Use the documents below only if this type applies.') + '</p>';
     if (model.state && model.state !== 'SUPPORTED') {
       var key = model.state === 'NOT_APPLICABLE' ? 'notApplicable' : model.state === 'GENERALLY_NOT_PERMITTED' ? 'notPermitted' : model.state === 'EXCEPTION_ONLY' ? 'exceptionOnly' : model.state === 'CONDITIONAL' ? 'conditional' : null;
       if (key) html += '<p class="sg-warn">' + stateBadge(lang, model.state) + ' ' + esc(tr(lang, key, { status: targetCode })) + '</p>';
@@ -1505,6 +1557,7 @@
   function renderUnresolved(model, step, bundle, state) {
     var lang = model.lang;
     var html = '<section class="sg-answer sg-unresolved" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) + '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(tr(lang, 'unresolvedTitle')) + '</h2><p class="sg-lead">' + esc(tr(lang, 'unresolvedBody')) + '</p>' + renderLifecycle(model);
+    if (step.reason === 'status') html += unknownHelp(model);
     html += '<h3>' + esc(tr(lang, 'candidates')) + '</h3><ul class="sg-candidates">' + (step.candidates || []).map(function (g) {
       var code = g.target ? g.target.split('~')[0] : ''; var info = bundle.codes[g.target] || bundle.codes[code] || {};
       var name = lang === 'en' ? (info.name_en || info.name_ko) : info.name_ko;
@@ -1602,7 +1655,7 @@
     var quick = null;
     var QA = root.VisableQuickAnswer;
     var wantQuick = !!(state.interp && state.interp.isQuestion) || !!state.quick;
-    if (QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
+    if (!step.unknown && !model.subtypeSuggested && QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
       try { quick = QA.build({ step: step, model: model, state: state, bundle: bundle, lang: lang, helpers: { tr: tr, esc: esc, won: won, feeSummary: feeSummary, formLabel: formLabel, parentOf: parentOf } }); } catch (e) { quick = null; }
     }
     if (quick && quick.html) html += quick.html;
@@ -1707,12 +1760,37 @@
     }
     return host;
   }
-  function storageKey(q) { return 'visable.sg.' + q; }
-  function saveState() { try { sessionStorage.setItem(storageKey(state.query), JSON.stringify({ answers: state.answers, procedure: state.procedure, status: state.status, history: state.history, variant: state.variant || null, office: state.office || null, fullOpen: !!state.fullOpen, askStatus: !!state.askStatus })); } catch (e) { /* ignore */ } }
+  // Keep answers scoped to this search history entry. The previous raw-query
+  // key both exposed free text in storage and revived answers on a new search.
+  function storageKey(q, create) {
+    if (root.ParadisoUnifiedSearch?.currentQuery() !== q) return null;
+    var key = history.state?.sgKey;
+    if (!/^[a-f0-9]{24}$/.test(key || '')) {
+      if (!create) return null;
+      key = Array.from(crypto.getRandomValues(new Uint8Array(12)), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+      history.replaceState(Object.assign({}, history.state, {sgKey:key}), '');
+    }
+    return 'visable.sg.v2.' + key;
+  }
+  function saveState() {
+    try {
+      var key = storageKey(state.query, true);
+      if (!key) return;
+      sessionStorage.setItem(key, JSON.stringify(Object.assign(snapshot(), {
+        history: state.history.slice(-24), office: state.office || null, fullOpen: !!state.fullOpen, at: Date.now()
+      })));
+    } catch (e) { /* memory-only when tab storage is unavailable */ }
+  }
   function restoreState(q) {
     try {
-      var raw = sessionStorage.getItem(storageKey(q));
+      var key = storageKey(q, false);
+      if (!key) return null;
+      var raw = sessionStorage.getItem(key);
       var saved = raw && JSON.parse(raw);
+      if (!saved || !Number.isFinite(saved.at) || saved.at > Date.now() || Date.now() - saved.at >= 1800000) {
+        sessionStorage.removeItem(key);
+        return null;
+      }
       function valid(s) {
         return !!s && typeof s === 'object' && s.answers && typeof s.answers === 'object' && !Array.isArray(s.answers) &&
           Object.values(s.answers).every(function (a) { return a == null || typeof a === 'string' || typeof a === 'boolean'; }) &&
@@ -1744,7 +1822,10 @@
     if (list) list.classList.add('sg-legacy-snap');
     cards.forEach(function (c) { c.classList.remove('open'); });
     document.body.setAttribute('data-sg-legacy', 'collapsed');
-    if (list) { void list.offsetHeight; requestAnimationFrame(function () { requestAnimationFrame(function () { list.classList.remove('sg-legacy-snap'); }); }); }
+    if (list) {
+      if (document.body.dataset.legacyCard === 'open' || document.body.dataset.sgState === 'failed') void list.offsetHeight;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { list.classList.remove('sg-legacy-snap'); }); });
+    }
   }
 
   function render(focusTarget) {
@@ -1788,6 +1869,8 @@
         statusCodes: route.statusCodes.slice(), needsRoleConfirmation: !chosen && route.needsRoleConfirmation } : null,
       state: out.model.state || (hint && hint.s) || null, status: out.model.status || null,
       modelProcedure: out.model.procedure || null,
+      statusUnknown: !out.model.status && (state.answers.__status === 'unsure' || state.answers.__alias === 'unsure'),
+      statusInferred: out.model.statusInferred,
       query: state.query, kind: step.kind, target: step.target || null, procedure: step.procedure || null, quick: out.model.quick ? out.model.quick.mode : null, evidenceIntent: evidenceIntent(out.model, bundle) } }));
   }
   /* Source-only answers: the cited manual page, verbatim, under its own heading. Only text that
@@ -1878,23 +1961,41 @@
       state.history.push(snapshot());
       state.variant = null;
       if (dim === '__procedure') state.procedure = val;
-      else if (dim === '__alias') { state.answers.__alias = val; if (val !== 'unsure') { var o = state.interp.aliasQuestion.options.filter(function (x) { return x.id === val; })[0]; if (o) state.status = o.targets[0]; } }
-      else if (dim === '__status') { state.answers.__status = val; if (val !== 'unsure') { var so = bundle.status_prompt.options.filter(function (x) { return x.id === val; })[0]; if (so && so.targets.length === 1) state.status = so.targets[0]; } }
+      else if (dim === '__alias') { state.answers.__alias = val; if (val !== 'unsure') { var o = state.interp.aliasQuestion.options.filter(function (x) { return x.id === val; })[0]; if (o && o.targets.length === 1) state.status = o.targets[0]; } }
+      else if (dim === '__status') state.answers.__status = val;
       else if (dim === '__status2') { if (val !== 'unsure') state.status = val; else state.answers.__status = 'unsure'; }
-      else { state.answers[dim] = val; if (dim === 'current_status') delete state.answers.__ask_current_status; }
+      else { delete state.answers['__suggest_' + dim]; state.answers[dim] = val; if (dim === 'current_status') delete state.answers.__ask_current_status; }
       render(true); return;
     }
     if (action === 'back') { var prev = state.history.pop(); if (prev) { state.answers = prev.answers; state.procedure = prev.procedure; state.status = prev.status; state.variant = prev.variant || null; state.askStatus = !!prev.askStatus; } render(true); return; }
-    if (action === 'reopen') { var d = btn.getAttribute('data-sg-dim'); state.history.push(snapshot()); delete state.answers[d]; if (d === 'current_status') state.answers.__ask_current_status = true; render(true); return; }
-    if (action === 'edit') { state.editing = !state.editing; render(false); if (state.editing) { var inp = host.querySelector('#sgCodeInput'); if (inp) inp.focus(); } return; }
-    if (action === 'set-procedure') { state.history.push(snapshot()); state.procedure = btn.getAttribute('data-sg-value'); state.editing = false; render(true); return; }
-    if (action === 'ask-status') { state.history.push(snapshot()); state.askStatus = true; delete state.answers.__status; render(true); return; }
+    if (action === 'reopen') {
+      var d = btn.getAttribute('data-sg-dim');
+      state.history.push(snapshot());
+      // Preserve earlier answers only. A changed subtype can make all later
+      // phase, exemption and scenario selections inapplicable.
+      var family = bundle.families[parentOf(effectiveStatus(state))];
+      var remove = d === 'current_status';
+      if (family) family.dimensions.forEach(function (item) {
+        if (item.id === d) remove = true;
+        if (remove) { delete state.answers[item.id]; delete state.answers['__suggest_' + item.id]; }
+      });
+      delete state.answers[d];
+      state.variant = null;
+      state.answers.__ignorePrefill = true;
+      if (d === 'current_status') state.answers.__ask_current_status = true;
+      render(true); return;
+    }
+    if (action === 'edit') { state.editing = !state.editing; render(false); if (state.editing) { var inp = host.querySelector('#sgEditedCode'); if (inp) inp.focus(); } return; }
+    if (action === 'set-procedure') { state.history.push(snapshot()); state.procedure = btn.getAttribute('data-sg-value');
+      state.variant = null; state.answers = {__ignorePrefill:true}; state.editing = false; render(true); return; }
+    if (action === 'ask-status') { state.history.push(snapshot()); state.askStatus = true; delete state.answers.__status; delete state.answers.__alias; render(true); return; }
     if (action === 'pick-target') {
       var t = btn.getAttribute('data-sg-target'); var base = baseTarget(t);
       var fam = bundle.families[parentOf(base.split('~')[0])];
       state.history.push(snapshot());
       if (fam) fam.dimensions.forEach(function (dm) { dm.options.forEach(function (o) { if (o.targets.indexOf(t) >= 0 || o.targets.indexOf(base) >= 0) state.answers[dm.id] = o.id; }); });
-      if (isSubcode(base) && base.indexOf('~') < 0) state.status = base;
+      if (bundle.codes[base] && base.indexOf('~') < 0) state.status = base;
+      if (t.indexOf('#') > 0 || t.indexOf('~') > 0) state.variant = t;
       render(true); return;
     }
     if (action === 'pick-variant') { state.history.push(snapshot()); state.variant = btn.getAttribute('data-sg-target'); render(true); return; }
@@ -1907,7 +2008,32 @@
     if (action === 'manual-tab') { var raw = document.getElementById('civicRawSources'); if (raw) { raw.open = true; var rs = raw.querySelector('summary'); if (rs) { raw.scrollIntoView({ block: 'start', behavior: 'smooth' }); rs.focus(); } } return; }
     if (action === 'jump-docs') { event.preventDefault(); var dt = host.querySelector('#sgDocsTitle'); if (dt) { dt.scrollIntoView({ block: 'start', behavior: 'smooth' }); try { dt.focus({ preventScroll: true }); } catch (e) { dt.focus(); } } return; }
     // The legacy per-status card is not part of the normal result; it opens only on this explicit request.
-    if (action === 'legacy-card') { document.body.setAttribute('data-legacy-card', 'open'); var card = document.querySelector('#rlist article.vc'); if (card) { card.classList.add('open'); card.scrollIntoView({ block: 'start', behavior: 'smooth' }); var hd = card.querySelector('.vc-h'); if (hd) hd.setAttribute('tabindex', '-1'), hd.focus(); } return; }
+    if (action === 'legacy-card') {
+      var status = currentModel().model.status;
+      var cards = Array.from(document.querySelectorAll('#rlist article.vc'));
+      var card = cards.find(function(c){ return c.dataset.code === status; }) ||
+        cards.find(function(c){ return c.dataset.code === parentOf(status); });
+      if (!cards.length) {
+        document.body.setAttribute('data-legacy-card', 'open');
+        var empty = document.querySelector('#rlist .es');
+        if (empty && status && !empty.querySelector('[data-sg-lookup]')) {
+          var open = document.createElement('button');
+          open.type = 'button'; open.className = 'sg-btn'; open.dataset.sgLookup = '';
+          open.textContent = tr(lang(), 'searchCode') + ' · ' + status;
+          open.onclick = function () { submitSearch(status); };
+          empty.prepend(open); open.focus();
+        }
+        return;
+      }
+      if (!card) { if (status) submitSearch(status); return; }
+      document.body.setAttribute('data-legacy-card', 'open');
+      if (root.Visable?.search?.ensureCardBody) root.Visable.search.ensureCardBody(card);
+      card.classList.add('open');
+      card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      var hd = card.querySelector('.vc-h');
+      if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus(); }
+      return;
+    }
     if (action === 'toggle-full') { state.fullOpen = !state.fullOpen; render(false); track('quick_answer_full_detail', { open: state.fullOpen }); var full = host.querySelector('#sgFull'); if (state.fullOpen && full) { var ft = full.querySelector('#sgAnswerTitle, #sgQuestionTitle'); if (ft) { try { ft.focus({ preventScroll: false }); } catch (e) { ft.focus(); } } } return; }
     if (action === 'show-evidence') { state.fullOpen = true; state.evidenceOpen = true; render(false); var ev = host.querySelector('#sgEvidence'); if (ev) { ev.open = true; ev.scrollIntoView({ block: 'start', behavior: 'smooth' }); var s = ev.querySelector('summary'); if (s) { s.setAttribute('tabindex', '-1'); s.focus(); } } return; }
     if (action === 'report') { event.preventDefault(); var cm = currentModel(); track('local_report_started', { procedure: cm && cm.model.procedure }); document.dispatchEvent(new CustomEvent('visable:local-report', { detail: { query: state.query, procedure: cm ? cm.model.procedure : null, status: cm ? cm.model.status : null, office: state.office || null, lang: lang() } })); return; }
@@ -1939,8 +2065,19 @@
     event.preventDefault();
     var val = form.querySelector('input').value.trim();
     var n = normalizeCode(val, bundle.codes);
-    if (typeof n === 'string') { state.history.push(snapshot()); state.status = n; state.answers = {}; state.editing = false; state.askStatus = false; render(true); }
-    else { form.querySelector('input').setAttribute('aria-invalid', 'true'); }
+    if (typeof n === 'string') { state.history.push(snapshot()); state.status = n; state.answers = {__ignorePrefill:true}; state.variant = null; state.editing = false; state.askStatus = false; render(true); }
+    else {
+      var input = form.querySelector('input');
+      input.setAttribute('aria-invalid','true');
+      var warning = form.querySelector('[role=alert]');
+      if (!warning) {
+        warning = document.createElement('p');
+        warning.id = input.id + 'Help'; warning.setAttribute('role','alert');
+        form.appendChild(warning); input.setAttribute('aria-describedby',warning.id);
+      }
+      warning.textContent = lang() === 'ko' ? '아는 코드까지만 입력해 주세요. 예를 들어 E-7만 입력해도 돼요.' : 'Enter just the part you know. For example, E-7 is enough.';
+      input.focus();
+    }
   });
   document.addEventListener('paradiso:results-rendered', function (event) { legacyDirty = true; document.body.removeAttribute('data-legacy-card'); var q = event.detail && event.detail.query; if (state && bundle && String(q || '').trim() === state.query && lastQuery === state.query) { render(false); return; } start(q); });
   document.addEventListener('paradiso:landing-reset', function () { state = null; lastQuery = ''; if (host) host.innerHTML = ''; document.body.removeAttribute('data-sg-kind'); document.body.removeAttribute('data-sg-legacy'); document.body.removeAttribute('data-sg-state'); document.body.removeAttribute('data-legacy-card'); });

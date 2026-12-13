@@ -39,6 +39,15 @@ var VisablePrep = (() => {
   }
   /** @type {Map<string, PrepRecord>} */
   const records=new Map();
+  // Explicit "I don't know" is tab-only, even for saved tasks. Keep the
+  // persisted v1 record readable by older clients and never place a sentinel
+  // in the code field (other screens rely on it being a real code or blank).
+  /** @type {Set<string>} */
+  const unknown = new Set();
+  /** @param {string} current @param {string} [id] */
+  function statusKind(current, id=''){
+    return current ? (current.split('-').length>2?'exact':'parent') : unknown.has(id)?'unknown':'unset';
+  }
   let active='',error='',base='',loaded=false;
   /** @param {boolean} permanent */
   function read(permanent){
@@ -51,7 +60,12 @@ var VisablePrep = (() => {
       if(!prepObject(obj)||obj.schema!==1||!Array.isArray(obj.tasks)||!obj.tasks.every(valid)
         ||new Set(obj.tasks.map(t=>t.id)).size!==obj.tasks.length)throw Error();
       for(const task of obj.tasks) if(!records.has(task.id))records.set(task.id,{task,persistent:permanent});
-      if(!permanent&&typeof obj.active==='string')active=obj.active;
+      if(!permanent){
+        if(typeof obj.active==='string')active=obj.active;
+        if(Array.isArray(obj.unknown))for(const id of obj.unknown){
+          if(typeof id==='string'&&records.get(id)?.task.current==='')unknown.add(id);
+        }
+      }
     } catch { error=permanent?'storage':'session'; if(permanent)base='invalid'; }
   }
   function init(){
@@ -68,7 +82,7 @@ var VisablePrep = (() => {
       const tasks=Array.from(records.values()).filter(r=>!r.persistent).map(r=>r.task);
       if(!tasks.every(valid))throw Error();
       if(!tasks.length&&!active)sessionStorage.removeItem(tab);
-      else sessionStorage.setItem(tab,JSON.stringify({schema:1,active,tasks}));
+      else sessionStorage.setItem(tab,JSON.stringify({schema:1,active,tasks,unknown:[...unknown]}));
       if(error==='session')error='';
       return true;
     }catch{error='session';return false;}
@@ -85,31 +99,33 @@ var VisablePrep = (() => {
       base=raw;error='';return true;
     }catch{error='storage';return false;}
   }
-  /** @param {PrepTask} task @param {boolean} [persistent] */
-  function put(task,persistent){
+  /** @param {PrepTask} task @param {boolean} [persistent] @param {boolean} [unsure] */
+  function put(task,persistent,unsure){
     init();
     if(!valid(task)){error='invalid';return false;}
     const previous=records.get(task.id)?.persistent||false;
     const keep=persistent??previous;
     if((previous||keep)&&!saveDisk(keep?task:null,task.id))return false;
+    if(task.current||unsure===false)unknown.delete(task.id);
+    else if(unsure===true)unknown.add(task.id);
     records.set(task.id,{task:structuredClone(task),persistent:keep});active=task.id;saveTab();return true;
   }
-  /** @param {PrepProcedure} procedure @param {string} current @param {string} target */
-  function add(procedure,current='',target=''){
+  /** @param {PrepProcedure} procedure @param {string} current @param {string} target @param {boolean} [unsure] */
+  function add(procedure,current='',target='',unsure=false){
     const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-    return put({id,procedure,current,target,stage:'active',confirmed:false,version:'',items:{},date:'',kind:'prepare'},false);
+    return put({id,procedure,current,target,stage:'active',confirmed:false,version:'',items:{},date:'',kind:'prepare'},false,unsure);
   }
   /** @param {string} id */
   function select(id){init();if(records.has(id)){active=id;saveTab();}}
   function get(){init();return structuredClone(records.get(active));}
   function remove(){
     init();if(records.get(active)?.persistent&&!saveDisk(null,active))return false;
-    records.delete(active);init();return saveTab();
+    records.delete(active);unknown.delete(active);init();return saveTab();
   }
   function erase(){
     try{localStorage.removeItem(disk);base='';error='';}catch{error='storage';}
     try{sessionStorage.removeItem(tab);}catch{error='session';}
-    records.clear();active='';loaded=false;init();return !error;
+    records.clear();unknown.clear();active='';loaded=false;init();return !error;
   }
   /** @param {PrepTask} task @param {PrepRequirement[]} requirements */
   function review(task,requirements){
@@ -120,6 +136,6 @@ var VisablePrep = (() => {
       return {r,state,changed};
     });
   }
-  function reload(){if(error==="session")return;records.clear();active="";loaded=false;error="";init();}
-  return Object.freeze({reload,codes:Object.freeze(codes),procedure,code,summary,add,get,select,put,remove,erase,review,error:()=>error});
+  function reload(){if(error==="session")return;records.clear();unknown.clear();active="";loaded=false;error="";init();}
+  return Object.freeze({reload,codes:Object.freeze(codes),procedure,code,statusKind,summary,add,get,select,put,remove,erase,review,error:()=>error});
 })();

@@ -143,3 +143,7 @@ footer{padding-bottom:6rem}
   .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .steps a{justify-content:center;text-align:center;padding-inline:.15em}
 }
+.scope-note{border-inline-start:3px solid var(--vs-ac);margin-block:1rem;padding:.5rem 1rem;overflow-wrap:anywhere}
+.scope-note p:first-child{font-weight:650}
+.scope-note a{min-inline-size:44px;margin-inline-end:1rem}
+@media(max-width:600px){.codes label{flex:1 1 100%}.codes select{width:100%;font-size:1rem}}

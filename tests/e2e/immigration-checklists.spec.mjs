@@ -109,11 +109,12 @@ test('guided discovery stepper: completes end-to-end user journey with progress 
   await expect(page.locator('#guided-step-2')).toBeVisible();
   await expect(page.locator('.stepper-item[data-step="2"]')).toHaveClass(/active/);
 
-  // 4. Flow B: ARC Visual Locator Tab switches cleanly
+  // 4. Unknown status offers a question and a way forward without guessing.
   await page.locator('#subtab-dont-know').click();
   await expect(page.locator('#subtab-panel-dont-know')).toBeVisible();
-  await expect(page.locator('.arc-card-visual')).toBeVisible();
-  await expect(page.locator('.arc-card-visual')).toContainText('체류자격 / SOJOURN STATUS');
+  await expect(page.locator('#checklist-ask')).toContainText('어떤 체류자격과 세부 유형');
+  await expect(page.locator('#subtab-panel-dont-know a[href="tel:1345"]')).toBeVisible();
+  await expect(page.locator('#checklist-continue')).toHaveAttribute('href', /procedure=extension&status=unknown/);
   // Switch back to search tab
   await page.locator('#subtab-know').click();
   await expect(page.locator('#subtab-panel-know')).toBeVisible();
