@@ -57,8 +57,8 @@ export function bindToolNavigation() {
   window.addEventListener(
     'click',
     (event) => {
-      if (!event.isTrusted || switching) return;
-      const button = event.target.closest?.('a,button,[role="option"],[role="button"]');
+      if (!event.isTrusted || switching || !(event.target instanceof Element)) return;
+      const button = event.target.closest('a,button,[role="option"],[role="button"]');
       if (!button || button.closest('[role=dialog],dialog')) return;
       trigger = button;
       setTimeout(() => {
@@ -71,7 +71,7 @@ export function bindToolNavigation() {
   function show(route) {
     if (!ready || !route || active?.route === route) return;
     const button = catalogue(route.id);
-    if (!button) return;
+    if (!(button instanceof HTMLElement)) return;
     switching = true;
     try {
       // Reuse the delegated action so keyboard, search and bookmarked links
@@ -177,7 +177,8 @@ export function bindToolNavigation() {
       closing = null;
       // Same-document panel transitions don't change search, route or filter.
       // Let unrelated history changes be handled by their respective owners.
-      if (previous?.url === location.href || (fromHistory() && !fromHash())) event.visablePanelOnly = true;
+      if (previous?.url === location.href || (fromHistory() && !fromHash()))
+        Object.assign(event, { visablePanelOnly: true });
       restore();
     },
     true,
@@ -200,7 +201,7 @@ export function bindToolNavigation() {
       ready = true;
       // The original #reminderSection entry can open before the i18n loader.
       const reminder = document.getElementById('reminderDialog');
-      if (reminder?.open) opened({ target: reminder });
+      if (reminder instanceof HTMLDialogElement && reminder.open) opened({ target: reminder });
       restore();
     },
     { once: true },

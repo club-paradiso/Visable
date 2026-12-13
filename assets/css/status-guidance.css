@@ -520,5 +520,3 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg .sg-need-status .sg-basis {margin-top:8px;}
 .sg-basis summary {cursor:pointer;color:var(--cs-green);padding-block:10px;min-height:44px;}
 .sg-basis .sg-lead {margin-bottom:10px;}
-.sg-duration summary { padding-block:12px; font-size:16px; color:var(--cs-green); cursor:pointer; min-height:44px; }
-.sg-duration p { line-height:1.65; font-size:16px; }

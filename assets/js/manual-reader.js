@@ -287,6 +287,29 @@ function taskName(row) {
   const id = {extend:'extension',change:'change',reg:'registration'}[row.id];
   return (id ? I.getProcedureName(id,lang) : row.id==='visa' ? ui.visa : ui[row.id]) || row.t;
 }
+// Surface real chapter codes so readers can find e.g. D-2 before
+// opening a group. Compact only consecutive runs with the same prefix.
+function chapterCodes(items){
+  const groups = new Map();
+  for (const item of items) {
+    const match = /^([A-Z])-(\d+)$/.exec(item.code);
+    if (!match) continue;
+    if (!groups.has(match[1])) groups.set(match[1],[]);
+    groups.get(match[1]).push(Number(match[2]));
+  }
+  const out = [];
+  for (const [letter,numbers] of groups) {
+    const values = [...new Set(numbers)].sort((a,b)=>a-b);
+    for(let start=0;start<values.length;start++){
+      let end=start;
+      while(values[end+1]===values[end]+1) end++;
+      const code=i=>letter+'-'+values[i];
+      if (end-start>=5) { out.push(code(start)+' – '+code(end)); start=end; }
+      else out.push(code(start));
+    }
+  }
+  return out.join(' · ');
+}
 function renderHome(){
   document.title = ui.name+' | VISABLE';
   const t = TASKS.find(x => x.id === task);
@@ -319,7 +342,8 @@ function renderHome(){
   <div class="block-h"><h2>${esc(ui.chapters)}</h2>${lang==='ko'?'<span>코드는 외국인등록증·비자에 적혀 있어요</span>':''}</div>`;
   for (const g of GROUPS){
     const items = VISAS.filter(v => v.g === g.id);
-    html += `<details class="group" data-group="${esc(g.id)}" ${openGroups.has(g.id)?'open':''}><summary><span lang="ko">${esc(g.name)}</span> <small lang="en">${esc(g.en)}</small> <bdi>${items.length}</bdi></summary><div class="cards">`;
+    const codes = chapterCodes(items);
+    html += `<details class="group" data-group="${esc(g.id)}" ${openGroups.has(g.id)?'open':''}><summary><span lang="ko">${esc(g.name)}</span> <small lang="en">${esc(g.en)}</small> <bdi>${items.length}</bdi>${codes?`<span class="mr-codes" dir="ltr">${esc(codes)}</span>`:''}</summary><div class="cards">`;
     for (const v of items){
       let href = '#c-' + v.key, miss = '', dim = false, goTxt = '';
       if (t){

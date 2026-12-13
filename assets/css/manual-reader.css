@@ -315,6 +315,8 @@ details > summary { padding-block: 12px; }
 #mr-app .group{margin:0;border-bottom:1px solid var(--line);padding:5px 0}
 .group>summary small{margin-inline:4px;color:var(--muted);font-weight:450}
 .group>summary bdi{float:inline-end;color:var(--muted)}
+.mr-codes{display:block;margin:.2em 0 .45em;font-size:.94rem;font-weight:500;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+[dir=rtl] .mr-codes{text-align:right}
 .group .cards{margin-bottom:20px}
 .group .card.dim{opacity:1}
 #mr-app .intro{display:block;margin:0 0 10px}

@@ -1197,19 +1197,12 @@
 
   function renderFacts(model) {
     var lang = model.lang; var e = model.entry; var rows = [];
-    // Period can be a second, near-identical table of course durations.
-    // Never fold the deadline, filing channel, applicant or a restriction.
-    var period = e && e.period_ko && L(lang, e, 'period');
-    var folded = period && !e.timing_ko && model.procedure === 'extension' &&
-      /^D-2(?:-|$)/.test(model.status || '') && L(lang, e, 'summary').length > 80;
-    if (period && !folded) rows.push([tr(lang, 'period'), period]);
+    if (e && e.period_ko) rows.push([tr(lang, 'period'), L(lang, e, 'period')]);
     if (e && e.timing_ko) rows.push([tr(lang, 'timing'), L(lang, e, 'timing')]);
     if (e && e.channel_ko) rows.push([tr(lang, 'channel'), L(lang, e, 'channel')]);
     if (e && e.filer) rows.push([tr(lang, 'filer'), tr(lang, 'roles')[e.filer] || e.filer]);
-    var extra = folded ? '<details class="sg-duration"><summary>' + esc(tr(lang, 'period')) +
-      '</summary><p>' + esc(period) + '</p></details>' : '';
-    if (!rows.length) return extra;
-    return extra + '<dl class="sg-facts">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
+    if (!rows.length) return '';
+    return '<dl class="sg-facts">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
   }
 
   function feeAmountLine(lang, f) {

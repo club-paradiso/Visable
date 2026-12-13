@@ -1140,7 +1140,11 @@
         card.querySelector('.ni-hubcard-title').textContent=title;
         const summary=card.querySelector('.ni-hubcard-body');
         if (!summary.dataset.ko) summary.dataset.ko=summary.textContent;
-        summary.textContent=lang==='ko'?summary.dataset.ko:t(key+'.intro');
+        // Pair the translated name with its Korean counterpart for study.
+        // The full translated introduction already opens with each section.
+        summary.lang='ko';
+        summary.dir='ltr';
+        summary.textContent=lang==='ko'?summary.dataset.ko:I18N.ko[key+'.title'];
       }
     }
     document.querySelector('.ni-coachband-text strong').textContent=t('waymaker.title');

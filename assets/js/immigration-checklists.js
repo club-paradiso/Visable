@@ -1684,14 +1684,20 @@ function updateLanguage(locale) {
   if (heroCopy) heroCopy.textContent = t('heroCopy', null, '체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.');
 
   var metaCases = $('hero-meta-cases');
-  if (metaCases && metaCases.parentElement) {
-    metaCases.parentElement.innerHTML = '<strong>' + t('heroMetaCases', null, '647개') + '</strong> ' + (loc === 'ko' ? '세부 상황' : 'Scenarios');
+  // This count covers the complete published September snapshot, including
+  // scenarios outside the selected status. Keep it visible before filtering.
+  if (metaCases) {
+    var captions = {ko:'647개 세부 상황', en:'647 scenarios', 'zh-CN':'647 个细分情形', 'zh-TW':'647 個細分情形',
+      ja:'647 通りの状況', vi:'647 trường hợp', id:'647 skenario', tl:'647 sitwasyon', ru:'647 ситуаций',
+      fr:'647 situations', es:'647 situaciones', de:'647 Situationen', tr:'647 durum', uk:'647 ситуацій', ar:'647 حالة'};
+    metaCases.textContent = captions[loc] || captions.en;
   }
   var metaOffices = $('hero-meta-offices');
   if (metaOffices && metaOffices.parentElement) {
-    metaOffices.parentElement.innerHTML = '<strong>' + t('heroMetaOffices', null, '26개') + '</strong> ' + (loc === 'ko' ? '관할관서 대응' : 'Offices');
+    metaOffices.textContent = loc === 'ko' ? '26개' : '26';
+    metaOffices.nextSibling.textContent = loc === 'ko' ? ' 관할관서 대응' : ' offices';
   }
-  var metaSource = document.querySelector('.hero-meta .meta-badge:nth-child(3)');
+  var metaSource = document.querySelector('.hero-meta .meta-badge:last-child');
   if (metaSource) metaSource.textContent = t('heroMetaSource', null, '법무부 매뉴얼 편집본');
 
   // Stepper Header & Items

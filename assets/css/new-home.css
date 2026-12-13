@@ -120,6 +120,7 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
   display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,.45fr); gap:48px; align-items:center;
   max-width:calc(var(--nh-max) + 2 * var(--nh-pad)); margin:0 auto; padding-inline:var(--nh-pad);
 }
+.nh-section-label { margin:0 0 6px; color:var(--vp-green); font-weight:650; font-size:15px; }
 .nh-title { color:var(--vp-ink); font-size:clamp(29px,4.1vw,48px); font-weight:760;
   line-height:1.25; letter-spacing:-.035em; text-wrap:balance; }
 .nh-title:lang(ar) { letter-spacing:normal; }
