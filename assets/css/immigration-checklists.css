@@ -786,53 +786,35 @@ main {
 /* ------------------------------------------------------------------------- */
 /* STEP 4: PERSONALIZED CHECKLIST VIEW                                       */
 /* ------------------------------------------------------------------------- */
-.checklist-step-header { margin-bottom: 20px; }
 .reset-flow-btn { color: var(--quiet); font-size: 13px; }
 .reset-flow-btn:hover { color: var(--green); }
 
-.selected-summary-card { border-inline-start:3px solid var(--vs-ac,var(--green));padding-inline-start:1rem;margin-block:1rem; }
-.summary-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
+.selected-summary-card { border-inline-start:3px solid var(--vs-ac,var(--green));padding-inline-start:.8rem;margin-block:.85rem; }
+.summary-selection,.summary-source {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.18rem .9rem;
+  line-height:1.5;
 }
-.summary-pill-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.summary-tag {
-  display: inline-flex;
-  align-items: center;
-  font-size: 12px;
-  font-weight: 750;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-}
-.proc-tag { background: #166949; color: #fff; }
-.code-tag { background: #d7ecdf; color: #15553b; }
-.review-tag { background: var(--warning-bg, #fdf5d6); color: var(--warning-text, #876206); border: 1px solid var(--warning-border, #e8d795); }
-.summary-provenance { font-size: 12px; color: var(--quiet); }
+.summary-selection { color:var(--vs-ac-text,var(--green)); font-weight:700; }
+.summary-source { color:var(--quiet); font-size:.9rem; column-gap:.7rem; }
+.review-tag {font-weight:650}
 .summary-scenario-title {
-  margin: 4px 0 16px;
-  font-size: 21px;
-  font-weight: 850;
+  margin: .15rem 0 .35rem;
+  font-size: 20px;
+  font-weight: 800;
   color: var(--ink);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
-.summary-office-row { display:flex;gap:.5rem;align-items:center;flex-wrap:wrap; }
+.summary-office-row { margin-block:.85rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap; }
 .office-select-field { display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;max-width:100%; }
 .office-lbl { font-size: 13px; font-weight: 700; color: var(--ink); }
 .office-select-input { max-width:100%;min-width:0;min-height:44px;padding:.4rem;border:1px solid var(--vs-line,var(--line-strong));background:var(--paper);border-radius:6px;font-size:1rem; }
-.office-notice-subtext { font-size: 12px; color: var(--muted); }
 
 /* Progress Bar Card */
-.checklist-progress-bar-card { padding-block:1rem;border-block:1px solid var(--line); }
+.checklist-progress-bar-card { padding-block-start:.8rem;border-block-start:1px solid var(--line); }
 .progress-info-row { display:flex;gap:.4rem 1rem;align-items:baseline;justify-content:space-between;margin-bottom:.55rem;flex-wrap:wrap; }
 .progress-title { font-size: 15px; font-weight: 800; color: var(--ink); }
 .progress-fraction { font-size: 15px; font-weight: 800; color: var(--green); }
@@ -845,7 +827,7 @@ main {
   margin-bottom: 8px;
 }
 .progress-fill { height:100%;background:var(--vs-ac,var(--green));border-radius:999px; }
-.progress-note { margin:0;font-size:1rem;line-height:1.55; }
+.progress-note { margin:.8rem 0 0;font-size:1rem;line-height:1.55; }
 
 /* Document Groups */
 .checklist-sections {
@@ -854,6 +836,7 @@ main {
   margin-bottom: 30px;
 }
 .doc-group { min-width:0;padding-block:1rem; }
+.baseline-group {padding-block-start:.75rem}
 .group-header {
   display: flex;
   justify-content: space-between;
@@ -866,7 +849,7 @@ main {
   gap: 10px;
 }
 .group-icon { display: inline-flex; color: var(--green); }
-.group-header h3 {
+.group-header h4 {
   margin: 0;
   font-size: 18px;
   font-weight: 800;
@@ -879,7 +862,7 @@ main {
   padding: 3px 9px;
   border-radius: var(--radius-pill);
 }
-.required-badge { background: #e6f6ee; color: var(--green); border: 1px solid #b7e3cc; }
+.baseline-group .group-desc { margin:0; }
 .conditional-badge { background: var(--warning-bg, #fdf8e2); color: var(--warning-text, #826307); border: 1px solid var(--warning-border, #ebd998); }
 .info-badge { background: var(--info-bg, #ebf5fe); color: var(--info-text, #10598b); border: 1px solid var(--info-border, #bde0fb); }
 .office-badge { background: #f2edf8; color: #582987; border: 1px solid #d9c5ed; }
@@ -1637,7 +1620,7 @@ footer {
 }
 
 @media (max-width: 768px) {
-  .guided-step { padding: 24px 20px; }
+  .guided-step:not(#guided-step-4) { padding: 24px 20px; }
   .stepper-list::before { left: 20px; right: 20px; }
   .stepper-btn { padding: 4px 10px 4px 6px; font-size: 12px; gap: 6px; }
   .step-num { width: 22px; height: 22px; font-size: 12px; }
@@ -1704,7 +1687,7 @@ footer {
   .operator-pill .op-text { display: none; }
   .operator-pill { padding: 6px; border-radius: 50%; }
   .step-header h3 { font-size: 20px; }
-  .doc-group { padding: 16px 12px; }
+
 }
 
 /* ------------------------------------------------------------------------- */
@@ -1867,7 +1850,6 @@ body.rtl-layout {
 }
 
 [dir="rtl"] .code-pill,
-[dir="rtl"] .summary-tag,
 [dir="rtl"] code,
 [dir="rtl"] .release-preview-checksum,
 [dir="rtl"] input[type="search"],
@@ -1981,11 +1963,18 @@ body.rtl-layout {
 .ic-links .header-link {min-height:44px;font-size:1rem;padding-inline:.35rem}
 .mode-nav .mode-nav-btn {min-block-size:44px;font-size:1rem;white-space:normal;text-align:center}
 #guided-discovery :is(.step-nav-row button,.stepper-btn,.popular-chip,.task-card,.outline-button,.vs-doc-open,#ic-raw summary,.back-link-btn,.checklist-form-helper-link) {min-height:44px}
-#guided-discovery :is(.step-nav-row button,.group-desc,.office-lbl,.office-notice-subtext,.progress-title,.progress-fraction,.candidate-text-col p,.checklist-form-helper-link,.status-search-label) {font-size:1rem}
+#guided-discovery :is(.step-nav-row button,.group-desc,.office-lbl,.progress-title,.progress-fraction,.candidate-text-col p,.checklist-form-helper-link,.status-search-label) {font-size:1rem}
 #guided-discovery .step-nav-row {flex-wrap:wrap}
 #guided-discovery .step-nav-row > * {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #guided-discovery .step-header h3 {font-size:clamp(1.3rem,2vw,1.6rem);line-height:1.4;margin-block:4px}
-#guided-discovery .step-header h3:focus {outline-offset:4px}
+/* Programmatic heading focus marks the current step without suggesting an input. */
+#guided-discovery .step-header h3:focus {
+  outline:0;
+  text-decoration:underline .14em var(--vs-ac-text,var(--green));
+  text-underline-offset:.2em;
+}
+#guided-discovery .step-header .step-desc {margin-block-start:.5rem}
+#progress-title:focus {outline-offset:3px}
 #guided-discovery .checklist-form-helper-link {display:inline-flex;align-items:center;margin-top:0}
 #guided-discovery .checklist-item .vs-doc-open {padding:0 .1rem}
 #guided-discovery .group-header {flex-wrap:wrap;gap:.55rem}
@@ -2000,7 +1989,12 @@ body.rtl-layout {
 .ic-old button {margin-inline-end:1rem}
 #ic-share-note {margin:0}
 .ic-old li {text-align:start}
-#ic-raw {border-bottom:1px solid var(--line);margin-block-end:.4rem}
+.ic-options {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 1.2rem;border-bottom:1px solid var(--line)}
+#ic-raw[open] {flex-basis:100%;min-width:0}
+#ic-office {display:inline-block;text-align:start;max-width:100%;overflow-wrap:anywhere}
+.ic-privacy[open] {flex-basis:100%}
+#ic-progress,.ic-save-actions {row-gap:0}
+@media print {#ic-office,#ic-back-to-items {display:none}}
 #ic-raw p[lang=ko],.condition-card [lang=ko],.checklist-doc-name bdi {text-align:left}
 @media (max-width:640px) {
   #main-content {padding-inline:1rem;padding-top:.85rem}
@@ -2008,11 +2002,11 @@ body.rtl-layout {
   #guided-discovery .stepper-btn {border:0;box-shadow:none;background:var(--vs-bg,var(--canvas))}
   #guided-discovery .stepper-btn[aria-current=step] {outline:2px solid var(--vs-ac,var(--green))}
   .guided-container {gap:4px}
-  .summary-top,.summary-title-row {gap:.4rem}
   .office-select-input {width:100%}
   .stepper-list {padding-inline:.15rem}
   #guided-discovery .stepper-btn:focus-visible {outline-offset:3px}
   .step-header {margin-block:10px}
+  .checklist-step-header {margin-block-start:0}
   #guided-step-1 .task-card {min-height:78px}
   .ic-intro h1 {margin-block:.2rem}
 }

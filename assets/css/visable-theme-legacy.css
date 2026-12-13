@@ -65,19 +65,8 @@
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .scenario-radio-circle {
   border: 2px solid var(--vs-line2);
 }
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .proc-tag {
-  background: var(--vs-hdr);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .code-tag {
-  background: var(--vs-ac-soft);
-  color: var(--vs-ac-text);
-}
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .progress-track {
   background: var(--vs-bg2);
-}
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .required-badge {
-  background: var(--vs-ac-soft);
-  border: 1px solid var(--vs-line2);
 }
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .diff-preview-box {
   background: var(--vs-bg2);

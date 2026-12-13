@@ -350,44 +350,38 @@
    <!-- Summary Card of Selected Parameters -->
    <div class="selected-summary-card" id="checklist-summary-card">
     <div class="summary-top">
-     <div class="summary-pill-group">
-      <span class="summary-tag proc-tag" id="summary-proc-tag">체류기간 연장</span>
-      <span class="summary-tag code-tag" id="summary-code-tag">E-7-1 특정활동</span>
-      <span class="summary-tag review-tag" id="summary-review-tag">참고용 · 원문 확인</span>
+     <div class="summary-selection">
+      <span id="summary-proc-tag">체류기간 연장</span>
+      <span id="summary-code-tag">E-7-1 특정활동</span>
      </div>
-     <div class="summary-provenance" id="summary-provenance">2026.09 매뉴얼 편집본 기준</div>
+     <h4 class="summary-scenario-title" id="summary-scenario-title">외교: 공관원</h4>
     </div>
-    <h4 class="summary-scenario-title" id="summary-scenario-title">외교: 공관원</h4>
+    <div class="summary-source">
+     <span class="review-tag" id="summary-review-tag">참고용 · 원문 확인</span>
+     <span class="summary-provenance" id="summary-provenance">2026.09 매뉴얼 편집본 기준</span>
+    </div>
 
     <p id="summary-publication" hidden></p>
     <p id="summary-exception" hidden></p>
 
-    <!-- Office Filter in Checklist View -->
-    <div class="summary-office-row">
-     <label class="office-select-field">
-      <span class="office-lbl">방문 예정 관할 출입국관서:</span>
-      <select id="checklist-office-select" class="office-select-input">
-       <option value="">전국 공통 기준</option>
-      </select>
-     </label>
-     <span class="office-notice-subtext" id="checklist-office-notice-text">관서 정보는 검증 단계에 따라 별도로 구분 표시됩니다.</span>
-    </div>
    </div>
 
    <!-- Interactive Progress Bar Tracker -->
    <div class="checklist-progress-bar-card" aria-labelledby="progress-title">
     <div class="progress-info-row">
-     <span id="progress-title" class="progress-title">기본 서류 준비 진행 상황</span>
+     <span id="progress-title" tabindex="-1" class="progress-title">기본 서류 준비 진행 상황</span>
      <span id="progress-fraction" class="progress-fraction" aria-live="polite">0 / 0개 준비 완료 (0%)</span>
     </div>
     <div class="progress-track" role="progressbar" id="checklist-progress-track" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="서류 준비율">
      <div class="progress-fill" id="checklist-progress-fill" style="width: 0%"></div>
     </div>
     <div id="ic-progress" hidden></div>
-    <p class="progress-note">체크는 개인 메모입니다. 적용 조건은 원문에서 확인하세요.</p>
    </div>
 
-   <details id="ic-raw"></details>
+   <div class="ic-options">
+    <details id="ic-raw"></details>
+    <button type="button" class="ic-action" id="ic-office" aria-controls="checklist-office-select">방문할 관서</button>
+   </div>
 
    <!-- Document Checklist Groups -->
    <div class="checklist-sections" id="checklist-sections-wrap">
@@ -398,10 +392,10 @@
        <span class="group-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-clipboard"></use></svg></span>
        <h4 id="baseline-group-title">기본 제출서류</h4>
       </div>
-      <span class="group-badge required-badge">참고용 · 원문 확인</span>
+      <p class="group-desc">조건과 예외를 확인하세요.</p>
      </div>
-     <p class="group-desc">조건과 예외를 확인하세요.</p>
      <div id="baseline-docs-list" class="checklist-item-list" role="group" aria-label="기본 제출서류 체크리스트"></div>
+     <p class="progress-note">체크는 개인 메모입니다. 적용 조건은 원문에서 확인하세요.</p>
     </section>
 
     <!-- 2. Conditional Requirements -->
@@ -439,7 +433,16 @@
       </div>
       <span class="group-badge office-badge" id="office-status-badge">지역별 안내</span>
      </div>
-     <div id="office-docs-content" class="office-docs-content"></div>
+     <div class="summary-office-row">
+      <label class="office-select-field">
+       <span class="office-lbl">방문 예정 관할 출입국관서:</span>
+       <select id="checklist-office-select" class="office-select-input">
+        <option value="">전국 공통 기준</option>
+       </select>
+      </label>
+     </div>
+     <div id="office-docs-content" class="office-docs-content" aria-live="polite"></div>
+     <button type="button" class="ic-action" id="ic-back-to-items" aria-controls="progress-title">서류 안내</button>
     </section>
 
     <!-- 5. Pre-Visit Cautions & Legal Notices -->

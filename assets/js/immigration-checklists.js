@@ -1153,7 +1153,7 @@ function renderBaselineChecklist(item) {
   var qualifier = window.VisableChecklistText(state.lang);
   var raw = $('ic-raw');
   raw.replaceChildren();
-  raw.appendChild(element('summary','',window.VisableJourneyText(state.lang).source+' · '+qualifier.reference));
+  raw.appendChild(element('summary','',window.VisableSourceText?.(state.lang).sourceText || window.VisableJourneyText(state.lang).source));
   raw.appendChild(element('p','',item.source_section));
   raw.appendChild(element('p','',item.required_text));
   raw.appendChild(element('p','',item.note_text));
@@ -1529,6 +1529,12 @@ function renderApplicationGuidance(item) {
 function renderOfficeDifferences(item) {
   var container = $('office-docs-content');
   container.replaceChildren();
+  var copy = window.VisableChecklistText(state.lang);
+  var jump = $('ic-office');
+  jump.textContent = '↓ ' + copy.office;
+  if (state.office) {
+    jump.append(' · ', element('bdi', '', officeName(state.office)));
+  }
 
   var t = function (k, vars, fallback) {
     return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
@@ -2011,8 +2017,8 @@ function updateLanguage(locale) {
 
   var officeLbl = document.querySelector('.office-lbl');
   if (officeLbl) officeLbl.textContent = c.office;
-  var officeNoticeText = $('checklist-office-notice-text');
-  if (officeNoticeText) officeNoticeText.textContent = c.noList;
+  $('ic-office').textContent = c.office;
+  $('ic-back-to-items').textContent = '↑ ' + c.director;
   var checkOfficeSelect = $('checklist-office-select');
   if (checkOfficeSelect && checkOfficeSelect.options.length > 0) {
     checkOfficeSelect.options[0].textContent = c.officeBase;
@@ -2025,8 +2031,6 @@ function updateLanguage(locale) {
 
   var baselineGroupTitle = $('baseline-group-title');
   if (baselineGroupTitle) baselineGroupTitle.textContent = c.director;
-  var baselineBadge = document.querySelector('.baseline-group .group-badge');
-  if (baselineBadge) baselineBadge.textContent = c.reference;
   var baselineGroupDesc = document.querySelector('.baseline-group .group-desc');
   if (baselineGroupDesc) baselineGroupDesc.textContent = c.condition;
 
@@ -2511,6 +2515,16 @@ $('guided-reset-btn').addEventListener('click', function () {
   state.selected_item = null;
   setStep(1);
 });
+
+// Keep the office selector with its local notes. Do not write the office,
+// scenario or checklist marks to history when moving within the step.
+function focusChecklistSection(id) {
+  var target = $(id);
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'center',inline:'nearest'});
+}
+$('ic-office').addEventListener('click', function () { focusChecklistSection('checklist-office-select'); });
+$('ic-back-to-items').addEventListener('click', function () { focusChecklistSection('progress-title'); });
 
 // Step 4: Checklist Office Select
 $('checklist-office-select').addEventListener('change', function (e) {
