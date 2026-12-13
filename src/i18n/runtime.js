@@ -98,7 +98,15 @@ async function loadI18nTranslations() {
 function localizedVisaNameFromPack(code, locale = currentLanguage) {
     const lang = normalizeLocaleCode(locale);
     if (lang === 'ko' || !code) return '';
-    const entry = VISA_NAME_I18N[String(code).toUpperCase()];
+    const canonical = String(code).toUpperCase();
+    const entry = VISA_NAME_I18N[canonical];
+    if (!entry?.[lang]) {
+        const local = globalThis.VisableStatusLabels?.get(canonical, lang);
+        if (local) return local;
+        if (lang === 'zh-TW' && entry?.['zh-CN'] && globalThis.ParadisoZhT?.convert) {
+            return globalThis.ParadisoZhT.convert(entry['zh-CN']);
+        }
+    }
     if (!entry) return '';
     const chain = [lang];
     const fallback = I18N_MANIFEST.fallbackLocale || 'ko';

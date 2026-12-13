@@ -60,5 +60,55 @@
     const values = (line+'|'+files[locale]).split('|').concat(questions[locale]);
     return [locale,Object.freeze(Object.fromEntries(keys.concat(fileKeys,['familyQuestion','cardQuestion']).map((key,i)=>[key,values[i]])))];
   }));
+  // Additional top-level labels for navigation, based on the Korean headings.
+  // They carry no eligibility rules or official-translation status. Keeping the
+  // English and existing curated portal terms separate also preserves provenance.
+  const languages = ["de", "es", "fr", "ru", "tl", "tr", "uk"];
+  const families = {
+    'A-1': ["Diplomatischer Dienst", "Diplomacia", "Diplomatie", "Дипломатическая служба", "Diplomasya", "Diplomasi", "Дипломатична служба"],
+    'A-2': ["Amtliche Tätigkeit", "Servicio oficial", "Mission officielle", "Служебная деятельность", "Opisyal na tungkulin", "Resmî görev", "Службова діяльність"],
+    'A-3': ["Aufenthalt nach Abkommen", "Estancia por convenio", "Séjour en vertu d’un accord", "Пребывание по соглашению", "Pananatili sa ilalim ng kasunduan", "Anlaşma kapsamında ikamet", "Перебування за угодою"],
+    'B-1': ["Visumfreiheit nach Abkommen", "Exención de visado por convenio", "Exemption de visa par accord", "Безвизовый въезд по соглашению", "Walang visa sa ilalim ng kasunduan", "Anlaşma ile vize muafiyeti", "Безвізовий в’їзд за угодою"],
+    'B-2': ["Visumfreier Tourismus und Transit", "Turismo y tránsito sin visado", "Tourisme et transit sans visa", "Туризм и транзит без визы", "Turismo at transit nang walang visa", "Vizesiz turizm ve transit", "Туризм і транзит без візи"],
+    'C-1': ["Kurzzeitige Berichterstattung", "Cobertura periodística de corta duración", "Reportage de courte durée", "Краткосрочная работа журналиста", "Panandaliang pag-uulat ng balita", "Kısa süreli habercilik", "Короткострокова робота журналіста"],
+    'C-3': ["Kurzbesuch", "Visita de corta duración", "Visite de courte durée", "Краткосрочный визит", "Maikling pagbisita", "Kısa süreli ziyaret", "Короткостроковий візит"],
+    'C-4': ["Kurzzeitbeschäftigung", "Trabajo de corta duración", "Emploi de courte durée", "Краткосрочная работа", "Panandaliang trabaho", "Kısa süreli çalışma", "Короткострокова робота"],
+    'D-1': ["Kultur und Kunst", "Cultura y arte", "Culture et arts", "Культура и искусство", "Kultura at sining", "Kültür ve sanat", "Культура й мистецтво"],
+    'D-2': ["Studium", "Estudios universitarios", "Études supérieures", "Обучение в вузе", "Pag-aaral sa kolehiyo o unibersidad", "Yükseköğrenim", "Навчання у закладі вищої освіти"],
+    'D-3': ["Technische Ausbildung im Betrieb", "Formación técnica en empresas", "Formation technique en entreprise", "Производственная стажировка", "Teknikal na pagsasanay sa industriya", "İşletmede teknik eğitim", "Виробниче стажування"],
+    'D-4': ["Allgemeine Ausbildung und Sprachkurse", "Formación general y cursos de idiomas", "Formation générale et cours de langue", "Общая подготовка и языковые курсы", "Pangkalahatang pagsasanay at kurso sa wika", "Genel eğitim ve dil kursları", "Загальна підготовка та мовні курси"],
+    'D-5': ["Journalistische Tätigkeit", "Actividad periodística", "Activité journalistique", "Журналистская деятельность", "Pamamahayag", "Gazetecilik", "Журналістська діяльність"],
+    'D-6': ["Religiöse Tätigkeit", "Actividad religiosa", "Activité religieuse", "Религиозная деятельность", "Gawaing panrelihiyon", "Dinî faaliyetler", "Релігійна діяльність"],
+    'D-7': ["Unternehmensinterne Entsendung", "Traslado dentro de la empresa", "Mutation au sein de l’entreprise", "Перевод внутри компании", "Paglipat sa loob ng kompanya", "Şirket içi görevlendirme", "Переведення в межах компанії"],
+    'D-8': ["Unternehmensinvestition", "Inversión empresarial", "Investissement en entreprise", "Инвестиции в предприятие", "Pamumuhunan sa negosyo", "Şirket yatırımı", "Інвестиції в підприємство"],
+    'D-9': ["Handel und Geschäftsführung", "Comercio y gestión empresarial", "Commerce et gestion d’entreprise", "Торговля и управление бизнесом", "Kalakalan at pamamahala ng negosyo", "Ticaret ve işletme yönetimi", "Торгівля й управління бізнесом"],
+    'D-10': ["Arbeitssuche", "Búsqueda de empleo", "Recherche d’emploi", "Поиск работы", "Paghahanap ng trabaho", "İş arama", "Пошук роботи"],
+    'E-1': ["Hochschullehre", "Profesorado universitario", "Enseignement universitaire", "Преподавание в вузе", "Pagtuturo sa unibersidad", "Üniversitede öğretim üyeliği", "Викладання у закладі вищої освіти"],
+    'E-2': ["Fremdsprachenunterricht", "Enseñanza de idiomas extranjeros", "Enseignement des langues étrangères", "Преподавание иностранного языка", "Pagtuturo ng wikang banyaga", "Yabancı dil öğretimi", "Викладання іноземної мови"],
+    'E-3': ["Forschung", "Investigación", "Recherche scientifique", "Научные исследования", "Pananaliksik", "Araştırma", "Наукові дослідження"],
+    'E-4': ["Technische Anleitung", "Asesoramiento técnico", "Encadrement technique", "Техническое консультирование", "Pagtuturong teknikal", "Teknik rehberlik", "Технічне консультування"],
+    'E-5': ["Fachberufe mit Berufszulassung", "Profesiones reguladas", "Professions réglementées", "Регулируемая профессиональная деятельность", "Propesyong may lisensya", "Ruhsata tabi meslekler", "Регульована професійна діяльність"],
+    'E-6': ["Kunst und Unterhaltung", "Arte y espectáculos", "Arts et spectacles", "Искусство и выступления", "Sining at pagtatanghal", "Sanat ve gösteri", "Мистецтво й виступи"],
+    'E-7': ["Speziell ausgewiesene Tätigkeiten", "Actividades específicamente designadas", "Activités spécialement désignées", "Специально определённые виды деятельности", "Mga partikular na itinalagang gawain", "Özel olarak belirlenmiş faaliyetler", "Спеціально визначені види діяльності"],
+    'E-8': ["Saisonarbeit", "Trabajo de temporada", "Travail saisonnier", "Сезонная работа", "Pana-panahong trabaho", "Mevsimlik çalışma", "Сезонна робота"],
+    'E-9': ["Beschäftigung außerhalb der Fachberufe", "Empleo no especializado", "Emploi non spécialisé", "Неспециализированная работа", "Trabahong di-espesyalista", "Uzmanlık gerektirmeyen iş", "Неспеціалізована робота"],
+    'E-10': ["Arbeit als Besatzungsmitglied auf See", "Trabajo como tripulante de buque", "Emploi à bord d’un navire", "Работа в составе экипажа судна", "Trabaho bilang tripulante ng barko", "Gemi mürettebatı olarak çalışma", "Робота в екіпажі судна"],
+    'F-1': ["Familienbesuch und Zusammenleben", "Visita y convivencia familiar", "Visite et vie en famille", "Посещение семьи и совместное проживание", "Pagbisita at paninirahan kasama ang pamilya", "Aile ziyareti ve birlikte yaşama", "Відвідування родини та спільне проживання"],
+    'F-2': ["Aufenthalt als Einwohner", "Residencia", "Résidence", "Проживание", "Paninirahan", "İkamet", "Проживання"],
+    'F-3': ["Begleitende Familienangehörige", "Familiares acompañantes", "Famille accompagnante", "Сопровождающие члены семьи", "Kasamang miyembro ng pamilya", "Eşlik eden aile üyeleri", "Члени сім’ї, які супроводжують"],
+    'F-4': ["Koreanischstämmige aus dem Ausland", "Personas de origen coreano en el extranjero", "Personnes d’origine coréenne à l’étranger", "Зарубежные соотечественники корейского происхождения", "Mga taong may lahing Koreano mula sa ibang bansa", "Yurt dışındaki Kore kökenliler", "Закордонні співвітчизники корейського походження"],
+    'F-5': ["Daueraufenthalt", "Residencia permanente", "Résidence permanente", "Постоянное проживание", "Permanenteng paninirahan", "Daimî ikamet", "Постійне проживання"],
+    'F-6': ["Einwanderung durch Heirat", "Inmigración por matrimonio", "Immigration par mariage", "Иммиграция по браку", "Imigrasyon sa pamamagitan ng kasal", "Evlilik yoluyla göç", "Імміграція через шлюб"],
+    'G-1': ["Sonstige Aufenthaltsgründe", "Otros motivos de estancia", "Autres motifs de séjour", "Другие основания пребывания", "Iba pang dahilan ng pananatili", "Diğer ikamet nedenleri", "Інші підстави перебування"],
+    'H-1': ["Working Holiday", "Vacaciones y trabajo", "Vacances-travail", "Рабочие каникулы", "Bakasyon at trabaho", "Çalışma tatili", "Робочі канікули"],
+    'H-2': ["Besuch mit Beschäftigung", "Visita con empleo", "Visite avec emploi", "Визит с трудоустройством", "Pagbisita na may trabaho", "Çalışma amaçlı ziyaret", "Візит із працевлаштуванням"],
+  };
+  const codes = Object.freeze(Object.keys(families));
+  function get(code, locale) {
+    const i = languages.indexOf(locale);
+    if (i < 0 || !Object.hasOwn(families, code)) return '';
+    return families[code][i];
+  }
+  window.VisableStatusLabels = Object.freeze({ codes, get });
   window.VisableJourneyText = (lang = document.documentElement.lang) => copy.get(lang) || copy.get('en');
 })();

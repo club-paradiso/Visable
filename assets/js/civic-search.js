@@ -941,6 +941,14 @@
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
     var labelLang = ['tool','destination'].includes(item.kind) || ['passport','clarify','guide'].includes(item.match) ? '' :
       ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
+    var locale = currentLangCode();
+    if (item.kind === 'status' && locale !== 'en' && locale !== 'ko') {
+      var local = window.localizedVisaNameFromPack?.(item.code, locale);
+      if (local) {
+        label = item.code + ' ' + local;
+        labelLang = ' lang="' + esc(locale) + '"';
+      }
+    }
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
     if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
       label += '?';
@@ -1022,11 +1030,11 @@
     // The dictionary can finish before the index. Refresh early matches once
     // when the full ranking arrives, except while the user has selected a row.
     // Repeated IME events for unchanged text must not clear the selected option.
-    var renderKey = lang() + '|' + value;
+    var renderKey = currentLangCode() + '|' + value;
     if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey &&
         (sugg.indexed === !!suggestIndex || sugg.active >= 0 || composingNow())) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
-    var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
+    var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t, familyMatch: window.VisableDiscovery?.familyMatch });
     window.VisableDiscovery?.suggest(value,result.items,result.interp);
     var goal=guide && guide.intent(value,window.VisableSearchRouter);
     if (window.VisableEasyText && ['work','unsure'].includes(goal)) {

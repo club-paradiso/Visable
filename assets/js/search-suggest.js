@@ -460,6 +460,13 @@
       statusRow(primary.code, 520, 'parent');
     }
 
+    // A local navigation label may propose a status. The submitted query
+    // still has to pass the same catalogue and round-trip checks as code rows.
+    if (!primary && !procedure && !(I.unknownCodes || []).length && opts.familyMatch) {
+      var family = opts.familyMatch(q);
+      if (family && H.parents.includes(family.code)) statusRow(family.code, 690, 'name');
+    }
+
     // 2. codes continuing what is typed: "E" → parents, "E-7" → its subcodes, "E-7-S" → E-7-S1, E-7-S2…
     if (codeOnly) {
       var letter = codeOnly[1].toUpperCase(), digits = codeOnly[2] || '', tail = (codeOnly[3] || '').toUpperCase();

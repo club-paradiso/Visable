@@ -186,6 +186,24 @@
         route.procedureCandidates.includes('card_reissue')) return label().cardQuestion;
     return '';
   }
+  // An exact display-name match offers a choice. Keep the interpreter's
+  // code, evidence and status-role decisions independent from UI translations.
+  function familyMatch(value,locale=document.documentElement.lang) {
+    const labels=window.VisableStatusLabels;
+    if (!labels || !locale || ['ko','en'].includes(locale)) return;
+    const fold=s=>normalize(s.toLocaleLowerCase(locale).replace(/[’ʻʼ]/g,"'"));
+    const key=fold(value);
+    if (key.length<2 || key.length>100 || /\d/.test(key)) return;
+    let choice;
+    for (const code of labels.codes) {
+      const name=window.localizedVisaNameFromPack?.(code,locale);
+      if (name && fold(name)===key) {
+        if (choice) return; // ambiguous translations
+        choice={code,label:code+' '+name};
+      }
+    }
+    return choice;
+  }
   function suggest(value,items,interp) {
     const extra=find(value).filter(([id])=>id!=='stay' || !items.some(item=>item.tool==='prepare'))
       .map(([id])=>({kind:'destination',id,label:label()[id]}));
@@ -223,6 +241,7 @@
     const q=state.query;
     const tools=find(q).filter(([id])=>id!=='stay' || !document.querySelector('#csToolMatch a[href^="prepare.html"]'));
     const spelling=window.VisableCivicSearch?.spelling?.(q);
+    const family=!state.interp?.unknownCodes?.length && familyMatch(q);
     const slot=document.createElement('section');
     slot.className='vs-hits';
     slot.hidden=true;
@@ -231,7 +250,7 @@
       if (!slot.isConnected) return;
       const docs=library?.matches(q)||[];
       const matchedTool=document.querySelector('#csToolMatch [data-cs-tool-match]');
-      if (!tools.length && !docs.length && !spelling && !matchedTool) return;
+      if (!tools.length && !docs.length && !spelling && !family && !matchedTool) return;
       slot.lang=document.documentElement.lang;
       slot.dir=document.documentElement.dir||'ltr';
       const groups=[];
@@ -245,14 +264,17 @@
         slot.append(section);
         groups.push({key,section});
       }
-      if (spelling) group('guide',[spelling],(s,item)=>{
+      function result(s,item) {
         const b=document.createElement('button');
         b.type='button';
         b.dataset.sgAction='search';
-        b.dataset.sgValue=item.query;
+        b.dataset.sgValue=item.code || item.query;
+        b.dir='auto';
         b.textContent=item.label;
         s.append(b);
-      });
+      }
+      if (family) group('status',[family],result);
+      if (spelling) group('guide',[spelling],result);
       group('tool',tools,(s,e)=>row(s,e));
       group('docs',docs,(s,d)=>{
         const b=row(s,entries[0],d);
@@ -285,5 +307,5 @@
   function specialized(value, tool) {
     return tool==='newhome' && find(value).some(([id])=>id==='interview');
   }
-  window.VisableDiscovery=Object.freeze({bind,suggest,choose,render,faqIntent,faqFor,specialized});
+  window.VisableDiscovery=Object.freeze({bind,suggest,choose,render,familyMatch,faqIntent,faqFor,specialized});
 })();

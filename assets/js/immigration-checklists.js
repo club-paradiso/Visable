@@ -458,8 +458,12 @@ function getVisaInfo(rawCode, optLang) {
   var nameEn = rawEntry.en || rawEntry.name;
   var localizedName = nameKo;
   var desc = rawEntry.desc;
+  var navigationName = window.VisableStatusLabels?.get(code, lang);
 
-  if (lang === 'en') {
+  if (navigationName && !rawEntry[lang]) {
+    localizedName = navigationName;
+    desc = rawEntry.desc_en || rawEntry.desc;
+  } else if (lang === 'en') {
     localizedName = nameEn;
     desc = rawEntry.desc_en || rawEntry.desc;
   } else if (lang === 'zh-CN') {

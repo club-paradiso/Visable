@@ -50,7 +50,7 @@
   }
   function name(code, lang) {
     const names = row(code)?.names;
-    return names?.[lang] || names?.en || names?.ko || '';
+    return names?.[lang] || global.VisableStatusLabels?.get(code, lang) || names?.en || names?.ko || '';
   }
   function options(role, previous, lang) {
     const t = copy[lang] || copy.en;
@@ -111,7 +111,7 @@
     const t = copy[lang] || copy.en;
     const list = all.filter((code) => allowed(code, role));
     const names = new Map(
-      list.map((code) => [code, [...Object.values(codes[code].names), t.examples[code] || ''].map(plain)]),
+      list.map((code) => [code, [name(code, lang), ...Object.values(codes[code].names), t.examples[code] || ''].map(plain)]),
     );
     const native = typeof document.createElement('dialog').showModal === 'function';
     const panel = el(
@@ -207,7 +207,9 @@
       const label = el(item, 'strong');
       el(label, 'bdi', code).dir = 'ltr';
       const title = el(label, 'span', name(code, lang));
-      title.lang = codes[code].names[lang] ? lang : codes[code].names.en ? 'en' : 'ko';
+      title.lang = codes[code].names[lang] || global.VisableStatusLabels?.get(code, lang)
+        ? lang
+        : codes[code].names.en ? 'en' : 'ko';
       title.dir = 'auto';
       if (expand)
         el(item, 'small', t.statusTypeCount.replace('{n}', String(types.length)), 'prep-code-count');
