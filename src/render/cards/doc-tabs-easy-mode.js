@@ -483,7 +483,8 @@ function setCardMode(card, mode) {
 function restoreCardViewModes(root) {
     if (!root || !root.querySelectorAll) return;
     const fallback = globalEasyMode ? 'easy' : 'standard';
-    root.querySelectorAll('.manual-result').forEach(card => {
+    const cards = root.matches?.('.manual-result') ? [root] : root.querySelectorAll('.manual-result');
+    cards.forEach(card => {
         const override = EASY_MODE_CARD_STATE.get(card.dataset.code);
         applyCardMode(card, override || fallback);
     });

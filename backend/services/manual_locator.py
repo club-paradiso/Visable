@@ -52,6 +52,13 @@ def _bundle() -> Dict[str, Any]:
         return {}
 
 
+def status_kind(code: str) -> Optional[str]:
+    """Recognise status identities only, without promoting guidance to evidence."""
+    entry = (_bundle().get("codes") or {}).get(code, {})
+    kind = entry.get("kind")
+    return kind if kind in {"status", "substatus"} else None
+
+
 def _parent(code: str) -> str:
     parts = code.split("-")
     return "-".join(parts[:2]) if len(parts) >= 2 else code

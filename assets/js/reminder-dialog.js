@@ -17,7 +17,7 @@
       if (!previous.locked) document.documentElement.classList.remove('vs-reminder-open');
       var opener = previous.opener && previous.opener.isConnected ? previous.opener : document.querySelector('.cs-tools-core [data-cs-tool="reminders"]');
       if (opener) {
-        opener.setAttribute('aria-expanded', 'false');
+        if (!previous.suggestion) opener.setAttribute('aria-expanded', 'false');
         opener.focus({ preventScroll: true });
       }
       window.scrollTo({ left: previous.x, top: previous.y, behavior: 'instant' });
@@ -28,8 +28,12 @@
   function open(trigger) {
     if (dialog.open) return;
     if (pendingRestore) { cancelAnimationFrame(restoreFrame); pendingRestore(); }
+    var suggestion = trigger && trigger.matches('[data-cs-sug]');
     state = {
-      opener: trigger || document.activeElement,
+      // A suggestion row is removed as soon as it is chosen. Return to
+      // the submit button without refocusing the input and mobile keyboard.
+      suggestion: suggestion,
+      opener: suggestion ? document.querySelector('#civicSearchForm .cs-submit') : trigger || document.activeElement,
       x: window.scrollX, y: window.scrollY,
       locked: document.documentElement.classList.contains('vs-reminder-open'),
       scrollBehavior: document.documentElement.style.scrollBehavior
@@ -38,7 +42,7 @@
     window.scrollTo({ left: state.x, top: state.y, behavior: 'instant' });
     document.documentElement.classList.add('vs-reminder-open');
     dialog.showModal();
-    if (state.opener && state.opener.setAttribute) state.opener.setAttribute('aria-expanded', 'true');
+    if (state.opener && !state.suggestion) state.opener.setAttribute('aria-expanded', 'true');
     dialog.querySelector('[data-vs-reminder-close]').focus({ preventScroll: true });
     if (dialog.querySelector('.vs-reminder-content')) dialog.querySelector('.vs-reminder-content').scrollTop = 0;
   }
@@ -49,7 +53,9 @@
   dialog.querySelector('[data-vs-reminder-close]').addEventListener('click', close);
   document.addEventListener('click', function (event) {
     var trigger = event.target.closest && event.target.closest('[data-action="reveal-home-section"][data-target="reminderSection"]');
-    if (!trigger) return;
+    // Let the combobox dismiss its sheet first. The normal delegated
+    // reveal-home-section action opens the same dialog during bubbling.
+    if (!trigger || trigger.matches('[data-cs-sug]')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     open(trigger);

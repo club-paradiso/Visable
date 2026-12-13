@@ -87,13 +87,14 @@ test('F-4 → 체류자격 부여 (no list in the manual) shows page 533 verbati
   await expect(ans.locator('[data-sg-action="open-page"][data-sg-page="533"]')).toHaveCount(2);
 });
 
-test('the verbatim excerpt stays readable in every skin', async ({ page }) => {
+test('the verbatim excerpt stays readable with any previous skin preference', async ({ page }) => {
   await boot(page);
   for (const skin of ['default', 'stamp', 'chrome', 'neon']) {
     // a fresh search each time: the result page restores the last search from session storage
     await page.evaluate((s) => { localStorage.setItem('visable:theme', s); sessionStorage.clear(); }, skin);
     await boot(page);
-    await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-vt'))).toBe(skin);
+    await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-vt'))).toBe('default');
+    expect(await page.evaluate(() => localStorage.getItem('visable:theme'))).toBe(skin);
     const sg = await chooser(page);
     await sg.locator('.sg-option[data-sg-value="status_grant"]').click();
     const ex = page.locator('#statusGuidance .sg-source-excerpt p').first();

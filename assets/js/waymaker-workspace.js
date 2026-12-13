@@ -117,11 +117,132 @@
   function cleanCode(value) {
     return known.has(value) ? value : '';
   }
+  // A guide is a set of reviewed answers, never a visa record. Keep this
+  // allowlist in sync with backend/services/guide_selection.py. Neither the
+  // search string nor a model response may supply a link or a category.
+  const branches = new Map([
+    ['stay', ['same','change','unsure']], ['work', ['here','abroad','unsure']],
+    ['job', ['switch','add','unsure']], ['papers', ['form','list','unsure']],
+    ['move', []], ['unsure', []]
+  ]);
+  const includeOnce = {
+    ko:'이번 질문에 위 답변 포함', en:'Include these answers with this question',
+    'zh-CN':'在本次提问中附上以上回答', 'zh-TW':'在本次提問中附上以上回答',
+    ja:'今回の質問に上の回答を添える', vi:'Gửi kèm các câu trả lời trên cho câu hỏi này',
+    tl:'Isama ang mga sagot sa tanong na ito', id:'Sertakan jawaban di atas dalam pertanyaan ini',
+    ru:'Добавить эти ответы к этому вопросу', fr:'Joindre ces réponses à cette question',
+    es:'Incluir estas respuestas en esta pregunta', ar:'أرفق هذه الإجابات بهذا السؤال فقط',
+    de:'Diese Antworten bei dieser Frage mitsenden', tr:'Bu yanıtlara bu soruda yer ver',
+    uk:'Додати ці відповіді до цього запитання'
+  };
+  const privacy = {
+    ko:'질문에서 이름과 여권번호 등 개인정보를 빼 주세요.',
+    en:'Leave out names, passport numbers and other personal details.',
+    'zh-CN':'请勿填写姓名、护照号码等个人信息。','zh-TW':'請勿填寫姓名、護照號碼等個人資訊。',
+    ja:'氏名や旅券番号などの個人情報は入力しないでください。',
+    vi:'Không nhập tên, số hộ chiếu hoặc thông tin cá nhân khác.',
+    tl:'Huwag ilagay ang pangalan, numero ng pasaporte o iba pang personal na detalye.',
+    id:'Jangan masukkan nama, nomor paspor, atau data pribadi lainnya.',
+    ru:'Не указывайте имя, номер паспорта и другие личные данные.',
+    fr:'N’indiquez ni nom, ni numéro de passeport, ni autre donnée personnelle.',
+    es:'Omite nombres, números de pasaporte y otros datos personales.',
+    ar:'لا تُدخل أسماء أو أرقام جوازات سفر أو بيانات شخصية أخرى.',
+    de:'Keine Namen, Passnummern oder anderen persönlichen Daten eingeben.',
+    tr:'Ad, pasaport numarası veya başka kişisel bilgiler girmeyin.',
+    uk:'Не вказуйте ім’я, номер паспорта чи інші особисті дані.'
+  };
+  let activeGuide;
+  function validGuide(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    const {goal, status, current, target, branch, forOther} = value;
+    if (!branches.has(goal) || (branch !== '' && !branches.get(goal).includes(branch))) return;
+    if (typeof forOther !== 'boolean' || (target !== '' && !known.has(target))) return;
+    const codeStatus = known.has(current) ? (current.split('-').length > 2 ? 'exact' : 'parent') : '';
+    if (current === '' ? !['unknown','unset'].includes(status) : !codeStatus || status !== codeStatus) return;
+    return {goal, status, current, target, branch, forOther};
+  }
+  function sharedGuide() {
+    return document.getElementById('wmShareTask')?.checked ? activeGuide : undefined;
+  }
+  function endGuideTurn() {
+    if (!sharedGuide()) return false;
+    document.getElementById('wmShareTask').checked = false;
+    return true;
+  }
+  function receiveGuide(value, box) {
+    const guide = validGuide(value);
+    const params = new URLSearchParams(location.search);
+    if (!guide || !window.VisableEasyText || AI_SCENARIO || AI_DOMAIN || params.has('nav') || params.has('from')) return false;
+    const lang = getChosenLang() || 'ko';
+    const tr = key => window.VisableEasyText(lang, key);
+    const panel = document.getElementById('wmGuide');
+    const edit = document.getElementById('wmGuideEdit');
+    const checkbox = document.getElementById('wmShareTask');
+    const summary = [
+      guide.forOther && tr('other'), tr(guide.goal), guide.branch && tr(guide.branch),
+      guide.current && tr('current') + ' \u2066' + guide.current + '\u2069',
+      ['parent','unknown'].includes(guide.status) && tr(guide.status),
+      guide.target && tr('target') + ' \u2066' + guide.target + '\u2069'
+    ].filter(Boolean);
+    activeGuide = guide;
+    document.getElementById('aiBrandTagline').textContent = tr('confirm');
+    const welcome = document.querySelector('#welcomeMessage .msg-bubble p');
+    if (welcome) welcome.textContent = privacy[lang] || privacy.en;
+    const taskBar = document.getElementById('wmTaskBar');
+    taskBar.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.getElementById('wmGuideTitle').textContent = tr('given');
+    document.getElementById('wmGuideSummary').textContent = summary.join('\n');
+    edit.textContent = tr('edit');
+    edit.href = 'index.html?lang=' + encodeURIComponent(lang) + '#easy-start';
+    if (document.referrer && history.length > 1) {
+      const referrer = new URL(document.referrer);
+      if (referrer.origin === location.origin && ['/', '/index.html'].includes(referrer.pathname)) {
+        edit.onclick = event => {
+          if (event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return;
+          event.preventDefault();
+          history.back();
+        };
+      }
+    }
+    checkbox.checked = false;
+    checkbox.setAttribute('aria-describedby','wmGuideSummary');
+    document.getElementById('wmShareText').textContent = includeOnce[lang] || includeOnce.en;
+    document.getElementById('wmShare').hidden = false;
+    panel.hidden = false;
+    document.body.classList.add('wm-guide-active');
+    if (!box.value) box.value = tr(({move:'askMove', stay:'askStay', job:'askJob'})[guide.goal] || 'ask');
+    return true;
+  }
+  function guideClarification(result, lang) {
+    const guide = sharedGuide();
+    if (!guide) return '';
+    const tr = key => window.VisableEasyText(lang, key);
+    // These server states carry navigation-only text, never a legal checklist.
+    const subject = guide.current && tr('current') + ' ' + guide.current;
+    const target = guide.target && tr('target') + ' ' + guide.target;
+    let lines;
+    switch (result.source_panel_status) {
+      case 'guide_needs_status':
+        lines = [subject, tr('limits'), tr('office'), tr('askCode')];
+        break;
+      case 'guide_change':
+        lines = [subject || tr('unknown'), target, tr('scope'), tr('changeInfo'), tr('office'), tr('ask')];
+        break;
+      case 'guide_conflict':
+        lines = [subject, target, tr('codeReview'), tr('edit')];
+        break;
+      default: return '';
+    }
+    return lines.filter(Boolean).join('\n\n');
+  }
+
   function readTask() {
     if (new URLSearchParams(location.search).get('from') !== 'prepare' || AI_SCENARIO || AI_DOMAIN) return null;
     const entry = window.VisablePrep?.summary()?.[0];
     if (entry?.stage !== 'active' || !TASKS.has(entry?.procedure)) return null;
-    return {procedure:entry.procedure, current:cleanCode(entry.current), target:cleanCode(entry.target)};
+    const current = cleanCode(entry.current);
+    return {procedure:entry.procedure, current, target:cleanCode(entry.target),
+      status: window.VisablePrep.statusKind?.(current, entry.id)};
   }
   var activeTask;
   function taskCodes(task) {
@@ -134,6 +255,9 @@
   function contextForAsk(text, task) {
     const view = interpret(text);
     const lines = [];
+    // The server reads the typed guide, not arbitrary prompt instructions.
+    // In particular, do not reinterpret a target as current using text matching.
+    if (sharedGuide()) return '';
     if (task) {
       lines.push('User-selected preparation categories: ' + JSON.stringify(task) +
         '. Do not ask again for confirmed facts. Clarify any conflict with the question.');
@@ -150,7 +274,10 @@
     if (!card) return;
     const view = interpret(text);
     const task = sharedTask();
-    const procedure = view.goal && view.goal !== 'documents' ? view.goal : task?.procedure;
+    const guide = sharedGuide();
+    const procedure = guide ? (guide.goal === 'move' ? 'address' :
+      guide.goal === 'stay' && guide.branch === 'same' ? 'extension' : null) :
+      view.goal && view.goal !== 'documents' ? view.goal : task?.procedure;
     const supported = TASKS.has(procedure) && view.codes.length <= 1;
     const same = supported && task && task.procedure === procedure &&
       (!view.codes.length || view.codes[0] === task.current);
@@ -167,21 +294,27 @@
     }
     if (supported) {
       const params = new URLSearchParams({procedure});
-      if (known.has(view.codes[0])) params.set('current', view.codes[0]);
+      const selected = guide ? guide.current : cleanCode(view.codes[0]);
+      if (selected) params.set('current', selected);
+      if (guide?.status === 'unknown') params.set('status', 'unknown');
       link(prepLabel('checklist') || label('준비 항목 보기', 'Open checklist', '查看清单'), same ? 'prepare.html#checklist' : 'prepare.html?' + params);
-      const code = same ? task.current : cleanCode(view.codes[0]);
+      const code = same ? task.current : selected;
       const f4 = /^F-4(?:-|$)/.test(code);
       const form = f4 ? {address:'form=F04&type=move_report', registration:'form=F04', extension:'form=F04&type=extension'}[procedure] : TASKS.get(procedure);
       // An address report depends on the destination (office or community
       // centre). Use the task's choice of forms instead of assuming Form 34-4.
-      if (form && code) {
+      if (form && code && (!guide || guide.status === 'exact')) {
         link(label('서식 확인', 'Review form', '查看表格'), 'form-helper.html?' + form + (same ? '&from=prepare' : '&from=waymaker'));
       } else {
         link(prepLabel('documents') || label('서식 선택', 'Choose form', '选择表格'), (same ? 'prepare.html' : 'prepare.html?' + params) + '#documents');
       }
       if (same) link(prepLabel('schedule') || label('일정 입력', 'Set a date', '添加日期'), 'prepare.html#schedule');
     } else {
-      link(prepLabel('my') || label('내 준비', 'My preparation', '我的准备'), 'prepare.html');
+      if (guide?.goal === 'papers' && guide.branch === 'form') {
+        link(tt(getChosenLang(), SHELL_CHROME.navForms), 'form-helper.html');
+      } else {
+        link(prepLabel('my') || label('내 준비', 'My preparation', '我的准备'), 'prepare.html');
+      }
     }
     link(label('예약 안내', 'Appointments', '预约指南'), 'index.html#prepare-visit');
     link(label('관할 찾기', 'Find office', '查找管辖机关'), 'index.html#prepare-office');
@@ -221,7 +354,7 @@
       }
     }
     if (prepLabel('my')) document.getElementById('wmPrepare').textContent = prepLabel('my');
-    activeTask = readTask();
+    activeTask = activeGuide ? null : readTask();
     if (activeTask) {
       const share = document.getElementById('wmShare');
       share.hidden = false;
@@ -306,6 +439,9 @@
       else if (!document.body.classList.contains('wm-active')) openChat();
     });
 
+    // Returning to a prior question never re-enables sharing on its own.
+    window.addEventListener('pageshow', () => { if (activeGuide) endGuideTurn(); });
+
     // A cached page can outlive the active task. Refresh categories and
     // require a fresh opt-in after back/forward or a cross-tab deletion.
     function refreshTask() {
@@ -330,5 +466,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
   else initialize();
 
-  window.WaymakerWorkspace = { openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk };
+  window.WaymakerWorkspace = { openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, endGuideTurn, guideClarification };
 })();

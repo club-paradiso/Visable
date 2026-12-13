@@ -89,6 +89,14 @@ if (typeof compute === 'function') {
   ok(s6.recommendedPurpose === 'unsure' && s6.confidence === 'low', 'unsure → unsure + low confidence', s6.recommendedPurpose + '/' + s6.confidence);
   ok(s6.warnings.includes('unsureGuidance'), 'unsure → 1345/office fallback guidance warning');
 
+  for (const hasRegistrationCard of ['yes', 'no', 'unsure']) {
+    const unresolved = compute({ reservationPurpose: 'unsure', hasRegistrationCard });
+    ok(unresolved.recommendedPurpose === 'unsure' && unresolved.confidence === 'low',
+      'explicit unknown purpose stays unknown with card answer ' + hasRegistrationCard);
+  }
+  ok(compute({ reservationPurpose: 'registration', statusCode: 'F-40' }).recommendedPurpose === 'registration',
+    'a different number never receives the F-4 branch');
+
   // 7. same-day + real-name cautions ALWAYS present
   ok(s1.warnings.includes('sameDay') && s2.warnings.includes('sameDay') && s6.warnings.includes('sameDay'),
     'same-day caution present on every result');
@@ -236,7 +244,7 @@ ok(src.includes('하이코리아 예약 도우미') && src.includes('HiKorea Res
 ok(src.includes('예약 경로 찾기') && src.includes('Find my reservation path'), 'primary CTA present');
 ok(src.includes('하이코리아 바로가기') && src.includes('Go to HiKorea'), 'secondary CTA present');
 ok(src.includes('구비서류 체크리스트 보기') && src.includes('View document checklist'), 'document-checklist CTA present');
-ok(src.includes('결과 저장') && src.includes('Save result'), 'save-result CTA present');
+ok(src.includes('결과 복사') && src.includes('Copy result') && src.includes("tx('actionCopyResult')"), 'copy-result CTA uses the shared localized action');
 
 // Click-path steps (KO)
 const CLICKS = ['하이코리아 접속', '민원신청 선택', '방문예약 선택', '방문예약 신청 선택', '회원 로그인 또는 비회원 인증', '관할 출입국관서 선택', '방문 목적 선택', '날짜와 시간 선택', '예약 완료 후 접수증 저장'];

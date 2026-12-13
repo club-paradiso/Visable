@@ -14,6 +14,7 @@ var state = {
   limit: 30,
   step: 1, // 1: task, 2: status, 3: scenario, 4: checklist
   status_code: '',
+  unsure_code: '',
   scenario_id: '',
   selected_item: null,
   lang: 'ko',
@@ -286,6 +287,14 @@ function findDocumentAliases(query) {
 function filterStatusCandidatesByQuery(candidateCodes, query, lang) {
   var q = normalize(query);
   if (!q) return candidateCodes.slice();
+  // A complete code is an identifier. D-1 must not match D-10, and
+  // E-7-1 must not match the prefix of E-7-10 or unrelated descriptions.
+  var typed = q.toUpperCase().replace(/^([A-H])(\d)/, '$1-$2');
+  if (/^[A-H]-\d{1,2}(?:-[A-Z0-9]+)?$/.test(typed)) {
+    return candidateCodes.filter(function (code) {
+      return code === typed || code.startsWith(typed + '-');
+    });
+  }
   return candidateCodes.filter(function (code) {
     var rawEntry = VISA_DESCRIPTIONS[code] || {};
     var info = getVisaInfo(code, lang);
@@ -782,13 +791,28 @@ function renderNotes() {
 /* ------------------------------------------------------------------------- */
 function setStep(stepNumber) {
   state.step = stepNumber;
+  if (stepNumber === 1) {
+    state.unsure_code = '';
+    $('status-picker-input').value = '';
+    $('subtab-know').click();
+  }
+  if (stepNumber < 4) {
+    state.selected_item = null;
+    state.scenario_id = '';
+    $('baseline-docs-list').replaceChildren();
+    if (stepNumber < 3) state.status_code = '';
+  }
   var items = document.querySelectorAll('.stepper-item');
   items.forEach(function (el) {
     var s = Number(el.getAttribute('data-step'));
     el.classList.toggle('active', s === stepNumber);
     el.classList.toggle('completed', s < stepNumber);
     var btn = el.querySelector('.stepper-btn');
-    if (btn) btn.disabled = (s > stepNumber);
+    if (btn) {
+      btn.disabled = (s > stepNumber);
+      if (s === stepNumber) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    }
   });
 
   [1, 2, 3, 4].forEach(function (n) {
@@ -809,7 +833,9 @@ function setStep(stepNumber) {
 
   var container = $('guided-discovery');
   if (container) {
-    window.scrollTo({ top: container.offsetTop - 20, behavior: 'smooth' });
+    var title = $('step-' + stepNumber + '-title');
+    if (title) { title.tabIndex = -1; title.focus({preventScroll:true}); }
+    container.scrollIntoView({block:'start', behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   }
 }
 
@@ -828,38 +854,24 @@ function renderGuidedStep2() {
 
   if (state.procedure === 'change') {
     $('step-2-title').textContent = t('step2TitleTarget', null, '어떤 체류자격으로 변경하고자 하나요?');
-    $('step-2-desc').textContent = (state.lang === 'en')
-      ? 'Select the new visa status you wish to obtain. Document requirements are provided based on the target status.'
-      : (state.lang === 'zh-CN')
-      ? '请选择希望取得的目标签证资格。将依据目标资格的许可标准提供材料清单。'
-      : (state.lang === 'vi')
-      ? 'Vui lòng chọn tư cách cư trú mục tiêu bạn muốn chuyển sang. Hồ sơ sẽ được hướng dẫn theo chuẩn tư cách mới.'
-      : (state.lang === 'id')
-      ? 'Pilih status visa baru yang ingin Anda peroleh. Dokumen disediakan berdasarkan status target tersebut.'
-      : '새로 부여받고자 하는 목표 체류자격을 선택해 주세요. 해당 자격의 변경 허가 기준 서류가 제공됩니다.';
   } else if (state.procedure === 'registration') {
     $('step-2-title').textContent = t('step2TitleRegister', null, '등록 또는 거소신고할 체류자격을 선택하세요');
-    $('step-2-desc').textContent = (state.lang === 'en')
-      ? 'Select the visa status indicated in your passport visa.'
-      : (state.lang === 'zh-CN')
-      ? '请选择护照签证页(Visa)上记载的滞留资格。'
-      : (state.lang === 'vi')
-      ? 'Vui lòng chọn tư cách cư trú được ghi trên thị thực (Visa) trong hộ chiếu của bạn.'
-      : (state.lang === 'id')
-      ? 'Pilih status tinggal yang tertera pada visa di paspor Anda.'
-      : '여권의 사증(Visa)에 기재된 체류자격을 선택해 주세요.';
   } else {
     $('step-2-title').textContent = t('step2TitleCurrent', null, '현재 어떤 체류자격으로 머무르고 있나요?');
-    $('step-2-desc').textContent = (state.lang === 'en')
-      ? 'Select the visa status indicated on your Alien Registration Card or passport visa.'
-      : (state.lang === 'zh-CN')
-      ? '请选择您所持有的外国人登录证或签证(Visa)上的滞留资格。'
-      : (state.lang === 'vi')
-      ? 'Vui lòng chọn tư cách cư trú được ghi trên thẻ người nước ngoài hoặc thị thực (Visa) của bạn.'
-      : (state.lang === 'id')
-      ? 'Pilih status visa yang tertera pada Kartu Registrasi Orang Asing atau visa paspor Anda.'
-      : '소지하고 계신 외국인등록증이나 사증(Visa)의 체류자격을 선택해 주세요.';
   }
+
+  const copy = PrepScope.copy(state.lang);
+  $('step-2-desc').textContent = copy.hint;
+  $('subtab-dont-know').textContent = state.unsure_code ? copy.unsure : copy.unknown;
+  $('checklist-scope').textContent = (state.unsure_code ? state.unsure_code + ' · ' : '') + copy.scope;
+  $('checklist-ask').textContent = copy.ask;
+  var next = $('checklist-continue');
+  next.hidden = state.procedure === 'change';
+  next.textContent = copy.next;
+  if (!next.hidden) {
+    var status = state.unsure_code ? {current:state.unsure_code} : {status:'unknown'};
+    next.href = 'prepare.html?' + new URLSearchParams({procedure:state.procedure, ...status, lang:state.lang});
+  } else next.removeAttribute('href');
 
   renderStatusCandidates();
 }
@@ -876,6 +888,11 @@ function renderStatusCandidates() {
     var code = item.status_code;
     if (!codesMap.has(code)) codesMap.set(code, []);
     codesMap.get(code).push(item);
+    var sub = /^([A-H]-\d{1,2})-[A-Z0-9]+$/.exec(code);
+    if (sub) {
+      if (!codesMap.has(sub[1])) codesMap.set(sub[1], []);
+      codesMap.get(sub[1]).push(item);
+    }
   });
 
   var query = $('status-picker-input').value;
@@ -911,13 +928,31 @@ function renderStatusCandidates() {
     ? ' skenario'
     : '개 세부 상황';
 
-  matchingCodes.forEach(function (code) {
+  // Render a short page first. A new filter always starts with its first match.
+  var offset = 0;
+  function showBatch() {
+    var count = 12;
+    matchingCodes.slice(offset, offset + count).forEach(appendCandidate);
+    offset += count;
+    if (offset < matchingCodes.length) {
+      var more = element('button', 'back-link-btn', PrepScope.copy(state.lang).more + ' (' + (matchingCodes.length - offset) + ')');
+      more.type = 'button';
+      more.addEventListener('click', function () {
+        more.remove();
+        var start = grid.children.length;
+        showBatch();
+        grid.children[start].focus();
+      });
+      grid.appendChild(more);
+    }
+  }
+  showBatch();
+  function appendCandidate(code) {
     var info = getVisaInfo(code, state.lang);
     var count = codesMap.get(code).length;
 
     var btn = element('button', 'candidate-item-btn');
     btn.type = 'button';
-    btn.setAttribute('role', 'option');
 
     var codeCol = element('div', 'candidate-code-col');
     codeCol.appendChild(element('span', 'code-pill', code));
@@ -933,16 +968,22 @@ function renderStatusCandidates() {
     });
 
     grid.appendChild(btn);
-  });
+  }
+}
+
+function matchesStatus(actual, code) {
+  return actual === code || (/^[A-H]-\d{1,2}$/.test(code) && actual.indexOf(code + '-') === 0);
 }
 
 function selectStatusCode(code, items) {
+  state.unsure_code = '';
   state.status_code = code;
   $('step-3-code-pill').textContent = code;
   var info = getVisaInfo(code, state.lang);
   $('step-3-name-label').textContent = info.name;
 
-  if (items.length === 1) {
+  // A lone parent-tagged row can be just one special case (E-7).
+  if (items.length === 1 && items[0].status_code === code && /^[A-H]-\d{1,2}-[A-Z0-9]+$/.test(code)) {
     state.selected_item = activeRow(items[0]);
     state.scenario_id = items[0].id;
     setStep(4);
@@ -959,15 +1000,9 @@ function renderGuidedStep3() {
   grid.replaceChildren();
 
   var matching = dataset.items.filter(function (i) {
-    return i.status_code === state.status_code;
+    return matchesStatus(i.status_code, state.status_code);
   });
-
-  if (!matching.length) {
-    matching = dataset.items.filter(function (i) {
-      return i.status_code.startsWith(state.status_code);
-    });
-  }
-
+  $('scenario-unsure').textContent = PrepScope.copy(state.lang).unsure;
   var info = getVisaInfo(state.status_code, state.lang);
   var t = function (k, vars, fallback) {
     return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
@@ -978,18 +1013,19 @@ function renderGuidedStep3() {
     var item = activeRow(rawItem);
     var cardEl = element('button', 'scenario-choice-card');
     cardEl.type = 'button';
-    cardEl.setAttribute('role', 'option');
 
     var radio = element('div', 'scenario-radio-circle');
     var body = element('div', 'scenario-card-body');
-    body.appendChild(element('h4', '', item.scenario));
+    body.appendChild(element('h4', '', item.status_code + ' · ' + item.scenario));
 
     var basicLabel = t('basicDocsPreviewLabel', null, '기본 서류: ');
     var visibleRequiredText = canonicalChecklistApplicationFormText(item.required_text, item.status_code);
     var docsPreview = visibleRequiredText
       ? (basicLabel + visibleRequiredText.slice(0, 95) + (visibleRequiredText.length > 95 ? '...' : ''))
       : (state.lang === 'en' ? 'Basic documents check needed' : '기본 서류 확인 필요');
-    body.appendChild(element('p', '', docsPreview));
+    // Before a parent-code user chooses a scenario, avoid showing a
+    // combined wall of different required lists.
+    if (!/^[A-H]-\d{1,2}$/.test(state.status_code)) body.appendChild(element('p', '', docsPreview));
 
     var metaRow = element('div', 'scenario-meta-row');
     var lineLabel = (state.lang === 'en')
@@ -1638,8 +1674,6 @@ function updateLanguage(locale) {
   // Stepper Header & Items
   var guidedSecTitle = $('guided-sec-title');
   if (guidedSecTitle) guidedSecTitle.textContent = t('guidedDiscoveryTitle', null, '맞춤 서류 단계별 찾기');
-  var scopeNote = document.querySelector('.guided-head .scope-note');
-  if (scopeNote) scopeNote.textContent = t('guidedDiscoverySubtitle', null, '초보자 추천 · 4단계 안내');
 
   var step1Label = document.querySelector('#stepper-btn-1 .step-label');
   if (step1Label) step1Label.textContent = t('stepperStep1', null, '업무 선택');
@@ -1650,6 +1684,10 @@ function updateLanguage(locale) {
   var step4Label = document.querySelector('#stepper-btn-4 .step-label');
   if (step4Label) step4Label.textContent = t('stepperStep4', null, '서류 체크리스트');
 
+  document.querySelectorAll('.stepper-btn').forEach(function(btn,index){
+    btn.setAttribute('aria-label', (index+1) + ' · ' + btn.querySelector('.step-label').textContent);
+  });
+
   // Step 1: Task Selection Cards
   var step1Title = $('step-1-title');
   if (step1Title) step1Title.textContent = t('step1Title', null, '한국에서 어떤 일을 하려고 하나요?');
@@ -1659,25 +1697,21 @@ function updateLanguage(locale) {
   var cardExt = document.querySelector('.task-card[data-procedure="extension"]');
   if (cardExt) {
     var pExt = cardExt.querySelector('.task-pill');
-    if (pExt) pExt.textContent = t('stepperStep1', null, '체류기간 연장');
+    if (pExt) pExt.textContent = getProcedureTitle('extension',loc);
     var hExt = cardExt.querySelector('.task-title');
     if (hExt) hExt.textContent = t('taskExtensionTitle', null, '한국에 더 머물고 싶어요');
     var dExt = cardExt.querySelector('.task-desc');
     if (dExt) dExt.textContent = t('taskExtensionDesc', null, '현재 체류자격을 유지하면서 허가된 체류기간 만료일을 뒤로 연장하고자 할 때 신청합니다.');
-    var sExt = cardExt.querySelector('.task-subtext');
-    if (sExt) sExt.textContent = t('taskExtensionSub', null, '일반적으로 만료 4개월 전부터 신청 가능 (224개 상황)');
   }
 
   var cardChg = document.querySelector('.task-card[data-procedure="change"]');
   if (cardChg) {
     var pChg = cardChg.querySelector('.task-pill');
-    if (pChg) pChg.textContent = t('stepperStep2', null, '체류자격 변경');
+    if (pChg) pChg.textContent = getProcedureTitle('change',loc);
     var hChg = cardChg.querySelector('.task-title');
-    if (hChg) hChg.textContent = t('taskChangeTitle', null, '한국에서 하는 일이 바뀌었어요');
+    if (hChg) hChg.textContent = PrepScope.copy(loc).target;
     var dChg = cardChg.querySelector('.task-desc');
-    if (dChg) dChg.textContent = t('taskChangeDesc', null, '학업에서 취업, 직장 이직, 투자, 결혼 등 다른 체류자격(비자)으로 변경하고자 할 때 신청합니다.');
-    var sChg = cardChg.querySelector('.task-subtext');
-    if (sChg) sChg.textContent = t('taskChangeSub', null, '새로 부여받을 목표 자격 기준 서류 확인 (251개 상황)');
+    if (dChg) dChg.textContent = PrepScope.copy(loc).hint;
   }
 
   var cardReg = document.querySelector('.task-card[data-procedure="registration"]:not([data-sub="residence"])');
@@ -1688,8 +1722,6 @@ function updateLanguage(locale) {
     if (hReg) hReg.textContent = t('taskRegistrationTitle', null, '외국인등록증을 처음 만들고 싶어요');
     var dReg = cardReg.querySelector('.task-desc');
     if (dReg) dReg.textContent = t('taskRegistrationDesc', null, '대한민국에 90일을 초과하여 장기 체류하기 위해 입국 후 신규 외국인등록증을 발급받을 때 신청합니다.');
-    var sReg = cardReg.querySelector('.task-subtext');
-    if (sReg) sReg.textContent = t('taskRegistrationSub', null, '입국일로부터 90일 이내 관할 출입국 방문 필수');
   }
 
   var cardRes = document.querySelector('.task-card[data-procedure="registration"][data-sub="residence"]');
@@ -1700,8 +1732,6 @@ function updateLanguage(locale) {
     if (hRes) hRes.textContent = t('taskResidenceTitle', null, '재외동포로 거소신고를 하고 싶어요');
     var dRes = cardRes.querySelector('.task-desc');
     if (dRes) dRes.textContent = t('taskResidenceDesc', null, '재외동포(F-4) 자격 소지자가 대한민국 내에 거소를 정하여 국내거소신고증을 발급받을 때 신청합니다.');
-    var sRes = cardRes.querySelector('.task-subtext');
-    if (sRes) sRes.textContent = t('taskResidenceSub', null, '재외동포법에 따른 거소신고 및 연계 서류 확인');
   }
 
   var taskHelpTextStrong = document.querySelector('.task-help-text strong');
@@ -1717,7 +1747,7 @@ function updateLanguage(locale) {
   var subtabKnow = $('subtab-know');
   if (subtabKnow) subtabKnow.textContent = t('subtabKnow', null, '체류자격을 알고 있어요');
   var subtabDontKnow = $('subtab-dont-know');
-  if (subtabDontKnow) subtabDontKnow.textContent = t('subtabDontKnow', null, '체류자격을 확인하고 싶어요 (등록증 보는 법)');
+  if (subtabDontKnow) subtabDontKnow.textContent = PrepScope.copy(loc).unknown;
   var searchLabelSpan = document.querySelector('.status-search-label span');
   if (searchLabelSpan) searchLabelSpan.textContent = t('statusSearchLabel', null, '체류자격 코드 또는 명칭 검색');
   var pickerInput = $('status-picker-input');
@@ -1727,27 +1757,11 @@ function updateLanguage(locale) {
   var chipsLabel = document.querySelector('.chips-label');
   if (chipsLabel) chipsLabel.textContent = t('popularChipsLabel', null, '자주 찾는 체류자격:');
 
-  // Step 2 ARC guide
-  var arcH4 = document.querySelector('.arc-guide-text h4');
-  if (arcH4) arcH4.textContent = t('arcGuideTitle', null, '외국인등록증(ARC)에서 체류자격 확인하기');
-  var arcP = document.querySelector('.arc-guide-text > p');
-  if (arcP) arcP.textContent = t('arcGuideSubtitle', null, '가지고 계신 등록증의 앞면 가운데에 체류자격(SOJOURN STATUS)과 체류기간(PERIOD OF SOJOURN)이 표시되어 있습니다.');
-  var arcLi1 = document.querySelector('.arc-steps-list li:nth-child(1)');
-  if (arcLi1) arcLi1.textContent = t('arcGuideStep1', null, "외국인등록증 앞면 중앙의 '체류자격(SOJOURN STATUS)' 란을 확인하세요.");
-  var arcLi2 = document.querySelector('.arc-steps-list li:nth-child(2)');
-  if (arcLi2) arcLi2.textContent = t('arcGuideStep2', null, '알파벳 대문자와 숫자 조합(예: E-7-1, D-2-2, F-4-11)이 적혀 있습니다.');
-  var arcLi3 = document.querySelector('.arc-steps-list li:nth-child(3)');
-  if (arcLi3) arcLi3.textContent = t('arcGuideStep3', null, "아래 예시 카드의 강조된 위치를 확인하신 후, '체류자격을 알고 있어요' 탭에서 해당 코드를 선택해 주세요.");
-  var arcExtRouteTitle = document.querySelector('.ext-route-title');
-  if (arcExtRouteTitle) arcExtRouteTitle.textContent = t('arcGuideExtTitle', null, '등록증이 없거나 확인이 어려우신가요?');
-  var arcHikoreaLink = document.querySelector('.arc-external-routes a.link-external');
-  if (arcHikoreaLink) arcHikoreaLink.textContent = t('arcGuideHikoreaLink', null, '하이코리아 체류만료일 및 자격 조회 바로가기 ↗');
-  var arc1345 = document.querySelector('.call-1345-note');
-  if (arc1345) arc1345.textContent = t('arcGuideCall1345', null, '또는 법무부 출입국종합안내센터 국번 없이 1345 (20개 국어 무료 상담)');
-  var arcTargetPinLabel = document.querySelector('[data-arc-pin-label]');
-  if (arcTargetPinLabel) arcTargetPinLabel.textContent = t('arcGuidePinText', null, '이 위치를 확인하세요!');
-  var switchToPickerBtn = $('switch-to-picker-btn');
-  if (switchToPickerBtn) switchToPickerBtn.textContent = t('arcGuideCta', null, '체류자격 코드를 확인했어요 → 목록에서 선택하기');
+  document.querySelectorAll('.popular-chip').forEach(function(btn){
+    var code = btn.dataset.code;
+    btn.textContent = code + ' ' + getVisaInfo(code, loc).name;
+  });
+  $('switch-to-picker-btn').textContent = PrepScope.copy(loc).edit;
 
   // Step 3
   var step3Back = $('step-3-back');
@@ -1859,7 +1873,6 @@ function updateLanguage(locale) {
   // Re-render active guided step
   if (state.step === 2) {
     renderGuidedStep2();
-    renderStatusCandidates();
   } else if (state.step === 3) {
     renderGuidedStep3();
   } else if (state.step === 4) {
@@ -2077,7 +2090,6 @@ async function load() {
 
     renderNotes();
     render();
-    renderGuidedStep2();
 
     // Check URL parameters
     handleUrlParams();
@@ -2200,7 +2212,7 @@ function handleUrlParams() {
   }
   if (scenarioId && state.datasets[state.procedure]) {
     var found = state.datasets[state.procedure].items.find(function (i) { return i.id === scenarioId; });
-    if (found) {
+    if (found && (!code || matchesStatus(found.status_code, String(code).trim().toUpperCase()))) {
       state.selected_item = activeRow(found);
       state.scenario_id = found.id;
       state.status_code = found.status_code;
@@ -2210,13 +2222,12 @@ function handleUrlParams() {
 
   // Search-result handoff: jump directly to the matching procedure and its
   // status/scenario choices. Never auto-pick an ambiguous checklist scenario.
-  if (!scenarioId && proc && ['extension', 'change', 'registration'].includes(proc)) {
+  if (!state.selected_item && proc && ['extension', 'change', 'registration'].includes(proc)) {
     var selectedCode = String(code || '').trim().toUpperCase();
     var validCode = /^[A-H]-\d{1,2}(?:-[0-9A-Z]{1,8})?$/.test(selectedCode);
     var dataset = state.datasets[proc];
     if (validCode && dataset && Array.isArray(dataset.items)) {
-      var matchingItems = dataset.items.filter(function (item) { return item.status_code === selectedCode; });
-      if (!matchingItems.length) matchingItems = dataset.items.filter(function (item) { return item.status_code.indexOf(selectedCode + '-') === 0; });
+      var matchingItems = dataset.items.filter(function (item) { return matchesStatus(item.status_code, selectedCode); });
       if (matchingItems.length) selectStatusCode(selectedCode, matchingItems);
       else {
         setStep(2);
@@ -2280,7 +2291,26 @@ $('task-help-close').addEventListener('click', function () {
 $('step-2-back').addEventListener('click', function () { setStep(1); });
 
 // Step 2: Sub-tabs
+var statusTabs = [$('subtab-know'), $('subtab-dont-know')];
+statusTabs.forEach(function (tab,index) {
+  tab.tabIndex = index === 0 ? 0 : -1;
+  tab.addEventListener('click', function () {
+    statusTabs.forEach(function (candidate) { candidate.tabIndex = candidate === tab ? 0 : -1; });
+  });
+  tab.addEventListener('keydown', function (event) {
+    var target = event.key === 'Home' ? 0 : event.key === 'End' ? 1 :
+      ['ArrowRight', 'ArrowLeft'].includes(event.key) ? 1 - index : null;
+    if (target === null) return;
+    event.preventDefault();
+    statusTabs[target].click();
+    statusTabs[target].focus();
+  });
+});
 $('subtab-know').addEventListener('click', function () {
+  if (state.unsure_code) {
+    state.unsure_code = '';
+    renderGuidedStep2();
+  }
   $('subtab-know').classList.add('active');
   $('subtab-know').setAttribute('aria-selected', 'true');
   $('subtab-dont-know').classList.remove('active');
@@ -2313,6 +2343,14 @@ document.querySelectorAll('.popular-chip').forEach(function (btn) {
   });
 });
 
+$('scenario-unsure').addEventListener('click', function () {
+  state.unsure_code = state.status_code;
+  $('status-picker-input').value = state.status_code;
+  setStep(2);
+  $('subtab-dont-know').click();
+  $('subtab-dont-know').focus();
+});
+
 // Step 3: Back button
 $('step-3-back').addEventListener('click', function () { setStep(2); });
 
@@ -2338,9 +2376,9 @@ $('checklist-print-btn').addEventListener('click', function () {
   window.print();
 });
 $('checklist-copy-link-btn').addEventListener('click', function () {
-  var url = new URL(window.location.href);
+  var url = new URL('immigration-checklists.html',window.location.href);
   url.searchParams.set('procedure', state.procedure);
-  url.searchParams.set('code', state.status_code);
+  url.searchParams.set('code', state.selected_item.status_code);
   if (state.scenario_id) url.searchParams.set('scenario', state.scenario_id);
   if (state.office) url.searchParams.set('office', state.office);
   if (state.lang) url.searchParams.set('lang', state.lang);

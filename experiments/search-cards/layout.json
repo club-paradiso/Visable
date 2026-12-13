@@ -1,0 +1,802 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "ko",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 390,
+        "over": 0,
+        "title": "비자와 체류 안내",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "무엇을 하고 싶으세요?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "지금과 같은 일을 하며 더 머무르나요?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "지금 체류자격을 알고 있나요?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "질문에 답하며 찾기",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 360,
+    "height": 844,
+    "lang": "en",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Visa and stay guidance",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "What would you like to do?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Will you stay longer to continue the same activity?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Do you know your current status of stay?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Answer a few questions",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 430,
+    "height": 844,
+    "lang": "zh-CN",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 430,
+        "over": 0,
+        "title": "签证与居留指南",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "您想做什么？",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "您打算继续在韩国做现在的事吗？",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "您知道目前的居留资格吗？",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "回答问题找指引",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 844,
+    "lang": "zh-TW",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 320,
+        "over": 0,
+        "title": "籤證與居留指南",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "您想做什麼？",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "您打算繼續在韓國做現在的事嗎？",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "您知道目前的居留資格嗎？",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "回答問題找指引",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "ja",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 390,
+        "over": 0,
+        "title": "ビザと在留の案内",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "何をしたいですか？",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "今と同じ活動を続けるために滞在を延ばしますか？",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "今の在留資格がわかりますか？",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "質問に答えて探す",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 360,
+    "height": 844,
+    "lang": "vi",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Hướng dẫn thị thực và lưu trú",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Bạn muốn làm gì?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Bạn muốn ở lại để tiếp tục hoạt động hiện nay?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Bạn có biết tư cách lưu trú hiện tại không?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Trả lời câu hỏi để tìm hướng dẫn",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 430,
+    "height": 844,
+    "lang": "tl",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Gabay sa visa at pananatili",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Ano ang gusto mong gawin?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Mananatili ka ba para ipagpatuloy ang ginagawa mo ngayon?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Alam mo ba ang kasalukuyan mong katayuan sa pananatili?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Sumagot sa mga tanong",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 844,
+    "lang": "id",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 320,
+        "over": 0,
+        "title": "Panduan visa dan izin tinggal",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "Apa yang ingin Anda lakukan?",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "Apakah Anda akan tinggal lebih lama untuk melanjutkan kegiatan yang sama?",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "Apakah Anda tahu status izin tinggal Anda saat ini?",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "Cari lewat pertanyaan",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "ru",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Визы и пребывание",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Что вы хотите сделать?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Хотите остаться дольше и продолжить то же занятие?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Вы знаете свой нынешний статус пребывания?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Ответить на вопросы",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 360,
+    "height": 844,
+    "lang": "fr",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Visas et séjour",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Que souhaitez-vous faire ?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Souhaitez-vous prolonger votre séjour pour poursuivre la même activité ?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Connaissez-vous votre statut de séjour actuel ?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Répondre à des questions",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 430,
+    "height": 844,
+    "lang": "es",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Visados y estancia",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "¿Qué quieres hacer?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "¿Te quedarás más tiempo para seguir con la misma actividad?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "¿Sabes qué tipo de estancia tienes ahora?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Responde preguntas para orientarte",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 844,
+    "lang": "ar",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 320,
+        "over": 0,
+        "title": "التأشيرات والإقامة",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "ماذا تريد أن تفعل؟",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "هل ستبقى في كوريا لمواصلة النشاط نفسه؟",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "هل تعرف نوع إقامتك الحالي؟",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "أجب عن أسئلة للعثور على الإرشادات",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "de",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Visum und Aufenthalt",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Was möchten Sie tun?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Möchten Sie länger bleiben und die gleiche Tätigkeit fortsetzen?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Kennen Sie Ihren aktuellen Aufenthaltsstatus?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "Mit Fragen zum Ziel",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 360,
+    "height": 844,
+    "lang": "tr",
+    "skin": "default",
+    "dark": 1,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Vize ve ikamet",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Ne yapmak istiyorsunuz?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Aynı faaliyete devam etmek için mi daha uzun kalacaksınız?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Şu anki kalış statünüzü biliyor musunuz?",
+        "violations": []
+      },
+      {
+        "width": 360,
+        "over": 0,
+        "title": "Soruları yanıtlayarak ilerle",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 430,
+    "height": 844,
+    "lang": "uk",
+    "skin": "default",
+    "dark": 0,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Візи та перебування",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Що ви хочете зробити?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Хочете залишитися довше, щоб продовжити те саме заняття?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Ви знаєте свій нинішній статус перебування?",
+        "violations": []
+      },
+      {
+        "width": 430,
+        "over": 0,
+        "title": "Відповісти на запитання",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 1280,
+    "height": 900,
+    "lang": "ko",
+    "skin": "default",
+    "dark": false,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 1280,
+        "over": 0,
+        "title": "비자와 체류 안내",
+        "violations": []
+      },
+      {
+        "width": 1280,
+        "over": 0,
+        "title": "무엇을 하고 싶으세요?",
+        "violations": []
+      },
+      {
+        "width": 1280,
+        "over": 0,
+        "title": "지금과 같은 일을 하며 더 머무르나요?",
+        "violations": []
+      },
+      {
+        "width": 1280,
+        "over": 0,
+        "title": "지금 체류자격을 알고 있나요?",
+        "violations": []
+      },
+      {
+        "width": 1280,
+        "over": 0,
+        "title": "질문에 답하며 찾기",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "height": 1024,
+    "lang": "zh-TW",
+    "skin": "stamp",
+    "dark": false,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 768,
+        "over": 0,
+        "title": "籤證與居留指南",
+        "violations": []
+      },
+      {
+        "width": 768,
+        "over": 0,
+        "title": "您想做什麼？",
+        "violations": []
+      },
+      {
+        "width": 768,
+        "over": 0,
+        "title": "您打算繼續在韓國做現在的事嗎？",
+        "violations": []
+      },
+      {
+        "width": 768,
+        "over": 0,
+        "title": "您知道目前的居留資格嗎？",
+        "violations": []
+      },
+      {
+        "width": 768,
+        "over": 0,
+        "title": "回答問題找指引",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "height": 660,
+    "lang": "ar",
+    "skin": "chrome",
+    "dark": false,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 320,
+        "over": 0,
+        "title": "التأشيرات والإقامة",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "ماذا تريد أن تفعل؟",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "هل ستبقى في كوريا لمواصلة النشاط نفسه؟",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "هل تعرف نوع إقامتك الحالي؟",
+        "violations": []
+      },
+      {
+        "width": 320,
+        "over": 0,
+        "title": "أجب عن أسئلة للعثور على الإرشادات",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "lang": "vi",
+    "skin": "neon",
+    "dark": true,
+    "zoom": false,
+    "steps": [
+      {
+        "width": 844,
+        "over": 0,
+        "title": "Hướng dẫn thị thực và lưu trú",
+        "violations": []
+      },
+      {
+        "width": 844,
+        "over": 0,
+        "title": "Bạn muốn làm gì?",
+        "violations": []
+      },
+      {
+        "width": 844,
+        "over": 0,
+        "title": "Bạn muốn ở lại để tiếp tục hoạt động hiện nay?",
+        "violations": []
+      },
+      {
+        "width": 844,
+        "over": 0,
+        "title": "Bạn có biết tư cách lưu trú hiện tại không?",
+        "violations": []
+      },
+      {
+        "width": 844,
+        "over": 0,
+        "title": "Trả lời câu hỏi để tìm hướng dẫn",
+        "violations": []
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "ko",
+    "skin": "default",
+    "dark": false,
+    "zoom": true,
+    "steps": [
+      {
+        "width": 390,
+        "over": 0,
+        "title": "비자와 체류 안내",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "무엇을 하고 싶으세요?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "지금과 같은 일을 하며 더 머무르나요?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "지금 체류자격을 알고 있나요?",
+        "violations": []
+      },
+      {
+        "width": 390,
+        "over": 0,
+        "title": "질문에 답하며 찾기",
+        "violations": []
+      }
+    ]
+  }
+]

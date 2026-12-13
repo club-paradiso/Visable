@@ -291,6 +291,15 @@
     return result;
   }
 
+  // A signal for the guided question only, not a procedure or a status
+  // assignment. Explicit procedure names remain ordinary search shortcuts.
+  function isJobSwitch(query) {
+    var text = matchText(lower(String(query || '').trim()));
+    if (/근무처\s*(변경|추가|신고)|체류\s*자격\s*변경|(?:change|switch|changing)\s+(?:my\s+|of\s+)?(?:visa|status)|workplace (?:change|report)|(?:이직|직장\s*변경)\s*(?:말고|아니|안\s*해)/i.test(text)) return false;
+    return WORKPLACE_MOVE.test(text) ||
+      /이직|(?:직장|회사|근무지|일자리|일터)\s*(?:을|를|이|가)?\s*(?:바꿀|옮깁|옮길|옮긴|바꿉)|(?:다른|새)\s*회사(?:로|에)|\b(?:change|changed|changing|switch|switched|switching)\s+(?:my\s+)?workplace\b|\b(?:new employer|another company)\b|転職|転社|職場を変|换公司|換公司|換工作|換雇主|تغيير صاحب العمل/i.test(text);
+  }
+
   function route(query, bundle, opts) {
     opts = opts || {};
     var SG = root.VisableStatusGuidance;
@@ -409,7 +418,7 @@
     return { complex: complex, reason: complex ? (compare ? 'comparison' : exception ? 'exception' : 'multiple_procedures') : 'single_lookup', topics: topics };
   }
 
-  var api = { fold: fold, route: route, statusRoles: statusRoles, assessComplexity: assessComplexity, INTENTS: INTENTS, WORKPLACE_MOVE: WORKPLACE_MOVE, FIRST_ARRIVAL: FIRST_ARRIVAL, OBJECTS: OBJECTS, ACTIONS: ACTIONS, facetOf: facetOf, extractOffice: extractOffice, composeProcedure: composeProcedure, registryFor: registryFor };
+  var api = { fold: fold, isJobSwitch: isJobSwitch, route: route, statusRoles: statusRoles, assessComplexity: assessComplexity, INTENTS: INTENTS, WORKPLACE_MOVE: WORKPLACE_MOVE, FIRST_ARRIVAL: FIRST_ARRIVAL, OBJECTS: OBJECTS, ACTIONS: ACTIONS, facetOf: facetOf, extractOffice: extractOffice, composeProcedure: composeProcedure, registryFor: registryFor };
   root.VisableSearchRouter = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

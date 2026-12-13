@@ -18,6 +18,7 @@
  * procedure state of UNVERIFIED (interpret() never offers those either).
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import suggest from '../assets/js/search-suggest.js';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -38,11 +39,21 @@ export function buildIndex() {
     codes[code] = { kind: entry.kind, parent: entry.parent || null, name_ko: entry.name_ko || '', name_en: entry.name_en || '', lifecycle: entry.lifecycle || 'active', procedures };
   }
   const sha = createHash('sha256').update(raw).digest('hex');
+  // Include just the public tool titles, not the packs. Mixed-language
+  // searches therefore don't depend on which locale a visitor has loaded.
+  const { supportedLocales } = JSON.parse(readFileSync(join(ROOT, 'data/i18n/manifest.json')));
+  const packs = supportedLocales.map(locale => JSON.parse(readFileSync(join(ROOT, 'data/i18n', locale + '.json'))).civic);
+  const tool_labels = Object.fromEntries(suggest.TOOLS.map(({ label }) => {
+    const titles = packs.map(pack => pack[label]);
+    if (titles.some(title => typeof title !== 'string' || !title.trim())) throw Error('Missing civic title ' + label);
+    return [label, [...new Set(titles)]];
+  }));
+  const labelsHash = createHash('sha256').update(JSON.stringify(tool_labels)).digest('hex');
   // Keep the first generation timestamp across deterministic rebuilds. This
   // belongs to the index artifact, never the publication or verification date.
   let previous;
   try { previous = JSON.parse(readFileSync(join(ROOT, OUT), 'utf8')); } catch { /* first build */ }
-  const generated = previous?.source_sha256 === sha && Number.isFinite(Date.parse(previous.generated_at))
+  const generated = previous?.source_sha256 === sha && previous.tool_labels_sha256 === labelsHash && Number.isFinite(Date.parse(previous.generated_at))
     ? previous.generated_at : new Date().toISOString();
   return {
     schema: 'visable.search-suggest-index/1',
@@ -50,6 +61,8 @@ export function buildIndex() {
     generated_from: SOURCE,
     source_sha256: sha,
     generated_at: generated,
+    tool_labels_sha256: labelsHash,
+    tool_labels,
     editions: Object.values(bundle.sources).map(({ id, edition }) => ({ id, edition })),
     note: 'Derived, not authored. Regenerate after the guidance bundle changes.',
     procedures: bundle.procedures.map((p) => ({ id: p.id, domain: p.domain, ko: p.ko, en: p.en, keywords: p.keywords })),

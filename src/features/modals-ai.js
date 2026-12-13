@@ -58,6 +58,7 @@ function openVisaDrawer(code) {
     if (!overlay || !body) return false;
     const source = document.querySelector(`#rlist .vc[data-code="${CSS.escape(code)}"]`);
     if (!source) return false;
+    Visable.search.ensureCardBody(source);
 
     const titleEl = document.getElementById('visaDrawerTitle');
     const eyebrowEl = document.getElementById('visaDrawerEyebrow');

@@ -839,8 +839,10 @@ html[data-editorial-theme="archive_diary"] body.product-waymaker .ai-welcome-chi
   .source-chip { max-width: 100%; }
 }
 @media (max-width: 400px) {
-  .send-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  .send-btn { padding: 0; width: 48px; }
+  .send-btn { padding-inline: 10px; margin-inline-start:auto; }
+  .send-btn-icon { display: none; }
+  .wm-composer-bar { gap: 6px; }
+  .ai-mode-btn { min-width: 44px; padding-inline: 7px; }
   .wm-workspace-nav .wm-nav-label { font-size: 13px; }
 }
 @media (pointer: coarse) {
@@ -904,3 +906,16 @@ body:is(.wm-research-open, .wm-active) .wm-task-bar {display: none;}
   .wm-conversing .answer-card { scroll-margin-block-end: 14rem; }
   html:has(body.wm-conversing) { scroll-padding-bottom: 170px; }
 }
+
+/* A reviewed guide replaces automatic guesses and unrelated starter chips. */
+.wm-guide-active :is(#wmContextStrip, .ai-welcome-chips, #welcomeMessage > .msg-time,
+  .wm-brand-wordmark, #wmPrepare, .ai-title-sub) {display: none;}
+.wm-guide-active #wmGuide {flex-basis: 100%; overflow-wrap: anywhere;}
+.wm-guide-header {display:flex; align-items:center; justify-content:space-between; gap:12px;}
+#wmGuideSummary {white-space: pre-line; font-size: 16px; line-height:1.55; color:var(--vp-ink);}
+.wm-guide-active #wmShare {order:0; flex-basis:auto;}
+.wm-guide-active .wm-task-bar {gap: 4px 12px;}
+.wm-guide-active:not(.wm-conversing) #chatHistory {padding-block:18px;}
+.wm-guide-active #welcomeMessage .ai-title-main {font-size:clamp(21px, 4vw, 28px);}
+html:lang(ar) .wm-guide-active #welcomeMessage {direction:rtl;}
+.wm-guide-active .ai-title {margin-bottom: 8px;}

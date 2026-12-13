@@ -11,6 +11,7 @@
 <script src="assets/js/backend-origin.js" defer></script>
 <script src="assets/js/zh-traditional.js" defer></script>
 <script src="assets/js/visable-i18n.js" defer></script>
+<script src="assets/js/preparation-scope.js" defer></script>
 <script src="assets/js/preparation-evidence.js" defer></script>
 <script src="assets/js/immigration-checklists.js" defer></script>
 <link rel="stylesheet" href="assets/css/service-navigation.css">
@@ -155,7 +156,6 @@
     <p class="step">01 / GUIDED DISCOVERY</p>
     <h2 id="guided-sec-title">맞춤 서류 단계별 찾기</h2>
    </div>
-   <span class="scope-note">초보자 추천 · 4단계 안내</span>
   </div>
 
   <!-- Stepper Bar -->
@@ -203,7 +203,6 @@
       <div class="task-pill">체류기간 연장</div>
       <h4 class="task-title">한국에 더 머물고 싶어요</h4>
       <p class="task-desc">현재 체류자격을 유지하면서 허가된 체류기간 만료일을 뒤로 연장하고자 할 때 신청합니다.</p>
-      <span class="task-subtext">일반적으로 만료 4개월 전부터 신청 가능 (224개 상황)</span>
      </div>
     </button>
 
@@ -211,9 +210,8 @@
      <div class="task-card-icon" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-change"></use></svg></div>
      <div class="task-card-body">
       <div class="task-pill">체류자격 변경</div>
-      <h4 class="task-title">한국에서 하는 일이 바뀌었어요</h4>
-      <p class="task-desc">학업에서 취업, 직장 이직, 투자, 결혼 등 다른 체류자격(비자)으로 변경하고자 할 때 신청합니다.</p>
-      <span class="task-subtext">새로 부여받을 목표 자격 기준 서류 확인 (251개 상황)</span>
+      <h4 class="task-title">어떤 자격으로 바꾸고 싶으세요?</h4>
+      <p class="task-desc">세부 유형에 따라 서류가 달라질 수 있어요. 모르는 코드는 추측해서 고르지 마세요.</p>
      </div>
     </button>
 
@@ -223,7 +221,6 @@
       <div class="task-pill">외국인등록</div>
       <h4 class="task-title">외국인등록증을 처음 만들고 싶어요</h4>
       <p class="task-desc">대한민국에 90일을 초과하여 장기 체류하기 위해 입국 후 신규 외국인등록증을 발급받을 때 신청합니다.</p>
-      <span class="task-subtext">입국일로부터 90일 이내 관할 출입국 방문 필수</span>
      </div>
     </button>
 
@@ -233,7 +230,6 @@
       <div class="task-pill">국내거소신고</div>
       <h4 class="task-title">재외동포로 거소신고를 하고 싶어요</h4>
       <p class="task-desc">재외동포(F-4) 자격 소지자가 대한민국 내에 거소를 정하여 국내거소신고증을 발급받을 때 신청합니다.</p>
-      <span class="task-subtext">재외동포법에 따른 거소신고 및 연계 서류 확인</span>
      </div>
     </button>
    </div>
@@ -257,7 +253,7 @@
     </div>
     <p class="step-badge">STEP 02</p>
     <h3 id="step-2-title">현재 어떤 체류자격으로 머무르고 있나요?</h3>
-    <p class="step-desc" id="step-2-desc">소지하고 계신 외국인등록증이나 사증(Visa)의 체류자격을 선택해 주세요.</p>
+    <p class="step-desc" id="step-2-desc">세부 유형에 따라 서류가 달라질 수 있어요. 모르는 코드는 추측해서 고르지 마세요.</p>
    </div>
 
    <div id="change-target-notice" class="notice info-notice" hidden>
@@ -271,7 +267,7 @@
      체류자격을 알고 있어요
     </button>
     <button type="button" role="tab" id="subtab-dont-know" class="subtab-btn" aria-selected="false" aria-controls="subtab-panel-dont-know">
-     체류자격을 확인하고 싶어요 (등록증 보는 법)
+     코드를 모르겠어요
     </button>
    </div>
 
@@ -289,76 +285,32 @@
      <span class="chips-label">자주 찾는 체류자격:</span>
      <div class="popular-chips" id="popular-chips">
       <button type="button" class="popular-chip" data-code="D-2">D-2 유학</button>
-      <button type="button" class="popular-chip" data-code="D-10-1">D-10 구직</button>
-      <button type="button" class="popular-chip" data-code="E-7-1">E-7-1 전문인력</button>
-      <button type="button" class="popular-chip" data-code="E-9">E-9 비전문취업</button>
-      <button type="button" class="popular-chip" data-code="F-2-7">F-2-7 우수인재</button>
-      <button type="button" class="popular-chip" data-code="F-4">F-4 재외동포</button>
-      <button type="button" class="popular-chip" data-code="F-5">F-5 영주</button>
-      <button type="button" class="popular-chip" data-code="F-6-1">F-6-1 국민의 배우자</button>
-      <button type="button" class="popular-chip" data-code="H-2">H-2 방문취업</button>
+      <button type="button" class="popular-chip" data-code="E-7">E-7 특정활동</button>
+      <button type="button" class="popular-chip" data-code="F-6">F-6 결혼이민</button>
      </div>
     </div>
 
     <div class="candidate-results-area">
      <div class="candidate-header">
-      <span id="candidate-count" class="candidate-count">해당 업무 지원 자격 목록</span>
+      <span id="candidate-count" role="status" class="candidate-count">해당 업무 지원 자격 목록</span>
      </div>
-     <div id="status-candidate-grid" class="status-candidate-grid" role="listbox" aria-label="체류자격 선택 목록"></div>
+     <div id="status-candidate-grid" class="status-candidate-grid" role="group" aria-label="체류자격 선택 목록"></div>
     </div>
    </div>
 
-   <!-- Panel 2: ARC Guidance Diagram -->
+   <!-- Asking for help does not require a card, upload, or guessed subtype. -->
    <div id="subtab-panel-dont-know" class="subtab-panel" role="tabpanel" aria-labelledby="subtab-dont-know" hidden>
-    <div class="arc-guide-card">
-     <div class="arc-guide-text">
-      <h4>외국인등록증(ARC)에서 체류자격 확인하기</h4>
-      <p>가지고 계신 등록증의 앞면 가운데에 <strong>체류자격(SOJOURN STATUS)</strong>과 <strong>체류기간(PERIOD OF SOJOURN)</strong>이 표시되어 있습니다.</p>
-      <ol class="arc-steps-list">
-       <li>외국인등록증 앞면 중앙의 <strong>'체류자격(SOJOURN STATUS)'</strong> 란을 확인하세요.</li>
-       <li>알파벳 대문자와 숫자 조합(예: <code>E-7-1</code>, <code>D-2-2</code>, <code>F-4-11</code>)이 적혀 있습니다.</li>
-       <li>아래 예시 카드의 강조된 위치를 확인하신 후, '체류자격을 알고 있어요' 탭에서 해당 코드를 선택해 주세요.</li>
-      </ol>
-      <div class="arc-external-routes">
-       <span class="ext-route-title">등록증이 없거나 확인이 어려우신가요?</span>
-       <a href="https://www.hikorea.go.kr/" target="_blank" rel="noopener noreferrer" class="link-external">
-        하이코리아 체류만료일 및 자격 조회 바로가기 ↗
-       </a>
-       <span class="call-1345-note">또는 법무부 출입국종합안내센터 <strong>국번 없이 1345</strong> (20개 국어 무료 상담)</span>
-      </div>
-     </div>
-
-     <!-- Fictitious Visual Mock Representation of ARC -->
-     <div class="arc-card-visual" aria-label="외국인등록증 체류자격 위치 예시도">
-      <div class="arc-card-header">
-       <span class="arc-kr">외국인등록증</span>
-       <span class="arc-en">ALIEN REGISTRATION CARD</span>
-      </div>
-      <div class="arc-card-inner">
-       <div class="arc-photo-placeholder" aria-hidden="true">
-        <div class="photo-icon"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-user"></use></svg></div>
-        <span>예시 사진</span>
-       </div>
-       <div class="arc-fields">
-        <div class="arc-field"><span class="lbl">성명/NAME</span><span class="val">HONG GILDONG</span></div>
-        <div class="arc-field"><span class="lbl">등록번호/REG. NO</span><span class="val">950101-0000000 (모의 예시)</span></div>
-        <div class="arc-field arc-highlighted-field" tabindex="0" aria-label="체류자격 표시 위치">
-         <div class="arc-target-pin" aria-hidden="true"><svg class="document-pictogram" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#document-icon-arrow-left"></use></svg><span data-arc-pin-label>이 위치를 확인하세요!</span></div>
-         <span class="lbl">체류자격 / SOJOURN STATUS</span>
-         <span class="val highlight-val">E-7-1 (특정활동)</span>
-        </div>
-        <div class="arc-field"><span class="lbl">발급일자/ISSUED DATE</span><span class="val">2026.01.15</span></div>
-       </div>
-      </div>
-      <div class="arc-card-footer">
-       <span>대한민국 법무부 / REPUBLIC OF KOREA (식별정보 없는 안내용 가상 이미지)</span>
-      </div>
+    <div class="status-help">
+     <strong lang="ko">체류자격 / <span lang="en">Status of stay</span></strong>
+     <p id="checklist-scope"></p>
+     <p id="checklist-ask"></p>
+     <div class="scope-links">
+      <a href="tel:1345">1345</a>
+      <a href="https://www.hikorea.go.kr/" target="_blank" rel="noopener noreferrer">Hi Korea</a>
+      <a id="checklist-continue" hidden></a>
      </div>
     </div>
-
-    <div class="arc-guide-cta">
-     <button type="button" id="switch-to-picker-btn" class="primary-button">체류자격 코드를 확인했어요 → 목록에서 선택하기</button>
-    </div>
+    <button type="button" id="switch-to-picker-btn" class="back-link-btn">선택 바꾸기</button>
    </div>
   </div>
 
@@ -377,7 +329,8 @@
     <p class="step-desc">같은 체류자격이라도 세부 신청 상황(직장 계약, 재학 상태, 가족관계 등)에 따라 필요한 서류가 달라집니다. 본인에게 맞는 상황을 선택해 주세요.</p>
    </div>
 
-   <div id="scenario-selection-grid" class="scenario-grid" role="listbox" aria-label="신청 상황 선택 목록"></div>
+   <button type="button" class="back-link-btn" id="scenario-unsure">어떤 상황인지 모르겠어요</button>
+   <div id="scenario-selection-grid" class="scenario-grid" role="group" aria-label="신청 상황 선택 목록"></div>
 
    <div class="scenario-disclaimer-note">
     <span>※ 위 상황 목록은 2026년 9월 매뉴얼 공식 편제 항목을 기준으로 분류된 정본입니다. 임의로 조건을 추가하거나 생략하지 않았습니다.</span>

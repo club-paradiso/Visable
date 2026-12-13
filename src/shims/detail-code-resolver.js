@@ -138,6 +138,10 @@ let __install;
   }
 
   function installDetailResolver() {
+    // The civic interpreter distinguishes an unknown detail from its parent
+    // and can display a warning. Rewriting #q here bypassed that warning and
+    // put the wrong code in history. It also fetched a second visa dataset.
+    if (window.VisableStatusGuidance && document.body.classList.contains('civic-refresh')) return;
     const form = document.getElementById("searchForm");
     const input = document.getElementById("q");
     if (!form || !input || form.dataset.detailCodeResolverInstalled === "1") return;

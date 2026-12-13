@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#163d2f">
 <meta name="description" content="2026년 4월 30일 기준 출입국업무 민원신청대행 등록기관 검색">
@@ -62,7 +63,7 @@
     <div class="head-actions">
       <button id="share" class="util" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-4-4 4 4-4 4M6 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2m12-14h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
-        링크 복사
+        검색어 제외 링크 복사
       </button>
       <button id="csv" class="util" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
@@ -88,7 +89,7 @@
   <p class="staff-link"><a href="./poster.html">현장 안내용 QR 포스터 (바로 인쇄) →</a> · <a href="./qr.html">주소 바꿔서 만들기</a></p>
 </main>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <button id="toTop" class="to-top" type="button" aria-label="맨 위로">↑</button>
 <script>window.D=window.Z=[]</script>
 <script src="./data/z0.js"></script>

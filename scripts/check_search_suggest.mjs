@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildIndex, serialize, OUT } from './build_search_suggest_index.mjs';
+import { JSDOM } from 'jsdom';
 import { loadCivic } from './build_landing_shell.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,6 +47,26 @@ check('index is current with the guidance bundle', () => assert(indexText === se
 check('index carries no UNVERIFIED procedure state', () => {
   for (const [code, c] of Object.entries(index.codes)) for (const [pid, st] of Object.entries(c.procedures)) assert(st.s !== 'UNVERIFIED', `${code}/${pid}`);
 });
+
+// Tool discovery while typing, independent of the procedural oracle.
+for (const [q,id] of [['신 청','forms'],['영문','address'],['직업','jobs'],['웨이','waymaker'],
+  ['way','waymaker'],['appoint','reservation'],['đặt lị','reservation'],['출입국','office'],['달력','reminders']]) {
+  check('tool discovery ' + q, () => assert(top(q)?.tool === id, show(run(q))));
+}
+for (const q of ['체류','출입국','비자','visa','E-7','E-7-4','D-2-99']) {
+  check('no enforcement shortcut for ' + q, () => assert(!run(q).items.some(i => i.tool === 'enforcement'), show(run(q))));
+}
+
+for (const [q, tool] of [['신청','forms'], ['AI','waymaker'], ['체류','browse'], ['입국','browse'],
+  ['국적','newhome'], ['직업','jobs'], ['visa','browse'], ['stay','browse']]) {
+  check('no incidental status fragments for ' + q, () => {
+    const r = run(q);
+    assert(r.items[0]?.tool === tool && r.items.every(item => !item.code), show(r));
+  });
+}
+for (const [q, code] of [['난민신청자','G-1-5'], ['K-Trainee','D-4-2K'], ['전문직업','E-5']]) {
+  check('preserve specific name ' + q, () => assert(run(q).items.some(i => i.code === code), show(run(q))));
+}
 
 /* 2. mandatory matrix ---------------------------------------------------- */
 check('E-7-1 → the exact subcode, under its parent', () => {
@@ -242,9 +263,36 @@ check('English UI: labels in English, queries the search reads', () => {
 const corpus = new Set(['E', 'E-', 'E-7', 'E-7-', 'E-7-S', 'F-', 'F-2-7', 'D-10-T', 'F-5-T', 'E-7-T', 'F-2-T', 'D-1', 'A-3', 'H-2', 'B-2-2', 'G-1', '난민', '결혼이민', '유학', '취업비자', '배우자 연장', '외국인등록증', '등록증 재발급', '재입국', '시간제 취업', '아르바이트', '체류자격 변경', 'D-2에서 E-7으로 변경', 'F-4 동포', '하이코리아 예약', '관할 출입국관서', '귀화', 'Waymaker', 'passport renewal', '여권 재발급', 'e-visa', 'K-ETA', 'student visa extension', 'E-9 이직', '근무처 변경', 'D-8 visa', 'what documents for F-6 extension?', '수수료 얼마', '체류지 변경', '벌금 계산', '제주 무사증 국가', '범칙금', '불법체류 벌금', 'F-6 범칙금', '무비자 입국', '병원 예약', '체류기간 만료 알림', '행정사', '직종코드', 'overstay fine', 'visa free countries', 'K-ETA 신청']);
 for (const code of Object.keys(bundle.codes)) if (/^[A-H]-\d/.test(code) && !code.includes('~')) { corpus.add(code); corpus.add(code.toLowerCase().replace(/-/g, ' ')); }
 for (const p of bundle.procedures) { corpus.add(p.ko); corpus.add(p.en); corpus.add('F-6 ' + p.ko); corpus.add('E-7-1 ' + p.en); }
-const TOOL_HREFS = new Set(['form-helper.html', 'ai.html', 'new-home.html', 'manual.html', 'enforcement.html', 'immigration-checklists.html']);
+const TOOL_HREFS = new Set(['address-helper.html', 'e7-guide.html', 'prepare.html', 'form-helper.html', 'ai.html', 'new-home.html', 'manual.html', 'enforcement.html', 'immigration-checklists.html']);
 const TOOL_ACTIONS = new Set(['open-hikorea-guide', 'open-jurisdiction-modal', 'open-short-stay', 'open-jobcode-modal', 'open-agent-finder', 'open-med-finder', 'reveal-home-section']);
 const TOOL_TARGETS = new Set(['reminderSection', 'pathwaySection', 'visaManualSection']);
+check('the public directory and My tasks are searchable by name and destination', () => {
+  const civic = loadCivic();
+  const html = civic.homeHtml(key => civic.copy.ko[key], { langCode: 'ko' });
+  const doc = new JSDOM(html).window.document;
+  const directory = [...doc.querySelectorAll('#csTools [data-service-group]')];
+  assert(directory.length > 0, 'directory not rendered');
+  for (const entry of directory) {
+    const label = entry.querySelector('strong').textContent.trim();
+    const item = top(label);
+    assert(item?.kind === 'tool' && item.href === entry.getAttribute('href') &&
+      item.action === (entry.dataset.action || null),
+      label + ' should open the same tool as the directory');
+    assert(item.target === (entry.dataset.target || null), label + ' wrong section');
+  }
+  assert(top(civic.copy.ko.prepTitle)?.href === 'prepare.html', 'my tasks');
+  assert(!top('Waymaker')?.ask, 'do not prefill the name of the tool as a question');
+  assert(run('Waymaker, how do I renew my visa?').items.find(item => item.tool === 'waymaker')?.ask, 'preserve the question');
+  for (const query of ['E-7 guide', 'E7guide', 'E 7 길잡이']) assert(top(query)?.href === 'e7-guide.html', query);
+  const bad = { ...index, tool_labels: { ...index.tool_labels, address: ['E-7', 'E-7-99'] } };
+  for (const code of ['E-7', 'E-7-99']) assert(!S.matchTools(code, bad).length, 'do not remap ' + code);
+  assert(!S.isIndex({ ...index, __hydrated: undefined, tool_labels: { address: [false] } }), 'malformed index');
+});
+check('ambiguous job change is distinguishable from explicit procedure names', () => {
+  const { isJobSwitch } = globalThis.VisableSearchRouter;
+  for (const q of ['이직', 'E-7 회사를 옮겼어요', '직장을 바꿀 거예요', 'I changed my workplace', 'I am switching jobs', 'đổi công ty', '換公司', '転職']) assert(isJobSwitch(q), q);
+  for (const q of ['근무처 변경·추가', 'E-7 근무처 변경 신고', '이직 후 체류자격 변경', 'change of status', '회사 주소 변경']) assert(!isJobSwitch(q), q);
+});
 check('every tool destination is allow-listed', () => {
   for (const tool of S.TOOLS) assert(tool.href ? TOOL_HREFS.has(tool.href) : (TOOL_ACTIONS.has(tool.action) && (tool.action !== 'reveal-home-section' || TOOL_TARGETS.has(tool.target))), `${tool.id} destination allow-listed`);
 });

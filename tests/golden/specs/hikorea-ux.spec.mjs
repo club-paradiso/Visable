@@ -8,6 +8,7 @@ const NON_MEMBER_LOOKUP = 'https://www.hikorea.go.kr/mypage/MypgNonRegResvPageR.
 
 async function openHelper(page) {
   const launcher = page.locator('[data-action="open-hikorea-guide"]:visible').first();
+  if (!await launcher.isVisible()) await page.locator("#csTools summary").click();
   await expect(launcher).toBeVisible();
   await launcher.click();
   await expect(page.locator('#hikoreaGuideOverlay')).toHaveClass(/active/);

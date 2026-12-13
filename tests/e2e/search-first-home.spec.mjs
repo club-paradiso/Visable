@@ -47,6 +47,9 @@ test.describe('search-first hierarchy', () => {
     await expect(input).toHaveAttribute('role', 'combobox');
     await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.cs-suggest')).toBeHidden();
+    await expect(page.getByRole('button', { name: /질문에 답하며 찾기/ })).toBeInViewport();
+    await expect(page.locator('.cs-samples')).toHaveJSProperty('open', false);
+    await page.locator('.cs-samples summary').click();
     const examples = page.locator('.cs-examples button:visible, .cs-example-link:visible');
     const n = await examples.count();
     expect(n).toBeGreaterThanOrEqual(3);
@@ -56,7 +59,7 @@ test.describe('search-first hierarchy', () => {
     await expect(page.locator('.cs-source-strip a')).toHaveCount(2);
     const layout = await page.evaluate(() => {
       const bar = document.querySelector('.cs-searchbar').getBoundingClientRect();
-      const tools = document.querySelector('.cs-tools').getBoundingClientRect();
+      const tools = document.querySelector('#csTools summary').getBoundingClientRect();
       return { overflow: document.documentElement.scrollWidth - innerWidth, barAboveTools: bar.bottom < tools.top, barInFirstScreen: bar.bottom <= innerHeight };
     });
     expect(layout.overflow).toBeLessThanOrEqual(1);
@@ -66,6 +69,7 @@ test.describe('search-first hierarchy', () => {
 
   test('examples search; the forms example opens Form Helper', async ({ page }) => {
     await bootHome(page);
+    await page.locator('.cs-samples summary').click();
     const example = page.locator('.cs-examples button').first();
     const exampleQuery = await example.getAttribute('data-cs-query');
     await example.click();
@@ -73,6 +77,7 @@ test.describe('search-first hierarchy', () => {
     await expect(page.locator('#q')).toHaveValue(exampleQuery);
     await expect(page.locator('#statusGuidance[data-sg-kind]')).toBeVisible({ timeout: 20_000 });
     await bootHome(page);
+    await page.locator('.cs-samples summary').click();
     await page.locator('.cs-example-link').click();
     await expect(page).toHaveURL(/form-helper\.html$/);
   });
@@ -322,7 +327,7 @@ test.describe('combobox behaviour', () => {
     await typeQuery(page, 'F-6');
     await expect(options(page).first()).toBeVisible();
     // outside the field and the panel (the headline and examples fold away while typing)
-    await page.locator('#csCoreTitle').click();
+    await page.locator('#civicLanding .cs-home').click({ position: { x: 3, y: 6 } });
     await expect(page.locator('.cs-suggest')).toBeHidden();
   });
 
@@ -335,7 +340,7 @@ test.describe('combobox behaviour', () => {
     await expect(page.locator('#statusGuidance[data-sg-kind]')).toBeVisible({ timeout: 20_000 });
   });
 
-  test('the clear button empties the field, keeps focus and brings the examples back', async ({ page }) => {
+  test('the clear button keeps focus and examples are reachable after closing the keyboard', async ({ page }) => {
     await bootHome(page);
     await typeQuery(page, '외국인등록');
     await expect(page.locator('.cs-examples')).toBeHidden();
@@ -347,6 +352,8 @@ test.describe('combobox behaviour', () => {
     await expect(page.locator('#civicQuery')).toBeFocused();
     await expect(clear).toBeHidden();
     await expect(page.locator('.cs-suggest')).toBeHidden();
+    if (await page.locator('[data-cs-sheet-close]').isVisible()) await page.locator('[data-cs-sheet-close]').click();
+    await page.locator('.cs-samples summary').click();
     await expect(page.locator('.cs-examples')).toBeVisible();
   });
 

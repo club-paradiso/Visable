@@ -142,7 +142,11 @@
         function getQuota() {
             const today = new Date().toISOString().split('T')[0];
             const state = safeGet(STORE_KEYS.QUOTA, { date: today, count: 0 });
-            if (state.date !== today) { state.date = today; state.count = 0; safeSet(STORE_KEYS.QUOTA, state); }
+            if (!state || state.date !== today || !Number.isSafeInteger(state.count) || state.count < 0) {
+                const reset = {date: today, count: 0};
+                safeSet(STORE_KEYS.QUOTA, reset);
+                return reset;
+            }
             return state;
         }
         function useQuota() {
@@ -858,11 +862,11 @@
             refChip: { ko: '참고용', en: 'Reference', zh: '仅供参考' },
             systemStatus: { ko: '시스템 대기 중', en: 'System ready', zh: '系统待机中' },
             welcome: {
-                ko: '<p class="wm-welcome-how">어떤 일을 준비하고 있나요? 체류자격과 할 일만 적어 주세요. 이름이나 여권번호는 입력하지 마세요.</p>',
-                en: '<p class="wm-welcome-how">What are you preparing for? Include your status and goal. Leave out names and passport numbers.</p>',
-                zh: '<p class="wm-welcome-how">您要办理什么手续？只需写明居留资格和目标，请勿填写姓名或护照号码。</p>',
-                vi: '<p lang="vi">Bạn cần làm thủ tục gì? Chỉ ghi tư cách lưu trú và mục tiêu. Không nhập tên hay số hộ chiếu.</p>',
-                ar: '<p lang="ar" dir="rtl">ما الإجراء الذي تستعد له؟ اذكر وضع إقامتك وهدفك فقط. لا تكتب اسمك أو رقم جواز السفر.</p>'
+                ko: '<p class="wm-welcome-how">어떤 일을 준비하고 있나요? 코드를 몰라도 상황을 적어 주세요. 이름이나 여권번호는 입력하지 마세요.</p>',
+                en: '<p class="wm-welcome-how">What are you preparing for? Describe your situation, even if you don’t know your code. Leave out names and passport numbers.</p>',
+                zh: '<p class="wm-welcome-how">您要办理什么手续？不知道签证代码也可以描述情况，请勿填写姓名或护照号码。</p>',
+                vi: '<p lang="vi">Bạn cần làm thủ tục gì? Bạn có thể mô tả tình huống dù chưa biết mã thị thực. Không nhập tên hay số hộ chiếu.</p>',
+                ar: '<p lang="ar" dir="rtl">ما الإجراء الذي تستعد له؟ صف حالتك ولو لم تعرف رمز التأشيرة. لا تكتب اسمك أو رقم جواز السفر.</p>'
             },
             welcomeAria: { ko: '예시 질문', en: 'Example questions', zh: '示例问题' },
             msgTime: { ko: '시스템 메시지 · 예시 질문은 입력창에 자동으로 채워집니다.', en: 'System message · Example questions auto-fill the input box.', zh: '系统消息 · 示例问题会自动填入输入框。' },
@@ -2022,7 +2026,8 @@
             // copy_safe_answer is the backend-sanitized, diagnostics-free answer
             // text. The clipboard payload only ever carries user-facing text
             // (never diagnostics, provider/model names, or Markdown syntax).
-            const answer = result.copy_safe_answer || result.fallback_answer || result.answer || t(lang, '매뉴얼 내에서 분석 가능한 데이터를 찾지 못했습니다.', 'No answer could be generated from the available manual data.');
+            const clarification = window.WaymakerWorkspace?.guideClarification(result, lang);
+            const answer = clarification || result.copy_safe_answer || result.fallback_answer || result.answer || t(lang, '매뉴얼 내에서 분석 가능한 데이터를 찾지 못했습니다.', 'No answer could be generated from the available manual data.');
             const copyText = structured ? structuredAnswerPlainText(structured, lang) : toPlainCopyText(answer);
             const copyId = getCopyId();
             const sourceCopy = structured ? '' : sourceTextForCopy(result.grounding_sources);
@@ -2056,7 +2061,7 @@
                         </div>
                         <div class="answer-head-chips">
                             ${modeChip}
-                            <span class="grounding-badge ${grounded ? 'grounded' : ''}">${grounded ? t(lang, '공식 매뉴얼 근거', 'Grounded in official manual') : t(lang, '일반 AI 답변', 'General AI answer')}</span>
+                            <span class="grounding-badge ${grounded ? 'grounded' : ''}">${clarification ? window.VisableEasyText(lang, 'check') : grounded ? t(lang, '공식 매뉴얼 근거', 'Grounded in official manual') : t(lang, '일반 AI 답변', 'General AI answer')}</span>
                         </div>
                     </header>
                     ${buildAnswerModeToggle()}
@@ -2162,7 +2167,8 @@
             const detail = payload && payload.detail;
             const fallbackAnswer = detail && typeof detail === 'object' ? (detail.copy_safe_answer || detail.fallback_answer || '') : '';
             const rawMessage = detail && typeof detail === 'object' ? detail.message : (detail || (payload && payload.message));
-            const userMessage = fallbackAnswer || (errorClass === 'timeout'
+            const userMessage = error.guideUnsupported ? window.VisableEasyText(lang, 'failed') :
+                fallbackAnswer || (errorClass === 'timeout'
                 ? tt(lang, {
                     ko: 'AI 응답이 지연되어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요. 급한 경우 HiKorea(hikorea.go.kr), 1345 또는 관할 출입국·외국인관서로 확인하세요.',
                     en: 'The request was stopped because the AI response was taking too long. Please try again shortly. For urgent matters, confirm with HiKorea (hikorea.go.kr), 1345, or the competent immigration office.',
@@ -2401,9 +2407,12 @@
 
             try {
                 const task = window.WaymakerWorkspace?.sharedTask();
-                const visaPayload = buildVisaDataPayload(text, VISA_DATA);
+                const guide = window.WaymakerWorkspace?.sharedGuide();
+                // A reviewed guide already distinguishes current, target and unknown.
+                // Do not send the first matching record and all its children.
+                const visaPayload = guide ? undefined : buildVisaDataPayload(text, VISA_DATA);
                 const roles = window.VisableSearchRouter?.statusRoles(text, new Set(window.VisablePrep?.codes || []));
-                if (roles?.statusCodes?.length > 1) {
+                if (visaPayload && roles?.statusCodes?.length > 1) {
                     visaPayload.current_status = roles.currentStatus;
                     visaPayload.target_status = roles.targetStatus;
                     visaPayload.needs_role_confirmation = roles.needsRoleConfirmation;
@@ -2429,6 +2438,7 @@
                         // fallback parity and is covered by live production smoke.
                         stream: false,
                         visa_data: visaPayload,
+                        guide,
                         visa_code: task?.current || undefined,
                         selected_procedure_key: task && task.procedure !== 'address' ? task.procedure : undefined,
                         history: previousTurns,
@@ -2477,8 +2487,16 @@
                     throw apiError;
                 }
 
-                // Unexpected SSE transport: display only after a terminal event.
+                // Older endpoints ignore new fields. Never display an answer for
+                // the question alone as if it had acknowledged reviewed facts.
+                const unsupportedGuide = () => Object.assign(new Error('guide unsupported'),
+                    {guideUnsupported:true, errorClass:'backend_http'});
                 const ctype = (response.headers.get('content-type') || '').toLowerCase();
+                if (guide && ctype.includes('text/event-stream')) {
+                    response.body?.cancel().catch(() => {});
+                    throw unsupportedGuide();
+                }
+                // Unexpected SSE transport: display only after a terminal event.
                 if (ctype.includes('text/event-stream') && response.body && response.body.getReader) {
                     delivered = await streamAiAnswer(response, userLang, lid, _controller.signal);
                     return;
@@ -2492,6 +2510,7 @@
                     result = null;
                 }
                 _controller.signal.throwIfAborted();
+                if (guide && !result?.safety_blocked && result?.guide_accepted !== true) throw unsupportedGuide();
                 if (!result || !(typeof result.answer === 'string' && result.answer.trim() ||
                         typeof result.copy_safe_answer === 'string' && result.copy_safe_answer.trim() ||
                         result.safety_blocked || isStructuredDocumentAnswer(result.structured_answer))) {
@@ -2549,6 +2568,9 @@
                 language.disabled = false;
                 document.getElementById('wmShareTask').disabled = false;
                 inp.disabled = false;
+                // Include the selected facts for one question only. Avoid sending a
+                // guide-derived answer back in the history of an unrelated question.
+                if (delivered && window.WaymakerWorkspace?.endGuideTurn()) CHAT_TURNS = [];
                 if (!delivered) {
                     CHAT_TURNS = previousTurns;
                     inp.value = text;
@@ -2729,20 +2751,23 @@
             if (new URLSearchParams(location.search).get('handoff') === 'search') {
                 try {
                     const raw = sessionStorage.getItem('visable.search-handoff');
-                    const packet = raw ? JSON.parse(raw) : null;
+                    sessionStorage.removeItem('visable.search-handoff');
+                    const packet = raw && raw.length < 8192 ? JSON.parse(raw) : null;
                     const age = packet ? Date.now() - packet.at : -1;
-                    if (packet && packet.version === 1 && age >= 0 && age < 30 * 60 * 1000 && typeof packet.query === 'string') {
+                    if (packet && packet.version === 1 && Number.isFinite(packet.at) && age >= 0 && age < 30 * 60 * 1000 && typeof packet.query === 'string') {
                         const box = document.getElementById('aiQ');
                         if (box) {
                             box.value = packet.query.slice(0, 300);
+                            if (!window.WaymakerWorkspace?.receiveGuide(packet.guide, box)) {
+                                const note = document.createElement('p');
+                                note.className = 'search-handoff-note'; note.setAttribute('role', 'status');
+                                note.textContent = window.VisableEasyText?.(getChosenLang() || 'ko', packet.guide ? 'failed' : 'confirm') ||
+                                    tt(SHELL_LANG, {ko:'질문을 확인한 뒤 보내 주세요.',en:'Review the question before sending.'});
+                                box.parentElement.before(note);
+                            }
                             box.dispatchEvent(new Event('input', { bubbles: true }));
-                            const note = document.createElement('p');
-                            note.className = 'search-handoff-note'; note.setAttribute('role', 'status');
-                            note.textContent = packet.lang === 'ko' ? '여러 절차를 함께 살펴볼 질문이라 Waymaker로 연결했어요. 내용을 확인한 뒤 전송해 주세요.' : 'This question involves several steps. Review it here, then send when ready.';
-                            box.parentElement.before(note); box.focus();
                         }
                     }
-                    sessionStorage.removeItem('visable.search-handoff');
                 } catch (e) { /* a direct visit keeps the normal chat available */ }
             }
 

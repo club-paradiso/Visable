@@ -54,8 +54,8 @@ function go(id,scroll=false){
   for(let d=n.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;
   n.focus({preventScroll:true});if(scroll)n.scrollIntoView({block:'start'});
 }
-function save(task,focus,scroll=false,persistent){
-  if(!store.put(task,persistent)){render();$('notice').tabIndex=-1;go('notice',true);return;}
+function save(task,focus,scroll=false,persistent,unsure){
+  if(!store.put(task,persistent,unsure)){render();$('notice').tabIndex=-1;go('notice',true);return;}
   render();go(focus,scroll);
 }
 function openTask(p,current='',target=''){
@@ -79,6 +79,9 @@ function drawTools(){
   $('skip').textContent=text('본문 바로가기','Skip to task');
   document.title=t.my+' · Visable';
 }
+function currentLabel(task){
+  return task.current||PrepScope.copy(lang)[store.statusKind(task.current,task.id)];
+}
 function sidebar(){
   const side=$('tasks');side.replaceChildren();
   const head=el(side,'div','','line');el(head,'h2',t.my);
@@ -91,7 +94,7 @@ function sidebar(){
     for(const q of tasks){
       const b=btn(group,t[q.procedure],()=>{store.select(q.id);legacyScenario='';adding=false;render();go('work',true);},'task');
       if(current?.id===q.id&&!adding){b.setAttribute('aria-current','true');if(group!==nav)group.open=true;}
-      el(b,'small',[q.current||t.unknown,q.target?'→ '+q.target:'',t[q.stage]].filter(Boolean).join(' · ')).dir='auto';
+      el(b,'small',[currentLabel(q),q.target?'→ '+q.target:'',t[q.stage]].filter(Boolean).join(' · ')).dir='auto';
     }
   }
   const privacy=$('privacy');privacy.replaceChildren();
@@ -128,12 +131,33 @@ function section(parent,id,n,title){
 function situate(root,task,info,changes){
   const sectionEl=section(root,'conditions','01',t.confirm);
   const controls=el(sectionEl,'div','','line codes');
+  const compareCodes=document.createElement('div');
+  compareCodes.className='line codes';
+  const copy=PrepScope.copy(lang);
+  const kind=store.statusKind(task.current,task.id);
   for(const k of ['current','target']){
-    const s=select(controls,t[k],[['',t.unknown],...store.codes.map(c=>[c,c])],task[k],k,value=>{
-      if(k==='current'&&Object.keys(task.items).length&&!confirm(text('현재 자격을 바꾸면 이 업무의 항목을 다시 확인해야 합니다. 계속할까요?','Changing the current status resets this checklist. Continue?'))){s.value=task[k];return;}
-      save({...task,[k]:value,confirmed:false,...(k==='current'?{items:{},version:''}:{})},k);
+    const previous=k==='current'&&kind==='unknown'?'unknown':task[k];
+    const choices=[['',copy.unset]];
+    if(k==='current')choices.push(['unknown',copy.unknown]);
+    // Comparing a future status is optional. Address guidance has no code prerequisite.
+    const optional=k==='target'||task.procedure==='address'&&!task.current&&kind==='unset';
+    const s=select(optional?compareCodes:controls,t[k],[...choices,...store.codes.map(c=>[c,c])],previous,k,value=>{
+      const currentChanged=k==='current'&&task.current!==(value==='unknown'?'':value);
+      if(currentChanged&&Object.keys(task.items).length&&!confirm(text('현재 자격을 바꾸면 이 업무의 항목을 다시 확인해야 합니다. 계속할까요?','Changing the current status resets this checklist. Continue?'))){s.value=previous;return;}
+      save({...task,[k]:value==='unknown'?'':value,confirmed:k==='target'&&task.confirmed,...(currentChanged?{items:{},version:''}:{})},k,false,undefined,k==='current'?value==='unknown':undefined);
     });
-    s.dir='ltr';
+    s.dir='auto';
+  }
+  if(task.procedure!=='address'&&(kind!=='exact'||!info.supported)){
+    const note=el(sectionEl,'aside','','scope-note');
+    el(note,'p',copy.scope);
+    el(note,'p',copy.hint);
+    el(note,'p',copy.ask);
+    const help=link(note,'1345','tel:1345');
+    help.setAttribute('aria-label','1345');
+    link(note,'Hi Korea','https://www.hikorea.go.kr/').target='_blank';
+    note.lastElementChild.rel='noopener noreferrer';
+    link(note,copy.next,'#schedule');
   }
   const lines=el(sectionEl,'div','','conditions');lines.lang=text('ko','en');lines.dir='ltr';
   for(const c of info.conditions)el(lines,'p',c);
@@ -149,6 +173,7 @@ function situate(root,task,info,changes){
   },reviewed?'quiet':'primary','review');
   link(bar,t.sources,'#sources');
   const d=disclosure(sectionEl,t.compare,'screen');
+  d.append(compareCodes);
   const host=el(d,'div','','compare');host.tabIndex=0;host.setAttribute('role','region');host.setAttribute('aria-label',t.compare);
   d.ontoggle=()=>{if(d.open&&!host.children.length)evidence.compare(host,task.current,lang,task.target);};
   evidence.resume?.(host);
@@ -287,7 +312,7 @@ function render(){
   el(meta,'span',t[task.stage]+' · '+(persistent?text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only')));
   manage(meta,task,persistent);
   el(root,'h1',t[task.procedure]);
-  el(root,'p',t.current+' '+(task.current||t.unknown)+' · '+t.target+' '+(task.target||t.unknown),'paper');
+  el(root,'p',t.current+' '+currentLabel(task)+(task.target?' · '+t.target+' '+task.target:''),'paper');
   if(lang!=='ko'&&lang!=='en')el(root,'p','English guidance · '+PrepCopy.ko[task.procedure],'sub').lang='en';
   if(!evidence){el(root,'p',text('자료를 불러오지 못했어요. 연결 후 다시 시도하세요.','Guidance unavailable. Reconnect and retry.'));btn(root,text('다시 시도','Retry'),()=>location.reload());return;}
   const info=evidence.get(task.procedure,task.current,lang);
@@ -305,8 +330,10 @@ try{if(localStorage.getItem('paradiso:brightness')==='dark')document.body.datase
 if(store.procedure(entry)){
   const read=k=>store.code(params.get(k))?params.get(k):'';
   const current=read('current'),target=read('target');
-  const matching=store.summary().find(q=>q.stage==='active'&&q.procedure===entry&&q.current===current&&q.target===target);
-  if(matching)store.select(matching.id);else store.add(entry,current,target);
+  const unsure=!current&&params.get('status')==='unknown';
+  const matching=store.summary().find(q=>q.stage==='active'&&q.procedure===entry&&q.current===current&&q.target===target&&
+    (store.statusKind(q.current,q.id)==='unknown')===unsure);
+  if(matching)store.select(matching.id);else store.add(entry,current,target,unsure);
   history.replaceState({fromSearch},'','prepare.html?lang='+lang+location.hash);
 }
 render();

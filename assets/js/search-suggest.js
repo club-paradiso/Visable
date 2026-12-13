@@ -21,6 +21,7 @@
  * natural code order):
  *   1000 the whole query is a status code        950 a code typed in a longer query
  *    990 the whole query is a subcode             900 code × procedure both typed
+ *   1010 a whole localized tool title (including the E-7 guide title)
  *    860+ a tool named outright (no status/procedure in the query; +strength of the match)
  *    760+ a tool next to a procedure typed without a code ("체류기간 만료 알림")
  *    800/750 a procedure on its own (status-independent / status needed)
@@ -47,21 +48,24 @@
    * checker). They never become an answer: choosing the row opens the tool,
    * which owns its own sources and cautions. Order = tie-break order. */
   var TOOLS = [
-    { id: 'forms', href: 'form-helper.html', label: 'paperwork', sub: 'paperworkSub', terms: ['통합신청서', '신청서', '서식', '양식', '서류 작성', '서류작성', 'application form', 'integrated application', 'form helper', 'forms', 'form', '申请书', '申请表'] },
-    { id: 'reservation', action: 'open-hikorea-guide', label: 'reservation', sub: 'reservationSub', terms: ['방문예약', '방문 예약', '예약', '하이코리아', 'hikorea', 'hi korea', 'reservation', 'appointment', 'booking', '预约'] },
+    { id: 'forms', href: 'form-helper.html', label: 'paperwork', sub: 'paperworkSub', terms: ['문서 작성', '서식 작성', '신청 양식', 'pdf 작성', 'fill out', 'fill pdf', '통합신청서', '신청서', '서식', '양식', '서류 작성', '서류작성', 'application form', 'integrated application', 'form helper', 'forms', 'form', '申请书', '申请表'] },
+    { id: 'address', href: 'address-helper.html', label: 'address', sub: 'addressSub', terms: ['주소 사진', '우편 번호', '주소 번역', '주소 검색', '주소 찾기', 'zip code', 'address lookup', '주소 도우미', '도로명주소', '도로명 주소', '영문주소', '영문 주소', '우편번호', '주소 인식', '주소 사진', 'address helper', 'postal code', 'zip code', 'road name', 'address photo', 'address ocr', '주소 OCR', '주소 스캔', 'address in english', '邮政编码', '英文地址', '郵便番号', 'mã bưu chính', 'địa chỉ tiếng anh', 'الرمز البريدي'] },
+    { id: 'e7guide', href: 'e7-guide.html', label: 'e7guide', sub: 'e7guideSub', terms: ['e7 가이드', 'e-7 가이드', 'e7 길잡이', 'e-7 길잡이', 'e7 guide', 'e-7 guide', '취업비자 길잡이', '고용허용 인원', '고용 허용 인원', 'hiring cap', '숙련기능 점수', '熟练技能积分', 'điểm lao động lành nghề'] },
+    { id: 'prepare', href: 'prepare.html', label: 'prepTitle', sub: 'prepSub', terms: ['내 서류', '준비 현황', '내 일정', '내 준비', '준비 목록', '준비 일정', '이어서 준비', 'my preparation', 'my tasks', 'resume preparation', 'my checklist', 'Việc của tôi', 'تحضيراتي', '準備中の手続き', '我的准备', 'Persiapan saya', 'Mes démarches', 'Mis trámites', 'Meine Vorbereitung', 'Мои задачи', 'Мої справи', 'Hazırlıklarım', 'Paghahanda ko'] },
+    { id: 'reservation', action: 'open-hikorea-guide', label: 'reservation', sub: 'reservationSub', terms: ['예약 방법', '방문 신청', 'book a visit', '방문예약', '방문 예약', '예약', '하이코리아', 'hikorea', 'hi korea', 'reservation', 'appointment', 'booking', '预约'] },
     { id: 'enforcement', href: 'enforcement.html', label: 'enforcement', sub: 'enforcementSub', terms: ['범칙금', '벌금', '과태료', '통고처분', '처벌', '사범', '불법체류', '불법 체류', '불체', '오버스테이', '초과체류', '초과 체류', '체류기간 초과', '체류 기간 초과', '체류기간을 넘', '강제퇴거', '강제 퇴거', '출국명령', '출국 명령', '보호명령', '입국금지', '입국 금지', '처분', '위반', 'overstay', 'overstayed', 'over stay', 'immigration fine', 'fines', 'penalty', 'penalties', 'violation', 'deportation', 'deported', 'enforcement', '罚款', '罚金', '非法滞留', '逾期滞留', '驱逐出境'] },
     { id: 'short', action: 'open-short-stay', label: 'short', sub: 'shortSub', terms: ['무사증', '무비자', '비자 면제', '비자면제', '비자 없이', '비자없이', '사증면제', '사증 면제', '사증 없이', '단기입국', '단기 입국', '단기방문', '단기 방문', '단기체류', '단기 체류', '입국 경로', '입국경로', '입국 가능 국가', '입국가능국가', '관광비자', '관광 비자', '여행 비자', '전자여행허가', 'k-eta', 'keta', 'visa waiver', 'visa-free', 'visa free', 'visa exemption', 'without a visa', 'short stay', 'short-stay', 'short-term visit', 'tourist visa', 'travel to korea', 'entry route', '免签', '免签证', '无签证', 'miễn thị thực', 'bebas visa'] },
-    { id: 'jobs', action: 'open-jobcode-modal', label: 'jobs', sub: 'jobsSub', terms: ['직종코드', '직종 코드', '직업코드', '직업 코드', '직업분류', '직업 분류', '산업분류', '산업 분류', '업종코드', '업종 코드', '직종', '업종', '취업정보 신고', '취업 정보 신고', '고용정보 신고', 'job code', 'occupation code', 'occupational code', 'industry code', 'ksco', 'ksic', '职业代码', '行业代码'] },
-    { id: 'reminders', action: 'reveal-home-section', target: 'reminderSection', label: 'reminders', sub: 'remindersSub', terms: ['만료일', '만료 날짜', '만료 알림', '만료일 계산', '기한 계산', '기한계산', '날짜 계산', '날짜계산', '체류기간 계산', '며칠 남', '디데이', 'd-day', '알림', '리마인더', 'reminder', 'reminders', 'expiry date', 'expiration date', 'days left', 'deadline calculator', '到期提醒', '到期日'] },
+    { id: 'jobs', action: 'open-jobcode-modal', label: 'jobs', sub: 'jobsSub', terms: ['직종 검색', '직업 검색', '직업 신고', '취업 신고', 'job classification', 'industry classification', '직종코드', '직종 코드', '직업코드', '직업 코드', '직업분류', '직업 분류', '산업분류', '산업 분류', '업종코드', '업종 코드', '직종', '업종', '취업정보 신고', '취업 정보 신고', '고용정보 신고', 'job code', 'occupation code', 'occupational code', 'industry code', 'ksco', 'ksic', '职业代码', '行业代码'] },
+    { id: 'reminders', action: 'reveal-home-section', target: 'reminderSection', label: 'reminders', sub: 'remindersSub', terms: ['달력', '캘린더', '일정 알림', '기간 계산', 'calendar', '만료일', '만료 날짜', '만료 알림', '만료일 계산', '기한 계산', '기한계산', '날짜 계산', '날짜계산', '체류기간 계산', '며칠 남', '디데이', 'd-day', '알림', '리마인더', 'reminder', 'reminders', 'expiry date', 'expiration date', 'days left', 'deadline calculator', '到期提醒', '到期日'] },
     { id: 'office', action: 'open-jurisdiction-modal', label: 'office', sub: 'officeSub', terms: ['관할', '출입국관서', '출입국 관서', '출입국사무소', '출입국 사무소', '출입국외국인청', '출입국·외국인청', '출입국 외국인청', '외국인관서', '출입국 위치', '출입국 주소', 'immigration office', 'jurisdiction', 'which office', '出入境管理局', '出入境事务所'] },
     { id: 'agencies', action: 'open-agent-finder', label: 'agencies', sub: 'agenciesSub', terms: ['행정사', '대행기관', '대행 기관', '민원대행', '민원 대행', '신청 대행', '대행', 'agency', 'agencies', 'immigration agent', 'representative', '代办', '行政士'] },
     { id: 'hospitals', action: 'open-med-finder', label: 'hospitals', sub: 'hospitalsSub', terms: ['지정병원', '지정 병원', '병원', '의료기관', '건강진단', '건강 진단', '건강검진', '건강 검진', '신체검사', '결핵', '마약검사', '마약 검사', 'hospital', 'hospitals', 'medical check', 'health check', 'health certificate', 'tb test', 'tuberculosis', '医院', '体检'] },
-    { id: 'checklists', href: 'immigration-checklists.html', label: 'checklists', sub: 'checklistsSub', terms: ['준비서류', '준비 서류', '필요서류', '필요 서류', '구비서류', '구비 서류', '제출서류', '제출 서류', '서류 목록', '체크리스트', 'checklist', 'checklists', 'required documents', 'document list', 'documents checklist', '材料清单'] },
+    { id: 'checklists', href: 'immigration-checklists.html', label: 'checklists', sub: 'checklistsSub', terms: ['서류 목록', '서류 체크', '구비 서류', '준비물', '무슨 서류', '어떤 서류', '필요한 서류', '서류 준비', 'what documents', 'documents do i need', '준비서류', '준비 서류', '필요서류', '필요 서류', '구비서류', '구비 서류', '제출서류', '제출 서류', '서류 목록', '체크리스트', 'checklist', 'checklists', 'required documents', 'document list', 'documents checklist', '材料清单'] },
     { id: 'pathways', action: 'reveal-home-section', target: 'pathwaySection', label: 'pathways', sub: 'pathwaysSub', terms: ['생활 경로', '생활경로', '체류 경로', '정착 경로', '진로', 'life pathway', 'pathway', 'pathways'] },
     { id: 'browse', action: 'reveal-home-section', target: 'visaManualSection', label: 'browse', sub: 'browseSub', terms: ['목적별', '둘러보기', '비자 종류', '비자종류', '체류자격 종류', '체류자격 목록', '비자 목록', '전체 비자', 'visa types', 'types of visa', 'all visas', 'browse'] },
     { id: 'reader', href: 'manual.html', label: 'reader', sub: 'readerSub', terms: ['매뉴얼', '원문 읽기', '원문읽기', '매뉴얼 원문', 'manual', 'manuals', 'read the manual'] },
-    { id: 'newhome', href: 'new-home.html', label: 'newHome', sub: 'newHomeSub', terms: ['귀화', '국적취득', '국적 취득', '국적회복', '국적 회복', '국적', '귀화시험', '귀화 면접', 'naturalization', 'naturalisation', 'citizenship', '入籍', '归化'] },
-    { id: 'waymaker', href: 'ai.html', label: 'waymaker', sub: 'waymakerSub', terms: ['waymaker', '웨이메이커', 'ai 상담', 'ai 안내'] }
+    { id: 'newhome', href: 'new-home.html', label: 'naturalization', sub: 'newHomeSub', terms: ['new home', '귀화', '국적취득', '국적 취득', '국적회복', '국적 회복', '국적', '귀화시험', '귀화 면접', 'naturalization', 'naturalisation', 'citizenship', '入籍', '归化'] },
+    { id: 'waymaker', href: 'ai.html', label: 'waymaker', sub: 'waymakerSub', terms: ['인공지능', '챗봇 상담', 'ai chat', 'waymaker', 'way maker', '웨이메이커', '웨이 메이커', '상담사', '챗봇', 'ai', 'ai 상담', 'ai 안내', 'chatbot'] }
   ];
   /* Discovery words in the other UI languages (zh-CN with common zh-TW forms, ja, vi, tl, id,
    * ru, fr, es, ar, de, tr, uk). Same rule as above: words people type to look for the tool,
@@ -125,6 +129,13 @@
     if (!record(index) || index.__hydrated || index.schema !== 'visable.search-suggest-index/1' ||
         !/^[a-f0-9]{64}$/.test(index.source_sha256) || !record(index.codes) || !Object.keys(index.codes).length ||
         !Array.isArray(index.procedures) || !Array.isArray(index.procedure_registry) || !Array.isArray(index.aliases)) return false;
+    // Old /1 snapshots still work with discovery words alone. A malformed
+    // title cannot provide a destination, HTML or an unbounded lookup list.
+    if (index.tool_labels !== undefined && (!record(index.tool_labels) ||
+        !TOOLS.every(function (tool) {
+          var titles = index.tool_labels[tool.label];
+          return list(titles) && titles.length <= 64 && titles.every(function (title) { return title.length <= 200; });
+        }))) return false;
     return index.procedures.length > 0 && index.procedures.every(function (p) {
       return record(p) && validProcedure(p.id) && typeof p.ko === 'string' && typeof p.en === 'string' && list(p.keywords);
     }) && index.procedure_registry.every(function (r) {
@@ -189,34 +200,110 @@
       .replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
   }
   var foldedTerms = null;
+  var compactTerms = new Map();
   function toolTerms() {
     if (foldedTerms) return foldedTerms;
     foldedTerms = TOOLS.map(function (tool) {
       var seenTerm = {}, out = [];
       tool.terms.forEach(function (t) { seenTerm[t] = true; out.push(t); });
       tool.terms.forEach(function (t) { var f = fold(t); if (!seenTerm[f]) { seenTerm[f] = true; out.push(f); } });
+      // A separate map for whole aliases avoids removing spaces inside
+      // sentences (especially important for short Latin terms like AI).
+      var compact = new Map();
+      out.forEach(function (term) { compact.set(titleKey(term), term); });
+      compactTerms.set(tool, compact);
       return out;
     });
     return foldedTerms;
   }
-  function matchTools(rawQuery) {
+  // Only tool discovery ignores spacing. Do not compact free text before
+  // interpreting a status or pass a normalized title back as a user question.
+  function titleKey(text) { return fold(normalize(text)).replace(/[\s·]/g, ''); }
+  var labelCache = new WeakMap();
+  function labelMap(index) {
+    if (!index || !index.tool_labels) return null;
+    if (labelCache.has(index)) return labelCache.get(index);
+    var byTitle = new Map();
+    TOOLS.forEach(function (tool) {
+      (index.tool_labels[tool.label] || []).forEach(function (title) {
+        byTitle.set(titleKey(title), tool);
+      });
+    });
+    labelCache.set(index, byTitle);
+    return byTitle;
+  }
+  // Match the whole input against the beginning of a name or alias. Keep these weak hits
+  // separate from exact names, code recognition and procedural guidance.
+  // Build once per index, with at most one record per title or alias.
+  // Broad words are common to dissimilar tools (e.g. an office lookup
+  // and an enforcement estimate). Never rank an enforcement estimate
+  // just because its label starts with the word for immigration.
+  var broadPrefixes = new Map([
+    ['출입국', ['office']], ['신청', ['forms']], ['서류', ['forms', 'checklists']],
+    ['체류', ['browse']], ['비자', ['browse']], ['visa', ['browse']], ['stay', ['browse']], ['immigration', ['office']],
+    ['국적', ['newhome']], ['직업', ['jobs']], ['ai', ['waymaker']], ['입국', ['browse']]
+  ]);
+  var prefixCache = new WeakMap();
+  function prefixTools(key, index) {
+    var found = new Set();
+    if (!index || !index.tool_labels || !/^[\p{L}\p{M}]+$/u.test(key)) return found;
+    if (key.length < (/[가-힣一-鿿ぁ-ヿ]/.test(key) ? 2 : 3)) return found;
+    if (broadPrefixes.has(key)) {
+      var allowed = broadPrefixes.get(key);
+      return new Set(TOOLS.filter(function (tool) { return allowed.includes(tool.id); }));
+    }
+    var byTool = prefixCache.get(index);
+    if (!byTool) {
+      byTool = new Map();
+      TOOLS.forEach(function (tool) {
+        var titles = (index.tool_labels[tool.label] || []).map(titleKey);
+        byTool.set(tool, titles.concat(Array.from(compactTerms.get(tool).keys())));
+      });
+      prefixCache.set(index, byTool);
+    }
+    byTool.forEach(function (titles, tool) {
+      if (titles.some(function (title) { return title.startsWith(key); })) found.add(tool);
+    });
+    return found;
+  }
+  function matchTools(rawQuery, index, translate) {
     var plain = lower(normalize(rawQuery));
     if (!plain) return [];
     var folded = fold(plain);
     var text = folded === plain ? plain : plain + '\n' + folded;
+    var key = folded.replace(/[\s·]/g, '');
+    // Do not let a malformed title index capture a code-only lookup.
+    if ((CODE_ONLY.test(plain) || CODE_SHAPE_WHOLE.test(plain)) && !/^e-?7guide$/.test(key)) return [];
+    var labels = labelMap(index);
+    var named = labels && labels.get(key);
+    if (!labels && translate) named = TOOLS.find(function (tool) { return titleKey(translate(tool.label)) === key; });
+    if (named) return [{ tool: named, order: TOOLS.indexOf(named), strength: 13, exactTitle: true, words: [plain] }];
     var terms = toolTerms();
+    var prefixes = prefixTools(key, index);
     var hits = [];
     TOOLS.forEach(function (tool, order) {
       var best = 0, words = [];
       var matched = {};
       terms[order].forEach(function (term) {
         if (!hasTerm(text, term)) return;
-        var key = fold(term);
-        if (matched[key]) return;
-        matched[key] = true; words.push(term); if (term.length > best) best = term.length;
+        if (term === 'ai' && key !== 'ai') return;
+        var word = fold(term);
+        if (matched[word]) return;
+        matched[word] = true; words.push(term); if (term.length > best) best = term.length;
       });
-      if (!best) return;
-      hits.push({ tool: tool, order: order, strength: Math.min(9, best) + Math.min(3, words.length - 1), words: words });
+      var exact = compactTerms.get(tool).get(key);
+      if (exact && !matched[fold(exact)]) {
+        words.push(exact);
+        best = Math.max(best, exact.length);
+      }
+      if (!best) {
+        if (prefixes.has(tool) && (tool.id !== 'enforcement' || key.length >= 5)) hits.push({ tool: tool, order: order, strength: 0, prefix: true, words: [plain] });
+        return;
+      }
+      // A person naming a guide is looking for the guide, even if its
+      // title includes a code. A code alone still opens status guidance.
+      var namedGuide = tool.id === 'e7guide' && !!exact && /^e-?7/.test(key);
+      hits.push({ tool: tool, order: order, exactTitle: namedGuide, strength: Math.min(9, best) + Math.min(3, words.length - 1), words: words });
     });
     hits.sort(function (a, b) { return (b.strength - a.strength) || (a.order - b.order); });
     return hits;
@@ -282,7 +369,15 @@
     var limit = opts.limit || 7;
     var q = normalize(rawQuery);
     var out = { query: q, items: [], notes: [], interp: null };
-    if (!q || !index || !index.codes) return out;
+    if (!q) return out;
+    if (!index || !index.codes) {
+      // Exact names still work against the active UI when the guidance
+      // index is offline. Never guess a procedure from a partial index.
+      if (opts.translate) out.items = matchTools(q, null, opts.translate)
+        .filter(function (hit) { return hit.exactTitle; })
+        .map(function (hit) { return toolRow(hit, 1010); });
+      return out;
+    }
     hydrate(index);
     var H = index.__hydrated;
     var interp = interpreter(opts);
@@ -401,7 +496,10 @@
     // 4. names: "결혼이민" → F-6, "전문인력" → E-7-1 (only when the query is not just a code)
     if (!codeOnly && q.length >= 2) {
       var needle = text.replace(/[?？!.,]/g, '').trim();
-      if (needle.length >= 2) {
+      // A broad menu word is not a request for every status whose name
+      // contains it (신청 in 난민신청자, ai in K-Trainee). Longer names,
+      // explicit aliases, procedures and codes keep their own matches.
+      if (needle.length >= 2 && !broadPrefixes.has(titleKey(needle))) {
         var hits = [];
         Object.keys(index.codes).forEach(function (code) {
           var c = index.codes[code];
@@ -420,10 +518,15 @@
     // 5. tools — named outright (above everything but a typed code), next to a procedure the
     //    user typed without a code, or quietly alongside a code
     var bandTool = primary ? 300 : ((procedure || (I.aliasCandidates || []).length) ? 760 : 860);
-    matchTools(q).forEach(function (hit) { add(toolRow(hit, bandTool + hit.strength)); });
+    var question = I.isQuestion || q.length >= 24;
+    matchTools(q, index).forEach(function (hit) {
+      var item = toolRow(hit, hit.exactTitle ? 1010 : bandTool + hit.strength);
+      if (item.tool === 'waymaker' && question && !hit.exactTitle) item.ask = true;
+      add(item);
+    });
     // a question or a long description: Waymaker explains the situation step by step
-    if (!seen['tool|ai.html'] && (I.isQuestion || q.length >= 24)) {
-      add({ kind: 'tool', tool: 'waymaker', href: 'ai.html', action: null, target: null, labelKey: 'waymaker', sub: [{ key: 'waymakerAsk' }], match: 'tool', score: 100 });
+    if (!seen['tool|ai.html'] && question) {
+      add({ kind: 'tool', tool: 'waymaker', ask: true, href: 'ai.html', action: null, target: null, labelKey: 'waymaker', sub: [{ key: 'waymakerAsk' }], match: 'tool', score: 100 });
     }
 
     // 6. a code-shaped token the sources do not know ("XYZ-999") is said, never matched

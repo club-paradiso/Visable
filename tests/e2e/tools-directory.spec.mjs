@@ -3,7 +3,7 @@
 //  - The full catalogue is a native <details> that starts CLOSED on a fresh visit.
 //    The search field and the core tools own the first screen.
 //  - Its native summary toggles it (mouse, keyboard). The header instead displays
-//    a working theme control immediately after language settings.
+//    a working brightness control immediately after language settings.
 //  - A direct #csTools link (cross-page deep link) expands it so linked content
 //    stays reachable; a language re-render keeps an intentional expansion.
 //  - On a result page the language control keeps its intrinsic width at every
@@ -14,16 +14,20 @@ import { test, expect } from '@playwright/test';
 const hydrated = (page) => page.waitForSelector('#civicLanding[data-cs-hydrated="reused"], #civicLanding[data-cs-hydrated="rendered"]', { timeout: 30_000 });
 
 test.describe('tools directory is collapsed by default', () => {
-  test('fresh visit: closed, summary toggles, and the active header contains a theme button', async ({ page }) => {
+  test('fresh visit: closed, summary toggles, and the active header contains a brightness button', async ({ page }) => {
     await page.goto('/');
     await hydrated(page);
     const dir = page.locator('#csTools');
     await expect(dir).toHaveCount(1);
     expect(await dir.evaluate((d) => d.tagName)).toBe('DETAILS');
     await expect(dir).toHaveJSProperty('open', false);
-    // The first screen keeps the search form, the core tools and the summary reachable.
+    // The first screen keeps the search form, the guide and the summary reachable.
     await expect(page.locator('#civicQuery')).toBeVisible();
-    await expect(page.locator('.cs-tools-core .cs-tool').first()).toBeVisible();
+    await expect(page.locator('.cs-guide-entry')).toBeInViewport();
+    if (page.viewportSize().width <= 680) {
+      await expect(page.locator('.cs-tools-core')).toBeHidden();
+      await expect(page.locator('.cs-mobile-prep')).toBeVisible();
+    } else await expect(page.locator('.cs-tools-core .cs-tool').first()).toBeVisible();
     await expect(dir.locator('summary')).toBeVisible();
     await expect(dir.locator('.cs-service').first()).toBeHidden();
 
@@ -41,8 +45,7 @@ test.describe('tools directory is collapsed by default', () => {
     await expect(theme).toBeVisible();
     await expect(theme).toHaveAttribute('data-vt-open', '');
     await expect(theme).toHaveAttribute('aria-controls', 'vtCivicPop');
-    await expect(theme.locator('.cs-theme-label')).toBeVisible();
-    await expect(theme.locator('.cs-theme-label')).not.toBeEmpty();
+    await expect(theme).toHaveAccessibleName('밝기');
     await expect(page.locator('.cs-directory .cs-tool-settings [data-action="toggle-theme"]')).toHaveCount(0);
     for (const [width, height] of [[320, 780], [390, 844], [768, 1024], [1024, 768]]) {
       await page.setViewportSize({ width, height });
@@ -64,20 +67,9 @@ test.describe('tools directory is collapsed by default', () => {
     const picker = page.locator('#vtCivicPop');
     await expect(picker).toBeVisible();
     await expect(theme).toHaveAttribute('aria-expanded', 'true');
-    await expect(picker.locator('.vt-opt')).toHaveCount(4);
-    expect(await picker.locator('.vt-opt').evaluateAll((els) => els.map((el) => el.getAttribute('data-vt-value')))).toEqual(['default', 'stamp', 'chrome', 'neon']);
-    await expect(page.locator('body')).toHaveAttribute('data-theme', before);
-    for (const name of ['stamp', 'chrome', 'neon', 'default']) {
-      await picker.locator('[data-vt-value="' + name + '"]').click();
-      await expect(page.locator('html')).toHaveAttribute('data-vt', name);
-      await expect(page.locator('body')).toHaveAttribute('data-theme', before);
-      expect(await page.evaluate(() => localStorage.getItem('visable:theme'))).toBe(name);
-      // Applied at once; the panel stays open so the faces can be compared.
-      await expect(picker).toBeVisible();
-      await expect(picker.locator('[data-vt-value="' + name + '"]')).toHaveAttribute('aria-checked', 'true');
-      await expect(theme.locator('.vt-coin')).toHaveAttribute('data-c', name);
-    }
-    // Brightness remains a separately controlled option inside the same panel.
+    await expect(picker.locator('.vt-opt')).toHaveCount(0);
+    await expect(picker.locator('[data-bright]')).toHaveCount(2);
+    await expect(picker.locator('[aria-pressed="true"]')).toBeFocused();
     const other = before === 'dark' ? 'light' : 'dark';
     await picker.locator('.vt-seg [data-bright="' + other + '"]').click();
     await expect(page.locator('body')).not.toHaveAttribute('data-theme', before);
@@ -91,7 +83,7 @@ test.describe('tools directory is collapsed by default', () => {
     await hydrated(page);
     await expect(page.locator('html')).toHaveAttribute('data-vt', 'default');
     await page.locator('.cs-nav [data-vt-open]').click();
-    await expect(page.locator('#vtCivicPop .vt-opt')).toHaveCount(4);
+    await expect(page.locator('#vtCivicPop .vt-opt')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('#vtCivicPop')).toBeHidden();
 
@@ -159,7 +151,7 @@ test.describe('result page header geometry', () => {
   });
 });
 
-test('searched header also opens the canonical four-skin picker', async ({ page }) => {
+test('searched header also opens the brightness controls', async ({ page }) => {
   await page.goto('/?q=' + encodeURIComponent('F-4 체류기간 연장'));
   await page.waitForSelector('#statusGuidance[data-sg-kind]', { timeout: 30_000 });
   const header = page.locator('#hero .cs-header-settings');
@@ -167,10 +159,10 @@ test('searched header also opens the canonical four-skin picker', async ({ page 
   await header.locator('[data-vt-open]').click();
   const picker = page.locator('#vtCivicPop');
   await expect(picker).toBeVisible();
-  await picker.locator('[data-vt-value="chrome"]').click();
-  await expect(page.locator('html')).toHaveAttribute('data-vt', 'chrome');
-  await expect(picker).toBeVisible();
-  await expect(header.locator('[data-vt-open] .vt-coin')).toHaveAttribute('data-c', 'chrome');
+  await expect(picker.locator('[data-vt-value]')).toHaveCount(0);
+  await picker.locator('[data-bright="dark"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-theme','dark');
+  await expect(page.locator('html')).toHaveAttribute('data-vt','default');
   await page.keyboard.press('Escape');
   await expect(picker).toBeHidden();
   await expect(header.locator('[data-vt-open]')).toBeFocused();
@@ -196,4 +188,32 @@ test('directory matches reordered words, supports keyboard entry and recovers fr
   await expect(dir.locator('a[href="e7-guide.html"]')).toBeVisible();
   await input.press('Escape');
   await expect(input).toHaveValue('');
+});
+
+test('old skin choices stay dormant on home, tools and Waymaker without being overwritten', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('visable:theme', 'neon');
+    localStorage.setItem('paradiso:editorial-theme','archive_diary');
+    localStorage.setItem('paradiso:brightness', 'dark');
+    window.flashes = [];
+    new MutationObserver(records => {
+      for (const rec of records) {
+        const value = rec.target.getAttribute(rec.attributeName);
+        if ([value, rec.oldValue].some(v => ['neon', 'stamp', 'chrome', 'archive_diary'].includes(v))) window.flashes.push(value);
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-theme', 'data-editorial-theme','data-vt'] });
+  });
+  for (const url of ['/', '/ai.html', '/prepare.html', '/form-helper.html', '/new-home.html', '/manual.html', '/nationality-interview-hub.html', '/preview.html']) {
+    await page.goto(url);
+    await expect(page.locator('.vt-picker, .vt-fab, [data-vt-value], [data-action="toggle-editorial-theme"]')).toHaveCount(0);
+    if (url !== '/preview.html') {
+      await expect(page.locator('html')).toHaveAttribute('data-vt', 'default');
+      expect(await page.evaluate(() => {
+        window.VisableTheme.set('stamp');
+        window.toggleEditorialTheme?.();
+        return [window.VisableTheme.themes, window.VisableTheme.get()];
+      })).toEqual([['default'], 'default']);
+    }
+    expect(await page.evaluate(() => [window.flashes, localStorage.getItem('visable:theme'), localStorage.getItem('paradiso:editorial-theme'), localStorage.getItem('paradiso:brightness')])).toEqual([[], 'neon', 'archive_diary', 'dark']);
+  }
 });

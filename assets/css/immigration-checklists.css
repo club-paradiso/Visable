@@ -686,11 +686,8 @@ main {
 
 .status-candidate-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 12px;
-  max-height: 480px;
-  overflow-y: auto;
-  padding-right: 4px;
 }
 .candidate-item-btn {
   display: flex;
@@ -724,132 +721,37 @@ main {
   line-height: 1.45;
 }
 
-/* ARC Visual Card Guide */
-.arc-guide-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr);
-  gap: 32px;
-  background: #fbfdfc;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 28px;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.arc-guide-text h3 {
-  margin: 0 0 10px;
-  font-size: 20px;
-  color: var(--ink);
-}
-.arc-guide-text p {
-  margin: 0 0 14px;
-  font-size: 14px;
-  color: var(--quiet);
+/* Practical help at the point of choosing a status. */
+.status-help {
+  border-inline-start: 3px solid var(--vs-ac, #4e5fba);
+  padding: .5rem 1rem;
+  max-width: 42rem;
+  overflow-wrap: anywhere;
   line-height: 1.65;
+  font-size: 1rem;
 }
-.arc-steps-list {
-  padding-left: 20px;
-  margin: 0 0 20px;
-  font-size: 13px;
-  color: var(--quiet);
-  line-height: 1.7;
-}
-.arc-steps-list li { margin-bottom: 6px; }
-.arc-steps-list code {
-  background: #eef5f0;
-  color: var(--green);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 700;
-}
-.arc-external-routes {
-  background: #f3f8f5;
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-}
-.ext-route-title { font-weight: 700; color: #2a5a41; }
-.link-external { color: var(--green); font-weight: 700; text-decoration: underline; }
-.call-1345-note { color: var(--muted); }
-
-/* Mock ARC Card Illustration */
-.arc-card-visual {
-  background: #ebf3ef;
-  border: 2px solid #b7d6c5;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 10px 30px rgba(18, 60, 42, 0.1);
-  user-select: none;
-}
-.arc-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 1.5px solid #286445;
-  padding-bottom: 6px;
-  margin-bottom: 12px;
-}
-.arc-kr { font-size: 14px; font-weight: 850; color: #164f33; letter-spacing: 0.1em; }
-.arc-en { font-size: 12px; font-weight: 700; color: #436d58; }
-.arc-card-inner {
-  display: grid;
-  grid-template-columns: 74px 1fr;
-  gap: 12px;
-}
-.arc-photo-placeholder {
-  background: #d8e8de;
-  border: 1px dashed #9cbca9;
-  border-radius: 6px;
-  height: 96px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  color: #557966;
-}
-.photo-icon .document-pictogram { width: 32px; height: 32px; }
-.arc-fields { display: flex; flex-direction: column; gap: 5px; }
-.arc-field { display: flex; flex-direction: column; font-size: 12px; }
-.arc-field .lbl { font-size: 12px; color: #5a7d6c; font-weight: 700; }
-.arc-field .val { font-size: 12px; font-weight: 700; color: var(--ink); }
-.arc-highlighted-field {
-  background: #fbf7da;
-  border: 2px solid #cca31b;
-  border-radius: 6px;
-  padding: 4px 8px;
-  position: relative;
-  box-shadow: 0 2px 8px rgba(189, 150, 20, 0.25);
-}
-.arc-target-pin {
+.scope-links { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.scope-links a:not([hidden]) {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  position: absolute;
-  top: -24px;
-  left: 0;
-  background: #e25b29;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 4px;
-  white-space: nowrap;
+  color: var(--vs-ac-text, #354493);
+  font-weight: 650;
+  text-underline-offset: .2em;
+  min-inline-size: 44px;
+  min-block-size: 44px;
 }
-.arc-target-pin .document-pictogram { width: 12px; height: 12px; }
-.highlight-val { color: #8f5800 !important; font-size: 13px !important; }
-.arc-card-footer {
-  margin-top: 12px;
-  padding-top: 6px;
-  border-top: 1px dashed #a4c4b2;
-  font-size: 12px;
-  color: #5d7d6f;
-  text-align: center;
+#scenario-unsure, #switch-to-picker-btn { min-height: 44px; margin-block: .65rem; }
+#guided-step-2 :is(button, input) { min-block-size: 44px; }
+#status-picker-input { font-size: 1rem; }
+#guided-step-2 :is(.muted-hint, .candidate-text-col p, .chips-label) { font-size: .875rem; }
+#guided-step-2 .candidate-item-btn { text-align:start; }
+@media (max-width: 600px) {
+  .scenario-card-body, .step-status-tag, .candidate-text-col, .subtab-btn { min-width: 0; overflow-wrap: anywhere; }
+  .step-nav-row, .step-status-tag { flex-wrap: wrap; }
+  .step-header .step-desc { font-size: .95rem; }
+  .scenario-choice-card .scenario-card-body h4 { font-size: 1rem; }
 }
-.arc-guide-cta { text-align: center; margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* ------------------------------------------------------------------------- */
 /* STEP 3: SCENARIO SELECTION                                                */
@@ -1553,7 +1455,7 @@ main {
 .info-notice strong { color: var(--info-text); }
 .info-notice p { color: #1c547a; }
 
-.cards { display: grid; gap: 14px; }
+.cards { display: grid; gap: 14px; grid-template-columns:minmax(0,1fr); }
 .doc-card {
   background: white;
   border: 1px solid var(--line);
@@ -1566,6 +1468,8 @@ main {
 
 .card-head {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   gap: 15px;
   align-items: flex-start;
   justify-content: space-between;
@@ -1588,6 +1492,8 @@ main {
 }
 .card-head-actions {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 6px;
   align-items: center;
   flex-shrink: 0;
@@ -1826,7 +1732,6 @@ footer {
   .work-area { grid-template-columns: minmax(0, 1fr); }
   .side-panel { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .aside-note { grid-column: 1 / -1; }
-  .arc-guide-card { grid-template-columns: minmax(0, 1fr); }
   .hero-symbol { margin-right: 0; }
   .hero { padding: 36px; }
 }
@@ -1994,7 +1899,7 @@ footer {
 @media print {
   body { background: #ffffff !important; color: #000000 !important; font-size: 12pt; }
   .topbar, .guided-stepper, .step-nav-row, .task-help-banner, .mode-switcher,
-  .popular-chips-wrap, .status-search-box, .subtabs-bar, .arc-guide-cta,
+  .popular-chips-wrap, .status-search-box, .subtabs-bar,
   .checklist-actions-bar, .more-area, .query-panel, .side-panel, footer,
   .operator-banner, .editor-intro, dialog, .skip, #reset, .export-actions {
     display: none !important;
@@ -2069,8 +1974,7 @@ body.rtl-layout {
 [dir="rtl"] code,
 [dir="rtl"] .release-preview-checksum,
 [dir="rtl"] input[type="search"],
-[dir="rtl"] input[type="url"],
-[dir="rtl"] .arc-fields .val {
+[dir="rtl"] input[type="url"] {
   direction: ltr;
   unicode-bidi: isolate;
   display: inline-block;
@@ -2085,10 +1989,6 @@ body.rtl-layout {
   margin-right: 0;
 }
 
-[dir="rtl"] .arc-steps-list {
-  padding-right: 20px;
-  padding-left: 0;
-}
 
 /* Legal Warning Banner in Checklist */
 .legal-warning-banner {
@@ -2137,8 +2037,6 @@ body.rtl-layout {
 .lang-selector-wrap select { min-height: 44px; font-size: 14px; padding: 0 10px; }
 .operator-pill { min-height: 44px; font-size: 13px; padding: 0 14px; }
 .chip { font-size: 12px; padding: 3px 8px; }
-.arc-photo-placeholder, .arc-target-pin { font-size: 12px; }
-.arc-field .lbl { font-size: 12px; }
 /* 44px controls are wider than the old ones: between phone and desktop the action row wraps instead of
    pushing the page sideways (768px overflowed by 213px without this). */
 @media (max-width: 1100px) {

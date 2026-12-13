@@ -2,7 +2,7 @@
 // data/jobcode_master.json (the canonical job-code dataset, phase0-data-canon.md).
 import { test, expect } from '@playwright/test';
 import { readJson, pack, stripTags } from '../helpers/data.mjs';
-import { boot, bodyText, normalize } from '../helpers/page.mjs';
+import { clickHomeTool, boot, bodyText, normalize } from '../helpers/page.mjs';
 
 const JOBCODES = readJson('data/jobcode_master.json');
 // A unit-level occupation row with a distinctive Korean name.
@@ -13,7 +13,7 @@ test('employment code finder loads the canonical dataset and finds an occupation
   const dataResponses = [];
   page.on('response', (r) => { if (/jobcode_master\.json|output\.json/.test(r.url())) dataResponses.push({ url: r.url().replace(/^https?:\/\/[^/]+/, ''), status: r.status() }); });
   await boot(page);
-  await page.getByRole('button', { name: normalize(c.jobs) }).first().click();
+  await clickHomeTool(page, normalize(c.jobs));
   const field = page.locator('#jcSearchInput');
   await expect(field).toBeVisible({ timeout: 30_000 });
   await field.fill(chef.name_ko);
