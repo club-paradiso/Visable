@@ -95,6 +95,7 @@
 | 기능 · 진입 경로 | 개편 전 문제 | 구현 · 주요 파일 | 상태 | 검사와 모바일 결과 | 남은 범위 |
 | --- | --- | --- | --- | --- | --- |
 | 시작 화면 `ai.html` <!-- tool=waymaker --> | 여러 메뉴와 예문이 입력란을 밀어냄 | 상황 선택, 한 번에 한 가지 확인 질문, 질문 수정, 예시 펼치기, 새 대화. `waymaker-start.js`, `ai.html` | V | `simplicity`, `waymaker-recovery` C/W. `wl68-*.jsonl` 320×568에서 15개 언어·2개 엔진, 선택 후 입력과 초점 검사 | 화면 키보드 높이와 실제 단말 입력기는 별도 확인 |
+| 질문 초안 아래의 전송 전 안내 | 전송이 실패한 뒤에야 기기에서 바로 볼 수 있는 경로를 제시 | 초안을 바탕으로 한 번에 한 가지 확인·준비 업무·근거 연결. `waymaker-start.js`, `waymaker-options.js`, `assets/css/waymaker-workspace.css` | V | `waymaker-local` C/W, `waymaker-direct.cjs` 320px 15개 언어 120개 상태 | 모든 자유 문장 해석은 지원하지 않음. 선택지로 안내하며 공식 판단을 만들지 않음 |
 | 검색에서 질문 이어가기 | URL이나 새 탭에 질문이 남거나 자동 제출될 위험 | 단기 인계 후 검토·수정, 뒤로 가기, 만료 또는 손상 시 입력 화면 유지. `pages/ai-navigator-handoff.js`, `src/features/modals-ai.js` | V | `waymaker-guide`, `private-input`, `matched-results` C/W. 식별값·가짜 링크·예전 형식 검사 | 만료된 질문이나 다른 탭에서 시작한 내용은 다시 입력 |
 | 진행 중 대화·응답 제어 | 중복 요청, 늦은 응답으로 초점 변경, 편집 중 손실 | 전송 중 취소, 읽는 위치 유지, 새 답변 이동, 입력 변경 확인, 요청별 동의 철회. `pages/ai-main.js`, `waymaker-consent.js`, `waymaker-start.js` | I | `waymaker-recovery`, `private-input` C/W. 지연·취소·실패·확인·재시도와 키보드 | 실물 iOS 키보드·백그라운드 전환, 외부 모델의 장시간 스트리밍 |
 | 답변과 서류·근거 | 요약과 근거, 불확실한 서류와 서식이 섞일 위험 | 답변·목록·조건·근거 원문 분리. 검증된 한 묶음의 대체서류 유지, 매뉴얼 판본별 이동. `pages/ai-main.js`, `waymaker-ui-copy.js`, `manual-reader-route.js` | I | `waymaker-answer-card`, `waymaker-recovery` C/W. 로컬 `/api/ask` 24건 중 D-2·E-7 관련 4건에 출처 포함, 20건은 503으로 답변 보류 | 상용 모델 연결, 모든 개별 사건 답변은 검증 밖 |

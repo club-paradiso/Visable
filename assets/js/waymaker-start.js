@@ -45,6 +45,58 @@
     if (key) b.dataset.wmChoice=key;
     return b;
   }
+  // The preview lives only while a draft is open. It never calls sendAi,
+  // updates the conversation or hands the question text to another page.
+  let resetLocal = () => {};
+  function localHelp(parent, lang) {
+    const options = window.WaymakerOptions;
+    if (!options || !window.VisableHasIdentifier) return;
+    const panel = node('details',parent);
+    panel.id='wmLocal';
+    panel.hidden=true;
+    panel.lang=lang;
+    panel.dir=lang==='ar'?'rtl':'ltr';
+    const toggle=node('summary',panel,options.copy(lang).beforeSend);
+    const results=node('div',panel);
+    const eligible = () => {
+      const value=input.value.trim();
+      return value && value.length<=MAX_CHARS && !input.disabled &&
+        !document.body.classList.contains('wm-conversing') &&
+        !window.VisableHasIdentifier(value);
+    };
+    resetLocal = () => {
+      panel.open=false;
+      panel.hidden=true;
+      results.replaceChildren();
+    };
+    function sync(event) {
+      resetLocal();
+      if (!event?.isComposing && eligible()) panel.hidden=false;
+    }
+    panel.addEventListener('toggle',()=>{
+      results.replaceChildren();
+      if (!panel.open || !eligible()) return;
+      options.show(results,input.value.trim(),lang,'local');
+      if (!results.firstElementChild) {
+        resetLocal();
+        return;
+      }
+      // Only a deliberate expansion scrolls. Stay on the summary so the
+      // next Tab or screen-reader swipe reaches the first local option.
+      panel.scrollIntoView({block:'nearest',behavior:'instant'});
+    });
+    panel.addEventListener('keydown',event=>{
+      if (event.key==='Escape' && panel.open) {
+        event.preventDefault();
+        panel.open=false;
+        toggle.focus();
+      }
+    });
+    input.addEventListener('input',sync);
+    input.addEventListener('compositionend',sync);
+    window.addEventListener('pageshow',sync);
+    sync();
+  }
   function setup() {
     const lang=document.documentElement.lang;
     const words=strings(),tr=key=>window.VisableEasyText(lang,key);
@@ -117,6 +169,7 @@
     document.querySelector('.chat-input-area').after(starts);
     const note=document.getElementById('wmLanguageNote');
     document.querySelector('.chat-input-area').append(note);
+    localHelp(starts,lang);
     const section=node('div',starts);
     section.className='wm-situations';
     section.setAttribute('role','group');section.setAttribute('aria-label',tr('goal'));
@@ -172,7 +225,7 @@
     if (p && window.WaymakerWorkspace?.privacyNotice) {
       p.textContent=WaymakerWorkspace.privacyNotice(lang);
       p.id='wmPrivacy';
-      input.setAttribute('aria-describedby','wmPrivacy');
+      input.setAttribute('aria-describedby','wmPrivacy charCount');
     }
     input.placeholder=tr('stay');
     updateCharCounter();
@@ -184,6 +237,7 @@
     selection(text) {return selected && text===lastDraft ? {...selected}:null;},
     reading:()=>userScrolled,
     beforeSend() {
+      resetLocal();
       // A subsequent send replaces the editable draft. Older failures must
       // no longer claim the same question is waiting to be sent.
       for(const el of document.querySelectorAll('.wm-edit-draft,.wm-kept-draft'))el.remove();

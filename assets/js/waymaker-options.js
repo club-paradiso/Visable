@@ -14,25 +14,27 @@
     'keep',
     'useStatus',
     'skipStatus',
+    'beforeSend',
+    'localNote',
   ];
   const rows = {
-    ko: '답변을 받지 못했어요|질문 확인·수정|직접 확인하는 방법|연결을 확인하고 다시 시도해 주세요.|응답이 늦어 대기를 중지했어요.|잠시 후 다시 시도해 주세요.|공식 매뉴얼|서류 설명|질문을 입력창에 남겨 두었어요.|현재 체류자격에 {code} 입력|코드 없이 계속',
-    en: 'We couldn’t get an answer|Review or edit question|Check on your own|Check your connection and try again.|We stopped waiting for a response.|Please try again later.|Official manual|Document details|Your question is still in the input box.|Use {code} as the current status|Continue without a code',
+    ko: '답변을 받지 못했어요|질문 확인·수정|직접 확인하는 방법|연결을 확인하고 다시 시도해 주세요.|응답이 늦어 대기를 중지했어요.|잠시 후 다시 시도해 주세요.|공식 매뉴얼|서류 설명|질문을 입력창에 남겨 두었어요.|현재 체류자격에 {code} 입력|코드 없이 계속|전송하지 않고 절차 찾기|전송 없이 이 기기에서 찾은 안내 경로입니다. 질문을 고치면 다시 찾을 수 있어요.',
+    en: 'We couldn’t get an answer|Review or edit question|Check on your own|Check your connection and try again.|We stopped waiting for a response.|Please try again later.|Official manual|Document details|Your question is still in the input box.|Use {code} as the current status|Continue without a code|Find steps without sending|These links were found on this device. Edit your question to start again.',
     'zh-CN':
-      '未能获取回答|查看或修改问题|自行查询|请检查网络连接后重试。|等待回复超时。|请稍后重试。|官方手册|文件说明|问题保留在输入框中。|将 {code} 作为当前居留资格|不填代码，继续',
+      '未能获取回答|查看或修改问题|自行查询|请检查网络连接后重试。|等待回复超时。|请稍后重试。|官方手册|文件说明|问题保留在输入框中。|将 {code} 作为当前居留资格|不填代码，继续|不发送问题，查看办理步骤|这些链接是在本机上查找的。修改问题即可重新查找。',
     'zh-TW':
-      '未能取得回答|查看或修改問題|自行查詢|請檢查網路連線後重試。|等待回覆逾時。|請稍後再試。|官方手冊|文件說明|問題保留在輸入框中。|將 {code} 作為目前居留資格|不填代碼，繼續',
-    ja: '回答を取得できませんでした|質問を確認・修正|自分で確認する|接続を確認して再度お試しください。|応答を待つ時間を超えました。|しばらくしてから再度お試しください。|公式マニュアル|書類の説明|質問は入力欄に残っています。|現在の在留資格に {code} を使う|コードなしで続ける',
-    vi: 'Chưa nhận được câu trả lời|Xem hoặc sửa câu hỏi|Tự kiểm tra|Kiểm tra kết nối rồi thử lại.|Đã hết thời gian chờ phản hồi.|Vui lòng thử lại sau.|Sổ tay chính thức|Chi tiết giấy tờ|Câu hỏi vẫn còn trong ô nhập.|Dùng {code} làm tư cách lưu trú hiện tại|Tiếp tục mà không cần mã',
-    id: 'Belum mendapat jawaban|Periksa atau ubah pertanyaan|Periksa sendiri|Periksa koneksi Anda dan coba lagi.|Waktu tunggu jawaban habis.|Coba lagi nanti.|Panduan resmi|Rincian dokumen|Pertanyaan masih ada di kolom isian.|Gunakan {code} sebagai status saat ini|Lanjutkan tanpa kode',
-    tl: 'Hindi nakuha ang sagot|Suriin o baguhin ang tanong|Tingnan mismo|Suriin ang koneksyon at subukang muli.|Tapos na ang paghihintay ng sagot.|Subukang muli mamaya.|Opisyal na manwal|Detalye ng dokumento|Nasa kahon pa rin ang tanong mo.|Gamitin ang {code} bilang kasalukuyang katayuan|Magpatuloy nang walang code',
-    ru: 'Не удалось получить ответ|Проверить или изменить вопрос|Проверить самостоятельно|Проверьте соединение и повторите попытку.|Время ожидания ответа истекло.|Повторите попытку позже.|Официальное руководство|Описание документа|Вопрос остался в поле ввода.|Использовать {code} как текущий статус|Продолжить без кода',
-    fr: 'Réponse indisponible|Relire ou modifier la question|Vérifier par vous-même|Vérifiez votre connexion et réessayez.|Le délai de réponse est dépassé.|Veuillez réessayer plus tard.|Manuel officiel|Détails du document|Votre question reste dans le champ de saisie.|Utiliser {code} comme statut actuel|Continuer sans code',
-    es: 'No se recibió una respuesta|Revisar o editar la pregunta|Consultar por tu cuenta|Comprueba la conexión y vuelve a intentarlo.|Se agotó el tiempo de espera.|Vuelve a intentarlo más tarde.|Manual oficial|Detalles del documento|Tu pregunta sigue en el campo de texto.|Usar {code} como situación de estancia actual|Continuar sin código',
-    ar: 'تعذر الحصول على إجابة|مراجعة السؤال أو تعديله|تحقق بنفسك|تحقق من الاتصال وحاول مرة أخرى.|انتهت مهلة انتظار الرد.|يرجى المحاولة لاحقًا.|الدليل الرسمي|تفاصيل الوثيقة|لا يزال سؤالك في مربع الإدخال.|استخدام {code} كنوع الإقامة الحالي|المتابعة دون رمز',
-    de: 'Keine Antwort erhalten|Frage prüfen oder ändern|Selbst nachsehen|Prüfen Sie die Verbindung und versuchen Sie es erneut.|Die Wartezeit ist abgelaufen.|Bitte versuchen Sie es später erneut.|Offizielles Handbuch|Angaben zum Dokument|Ihre Frage steht noch im Eingabefeld.|{code} als aktuellen Status verwenden|Ohne Code fortfahren',
-    tr: 'Yanıt alınamadı|Soruyu incele veya düzenle|Kendiniz kontrol edin|Bağlantınızı kontrol edip tekrar deneyin.|Yanıt bekleme süresi doldu.|Lütfen daha sonra tekrar deneyin.|Resmî kılavuz|Belge ayrıntıları|Sorunuz hâlâ giriş alanında.|Mevcut statü olarak {code} kullan|Kod olmadan devam et',
-    uk: 'Не вдалося отримати відповідь|Перевірити чи змінити запитання|Перевірити самостійно|Перевірте з’єднання та повторіть спробу.|Час очікування відповіді вичерпано.|Повторіть спробу пізніше.|Офіційний посібник|Опис документа|Запитання залишилося в полі введення.|Використати {code} як поточний статус|Продовжити без коду',
+      '未能取得回答|查看或修改問題|自行查詢|請檢查網路連線後重試。|等待回覆逾時。|請稍後再試。|官方手冊|文件說明|問題保留在輸入框中。|將 {code} 作為目前居留資格|不填代碼，繼續|不傳送問題，查看辦理步驟|這些連結是在本機上查找的。修改問題即可重新查找。',
+    ja: '回答を取得できませんでした|質問を確認・修正|自分で確認する|接続を確認して再度お試しください。|応答を待つ時間を超えました。|しばらくしてから再度お試しください。|公式マニュアル|書類の説明|質問は入力欄に残っています。|現在の在留資格に {code} を使う|コードなしで続ける|送信せずに手続きを探す|この端末で案内先を探しました。質問を編集すると探し直せます。',
+    vi: 'Chưa nhận được câu trả lời|Xem hoặc sửa câu hỏi|Tự kiểm tra|Kiểm tra kết nối rồi thử lại.|Đã hết thời gian chờ phản hồi.|Vui lòng thử lại sau.|Sổ tay chính thức|Chi tiết giấy tờ|Câu hỏi vẫn còn trong ô nhập.|Dùng {code} làm tư cách lưu trú hiện tại|Tiếp tục mà không cần mã|Tìm thủ tục mà không gửi câu hỏi|Các liên kết này được tìm ngay trên thiết bị. Sửa câu hỏi để tìm lại.',
+    id: 'Belum mendapat jawaban|Periksa atau ubah pertanyaan|Periksa sendiri|Periksa koneksi Anda dan coba lagi.|Waktu tunggu jawaban habis.|Coba lagi nanti.|Panduan resmi|Rincian dokumen|Pertanyaan masih ada di kolom isian.|Gunakan {code} sebagai status saat ini|Lanjutkan tanpa kode|Cari langkah tanpa mengirim|Tautan ini ditemukan di perangkat ini. Ubah pertanyaan untuk mencari lagi.',
+    tl: 'Hindi nakuha ang sagot|Suriin o baguhin ang tanong|Tingnan mismo|Suriin ang koneksyon at subukang muli.|Tapos na ang paghihintay ng sagot.|Subukang muli mamaya.|Opisyal na manwal|Detalye ng dokumento|Nasa kahon pa rin ang tanong mo.|Gamitin ang {code} bilang kasalukuyang katayuan|Magpatuloy nang walang code|Hanapin ang mga hakbang nang hindi ipinapadala|Dito sa device hinanap ang mga link. Baguhin ang tanong para maghanap muli.',
+    ru: 'Не удалось получить ответ|Проверить или изменить вопрос|Проверить самостоятельно|Проверьте соединение и повторите попытку.|Время ожидания ответа истекло.|Повторите попытку позже.|Официальное руководство|Описание документа|Вопрос остался в поле ввода.|Использовать {code} как текущий статус|Продолжить без кода|Найти шаги без отправки вопроса|Ссылки найдены на этом устройстве. Измените вопрос для нового поиска.',
+    fr: 'Réponse indisponible|Relire ou modifier la question|Vérifier par vous-même|Vérifiez votre connexion et réessayez.|Le délai de réponse est dépassé.|Veuillez réessayer plus tard.|Manuel officiel|Détails du document|Votre question reste dans le champ de saisie.|Utiliser {code} comme statut actuel|Continuer sans code|Chercher sans envoyer la question|Ces liens ont été trouvés sur votre appareil. Modifiez la question pour relancer la recherche.',
+    es: 'No se recibió una respuesta|Revisar o editar la pregunta|Consultar por tu cuenta|Comprueba la conexión y vuelve a intentarlo.|Se agotó el tiempo de espera.|Vuelve a intentarlo más tarde.|Manual oficial|Detalles del documento|Tu pregunta sigue en el campo de texto.|Usar {code} como situación de estancia actual|Continuar sin código|Buscar pasos sin enviar la pregunta|Estos enlaces se buscaron en tu dispositivo. Edita la pregunta para volver a buscar.',
+    ar: 'تعذر الحصول على إجابة|مراجعة السؤال أو تعديله|تحقق بنفسك|تحقق من الاتصال وحاول مرة أخرى.|انتهت مهلة انتظار الرد.|يرجى المحاولة لاحقًا.|الدليل الرسمي|تفاصيل الوثيقة|لا يزال سؤالك في مربع الإدخال.|استخدام {code} كنوع الإقامة الحالي|المتابعة دون رمز|البحث عن الخطوات دون إرسال السؤال|عثرنا على هذه الروابط على جهازك. عدّل السؤال للبحث مجددًا.',
+    de: 'Keine Antwort erhalten|Frage prüfen oder ändern|Selbst nachsehen|Prüfen Sie die Verbindung und versuchen Sie es erneut.|Die Wartezeit ist abgelaufen.|Bitte versuchen Sie es später erneut.|Offizielles Handbuch|Angaben zum Dokument|Ihre Frage steht noch im Eingabefeld.|{code} als aktuellen Status verwenden|Ohne Code fortfahren|Schritte finden, ohne die Frage zu senden|Diese Links wurden auf Ihrem Gerät ermittelt. Ändern Sie die Frage, um erneut zu suchen.',
+    tr: 'Yanıt alınamadı|Soruyu incele veya düzenle|Kendiniz kontrol edin|Bağlantınızı kontrol edip tekrar deneyin.|Yanıt bekleme süresi doldu.|Lütfen daha sonra tekrar deneyin.|Resmî kılavuz|Belge ayrıntıları|Sorunuz hâlâ giriş alanında.|Mevcut statü olarak {code} kullan|Kod olmadan devam et|Soruyu göndermeden adımları bul|Bu bağlantılar cihazınızda bulundu. Yeniden aramak için soruyu değiştirin.',
+    uk: 'Не вдалося отримати відповідь|Перевірити чи змінити запитання|Перевірити самостійно|Перевірте з’єднання та повторіть спробу.|Час очікування відповіді вичерпано.|Повторіть спробу пізніше.|Офіційний посібник|Опис документа|Запитання залишилося в полі введення.|Використати {code} як поточний статус|Продовжити без коду|Знайти кроки без надсилання запитання|Посилання знайдено на цьому пристрої. Щоб шукати знову, змініть запитання.',
   };
   const labels = new Map(
     Object.entries(rows).map(([lang, row]) => {
@@ -137,20 +139,23 @@
     const words = copy(lang);
     const labels = window.PrepCopy?.[lang] || window.PrepCopy?.en;
     const tasks = window.PrepGuideCopy?.[lang] || window.PrepGuideCopy?.en;
-    const root = node(card, 'section', '', 'wm-continue');
+    const preview = kind === 'local';
+    const root = node(card, preview ? 'div' : 'section', '', preview ? 'wm-local-body' : 'wm-continue');
     root.lang = lang;
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    const edit = node(root, 'button', words.edit, 'wm-edit-draft');
-    edit.type = 'button';
-    const input = document.getElementById('aiQ');
-    edit.onclick = () => {
-      // Do not resend, resurrect an old draft, or overwrite a later question.
-      if (input.disabled) return;
-      input.focus({ preventScroll: true });
-      input.scrollIntoView({ block: 'center' });
-    };
+    if (!preview) {
+      const edit = node(root, 'button', words.edit, 'wm-edit-draft');
+      edit.type = 'button';
+      const input = document.getElementById('aiQ');
+      edit.onclick = () => {
+        // Do not resend, resurrect an old draft, or overwrite a later question.
+        if (input.disabled) return;
+        input.focus({ preventScroll: true });
+        input.scrollIntoView({ block: 'center' });
+      };
+    }
     const region = node(root, 'div', '', 'wm-suggestions');
-    node(region, 'h3', words.local);
+    if (!preview) node(region, 'h3', words.local);
     const body = node(region, 'div');
     const launch = (to, name, params) => {
       const link = node(body, 'a', name);
@@ -269,6 +274,7 @@
       }
     }
     render(first);
+    if (preview) node(root, 'p', words.localNote, 'wm-local-note');
   }
   const procedures = new Map([
     ['체류기간 연장허가', 'extension'],
