@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Welches Foto brauchen Sie?",
   "passportPhotoGuide": "Fragen Sie die ausstellende Behörde nach den Vorgaben für das Passfoto. Für einen Aufenthalt in Korea beachten Sie die Fotovorgaben des jeweiligen Antrags.",
   "passportPhoto": "Foto für den Aufenthaltsantrag",
-  "passportDocument": "Reisepass im Original und als Kopie"
+  "passportDocument": "Reisepass im Original und als Kopie",
+  "matchResults": "Suchergebnisse",
+  "matchFilter": "Ergebnistyp",
+  "matchWhat": "Für wen gilt das Verfahren und wie läuft der Antrag ab?",
+  "matchDocs": "Dokumente vorbereiten",
+  "matchEvidence": "Handbücher und Rechtsgrundlagen",
+  "matchLimit": "Prüfen Sie zunächst die Bedingungen.",
+  "matchNo": "Dieses Verfahren gilt hier nicht.",
+  "matchBase": "Allgemeine Hinweise. Die Bedingungen können je nach Unterkategorie abweichen.",
+  "matchCard": "Aufenthaltskarte ersetzen",
+  "matchAddress": "Adressänderung melden",
+  "matchChanges": "Änderungen der Registrierungsdaten melden",
+  "matchDigital": "Elektronisches Visum",
+  "matchWork": "Arbeitsplatzwechsel melden",
+  "matchProgram": "Änderung der Programmbedingungen"
 }

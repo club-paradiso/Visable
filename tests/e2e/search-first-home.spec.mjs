@@ -10,6 +10,7 @@
 //   * history and resilience: Back/Forward/refresh, rapid successive queries,
 //     language switch, slow or missing suggestion index, backend and AI down;
 //   * privacy: typing sends nothing over the network.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 async function bootHome(page, url = '/index.html') {
@@ -559,6 +560,12 @@ test.describe('phone search sheet and result reading', () => {
     await expect(page.locator('body')).toHaveClass(/cs-hdr-away/);
     await page.locator('#q').focus();
     await expect(page.locator('body')).not.toHaveClass(/cs-hdr-away/);
+    const matches = page.locator('#sgMatches .sr-row');
+    await expect(matches.first()).toBeVisible();
+    const heights = await matches.evaluateAll(els => els.map(e=>e.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(1);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(48);
+    await openGuidance(page);
     // next steps are full-width rows a thumb can hit
     const rows = await page.locator('#statusGuidance .sg-next li > a, #statusGuidance .sg-next li > button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
     expect(rows.length).toBeGreaterThan(1);

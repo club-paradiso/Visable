@@ -1,3 +1,4 @@
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({page}) => {
@@ -21,13 +22,21 @@ test('free text stays out of the URL and restores after back, forward and reload
   const q = '주소 변경 신고 SYNTHETIC_TOKEN';
   await input.fill(q);
   await input.press('Enter');
+  await expect(page.locator('#sgMatches [data-result=form]')).toHaveAttribute('href','form-helper.html?procedure=residence_report&from=search');
+  await openGuidance(page);
   const form = page.locator('#statusGuidance .sg-next a[href^="form-helper"]');
   await expect(form).toHaveAttribute('href', 'form-helper.html?procedure=residence_report&from=search');
   expect(page.url()).not.toContain('SYNTHETIC_TOKEN');
   await page.goBack();
+  await expect(page.locator('#sgMatches')).toBeVisible();
+  await expect(page.locator('#q')).toHaveValue(q);
+  await page.goBack();
   await expect(input).toBeVisible();
   await page.goForward();
   await expect(page.locator('#q')).toHaveValue(q);
+  await expect(page.locator('#sgMatches')).toBeVisible();
+  await page.goForward();
+  await expect(form).toBeVisible();
   await page.reload();
   await expect(page.locator('#q')).toHaveValue(q);
   expect(urls.some(url=>url.includes('SYNTHETIC_TOKEN'))).toBe(false);
@@ -57,6 +66,7 @@ test('a fresh navigation to the same home URL does not reapply a private search'
   await expect(input).toBeVisible();
   await input.fill('D-2 연장');
   await input.press('Enter');
+  await openGuidance(page);
   await expect(page.locator('#sgAnswerTitle')).toContainText('D-2');
   await expect(page.locator('#q')).toHaveValue('D-2 연장');
 });

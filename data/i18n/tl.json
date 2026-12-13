@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Anong larawan ang kailangan mo?",
   "passportPhotoGuide": "Para sa larawan sa pasaporte, tanungin ang nag-iisyu nito. Para sa pananatili sa Korea, tingnan ang gabay sa partikular na aplikasyon.",
   "passportPhoto": "Larawan para sa aplikasyon sa pananatili",
-  "passportDocument": "Orihinal at kopya ng pasaporte"
+  "passportDocument": "Orihinal at kopya ng pasaporte",
+  "matchResults": "Mga resulta",
+  "matchFilter": "Uri ng resulta",
+  "matchWhat": "Alamin kung sino ang saklaw at paano mag-apply.",
+  "matchDocs": "Mga dokumentong ihahanda",
+  "matchEvidence": "Mga gabay at batayang legal",
+  "matchLimit": "Suriin muna ang mga kondisyon.",
+  "matchNo": "Hindi angkop ang prosesong ito.",
+  "matchBase": "Pangkalahatang gabay ito. Maaaring mag-iba ang mga kondisyon ayon sa uri.",
+  "matchCard": "Pagpapalit ng residence card",
+  "matchAddress": "Mag-ulat ng pagbabago ng tirahan",
+  "matchChanges": "Iulat ang pagbabago sa rehistro",
+  "matchDigital": "Elektronikong visa",
+  "matchWork": "Iulat ang paglipat ng lugar ng trabaho",
+  "matchProgram": "Pagbabago sa mga kondisyon ng programa"
 }

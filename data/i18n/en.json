@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Which photo do you need?",
   "passportPhotoGuide": "For a passport photo, ask the issuing authority about its specifications. For an immigration application in Korea, check that procedure’s photo instructions.",
   "passportPhoto": "ID photo for a stay application",
-  "passportDocument": "Passport originals and copies"
+  "passportDocument": "Passport originals and copies",
+  "matchResults": "Search results",
+  "matchFilter": "Result type",
+  "matchWhat": "Check who this applies to and how to apply.",
+  "matchDocs": "Documents to prepare",
+  "matchEvidence": "Manuals and legal sources",
+  "matchLimit": "Check the conditions first.",
+  "matchNo": "This procedure does not apply.",
+  "matchBase": "This is general guidance. Conditions may vary by subtype.",
+  "matchCard": "Replace a residence card",
+  "matchAddress": "Report a change of address",
+  "matchChanges": "Report changes to registration details",
+  "matchDigital": "Electronic visa",
+  "matchWork": "Report a change of workplace",
+  "matchProgram": "Change of program conditions"
 }

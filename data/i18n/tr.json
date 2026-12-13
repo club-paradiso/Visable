@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Hangi fotoğrafı hazırlıyorsunuz?",
   "passportPhotoGuide": "Pasaport fotoğrafı için belgeyi düzenleyen kuruma danışın. Kore’de ikamet işlemleri için ilgili başvurunun fotoğraf koşullarını inceleyin.",
   "passportPhoto": "İkamet başvurusu için vesikalık",
-  "passportDocument": "Pasaport aslı ve kopyası"
+  "passportDocument": "Pasaport aslı ve kopyası",
+  "matchResults": "Arama sonuçları",
+  "matchFilter": "Sonuç türü",
+  "matchWhat": "Kimler için geçerli olduğunu ve başvuru yolunu öğrenin.",
+  "matchDocs": "Hazırlanacak belgeler",
+  "matchEvidence": "Kılavuzlar ve yasal dayanaklar",
+  "matchLimit": "Önce koşulları kontrol edin.",
+  "matchNo": "Bu işlem geçerli değil.",
+  "matchBase": "Genel bilgilerdir. Koşullar alt türe göre değişebilir.",
+  "matchCard": "İkamet kartını yeniden çıkarma",
+  "matchAddress": "Adres değişikliği bildirimi",
+  "matchChanges": "Kayıt bilgileri değişikliği bildirimi",
+  "matchDigital": "Elektronik vize",
+  "matchWork": "İş yeri değişikliği bildirimi",
+  "matchProgram": "Program koşullarında değişiklik"
 }

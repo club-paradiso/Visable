@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "您需要哪种照片？",
   "passportPhotoGuide": "护照照片的规格请向签发机关确认。在韩国办理居留业务时，请查看该业务的证件照要求。",
   "passportPhoto": "居留申请证件照",
-  "passportDocument": "护照原件与复印件"
+  "passportDocument": "护照原件与复印件",
+  "matchResults": "搜索结果",
+  "matchFilter": "结果类型",
+  "matchWhat": "查看适用对象和申请方法。",
+  "matchDocs": "准备材料",
+  "matchEvidence": "手册与法律依据",
+  "matchLimit": "请先核对适用条件。",
+  "matchNo": "不适用此手续。",
+  "matchBase": "这是通用指南。具体条件可能因细分类别而异。",
+  "matchCard": "补发外国人登录证",
+  "matchAddress": "申报居住地变更",
+  "matchChanges": "申报登录事项变更",
+  "matchDigital": "电子签证",
+  "matchWork": "申报工作地点变更",
+  "matchProgram": "项目条件变更"
 }

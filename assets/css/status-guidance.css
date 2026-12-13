@@ -141,8 +141,8 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-doc-form-rec { border-style: dashed; color: var(--cs-muted); background: transparent; }
 .sg-doc-prep-note { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: var(--cs-muted); word-break: keep-all; }
 /* Secondary drill-down only; the primary result already shows its baseline documents. */
-.sg-doc-deep-link { margin: 14px 0 0; font-size: 13px; line-height: 1.6; }
-.sg-doc-deep-link a { color: var(--cs-green); text-decoration: underline; text-underline-offset: 3px; }
+.sg-doc-deep-link { margin: 8px 0 0; font-size: 16px; line-height: 1.6; }
+.sg-doc-deep-link a { display:inline-flex; align-items:center; min-height:44px; color: var(--cs-green); text-decoration: underline; text-underline-offset: 3px; }
 .sg-notes { list-style: disc; padding-left: 20px; margin-top: 14px; }
 .sg-notes li { font-size: 14px; color: var(--cs-muted); line-height: 1.6; margin: 3px 0; word-break: keep-all; }
 .sg-reason { margin-top: 18px; }
@@ -295,7 +295,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-evidence-details > summary::after { mar
 
 /* B/C · answer */
 .sg-answer { margin-top: 20px; }
-.sg-answer .sg-kicker { margin-bottom: 4px; }
+.sg-answer .sg-kicker { display:block; margin-bottom: 4px; }
 .sg-summary { margin-top: 12px; }
 .sg-facts { margin-top: 16px; padding: 12px 0; }
 .sg-answer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -395,7 +395,8 @@ html .sg[dir="ltr"] { text-align: left; }
    Identity → overview (confirmed · conditional · check in source) → sections →
    actions → evidence. Reading width is capped; special schemes and fee law sit
    behind disclosures; every action is a labelled 44px+ row. Tokens: --cs-*. */
-#statusGuidance.sg { max-width: 820px; }
+/* Measurement and focus follow a layout change in the same frame. */
+#statusGuidance.sg { max-width: 820px; transition-property:none; }
 
 /* B · overview */
 .sg-overview { margin-top: 22px; padding: 16px 18px 14px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-row); }
@@ -532,3 +533,40 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg-no-status .sg-code-form {margin-top:14px}
 .sg-recovery {display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px}
 .sg-recovery a {min-inline-size:44px;min-block-size:44px;align-items:center}
+
+/* The contents of a guide load into their own history entry after selection. */
+.sr-choices {text-align:start; margin-top:12px; overflow-wrap:anywhere;}
+.sr-head {display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--cs-line)}
+.sr-head select {font:inherit;font-size:16px;min-height:44px;max-width:100%;border:1px solid var(--cs-line);border-radius:8px;background:var(--cs-bg);color:var(--cs-ink);padding:4px 8px}
+.sr-head h2 {font-size:20px;line-height:1.3}
+.sr-list .sr-row {
+  display:grid;grid-template-columns:minmax(0,1fr) auto 10px;gap:12px;align-items:center;
+  width:100%;min-height:60px;padding:14px 4px 14px 0;color:var(--cs-ink);background:transparent;
+  border:0;border-bottom:1px solid var(--cs-line);border-radius:0;text-decoration:none;text-align:start;line-height:1.45;
+}
+.sr-row::after {content:"";border:solid var(--cs-green);border-width:0 1.5px 1.5px 0;width:7px;height:7px;transform:rotate(-45deg)}
+.sr-choices[dir="rtl"] .sr-row::after {transform:rotate(135deg)}
+.sr-row strong {font-weight:630;font-size:17px}
+.sr-tip {display:block;color:var(--cs-muted);font-size:16px;margin-top:4px}
+.sr-check .sr-tip {color:var(--cs-ink);font-weight:560}
+.sr-type {font-size:14px;color:var(--cs-muted);max-width:clamp(76px,24vw,156px)}
+.sr-row:hover strong,.sr-row:focus-visible strong {color:var(--cs-green);text-decoration:underline}
+.sr-context {
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin-bottom:14px;
+  font-size:16px;line-height:1.45;overflow-wrap:anywhere;text-align:start;
+}
+.sg .sr-context .sr-jump {margin:0;min-height:44px;font-size:15px}
+.sg .sr-context[dir="rtl"] .sr-jump::before {content:"→"}
+.sr-ref {flex:1 1 148px;font-weight:600;text-align:end}
+.sr-ref bdi {margin-inline-end:.4em}
+.sr-ref .sr-scope {display:block;margin-top:6px;text-align:start;font-weight:400}
+.sr-context:has(.sr-scope) .sr-ref {flex-basis:100%;text-align:start}
+.sg .sg-interp:has(.sr-return) {flex-wrap:wrap}
+.sg .sg-interp .sr-return {min-height:44px}
+.sg .sr-return + .sg-interp-text {flex-basis:65%}
+.sg :is(#sgMatchesTitle,#sgDocsTitle,#sgFeeTitle,#sgEvidence summary){scroll-margin-top:24px}
+@media(max-width:500px) {
+  .sr-list .sr-row {gap:10px;min-height:56px}
+  .sg .sr-return + .sg-interp-text {flex-basis:74%;order:1}
+  .sg .sr-return {margin-inline-end:0}
+}

@@ -409,7 +409,7 @@ body[data-theme="dark"] .cs-tool:hover .cs-icon-circle .cs-icon { filter: none; 
   #civicPageDialog pre { padding: 16px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .civic-refresh *, .civic-refresh *::before, .civic-refresh *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .civic-refresh *, .civic-refresh *::before, .civic-refresh *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: 0s !important; }
 }
 
 /* ---- one global language control (home nav + searched header) ---- */
@@ -491,7 +491,14 @@ html[dir="rtl"] .cs-boot-failed, html[dir="rtl"] .cs-noscript { border-left: 1px
    search clear button would add a box and a second × inside it. */
 .civic-refresh.searched #q { --vp-focus: 0 0 0 0 transparent; }
 .civic-refresh.searched #q:focus-visible { outline: none; }
-.civic-refresh.searched #q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.civic-refresh.searched #q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display:none; }
+.civic-refresh.searched .sbar :is(.sbar-go,.xb) {
+  flex:0 0 44px;min-width:44px;min-height:44px;padding:0;justify-content:center;align-items:center;
+}
+.civic-refresh.searched .sbar .xb.v { display:flex; }
+html[dir="rtl"] .civic-refresh.searched .sbar-icon { left:auto;right:1rem; }
+html[dir="rtl"] .civic-refresh.searched #q { padding-inline:2.7rem .5rem; }
+html[dir="rtl"] .civic-refresh.searched .sbar-go svg { transform:scaleX(-1); }
 
 /* ---- phones ---- */
 @media (max-width: 680px) {

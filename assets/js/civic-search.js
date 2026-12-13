@@ -1757,6 +1757,17 @@
     // Phones, result page: the sticky search header slides away while reading down and returns on
     // any upward scroll or when focus enters it, so the answer gets the screen.
     var lastY = window.scrollY || 0, ticking = false, header = document.getElementById('hero');
+    // Explicit section navigation is not a reading gesture. Keep the
+    // header stable until the next user scroll, including on iOS where a
+    // focus-induced scroll could slide it over the return link mid-tap.
+    window.VisableCivicSearch.alignReading = function (section) {
+      document.body.classList.remove('cs-hdr-away');
+      var pinned = header && ['sticky','fixed'].includes(getComputedStyle(header).position);
+      var offset = pinned ? header.offsetHeight : 0;
+      var top = Math.max(0, section.getBoundingClientRect().top + window.scrollY - offset - 16);
+      window.scrollTo({top:top,behavior:'instant'});
+      lastY = window.scrollY;
+    };
     function syncHeader() {
       ticking = false;
       var y = window.scrollY || 0, dy = y - lastY;

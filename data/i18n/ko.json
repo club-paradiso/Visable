@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "어떤 사진을 준비하시나요?",
   "passportPhotoGuide": "여권 발급용 사진은 발급 기관에 규격을 확인하세요. 한국 체류 업무의 증명사진은 해당 신청의 안내를 따르세요.",
   "passportPhoto": "체류 업무용 증명사진",
-  "passportDocument": "여권 원본과 사본"
+  "passportDocument": "여권 원본과 사본",
+  "matchResults": "검색 결과",
+  "matchFilter": "결과 유형",
+  "matchWhat": "대상과 신청 방법을 확인하세요.",
+  "matchDocs": "준비할 서류",
+  "matchEvidence": "매뉴얼과 법적 근거",
+  "matchLimit": "적용 조건을 먼저 확인하세요.",
+  "matchNo": "이 절차는 해당되지 않아요.",
+  "matchBase": "공통 안내예요. 세부 유형에 따라 조건이 달라질 수 있어요.",
+  "matchCard": "외국인등록증 재발급",
+  "matchAddress": "체류지 변경 신고",
+  "matchChanges": "등록사항 변경신고",
+  "matchDigital": "전자사증",
+  "matchWork": "근무처 변경 신고",
+  "matchProgram": "프로그램 조건 변경"
 }

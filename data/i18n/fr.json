@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Quelle photo vous faut-il ?",
   "passportPhotoGuide": "Pour une photo de passeport, renseignez-vous auprès du service qui le délivre. Pour une démarche de séjour en Corée, suivez les consignes de la démarche.",
   "passportPhoto": "Photo d’identité pour le séjour",
-  "passportDocument": "Original et copie du passeport"
+  "passportDocument": "Original et copie du passeport",
+  "matchResults": "Résultats",
+  "matchFilter": "Type de résultat",
+  "matchWhat": "Vérifiez qui est concerné et comment faire la demande.",
+  "matchDocs": "Documents à préparer",
+  "matchEvidence": "Guides et bases légales",
+  "matchLimit": "Vérifiez d’abord les conditions.",
+  "matchNo": "Cette démarche ne s’applique pas.",
+  "matchBase": "Informations générales. Les conditions peuvent varier selon la sous-catégorie.",
+  "matchCard": "Remplacement de la carte de séjour",
+  "matchAddress": "Déclaration de changement d’adresse",
+  "matchChanges": "Modification des données d’enregistrement",
+  "matchDigital": "Visa électronique",
+  "matchWork": "Déclaration de changement de lieu de travail",
+  "matchProgram": "Modification des conditions du programme"
 }

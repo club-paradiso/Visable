@@ -42,6 +42,25 @@ function run(query, answers = {}, lang = 'ko', overrides = {}) {
   const out = SG.renderModel(step, state, bundle);
   return { interp, route: interp.route, state, step, ...out, text: out.html.replace(/<[^>]+>/g, ' ') };
 }
+check('every Korean and English procedure label reaches its own route for each published code', () => {
+  const codes = Object.keys(bundle.codes).filter(code => /^[A-H]-[0-9]+(?:-[A-Z0-9]+)?$/.test(code));
+  assert(codes.length >= 250, 'missing status catalogue');
+  for (const code of codes) for (const procedure of bundle.procedures) for (const locale of ['ko', 'en']) {
+    const q = code + ' ' + procedure[locale];
+    const selection = SG.interpret(q, bundle);
+    assert(selection.procedure === procedure.id, q + ': ' + selection.procedure);
+  }
+});
+check('registration changes stay distinct from initial registration across dash and space variants', () => {
+  for (const q of ['Registration-information report', 'D2 Registration–information report',
+    'E-7 registration‑information report', 'Registration   information report', 'report changes to registration details']) {
+    assert(run(q).route.procedure === 'registration_info_report',q);
+  }
+  for (const q of ['D-2 Foreign resident registration','E7 registration']) {
+    assert(run(q).route.procedure === 'registration',q);
+  }
+});
+
 const groupOf = (model, ref) => (model.documentGroups.find((g) => g.items.some((d) => d.ref === ref)) || {}).key || null;
 
 /* 1. card reissue — the regression */

@@ -22,6 +22,7 @@
 //
 // The static server has no backend: /api/* is aborted so the guidance layer is
 // exercised exactly as it behaves when the backend is down.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 async function boot(page, url = '/index.html') {
@@ -45,6 +46,7 @@ async function search(page, query) {
   await page.press(sel, 'Enter');
   const sg = page.locator('#statusGuidance[data-sg-kind]');
   await expect(sg).toBeVisible({ timeout: 20_000 });
+  await openGuidance(page);
   return sg;
 }
 

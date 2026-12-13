@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "どの写真が必要ですか？",
   "passportPhotoGuide": "旅券用写真の規格は発行機関にご確認ください。韓国での在留手続き用の写真は各手続きの案内をご覧ください。",
   "passportPhoto": "在留手続きの証明写真",
-  "passportDocument": "旅券の原本とコピー"
+  "passportDocument": "旅券の原本とコピー",
+  "matchResults": "検索結果",
+  "matchFilter": "結果の種類",
+  "matchWhat": "対象者と申請方法を確認してください。",
+  "matchDocs": "準備する書類",
+  "matchEvidence": "マニュアルと法的根拠",
+  "matchLimit": "先に適用条件をご確認ください。",
+  "matchNo": "この手続きは対象外です。",
+  "matchBase": "共通の案内です。詳細な区分によって条件が異なる場合があります。",
+  "matchCard": "外国人登録証の再発給",
+  "matchAddress": "居住地変更の届出",
+  "matchChanges": "登録事項変更の届出",
+  "matchDigital": "電子査証",
+  "matchWork": "勤務先変更の届出",
+  "matchProgram": "プログラム条件の変更"
 }

@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Foto apa yang diperlukan?",
   "passportPhotoGuide": "Tanyakan syarat foto paspor kepada penerbitnya. Untuk izin tinggal di Korea, lihat petunjuk foto pada prosedur terkait.",
   "passportPhoto": "Pasfoto untuk permohonan izin tinggal",
-  "passportDocument": "Paspor asli dan salinan"
+  "passportDocument": "Paspor asli dan salinan",
+  "matchResults": "Hasil pencarian",
+  "matchFilter": "Jenis hasil",
+  "matchWhat": "Periksa siapa yang dapat mengajukan dan caranya.",
+  "matchDocs": "Dokumen yang perlu disiapkan",
+  "matchEvidence": "Panduan dan dasar hukum",
+  "matchLimit": "Periksa dahulu syarat yang berlaku.",
+  "matchNo": "Prosedur ini tidak berlaku.",
+  "matchBase": "Ini panduan umum. Syarat dapat berbeda menurut subjenis.",
+  "matchCard": "Penerbitan ulang kartu penduduk asing",
+  "matchAddress": "Lapor pindah alamat",
+  "matchChanges": "Lapor perubahan data pendaftaran",
+  "matchDigital": "Visa elektronik",
+  "matchWork": "Lapor pindah tempat kerja",
+  "matchProgram": "Perubahan ketentuan program"
 }

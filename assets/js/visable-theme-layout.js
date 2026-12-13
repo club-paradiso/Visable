@@ -63,6 +63,9 @@
     // Already in the wanted state with no new loose blocks: nothing to do.
     if (wrapped && h.getAttribute('data-vl-vt') === sig && !direct(h).some(function (el) { return !isCol(el); })) return;
     if (!wrapped && !w) return;
+    // Moving a subtree into a detached column blurs the keyboard target.
+    // Restore it on viewport changes only if nothing else claimed focus.
+    var focused = h.contains(document.activeElement) ? document.activeElement : null;
     busy = true;
     try {
       unwrap(h);
@@ -94,7 +97,12 @@
       h.appendChild(col('tail', tail));
       h.setAttribute('data-vl', plan.kind);
       h.setAttribute('data-vl-vt', sig);
-    } finally { busy = false; }
+    } finally {
+      busy = false;
+      if (focused && focused.isConnected && document.activeElement === document.body) {
+        focused.focus({ preventScroll: true });
+      }
+    }
   }
 
   function schedule() { if (!busy) (window.requestAnimationFrame || setTimeout)(apply); }

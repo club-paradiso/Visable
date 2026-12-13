@@ -1693,5 +1693,19 @@
   "passportPhotoTitle": "Bạn cần loại ảnh nào?",
   "passportPhotoGuide": "Hãy hỏi cơ quan cấp hộ chiếu về quy cách ảnh hộ chiếu. Với thủ tục lưu trú tại Hàn Quốc, xem yêu cầu ảnh của thủ tục đó.",
   "passportPhoto": "Ảnh thẻ cho hồ sơ lưu trú",
-  "passportDocument": "Bản gốc và bản sao hộ chiếu"
+  "passportDocument": "Bản gốc và bản sao hộ chiếu",
+  "matchResults": "Kết quả tìm kiếm",
+  "matchFilter": "Loại kết quả",
+  "matchWhat": "Xem đối tượng và cách nộp đơn.",
+  "matchDocs": "Giấy tờ cần chuẩn bị",
+  "matchEvidence": "Sổ tay và căn cứ pháp lý",
+  "matchLimit": "Kiểm tra điều kiện áp dụng trước.",
+  "matchNo": "Thủ tục này không áp dụng.",
+  "matchBase": "Đây là hướng dẫn chung. Điều kiện có thể khác theo loại cụ thể.",
+  "matchCard": "Cấp lại thẻ cư trú",
+  "matchAddress": "Khai báo thay đổi nơi cư trú",
+  "matchChanges": "Khai báo thay đổi thông tin đăng ký",
+  "matchDigital": "Thị thực điện tử",
+  "matchWork": "Khai báo thay đổi nơi làm việc",
+  "matchProgram": "Thay đổi điều kiện chương trình"
 }

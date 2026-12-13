@@ -12,6 +12,7 @@
 //   * a result URL (?q=) never paints the landing or the legacy list;
 //   * 390×844: interpretation, answer and one action inside the first screen;
 //   * Arabic: the page stays RTL, the guidance block is English LTR, no overflow.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 async function boot(page, url = '/index.html') {
@@ -105,6 +106,7 @@ test.describe('D-2 연장 evidence relevance', () => {
     const sg = await search(page, 'D-2 연장');
     await expect(sg.locator('.sg-interp')).toHaveAttribute('data-sg-match', 'EXACT_CODE');
     await expect(sg.locator('.sg-interp-proc')).toHaveText('체류기간 연장');
+    await openGuidance(page);
     const ev = sg.locator('#sgEvidence');
     await expect(ev).not.toHaveAttribute('open', /.*/);
     await expect(ev.locator(':scope > summary')).toContainText('공식 근거');
@@ -173,6 +175,12 @@ test.describe('density and locales', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await boot(page);
     const sg = await search(page, 'D-2 연장');
+    for (const key of ['guide','docs','source']) {
+      const box = await sg.locator('#sgMatches [data-result='+key+']').boundingBox();
+      expect(box.y + box.height, key).toBeLessThanOrEqual(844);
+    }
+    await openGuidance(page);
+    await expect(sg.locator('.sr-return')).toBeInViewport();
     for (const sel of ['.sg-interp', '#sgAnswerTitle', '.sg-answer-actions .sg-btn']) {
       const box = await sg.locator(sel).first().boundingBox();
       expect(box, sel).not.toBeNull();
@@ -188,6 +196,9 @@ test.describe('density and locales', () => {
     const sg = await search(page, 'D-2 연장');
     await expect(sg).toHaveAttribute('lang', 'en');
     await expect(sg).toHaveAttribute('dir', 'ltr');
+    await expect(sg.locator('#sgMatches')).toHaveAttribute('dir','rtl');
+    await expect(sg.locator('#sgMatchesTitle')).toHaveText('نتائج البحث');
+    await openGuidance(page);
     const answer = await sg.locator('.sg-answer').innerText();
     expect(answer).not.toMatch(/[가-힣]{2,}/);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -199,6 +210,9 @@ test.describe('density and locales', () => {
     const sg = await search(page, 'D-2 연장');
     await page.waitForLoadState('networkidle');
     await expect(page.locator('body')).toHaveAttribute('data-sg-state', 'ready');
+    await sg.locator('#sgMatches [data-result=guide]').focus();
+    await page.keyboard.press('Enter');
+    await expect(sg.locator('#sgAnswerTitle')).toBeFocused();
     const summary = sg.locator('#sgEvidence > summary');
     await summary.focus();
     await page.keyboard.press('Enter');

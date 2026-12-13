@@ -18,6 +18,7 @@
 //   * nothing scrolls horizontally on any viewport project.
 //
 // The static server has no backend: /api/* is aborted.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 const DEAD_END = '체류자격을 찾지 못했어요';
@@ -43,6 +44,7 @@ async function search(page, query) {
   await page.press(sel, 'Enter');
   const sg = page.locator('#statusGuidance[data-sg-kind]');
   await expect(sg).toBeVisible({ timeout: 20_000 });
+  await openGuidance(page);
   return sg;
 }
 

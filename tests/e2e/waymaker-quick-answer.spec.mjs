@@ -10,6 +10,7 @@
 //     rejected and the deterministic sentence stays;
 //   * fee questions answer in fee mode without calling any model;
 //   * the follow-up hands the context to ai.html and prefills the question.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 const FAITHFUL = '외국인등록증 재발급은 통합신청서에 사진 1장을 붙여 내고, 수수료 ₩35,000은 현금 또는 현금 납입 증표로 냅니다. 잃어버린 경우가 아니면 기존 등록증도 함께 냅니다.';
@@ -98,9 +99,12 @@ test.describe('deterministic Quick Answer', () => {
     await expect(sg.locator('#sgEvidence .sg-ev').first()).toBeVisible();
   });
 
-  test('a terse query gets the full guidance directly, without a Quick Answer block', async ({ page }) => {
+  test('a terse query opens full guidance from the selected result, without a Quick Answer block', async ({ page }) => {
     await boot(page);
     const sg = await search(page, '외국인등록증 재발급');
+    await expect(sg.locator('#sgMatches')).toBeVisible();
+    await expect(sg.locator('.sg-quick')).toHaveCount(0);
+    await openGuidance(page);
     await expect(sg.locator('.sg-quick')).toHaveCount(0);
     await expect(sg.locator('.sg-doc-group-required')).toBeVisible();
   });

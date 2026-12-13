@@ -151,7 +151,10 @@
   function fold(text) {
     var s = String(text == null ? '' : text);
     if (typeof s.normalize === 'function') s = s.normalize('NFKC');
-    s = s.toLowerCase();
+    // Compound words are also published with non-breaking hyphens
+    // ("Registration-information report"). Fold only Latin word
+    // boundaries. Status codes such as E-7-4 remain untouched.
+    s = s.toLowerCase().replace(/([a-z])[\s‐‑‒–—―−﹣－-]+(?=[a-z])/g, '$1 ');
     var Z = root.ParadisoZhT;
     if (Z && typeof Z.toSimplified === 'function') s = Z.toSimplified(s);
     if (typeof s.normalize === 'function') s = s.normalize('NFD').replace(/([a-z])[̀-ͯ]+/g, '$1').normalize('NFC');

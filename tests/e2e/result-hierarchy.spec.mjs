@@ -10,6 +10,7 @@
 //  never overflows horizontally, every action row is a 44px+ target, headings
 //  nest (one h2, then h3s), and the English and dark faces render the same
 //  structure. Browser back/forward restores the previous result.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 const q = (s) => '/?q=' + encodeURIComponent(s);
@@ -226,12 +227,21 @@ test.describe('structured and unknown results', () => {
     await page.locator('#civicQuery').fill('D-2 체류기간 연장');
     await page.locator('#civicSearchForm').evaluate((f) => f.requestSubmit());
     await ready(page, 'resolved');
+    await openGuidance(page);
+    await expect(page.locator('#sgAnswerTitle')).toContainText('D-2');
     await page.locator('#q').fill('F-4 체류기간 연장');
     await page.locator('#q').press('Enter');
     await ready(page, 'resolved');
+    await openGuidance(page);
     await expect(page.locator('#statusGuidance #sgAnswerTitle')).toContainText('F-4', { timeout: 15_000 });
     await page.goBack();
+    await expect(page.locator('#sgMatches [data-result=guide]')).toBeVisible();
+    await expect(page.locator('.sg-interp-code')).toContainText('F-4');
+    await page.goBack();
     await expect(page.locator('#statusGuidance #sgAnswerTitle')).toContainText('D-2', { timeout: 15_000 });
+    await page.goForward();
+    await expect(page.locator('#sgMatches [data-result=guide]')).toBeVisible();
+    await expect(page.locator('.sg-interp-code')).toContainText('F-4');
     await page.goForward();
     await expect(page.locator('#statusGuidance #sgAnswerTitle')).toContainText('F-4', { timeout: 15_000 });
   });

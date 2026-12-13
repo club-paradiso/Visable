@@ -1,6 +1,7 @@
 // "신청서" wording rule: stay-procedure rows must read "통합신청서 (신고서) [별지 제34호서식]"
 // (F-4: 재외동포(F-4) 통합신청서(별지 제1호서식)), including comma-joined rows and
 // every renderer that lists required documents. Pre-entry 사증발급 rows are left alone.
+import { openGuidance } from './helpers/open-guidance.mjs';
 import { test, expect } from '@playwright/test';
 
 const GENERIC = '통합신청서 (신고서) [별지 제34호서식]';
@@ -85,6 +86,7 @@ test('procedure-first guidance shows exact form names but keeps other official f
     const field = (await page.evaluate(() => document.body.classList.contains('searched'))) ? '#q' : '#civicQuery';
     await page.fill(field, query);
     await page.press(field, 'Enter');
+    await openGuidance(page);
     const docs = page.locator('#statusGuidance .sg-doc-name');
     await expect(docs.first()).toBeAttached({ timeout: 20_000 });
     const labels = await docs.allTextContents();

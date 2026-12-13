@@ -303,11 +303,14 @@
       }
     }
     var procHit = null;
+    // The no-router fallback must also understand the manual's printed
+    // procedure name, even if a compound word is split across lines.
+    var words = lower.replace(/([a-z])[\s-]+(?=[a-z])/g, '$1 ');
     bundle.procedures.forEach(function (p) {
       p.keywords.forEach(function (k) {
         var kl = k.toLowerCase();
         if (kl === 'arc' && !/(^|[^a-z])arc($|[^a-z])/.test(lower)) return;
-        if (lower.indexOf(kl) >= 0 && (!procHit || kl.length > procHit.len)) procHit = { id: p.id, len: kl.length, kw: k };
+        if ((lower.indexOf(kl) >= 0 || words.indexOf(kl) >= 0) && (!procHit || kl.length > procHit.len)) procHit = { id: p.id, len: kl.length, kw: k };
       });
     });
     if (procHit) { out.procedure = procHit.id; out.keywords.push(procHit.kw); }
@@ -698,7 +701,7 @@
     var parent = status ? parentOf(status) : null;
     var docRefs = {};
     (entry && entry.documents || []).forEach(function (d) { docRefs[d.ref] = true; });
-    var domain = ['visa_issuance', 'visa_issuance_confirmation', 'electronic_visa'].indexOf(procedure) >= 0 ? 'visa' : 'stay';
+    var domain = isVisaProcedure(procedure) ? 'visa' : 'stay';
     return bundle.overlays.filter(function (o) {
       var s = o.scope || {};
       if (s.domains && s.domains.indexOf(domain) < 0) return false;
@@ -1198,8 +1201,13 @@
     var detailCode = model.procedure === 'status_change' ? (model.target || model.status) : (model.status || model.target);
     if (detailProc && /^[A-H]-\d{1,2}(?:-[0-9A-Za-z]{1,8})?$/.test(String(detailCode || ''))) {
       var checklistHref = 'immigration-checklists.html?procedure=' + encodeURIComponent(detailProc) + '&code=' + encodeURIComponent(detailCode);
-      if (lang === 'en') checklistHref += '&lang=en';
-      html += '<p class="sg-doc-deep-link"><a href="' + esc(checklistHref) + '">' + (lang === 'en' ? 'Explore detailed documents by scenario' : '상황별 상세 서류 목록 살펴보기') + '</a></p>';
+      // The reference text may be English while the visitor is using a
+      // different UI locale. Carry the UI locale into the checklist.
+      var ui = root.document?.documentElement?.lang || lang;
+      if (ui !== 'ko') checklistHref += '&lang=' + encodeURIComponent(ui);
+      var label = (ui !== 'ko' && ui !== 'en' && typeof tx === 'function' && tx('nextActionDocsTitle')) ||
+        (lang === 'en' ? 'Explore detailed documents by scenario' : '상황별 상세 서류 목록 살펴보기');
+      html += '<p class="sg-doc-deep-link"><a lang="' + esc(ui) + '" dir="auto" href="' + esc(checklistHref) + '">' + esc(label) + '</a></p>';
     }
     html += '<p class="sg-officer">' + esc(model.officerNote) + '</p></section>';
     return html;
@@ -1411,6 +1419,10 @@
       (model.basisDate ? '<p class="sg-muted sg-ov-basis">' + esc(tr(lang, 'ovBasis', { date: model.basisDate, n: model.evidence.length })) + '</p>' : '') + '</section>';
   }
   function aiHref(model) {
+    // A copied link, open-in-new-tab or a failed one-use handoff must not
+    // expose the context of a private search as a public bookmark.
+    if (root.history?.state?.searchKey) return 'ai.html?lang=' +
+      encodeURIComponent(root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang);
     return 'ai.html?' + (model.status && !model.statusInferred ? 'visa_code=' + encodeURIComponent(model.status) + '&' : '') + (model.procedure ? 'selected_procedure_key=' + encodeURIComponent(model.procedure) + '&' : '') + 'lang=' + encodeURIComponent(root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang);
   }
   // Result kinds whose answer depends on more context: Waymaker is offered as the resolver once, after the actions.
@@ -1419,21 +1431,43 @@
    * appears once on the page: a source-only answer carries its manual page in the
    * answer head (not repeated here), and when the Waymaker resolver block follows
    * this list the follow-up row is left out. */
+  function isVisaProcedure(procedure) {
+    return ['visa_issuance', 'visa_issuance_confirmation', 'electronic_visa'].indexOf(procedure) >= 0;
+  }
+  function restricted(model) {
+    return model.subtypeSuggested || model.statusInferred ||
+      ['NOT_APPLICABLE','GENERALLY_NOT_PERMITTED','EXCEPTION_ONLY'].indexOf(model.state) >= 0;
+  }
+  function portalName(lang) {
+    var titles = typeof tx === 'function' ? tx('manualCardTitles') : null;
+    return Array.isArray(titles) && titles[4] || (lang === 'ko' ? '대한민국 비자포털' : 'Korea Visa Portal');
+  }
+  function formPath(model, sourceOnly) {
+    if (restricted(model) || isVisaProcedure(model.procedure)) return 'form-helper.html';
+    var linked = !sourceOnly && ['residence_report', 'extension', 'registration', 'card_reissue', 'status_change', 'registration_info_report'].indexOf(model.procedure) !== -1;
+    var formHref = linked ? 'form-helper.html?procedure=' + model.procedure + '&from=search' : 'form-helper.html';
+    if (linked && /^F-4(?:-|$)/.test(model.target || model.status || '')) {
+      var type = { registration: 'overseas_reg', residence_report: 'move_report', card_reissue: 'card_reissue', extension: 'extension', status_change: 'status_change' }[model.procedure];
+      formHref = type ? 'form-helper.html?form=F04&type=' + type + '&from=search' : 'form-helper.html';
+    }
+    return formHref;
+  }
   function renderNext(model, step) {
     var lang = model.lang;
     function row(inner, cls) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</li>'; }
     function label(key, subKey, vars) { return '<span class="sg-action-body"><span class="sg-action-label">' + esc(tr(lang, key, vars)) + '</span><small>' + esc(tr(lang, subKey, vars)) + '</small></span>'; }
     var sourceOnly = !!(step && step.kind === 'source-only');
-    var linked = !sourceOnly && ['residence_report', 'extension', 'registration', 'card_reissue', 'status_change', 'registration_info_report'].indexOf(model.procedure) !== -1;
-    var formHref = linked ? 'form-helper.html?procedure=' + model.procedure + '&amp;from=search' : 'form-helper.html';
-    if (linked && /^F-4(?:-|$)/.test(model.target || model.status || '')) {
-      var type = { registration: 'overseas_reg', residence_report: 'move_report', card_reissue: 'card_reissue', extension: 'extension', status_change: 'status_change' }[model.procedure];
-      formHref = type ? 'form-helper.html?form=F04&amp;type=' + type + '&amp;from=search' : 'form-helper.html';
+    var formHref = formPath(model, sourceOnly);
+    var path = '';
+    if (isVisaProcedure(model.procedure)) {
+      path = row('<a class="sg-action" target="_blank" rel="noopener noreferrer" href="https://www.visa.go.kr/"><span class="sg-action-label">' + esc(portalName(lang)) + ' ↗</span></a>');
+    } else if (!restricted(model)) {
+      path = row('<button type="button" class="sg-action" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + label('nextReserve', 'nextReserveSub') + '</button>', sourceOnly ? '' : 'sg-action-primary') +
+      row('<a class="sg-action" href="' + esc(formHref) + '">' + (formHref.includes('procedure=residence_report') ? label('moveForm', 'moveFormSub') : label('nextForms', 'nextFormsSub')) + '</a>');
     }
     var waymakerFollows = !!(step && WAYMAKER_RESOLVER_KINDS[step.kind]);
     return '<section class="sg-next" aria-labelledby="sgNextTitle"><h3 id="sgNextTitle">' + esc(tr(lang, 'nextTitle')) + '</h3><ul class="sg-actions">' +
-      row('<button type="button" class="sg-action" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + label('nextReserve', 'nextReserveSub') + '</button>', sourceOnly ? '' : 'sg-action-primary') +
-      row('<a class="sg-action" href="' + formHref + '">' + (formHref.includes('procedure=residence_report') ? label('moveForm', 'moveFormSub') : label('nextForms', 'nextFormsSub')) + '</a>') +
+      path +
       row('<a class="sg-action" href="tel:1345">' + label('nextCall', 'nextCallSub') + '</a>') +
       (model.status ? row('<button type="button" class="sg-action" data-sg-action="legacy-card">' + label('nextLegacy', 'nextLegacySub', { status: model.status }) + '</button>') : '') +
       (waymakerFollows ? '' : row('<a class="sg-action" href="' + esc(aiHref(model)) + '" data-sg-action="followup">' + label('nextAi', 'nextAiSub') + '</a>', 'sg-next-ai')) + '</ul></section>';
@@ -1525,7 +1559,12 @@
   function answerActions(model) {
     var lang = model.lang; var n = model.docCounts.required + model.docCounts.conditional;
     var docs = n ? '<a class="sg-btn sg-btn-primary" href="#sgDocs" data-sg-action="jump-docs">' + esc(tr(lang, 'nextDocs', { n: n })) + '</a>' : '';
-    return '<div class="sg-answer-actions">' + docs + '<button type="button" class="sg-btn" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + esc(tr(lang, 'nextReserve')) + '</button></div>';
+    // The domestic booking guide describes visits to a Korean office.
+    // It does not cover visa issuance abroad or an inapplicable procedure.
+    var action = isVisaProcedure(model.procedure) || restricted(model) ?
+      '<button type="button" class="sg-btn" data-sg-action="show-evidence">' + esc(tr(lang,'evidenceShow')) + '</button>' :
+      '<button type="button" class="sg-btn" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + esc(tr(lang, 'nextReserve')) + '</button>';
+    return '<div class="sg-answer-actions">' + docs + action + '</div>';
   }
 
   function renderAnswer(model, step, bundle, state) {
@@ -1540,7 +1579,7 @@
     var definitive = !model.subtypeSuggested && !model.statusInferred && (step.exact || step.confidence === 'HIGH' || mk === 'EXACT_CODE' || mk === 'CONFIRMED');
     var lead = step.inherited ? tr(lang, 'inherited', { parent: ruleCode }) : (definitive ? tr(lang, 'exact', { target: targetCode }) : tr(lang, 'closest', { target: targetCode }));
     var html = '<section class="sg-answer" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) +
-      '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
+      '<h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-kicker">' + esc(model.procedureLabel) + '</span> <span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
       '<p class="sg-lead">' + esc(lead) + '</p>' + renderLifecycle(model);
     if (model.subtypeSuggested) html += '<p class="sg-warn">' + esc(lang === 'ko' ?
       '검색어와 관련된 유형의 예시예요. 실제 세부코드는 확인되지 않았어요. 아래 서류는 이 유형에 해당할 때만 참고하세요.' :
@@ -1719,7 +1758,7 @@
     return '<div class="sg-disclaimer"><p>' + esc(tr(lang, 'disclaimer')) + ' <details class="sg-disclaimer-more"><summary>' + esc(tr(lang, 'disclaimerMore')) + '</summary><ul>' + tr(lang, 'disclaimerDetail').map(function (t) { return '<li>' + esc(fmt(t, vars)) + '</li>'; }).join('') + '</ul></details></p></div>';
   }
 
-  function renderModel(step, state, bundle, toolFound) {
+  function renderModel(step, state, bundle, toolFound, choices) {
     var lang = state.lang || 'ko';
     var model = compose(step, state, bundle);
     // A catalogue title already has a destination. Do not repeat the generic
@@ -1737,6 +1776,11 @@
     var wantQuick = !!(state.interp && state.interp.isQuestion) || !!state.quick;
     if (!step.unknown && !model.subtypeSuggested && QA && typeof QA.build === 'function' && wantQuick && step.kind !== 'program' && step.kind !== 'no-status') {
       try { quick = QA.build({ step: step, model: model, state: state, bundle: bundle, lang: lang, helpers: { tr: tr, esc: esc, won: won, feeSummary: feeSummary, formLabel: formLabel, parentOf: parentOf } }); } catch (e) { quick = null; }
+    }
+    // Keep the quick-answer UI for explicit questions. Ordinary searches
+    // render only the picker, without first building a hidden long answer.
+    if (!quick && choices && choices.canList(step, state)) {
+      return { html: html + renderDisclaimer(lang, bundle), model: model, list: true };
     }
     if (quick && quick.html) html += quick.html;
     var body = '';
@@ -1951,10 +1995,27 @@
     if (!state) { h.innerHTML = ''; return; }
     state.lang = lang();
     var step = nextStep(state, bundle);
-    var out = renderModel(step, state, bundle, step.kind === 'no-status' && root.VisableCivicSearch?.hasToolTitle?.(state.query));
+    var choices = root.VisableSearchChoices;
+    var out = renderModel(step, state, bundle, step.kind === 'no-status' && root.VisableCivicSearch?.hasToolTitle?.(state.query), choices);
     // The result page's document heading: the legacy hero h1 is hidden once a search runs,
     // so the guidance names the page (screen-reader only); the answer title is the h2 below it.
     h.innerHTML = '<h1 id="sgHeading" class="sg-sr">' + esc(tr(state.lang, 'answerTitle')) + ' · ' + esc(state.query) + '</h1>' + out.html;
+    h.dataset.sgView = out.list ? 'matches' : 'guide';
+    // Public catalogue bookmarks remain shareable. A personal search uses
+    // the same short-lived, in-tab transfer as My Stay.
+    if (history.state?.searchKey) h.querySelectorAll('.sg-doc-deep-link a').forEach(function (link) {
+      if (root.VisablePreparationTransfer) root.VisablePreparationTransfer.bind(link);
+      else link.href='immigration-checklists.html?lang='+encodeURIComponent(document.documentElement.lang);
+    });
+    if (out.list) {
+      choices.mount(h, out.model, step, {
+        form:formPath(out.model, step.kind === 'source-only'), ai:aiHref(out.model),
+        portal:isVisaProcedure(out.model.procedure) ? portalName(out.model.lang) : null
+      }, function (key) {
+        choices.open(state,key);
+        render(false);
+      });
+    } else if (choices) choices.reader(h,state,out.model,step,function () { render(true); });
     root.VisableDiscovery?.render(h,state,step);
     if (step.dimension === '__procedure') root.VisableStatusBrowser?.mount(h,out.model,bundle);
     if (history.state?.sgDetail && state.history.length && !h.querySelector('[data-sg-action="back"]')) {
@@ -1975,17 +2036,17 @@
     if (legacyDirty || lastKind !== step.kind) { collapseLegacyList(step.kind); legacyDirty = false; }
     saveState();
     if (focusTarget) {
-      var f = h.querySelector('#sgQuickTitle, #sgQuestionTitle, #sgAnswerTitle');
+      var f = h.querySelector('#sgMatchesTitle, #sgQuickTitle, #sgQuestionTitle, #sgAnswerTitle');
       if (f) { try { f.focus({ preventScroll: false }); } catch (e) { f.focus(); } }
     }
-    if (lastKind !== step.kind) {
+    if (!out.list && lastKind !== step.kind) {
       if (step.kind === 'procedure' && !state.status) track('procedure_only_result', { procedure: step.procedure });
       if (out.model.quick) track(out.model.quick.mode === 'clarify' ? 'waymaker_clarification_shown' : 'waymaker_quick_answer_shown', { procedure: step.procedure || null, kind: step.kind });
       if (step.kind === 'source-only' || step.kind === 'unresolved') track('structured_fallback_used', { kind: step.kind });
     }
-    lastKind = step.kind;
-    fillSourcePreview(h, state.lang);
-    if (root.VisableQuickAnswer && typeof root.VisableQuickAnswer.afterRender === 'function') root.VisableQuickAnswer.afterRender(h, out.model, state, bundle);
+    lastKind = out.list ? 'matches' : step.kind;
+    if (!out.list) fillSourcePreview(h, state.lang);
+    if (!out.list && root.VisableQuickAnswer && typeof root.VisableQuickAnswer.afterRender === 'function') root.VisableQuickAnswer.afterRender(h, out.model, state, bundle);
     var route = state.interp.route;
     // A user choice supersedes ambiguous mentions. Keep the interpretation
     // immutable so Back can ask the original question again.
@@ -1998,7 +2059,7 @@
       selectedCode: state.status || null,
       modelProcedure: out.model.procedure || null,
       statusUnknown: !out.model.status && (state.answers.__status === 'unsure' || state.answers.__alias === 'unsure'),
-      statusInferred: out.model.statusInferred,
+      statusInferred: out.model.statusInferred, choices: !!out.list,
       query: state.query, kind: step.kind, target: step.target || null, procedure: step.procedure || null, quick: out.model.quick ? out.model.quick.mode : null, evidenceIntent: evidenceIntent(out.model, bundle) } }));
   }
   /* Source-only answers: the cited manual page, verbatim, under its own heading. Only text that
@@ -2059,6 +2120,9 @@
       var interp = interpret(query, bundle);
       var saved = restoreState(query);
       state = { query: query, interp: interp, answers: saved ? saved.answers : {}, procedure: saved ? saved.procedure : null, status: saved ? saved.status : null, history: saved ? (saved.history || []) : [], variant: saved ? saved.variant : null, office: saved ? saved.office : null, fullOpen: saved ? !!saved.fullOpen : false, askStatus: saved ? !!saved.askStatus : false, editing: false, lang: lang() };
+      // Restore the chosen section on Forward/Reload, never on every
+      // re-render (e.g. editing a condition or changing the language).
+      if (!state.history.length && root.history?.state?.sgRead) state.openPart = root.history.state.sgRead;
       if (!state.office && interp.office) state.office = interp.office.id;
       lastKind = null;
       render(false);
@@ -2138,7 +2202,15 @@
       render(true); return;
     }
     if (action === 'pick-variant') { state.history.push(snapshot()); state.variant = btn.getAttribute('data-sg-target'); render(true); return; }
-    if (action === 'search') { submitSearch(btn.getAttribute('data-sg-value')); return; }
+    if (action === 'search') {
+      var explicitChoice = btn.closest('.sg-passport, .sg-chips');
+      var previous = history.state;
+      submitSearch(btn.getAttribute('data-sg-value'));
+      if (explicitChoice && history.state !== previous) {
+        try { history.replaceState(Object.assign({}, history.state, {sgDirect:true}), ''); } catch (_) {}
+      }
+      return;
+    }
     if (action === 'open-page') {
       var src = btn.getAttribute('data-sg-source'); var pg = Number(btn.getAttribute('data-sg-page'));
       if (window.VisableCivicSearch && typeof window.VisableCivicSearch.openPage === 'function') window.VisableCivicSearch.openPage(src, pg, btn);

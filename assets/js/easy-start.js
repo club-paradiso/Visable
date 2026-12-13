@@ -306,10 +306,8 @@
       btn.textContent=text('start');
       btn.lang=lang();
       btn.dir=lang()==='ar'?'rtl':'ltr';
-      const intro=host.querySelector('.sg-interp');
-      if (intro && host.querySelector('.sb')) intro.append(btn);
-      else if (intro && !['resolved','procedure'].includes(detail.kind)) intro.after(btn);
-      else host.append(btn);
+      const footer=host.querySelector('.sg-wm,.sg-disclaimer');
+      if (footer) footer.before(btn); else host.append(btn);
     }
     return {
       intent, restore, offer,

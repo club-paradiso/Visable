@@ -386,6 +386,7 @@ function renderResults(query){
     const box=document.getElementById('rlist'), rc=document.getElementById('rc');
     const rawQuery = String(query || '').trim();
     if (window.VisableBlockPrivateEntry?.(qEl, rawQuery, false)) return;
+    document.getElementById('xb')?.classList.toggle('v', !!qEl.value);
     const normalizedQuery = normalizeCodeLikeQuery(rawQuery);
     /* PARADISO_SEARCH_QUERY_FIX_20260702 (1/3): only substitute the compacted
        code form when the whole query IS code-like. Previously every query was

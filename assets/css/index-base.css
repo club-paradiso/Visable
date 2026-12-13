@@ -3393,7 +3393,7 @@ body.searched .es { padding: 5rem 1rem; }
 
   .search-wrap, #searchForm, .sbar { width: 100%; }
   #q { min-height: 48px; padding-top: 0.9rem; padding-bottom: 0.9rem; }
-  #xb, .sbar-go { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  #xb.v, .sbar-go { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
   .hero-actions { margin-top: 0.8rem; }
   .hero-action-btn { min-height: 52px; }
