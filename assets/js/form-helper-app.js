@@ -60,6 +60,10 @@
   function t(key, vars) {
     var pack = packFor(st.lang), fh = pack.fh || {}, ko = (data.packs.ko && data.packs.ko.fh) || {};
     var s = fh[key] != null ? fh[key] : (ko[key] != null ? ko[key] : key);
+    if (key === 'validationRequired' && st.lang === 'ko' && /[가-힣]$/.test(vars?.label)) {
+      var last = vars.label.charCodeAt(vars.label.length - 1);
+      s = s.replace('을(를)', (last - 0xac00) % 28 ? '을' : '를');
+    }
     if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k])); });
     if (st.lang === 'zh-TW' && window.ParadisoZhT) s = window.ParadisoZhT.convert(s);
     return s;
@@ -210,13 +214,19 @@
     var back = document.getElementById('fhReturn');
     if (!nav || !checklist || !back || compact === document.body.classList.contains('fh-compact')) return;
     document.body.classList.toggle('fh-compact', compact);
+    var appearance = document.getElementById('fhAppearance');
+    var themePicker = document.querySelector('.vt-fab.vt-inline');
     if (compact) {
+      appearance.append(els.themeBtn);
+      if (themePicker) appearance.append(themePicker);
       document.querySelector('.fh-footer').before(nav);
       nav.append(checklist);
       document.getElementById('fhMain').append(back);
     } else {
       document.querySelector('.fh-top').after(nav);
       els.langSelect.before(checklist);
+      els.langSelect.after(els.themeBtn);
+      if (themePicker) els.themeBtn.after(themePicker);
       els.privacy.before(back);
     }
   }
@@ -392,6 +402,20 @@
     var step = steps[st.stepIndex];
     recompute();
     var rail = h('nav', { 'class': 'fh-rail', 'aria-label': t('stepsTitle'), id: 'fhRail' });
+    var stepMenu = h('button', { type:'button', id:'fhStepMenu', 'aria-controls':'fhRail', 'aria-expanded':'false',
+      onclick:function () {
+        var expanded = stepMenu.getAttribute('aria-expanded') !== 'true';
+        stepMenu.setAttribute('aria-expanded', String(expanded));
+        if (expanded) revealStep();
+      }
+    }, [h('span', { text:L(f.short) }), h('span', { text:t('stepOf', { n:st.stepIndex + 1, total:steps.length }) })]);
+    stepMenu.style.setProperty('--step-progress', (100 * (st.stepIndex + 1) / steps.length) + '%');
+    rail.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && isMobile()) {
+        stepMenu.setAttribute('aria-expanded','false');
+        stepMenu.focus();
+      }
+    });
     var main = h('div', { 'class': 'fh-editor' }, [
       h('div', { 'class': 'fh-editor-head' }, [
         h('p', { 'class': 'fh-kicker', text: L(f.short) + ' · ' + t('stepOf', { n: st.stepIndex + 1, total: steps.length }) }),
@@ -415,7 +439,7 @@
         h('button', { 'class': 'fh-btn fh-btn-ghost fh-btn-small', type: 'button', text: t('changeForm'), onclick: function () { go('home'); } }),
       ]),
     ]);
-    root.appendChild(h('div', { 'class': 'fh-edit-grid' }, [rail, main, aside]));
+    root.appendChild(h('div', { 'class': 'fh-edit-grid' }, [stepMenu, rail, main, aside]));
     root.appendChild(h('div', { 'class': 'fh-mobile-bar', id: 'fhMobileBar' }, [
       h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('prev'), onclick: function () {
         if (st.stepIndex === 0) go('explain');
@@ -700,7 +724,9 @@
       if (!items.length) return null;
       return h('section', { 'class': 'fh-issues fh-issues-' + tone }, [h('h2', { 'class': 'fh-h3', text: title + ' (' + items.length + ')' }), h('ul', {}, items.map(function (i) {
         var message = fmt(i);
-        return h('li', {}, [h('span', { text: message }), ' ', h('button', { type: 'button', 'class': 'fh-link', text: t('goFix'), 'aria-label': t('goFix') + ' · ' + message, onclick: function () { focusField(i.field || i.key); } })]);
+        return h('li', {}, [h('button', { type: 'button', 'class': 'fh-link', 'aria-label': message + ' · ' + t('goFix'), onclick: function () { focusField(i.field || i.key); } }, [
+          h('span', {text:message}), h('span', {'class':'fh-fix-label',text:t('goFix')})
+        ])]);
       }))]);
     }
     var e1 = list(t('errors'), errs, 'error', function (i) { return i.msg; });

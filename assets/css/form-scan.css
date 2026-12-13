@@ -104,3 +104,28 @@ html:has(.fh-docs[open]) { overflow:hidden; }
   .fh-docs:not(.has-file) .fh-doc-grid { padding-bottom:env(safe-area-inset-bottom); }
   .fh-docs:not(.has-file) .fh-doc-files p:last-child { margin-bottom:6px; }
 }
+
+.fh-adjust { display:none; }
+@media (max-width:860px) {
+  .fh-docs:not(.has-file) .fh-scan-steps,
+  .fh-adjust[aria-expanded=false] + #fhCorrections,
+  .fh-doc-review:not(.has-address) > label:has(#fhDocCheck),
+  .fh-doc-review:not(.has-address) > #fhDocApply { display:none; }
+  .fh-docs .fh-adjust {
+    display:flex; width:100%; justify-content:center; align-items:center; gap:10px; padding:6px 0;
+    font-size:14px; font-weight:650; background:none; color:var(--cs-ink); border:0; cursor:pointer;
+  }
+  .fh-adjust::after { content:''; width:7px; height:7px; flex:none; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .fh-adjust[aria-expanded=true]::after { transform:rotate(225deg); }
+  .fh-doc-grid .fh-doc-source { padding-bottom:4px; }
+  .fh-doc-verify #fhBatchToggle { border:0; background:transparent; padding-inline:2px; font-size:15px; }
+  .fh-batch { margin-block:2px 12px; }
+  .fh-doc-verify:has(#fhBatchToggle[aria-expanded=true]) #fhDocRead,
+  .fh-doc-verify.has-results #fhDocRead,.fh-doc-verify.has-candidates #fhDocRead {
+    background:transparent; border-color:transparent; color:var(--cs-green); font-size:15px;
+  }
+  .fh-doc-verify.has-results #fhDocRead { margin-top:8px; }
+}
+@media (max-width:860px) {
+  .fh-docs.has-file .fh-doc-verify { min-height:76dvh; }
+}

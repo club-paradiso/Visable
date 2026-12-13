@@ -17,7 +17,7 @@ const en = {
   manual: 'Enter manually', viewing: 'View original', busy: 'Reading…',
   privacy: 'Files and entries are used only on this page. Originals stay separate from the form. PDF notes or form fields may be missing from the preview.',
   heicError: 'Cannot open this photo. Save it as JPEG or PNG and select it again.',
-  previous: 'Previous page', next: 'Next page'
+  adjust: 'Adjust image', previous: 'Previous page', next: 'Next page'
 };
 
 /** @type {Record<string, typeof en>} */
@@ -40,7 +40,7 @@ const packs = {
     manual: '직접 입력', viewing: '원문 보기', busy: '읽는 중',
     privacy: '파일과 입력값은 이 페이지에서만 사용합니다. 원본은 서식과 별도이며 미리보기에서 PDF 주석이나 입력란이 빠질 수 있습니다.',
     heicError: '사진을 열 수 없어요. JPEG나 PNG로 저장한 뒤 다시 선택하세요.',
-    previous: '이전 쪽', next: '다음 쪽'
+    adjust: '사진 보정', previous: '이전 쪽', next: '다음 쪽'
   },
   'zh-CN': {
     title: '导入地址', open: '从文件导入地址',
@@ -59,7 +59,7 @@ const packs = {
     manual: '手动输入', viewing: '查看原文', busy: '正在识别…',
     privacy: '文件与输入内容仅用于此页面。原件与申请表分开。预览中可能不显示 PDF 批注或表单字段。',
     heicError: '无法打开照片。请保存为 JPEG 或 PNG 后重新选择。',
-    previous: '上一页', next: '下一页'
+    adjust: '调整图像', previous: '上一页', next: '下一页'
   },
   'zh-TW': {
     title: '匯入地址', open: '從文件匯入地址',
@@ -78,7 +78,7 @@ const packs = {
     manual: '手動輸入', viewing: '查看原文', busy: '正在辨識…',
     privacy: '檔案與輸入內容僅用於此頁面。原件與申請表分開。預覽可能不會顯示 PDF 註解或表單欄位。',
     heicError: '無法開啟照片。請另存為 JPEG 或 PNG 後重新選取。',
-    previous: '上一頁', next: '下一頁'
+    adjust: '調整影像', previous: '上一頁', next: '下一頁'
   },
   ja: {
     title: '住所の取り込み', open: '書類から住所を取り込む',
@@ -97,7 +97,7 @@ const packs = {
     manual: '手入力', viewing: '原本を見る', busy: '読み取り中…',
     privacy: 'ファイルと入力内容はこのページ内でのみ使用します。原本は申請書とは別です。PDFの注釈や入力欄はプレビューに表示されない場合があります。',
     heicError: '写真を開けません。JPEGまたはPNGで保存して選び直してください。',
-    previous: '前のページ', next: '次のページ'
+    adjust: '画像を調整', previous: '前のページ', next: '次のページ'
   },
   vi: {
     title: 'Lấy địa chỉ', open: 'Lấy địa chỉ từ tài liệu',
@@ -116,7 +116,7 @@ const packs = {
     manual: 'Nhập tay', viewing: 'Xem bản gốc', busy: 'Đang đọc…',
     privacy: 'Tệp và dữ liệu bạn nhập chỉ được dùng trên trang này. Bản gốc tách riêng với đơn. Bản xem trước có thể thiếu chú thích hoặc ô điền trong PDF.',
     heicError: 'Không mở được ảnh. Hãy lưu dưới dạng JPEG hoặc PNG rồi chọn lại.',
-    previous: 'Trang trước', next: 'Trang sau'
+    adjust: 'Chỉnh ảnh', previous: 'Trang trước', next: 'Trang sau'
   },
   tl: {
     title: 'Kunin ang address', open: 'Kunin ang address mula sa dokumento',
@@ -135,7 +135,7 @@ const packs = {
     manual: 'I-type', viewing: 'Tingnan ang orihinal', busy: 'Binabasa…',
     privacy: 'Dito lang ginagamit ang mga file at datos na inilagay mo. Hiwalay ang orihinal sa form. Maaaring hindi makita sa preview ang mga tala o patlang ng PDF.',
     heicError: 'Hindi mabuksan ang larawan. I-save ito bilang JPEG o PNG at piliing muli.',
-    previous: 'Nakaraang pahina', next: 'Susunod na pahina'
+    adjust: 'Ayusin ang larawan', previous: 'Nakaraang pahina', next: 'Susunod na pahina'
   },
   id: {
     title: 'Ambil alamat', open: 'Ambil alamat dari dokumen',
@@ -154,7 +154,7 @@ const packs = {
     manual: 'Ketik sendiri', viewing: 'Lihat asli', busy: 'Membaca…',
     privacy: 'Berkas dan isian hanya digunakan di halaman ini. Dokumen asli terpisah dari formulir. Catatan atau kolom isian PDF mungkin tidak muncul dalam pratinjau.',
     heicError: 'Foto tidak dapat dibuka. Simpan sebagai JPEG atau PNG, lalu pilih lagi.',
-    previous: 'Halaman sebelumnya', next: 'Halaman berikutnya'
+    adjust: 'Sesuaikan gambar', previous: 'Halaman sebelumnya', next: 'Halaman berikutnya'
   },
   ru: {
     title: 'Импорт адреса', open: 'Взять адрес из документа',
@@ -173,7 +173,7 @@ const packs = {
     manual: 'Ввести вручную', viewing: 'Открыть оригинал', busy: 'Чтение…',
     privacy: 'Файлы и введённые данные используются только на этой странице. Оригиналы остаются отдельно от заявления. В предпросмотре могут отсутствовать примечания и поля PDF.',
     heicError: 'Не удалось открыть фото. Сохраните его как JPEG или PNG и выберите снова.',
-    previous: 'Предыдущая страница', next: 'Следующая страница'
+    adjust: 'Настроить изображение', previous: 'Предыдущая страница', next: 'Следующая страница'
   },
   fr: {
     title: 'Importer une adresse', open: 'Importer l’adresse d’un document',
@@ -192,7 +192,7 @@ const packs = {
     manual: 'Saisie manuelle', viewing: 'Voir l’original', busy: 'Lecture…',
     privacy: 'Les fichiers et les saisies sont utilisés uniquement ici. Les originaux restent séparés du formulaire. L’aperçu peut omettre des annotations ou des champs du PDF.',
     heicError: 'Impossible d’ouvrir la photo. Enregistrez-la en JPEG ou PNG puis sélectionnez-la à nouveau.',
-    previous: 'Page précédente', next: 'Page suivante'
+    adjust: 'Ajuster l’image', previous: 'Page précédente', next: 'Page suivante'
   },
   es: {
     title: 'Importar dirección', open: 'Importar dirección de un documento',
@@ -211,7 +211,7 @@ const packs = {
     manual: 'Escribir a mano', viewing: 'Ver original', busy: 'Leyendo…',
     privacy: 'Los archivos y los datos introducidos solo se usan en esta página. Los originales van separados del formulario. La vista previa puede omitir notas o campos del PDF.',
     heicError: 'No se pudo abrir la foto. Guárdala como JPEG o PNG y vuelve a elegirla.',
-    previous: 'Página anterior', next: 'Página siguiente'
+    adjust: 'Ajustar imagen', previous: 'Página anterior', next: 'Página siguiente'
   },
   ar: {
     title: 'استيراد العنوان', open: 'استيراد العنوان من مستند',
@@ -230,7 +230,7 @@ const packs = {
     manual: 'إدخال يدوي', viewing: 'عرض الأصل', busy: 'جارٍ القراءة…',
     privacy: 'تُستخدم الملفات والبيانات المدخلة في هذه الصفحة فقط. تبقى الملفات الأصلية منفصلة عن النموذج. قد لا تظهر تعليقات PDF أو حقول الإدخال في المعاينة.',
     heicError: 'تعذر فتح الصورة. احفظها بصيغة JPEG أو PNG ثم اخترها مجددًا.',
-    previous: 'الصفحة السابقة', next: 'الصفحة التالية'
+    adjust: 'ضبط الصورة', previous: 'الصفحة السابقة', next: 'الصفحة التالية'
   },
   de: {
     title: 'Adresse übernehmen', open: 'Adresse aus Dokument übernehmen',
@@ -249,7 +249,7 @@ const packs = {
     manual: 'Manuell eingeben', viewing: 'Original ansehen', busy: 'Wird gelesen…',
     privacy: 'Dateien und Eingaben werden nur auf dieser Seite verwendet. Originale bleiben vom Formular getrennt. In der Vorschau können PDF-Anmerkungen und Eingabefelder fehlen.',
     heicError: 'Foto kann nicht geöffnet werden. Als JPEG oder PNG speichern und erneut auswählen.',
-    previous: 'Vorherige Seite', next: 'Nächste Seite'
+    adjust: 'Bild anpassen', previous: 'Vorherige Seite', next: 'Nächste Seite'
   },
   tr: {
     title: 'Adresi al', open: 'Belgeden adres al',
@@ -268,7 +268,7 @@ const packs = {
     manual: 'Elle gir', viewing: 'Aslını gör', busy: 'Okunuyor…',
     privacy: 'Dosyalar ve girilen bilgiler yalnızca bu sayfada kullanılır. Orijinaller formdan ayrı kalır. PDF notları veya form alanları önizlemede görünmeyebilir.',
     heicError: 'Fotoğraf açılamadı. JPEG veya PNG olarak kaydedip tekrar seçin.',
-    previous: 'Önceki sayfa', next: 'Sonraki sayfa'
+    adjust: 'Görüntüyü ayarla', previous: 'Önceki sayfa', next: 'Sonraki sayfa'
   },
   uk: {
     title: 'Імпорт адреси', open: 'Взяти адресу з документа',
@@ -287,7 +287,7 @@ const packs = {
     manual: 'Ввести вручну', viewing: 'Показати оригінал', busy: 'Читання…',
     privacy: 'Файли й введені дані використовуються лише на цій сторінці. Оригінали залишаються окремо від заяви. У попередньому перегляді можуть не відображатися примітки й поля PDF.',
     heicError: 'Не вдалося відкрити фото. Збережіть його як JPEG або PNG та виберіть знову.',
-    previous: 'Попередня сторінка', next: 'Наступна сторінка'
+    adjust: 'Налаштувати зображення', previous: 'Попередня сторінка', next: 'Наступна сторінка'
   }
 };
 

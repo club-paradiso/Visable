@@ -233,6 +233,11 @@
       const enhance = el('label',{hidden:!('filter' in canvas.getContext('2d'))},contrast,tr('contrast'));
       const edit = el('div',{className:'fh-doc-tools'},
         make('rotate',() => adjust(90)),make('reset',() => adjust(0)),enhance);
+      const adjustments = el('button',{type:'button',className:'fh-adjust'},tr('adjust'));
+      adjustments.setAttribute('aria-controls','fhCorrections');
+      adjustments.setAttribute('aria-expanded','false');
+      edit.id = 'fhCorrections';
+      adjustments.onclick = () => adjustments.setAttribute('aria-expanded',String(adjustments.getAttribute('aria-expanded') !== 'true'));
       const batchToggle = make('batch', () => {
         itemPanel.hidden = !itemPanel.hidden;
         files[session.index].expanded = !itemPanel.hidden;
@@ -360,6 +365,7 @@
         el('label',{},checked,tr('confirm')),apply);
       const panel = el('section',{className:'fh-doc-verify'},read,batchBox,results,review);
       function validateValue() {
+        review.classList.toggle('has-address',!!value.value.trim());
         const tooLong = value.value.trim().length > (field.maxLen || 120);
         error.textContent = tooLong ? tr('long') : '';
         value.setAttribute('aria-invalid',String(tooLong));
@@ -397,6 +403,9 @@
         canvas.hidden = !loaded;
         read.disabled = !loaded || !!task;
         stop.hidden = !task;
+        adjustments.disabled = !!task;
+        panel.classList.toggle('has-results',!!item?.results?.size);
+        panel.classList.toggle('has-candidates',!!item?.candidates?.length);
         value.disabled = checked.disabled = !!task || !loaded;
         for (const input of dialog.querySelectorAll('.fh-doc-import button, .fh-doc-tools button, .fh-doc-tools input')) input.disabled = !!task;
         validateValue();
@@ -489,6 +498,7 @@
       }
       function display(index,source) {
         release();
+        if (session.index !== index) adjustments.setAttribute("aria-expanded","false");
         session.index = index;
         const item = files[index];
         checked.checked = false;
@@ -507,6 +517,7 @@
       async function select(index,prepared) {
         if (files[index]?.count) return openPdf(files[index],files[index].page,false);
         cancel(); release();
+        if (session.index !== index) adjustments.setAttribute("aria-expanded","false");
         session.index = index;
         const item = files[index];
         choices.replaceChildren(); checked.checked = false;
@@ -607,7 +618,7 @@
       contrast.onchange = () => { if (loaded) adjust(360); };
       const upload = el('section',{className:'fh-doc-files'},el('div',{className:'fh-doc-import'},picker(false),picker(true),pdfPicker()),
         el('p',{},tr('limits')),list,controls,inventory,el('p',{},tr('privacy')));
-      const sourcePanel = el('section',{className:'fh-doc-source'},navigation,viewport,edit);
+      const sourcePanel = el('section',{className:'fh-doc-source'},navigation,viewport,adjustments,edit);
       const sections = [upload,sourcePanel,panel];
       const grid = el('div',{className:'fh-doc-grid'},...sections);
       const jumps = el('nav',{className:'fh-scan-steps'});

@@ -451,8 +451,8 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
     margin:0; border-top:1px solid var(--cs-line); padding-block:6px; line-height:1.45;
   }
   .fh-compact .fh-issues .fh-link {
-    min-height:44px; min-width:44px; flex:none; max-width:34%; text-decoration:none;
-    font-size:14px; color:var(--fh-accent); text-align:end;
+    min-height:44px; min-width:44px; flex:none; max-width:100%; text-decoration:none;
+    font-size:14px; color:var(--fh-accent); text-align:start;
   }
   .fh-compact .fh-issues .fh-link:hover { text-decoration:underline; }
   .fh-compact .fh-actions .fh-btn { flex:1 1 128px; line-height:1.4; padding:12px; }
@@ -466,3 +466,40 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-compact .fh-btn-small { min-height:44px; min-width:44px; }
   .fh-compact .fh-zoom button { background:var(--cs-bg); font-size:20px; }
 }
+
+/* Keep the step menu outside the live field updates so focus survives edits. */
+#fhStepMenu { display:none; }
+.fh-issues .fh-link { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:start; white-space:normal; }
+.fh-issues .fh-link span:first-child { color:var(--cs-ink); font-weight:500; }
+.fh-fix-label { flex:none; }
+@media screen and (max-width:900px) {
+  .fh-compact #fhStepMenu {
+    display:flex; align-items:center; gap:10px; position:relative; min-height:46px; width:100%;
+    padding:6px 0 10px; text-align:start; border:0; background:none;
+    font-size:14px; font-weight:650; cursor:pointer; color:var(--fh-accent);
+  }
+  #fhStepMenu span:first-child { margin-inline-end:auto; color:var(--cs-ink); }
+  #fhStepMenu::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin-inline-end:5px; flex:none; }
+  #fhStepMenu[aria-expanded=true]::after { transform:rotate(225deg); }
+  #fhStepMenu::before {
+    content:''; position:absolute; inset:auto 0 0; height:3px; border-radius:2px;
+    background:linear-gradient(to right,currentColor var(--step-progress),var(--cs-line) var(--step-progress));
+  }
+  #fhStepMenu:dir(rtl)::before { transform:scaleX(-1); }
+  #fhStepMenu[aria-expanded=false] + #fhRail,.fh-compact .fh-editor-head .fh-kicker { display:none; }
+  .fh-compact .fh-edit-grid { gap:10px; }
+  .fh-compact .fh-open-docs { margin-top:6px; padding:8px 0; min-height:44px; background:none; border:0; width:fit-content; }
+  .fh-compact .fh-open-docs::after { display:none; }
+  .fh-compact .fh-editor-head { margin-bottom:12px; }
+  .fh-compact #fhOpenSheet { background:transparent; border-color:transparent; }
+  .fh-compact .fh-issues li { padding:0; }
+  .fh-compact .fh-issues .fh-link { padding:12px 2px; min-height:54px; font-size:16px; line-height:1.5; text-decoration:none; }
+  .fh-compact .fh-fix-label { display:none; }
+  .fh-compact .fh-issues .fh-link::after {
+    content:''; width:8px; height:8px; flex:none; border:solid var(--fh-accent);
+    border-width:2px 2px 0 0; transform:rotate(45deg); margin-inline-end:5px;
+  }
+  .fh-compact .fh-link:dir(rtl)::after { transform:rotate(-135deg); }
+  .fh-compact .fh-issues .fh-link:active { background:var(--cs-soft); }
+}
+#fhAppearance:not(:empty) { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px; }

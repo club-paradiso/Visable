@@ -33,7 +33,12 @@ test('real OCR, cancellation, explicit correction and separate PDF download', as
   const photo = await fixture(page);
   await picker.setInputFiles(photo);
   await expect(page.locator('.fh-doc-source canvas')).toBeVisible();
-  await page.getByText('90° 회전').click();
+  const tools = page.locator('.fh-adjust');
+  if (await tools.isVisible()) {
+    await expect(page.locator('#fhCorrections')).toBeHidden();
+    await tools.click();
+  }
+  await page.getByText('90° 회전',{exact:true}).click();
   await expect(page.locator('.fh-doc-source canvas')).toHaveAttribute('width','300');
   await page.getByText('원본 방향').click();
   await expect(page.locator('.fh-doc-source canvas')).toHaveAttribute('width','1350');
@@ -124,7 +129,12 @@ test('read only the selected PDF page, leave scripts inert and download identica
   await expect(page.locator('#fhDocValue')).toHaveValue('서울특별시 중구 세종대로 110',{timeout:25000});
   await page.locator('#fhDocZoom').selectOption('300');
   expect(await page.locator('.fh-doc-viewport').evaluate(el=>el.scrollWidth>2*el.clientWidth)).toBe(true);
-  await page.getByText('90° 회전').click();
+  const tools = page.locator('.fh-adjust');
+  if (await tools.isVisible()) {
+    await expect(page.locator('#fhCorrections')).toBeHidden();
+    await tools.click();
+  }
+  await page.getByText('90° 회전',{exact:true}).click();
   await expect(page.locator('#fhDocValue')).toHaveValue('');
   await page.getByText('원본 방향').click();
   await page.fill('#fhDocValue','서울특별시 중구 세종대로 110');

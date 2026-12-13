@@ -283,3 +283,31 @@ test('mobile form: fit the sheet, zoom, restore focus and preserve edits on the 
   await expect(page.locator('#fhStepTitle')).toBeFocused();
   await expect(page.locator('#f_new_address')).toHaveAttribute('aria-describedby',/f_new_address_issue/);
 });
+
+test('compact navigation preserves drafts and review rows lead straight to the field',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await boot(page,'?procedure=residence_report');
+  await page.click('#fhStart');
+  await expect(page.locator('#fhAppearance #fhTheme')).toBeVisible();
+  const menu = page.locator('#fhStepMenu');
+  await expect(page.locator('#fhRail')).toBeHidden();
+  await page.fill('#f_name','EXAMPLE');
+  await menu.click();
+  await page.locator('#fhRail button').nth(1).focus();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.locator('#fhRail button').nth(1).click();
+  await expect(page.locator('#f_new_address')).toBeVisible();
+  await page.click('#fhMobileBar .fh-btn-ghost');
+  await expect(page.locator('#f_name')).toHaveValue('EXAMPLE');
+  await page.evaluate(()=>VisableFormHelper.go('review'));
+  const row = page.locator('.fh-issues button').filter({hasText:'대한민국 내 주소'}).first();
+  await expect(row.locator('.fh-fix-label')).toBeHidden();
+  expect((await row.boundingBox()).width).toBeGreaterThan(290);
+  await row.click();
+  await expect(page.locator('#f_new_address')).toBeFocused();
+  await page.setViewportSize({width:1280,height:900});
+  await expect(page.locator('#fhRail')).toBeVisible();
+  await expect(page.locator('.fh-top #fhTheme')).toBeVisible();
+});
