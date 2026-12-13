@@ -1129,13 +1129,26 @@
   var privateQuery = '';
   api.keepLocal = function (value) { privateQuery = String(value || '').trim().slice(0, MAX_QUERY); };
   var RECENT = 'visable.search-session.v1';
-  function currentQuery() {
-    var direct = readQueryFromUrl(window.location.href);
-    if (direct) {
-      if (!window.VisableHasIdentifier?.(direct)) return direct;
+  function bookmarkQuery() {
+    // Check every value before truncation, including repeated parameters.
+    // A URL supplied by another site already reached the web server. Never
+    // copy an identifier to our fields, history entries or later requests.
+    var values = new URLSearchParams(location.search).getAll('q');
+    if (!values.length) return '';
+    if (values.some(function (v) {
+      return window.VisableHasIdentifier ? window.VisableHasIdentifier(v) :
+        !publicLabel(v.trim()) && !/^[A-H]-?\d{1,2}(?:-[A-Z0-9]{1,3})?$/i.test(v.trim());
+    })) {
+      api.blockedBookmark = true;
       try { window.history.replaceState({}, '', buildShareableUrl(location.href, '')); } catch (_) {}
       return '';
     }
+    return values[0].trim().slice(0, MAX_QUERY);
+  }
+  api.bookmarkQuery = bookmarkQuery;
+  function currentQuery() {
+    var direct = bookmarkQuery();
+    if (direct) return direct;
     var key = window.history.state && window.history.state.searchKey;
     if (!key) return '';
     var cached = pendingQueries.get(key);
@@ -1309,9 +1322,17 @@
       return;
     }
     var q = currentQuery();
-    if (!q) return;
     var input = document.getElementById('q');
+    if (api.blockedBookmark) {
+      if (input) input.value = '';
+      document.body.classList.remove('searched');
+      document.body.classList.add('landing');
+      document.body.setAttribute('data-scene', 'landing');
+      return;
+    }
+    if (!q) return;
     if (!input || input.disabled) {
+      if (input && document.body.classList.contains('searched')) input.value = q;
       // The catalogue publishes once on success, including a manual retry.
       // A failed read should never leave a permanent timer polling the page.
       document.addEventListener('paradiso:data-ready', bootFromUrl, { once:true });

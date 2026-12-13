@@ -42,7 +42,7 @@
       notice.dir = 'auto';
       notice.className = 'identifier-warning';
       notice.setAttribute('role', 'alert');
-      notice.textContent = hints[document.documentElement.lang] || hints.en;
+      notice.textContent = identifierHint();
       const described = input.getAttribute('aria-describedby');
       const invalid = input.getAttribute('aria-invalid');
       input.setAttribute('aria-describedby', [described, key].filter(Boolean).join(' '));
@@ -64,6 +64,8 @@
     if (focus) input.focus();
     return true;
   }
+  function identifierHint() { return hints[document.documentElement.lang] || hints.en; }
+  root.VisableIdentifierHint = identifierHint;
   root.VisableHasIdentifier = hasIdentifier;
   root.VisableBlockPrivateEntry = blockPrivateEntry;
 })(globalThis);

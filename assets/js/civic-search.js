@@ -1296,6 +1296,9 @@
     root.setAttribute('data-cs-shell', homeLanguage);
     root.setAttribute('data-cs-hydrated', reuse ? 'reused' : 'rendered');
     bindHome();
+    if (window.ParadisoUnifiedSearch?.blockedBookmark) {
+      homeStatus(window.VisableIdentifierHint?.() || t('unavailable'));
+    }
     document.dispatchEvent(new CustomEvent('visable:home-mounted'));
     var state = opts.keepJourney ? journey.state : 'CLOSED';
     setJourney(state, { scroll: false, focus: false, rerender: true });
@@ -1305,8 +1308,16 @@
     }
   }
   function homeStatus(message) {
-    var status = root.querySelector('.cs-home-status');
-    if (!status) { status = document.createElement('p'); status.className = 'cs-home-status'; status.setAttribute('role', 'status'); root.querySelector('form').after(status); }
+    var status = root.querySelector('#csHomeFeedback');
+    if (!status) {
+      status = document.createElement('p'); status.id = 'csHomeFeedback';
+      status.className = 'cs-home-status'; status.setAttribute('role', 'status');
+      root.querySelector('#civicSearchForm').after(status);
+      root.querySelector('#civicQuery').addEventListener('input', function () {
+        if (window.ParadisoUnifiedSearch) window.ParadisoUnifiedSearch.blockedBookmark = false;
+        status.remove();
+      }, { once:true });
+    }
     status.textContent = message;
   }
   var guide;
@@ -1390,6 +1401,10 @@
   function searchFromHome(value, preset) {
     value = String(value || '').trim();
     if (!value) { root.querySelector('#civicQuery').focus(); return; }
+    if (window.ParadisoUnifiedSearch?.blockedBookmark) {
+      window.ParadisoUnifiedSearch.blockedBookmark = false;
+      root.querySelector('#csHomeFeedback')?.remove();
+    }
     closeSuggest();
     stopAudio();
     if (window.VisableBlockPrivateEntry?.(root.querySelector('#civicQuery'), value)) return;

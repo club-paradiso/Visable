@@ -201,3 +201,67 @@ test('short screens keep translated consent labels, errors and actions separate'
   expect(await page.evaluate(() => window.innerWidth)).toBe(320);
   expect(await page.evaluate(() => [document.documentElement, document.querySelector("#aiModalOverlay .modal-body")].every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
 });
+
+test('old bookmarks never echo identifiers into the rendered page or leave an empty search', async ({ page }) => {
+  await page.route('https://**', (r) => r.abort());
+  const observed = await observe(page);
+  await page.addInitScript(() => {
+    let sawMarker = false;
+    const inspect = (next) => {
+      if (String(next).includes('SYNTHETIC_TOKEN')) sawMarker = true;
+    };
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    Object.defineProperty(HTMLInputElement.prototype, 'value', {
+      ...descriptor,
+      set(value) {
+        if (this.id === 'q' || this.id === 'civicQuery') inspect(value);
+        descriptor.set.call(this, value);
+      },
+    });
+    document.addEventListener('paradiso:results-rendered', (event) => inspect(event.detail.query));
+    window.sawPrivateInput = () => sawMarker;
+  });
+  for (const raw of [marker, 'D-2 ' + 'x'.repeat(322) + ' ' + marker, 'D-2&q=' + marker]) {
+    // The original externally supplied address necessarily reached this
+    // server once. The browser must not propagate it on any later request.
+    const start = observed.traffic.length;
+    await page.goto('/index.html?lang=en&q=' + raw);
+    await page.waitForFunction(() => dataReady);
+    await expect(page).toHaveURL(/index\.html\?lang=en$/);
+    await expect(page.locator('body')).toHaveClass(/landing/);
+    await expect(page.locator('#civicQuery')).toHaveValue('');
+    await expect(page.locator('#q')).toHaveValue('');
+    await expect(page.locator('#statusGuidance')).toHaveCount(0);
+    await expect(page.locator('#csHomeFeedback')).toContainText('Remove ID numbers');
+    expect(await page.evaluate(() => window.sawPrivateInput())).toBe(false);
+    await privateFootprint(page);
+    expect(observed.traffic.length - start).toBe(1);
+    await page.fill('#civicQuery', 'E-7');
+    await expect(page.locator('#csHomeFeedback')).toBeHidden();
+    await page.press('#civicQuery', 'Enter');
+    await expect(page.locator('#sgQuestionTitle')).toContainText('E-7');
+    expect(observed.traffic.length - start).toBe(1);
+  }
+  expect(observed.errors).toEqual([]);
+});
+
+test('a partial startup cannot bypass bookmark checks or prevent safe code lookups', async ({ page }) => {
+  await page.route('https://**', (r) => r.abort());
+  const observed = await observe(page);
+  for (const missing of ['identifier-guard', 'unified-search', 'both']) {
+    const drop = (r) => r.abort();
+    const files = (url) => ['identifier-guard', 'unified-search'].some(
+      (name) => (missing === 'both' || missing === name) && url.pathname.endsWith('/' + name + '.js'),
+    );
+    await page.route(files, drop);
+    await page.goto('/index.html?q=' + marker);
+    await page.waitForFunction(() => dataReady);
+    await expect(page.locator('#civicQuery')).toBeVisible();
+    await expect(page.locator('#q')).toHaveValue('');
+    await privateFootprint(page);
+    await page.goto('/index.html?q=D-2');
+    await expect(page.locator('#sgQuestionTitle')).toContainText('D-2');
+    await page.unroute(files, drop);
+  }
+  expect(observed.errors).toEqual([]);
+});

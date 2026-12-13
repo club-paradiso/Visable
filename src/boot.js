@@ -97,10 +97,28 @@ function toggleEditorialTheme() { applyEditorialTheme(); }
 
 function toggleAccordions(c){document.querySelectorAll('.vc,.su').forEach(el=>{if(c)el.classList.remove('open');else el.classList.add('open');});}
 
+// A partial script download must not turn the parser's neutral header into
+// an unguarded path. If the router is missing, accept only a plain status
+// code or a query reviewed by the independent identifier guard.
+function bookmarkQuery() {
+    if (window.ParadisoUnifiedSearch?.bookmarkQuery) return window.ParadisoUnifiedSearch.bookmarkQuery();
+    const url = new URL(location.href);
+    const values = url.searchParams.getAll('q');
+    if (!values.length) return '';
+    if (values.every(value => window.VisableHasIdentifier ?
+        !window.VisableHasIdentifier(value) : /^[A-H]-?\d{1,2}(?:-[A-Z0-9]{1,3})?$/i.test(value.trim()))) {
+        return values[0].trim().slice(0, 300);
+    }
+    url.searchParams.delete('q');
+    try { history.replaceState({}, '', url); } catch (_) { /* never echo it into an input */ }
+    resetToLanding();
+    return '';
+}
+
 function initUI(){
     // Bootstrap from ?q= URL parameter — skip landing animation, go straight to results.
     try {
-        const qParam = new URLSearchParams(window.location.search).get('q');
+        const qParam = bookmarkQuery();
         if (qParam && qEl) {
             const normalized = isCodeLikeQuery(qParam) ? normalizeCodeLikeQuery(qParam) : qParam.trim();
             if (normalized) {
@@ -339,6 +357,7 @@ async function onDomReady() {
     bindToolNavigation();
     ensureSearchDebugPanel();
     applyEditorialTheme();
+    if (!window.ParadisoUnifiedSearch?.bookmarkQuery) bookmarkQuery();
     const labelsReady = loadI18nTranslations().then(() => {
         renderLanguageMenu();
         applyLanguage(getInitialLanguage(), { silent: true });

@@ -455,7 +455,8 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
         </div>
     </div>
 </header>
-<script>(function(){try{var q=new URLSearchParams(location.search).get('q'),el=document.getElementById('q');if(q&&el&&!el.value)el.value=q.trim().slice(0,300);}catch(e){}})();</script>
+<!-- Defer filling the search field until the shared identifier guard has
+     checked the full bookmark. The critical searched header is already visible. -->
 
 <main id="mainContent" class="results-area">
 
