@@ -695,7 +695,7 @@ def build_research_result(
     if lang == "ko":
         limitations.append("이 정리는 검색·구조화 결과이며 법적 결론이 아닙니다. 쟁점·위험 신호는 확인 대상입니다.")
         if not retrieval_available:
-            limitations.append("법령 검색 서비스(LAW_API_OC)가 설정되지 않아 실시간 원문은 검색하지 못했습니다. 아래 검색어로 공식 자료에서 직접 확인하세요.")
+            limitations.append("법령 검색 서비스에 연결되지 않아 실시간 원문을 조회하지 못했습니다. 추천 검색어로 공식 자료에서 직접 확인하세요.")
         elif any(status == "failed" for status in source_statuses.values()):
             limitations.append("실시간 법령·판례 검색 일부가 실패했습니다. 아래 검색어로 공식 원문을 직접 확인하세요.")
         elif any(status == "no_results" for status in source_statuses.values()):
@@ -705,7 +705,7 @@ def build_research_result(
     else:
         limitations.append("This is a search/structuring result, not a legal conclusion. Issues and risk flags are items to verify.")
         if not retrieval_available:
-            limitations.append("The legal search service (LAW_API_OC) is not configured, so live text was not retrieved. Use the search terms below to check official sources directly.")
+            limitations.append("The legal search service is unavailable. Use the suggested terms to check official sources directly.")
         elif any(status == "failed" for status in source_statuses.values()):
             limitations.append("Part of the live law or precedent search failed. Check the official sources directly with the search terms below.")
         elif any(status == "no_results" for status in source_statuses.values()):

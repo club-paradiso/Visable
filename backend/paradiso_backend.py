@@ -6820,7 +6820,11 @@ def _public_precedent_url(item: Dict[str, Any], query: str) -> str:
     url = precedent_sources.normalize_law_go_kr_url(item.get("url") or "")
     if url:
         return url
-    return "https://www.law.go.kr/LSW/precSc.do?menuId=7&query=" + quote((query or "").strip(), safe="")
+    # The question may describe a private situation. With no public detail
+    # link, query only by a published case number, never the search text.
+    number = str(item.get("caseNumber") or "").strip()
+    index = "https://www.law.go.kr/LSW/precSc.do?menuId=7"
+    return index + "&query=" + quote(number, safe="") if number else index
 
 
 def _map_law_result(r: Dict[str, Any]) -> Dict[str, Any]:
@@ -7019,10 +7023,10 @@ async def _legal_research_pipeline(req: LegalResearchRequest, question: str):
     precs: List[Dict[str, Any]] = []
     retrieval_statuses = {"laws": "unavailable", "precedents": "unavailable"}
     if retrieval_available:
-        laws, retrieval_statuses["laws"] = _run_research_law_retrieval(plan, cfg)
+        laws, retrieval_statuses["laws"] = await asyncio.to_thread(_run_research_law_retrieval, plan, cfg)
         yield _step("laws", len(laws), status=retrieval_statuses["laws"])
         if plan.get("runPrecedents"):
-            precs, retrieval_statuses["precedents"] = _run_research_precedent_retrieval(plan, cfg)
+            precs, retrieval_statuses["precedents"] = await asyncio.to_thread(_run_research_precedent_retrieval, plan, cfg)
             yield _step("precedents", len(precs), status=retrieval_statuses["precedents"])
         else:
             # The caller turned precedents off. "Skipped" and "we looked and
@@ -7046,7 +7050,7 @@ async def _legal_research_pipeline(req: LegalResearchRequest, question: str):
 
     # ---- Optional source-grounded LLM synthesis (strictly after retrieval) ----
     # The deterministic result above is always the fallback. Synthesis runs only
-    # for basic/pro when a provider is configured AND sources exist; the model
+    # for explicit basic/pro requests with a provider AND sources. The model
     # may synthesize ONLY from the retrieved-source packet, and the output is
     # validated (no phantom sources, no fabricated statute/case numbers, no
     # final-advice/guarantee/impersonation, no raw HTML) before being shown.
@@ -7057,7 +7061,8 @@ async def _legal_research_pipeline(req: LegalResearchRequest, question: str):
     res_precs = result.get("precedents") or []
     has_sources = bool(res_laws or res_precs)
     effective = legal_synthesis.resolve_synthesis_mode(
-        req.synthesis, depth, provider_configured=provider_configured, has_sources=has_sources,
+        "source_grounded_llm" if req.synthesis == "source_grounded_llm" else "deterministic",
+        depth, provider_configured=provider_configured, has_sources=has_sources,
     )
     result["providerConfigured"] = provider_configured
     result["synthesis"] = None

@@ -451,6 +451,7 @@
   }
 
   function openChat() {
+    if (document.body.classList.contains('wm-research-open')) window.ParadisoLegalSearch?.leavePanel?.();
     document.body.classList.remove('wm-research-open');
     var root = document.getElementById('legalSourceSearchRoot');
     if (root) root.style.display = '';

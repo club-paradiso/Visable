@@ -32,11 +32,19 @@
   var MAX_QUERY = 150;
 
   /* ----------------------------------------------------------- language --- */
-  function lssLang() {
-    var l = (typeof currentLanguage !== 'undefined' && currentLanguage) ? currentLanguage : 'ko';
-    // zh-CN gracefully falls back to ko (repo policy for standalone modules:
-    // no low-quality machine Chinese in these flows).
-    return l === 'en' ? 'en' : 'ko';
+  let displayLocale = '';
+  function lssLocale() {
+    if (displayLocale) return displayLocale;
+    if (typeof document !== 'undefined' && document.documentElement.lang) return document.documentElement.lang;
+    return (typeof currentLanguage !== 'undefined' && currentLanguage) || 'ko';
+  }
+  // The service returns Korean evidence, with English explanations where available.
+  // Keep the display language of navigation independent from the source language.
+  function lssLang() { return lssLocale() === 'ko' ? 'ko' : 'en'; }
+
+  function ui(key, ko, en) {
+    const local = typeof window !== 'undefined' && window.VisableLegalCopy;
+    return (local && local(lssLocale(), key)) || (lssLang() === 'ko' ? ko : en);
   }
 
   /* ------------------------------------------------ strings (KO + EN) ------ */
@@ -343,6 +351,10 @@
   };
   var STR_PACKS = { ko: STR_KO, en: STR_EN };
   function S(k, lang) {
+    if (typeof window !== 'undefined' && window.VisableLegalCopy && (!lang || lssLang() === lang)) {
+      const label = window.VisableLegalCopy(lssLocale(), k);
+      if (label) return label;
+    }
     var p = STR_PACKS[lang || lssLang()] || STR_KO;
     return (p[k] != null) ? p[k] : STR_KO[k];
   }
@@ -395,6 +407,11 @@
   function safeSourceUrl(url) {
     var u = String(url == null ? '' : url).trim();
     if (!u || /[\u0000-\u001F\u007F]/.test(u) || /^\/\//.test(u)) return '';
+    // A source carries a public identifier, never a law-service credential.
+    try {
+      const dest = new URL(u, 'https://www.law.go.kr');
+      if (dest.port || [...dest.searchParams.keys()].some(key => /^(oc|key|api_?key|servicekey|token)$/i.test(key))) return '';
+    } catch (_) { return ''; }
     var decodedPath;
     if (u.charAt(0) === '/') {
       var relPath = u.split('?')[0].split('#')[0];
@@ -413,12 +430,16 @@
     if (decodedPath.split('/').indexOf('..') !== -1) return '';
     return u;
   }
+  function sourceDate(value) {
+    // Retain the recorded day, including late or historical dates. No UTC conversion.
+    return String(value || '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
+  }
   function metaLine(parts) {
     return parts.filter(function (p) { return p != null && String(p).trim() !== ''; })
       .map(escapeHtml).join(' · ');
   }
   function sourceLinkHtml(url, lang) {
-    var safe = safeSourceUrl(url);
+    var safe = safeSourceUrl(url).replace(/^http:\/\//i, 'https://');
     if (!safe) return '<span class="lss-needsrc">' + escapeHtml(S('checkOfficial', lang)) + '</span>';
     return '<a class="lss-src" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">'
       + escapeHtml(S('viewSource', lang)) + ' ↗</a>';
@@ -437,7 +458,7 @@
   // presented as an official English/translated version).
   function _snippetHtml(text, lang) {
     if (!text) return '';
-    var esc = '<p class="lss-snip">' + escapeHtml(text) + '</p>';
+    var esc = '<p class="lss-snip" dir="auto" lang="ko">' + escapeHtml(text) + '</p>';
     if ((lang || lssLang()) === 'en') {
       var sum = escapeHtml(S('srcShowOriginal', lang)) + ' · ' + escapeHtml(S('srcKoBadge', lang));
       return '<details class="lss-orig"' + (optShowOriginalOpen ? ' open' : '')
@@ -462,13 +483,22 @@
     r = r || {};
     var title = r.title ? escapeHtml(r.title) : escapeHtml(S('untitled', lang));
     var dates = [];
-    if (r.promulgationDate) dates.push(S('promulgated', lang) + ' ' + r.promulgationDate);
-    if (r.effectiveDate) dates.push(S('effective', lang) + ' ' + r.effectiveDate);
-    var sub = metaLine([r.type, r.articleNo].concat(dates));
+    if (r.promulgationDate) dates.push(S('promulgated', lang) + ' ' + sourceDate(r.promulgationDate));
+    if (r.effectiveDate) dates.push(S('effective', lang) + ' ' + sourceDate(r.effectiveDate));
+    var sub = metaLine([r.type || r.hierarchyLevel, r.articleNo, r.articleTitle].concat(dates));
+    const status = {
+      scheduled: ui('scheduled', '시행 예정 · 적용일 확인', 'Not yet in force · check date'),
+      repealed: ui('repealed', '폐지 · 과거 자료', 'Repealed · historical text'),
+      ambiguous: ui('ambiguous', '적용 법령 확인 필요', 'Confirm which law applies')
+    };
+    const caution = Object.hasOwn(status,r.lifecycleStatus) ? status[r.lifecycleStatus] : '';
+    const related = r.nameMatch === false ? ui('related','연관 법령 · 명칭 확인','Related law · check title') : '';
     var snippet = _snippetHtml(r.snippet, lang);
     var strength = r.strengthLabel ? '<span class="lss-strength">' + escapeHtml(r.strengthLabel) + '</span>' : '';
     return '<article class="lss-card">'
-      + '<h4 class="lss-card-title">' + title + '</h4>'
+      + '<h4 class="lss-card-title" dir="auto">' + title + '</h4>'
+      + (caution ? '<strong class="lss-caution">' + escapeHtml(caution) + '</strong>' : '')
+      + (related ? '<p class="lss-card-sub">' + escapeHtml(related) + '</p>' : '')
       + (sub ? '<p class="lss-card-sub">' + sub + '</p>' : '')
       + _noticeHtml(r, lang)
       + snippet
@@ -478,11 +508,19 @@
   function buildPrecedentCardHtml(r, lang) {
     r = r || {};
     var title = r.title ? escapeHtml(r.title) : escapeHtml(S('untitled', lang));
-    var sub = metaLine([r.court, r.caseNumber, r.decisionDate]);
+    var sub = metaLine([r.court, r.caseNumber, sourceDate(r.decisionDate)]);
     var snippet = _snippetHtml(r.summary, lang);
+    // Do not follow URLs from response fields. Use only a public serial number
+    // and retrieve the separate bounded body on deliberate expansion.
+    const id = String(r.id || '');
+    if (!r.summary && r.detailAvailable === true && /^[0-9]{1,16}$/.test(id)) {
+      snippet = '<details class="lss-case-body" data-lss-detail="' + id + '"><summary>' +
+        escapeHtml(ui('holding','판결 요지 확인','Read the holding in Korean')) +
+        '</summary><div role="status" data-lss-excerpt></div></details>';
+    }
     var strength = r.strengthLabel ? '<span class="lss-strength">' + escapeHtml(r.strengthLabel) + '</span>' : '';
     return '<article class="lss-card lss-card-prec">'
-      + '<h4 class="lss-card-title">' + title + '</h4>'
+      + '<h4 class="lss-card-title" dir="auto">' + title + '</h4>'
       + (sub ? '<p class="lss-card-sub">' + sub + '</p>' : '')
       + _noticeHtml(r, lang)
       + snippet
@@ -530,8 +568,12 @@
   function failureStateHtml(state, lang) {
     var spec = FAILURE_STATES[state];
     if (!spec) return '';
-    return stateBlock(spec.ic, S(spec.k + 'Title', lang), S(spec.k + 'Body', lang),
-      { act: spec.act, label: S(spec.k + 'Cta', lang) }, state);
+    const hint = state === 'not-configured' && typeof window !== 'undefined' && window.VisableLegalCopy;
+    const title = S(spec.k + 'Title', lang);
+    return stateBlock(spec.ic, hint ? ui('offline', title, title) : title, S(spec.k + 'Body', lang),
+      { act: spec.act, label: S(spec.k + 'Cta', lang) }, state) +
+      (hint ? '<details class="lss-reason"><summary>' + escapeHtml(S('refChip',lang)) +
+        '</summary>' + escapeHtml(title) + '</details>' : '');
   }
 
   /**
@@ -585,8 +627,11 @@
   // matched" usually means the query needs rewording.
   function classifyResponse(json, kind) {
     if (!json || typeof json !== 'object') return { state: 'error', results: [] };
-    if (json.ok) {
-      var results = Array.isArray(json.results) ? json.results : [];
+    if (json.ok === true) {
+      if (!Array.isArray(json.results)) {
+        return { state: 'error', results: [] };
+      }
+      var results = json.results;
       if (results.length) return { state: 'results', results: results };
       return { state: kind === 'precedents' ? 'no-precedent' : 'no-result', results: [] };
     }
@@ -789,9 +834,9 @@
   }
   // Collapsible section (source drawer). Native <details> gives built-in
   // aria-expanded semantics and keyboard support (§7/§8). Open by default.
-  function _secDrawer(title, inner) {
+  function _secDrawer(title, inner, open = true) {
     if (!inner) return '';
-    return '<details class="lss-rsec lss-rdrawer" open><summary class="lss-rsec-title lss-rsummary">'
+    return '<details class="lss-rsec lss-rdrawer"' + (open ? ' open' : '') + '><summary class="lss-rsec-title lss-rsummary">'
       + escapeHtml(title) + '</summary>' + inner + '</details>';
   }
 
@@ -914,7 +959,7 @@
         return '<li>' + escapeHtml(it.risk || '') + why + basis(it.sourceIds) + '</li>';
       }).join('') + '</ul>';
     }
-    var html = '<div class="lss-research lss-synth" role="status" aria-live="polite">';
+    var html = '<div class="lss-research lss-synth">';
     html += '<div class="lss-rhead"><span class="lss-rdepth">' + escapeHtml(result.depthLabel || S(DEPTH_KEY[depth], lang)) + '</span></div>';
     if (depth === 'pro') html += '<p class="lss-rmemo">' + escapeHtml(S('synthMemoTitle', lang)) + '</p>';
     // Honest "unofficial / source may be Korean" notice (non-KO UI only).
@@ -944,7 +989,7 @@
   function buildDeterministicResearchHtml(result, lang) {
     var depth = result.depth || 'basic';
     var cautionLabel = lang === 'en' ? 'Caution' : '주의';
-    var html = '<div class="lss-research" role="status" aria-live="polite">';
+    var html = '<div class="lss-research">';
     html += '<div class="lss-rhead"><span class="lss-rdepth">' + escapeHtml(result.depthLabel || S(DEPTH_KEY[depth], lang)) + '</span>'
       + (result.depthAutoSelected ? '<span class="lss-rauto">' + escapeHtml(S('autoSuggested', lang)) + '</span>' : '') + '</div>';
 
@@ -968,7 +1013,8 @@
       html += _sec(S('secRisks', lang), _ul(result.riskFlags));
       html += _sec(S('secNext', lang), _ul(result.nextChecks) + _copyQuestionsHtml(result.nextChecks, lang));
       if (depth === 'pro' && result.sourceGroups && result.sourceGroups.length) {
-        html += _secDrawer(S('secSources', lang), _sourceCardsHtml(result, lang));
+        // These additional groups repeat the individual cards already above.
+        html += _secDrawer(S('secSources', lang), _sourceCardsHtml(result, lang), false);
       }
     }
     html += _sec(S('secLimits', lang), _ul(result.limitations));
@@ -987,6 +1033,20 @@
    * that were retrieved, and hiding them would throw away the useful part of
    * the answer. Only a wholesale request failure replaces the output.
    */
+  function coverageNotice(result, lang) {
+    const stages = result.retrievalStatuses || {};
+    const labels = {unavailable:'progUnavailable',failed:'progFailed',skipped:'progSkipped',no_results:'progFoundNone'};
+    const list = [];
+    for (const key of ['laws','precedents']) {
+      const value = stages[key] || (result.retrievalAvailable === false ? 'unavailable' : '');
+      if (!Object.hasOwn(labels,value)) continue;
+      const title = S(key === 'laws' ? 'tabLaws' : 'tabPrec',lang);
+      list.push(escapeHtml(title+' · '+S(labels[value],lang)));
+    }
+    if (result.noSummary) list.push(escapeHtml(ui('noAI','AI 요약을 생성하지 못했습니다. 검색한 자료를 확인하세요.','No AI summary was produced. Check the search results.')));
+    return list.length ? '<p class="lss-caution" data-lss-coverage>'+list.join('<br>')+'</p>' : '';
+  }
+
   function researchNoticeHtml(result, lang) {
     if (!result || result.ok === false) return '';
     var notices = [];
@@ -1019,7 +1079,7 @@
     }
     var status = result.synthesisStatus || 'deterministic';
     var badge = _badgeHtml(status, lang, result.synthesisWarning);
-    var notices = researchNoticeHtml(result, lang);
+    var notices = coverageNotice(result, lang) + researchNoticeHtml(result, lang);
     if (status === 'llm' && result.synthesis) {
       return badge + notices + buildSynthesisHtml(result, lang);
     }
@@ -1042,22 +1102,26 @@
       + '<span class="lss-chevron" aria-hidden="true">▾</span>'
       + '</button>'
       + '<div class="lss-body" id="lssBody" hidden>'
-      + '<p class="lss-disclaimer">' + escapeHtml(S('disclaimer', lang)) + '</p>'
+      + '<p class="lss-privacy" id="lssPrivacy">' + escapeHtml(ui('privacy',
+        '이름이나 신분증 번호는 빼 주세요. 공식 자료를 찾는 참고 도구입니다.',
+        'Leave out names and ID numbers. This tool finds official sources for reference.')) + '</p>'
       + '<div class="lss-tabs" role="tablist" aria-label="' + escapeHtml(S('title', lang)) + '">'
-      + '<button type="button" class="lss-tab lss-tab-on" role="tab" aria-selected="true" data-lss-tab="laws">' + escapeHtml(S('tabLaws', lang)) + '</button>'
-      + '<button type="button" class="lss-tab" role="tab" aria-selected="false" data-lss-tab="precedents">' + escapeHtml(S('tabPrec', lang)) + '</button>'
-      + '<button type="button" class="lss-tab" role="tab" aria-selected="false" data-lss-tab="research">' + escapeHtml(S('tabResearch', lang)) + '</button>'
+      + '<button type="button" class="lss-tab lss-tab-on" role="tab" aria-selected="true" data-lss-tab="laws" id="lssTab-laws" aria-controls="lssAreaSearch" tabindex="0">' + escapeHtml(S('tabLaws', lang)) + '</button>'
+      + '<button type="button" class="lss-tab" role="tab" aria-selected="false" data-lss-tab="precedents" id="lssTab-precedents" aria-controls="lssAreaSearch" tabindex="-1">' + escapeHtml(S('tabPrec', lang)) + '</button>'
+      + '<button type="button" class="lss-tab" role="tab" aria-selected="false" data-lss-tab="research" id="lssTab-research" aria-controls="lssAreaResearch" tabindex="-1">' + escapeHtml(S('tabResearch', lang)) + '</button>'
       + '</div>'
       // Term-search area (Laws / Precedents tabs)
-      + '<div class="lss-search-area" data-lss-area="search">'
+      + '<div class="lss-search-area" id="lssAreaSearch" role="tabpanel" aria-labelledby="lssTab-laws" data-lss-area="search">'
       + '<div class="lss-searchbar">'
-      + '<input type="search" class="lss-input" data-lss-input placeholder="' + escapeHtml(S('inputPlaceholder', lang)) + '" aria-label="' + escapeHtml(S('inputAria', lang)) + '" maxlength="' + MAX_QUERY + '">'
+      + '<input type="search" class="lss-input" data-lss-input autocomplete="off" dir="auto" spellcheck="false" aria-describedby="lssPrivacy" placeholder="' + escapeHtml(S('inputPlaceholder', lang)) + '" aria-label="' + escapeHtml(S('inputAria', lang)) + '" maxlength="' + MAX_QUERY + '">'
       + '<button type="button" class="lss-search-btn" data-lss-search>' + escapeHtml(S('searchBtn', lang)) + '</button>'
       + '</div>'
-      + '<div class="lss-chips" aria-label="' + escapeHtml(S('chipsLabel', lang)) + '">' + chips + '</div>'
+      + '<details class="lss-terms"><summary>' + escapeHtml(ui('terms', '추천 검색어', 'Suggested terms')) + '</summary>'
+      + '<div class="lss-chips"  aria-label="' + escapeHtml(S('chipsLabel', lang)) + '">' + chips + '</div></details>'
       + '</div>'
       // Research area (Research tab) — positioning + examples + depth + options + question + run
-      + '<div class="lss-research-area" data-lss-area="research" hidden>'
+      + '<div class="lss-research-area" id="lssAreaResearch" role="tabpanel" aria-labelledby="lssTab-research" data-lss-area="research" hidden>'
+      + '<details class="lss-extras"><summary>' + escapeHtml(ui('options', '질문 예시와 검색 범위', 'Examples and search options')) + '</summary>'
       + '<p class="lss-positioning">' + escapeHtml(S('positioning', lang)) + '</p>'
       + '<div class="lss-examples"><span class="lss-examples-label">' + escapeHtml(S('examplesLabel', lang)) + '</span>'
       + '<div class="lss-examples-row">' + examples + '</div></div>'
@@ -1065,16 +1129,24 @@
       + '<div class="lss-options" role="group" aria-label="' + escapeHtml(S('examplesLabel', lang)) + '">'
       + '<label class="lss-opt"><input type="checkbox" data-lss-opt-prec checked><span>' + escapeHtml(S('optPrecedents', lang)) + '</span></label>'
       + '<label class="lss-opt"><input type="checkbox" data-lss-opt-orig><span>' + escapeHtml(S('optShowOriginal', lang)) + '</span></label>'
-      + '<label class="lss-synth-toggle lss-opt" data-lss-synth-wrap><input type="checkbox" data-lss-synth-toggle checked><span>' + escapeHtml(S('synthToggle', lang)) + '</span></label>'
+      + '</div></details>'
+      + '<div class="lss-share">'
+      + '<label class="lss-synth-toggle lss-opt" data-lss-synth-wrap><input type="checkbox" data-lss-synth-toggle><span>'
+      + escapeHtml(ui('share','이번 질문과 검색 근거를 외부 AI에 보내 요약하기 (선택)', 'Send this question and sources to external AI for a summary this time (optional)')) + '</span></label>'
       // Filled by syncVisaContextUI() — empty until a caller supplies a status.
       + '<span class="lss-ctx-slot" data-lss-ctx-slot></span>'
       + '</div>'
       + '<div class="lss-searchbar">'
-      + '<textarea class="lss-rinput" data-lss-rinput placeholder="' + escapeHtml(S('researchPlaceholder', lang)) + '" aria-label="' + escapeHtml(S('researchInputAria', lang)) + '" maxlength="800" rows="2"></textarea>'
+      + '<textarea class="lss-rinput" data-lss-rinput autocomplete="off" dir="auto" spellcheck="false" aria-describedby="lssPrivacy" placeholder="' + escapeHtml(S('researchPlaceholder', lang)) + '" aria-label="' + escapeHtml(S('researchInputAria', lang)) + '" maxlength="800" rows="2"></textarea>'
       + '<button type="button" class="lss-search-btn" data-lss-run>' + escapeHtml(S('researchRun', lang)) + '</button>'
       + '</div>'
       + '</div>'
-      + '<div class="lss-out" data-lss-out aria-live="polite">' + buildResultsHtml('idle', 'laws', [], lang) + '</div>'
+      + '<div class="lss-work"><span data-lss-notice role="status"></span>'
+      + '<button type="button" data-lss-cancel hidden>' + escapeHtml(ui('cancel','중단','Cancel')) + '</button>'
+      + '<button type="button" data-lss-clear hidden>' + escapeHtml(ui('clear','내용 지우기','Clear')) + '</button></div>'
+      + '<div class="lss-out" data-lss-out>' + buildResultsHtml('idle', 'laws', [], lang) + '</div>'
+      + '<details class="lss-fine"><summary>' + escapeHtml(S('refChip', lang)) + '</summary>'
+      + '<p class="lss-disclaimer">' + escapeHtml(S('disclaimer', lang)) + '</p></details>'
       + '</div>'
       + '</div>';
   }
@@ -1235,253 +1307,8 @@
     return DEFAULT_API_BASE;
   }
 
-  /* --------------------------------------------------------- styling ------ */
-  function injectStyles() {
-    if (document.getElementById('lssStyles')) return;
-    var css = ''
-      + '.lss-root{display:block;width:100%;max-width:720px;margin:1rem auto 0;padding:0 1rem;'
-      + 'font-family:var(--ff,"Pretendard Variable",-apple-system,BlinkMacSystemFont,system-ui,sans-serif);box-sizing:border-box;}'
-      + '.lss-root *,.lss-root *::before,.lss-root *::after{box-sizing:border-box;}'
-      + '.lss-panel{border:1px solid var(--bd,#2D5A50);border-radius:var(--btn-r-lg,14px);background:var(--bg1,#113B32);overflow:hidden;}'
-      + '.lss-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;width:100%;text-align:left;'
-      + 'min-height:56px;padding:.85rem 1rem;background:transparent;border:0;cursor:pointer;color:var(--t1,#F3EEDF);}'
-      + '.lss-head:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:-2px;}'
-      + '.lss-head-main{display:inline-flex;align-items:center;gap:.5rem;}'
-      + '.lss-head-title{font-size:1rem;font-weight:850;color:var(--ac,#34D4A8);}'
-      + '.lss-ref-chip{font-size:.66rem;font-weight:800;letter-spacing:.04em;padding:.1rem .45rem;border-radius:999px;'
-      + 'border:1px solid var(--bd,#2D5A50);color:var(--t2,#C7BFA8);}'
-      + '.lss-head-sub{flex:1 1 100%;font-size:.8rem;color:var(--t2,#C7BFA8);line-height:1.45;}'
-      + '.lss-chevron{margin-left:auto;color:var(--t3,#8C8572);transition:transform .2s;}'
-      + '.lss-head[aria-expanded="true"] .lss-chevron{transform:rotate(180deg);}'
-      + '.lss-body{padding:0 1rem 1.1rem;}'
-      + '.lss-body[hidden]{display:none;}'
-      + '.lss-disclaimer{font-size:.78rem;line-height:1.6;color:var(--t2,#C7BFA8);background:rgba(0,0,0,.12);'
-      + 'border:1px solid var(--bd2,#224A41);border-left:3px solid var(--warning,#E68A3A);border-radius:8px;padding:.6rem .7rem;margin:.2rem 0 .9rem;word-break:keep-all;}'
-      + '.lss-tabs{display:flex;gap:.4rem;margin:0 0 .7rem;}'
-      + '.lss-tab{flex:0 0 auto;min-height:40px;padding:.4rem 1rem;border-radius:999px;cursor:pointer;font:inherit;'
-      + 'font-size:.88rem;font-weight:750;border:1.5px solid var(--bd,#2D5A50);background:transparent;color:var(--t2,#C7BFA8);}'
-      + '.lss-tab:hover{border-color:var(--ac,#34D4A8);}'
-      + '.lss-tab:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-tab-on{background:var(--acL,#163E36);border-color:var(--ac2,#17B388);color:var(--t1,#F3EEDF);}'
-      + '.lss-searchbar{display:flex;gap:.5rem;margin:0 0 .7rem;}'
-      + '.lss-input{flex:1 1 auto;min-width:0;min-height:46px;padding:.6rem .85rem;border-radius:10px;'
-      + 'border:1.5px solid var(--bd,#2D5A50);background:var(--bg0,#0B2A24);color:var(--t1,#F3EEDF);font:600 16px/1.3 inherit;}'
-      + '.lss-input:focus{outline:2px solid var(--ac,#34D4A8);outline-offset:1px;border-color:var(--ac,#34D4A8);}'
-      // ::placeholder 규칙이 없어 브라우저 기본 #757575 로 떨어졌다 —
-      // 라이트 4.05:1 / 다크 3.32:1 로 양쪽 AA 미달. --t2 는 양쪽 통과한다.
-      + '.lss-input::placeholder{color:var(--t2,#C7BFA8);opacity:1;}'
-      + '.lss-search-btn{flex:0 0 auto;min-height:46px;padding:0 1.1rem;border-radius:10px;cursor:pointer;font:inherit;'
-      + 'font-weight:800;font-size:.9rem;border:1px solid var(--ac,#34D4A8);background:var(--ac,#34D4A8);color:#06231C;}'
-      + '.lss-search-btn:hover{background:var(--ac2,#17B388);border-color:var(--ac2,#17B388);}'
-      + '.lss-search-btn:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .9rem;}'
-      + '.lss-chip{min-height:38px;padding:.35rem .75rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.82rem;font-weight:600;'
-      + 'border:1px solid var(--bd,#2D5A50);background:var(--bg2,#184B40);color:var(--t1,#F3EEDF);}'
-      + '.lss-chip:hover{border-color:var(--ac,#34D4A8);color:var(--ac,#34D4A8);}'
-      + '.lss-chip:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-out{min-height:60px;}'
-      + '.lss-results{display:flex;flex-direction:column;gap:.6rem;}'
-      + '.lss-results-note{font-size:.76rem;color:var(--t3,#8C8572);line-height:1.5;margin:.6rem 0 0;word-break:keep-all;}'
-      + '.lss-card{border:1px solid var(--bd2,#224A41);border-radius:12px;background:var(--bg2,#184B40);padding:.8rem .9rem;}'
-      + '.lss-card-prec{border-left:3px solid var(--ac2,#17B388);}'
-      + '.lss-card-title{font-size:.95rem;font-weight:800;color:var(--t1,#F3EEDF);margin:0 0 .25rem;line-height:1.4;word-break:keep-all;}'
-      + '.lss-card-sub{font-size:.78rem;color:var(--t2,#C7BFA8);margin:0 0 .35rem;word-break:keep-all;}'
-      + '.lss-snip{font-size:.84rem;line-height:1.6;color:var(--t1,#F3EEDF);margin:.2rem 0 .45rem;word-break:keep-all;}'
-      + '.lss-card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;}'
-      + '.lss-src{display:inline-flex;align-items:center;min-height:36px;font-size:.82rem;font-weight:750;color:var(--ac,#34D4A8);text-decoration:none;}'
-      + '.lss-src:hover{text-decoration:underline;}'
-      + '.lss-src:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-needsrc,.lss-prec-flag{font-size:.74rem;font-weight:700;color:var(--warning,#E68A3A);}'
-      + '.lss-strength{font-size:.7rem;font-weight:800;padding:.1rem .45rem;border-radius:999px;border:1px solid var(--bd,#2D5A50);color:var(--t2,#C7BFA8);}'
-      // depth selector
-      + '.lss-depth{margin:0 0 .7rem;}'
-      + '.lss-depth-label{display:block;font-size:.74rem;font-weight:800;color:var(--t2,#C7BFA8);letter-spacing:.03em;margin:0 0 .4rem;}'
-      + '.lss-depth-row{display:flex;gap:.4rem;flex-wrap:wrap;}'
-      + '.lss-depth-btn{flex:1 1 auto;min-height:42px;padding:.4rem .7rem;border-radius:10px;cursor:pointer;font:inherit;font-size:.85rem;font-weight:750;'
-      + 'border:1.5px solid var(--bd,#2D5A50);background:transparent;color:var(--t2,#C7BFA8);}'
-      + '.lss-depth-btn:hover{border-color:var(--ac,#34D4A8);}'
-      + '.lss-depth-btn:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-depth-on{background:var(--acL,#163E36);border-color:var(--ac2,#17B388);color:var(--t1,#F3EEDF);}'
-      + '.lss-depth-desc{font-size:.78rem;line-height:1.55;color:var(--t3,#8C8572);margin:.5rem 0 0;word-break:keep-all;}'
-      // UX-07 434:17 — two-line depth button (name over time estimate)
-      + '.lss-depth-btn{display:flex;flex-direction:column;align-items:flex-start;gap:.12rem;}'
-      + '.lss-depth-name{font-size:.85rem;font-weight:750;}'
-      + '.lss-depth-eta{font-size:.72rem;font-weight:650;color:var(--t3,#8C8572);}'
-      + '.lss-depth-on .lss-depth-eta{color:var(--t2,#C7BFA8);}'
-      + '.lss-depth-eta-note{font-size:.72rem;line-height:1.5;color:var(--t3,#8C8572);margin:.25rem 0 0;word-break:keep-all;}'
-      // UX-07 434:33 — status-context chip
-      + '.lss-ctx-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .3rem .2rem .6rem;border-radius:999px;'
-      + 'border:1px solid var(--ac2,#17B388);background:var(--acL,#163E36);font-size:.78rem;font-weight:700;color:var(--t1,#F3EEDF);}'
-      + '.lss-ctx-label{color:var(--t2,#C7BFA8);font-weight:650;}'
-      + '.lss-ctx-code{font-weight:850;letter-spacing:.01em;}'
-      + '.lss-ctx-clear{min-width:26px;min-height:26px;border:0;border-radius:999px;cursor:pointer;background:transparent;'
-      + 'color:var(--t2,#C7BFA8);font:inherit;font-size:.95rem;line-height:1;}'
-      + '.lss-ctx-clear:hover{color:var(--t1,#F3EEDF);background:rgba(255,255,255,.08);}'
-      + '.lss-ctx-clear:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:1px;}'
-      + '.lss-rinput{flex:1 1 auto;min-width:0;min-height:48px;padding:.6rem .85rem;border-radius:10px;resize:vertical;'
-      + 'border:1.5px solid var(--bd,#2D5A50);background:var(--bg0,#0B2A24);color:var(--t1,#F3EEDF);font:600 16px/1.45 inherit;}'
-      + '.lss-rinput:focus{outline:2px solid var(--ac,#34D4A8);outline-offset:1px;border-color:var(--ac,#34D4A8);}'
-      + '.lss-rinput::placeholder{color:var(--t2,#C7BFA8);opacity:1;}'
-      // research result
-      + '.lss-research{display:flex;flex-direction:column;gap:.2rem;}'
-      + '.lss-rhead{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.2rem 0 .4rem;}'
-      + '.lss-rdepth{font-size:.78rem;font-weight:850;color:var(--ac,#34D4A8);background:var(--acL,#163E36);border:1px solid var(--ac2,#17B388);border-radius:999px;padding:.18rem .6rem;}'
-      + '.lss-rauto{font-size:.72rem;font-weight:700;color:var(--t3,#8C8572);}'
-      + '.lss-rmemo{font-size:1rem;font-weight:850;color:var(--t1,#F3EEDF);margin:.2rem 0 .3rem;}'
-      + '.lss-rsec{border-top:1px solid var(--bd2,#224A41);padding:.6rem 0 .2rem;}'
-      + '.lss-rsec-title{font-size:.86rem;font-weight:800;color:var(--t1,#F3EEDF);margin:0 0 .4rem;}'
-      + '.lss-rlist{margin:.1rem 0 .3rem;padding-left:1.15rem;}'
-      + '.lss-rlist li{font-size:.86rem;line-height:1.6;color:var(--t1,#F3EEDF);margin:.15rem 0;word-break:keep-all;}'
-      + '.lss-rnote{font-size:.83rem;line-height:1.6;color:var(--t2,#C7BFA8);margin:.1rem 0;word-break:keep-all;}'
-      // UX-07 436:8 result blocks
-      + '.lss-rquestion{font-size:.8rem;line-height:1.55;color:var(--t2,#C7BFA8);margin:.1rem 0 .5rem;word-break:keep-all;}'
-      + '.lss-rquestion-label{font-weight:800;color:var(--t3,#8C8572);}'
-      + '.lss-facts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;}'
-      + '.lss-facts-col{border:1px solid var(--bd2,#224A41);border-radius:10px;padding:.55rem .7rem;min-width:0;}'
-      + '.lss-facts-title{font-size:.8rem;font-weight:800;color:var(--t2,#C7BFA8);margin:0 0 .3rem;}'
-      + '.lss-facts-empty{font-size:.83rem;color:var(--t3,#8C8572);margin:.1rem 0;}'
-      + '.lss-rnum{margin:.1rem 0 .3rem;padding-left:1.35rem;}'
-      + '.lss-rnum li{font-size:.86rem;line-height:1.6;color:var(--t1,#F3EEDF);margin:.15rem 0;word-break:keep-all;}'
-      + '.lss-rnum li::marker{font-weight:850;color:var(--ac,#34D4A8);}'
-      + '.lss-prec-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem;font-size:.8rem;line-height:1.6;'
-      + 'color:var(--t2,#C7BFA8);margin:.1rem 0 .45rem;word-break:keep-all;}'
-      + '.lss-prec-tag{flex:0 0 auto;font-size:.72rem;font-weight:850;border-radius:999px;padding:.12rem .5rem;'
-      + 'border:1px dashed var(--bd,#2D5A50);color:var(--t3,#8C8572);}'
-      + '.lss-basis-tally{border-top:1px solid var(--bd2,#224A41);}'
-      + '.lss-tally-line{font-size:.82rem;line-height:1.6;color:var(--t2,#C7BFA8);margin:.1rem 0;word-break:keep-all;}'
-      + '.lss-copy-q{min-height:34px;margin:.3rem 0 .1rem;padding:.25rem .7rem;border-radius:999px;cursor:pointer;font:inherit;'
-      + 'font-size:.78rem;font-weight:700;border:1px solid var(--bd,#2D5A50);background:transparent;color:var(--ac,#34D4A8);}'
-      + '.lss-copy-q:hover{border-color:var(--ac,#34D4A8);}'
-      + '.lss-copy-q:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-rterms{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .4rem;}'
-      + '.lss-rterm{min-height:34px;padding:.25rem .65rem;border-radius:999px;cursor:pointer;font:inherit;font-size:.8rem;font-weight:650;'
-      + 'border:1px dashed var(--bd,#2D5A50);background:transparent;color:var(--ac,#34D4A8);}'
-      + '.lss-rterm:hover{border-style:solid;}'
-      + '.lss-rterm:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-rgroup{margin:.3rem 0 .5rem;}'
-      + '.lss-rgroup-title{font-size:.78rem;font-weight:800;color:var(--ac,#34D4A8);margin:.2rem 0 .35rem;}'
-      + '.lss-rcaution{margin:.6rem 0 .2rem;font-size:.8rem;line-height:1.6;color:var(--t2,#C7BFA8);background:rgba(0,0,0,.12);'
-      + 'border:1px solid var(--bd2,#224A41);border-left:3px solid var(--warning,#E68A3A);border-radius:8px;padding:.55rem .7rem;word-break:keep-all;}'
-      // synthesis: status badge, toggle, basis tags, confidence
-      + '.lss-badge-row{margin:.2rem 0 .5rem;}'
-      + '.lss-badge{display:inline-block;font-size:.74rem;font-weight:850;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--bd,#2D5A50);color:var(--t2,#C7BFA8);}'
-      + '.lss-badge-ai{color:var(--ac,#34D4A8);background:var(--acL,#163E36);border-color:var(--ac2,#17B388);}'
-      + '.lss-badge-fail{color:var(--warning,#E68A3A);border-color:var(--warning,#E68A3A);}'
-      + '.lss-badge-warn{margin:.35rem 0 0;font-size:.78rem;line-height:1.5;color:var(--warning,#E68A3A);word-break:keep-all;}'
-      + '.lss-synth-toggle{display:flex;align-items:center;gap:.45rem;margin:0 0 .7rem;font-size:.85rem;font-weight:650;color:var(--t1,#F3EEDF);cursor:pointer;}'
-      + '.lss-synth-toggle[hidden]{display:none;}'
-      + '.lss-synth-toggle input{width:18px;height:18px;accent-color:var(--ac,#34D4A8);cursor:pointer;}'
-      + '.lss-synth-off{opacity:.55;}'
-      + '.lss-basis{font-size:.74rem;font-weight:700;color:var(--t3,#8C8572);}'
-      + '.lss-conf{font-size:.68rem;font-weight:850;padding:.05rem .4rem;border-radius:999px;border:1px solid currentColor;}'
-      + '.lss-conf-high{color:var(--cov-confirmed,#34D4A8);}'
-      + '.lss-conf-medium{color:var(--wm-cov-partial,#F2C879);}'
-      + '.lss-conf-low{color:var(--t3,#8C8572);}'
-      + '.lss-why{font-size:.8rem;color:var(--t2,#C7BFA8);}'
-      // positioning + examples + options (professional UX)
-      + '.lss-positioning{font-size:.82rem;line-height:1.6;color:var(--t2,#C7BFA8);margin:.1rem 0 .8rem;word-break:keep-all;}'
-      + '.lss-examples{margin:0 0 .8rem;}'
-      + '.lss-examples-label{display:block;font-size:.74rem;font-weight:800;color:var(--t2,#C7BFA8);letter-spacing:.03em;margin:0 0 .4rem;}'
-      + '.lss-examples-row{display:flex;flex-direction:column;gap:.4rem;}'
-      + '.lss-example{text-align:left;min-height:40px;padding:.45rem .7rem;border-radius:10px;cursor:pointer;font:inherit;font-size:.82rem;line-height:1.45;font-weight:600;'
-      + 'border:1px solid var(--bd,#2D5A50);background:var(--bg2,#184B40);color:var(--t1,#F3EEDF);word-break:keep-all;}'
-      + '.lss-example:hover{border-color:var(--ac,#34D4A8);color:var(--ac,#34D4A8);}'
-      + '.lss-example:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-options{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;margin:0 0 .8rem;}'
-      + '.lss-opt{display:flex;align-items:center;gap:.4rem;font-size:.83rem;font-weight:650;color:var(--t1,#F3EEDF);cursor:pointer;}'
-      + '.lss-opt input{width:18px;height:18px;accent-color:var(--ac,#34D4A8);cursor:pointer;}'
-      // source-language delivery (badge / notice / original toggle)
-      + '.lss-langbadge{font-size:.68rem;font-weight:800;padding:.08rem .4rem;border-radius:999px;border:1px solid var(--bd,#2D5A50);color:var(--t2,#C7BFA8);}'
-      + '.lss-srcnotice{font-size:.74rem;line-height:1.5;color:var(--t3,#8C8572);margin:.1rem 0 .35rem;word-break:keep-all;}'
-      + '.lss-orig{margin:.2rem 0 .45rem;}'
-      + '.lss-orig-sum{font-size:.78rem;font-weight:700;color:var(--ac,#34D4A8);cursor:pointer;list-style:none;}'
-      + '.lss-orig-sum:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-orig[open] .lss-orig-sum{margin-bottom:.3rem;}'
-      // synthesis honesty notice + collapsible source drawer
-      + '.lss-synth-notice{font-size:.78rem;line-height:1.55;color:var(--t2,#C7BFA8);background:rgba(0,0,0,.12);'
-      + 'border:1px solid var(--bd2,#224A41);border-left:3px solid var(--warning,#E68A3A);border-radius:8px;padding:.5rem .65rem;margin:.2rem 0 .6rem;word-break:keep-all;}'
-      + '.lss-rdrawer>.lss-rsummary{cursor:pointer;list-style:none;}'
-      + '.lss-rdrawer>.lss-rsummary::-webkit-details-marker{display:none;}'
-      + '.lss-rsummary:focus-visible{outline:2px solid var(--ac,#34D4A8);outline-offset:2px;}'
-      + '.lss-state{text-align:center;padding:1.6rem 1rem;color:var(--t2,#C7BFA8);}'
-      + '.lss-state-ic{font-size:1.6rem;margin-bottom:.4rem;}'
-      + '.lss-state-title{font-size:.92rem;font-weight:750;color:var(--t1,#F3EEDF);margin:0 0 .25rem;word-break:keep-all;}'
-      + '.lss-state-body{font-size:.8rem;line-height:1.55;color:var(--t2,#C7BFA8);margin:0;word-break:keep-all;}'
-      // UX-07: the recovery action every failure state carries.
-      + '.lss-state-cta{margin-top:.7rem;padding:.42rem .9rem;border:1px solid var(--ac,#0B7357);'
-      + 'border-radius:999px;background:transparent;color:var(--ac,#0B7357);'
-      + 'font-size:.8rem;font-weight:750;cursor:pointer;font-family:inherit;}'
-      + '.lss-state-cta:hover,.lss-state-cta:focus-visible{background:var(--ac,#0B7357);color:var(--bg1,#0C3A30);}'
-      // Research notices stack above the result rather than replacing it, so
-      // they read as inline warnings, not as an empty state.
-      + '.lss-results + .lss-state,.lss-rsec .lss-state{text-align:left;}'
-      + '.lss-state[data-lss-state="citation-failed"],.lss-state[data-lss-state="ai-failed"],'
-      + '.lss-state[data-lss-state="no-direct-manual"]{text-align:left;padding:.9rem 1rem;'
-      + 'border:1px solid var(--bd2,#224A41);border-radius:12px;margin:0 0 .7rem;}'
-      + '.lss-spinner{width:30px;height:30px;margin:.2rem auto .5rem;border:3px solid var(--bd,#2D5A50);border-top-color:var(--ac,#34D4A8);border-radius:50%;animation:lss-spin .8s linear infinite;}'
-      // UX-07 Legal / Progress (435:8). Steps read as a plan, not a scoreboard:
-      // no tick marks, because we do not know what any step found while the
-      // single request is in flight.
-      + '.lss-prog-list{list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-direction:column;gap:.3rem;text-align:left;}'
-      + '.lss-prog-step{display:flex;align-items:center;gap:.55rem;font-size:.82rem;color:var(--t1,#F3EEDF);}'
-      + '.lss-prog-n{flex:none;width:1.35rem;height:1.35rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;'
-      + 'font-size:.72rem;font-weight:750;border:1px solid var(--bd2,#224A41);color:var(--t2,#C7BFA8);}'
-      + '.lss-prog-label{flex:1;min-width:0;}'
-      + '.lss-prog-note{flex:none;font-size:.74rem;color:var(--t3,#8C8572);}'
-      + '.lss-prog-step.is-skipped .lss-prog-label,.lss-prog-step.is-skipped .lss-prog-note{opacity:.6;text-decoration:line-through;}'
-      + '.lss-prog-step.is-skipped .lss-prog-n{border-style:dashed;}'
-      + '.lss-prog-skip-why,.lss-prog-note-cite{margin:.5rem 0 0;font-size:.74rem;line-height:1.5;color:var(--t3,#8C8572);}'
-      + '.lss-prog-meta{margin:.6rem 0 0;font-size:.76rem;color:var(--t2,#C7BFA8);font-variant-numeric:tabular-nums;}'
-      + '.lss-rsteps{list-style:none;margin:.4rem 0 0;padding:0;display:inline-block;text-align:left;}'
-      + '.lss-rsteps li{font-size:.8rem;color:var(--t2,#C7BFA8);margin:.2rem 0;}'
-      + '.lss-rsteps li::before{content:"· ";color:var(--ac,#34D4A8);}'
-      + '@keyframes lss-spin{to{transform:rotate(360deg);}}'
-      + '@media (max-width:480px){.lss-head-title{font-size:.95rem;}.lss-searchbar{flex-wrap:wrap;}.lss-search-btn{flex:1 1 auto;}}'
-      + '@media (max-width:430px){'
-      + '.lss-root{margin:1.25rem auto 0;padding:0 1rem;line-height:1.65;}'
-      + '.lss-panel{border-radius:14px;}'
-      + '.lss-head{min-height:86px;padding:1rem;gap:.45rem .6rem;}'
-      + '.lss-head-main{gap:.45rem;min-width:0;}'
-      + '.lss-head-title{font-size:1rem;line-height:1.4;letter-spacing:-.01em;}'
-      + '.lss-ref-chip{min-height:24px;display:inline-flex;align-items:center;font-size:.68rem;line-height:1.25;}'
-      + '.lss-head-sub{font-size:.84rem;line-height:1.58;word-break:keep-all;}'
-      + '.lss-body{padding:0 1rem 1rem;}'
-      + '.lss-disclaimer{padding:.85rem .9rem;font-size:.82rem;line-height:1.62;word-break:keep-all;}'
-      + '.lss-tabs{gap:.45rem;margin-bottom:.8rem;overflow-x:auto;scrollbar-width:none;}'
-      + '.lss-tab{min-height:44px;padding:.45rem .9rem;font-size:.86rem;line-height:1.3;}'
-      + '.lss-searchbar{gap:.55rem;margin-bottom:.8rem;}'
-      + '.lss-input,.lss-search-btn{min-height:50px;line-height:1.4;}'
-      + '.lss-search-btn{padding:0 1rem;font-size:.9rem;font-weight:800;}'
-      + '.lss-chips{gap:.45rem;margin-bottom:1rem;}'
-      + '.lss-chip{min-height:44px;padding:.45rem .75rem;font-size:.84rem;line-height:1.4;}'
-      + '.lss-depth-label,.lss-examples-label{font-size:.76rem;line-height:1.4;}'
-      + '.lss-depth-btn{min-height:46px;padding:.5rem .7rem;font-size:.86rem;line-height:1.35;}'
-      + '.lss-depth-desc,.lss-positioning,.lss-results-note{font-size:.8rem;line-height:1.62;}'
-      + '.lss-example{min-height:46px;padding:.55rem .75rem;font-size:.84rem;line-height:1.5;}'
-      + '.lss-options{gap:.65rem 1rem;}.lss-opt{min-height:44px;font-size:.84rem;line-height:1.4;}'
-      // The two fact columns stack rather than shrink: 확인된/더 확인이 필요한 lines
-      // are full sentences, and half a phone width turns them into slivers.
-      + '.lss-facts-grid{grid-template-columns:minmax(0,1fr);}'
-      + '.lss-rnum li{line-height:1.65;}'
-      + '.lss-rinput{min-height:76px;font-size:16px;line-height:1.55;}'
-      + '.lss-card{padding:.9rem;border-radius:12px;}'
-      + '.lss-card-title{font-size:.96rem;line-height:1.45;}'
-      + '.lss-card-sub,.lss-snip,.lss-rnote,.lss-rlist li{line-height:1.65;}'
-      + '.lss-src{min-height:44px;line-height:1.4;}'
-      + '}'
-      + '@media (prefers-reduced-motion:reduce){.lss-spinner{animation:none;}}'
-      // archive_diary (light) theme contrast — mirror the navigator's overrides.
-      + 'html[data-editorial-theme="archive_diary"] .lss-input{background:#FFFFFF;}'
-      + 'html[data-editorial-theme="archive_diary"] .lss-search-btn{color:#FFFFFF;}'
-      + 'html[data-editorial-theme="archive_diary"] .lss-disclaimer{background:rgba(0,0,0,.04);}';
-    var style = document.createElement('style');
-    style.id = 'lssStyles';
-    style.textContent = css;
-    document.head.appendChild(style);
-  }
-
   /* ----------------------------------------------------------- runtime ---- */
-  var state = { kind: 'laws', lastQuery: '', researchDepth: 'basic', depthManual: false, lastResearch: '', useSynthesis: true, providerConfigured: null, includePrecedents: true, showOriginal: false, lastResearchJson: null, visaContext: '' };
+  var state = { kind: 'laws', lastQuery: '', researchDepth: 'basic', depthManual: false, lastResearch: '', useSynthesis: false, providerConfigured: null, includePrecedents: true, showOriginal: false, lastResearchJson: null, visaContext: '' };
   var root = null;
 
   function out() { return root && root.querySelector('[data-lss-out]'); }
@@ -1491,6 +1318,32 @@
   function wireOut() {
     var o = out();
     if (!o) return;
+    refreshDetails();
+    const failure = o.querySelector('[data-lss-state]:not([data-lss-state="idle"])');
+    if (failure || o.querySelector('.lss-research, .lss-results, .lss-badge-row')) {
+      const nav = document.createElement('div');
+      nav.className = 'lss-links';
+      const manual = document.createElement('a');
+      manual.href = 'manual.html?lang='+encodeURIComponent(lssLocale());
+      manual.textContent = ui('manual','공식 매뉴얼','Official manuals');
+      const chat = document.createElement('a');
+      chat.href = 'ai.html?lang='+encodeURIComponent(lssLocale());
+      chat.dataset.workspaceRoute = 'chat';
+      chat.textContent = 'Waymaker';
+      nav.append(manual,chat);
+      if (failure && ['error','timeout'].includes(failure.dataset.lssState)) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = ui('retry','다시 시도','Try again');
+        retry.addEventListener('click', () => {
+          // An automatic recovery or retry never reuses an earlier AI choice.
+          if (state.kind === 'research') doResearch(root.querySelector('[data-lss-rinput]').value);
+          else doSearch(root.querySelector('[data-lss-input]').value);
+        });
+        nav.prepend(retry);
+      }
+      o.append(nav);
+    }
     o.querySelectorAll('[data-lss-rterm]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var term = btn.getAttribute('data-lss-rterm');
@@ -1536,10 +1389,22 @@
       // Statute lookup is unavailable, so move to the research tab, which is
       // grounded on manuals and does not depend on the law API.
       setTab('research');
+      const draft = root.querySelector('[data-lss-rinput]');
+      if (!draft.value && state.lastQuery) draft.value = state.lastQuery;
       focusInput('[data-lss-rinput]');
       return;
     }
     if (act === 'lower-depth') {
+      if (state.kind !== 'research') {
+        setTab('research');
+        const draft = root.querySelector('[data-lss-rinput]');
+        if (!draft.value) draft.value = state.lastQuery;
+        state.depthManual = true;
+        state.researchDepth = 'basic';
+        syncDepthUI();
+        focusInput('[data-lss-rinput]');
+        return;
+      }
       // Deep research is what timed out; standard depth runs fewer lookups.
       state.researchDepth = 'basic';
       state.depthManual = true;
@@ -1581,29 +1446,221 @@
     if (select && typeof el.select === 'function') el.select();
   }
 
-  function doSearch(query) {
-    var q = String(query == null ? '' : query).trim().slice(0, MAX_QUERY);
-    if (!q) return;
-    state.lastQuery = q;
-    var input = root.querySelector('[data-lss-input]');
-    if (input && input.value !== q) input.value = q;
-    var kind = state.kind;
-    var lang = lssLang();
-    setOut(buildResultsHtml('loading', kind, [], lang));
-    var path = kind === 'precedents' ? '/api/legal/precedents/search' : '/api/legal/laws/search';
-    var url = apiBase() + path + '?q=' + encodeURIComponent(q);
-    fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } })
-      .then(function (r) { return r.json().catch(function () { return null; }); })
-      .then(function (json) {
-        // Ignore a stale response if the user moved on to a newer query.
-        if (state.lastQuery !== q) return;
-        var c = classifyResponse(json, kind);
-        setOut(buildResultsHtml(c.state, kind, c.results, lssLang()));
-      })
-      .catch(function () {
-        if (state.lastQuery !== q) return;
-        setOut(buildResultsHtml('error', kind, [], lssLang()));
+  // Request identity, not just the string, matters when a tab changes under a
+  // slow response, or a cancelled question is sent again with new options.
+  let activeRun = null;
+  const storedLists = new Map();
+  const caseBodies = new Map();
+  const bodyRequests = new Set();
+
+  function status(text) {
+    const note = root.querySelector('[data-lss-notice]');
+    if (note) note.textContent = text || '';
+  }
+
+  function controls() {
+    const cancel = root.querySelector('[data-lss-cancel]');
+    if (cancel) cancel.hidden = !activeRun;
+    const erase = root.querySelector('[data-lss-clear]');
+    if (erase) erase.hidden = !(activeRun || state.lastQuery || state.lastResearch ||
+      root.querySelector('[data-lss-input]')?.value || root.querySelector('[data-lss-rinput]')?.value);
+    for (const button of root.querySelectorAll('[data-lss-search],[data-lss-run]')) button.disabled = !!activeRun;
+    out()?.setAttribute('aria-busy', String(!!activeRun));
+  }
+
+  function stopRun() {
+    if (activeRun) {
+      clearTimeout(activeRun.timer);
+      activeRun.controller.abort();
+      activeRun = null;
+    }
+    for (const controller of bodyRequests) controller.abort();
+    bodyRequests.clear();
+    stopProgressTimer();
+    controls();
+  }
+
+  function createRun(key, timeout) {
+    stopRun();
+    const run = {key, controller:new AbortController()};
+    activeRun = run;
+    status('');
+    controls();
+    run.timer = setTimeout(() => {
+      if (activeRun !== run) return;
+      stopRun();
+      setOut(buildResultsHtml('timeout', state.kind, [], lssLang()));
+      status(ui('timeout', '시간이 초과되었습니다.', 'Request timed out.'));
+    }, timeout);
+    return run;
+  }
+
+  function complete(run) {
+    if (activeRun !== run) return false;
+    clearTimeout(run.timer);
+    activeRun = null;
+    stopProgressTimer();
+    controls();
+    return true;
+  }
+
+  function privateInput(value) {
+    // The full guard is bundled on ai.html. No external request when the
+    // guard is unavailable on that page, e.g. a partially cached script.
+    if (window.VisableHasIdentifier) return window.VisableHasIdentifier(value);
+    if (document.querySelector('script[src*="identifier-guard"]')) return true;
+    return /[\w.+-]+@[\w.-]+\.[a-z]{2,}|\d{6}[- ]?\d{7}|\d{9,}/i.test(value.normalize('NFKC'));
+  }
+
+  function checkTerm(value, input, max) {
+    const bad = !value || value.length > max || privateInput(value);
+    if (input) input.setAttribute('aria-invalid', String(bad));
+    if (!bad) return true;
+    stopRun();
+    const text = !value ? ui('empty', '검색할 내용을 입력해 주세요.', 'Enter a search term or question.')
+      : value.length > max ? ui('limit', '입력 길이를 줄여 주세요.', 'Shorten the text.')
+      : ui('private', '이름, 연락처와 신분증 번호를 빼고 다시 시도하세요.', 'Remove names, phone numbers and IDs first.');
+    status(text);
+    setOut('');
+    input?.focus();
+    return false;
+  }
+
+  function safeFetch(url, payload, run, accept = 'application/json') {
+    return fetch(url, {method:'POST',headers:{'Content-Type':'application/json',Accept:accept},
+      signal:run.controller.signal,cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',credentials:'omit',
+      body:JSON.stringify(payload)});
+  }
+
+  function refreshDetails() {
+    for (const section of out().querySelectorAll('[data-lss-detail]')) {
+      section.addEventListener('toggle', async () => {
+        if (!section.open || section.getAttribute('aria-busy') === 'true') return;
+        const id = section.dataset.lssDetail;
+        const slot = section.querySelector('[data-lss-excerpt]');
+        if (!slot || !/^\d{1,16}$/.test(id)) return;
+        if (caseBodies.has(id)) { slot.lang = 'ko'; slot.textContent = caseBodies.get(id); return; }
+        const controller = new AbortController();
+        bodyRequests.add(controller);
+        const timer = setTimeout(() => controller.abort(), 12000);
+        section.setAttribute('aria-busy', 'true');
+        slot.textContent = S('loadingPrec');
+        try {
+          const res = await fetch(apiBase()+'/api/legal/precedents/detail?id='+encodeURIComponent(id), {
+            headers:{Accept:'application/json'},referrerPolicy:'no-referrer',redirect:'error',
+            signal:controller.signal,credentials:'omit',cache:'no-store'
+          });
+          if (!res.ok) throw new Error('detail unavailable');
+          const data = await res.json();
+          if (!section.isConnected || controller.signal.aborted) return;
+          const summary = data.ok === true && data.kind === 'precedent_detail' && String(data.id) === id &&
+            data.results?.find(item => String(item.id) === id)?.summary;
+          if (typeof summary !== 'string' || !summary.trim()) throw new Error('no excerpt');
+          if (caseBodies.size >= 24) caseBodies.delete(caseBodies.keys().next().value);
+          const excerpt = summary.slice(0, 500);
+          caseBodies.set(id, excerpt);
+          slot.lang = 'ko';
+          slot.textContent = excerpt;
+        } catch {
+          slot.textContent = ui('noExcerpt', '제공되는 요지가 없습니다. 공식 원문을 확인해 주세요.', 'No excerpt available. Check the official text.');
+        } finally {
+          bodyRequests.delete(controller);
+          clearTimeout(timer);
+          section.removeAttribute('aria-busy');
+        }
       });
+    }
+  }
+
+  function displayList(entry, focus = false) {
+    const {kind, classification, limit} = entry;
+    const {state: outcome, results} = classification;
+    const visible = results.slice(0,limit);
+    setOut(buildResultsHtml(outcome,kind,visible,lssLang()));
+    const area = out();
+    if (outcome === 'results') {
+      status(visible.length+' / '+results.length);
+      if (visible.length < results.length) {
+        const more = document.createElement('button');
+        more.className = 'lss-more';
+        more.type = 'button';
+        more.textContent = ui('more', '결과 더 보기', 'More results');
+        more.onclick = () => {
+          const previous = entry.limit;
+          entry.limit += 5;
+          displayList(entry);
+          const next = out().querySelectorAll('.lss-card-title')[previous];
+          if (next) { next.tabIndex=-1; next.focus(); }
+        };
+        area.querySelector('.lss-links').before(more);
+      }
+      if (focus) area.querySelector('.lss-card-title')?.focus();
+    } else {
+      status(outcome === 'error' ? S('errorTitle') : '');
+      const link = document.createElement('a');
+      link.className='lss-src lss-official';
+      link.href=kind === 'laws' ? 'https://www.law.go.kr/LSW/lsAstSc.do?menuId=1' :
+        'https://www.law.go.kr/LSW/precSc.do?menuId=7';
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.textContent=S('viewSource')+' ↗';
+      area.querySelector('.lss-links').prepend(link);
+    }
+  }
+
+  function uniqueResults(rows, kind) {
+    const keys = new Set();
+    return rows.filter(item => {
+      // Do not merge different statute editions, articles or courts.
+      const id = kind === 'laws'
+        ? [item.id || item.title,item.type,item.articleNo,item.effectiveDate,item.promulgationDate,item.lifecycleStatus]
+        : [item.id || item.caseNumber || item.title,item.court,item.decisionDate];
+      const fingerprint = JSON.stringify(id);
+      if (keys.has(fingerprint)) return false;
+      keys.add(fingerprint);
+      return true;
+    });
+  }
+
+  async function doSearch(query) {
+    const input = root.querySelector('[data-lss-input]');
+    const q = String(query ?? '').normalize('NFKC').trim();
+    if (!checkTerm(q,input,MAX_QUERY)) return;
+    const kind = state.kind === 'precedents' ? 'precedents' : 'laws';
+    if (state.kind !== kind) setTab(kind);
+    const key = kind+':'+q;
+    if (activeRun?.key === key) return;
+    storedLists.delete(kind);
+    state.lastQuery = q;
+    if (input && input.value !== q) input.value = q;
+    root.querySelector('.lss-terms')?.removeAttribute('open');
+    const run = createRun(key,18000);
+    setOut(buildResultsHtml('loading', kind, [], lssLang()));
+    const path = kind === 'precedents' ? '/api/legal/precedents/search' : '/api/legal/laws/search';
+    let json = null;
+    try {
+      const response = await safeFetch(apiBase()+path,{q},run);
+      // Older deployments have the GET routes only. A previously published
+      // topic may fall back. A free-form entry must never enter the URL.
+      if ([404,405].includes(response.status) && !run.controller.signal.aborted &&
+          CHIPS.some(chip => chip.query === q)) {
+        const legacy = await fetch(apiBase()+path+'?q='+encodeURIComponent(q), {
+          headers:{Accept:'application/json'},signal:run.controller.signal,credentials:'omit',
+          referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',
+        });
+        if (legacy.ok) json = await legacy.json();
+      } else if (response.ok !== false) json = await response.json();
+    } catch { /* malformed or unreachable: report an error, not zero hits */ }
+    if (!complete(run)) return;
+    if (json?.ok && (json.kind && json.kind !== kind || !Array.isArray(json.results) ||
+        json.results.some(row => !row || typeof row !== 'object' || Array.isArray(row) ||
+          ![row.title,kind === 'precedents' ? row.caseNumber : ''].some(item => typeof item === 'string' && item.trim()))))
+      json=null;
+    const classification = classifyResponse(json, kind);
+    classification.results = uniqueResults(classification.results,kind);
+    const entry = {kind, q, classification, limit:5};
+    storedLists.set(kind, entry);
+    displayList(entry);
   }
 
   function syncDepthUI() {
@@ -1628,7 +1685,13 @@
     var clear = slot.querySelector('[data-lss-ctx-clear]');
     if (clear) {
       clear.addEventListener('click', function () {
+        stopRun();
+        state.useSynthesis = false;
+        syncSynthToggle();
+        state.lastResearchJson = null;
         state.visaContext = '';
+        status('');
+        showSaved();
         syncVisaContextUI();
         focusInput('[data-lss-rinput]');
       });
@@ -1685,106 +1748,132 @@
     if (_progTimer) { clearInterval(_progTimer); _progTimer = null; }
   }
 
-  function doResearch(question) {
-    var raw = String(question == null ? '' : question).trim();
-    if (!raw) return;
-    // The status-context chip is part of what is being asked, so it is folded
-    // into the request — but visibly, through the chip, instead of silently
-    // rewriting the user's text. The guard keeps a re-run (recovery, retry)
-    // from stacking the code again.
-    var ctx = state.visaContext;
-    var q = ((ctx && raw.indexOf(ctx) === -1) ? (ctx + ' ' + raw) : raw).slice(0, 800);
-    state.lastResearch = q;
-    var lang = lssLang();
-    // Deep research can take longer (multiple source searches) — surface the
-    // staged work so the wait is legible (§8).
-    var effectiveDepth = state.depthManual ? state.researchDepth : clientAutoDepth(q);
-    // Surface the staged work so the wait is legible and trustworthy (§2/§8).
-    var startedAt = Date.now();
-    var stepRecords = {};
-    var renderProgress = function (streaming) {
-      setOut(buildResearchProgressHtml({
-        lang: lang,
-        includePrecedents: !!state.includePrecedents,
-        elapsedMs: Date.now() - startedAt,
-        steps: stepRecords,
-        streaming: !!streaming
-      }));
-      startProgressTimer(startedAt, lang);
-    };
-    renderProgress(false);
-    var payload = { question: q, locale: lang, includePrecedents: !!state.includePrecedents };
-    // Only pin depth when the user manually chose one; otherwise let the backend
-    // auto-select and reflect its choice back into the selector.
+  async function doResearch(question, interactive = false) {
+    const input = root.querySelector('[data-lss-rinput]');
+    const raw = String(question || '').trim();
+    const ctx = state.visaContext;
+    const q = (ctx && !raw.includes(ctx)) ? ctx+' '+raw : raw;
+    if (!checkTerm(raw ? q : '', input, 800)) return;
+    const key = 'research:'+q;
+    if (activeRun?.key === key) return;
+    state.lastResearch = raw;
+    state.lastResearchJson = null;
+    if (input && input.value !== raw) input.value = raw;
+    const lang = lssLang();
+    const effectiveDepth = state.depthManual ? state.researchDepth : clientAutoDepth(q);
+    const useAI = interactive && state.useSynthesis && effectiveDepth !== 'fast';
+    // A single consent cannot follow a tab switch, external handoff, automatic
+    // retry, or a new question. Send an explicit mode to legacy servers too.
+    state.useSynthesis = false;
+    syncSynthToggle();
+    const payload = {question:q, locale:lang, includePrecedents:!!state.includePrecedents,
+      synthesis:useAI ? 'source_grounded_llm' : 'deterministic'};
     if (state.depthManual) payload.depth = state.researchDepth;
-    // Request AI synthesis per the toggle (fast stays deterministic anyway).
-    payload.synthesis = (state.useSynthesis && effectiveDepth !== 'fast') ? 'source_grounded_llm' : 'deterministic';
-    // Try the progress stream first. It reports what each stage actually found,
-    // which is the only way the step list can show findings instead of a plan.
-    // Any failure falls back to the buffered endpoint, so a browser without
-    // ReadableStream — or a proxy that buffers SSE — loses the progress detail
-    // and nothing else.
-    var streamed = false;
-    if (typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
-      streamed = true;
-      runResearchStream(q, payload, lang, stepRecords, renderProgress)
-        .then(function (done) {
-          if (state.lastResearch !== q) return;
-          stopProgressTimer();
-          if (done) { finishResearch(q, done); return; }
-          runBufferedResearch(q, payload);
-        })
-        .catch(function () {
-          if (state.lastResearch !== q) return;
-          runBufferedResearch(q, payload);
-        });
+    root.querySelector('.lss-extras')?.removeAttribute('open');
+    const run = createRun(key, 60000);
+    const startedAt = Date.now();
+    const steps = Object.create(null);
+    function renderProgress(streaming) {
+      if (activeRun !== run) return;
+      setOut(buildResearchProgressHtml({lang:lssLang(),includePrecedents:payload.includePrecedents,
+        elapsedMs:Date.now()-startedAt,steps,streaming}));
+      startProgressTimer(startedAt, lssLang());
     }
-    if (streamed) return;
-    runBufferedResearch(q, payload);
+    renderProgress(false);
+    let result;
+    try {
+      if (typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
+        result = await runResearchStream(q, payload, lang, steps, renderProgress, run);
+      }
+      if (!result && activeRun === run) {
+        const response = await safeFetch(apiBase()+'/api/legal/research',payload,run);
+        if (response.ok === false) throw new Error('request rejected');
+        result = await response.json();
+      }
+      result = checkedResearch(result,useAI);
+    } catch {
+      result = {ok:false, error:'search_failed'};
+    }
+    if (!complete(run)) return;
+    try { finishResearch(raw, result); }
+    catch { finishResearch(raw, {ok:false,error:'search_failed'}); }
   }
 
-  /** Read the SSE progress stream. Resolves with the final result, or null. */
-  function runResearchStream(q, payload, lang, stepRecords, renderProgress) {
-    return fetch(apiBase() + '/api/legal/research/stream', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
-      body: JSON.stringify(payload)
-    }).then(function (res) {
-      if (!res.ok || !res.body) return null;
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder();
-      var buf = '';
-      var finalResult = null;
+  // The server validates statements against the retrieved evidence. Check
+  // the response envelope as well, so a partial stream, unsolicited summary
+  // or reference to a missing source cannot look like a verified answer.
+  function checkedResearch(result, allowed) {
+    if (!result || typeof result.ok !== 'boolean') throw new Error('invalid response');
+    if (!result.ok) return result;
+    if (!['fast','basic','pro'].includes(result.depth) || !Array.isArray(result.laws) ||
+        !Array.isArray(result.precedents)) throw new Error('missing evidence lists');
+    if (result.synthesisStatus !== 'llm') {
+      // Retain the structured findings when optional synthesis did not run.
+      return {...result, noSummary:allowed && (!result.synthesisStatus || result.synthesisStatus === 'deterministic')};
+    }
+    let backed = false;
+    if (allowed && result.depth !== 'fast' && Array.isArray(result.synthesisSources) &&
+        (result.laws.length || result.precedents.length)) {
+      try {
+        const sources = new Set(result.synthesisSources.map(item=>item.sourceId)
+          .filter(id => typeof id === 'string' && id.trim()));
+        const syn = normalizeSynthesis(result.synthesis);
+        const ids = [...syn.sourceBackedRules,...syn.issueMap,...syn.applicationPoints,...syn.riskFlags]
+          .flatMap(item=>item.sourceIds);
+        backed = !!(syn.summary && syn.limitations.length && ids.length && ids.every(id=>sources.has(id)));
+      } catch { /* Retain independent deterministic sources. */ }
+    }
+    if (backed) return result;
+    return {...result,synthesis:null,synthesisSources:[],synthesisStatus:'validation_failed',synthesisWarning:''};
+  }
 
-      function handleFrame(frame) {
-        var evLine = /^event:\s*(.+)$/m.exec(frame);
-        var dataLine = /^data:\s*([\s\S]+)$/m.exec(frame);
-        if (!evLine || !dataLine) return;
-        var data;
-        try { data = JSON.parse(dataLine[1]); } catch (e) { return; }
-        if (evLine[1] === 'step' && data && data.step) {
-          stepRecords[data.step] = data;
-          if (state.lastResearch === q) renderProgress(true);
-        } else if (evLine[1] === 'done') {
-          finalResult = data;
-        }
+  async function runResearchStream(q, payload, lang, steps, renderProgress, run = {controller:new AbortController()}) {
+    let result;
+    const res = await safeFetch(apiBase()+'/api/legal/research/stream',payload,run,'text/event-stream');
+    if (run.controller.signal.aborted) return null;
+    // Unsupported streaming endpoints can safely fall back. Once accepted,
+    // never start a duplicate synthesis if the connection drops midway.
+    if (![404,405,501].includes(res.status)) {
+      if (res.ok === false) throw new Error('request rejected');
+      if (res.headers?.get('content-type')?.includes('application/json')) {
+        result = await res.json();
+        if (!result) throw new Error('empty response');
       }
+      else if (res.body && typeof res.body.getReader === 'function') {
+        result = await readResearchStream(res.body, steps, renderProgress);
+        if (!result) throw new Error('incomplete stream');
+      } else throw new Error('stream unavailable');
+    }
+    return result || null;
+  }
 
-      function pump() {
-        return reader.read().then(function (chunk) {
-          if (chunk.done) {
-            if (buf.trim()) handleFrame(buf);
-            return finalResult;
+  async function readResearchStream(body, steps, renderProgress) {
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (true) {
+        const chunk = await reader.read();
+        buffer += decoder.decode(chunk.value, {stream:!chunk.done});
+        if (buffer.length > 2000000) throw new Error('invalid frame');
+        const frames = buffer.replace(/\r\n/g,'\n').split('\n\n');
+        buffer = chunk.done ? '' : frames.pop() || '';
+        for (const frame of frames) {
+          const type = /^event:\s*(.+)$/m.exec(frame)?.[1]?.trim();
+          if (type !== 'done' && type !== 'step') continue;
+          const data = JSON.parse(frame.split('\n').filter(line=>line.startsWith('data:'))
+            .map(line=>line.slice(5).trimStart()).join('\n'));
+          if (type === 'done') return data;
+          if (data && typeof data.step === 'string') {
+            steps[data.step] = data;
+            renderProgress(true);
           }
-          buf += decoder.decode(chunk.value, { stream: true });
-          var parts = buf.split('\n\n');
-          buf = parts.pop() || '';
-          parts.forEach(handleFrame);
-          return pump();
-        });
+        }
+        if (chunk.done) return null;
       }
-      return pump();
-    });
+    } finally {
+      reader.cancel().catch(()=>{});
+    }
   }
 
   function finishResearch(q, json) {
@@ -1798,67 +1887,122 @@
       syncSynthToggle();
     }
     setOut(buildResearchHtml(json, lssLang()));
+    status(out().querySelector('.lss-badge,.lss-state-title')?.textContent);
   }
 
-  function runBufferedResearch(q, payload) {
-    fetch(apiBase() + '/api/legal/research', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-      .then(function (r) { return r.json().catch(function () { return null; }); })
-      .then(function (json) {
-        stopProgressTimer();
-        finishResearch(q, json);
-      })
-      .catch(function () {
-        stopProgressTimer();
-        if (state.lastResearch !== q) return;
-        setOut(buildResearchHtml({ ok: false, error: 'search_failed' }, lssLang()));
-      });
-  }
-
-  function setTab(kind) {
-    var valid = (kind === 'precedents' || kind === 'research') ? kind : 'laws';
-    state.kind = valid;
-    root.querySelectorAll('[data-lss-tab]').forEach(function (btn) {
-      var on = btn.getAttribute('data-lss-tab') === valid;
-      btn.classList.toggle('lss-tab-on', on);
-      btn.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    var isResearch = valid === 'research';
-    var searchArea = root.querySelector('.lss-search-area');
-    var researchArea = root.querySelector('.lss-research-area');
-    if (searchArea) searchArea.hidden = isResearch;
-    if (researchArea) researchArea.hidden = !isResearch;
-    var lang = lssLang();
-    if (isResearch) {
-      if (state.lastResearch) doResearch(state.lastResearch);
-      else setOut(researchIdleHtml(lang));
-    } else if (state.lastQuery) {
-      doSearch(state.lastQuery);
+  function showSaved() {
+    const q = root.querySelector('[data-lss-input]').value.trim();
+    if (state.kind === 'research') {
+      const draft = root.querySelector('[data-lss-rinput]').value.trim();
+      setOut(state.lastResearchJson && state.lastResearch === draft
+        ? buildResearchHtml(state.lastResearchJson,lssLang()) : researchIdleHtml(lssLang()));
     } else {
-      setOut(buildResultsHtml('idle', valid, [], lang));
+      const saved = storedLists.get(state.kind);
+      if (saved && saved.q === q) displayList(saved);
+      else setOut(buildResultsHtml('idle',state.kind,[],lssLang()));
     }
+    controls();
+  }
+
+  function setTab(kind, user = false) {
+    const valid = (kind === 'precedents' || kind === 'research') ? kind : 'laws';
+    if (valid !== state.kind) {
+      stopRun();
+      state.useSynthesis = false;
+      syncSynthToggle();
+      status('');
+    }
+    state.kind = valid;
+    root.querySelectorAll('[data-lss-tab]').forEach(btn => {
+      const on = btn.dataset.lssTab === valid;
+      btn.classList.toggle('lss-tab-on',on);
+      btn.setAttribute('aria-selected',String(on));
+      btn.tabIndex = on ? 0 : -1;
+    });
+    const research = valid === 'research';
+    const searchArea = root.querySelector('.lss-search-area');
+    searchArea.hidden = research;
+    root.querySelector('.lss-research-area').hidden = !research;
+    if (!research) searchArea.setAttribute('aria-labelledby', 'lssTab-'+valid);
+    if (activeRun) return;
+    const q = root.querySelector('[data-lss-input]').value.trim();
+    if (user && !research && q && q === state.lastQuery && storedLists.get(valid)?.q !== q) {
+      doSearch(q);
+    } else showSaved();
+  }
+
+  function resetLookup() {
+    stopRun();
+    storedLists.clear();
+    caseBodies.clear();
+    Object.assign(state, {lastQuery:'',lastResearch:'',lastResearchJson:null,visaContext:'',
+      depthManual:false,researchDepth:'basic',useSynthesis:false,includePrecedents:true,showOriginal:false});
+    setShowOriginal(false);
+    root.querySelector('[data-lss-input]').value='';
+    root.querySelector('[data-lss-rinput]').value='';
+    root.querySelector('[data-lss-opt-prec]').checked=true;
+    root.querySelector('[data-lss-opt-orig]').checked=false;
+    root.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
+    syncDepthUI();
+    syncVisaContextUI();
+    status('');
+    showSaved();
   }
 
   function wire() {
+    root.querySelector('[data-lss-cancel]').onclick = () => {
+      stopRun();
+      showSaved();
+      status(ui('cancelled','요청을 중단했습니다.','Request cancelled.'));
+      focusInput(state.kind === 'research' ? '[data-lss-rinput]' : '[data-lss-input]');
+    };
+    root.querySelector('[data-lss-clear]').onclick = () => {
+      resetLookup();
+      focusInput(state.kind === 'research' ? '[data-lss-rinput]' : '[data-lss-input]');
+    };
     var toggle = root.querySelector('[data-lss-toggle]');
     var body = root.querySelector('#lssBody');
     if (toggle && body) {
       toggle.addEventListener('click', function () {
         var open = body.hasAttribute('hidden');
         if (open) { body.removeAttribute('hidden'); toggle.setAttribute('aria-expanded', 'true'); }
-        else { body.setAttribute('hidden', ''); toggle.setAttribute('aria-expanded', 'false'); }
+        else {
+          stopRun();
+          state.useSynthesis = false;
+          syncSynthToggle();
+          showSaved();
+          body.setAttribute('hidden', ''); toggle.setAttribute('aria-expanded', 'false');
+        }
       });
     }
     root.querySelectorAll('[data-lss-tab]').forEach(function (btn) {
-      btn.addEventListener('click', function () { setTab(btn.getAttribute('data-lss-tab')); });
+      btn.addEventListener('click', () => setTab(btn.dataset.lssTab, true));
+      btn.addEventListener('keydown', e => {
+        const tabs = [...root.querySelectorAll('[data-lss-tab]')];
+        const i = tabs.indexOf(btn);
+        const dir = lssLocale()==='ar' ? -1 : 1;
+        const delta = {ArrowRight:dir,ArrowLeft:-dir,Home:-i,End:tabs.length-1-i}[e.key];
+        if (typeof delta !== 'number') return;
+        e.preventDefault();
+        const next = tabs[(i+delta+tabs.length)%tabs.length];
+        next.focus();
+        next.click();
+      });
     });
     var searchBtn = root.querySelector('[data-lss-search]');
     var input = root.querySelector('[data-lss-input]');
     if (searchBtn && input) {
       searchBtn.addEventListener('click', function () { doSearch(input.value); });
-      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(input.value); } });
+      input.addEventListener('input', function () {
+        input.removeAttribute('aria-invalid');
+        if (activeRun) stopRun();
+        status('');
+        if (out().querySelector('.lss-results,[data-lss-state]:not([data-lss-state="idle"]),.lss-loading')) {
+          setOut(buildResultsHtml('idle',state.kind,[],lssLang()));
+        }
+        controls();
+      });
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSearch(input.value); } });
     }
     root.querySelectorAll('[data-lss-chip]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1870,6 +2014,7 @@
     // research: depth selector
     root.querySelectorAll('[data-lss-depth]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        state.useSynthesis = false;
         state.researchDepth = btn.getAttribute('data-lss-depth');
         state.depthManual = true;
         syncDepthUI();
@@ -1879,12 +2024,21 @@
     var runBtn = root.querySelector('[data-lss-run]');
     var rinput = root.querySelector('[data-lss-rinput]');
     if (runBtn && rinput) {
-      runBtn.addEventListener('click', function () { doResearch(rinput.value); });
+      runBtn.addEventListener('click', function () { doResearch(rinput.value, true); });
       rinput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doResearch(rinput.value); }
+        if (!e.isComposing && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doResearch(rinput.value, true); }
       });
       // Live depth suggestion until the user manually overrides.
       rinput.addEventListener('input', function () {
+        rinput.removeAttribute('aria-invalid');
+        if (activeRun) stopRun();
+        if (state.useSynthesis) { state.useSynthesis=false; syncSynthToggle(); }
+        if (state.lastResearchJson || out().querySelector('.lss-progress')) {
+          state.lastResearchJson=null;
+          setOut(researchIdleHtml(lssLang()));
+        }
+        status('');
+        controls();
         if (state.depthManual) return;
         var suggested = clientAutoDepth(rinput.value);
         if (suggested !== state.researchDepth) { state.researchDepth = suggested; syncDepthUI(); }
@@ -1896,7 +2050,12 @@
         var ex = RESEARCH_EXAMPLES[parseInt(btn.getAttribute('data-lss-example'), 10)];
         if (!ex) return;
         var ri = root.querySelector('[data-lss-rinput]');
-        if (ri) { ri.value = exampleText(ex, lssLang()); ri.focus(); }
+        if (ri) {
+          ri.value = exampleText(ex, lssLang());
+          ri.dispatchEvent(new window.Event('input'));
+          root.querySelector('.lss-extras').open = false;
+          ri.focus();
+        }
         if (!state.depthManual) {
           var suggested = clientAutoDepth(exampleText(ex, lssLang()));
           if (suggested !== state.researchDepth) { state.researchDepth = suggested; syncDepthUI(); }
@@ -1911,7 +2070,11 @@
     // research: "search precedents too" option
     var precBox = root.querySelector('[data-lss-opt-prec]');
     if (precBox) {
-      precBox.addEventListener('change', function () { state.includePrecedents = !!precBox.checked; });
+      precBox.addEventListener('change', function () {
+        state.includePrecedents = !!precBox.checked;
+        state.useSynthesis = false;
+        syncSynthToggle();
+      });
     }
     // research: "show official source text" option → re-render last result with
     // the Korean original expanded (never machine-translated, just made visible).
@@ -1927,8 +2090,40 @@
 
   function render() {
     if (!root) return;
+    const previous = root.querySelector('#lssBody');
+    const expanded = previous && !previous.hidden;
+    const input = root.querySelector('[data-lss-input]')?.value ?? state.lastQuery;
+    const draft = root.querySelector('[data-lss-rinput]')?.value ?? state.lastResearch;
+    const extras = root.querySelector('.lss-extras')?.open || false;
     var lang = lssLang();
+    root.dataset.locale = lssLocale();
+    root.lang = lssLocale();
+    root.dir = lssLocale()==='ar' ? 'rtl' : 'ltr';
+    root.setAttribute('aria-label', S('title',lang));
     root.innerHTML = panelHtml(lang);
+    if (window.VisableLegalCopy?.names) {
+      const title = root.querySelector('[data-lss-toggle]');
+      const header = document.createElement('div');
+      const select = document.createElement('select');
+      header.className = 'lss-bar';
+      title.before(header);
+      header.append(title,select);
+      select.id = 'lssLanguage';
+      select.setAttribute('aria-label','Language / 언어');
+      for (const [code,name] of window.VisableLegalCopy.names) select.add(new Option(name,code));
+      select.value = lssLocale();
+      select.onchange = () => {
+        displayLocale=select.value;
+        render();
+        root.querySelector('#lssLanguage').focus({preventScroll:true});
+      };
+    }
+    root.querySelector('[data-lss-input]').value = input;
+    root.querySelector('[data-lss-rinput]').value = draft;
+    root.querySelector('[data-lss-opt-prec]').checked = state.includePrecedents;
+    root.querySelector('[data-lss-opt-orig]').checked = state.showOriginal;
+    root.querySelector('.lss-extras').open = extras;
+    state.useSynthesis = false;
     wire();
     syncDepthUI();
     syncVisaContextUI();
@@ -1940,20 +2135,24 @@
       routeOpen = (location.hash === '#legalSourceSearchRoot')
         || !!(document.body && document.body.classList.contains('wm-research-open'));
     } catch (e) { routeOpen = false; }
-    if (state.lastQuery || state.lastResearch || routeOpen) {
+    if (state.lastQuery || state.lastResearch || routeOpen || expanded) {
       var body = root.querySelector('#lssBody');
       var toggle = root.querySelector('[data-lss-toggle]');
       if (body) body.removeAttribute('hidden');
       if (toggle) toggle.setAttribute('aria-expanded', 'true');
       setTab(state.kind);
+      if (activeRun) {
+        status(ui('waiting','검색 중…','Searching…'));
+        setOut(buildResultsHtml('loading',state.kind,[],lang));
+      }
     }
+    controls();
   }
 
   function mount() {
     root = document.getElementById('legalSourceSearchRoot');
     if (!root) return false;
     if (!root.classList.contains('lss-root')) root.classList.add('lss-root');
-    injectStyles();
     // index.html's Waymaker CTA hands the status over in the URL
     // (buildWaymakerHandoffUrl → ?visa_code=…). Picking it up here is what makes
     // the chip appear on a cold load rather than only after an in-page handoff.
@@ -1977,7 +2176,20 @@
     if (bodyEl) bodyEl.removeAttribute('hidden');
     if (toggleEl) toggleEl.setAttribute('aria-expanded', 'true');
   };
-  api.openWith = function (q, kind) { if (!root && !mount()) return; if (kind) state.kind = kind; doSearch(q); };
+  api.openWith = function (q, kind) {
+    if (!root && !mount()) return;
+    api.openPanel();
+    setTab(kind);
+    doSearch(q);
+  };
+  api.leavePanel = function () {
+    if (!root) return;
+    stopRun();
+    state.useSynthesis = false;
+    syncSynthToggle();
+    showSaved();
+  };
+  window.addEventListener('pagehide', () => { if (root) resetLookup(); });
   // Waymaker → Legal Research handoff (§6): open the Research tab prefilled with
   // the visa code + question + suggested depth, then run.
   api.openResearch = function (opts) {
@@ -1997,7 +2209,7 @@
     if (ri) ri.value = q;
     syncDepthUI();
     if (q) doResearch(q);
-    try { if (root.scrollIntoView) root.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* non-fatal */ }
+    try { if (root.scrollIntoView) root.scrollIntoView({ block: 'start' }); } catch (e) { /* non-fatal */ }
   };
 
   if (document.readyState === 'loading') {
@@ -2005,7 +2217,14 @@
   } else {
     mount();
   }
-  window.addEventListener('paradiso-language-applied', function () { try { render(); } catch (e) { /* non-fatal */ } });
+  function syncLanguage() {
+    displayLocale = '';
+    if (root && root.dataset.locale !== lssLocale()) render();
+  }
+  window.addEventListener('paradiso-language-applied', syncLanguage);
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncLanguage).observe(document.documentElement, {attributes:true,attributeFilter:['lang']});
+  }
 
   // Decoupled integration seam (§5): Waymaker answers / scenario results can
   // suggest a source check by dispatching

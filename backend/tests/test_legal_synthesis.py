@@ -269,7 +269,7 @@ class SynthesisEndpointTests(unittest.TestCase):
         P.OPENROUTER_API_KEY = None
         calls = []
         P._openrouter_complete_with_candidates = self._spy(answer=json.dumps(GOOD_SYN), record=calls)
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         body = r.json()
         self.assertEqual(body["synthesisStatus"], "deterministic")
         self.assertFalse(body["providerConfigured"])
@@ -282,14 +282,14 @@ class SynthesisEndpointTests(unittest.TestCase):
         P.OPENROUTER_API_KEY = "k"
         calls = []
         P._openrouter_complete_with_candidates = self._spy(answer=json.dumps(GOOD_SYN), record=calls)
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         self.assertEqual(r.json()["synthesisStatus"], "deterministic")
         self.assertEqual(calls, [], "LLM must not be called when no sources were retrieved")
 
     def test_valid_synthesis_returned(self):
         P.OPENROUTER_API_KEY = "k"
         P._openrouter_complete_with_candidates = self._spy(answer=json.dumps(GOOD_SYN))
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         body = r.json()
         self.assertEqual(body["synthesisStatus"], "llm")
         self.assertTrue(body["synthesis"])
@@ -301,7 +301,7 @@ class SynthesisEndpointTests(unittest.TestCase):
         P.OPENROUTER_API_KEY = "k"
         bad = {**GOOD_SYN, "summary": "출입국관리법 제999조에 따라 무조건 가능합니다"}
         P._openrouter_complete_with_candidates = self._spy(answer=json.dumps(bad))
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         body = r.json()
         self.assertEqual(body["synthesisStatus"], "validation_failed")
         self.assertTrue(body["synthesisWarning"])
@@ -311,8 +311,24 @@ class SynthesisEndpointTests(unittest.TestCase):
     def test_llm_failure_falls_back(self):
         P.OPENROUTER_API_KEY = "k"
         P._openrouter_complete_with_candidates = self._spy(answer=None, ok=False)
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         self.assertEqual(r.json()["synthesisStatus"], "deterministic")
+
+    def test_omitted_synthesis_never_sends_a_question_to_a_provider(self):
+        P.OPENROUTER_API_KEY = "synthetic"
+        calls = []
+
+        async def forbidden(*args, **kwargs):
+            calls.append(True)
+            raise AssertionError("unrequested provider call")
+
+        P._openrouter_complete_with_candidates = forbidden
+        for endpoint in ("/api/legal/research", "/api/legal/research/stream"):
+            response = self.client.post(endpoint, json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("no-store", response.headers["cache-control"])
+            self.assertIn("deterministic", response.text)
+        self.assertEqual(calls, [])
 
     def test_explicit_deterministic_skips_llm(self):
         P.OPENROUTER_API_KEY = "k"
@@ -325,13 +341,13 @@ class SynthesisEndpointTests(unittest.TestCase):
     def test_oc_never_leaks_with_synthesis(self):
         P.OPENROUTER_API_KEY = "k"
         P._openrouter_complete_with_candidates = self._spy(answer=json.dumps(GOOD_SYN))
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         self.assertNotIn("test-oc", r.text)
 
     def test_rich_synthesis_returned_through_endpoint(self):
         P.OPENROUTER_API_KEY = "k"
         P._openrouter_complete_with_candidates = self._spy(answer=json.dumps(GOOD_RICH))
-        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro"})
+        r = self.client.post("/api/legal/research", json={"question": "강제퇴거 다툴 쟁점 정리", "depth": "pro", "synthesis": "source_grounded_llm"})
         body = r.json()
         self.assertEqual(body["synthesisStatus"], "llm")
         syn = body["synthesis"]

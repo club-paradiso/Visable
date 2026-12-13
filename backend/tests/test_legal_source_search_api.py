@@ -111,6 +111,33 @@ class LegalSourceSearchApiTests(unittest.TestCase):
                 os.environ[name] = value
 
     # ---- empty query --------------------------------------------------
+    def test_search_body_matches_bookmark_contract(self):
+        for kind in ("laws", "precedents"):
+            path = "/api/legal/" + kind + "/search"
+            law_tools._default_transport = _transport(LAW_JSON if kind == "laws" else PREC_JSON)
+            term = "출입국관리법"
+            legacy = self.client.get(path, params={"q": term})
+            response = self.client.post(path, json={"q": term})
+            self.assertEqual(legacy.status_code, 200)
+            self.assertTrue(legacy.json()["results"])
+            self.assertEqual(response.status_code, legacy.status_code)
+            self.assertEqual(response.json(), legacy.json())
+            self.assertIn("no-store", response.headers["cache-control"])
+            self.assertNotIn("?", str(response.request.url))
+            self.assertEqual(self.client.post(path, json={"q": "   "}).status_code, 400)
+
+    def test_personal_details_are_rejected_before_lookups(self):
+        text = "체류기간 연장 Ｍ１２３Ａ４５６７"
+        for endpoint in ("laws/search", "precedents/search", "research", "research/stream"):
+            field = "question" if endpoint.startswith("research") else "q"
+            response = self.client.post("/api/legal/" + endpoint, json={field: text})
+            self.assertEqual(response.status_code, 422)
+            self.assertNotIn(text, response.text)
+            self.assertEqual(response.json()["error"], "personal_identifier")
+            self.assertIn("no-store", response.headers["cache-control"])
+        self.assertNotIn("private", P._public_precedent_url({}, "private"))
+        self.assertNotIn("private", P._public_precedent_url({"caseNumber": "2020두12345"}, "private"))
+
     def test_empty_law_query_rejected(self):
         r = self.client.get("/api/legal/laws/search", params={"q": "   "})
         self.assertEqual(r.status_code, 400)

@@ -8,14 +8,32 @@ No ``from __future__ import annotations`` here on purpose: FastAPI must see the 
 objects (``pb.X`` is a closure variable of the factory, not a module global).
 """
 
+import asyncio
+import unicodedata
 from typing import Any
-from fastapi import APIRouter, Depends
+
+from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel
+from services.personal_identifiers import redact_personal_identifiers
 from fastapi.responses import StreamingResponse
+
+
+class LegalLookup(BaseModel):
+    q: str = ""
+
+
+def _private(value: str) -> bool:
+    text = unicodedata.normalize("NFKC", value or "")
+    return text != redact_personal_identifiers(text)
 
 
 def build_router(pb) -> APIRouter:
     """Routes of this group, registered in their original order. ``pb`` is the paradiso_backend module."""
     router = APIRouter()
+
+    def private_input():
+        return pb.UTF8JSONResponse(status_code=422, headers={"Cache-Control": "private, no-store"},
+                                   content={"ok": False, "error": "personal_identifier", "results": []})
 
     @router.get("/api/legal/laws/search")
     async def legal_laws_search(q: str = "") -> Any:
@@ -28,10 +46,14 @@ def build_router(pb) -> APIRouter:
         cfg = pb.load_grounding_config()
         if not cfg.law_api_configured:
             return pb._legal_not_configured_response()
+        if _private(q):
+            return private_input()
         query = pb._legal_search_clean_query(q)
         if not query:
             return pb.UTF8JSONResponse(status_code=400, content={"ok": False, "error": "empty_query", "results": []})
-        outcome = pb.search_laws(query, limit=pb._LEGAL_SEARCH_MAX_RESULTS, config=cfg)
+        outcome = await asyncio.to_thread(
+            pb.search_laws, query, limit=pb._LEGAL_SEARCH_MAX_RESULTS, config=cfg
+        )
         if outcome.get("status") != "ok":
             error_type = outcome.get("error_type") or "search_failed"
             if error_type == "law_api_not_configured":
@@ -56,10 +78,14 @@ def build_router(pb) -> APIRouter:
         cfg = pb.load_grounding_config()
         if not cfg.law_api_configured:
             return pb._legal_not_configured_response()
+        if _private(q):
+            return private_input()
         query = pb._legal_search_clean_query(q)
         if not query:
             return pb.UTF8JSONResponse(status_code=400, content={"ok": False, "error": "empty_query", "results": []})
-        env = pb.precedent_sources.search_precedents(query, limit=pb._LEGAL_SEARCH_MAX_RESULTS, config=cfg)
+        env = await asyncio.to_thread(
+            pb.precedent_sources.search_precedents, query, limit=pb._LEGAL_SEARCH_MAX_RESULTS, config=cfg
+        )
         status = env.get("status")
         if status == "not_configured":
             return pb._legal_not_configured_response()
@@ -80,6 +106,22 @@ def build_router(pb) -> APIRouter:
         )
 
 
+    # Keep the GET contracts for existing integrations. In-app searches send
+    # the user's text in the body and keep it out of access logs and history.
+    @router.post("/api/legal/laws/search")
+    async def legal_laws_lookup(req: LegalLookup, response: Response) -> Any:
+        response.headers["Cache-Control"] = "private, no-store"
+        if _private(req.q):
+            return private_input()
+        return await legal_laws_search(req.q)
+
+    @router.post("/api/legal/precedents/search")
+    async def legal_precedents_lookup(req: LegalLookup, response: Response) -> Any:
+        response.headers["Cache-Control"] = "private, no-store"
+        if _private(req.q):
+            return private_input()
+        return await legal_precedents_search(req.q)
+
     @router.get("/api/legal/precedents/detail")
     async def legal_precedent_detail(id: str = "") -> Any:
         """Return bounded official precedent body fields for one stable source ID."""
@@ -89,7 +131,7 @@ def build_router(pb) -> APIRouter:
         source_id = pb.re.sub(r"[^A-Za-z0-9_-]", "", str(id or ""))[:80]
         if not source_id:
             return pb.UTF8JSONResponse(status_code=400, content={"ok": False, "error": "empty_id", "results": []})
-        env = pb.precedent_sources.get_precedent_detail(source_id, config=cfg)
+        env = await asyncio.to_thread(pb.precedent_sources.get_precedent_detail, source_id, config=cfg)
         if env.get("status") == "results_found":
             items = [
                 pb._map_precedent_item(item, source_id)
@@ -113,8 +155,8 @@ def build_router(pb) -> APIRouter:
         "/api/legal/research",
         dependencies=[Depends(pb.rate_limit("legal_research", per_minute=4, per_day=60))],
     )
-    async def legal_research_endpoint(req: pb.LegalResearchRequest) -> Any:
-        """Deterministic, source-grounded legal research scaffold (no LLM).
+    async def legal_research_endpoint(req: pb.LegalResearchRequest, response: Response) -> Any:
+        """Source-grounded research with optional, explicitly requested synthesis.
 
         Plans retrieval by research depth (fast / basic / pro), runs the budgeted
         law/precedent searches via the OC-safe adapters, and returns a depth-
@@ -123,10 +165,13 @@ def build_router(pb) -> APIRouter:
         and a disclaimer. It never fabricates citations, never states a legal
         conclusion, and never infers facts the user did not provide.
         """
+        if _private(req.question) or _private(req.visaStatusHint or ""):
+            return private_input()
         question = (req.question or "").strip()[:pb._LEGAL_RESEARCH_MAX_QUESTION]
         if not question:
             return pb.UTF8JSONResponse(status_code=400, content={"ok": False, "error": "empty_question"})
 
+        response.headers["Cache-Control"] = "private, no-store"
         result = None
         async for _rec in pb._legal_research_pipeline(req, question):
             if isinstance(_rec, dict) and "__result__" in _rec:
@@ -152,6 +197,8 @@ def build_router(pb) -> APIRouter:
         because "found nothing", "search failed", and "never ran" are different
         claims about our coverage.
         """
+        if _private(req.question) or _private(req.visaStatusHint or ""):
+            return private_input()
         question = (req.question or "").strip()[:pb._LEGAL_RESEARCH_MAX_QUESTION]
         if not question:
             return pb.UTF8JSONResponse(status_code=400, content={"ok": False, "error": "empty_question"})
@@ -178,6 +225,6 @@ def build_router(pb) -> APIRouter:
         return StreamingResponse(
             _gen(),
             media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            headers={"Cache-Control": "private, no-store", "X-Accel-Buffering": "no"},
         )
     return router

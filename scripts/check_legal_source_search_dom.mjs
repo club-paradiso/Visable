@@ -51,13 +51,19 @@ global.currentLanguage = 'ko';
 let nextResponse = { ok: true, results: [] };
 let nextReject = false;
 let lastUrl = '';
+let lastMethod = '';
 let lastBody = null;
 function fakeFetch(url, opts) {
   lastUrl = String(url);
+  lastMethod = opts?.method || 'GET';
   lastBody = (opts && opts.body) ? (() => { try { return JSON.parse(opts.body); } catch (e) { return null; } })() : null;
   if (nextReject) return Promise.reject(new Error('network'));
   const body = nextResponse;
-  return Promise.resolve({ json: () => Promise.resolve(body) });
+  // Accepted streaming connections must never fall back and bill twice.
+  // Model a real JSON response, including its MIME type and readable body.
+  return Promise.resolve(new Response(JSON.stringify(body), {
+    status: 200, headers: { 'content-type': 'application/json; charset=utf-8' },
+  }));
 }
 global.fetch = fakeFetch;
 dom.window.fetch = fakeFetch;
@@ -90,7 +96,8 @@ async function run() {
   };
   L.doSearch('출입국관리법');
   await sleep(25);
-  ok(lastUrl.indexOf('/api/legal/laws/search?q=') !== -1, 'law search hit the laws endpoint');
+  ok(lastUrl.endsWith('/api/legal/laws/search') && lastMethod === 'POST' && lastBody?.q === '출입국관리법',
+    'law search hits the laws endpoint and puts the term only in the body');
   ok(root.querySelector('.lss-card') && root.querySelector('.lss-card-title').textContent.indexOf('출입국관리법') !== -1, 'law result card rendered');
   ok(!!root.querySelector('a.lss-src'), 'official-source link anchor rendered');
 
@@ -154,7 +161,8 @@ async function run() {
   const precTab = root.querySelector('[data-lss-tab="precedents"]');
   precTab.dispatchEvent(new dom.window.Event('click'));
   await sleep(25);
-  ok(lastUrl.indexOf('/api/legal/precedents/search?q=') !== -1, 'precedent tab + prior query hit the precedents endpoint');
+  ok(lastUrl.endsWith('/api/legal/precedents/search') && lastMethod === 'POST' && lastBody?.q === '국적법',
+    'precedent tab hits the precedents endpoint with the prior query only in the body');
   ok(root.querySelector('.lss-prec-flag') && root.querySelector('[data-lss-out]').textContent.indexOf('원문 확인 필요') !== -1, 'precedent card shows "원문 확인 필요"');
 
   // --- Research (depth) tab ---
@@ -193,7 +201,10 @@ async function run() {
 
   // --- AI synthesis layer ---
   ok(root.querySelector('[data-lss-synth-toggle]'), 'AI synthesis toggle rendered');
-  ok(root.querySelector('[data-lss-synth-toggle]').checked, 'synthesis toggle on by default');
+  const consent = root.querySelector('[data-lss-synth-toggle]');
+  ok(!consent.checked && lastBody?.synthesis === 'deterministic', 'no external AI before explicit consent');
+  consent.click();
+  ok(consent.checked, 'enable source-grounded synthesis for the next request');
   ok(!root.querySelector('[data-lss-synth-wrap]').hidden, 'synthesis toggle visible for basic/pro depth');
 
   // source-grounded LLM synthesis result
@@ -205,8 +216,11 @@ async function run() {
     synthesisSources: [{ sourceId: 's1', title: '출입국관리법' }],
     synthesis: { summary: '출처 기반 정리 <img src=x>', issues: ['강제퇴거 쟁점'], sourceBackedRules: [{ text: '출입국관리법 관련 근거', sourceIds: ['s1'] }], analysis: [{ text: '재량 검토', sourceIds: ['s1'], confidence: 'medium' }], riskFlags: ['재입국 제한'], missingFacts: ['송달일'], nextQuestions: ['질문1'], nextDocuments: ['서류1'], limitations: ['참고용'], caution: '최종 판단은 관할기관' }
   };
-  L.doResearch('강제퇴거 쟁점 정리해줘');
+  root.querySelector('[data-lss-rinput]').value = '강제퇴거 쟁점 정리해줘';
+  root.querySelector('[data-lss-run]').click();
   await sleep(25);
+  ok(lastBody?.synthesis === 'source_grounded_llm', 'opt-in request carries synthesis mode');
+  ok(!consent.checked, 'one-time consent resets immediately');
   const sout = root.querySelector('[data-lss-out]').textContent;
   ok(sout.indexOf('AI 리서치 요약') !== -1, 'AI synthesis badge shown');
   ok(root.querySelector('.lss-synth'), 'synthesis view rendered');

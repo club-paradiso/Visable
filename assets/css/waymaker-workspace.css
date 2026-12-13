@@ -688,18 +688,19 @@ body.wm-active #waymakerNavigatorRoot { width: 100%; max-width: var(--wm-col); m
 
 /* ── Legal-source research route ─────────────────────────────────────── */
 body.wm-research-open #legalSourceSearchRoot {
+  scroll-margin-block-start: 15rem;
   flex: 1 1 auto; width: 100%; max-width: none; margin: 0;
   padding: 32px max(var(--wm-pad), calc((100% - var(--wm-col)) / 2)) 48px;
   overflow-y: auto;
 }
-body.product-waymaker .lss-panel { border-color: var(--vp-line); border-radius: var(--vp-r-lg); background: var(--vp-surface); }
+body.product-waymaker .lss-panel { color: var(--vp-ink); }
 body.product-waymaker .lss-head-title { color: var(--vp-ink); font-size: 18px; font-weight: 760; letter-spacing: -0.02em; }
-/* `html` outranks the module's own archive_diary rule (injected later, same weight). */
+/* Share Waymaker action colors. */
 html body.product-waymaker .lss-search-btn { background: var(--vp-cta); border-color: var(--vp-cta); color: var(--vp-on-cta); }
 html body.product-waymaker .lss-search-btn:hover { background: var(--vp-green-2); border-color: var(--vp-green-2); }
-body.product-waymaker :is(.lss-tab-on, .lss-depth-on) { background: var(--vp-mint); border-color: var(--vp-green); color: var(--vp-ink); }
+body.product-waymaker .lss-depth-on { background: var(--vp-mint); border-color: var(--vp-green); color: var(--vp-ink); }
 html body.product-waymaker :is(.lss-input, .lss-rinput) { background: var(--vp-surface); border-color: var(--vp-line-strong); }
-body.product-waymaker :is(.lss-card, .lss-chip, .lss-example) { background: var(--vp-paper-strong); }
+body.product-waymaker :is(.lss-chip, .lss-example) { background: var(--vp-paper-strong); }
 /* The module's own sheet sizes some controls at 34–42px; the family floor is 44. */
 body.product-waymaker :is(.lss-tab, .lss-chip, .lss-depth-btn, .lss-example, .lss-src, .lss-copy-q, .lss-rterm, .lss-state-cta, .lss-search-btn) { min-height: 44px; }
 body.product-waymaker .lss-ref-chip { font-size: 12px; }

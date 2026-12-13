@@ -243,6 +243,7 @@ class ResearchEndpointTests(unittest.TestCase):
         body = r.json()
         self.assertTrue(body["ok"])
         self.assertFalse(body["retrievalAvailable"])
+        self.assertNotIn("LAW_API_OC", str(body))
         self.assertTrue(body["issues"])
         self.assertTrue(body["limitations"])
 

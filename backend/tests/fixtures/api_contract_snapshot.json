@@ -1041,6 +1041,17 @@
      "title": "JobCodeKeywordsResponse",
      "type": "object"
     },
+    "LegalLookup": {
+     "properties": {
+      "q": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     "title": "LegalLookup",
+     "type": "object"
+    },
     "LegalResearchRequest": {
      "properties": {
       "depth": {
@@ -3998,6 +4009,42 @@
       }
      },
      "summary": "Legal Laws Search"
+    },
+    "post": {
+     "operationId": "legal_laws_lookup_api_legal_laws_search_post",
+     "requestBody": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LegalLookup"
+        }
+       }
+      },
+      "required": true
+     },
+     "responses": {
+      "200": {
+       "content": {
+        "application/json; charset=utf-8": {
+         "schema": {
+          "title": "Response Legal Laws Lookup Api Legal Laws Search Post"
+         }
+        }
+       },
+       "description": "Successful Response"
+      },
+      "422": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+         }
+        }
+       },
+       "description": "Validation Error"
+      }
+     },
+     "summary": "Legal Laws Lookup"
     }
    },
    "/api/legal/precedents/detail": {
@@ -4080,11 +4127,47 @@
       }
      },
      "summary": "Legal Precedents Search"
+    },
+    "post": {
+     "operationId": "legal_precedents_lookup_api_legal_precedents_search_post",
+     "requestBody": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LegalLookup"
+        }
+       }
+      },
+      "required": true
+     },
+     "responses": {
+      "200": {
+       "content": {
+        "application/json; charset=utf-8": {
+         "schema": {
+          "title": "Response Legal Precedents Lookup Api Legal Precedents Search Post"
+         }
+        }
+       },
+       "description": "Successful Response"
+      },
+      "422": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+         }
+        }
+       },
+       "description": "Validation Error"
+      }
+     },
+     "summary": "Legal Precedents Lookup"
     }
    },
    "/api/legal/research": {
     "post": {
-     "description": "Deterministic, source-grounded legal research scaffold (no LLM).\n\nPlans retrieval by research depth (fast / basic / pro), runs the budgeted\nlaw/precedent searches via the OC-safe adapters, and returns a depth-\nstructured result: issues to verify, source-strength-labelled cards (grouped\nby source type in pro), risk flags, missing facts, next checks, limitations,\nand a disclaimer. It never fabricates citations, never states a legal\nconclusion, and never infers facts the user did not provide.",
+     "description": "Source-grounded research with optional, explicitly requested synthesis.\n\nPlans retrieval by research depth (fast / basic / pro), runs the budgeted\nlaw/precedent searches via the OC-safe adapters, and returns a depth-\nstructured result: issues to verify, source-strength-labelled cards (grouped\nby source type in pro), risk flags, missing facts, next checks, limitations,\nand a disclaimer. It never fabricates citations, never states a legal\nconclusion, and never infers facts the user did not provide.",
      "operationId": "legal_research_endpoint_api_legal_research_post",
      "requestBody": {
       "content": {
@@ -4728,6 +4811,24 @@
     "GET"
    ],
    "name": "legal_precedents_search",
+   "path": "/api/legal/precedents/search"
+  },
+  {
+   "endpoint": "legal_laws_lookup",
+   "include_in_schema": true,
+   "methods": [
+    "POST"
+   ],
+   "name": "legal_laws_lookup",
+   "path": "/api/legal/laws/search"
+  },
+  {
+   "endpoint": "legal_precedents_lookup",
+   "include_in_schema": true,
+   "methods": [
+    "POST"
+   ],
+   "name": "legal_precedents_lookup",
    "path": "/api/legal/precedents/search"
   },
   {
