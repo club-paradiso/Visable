@@ -1,0 +1,131 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const route = (code = 'c-0108', lang = 'ko') =>
+  `/immigration-checklists.html?procedure=${code[0] === 'e' ? 'extension' : 'change'}&scenario=${code}&lang=${lang}`;
+const card = '#doc-chk-c-0108-4';
+const row = (page, idx, record = 'c-0108') =>
+  page.locator('.checklist-item').filter({ has: page.locator(`#doc-chk-${record}-${idx}`) });
+const panel = '#documentLibrary';
+const errors = new WeakMap();
+test.beforeEach(async ({ page }) => {
+  errors.set(page, []);
+  page.on('pageerror', (e) => errors.get(page).push(e.message));
+  await page.route('https://**', (r) => r.abort());
+  await page.route('**/api/**', (r) => r.abort());
+});
+test.afterEach(async ({ page }) => expect(errors.get(page)).toEqual([]));
+
+test('one alternative, two terms, one original item and no mutation of progress', async ({ page }) => {
+  await page.goto(route('e-0666'));
+  const item = row(page, 7, 'e-0666');
+  const trigger = item.getByRole('button');
+  await expect(trigger).toHaveAttribute('data-library', '');
+  await expect(item.locator('input')).toHaveCount(1);
+  await expect(item).toContainText('사업자등록증 사본 또는 법인등기부등본');
+  await page.locator('#doc-chk-e-0666-0').check();
+  const before = await page.locator('#progress-fraction').innerText();
+  await trigger.click();
+  const sheet = page.locator(panel);
+  await expect(sheet.locator('.dl-title')).toHaveText('사업자등록증 사본 또는 법인등기부등본');
+  await expect(sheet.locator('.dl-note').first()).toContainText('인정되는 대안');
+  await expect(sheet.locator('[data-dl-form]')).toHaveCount(0);
+  await expect(sheet.locator('.dl-links a').first()).toHaveAttribute(
+    'href',
+    /manual\.html\?lang=ko#c-E-7\.s\.extend$/,
+  );
+  await expect(sheet.locator('input[type=checkbox]')).toHaveCount(0);
+  const words = sheet.locator('.dl-list button');
+  await expect(words).toHaveText(['사업자등록증', '법인등기사항증명서']);
+  for (const i of [0, 1]) {
+    const selected = await words.nth(i).textContent();
+    await words.nth(i).click();
+    await expect(sheet.locator('.dl-title')).toHaveText(selected);
+    await expect(sheet.locator('.dl-rule')).toHaveCount(0);
+    await sheet.locator('header button').first().click();
+    await expect(words.nth(i)).toBeFocused();
+  }
+  await sheet.locator('.dl-source summary').click();
+  await expect(sheet.locator('.dl-source')).toContainText('666');
+  await expect(sheet.locator('.dl-source')).toContainText('사업자등록증 사본 또는 법인등기부등본');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(item.locator('input')).not.toBeChecked();
+  await expect(page.locator('#progress-fraction')).toHaveText(before);
+});
+
+test('abbreviations and exact entries retain their separate scope and language', async ({ page }) => {
+  await page.goto(route('c-0108', 'vi'));
+  await row(page, 4).getByRole('button').click();
+  const sheet = page.locator(panel);
+  await expect(sheet.locator('.dl-title')).toHaveText('등록증(해당자)');
+  await expect(sheet.locator('.dl-title')).toHaveAttribute('lang', 'ko');
+  await expect(sheet.locator('.dl-canonical')).toContainText('Nộp nếu');
+  await expect(sheet.locator('.dl-list button')).toHaveCount(1);
+  await expect(sheet.locator('.dl-list button')).toContainText('외국인등록증');
+  await expect(sheet.locator('.dl-list button')).toHaveAttribute('lang', 'vi');
+  await expect(sheet.locator('.dl-source summary')).toContainText('2026.09');
+  await page.keyboard.press('Escape');
+  await expect(page.locator(card)).not.toBeChecked();
+  await row(page, 1).getByRole('button').click();
+  await expect(sheet.locator('.dl-rule')).toContainText('D-4-3');
+  await expect(sheet.locator('.dl-rule')).toContainText('여권');
+  await expect(sheet.locator('a[href^="manual."]').first()).toHaveAttribute(
+    'href',
+    /lang=vi#c-D-4\.s\.change$/,
+  );
+  await expect(sheet.locator('.dl-source')).toContainText('고교 이하 유학');
+});
+
+test('a row without an explanation opens its own source, including when the dictionary is offline', async ({
+  page,
+}) => {
+  await page.route('**/doc_master.json*', (r) => r.abort());
+  await page.goto(route());
+  const sheet = page.locator(panel);
+  await row(page, 8).getByRole('button').click();
+  await expect(sheet.locator('.dl-title')).toHaveText('최종학력');
+  await expect(sheet.locator('.dl-source')).toHaveAttribute('open', /.*/);
+  await expect(sheet.locator('.dl-source')).toContainText('최종학력');
+  await expect(sheet.locator('.dl-list button,[data-dl-form]')).toHaveCount(0);
+  await expect(sheet.locator('.dl-note').first()).toContainText('설명은 확인되지');
+  await page.keyboard.press('Escape');
+  await row(page, 1).getByRole('button').click();
+  await expect(sheet.getByRole('alert')).toBeVisible();
+  await expect(sheet.locator('.dl-rule')).toContainText('여권');
+  await expect(sheet.locator('.dl-source')).toContainText('고교 이하 유학');
+  await expect(sheet.locator('a[href^="manual."]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await row(page, 4).getByRole('button').click();
+  await expect(sheet.getByRole('alert')).toBeVisible();
+  await expect(sheet.locator('.dl-source')).toContainText('등록증(해당자)');
+  await page.unroute('**/doc_master.json*');
+  await sheet.locator('.dl-list button').click();
+  await expect(sheet.locator('.dl-list button')).toHaveText('외국인등록증');
+  await expect(sheet.locator('[role=alert]')).toHaveCount(0);
+  await expect(sheet.locator('.dl-title')).toBeFocused();
+});
+
+test('a different approved snapshot does not borrow the edition or turn source text into markup', async ({
+  page,
+}) => {
+  const release = Object.fromEntries(
+    ['extension', 'change', 'registration'].map((key) => [
+      key,
+      JSON.parse(readFileSync('data/immigration-checklists/' + key + '-202609.json', 'utf8')),
+    ]),
+  );
+  delete release.change.source_document_date;
+  const record = release.change.items.find((r) => r.id === 'c-0108');
+  record.note_text = '<img id="injected" src=x onerror="window.invalid=true">';
+  await page.route('**/api/checklists/published*', (r) => r.fulfill({ json: release }));
+  await page.goto(route());
+  await row(page, 1).getByRole('button').click();
+  await expect(page.locator('#summary-provenance')).not.toContainText('2026.09');
+  const source = page.locator(panel + ' .dl-source');
+  await source.locator('summary').click();
+  await expect(source).toContainText(record.note_text);
+  await expect(source).not.toContainText('2026.09');
+  await expect(page.locator('#injected')).toHaveCount(0);
+  expect(await page.evaluate(() => window.invalid)).toBeUndefined();
+});

@@ -1123,7 +1123,12 @@ function renderGuidedStep4() {
   $('summary-proc-tag').textContent = getProcedureTitle(state.procedure, state.lang);
   $('summary-code-tag').textContent = item.status_code + ' ' + info.name_ko;
   $('summary-scenario-title').textContent = item.scenario;
-  $('summary-provenance').textContent = '2026.09 · '+window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line;
+  var edition = getDataset().source_document_date;
+  // An active release can differ from the built-in snapshot. Only show an
+  // edition actually present on this dataset or the named baseline release.
+  var date = /^\d{4}-(?:0[1-9]|1[0-2])$/.test(edition) ? String(edition).replace('-', '.') :
+    state.releaseTag==='baseline-202609' ? '2026.09' : '';
+  $('summary-provenance').textContent = [date,window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line].filter(Boolean).join(' · ');
   $('summary-provenance').dir = 'auto';
   $('summary-code-tag').dir = 'ltr';
   $('summary-scenario-title').lang = 'ko';
@@ -1373,20 +1378,25 @@ function renderBaselineChecklist(item) {
 
     textWrap.appendChild(label);
     if (window.VisableDocuments && window.VisableJourneyText) {
-      var ref=docItem.isFormHelper ? 'doc_app_form' : window.VisableDocuments.reference(docItem.label,item.status_code);
-      if (ref && docItem.type!=='alternative') {
-        var help=element('button','vs-doc-open',window.VisableJourneyText().detail);
-        help.type='button';
-        window.VisableDocuments.bind(help, ref, {
-          procedure:state.procedure==='change'?'status_change':state.procedure,
-          task:getProcedureTitle(state.procedure),
-          item:docItem.label, language:'ko',
-          applies:docItem.type==='conditional'?condBadgeText:''
-        });
-        help.setAttribute('aria-haspopup','dialog');
-        help.setAttribute('aria-label',help.textContent+' · '+docItem.displayLabel);
-        textWrap.appendChild(help);
-      }
+      var single=docItem.type!=='alternative';
+      var ref=single ? (docItem.isFormHelper?'doc_app_form':window.VisableDocuments.reference(docItem.label,item.status_code)) : '';
+      var related=!ref && window.VisableDocuments.related(docItem.label,item.status_code).length;
+      var caption=ref ? window.VisableJourneyText().detail : related ? text.readTerms : text.sourceText;
+      var help=element('button','vs-doc-open',caption);
+      help.type='button';
+      window.VisableDocuments.bind(help, ref, {
+        procedure:state.procedure==='change'?'status_change':state.procedure,
+        task:getProcedureTitle(state.procedure,state.lang)+' · '+item.status_code,
+        item:docItem.label, language:'ko',
+        applies:docItem.type==='conditional'?condBadgeText:docItem.type==='alternative'?altBadgeText:'',
+        source: {
+          status:item.status_code,location:$('summary-provenance').textContent,scenario:item.scenario,
+          section:item.source_section,text:item.required_text,note:item.note_text
+        }
+      });
+      help.setAttribute('aria-haspopup','dialog');
+      help.setAttribute('aria-label',caption+' · '+docItem.displayLabel);
+      textWrap.appendChild(help);
     }
 
     if (docItem.isFormHelper) {
@@ -1776,6 +1786,7 @@ function applyReleaseDatasets(release) {
     if (published.editor_export || published.items.some(item=>!baseIds.has(item.id))) throw Error('unrecognized_checklist_row');
   });
   procedures.forEach(function (type) { state.datasets[type] = release[type]; });
+  state.releaseTag = release.release_tag;
 }
 
 /* ------------------------------------------------------------------------- */

@@ -365,6 +365,126 @@
     control.dataset.library=ref;
     contexts.set(control,context);
   }
+  // A shorthand in a particular checklist can point to a term for reading.
+  // These references never flow into reference(), id(), form presets, progress
+  // or the document requirements. In particular, do not equate 신분증 with
+  // 외국인등록증, and do not split one alternative into extra tasks.
+  const shorthand = new Map([
+    ['체류지','address'],['등록증','id'],['사업자등록','biz_reg'],['고용계약','emp_contract'],
+    ['재정능력입증','finance'],['신원보증','guarantee'],['해외범죄경력','crim'],
+    ['가족관계','fam_rel'],['법인등기사항전부증명서','corp_reg'],['법인등기부등본','corp_reg'],
+    ['학교사업자등록증','biz_reg'],['재학증명','enroll'],['범죄경력','crim'],
+    ['근로계약','emp_contract'],['초청인기본증명서','basic'],['입학허가서','enroll'],
+    ['여권원본·사본','passport'],['학위증','degree'],['해외범죄경력증명서','crim'],
+    ['개인소득금액증명','income_tax'],['재직증명','emp_certificate'],['근로계약서사본','emp_contract']
+  ]);
+  function related(label,status) {
+    const terms=new Set();
+    // Do not extract possible alternatives from an omission or exemption.
+    if (!label || /면제|생략|불요|제외|불필요|않(?:음|은)|불가/.test(label)) return [];
+    for (const part of label.split(/(?:\s+(?:또는|혹은)\s+|[·,()/])/u)) {
+      const key=normalize(part);
+      if (!key) continue;
+      const name=shorthand.get(key);
+      const ref=name?'doc_'+name:reference(part,status);
+      if (!ref || (ref==='doc_id' && /^F-4(?:-|$)/i.test(status||''))) continue;
+      if (ref.startsWith('doc_form_') || forms.has(ref)) {
+        // A form with the same name might be a different edition.
+        if (ref!=='doc_guarantee') continue;
+      }
+      terms.add(ref);
+    }
+    return [...terms];
+  }
+  function rule(parent,context) {
+    const section=node(parent,'section','','dl-rule');
+    node(section,'strong',[context.task,context.applies].filter(Boolean).join(' · ')).dir='auto';
+    const detail=node(section,'p',[context.item,context.condition].filter(Boolean).join(' · '));
+    detail.lang=context.language;
+    detail.dir='auto';
+  }
+  function checklistSource(parent,context) {
+    const data=context?.source;
+    const copy=window.VisableChecklistText?.(locale());
+    if (!data || !copy) return;
+    const raw=node(parent,'details','','dl-source');
+    node(raw,'summary',[copy.sourceText,data.location].filter(Boolean).join(' · '));
+    for (const value of [data.section, data.scenario, data.text, data.note]) {
+      if (!value || value==='별도 기재 없음') continue;
+      const line=node(raw,'p',value);
+      line.lang='ko';line.dir='ltr';
+    }
+    node(raw,'p',copy.reference,'dl-note');
+    return raw;
+  }
+  function manualLink(parent,context) {
+    const lang=encodeURIComponent(locale());
+    const source=context?.source;
+    const route=window.VisableManualReaderRoute;
+    const code=source?.status;
+    const base='manual.html?lang='+lang;
+    const url=code && route?.href(code,context.procedure,{base,domain:'stay'});
+    const chapter=url && route.chapterFor(code);
+    const label=window.VisableChecklistText?.(locale()).sourceManual;
+    const a=link(parent,chapter && label ? label+' · '+chapter : text().source,url||base);
+    if (source) {a.target='_blank';a.rel='noopener noreferrer';}
+  }
+  // Keep the actual checklist text usable while the optional glossary loads
+  // or when it is unreachable. Do not replace the focused control on success.
+  function readChecklist(context,active,returnIndex=-1) {
+    const copy=window.VisableChecklistText(locale()), t=text();
+    modal.replaceChildren();
+    modal.scrollTop=0;
+    const header=node(modal,'header');
+    const terms=related(context.item,context.source.status);
+    node(header,'h2',terms.length?copy.readTerms:copy.sourceText).id='libraryTitle';
+    button(header,t.close,()=>modal.close());
+    const heading=node(modal,'h3',context.item,'dl-title');
+    heading.tabIndex=-1;heading.lang='ko';heading.dir='ltr';
+    const detail=node(modal,'p',[context.task,context.applies].filter(Boolean).join(' · '),'dl-canonical');
+    detail.dir='auto';
+    node(modal,'p',terms.length?copy.relatedHint:copy.noTerm,'dl-note');
+    const slot=node(modal,'div','','dl-list');
+    const original=checklistSource(modal,context);
+    const links=node(modal,'div','','dl-links');
+    manualLink(links,context);
+    link(links,'HiKorea','https://www.hikorea.go.kr/');
+    link(links,'1345','tel:1345').removeAttribute('target');
+    heading.focus({preventScroll:true});
+    if (!terms.length) {
+      original.open=true;
+      original.before(links);
+      return;
+    }
+    const showTerms=async()=>{
+      if (slot.contains(document.activeElement)) heading.focus({preventScroll:true});
+      slot.replaceChildren();
+      slot.setAttribute('aria-busy','true');
+      try {
+        await load();
+        if (active!==visit || !slot.isConnected) return;
+        const matches=terms.map(key=>known.get(key)).filter(Boolean);
+        if (!matches.length) throw Error('glossary');
+        node(slot,'strong',copy.relatedTerms);
+        const controls=matches.map((doc,i)=>{
+          const row=button(slot,title(doc),()=>{
+            render(doc.id,'',true,null,{back:()=>readChecklist(context,active,i)});
+          });
+          row.lang=docLang(doc);row.dir='auto';
+          if (!ko() && title(doc)!==doc.ko) node(row,'small',doc.ko).lang='ko';
+          return row;
+        });
+        if (returnIndex>=0) controls[returnIndex]?.focus();
+      } catch {
+        if (active!==visit || !slot.isConnected) return;
+        node(slot,'p',t.failed).setAttribute('role','alert');
+        button(slot,t.retry,showTerms);
+      } finally {
+        slot.removeAttribute('aria-busy');
+      }
+    };
+    showTerms();
+  }
   function formUrl(form,context) {
     const procedure=context?.procedure;
     let query='form='+form;
@@ -411,7 +531,7 @@
     const t=text();
     const doc=known.get(id);
     const header=node(modal,'header');
-    if (doc) button(header,(locale()==='ar'?'→ ':'← ')+t.back,()=>render('',filter,true,null,position));
+    if (doc) button(header,(locale()==='ar'?'→ ':'← ')+t.back,position?.back || (()=>render('',filter,true,null,position)));
     const heading=node(header,'h2',t.docs);heading.id='libraryTitle';
     button(header,t.close,()=>modal.close());
     const saved=window.VisableOffline?.notice?.(locale(),savedDate);
@@ -464,10 +584,8 @@
     if (context) {
       // Apply the task rule only to the opened item. Following a dictionary
       // link never carries applicability to a different document.
-      const rule=node(modal,'section','','dl-rule');
-      node(rule,'strong',[context.task,context.applies].filter(Boolean).join(' · ')).dir='auto';
-      const detail=node(rule,'p',[context.item,context.condition].filter(Boolean).join(' · '));
-      detail.lang=context.language;detail.dir='ltr';
+      rule(modal,context);
+      checklistSource(modal,context);
     }
     if (doc.family && !doc.family.editions.length) node(modal,'p',words.pending||t.verify,'dl-condition');
     const tip=words[hints.get(doc.id)||'proof'];
@@ -482,11 +600,10 @@
     }
     const form=editions(modal,doc,t,context);
     const links=node(modal,'div','','dl-links');
-    const lang=encodeURIComponent(document.documentElement.lang);
     if (form && !location.pathname.endsWith('/form-helper.html')) {
       link(links,t.fill,formUrl(form,context)).dataset.dlForm='';
     }
-    link(links,t.source,'manual.html?lang='+lang);
+    manualLink(links,context);
     link(links,'HiKorea','https://www.hikorea.go.kr/');
     node(modal,'p',[!ko() && words.translated,t.scope].filter(Boolean).join(' · '),'dl-note');
     const externalLanguage=locale()!==primary;
@@ -564,7 +681,11 @@
     if (!modal.open) {
       modal.showModal();
       // Inline document details belong to the checklist that opened them.
-      if (!id) modal.dispatchEvent(new CustomEvent('visable:open', {detail:{opener:origin}}));
+      if (!id && !context?.source) modal.dispatchEvent(new CustomEvent('visable:open', {detail:{opener:origin}}));
+    }
+    if (!id && context?.source && window.VisableChecklistText) {
+      readChecklist(context,active);
+      return;
     }
     try {
       await load();
@@ -574,6 +695,11 @@
     } catch {
       if (visit!==active || !modal.open) return;
       label.textContent=text().docs;
+      if (context?.source && window.VisableChecklistText) {
+        rule(modal,context);
+        checklistSource(modal,context);
+        manualLink(node(modal,'div','','dl-links'),context);
+      }
       const error=node(modal,'p',text().failed);
       error.setAttribute('role','alert');
       button(modal,text().retry,()=>open(id,origin,context,filter)).focus();
@@ -597,5 +723,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId});
+  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
 })();

@@ -162,3 +162,7 @@ dialog.vs-library .dl-editions select {
   border: 1px solid var(--vs-line2, currentColor);
   border-radius: 6px;
 }
+dialog.vs-library .dl-source {margin-block:12px;border-block:1px solid var(--sheet-line)}
+dialog.vs-library .dl-source summary {color:var(--sheet-accent);font-weight:600}
+dialog.vs-library .dl-list[aria-busy=true] {min-height:44px}
+dialog.vs-library .dl-list strong {display:block;margin-block:14px 2px}
