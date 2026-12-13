@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-local-copy>
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#163d2f">
+<meta name="theme-color" content="#394da9">
 <meta name="description" content="2026년 4월 30일 기준 출입국업무 민원신청대행 등록기관 검색">
 <title>민원신청대행 등록기관 찾기</title>
 <link rel="stylesheet" href="./style.css">
@@ -13,15 +13,25 @@
 <link rel="stylesheet" href="../assets/css/visable-theme-legacy.css?v=20261023">
 <script src="../assets/js/visable-theme.js?v=20261026-original"></script>
 <link rel="stylesheet" href="../assets/css/ui-consistency.css?v=20261102-ui2">
+<link rel="stylesheet" href="../assets/css/service-navigation.css">
+<script defer src="../assets/js/service-navigation.js"></script>
 <script defer src="../assets/js/ui-pictograms.js"></script>
 </head>
 <body>
+<script>try{if(localStorage.getItem("paradiso:brightness")==="dark")document.body.dataset.theme="dark"}catch(e){}</script>
 <header>
   <div class="shell">
+    <div class="directory-brand">
     <a class="vs-brand-home" href="../index.html" aria-label="Visable"><img class="vs-brand-logo" src="../assets/brand/visable-wordmark.svg" width="104" height="30" alt="Visable"></a>
+    <select id="locale" dir="ltr" aria-label="언어"></select>
+    </div>
+    <nav class="vs-service-nav" data-vs-service-nav aria-label="Visable">
+      <a href="../index.html">검색</a><a href="../ai.html">Waymaker</a>
+      <a href="../prepare.html">내 체류</a><a href="../index.html#tools">도구</a>
+    </nav>
     <p id="fieldBadge" class="field-badge" hidden>출입국 현장 안내</p>
     <h1 id="pageTitle">민원신청대행 등록기관 찾기</h1>
-    <p class="dataset-meta">2026.04.30 기준 · 고유 기관 <b id="su">-</b>곳 · 원본 <b id="sr">-</b>행</p>
+    <p class="dataset-meta"><time datetime="2026-04-30" dir="ltr">2026.04.30</time> · <span data-label="offices">등록기관</span> <b id="su">–</b> · <span data-label="rows">원본 행</span> <b id="sr">–</b></p>
     <p id="fieldNote" class="field-note" hidden>등록된 행정사(민원신청대행) 사무소만 검색할 수 있어요. 휴대폰으로 기관명·지역·전화번호를 검색해 위치와 연락처를 확인하세요.</p>
   </div>
 </header>
@@ -32,38 +42,43 @@
       <form id="form" class="searchrow">
         <div class="searchbox">
           <svg class="glass" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m21 20.3-5.2-5.2a7.5 7.5 0 1 0-.7.7l5.2 5.2.7-.7ZM4.5 10a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z"/></svg>
-          <label class="sr-only" for="q">기관명, 주소 또는 전화번호 검색</label>
-          <input id="q" type="search" autocomplete="off" placeholder="기관명, 주소, 전화번호 또는 초성 검색">
+          <label class="sr-only" for="q" data-label="hint">기관명, 주소 또는 전화번호 검색</label>
+          <input id="q" type="search" dir="auto" maxlength="80" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" autocomplete="off" placeholder="기관명, 주소, 전화번호 또는 초성 검색">
           <button id="clear" type="button" aria-label="검색어 지우기" hidden>×</button>
-          <div id="suggest" class="suggest" hidden></div>
+          <div id="suggest" class="suggest" role="listbox" hidden></div>
         </div>
-        <button class="go">검색</button>
+        <button class="go" id="search">검색</button>
       </form>
-
-      <div class="filters">
-        <select id="prov" aria-label="시도 선택"><option value="">전체 시도</option></select>
-        <select id="city" aria-label="시군구 선택" disabled><option value="">전체 시군구</option></select>
-        <select id="sort" aria-label="정렬 기준"><option value="rel">관련도순</option><option value="name">기관명순</option><option value="addr">주소순</option></select>
-        <button id="dup" class="toggle" type="button">중복 제외</button>
-        <button id="reset" class="reset" type="button">초기화</button>
-      </div>
-
-      <div id="regions" class="chips"></div>
-      <div id="recent" class="recent" hidden></div>
     </div>
   </div>
 </section>
 
+<div class="shell criteria">
+      <div class="filters">
+        <select id="prov" aria-label="시도 선택"><option value="">전체 시도</option></select>
+        <select id="city" aria-label="시군구 선택" disabled><option value="">전체 시군구</option></select>
+        <details class="directory-sort">
+          <summary data-label="sort">정렬 기준</summary>
+          <select id="sort" aria-label="정렬 기준"><option value="rel">관련도순</option><option value="name">기관명순</option><option value="addr">주소순</option></select>
+        <button id="dup" class="toggle" type="button">중복 제외</button>
+        </details>
+        <button id="reset" data-label="reset" class="reset" type="button">초기화</button>
+      </div>
+
+      <div id="regions" class="chips"></div>
+      <div id="recent" class="recent" hidden></div>
+</div>
+
 <main class="shell">
   <div class="head">
     <div>
-      <h2>검색 결과</h2>
-      <div id="meta">자료를 불러오는 중입니다.</div>
+      <h2 data-label="results">검색 결과</h2>
+      <div id="meta" role="status">자료를 불러오는 중입니다.</div>
     </div>
     <div class="head-actions">
       <button id="share" class="util" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 12h8m-4-4 4 4-4 4M6 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2m12-14h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
-        검색어 제외 링크 복사
+        <span data-label="share">검색어 제외 링크 복사</span>
       </button>
       <button id="csv" class="util" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
@@ -82,15 +97,20 @@
 
   <div id="active" hidden></div>
   <div id="loading" class="loading">기관 목록을 불러오는 중입니다.</div>
-  <div id="list" hidden></div>
-  <div id="empty" class="empty" hidden><b>검색 결과가 없습니다.</b><br>검색어나 지역 조건을 조정해 보세요.</div>
+  <div id="list" tabindex="-1" hidden></div>
+  <div id="empty" class="empty" role="status" tabindex="-1" data-label="empty" hidden><b>검색 결과가 없습니다.</b><br>검색어나 지역 조건을 조정해 보세요.</div>
   <div id="morewrap" class="morewrap" hidden><button id="more" type="button">결과 더 보기</button></div>
-  <p class="disclaimer">비공식 정적 목록입니다. 실제 의뢰 전 등록 상태와 연락처를 다시 확인하세요.</p>
-  <p class="staff-link"><a href="./poster.html">현장 안내용 QR 포스터 (바로 인쇄) →</a> · <a href="./qr.html">주소 바꿔서 만들기</a></p>
+  <p class="disclaimer"><span data-label="note">비공식 검색 도구입니다. 의뢰 전 등록 상태와 연락처를 다시 확인하세요.</span>
+    <a href="https://www.hikorea.go.kr/cvlappl/CvlapplAgentInfo.pt" target="_blank" rel="noopener noreferrer">HiKorea ↗</a>
+  </p>
+  <p class="staff-link" lang="ko"><a href="./poster.html">현장 안내용 QR 포스터 (바로 인쇄) →</a> · <a href="./qr.html">주소 바꿔서 만들기</a></p>
 </main>
 
 <div id="toast" role="status"></div>
 <button id="toTop" class="to-top" type="button" aria-label="맨 위로">↑</button>
+<script src="../assets/js/visable-i18n.js"></script>
+<script src="../assets/js/journey-copy.js"></script>
+<script src="./labels.js"></script>
 <script>window.D=window.Z=[]</script>
 <script src="./data/z0.js"></script>
 <script src="./data/z1.js"></script>

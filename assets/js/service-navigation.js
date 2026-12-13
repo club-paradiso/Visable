@@ -13,17 +13,19 @@
     uk:['Пошук','Мій статус','Сервіси']
   };
   const path = location.pathname.split('/').pop() || 'index.html';
+  const nested = /\/agency-directory\/(index\.html)?$/.test(location.pathname);
   function update() {
     const lang = document.documentElement.lang;
     const [search,stay,tools] = Object.hasOwn(labels,lang) ? labels[lang] : labels.en;
-    const current = path === 'index.html' && location.hash !== '#tools' ? 'index.html'
+    const current = !nested && path === 'index.html' && location.hash !== '#tools' ? 'index.html'
       : ['prepare.html','ai.html'].includes(path) ? path : 'index.html#tools';
     for (const nav of document.querySelectorAll('[data-vs-service-nav]')) {
+      const prefix = nested ? '../' : '';
       if (!nav.dataset.mounted) {
         const links = [...nav.children];
         const paths = ['index.html','ai.html','prepare.html','index.html#tools'];
         for (const href of paths) {
-          const a = links.find(el => el.getAttribute('href') === href ||
+          const a = links.find(el => el.getAttribute('href') === prefix+href ||
             (href === 'index.html#tools' && el.getAttribute('href') === 'index.html#csTools')) || document.createElement('a');
           a.dataset.destination = href;
           if (href === 'prepare.html') a.dataset.preparation = '';
@@ -36,7 +38,7 @@
         const name = {'index.html':search,'ai.html':'Waymaker','prepare.html':stay,'index.html#tools':tools}[href];
         if (a.textContent !== name) a.textContent = name;
         const [file, hash] = href.split('#');
-        const next = file + (lang && lang !== 'ko' ? '?lang='+encodeURIComponent(lang) : '') + (hash ? '#'+hash : '');
+        const next = prefix + file + (lang && lang !== 'ko' ? '?lang='+encodeURIComponent(lang) : '') + (hash ? '#'+hash : '');
         if (a.getAttribute('href') !== next) a.setAttribute('href', next);
         if (current === href) a.setAttribute('aria-current', current === path ? 'page' : 'location');
         else a.removeAttribute('aria-current');
