@@ -77,6 +77,23 @@
     tr: 'Bilgiler halka açık yasa ve kılavuzlara dayanır. Waymaker hukuki danışmanlık vermez veya adınıza başvuru yapmaz. Göçmenlik ofisi, HiKorea ya da yetkili bir uzmanla teyit edin.|Bugün {n} kaldı|Göndermek için Enter · Yeni satır için Shift+Enter',
     uk: 'Довідкова інформація за відкритими законами й посібниками. Waymaker не надає юридичних консультацій і не подає заяв. Уточніть відомості в міграційній службі, HiKorea або у кваліфікованого фахівця.|Сьогодні залишилося {n}|Enter — надіслати · Shift+Enter — новий рядок',
   });
+  add('shorten dailyLimit', {
+    ko:'질문을 {n}자 이내로 줄여 주세요.|오늘 보낼 수 있는 질문 수에 도달했어요.',
+    en:'Shorten your question to {n} characters or fewer.|You’ve reached today’s question limit.',
+    'zh-CN':'请将问题缩短至 {n} 个字符以内。|今天的提问次数已达上限。',
+    'zh-TW':'請將問題縮短至 {n} 個字元以內。|今天的提問次數已達上限。',
+    ja:'質問を {n} 文字以内にしてください。|本日の質問回数の上限に達しました。',
+    vi:'Vui lòng rút gọn câu hỏi còn tối đa {n} ký tự.|Bạn đã dùng hết hạn mức câu hỏi hôm nay.',
+    id:'Persingkat pertanyaan hingga maksimal {n} karakter.|Anda telah mencapai batas pertanyaan hari ini.',
+    tl:'Paikliin ang tanong sa {n} character o mas kaunti.|Naabot mo na ang limitasyon ng mga tanong para sa araw na ito.',
+    ru:'Сократите вопрос до {n} символов.|Вы достигли дневного лимита вопросов.',
+    fr:'Limitez votre question à {n} caractères.|Vous avez atteint la limite de questions pour aujourd’hui.',
+    es:'Acorta tu pregunta a un máximo de {n} caracteres.|Hoy ya alcanzaste el límite de preguntas.',
+    ar:'يرجى اختصار سؤالك إلى {n} حرفًا أو أقل.|بلغت الحد اليومي للأسئلة.',
+    de:'Kürzen Sie Ihre Frage auf höchstens {n} Zeichen.|Sie haben die heutige Höchstzahl an Fragen erreicht.',
+    tr:'Sorunuzu en fazla {n} karakter olacak şekilde kısaltın.|Bugünkü soru sınırına ulaştınız.',
+    uk:'Скоротіть запитання до {n} символів.|Ви вичерпали денний ліміт запитань.'
+  });
   add('titleSub',{
     ko:'공개 법령·매뉴얼을 참고합니다. AI 답변은 법적 효력이 없습니다.',
     en:'We consult public laws and manuals. AI answers have no legal effect.',

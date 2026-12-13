@@ -141,15 +141,41 @@
     });
     const vv=window.visualViewport;
     const editor=input.closest('.wm-composer');
+    const issue=document.getElementById('wmComposerIssue');
     let frame=0;
-    function adjust() {
-      if (!vv || vv.scale!==1 || document.activeElement!==input || innerWidth>=1024) return;
+    let changed=false;
+    function adjust(event) {
+      if (!vv || vv.scale!==1) return;
+      if (event?.type==='input' && !event.isComposing) changed=true;
+      if (document.activeElement!==input || innerWidth>=1024) {
+        if (vv.height>=400 || innerWidth>=1024) input.style.removeProperty('max-height');
+        return;
+      }
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
         if (document.activeElement!==input || vv.scale!==1) return;
         const high=vv.offsetTop+8,low=vv.offsetTop+vv.height-12;
-        const box=editor?.getBoundingClientRect();
-        const rect=box && box.height<=low-high ? box : input.getBoundingClientRect();
+        // Reserve room for the buttons and the live warning. Estimate the
+        // non-input height from the actual rows, including long translations.
+        function bounds() {
+          const box=editor.getBoundingClientRect();
+          const bottom=issue?.textContent ? Math.max(box.bottom,issue.getBoundingClientRect().bottom) : box.bottom;
+          return {top:box.top,bottom,height:bottom-box.top};
+        }
+        let box=bounds();
+        const pinned=input.scrollTop+input.clientHeight>=input.scrollHeight-1;
+        const cap=Math.floor(low-high-box.height+input.getBoundingClientRect().height);
+        const max=cap<140?Math.max(52,cap)+'px':'';
+        if (input.style.maxHeight!==max) {
+          input.style.maxHeight=max;
+          box=bounds();
+        }
+        // A shorter field can clip a pasted last line even when the caret
+        // is at the end. Preserve a reader's scroll and any other selection.
+        if ((changed || pinned) && input.selectionStart===input.value.length)
+          input.scrollTop=input.scrollHeight;
+        changed=false;
+        const rect=box.height<=low-high ? box : input.getBoundingClientRect();
         if (rect.bottom>low || rect.top<high) {
           const delta=rect.bottom>low?rect.bottom-low:rect.top-high;
           window.scrollBy({top:delta,behavior:'instant'});
@@ -159,6 +185,13 @@
     vv?.addEventListener('resize',adjust,{passive:true});
     input.addEventListener('focus',adjust);
     input.addEventListener('input',adjust);
+    if (window.ResizeObserver) {
+      // A translated counter or a late font can push Send onto another row
+      // after the field has already been fitted to the visual viewport.
+      const resize = new ResizeObserver(adjust);
+      if (issue) resize.observe(issue);
+      resize.observe(editor);
+    }
     if (AI_SCENARIO || AI_DOMAIN || !window.VisableEasyText || !window.VisableJourneyText ||
         document.body.classList.contains('wm-guide-active') || location.search.includes('handoff=')) return;
     const welcome=document.getElementById('welcomeMessage');
@@ -225,7 +258,7 @@
     if (p && window.WaymakerWorkspace?.privacyNotice) {
       p.textContent=WaymakerWorkspace.privacyNotice(lang);
       p.id='wmPrivacy';
-      input.setAttribute('aria-describedby','wmPrivacy charCount');
+      input.setAttribute('aria-describedby','wmPrivacy charCount wmComposerIssue');
     }
     input.placeholder=tr('stay');
     updateCharCounter();

@@ -630,8 +630,39 @@
             else cnt.classList.remove('limit');
 
             const state = getQuota();
-            btn.disabled = len === 0 || len > MAX_CHARS || state.count >= QUOTA_LIMIT;
+            const atLimit = state.count >= QUOTA_LIMIT;
+            btn.disabled = !el.value.trim() || len > MAX_CHARS || atLimit || el.disabled;
+            const issue = document.getElementById('wmComposerIssue');
+            if (!issue) return;
+            const words = window.WaymakerUI?.ui(document.documentElement.lang);
+            const message = len > MAX_CHARS
+                ? (words?.shorten || 'Use up to {n} characters.').replace('{n}', String(MAX_CHARS))
+                : atLimit ? (words?.dailyLimit || 'Daily question limit reached.') : '';
+            if (issue.textContent !== message) issue.textContent = message;
+            if (len > MAX_CHARS) {
+                // An edited draft supersedes the identifier guard's previous
+                // message. Clear it before setting a new field error.
+                if (document.getElementById('aiQIdentifierWarning'))
+                    el.dispatchEvent(new Event('visable:clear-private-notice'));
+                el.setAttribute('aria-invalid', 'true');
+            } else if (!document.getElementById('aiQIdentifierWarning')) {
+                el.removeAttribute('aria-invalid');
+            }
         }
+
+        // Another tab may have consumed the last question while this one
+        // was in the background. Never replace or transmit the user's draft.
+        function refreshComposerLimit() {
+            updateQuotaBadge();
+            const field = document.getElementById('aiQ');
+            if (field && !field.disabled) updateCharCounter();
+        }
+        window.addEventListener('storage', event => {
+            if (!event.key || event.key === STORE_KEYS.QUOTA) refreshComposerLimit();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshComposerLimit();
+        });
 
         // The send button keeps its icon; only the label text changes while busy.
         function setSendLabel(btn, text, busy) {
@@ -2367,7 +2398,10 @@
             if (_abortController) return;
             const inp = document.getElementById('aiQ');
             const text = inp.value.trim();
-            if (!text || text.length > MAX_CHARS) return;
+            if (!text || inp.value.length > MAX_CHARS || getQuota().count >= QUOTA_LIMIT) {
+                updateCharCounter();
+                return;
+            }
             if (!window.VisableBlockPrivateEntry) {
                 showToast(tt(SHELL_LANG, { ko:'입력 보호 기능을 불러오지 못했습니다. 새로고침해 주세요.', en:'Cannot check the input. Reload to try again.' }));
                 return;
@@ -2376,12 +2410,6 @@
             if (!_isConsentGranted) {
                 _pendingConsentSubmit = true;
                 return showConsent();
-            }
-
-            const state = getQuota();
-            if (state.count >= QUOTA_LIMIT) {
-                showToast("일일 분석 한도(30회)를 초과했습니다. 내일 다시 이용해 주십시오.");
-                return;
             }
 
             const btn = document.getElementById('sendBtn');

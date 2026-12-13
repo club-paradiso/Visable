@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="assets/css/visable-product-2026.css?v=20261026-archive-search">
     <link rel="stylesheet" href="assets/css/civic-search.css">
     <link rel="stylesheet" href="assets/css/legal-source-search.css">
-    <link rel="stylesheet" href="assets/css/waymaker-workspace.css?v=20260925-answer">
+    <link rel="stylesheet" href="assets/css/waymaker-workspace.css?v=20261213-draft">
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
 <link rel="stylesheet" href="assets/css/visable-theme-skins.css?v=20261026-original">
 <link rel="stylesheet" href="assets/css/visable-theme-legacy.css?v=20261023">
@@ -192,7 +192,7 @@
         <button type="button" id="wmReadLatest" hidden></button>
         <div class="wm-composer">
             <label for="aiQ" class="sr-only">상황 분석 요청 입력창</label>
-            <textarea id="aiQ" autocomplete="off" dir="auto" class="ai-textarea" rows="1" placeholder="예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?" aria-describedby="charCount"></textarea>
+            <textarea id="aiQ" autocomplete="off" dir="auto" class="ai-textarea" rows="1" placeholder="예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?" aria-describedby="charCount wmComposerIssue"></textarea>
             <div class="wm-composer-bar">
                 <div class="wm-composer-mode">
                     <span class="ai-mode-label" id="aiModeLabel">답변 방식</span>
@@ -212,6 +212,7 @@
                 <button type="button" class="send-btn" id="sendBtn" onclick="sendAi()" aria-label="분석 요청 전송" disabled><svg class="send-btn-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg><span class="send-btn-label">전송</span></button>
             </div>
         </div>
+        <p id="wmComposerIssue" role="status" aria-atomic="true"></p>
         <div class="input-footer">
             <span class="ai-status"><span class="status-dot" aria-hidden="true"></span><span id="systemStatus" role="status">시스템 대기 중</span></span>
             <span class="composer-detect" id="composerDetect">자격 코드나 절차가 다르면 질문을 수정하세요.</span>
@@ -360,7 +361,7 @@
     <script src="assets/js/manual-reader-route.js"></script>
     <script src="assets/js/search-router.js"></script>
     <script src="assets/js/waymaker-consent.js"></script>
-    <script src="assets/js/pages/ai-main.js?v=20261104-p5"></script>
+    <script src="assets/js/pages/ai-main.js?v=20261213-draft"></script>
 
     <!-- Waymaker procedure navigator: deterministic, official-source-grounded.
          The authoritative result is the backend Procedure Packet (no LLM). The AI
@@ -382,7 +383,7 @@
     <script src="assets/js/pages/ai-surface-switcher.js?v=20261104-p5"></script>
     <script src="assets/js/easy-start-copy.js"></script>
     <script src="assets/js/waymaker-ui-copy.js"></script>
-    <script src="assets/js/waymaker-workspace.js?v=20261213-guide"></script>
+    <script src="assets/js/waymaker-workspace.js?v=20261213-draft"></script>
     <script src="assets/js/waymaker-options.js"></script>
     <script src="assets/js/waymaker-start.js"></script>
 </body>
