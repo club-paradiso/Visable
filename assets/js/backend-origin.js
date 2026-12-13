@@ -139,7 +139,13 @@
         try { return doc.querySelector(selector); } catch (e) { return null; }
       };
 
+      // Labels can still be loading when an independent entry (for example
+      // a status-specific reservation guide) opens a dialog. The earlier tap
+      // is obsolete even if that dialog closes before delegation is ready.
+      var discardEarlierTap = function () { pendingLandingAction = null; };
+      doc.addEventListener('visable:open', discardEarlierTap, true);
       doc.addEventListener('visable:landing-actions-ready', function () {
+        doc.removeEventListener('visable:open', discardEarlierTap, true);
         landingActionsReady = true;
         var record = pendingLandingAction;
         pendingLandingAction = null;

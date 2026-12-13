@@ -238,3 +238,41 @@ test('selecting a status as the reservation guide arrives keeps the last wizard 
   await expect(box.locator('[data-prh-field="purpose"][data-prh-value="registration"]')).toBeVisible();
   await expect(box.locator('[aria-busy=true]')).toHaveCount(0);
 });
+
+test('a reservation already opened from a status supersedes an earlier directory tap while labels load', async ({
+  page,
+}) => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route('**/data/i18n/**', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    window.visitEvents = { actions: false, dialogs: 0 };
+    document.addEventListener('visable:landing-actions-ready', () => (window.visitEvents.actions = true));
+    document.addEventListener(
+      'visable:open',
+      (e) => {
+        if (e.target.id === 'hikoreaGuideOverlay') window.visitEvents.dialogs++;
+      },
+      true,
+    );
+  });
+  try {
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+    const directory = page.locator('#csTools');
+    if (!(await directory.evaluate((el) => el.open))) await directory.locator('summary').click();
+    await directory.locator('[data-action="open-hikorea-guide"]').click();
+    expect(await page.evaluate(() => window.visitEvents)).toEqual({ actions: false, dialogs: 0 });
+    await page.evaluate(() => window.ParadisoReservationHelper.open({ visaCode: 'F-4-11' }));
+    const purposes = page.locator('#hikoreaGuideBody [data-prh-field="purpose"]');
+    await expect(purposes.first()).toBeVisible();
+    release();
+    await page.waitForFunction(() => window.visitEvents.actions);
+    await expect(purposes.first()).toBeVisible();
+    expect(await page.evaluate(() => window.visitEvents.dialogs)).toBe(1);
+  } finally {
+    release();
+  }
+});
