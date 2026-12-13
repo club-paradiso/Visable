@@ -24,7 +24,7 @@
     'assets/brand/visable-wordmark.svg','assets/brand/visable-wordmark-white.svg','assets/brand/logos/visable-wordmark-blue.svg',
     ...['default.svg','stamp.webp','chrome.webp','neon.webp'].map(n => 'assets/brand/themes/coin-' + n)
   ];
-  const allowedAsset = /^assets\/(?:css\/(?:preparation(?:-offline)?|manual-(?:reader(?:-staging)?|updates)|service-navigation|visable-(?:foundation|theme-(?:skins|legacy))|ui-consistency|tokens)\.css|js\/(?:checklist-(?:progress|copy)|waymaker-progress|journey-copy|document-library|document-help|preparation-(?:app|store|evidence|offline|calendar|locale|guide-copy|guides|transfer|scope|stay(?:-copy|-store)?)|manual-(?:reader(?:-route|-copy|-state)?|updates)|service-navigation|anchored-overlay|visable-(?:theme|i18n)|ui-pictograms)\.js)$/;
+  const allowedAsset = /^assets\/(?:css\/(?:preparation(?:-offline)?|manual-(?:reader(?:-staging)?|updates)|service-navigation|visable-(?:foundation|theme-(?:skins|legacy))|ui-consistency|tokens)\.css|js\/(?:checklist-(?:progress|copy)|waymaker-progress|journey-copy|document-library|document-help|preparation-(?:app|store|codes|select|evidence|offline|calendar|locale|guide-copy|guides|transfer|scope|stay(?:-copy|-store)?)|manual-(?:reader(?:-route|-copy|-state)?|updates)|service-navigation|anchored-overlay|visable-(?:theme|i18n)|ui-pictograms)\.js)$/;
   const allowedData = /^(?:data\/manual-reader\/(?:catalog|search|editorial|chapters\/[vs]\/[\w-]+)\.json|data\/manual-updates\/pending_revisions\.json|assets\/manual-reader\/img\/[\w-]+\.webp)$/;
   const iso = /^\d{4}-\d{2}-\d{2}$/;
 

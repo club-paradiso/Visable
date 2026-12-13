@@ -25,6 +25,7 @@ p+p,p+button,p+a,.sub{margin-top:.65em}
 .bar,.meta,aside .line{justify-content:space-between}
 .bar{padding-block:1.2rem;border-bottom:1px solid var(--vs-line2)}
 .bar img{display:block;object-fit:contain}
+@media screen {body[data-theme=dark] .bar img{filter:brightness(0) invert(1)}}
 #tools>*{min-width:44px}
 #tools .lang,.applies{font-size:0}
 .lang select,.applies select{font-size:1rem}
@@ -214,3 +215,46 @@ footer{padding-bottom:6rem}
 .permanent-notice { border-inline-start:3px solid var(--vs-ac); margin-block:1rem; padding-inline-start:1rem; overflow-wrap:anywhere; }
 .permanent-notice p { margin-block:0 .25rem; }
 .permanent-notice a { display:inline-flex; align-items:center; min-height:44px; margin-inline-end:1rem; max-width:100%; }
+
+/* Optional local status reader. Native fields stay usable without a dialog. */
+.prep-code-field {flex:1 1 14rem;min-width:0}
+.prep-code-field select {width:100%;text-overflow:ellipsis}
+.prep-code-title {display:flex;align-items:center;gap:.15em .55em;justify-content:space-between}
+.prep-code-title>* {min-width:0;overflow-wrap:anywhere}
+.prep-code-title label {flex:1 1 auto}
+.prep-code-title button {flex-shrink:0;padding-block:.36em;line-height:1.3;font-size:1rem}
+.prep-code-title .quiet {max-width:58%;padding-inline:0}
+.prep-code-note {margin-block:.4em;color:var(--vs-ink);line-height:1.6}
+.prep-code-finder {
+  width:min(94vw,36rem);max-width:100%;max-height:min(88vh,46rem);max-height:min(88dvh,46rem);
+  padding:.9em clamp(.8em,3vw,1.45em);border:1px solid var(--vs-line2);
+  background:var(--vs-surface);color:var(--vs-ink);border-radius:12px;
+  overscroll-behavior:contain;overflow:auto
+}
+.prep-code-finder[open],section.prep-code-finder {display:flex;flex-direction:column}
+.prep-code-finder::backdrop {background:rgba(12,18,38,.5)}
+.prep-code-finder .prep-code-title {flex:none}
+.prep-code-finder .prep-code-title button {max-width:55%}
+.prep-code-query {flex:none;font-size:1rem;margin-block:.55em .3em}
+.prep-code-query input {display:block;margin-top:.2em;width:100%}
+.prep-code-finder [role=status] {color:var(--vs-ink2);margin-block:.45em}
+.prep-code-options {flex:auto;min-height:9rem;overflow:auto;overscroll-behavior:contain;scroll-padding:.5em}
+.prep-code-options .prep-code-result {
+  display:block;width:100%;padding:.8em .35em;border:0;border-top:1px solid var(--vs-line);
+  border-radius:0;text-align:start;font-weight:550;overflow-wrap:anywhere;line-height:1.5
+}
+.prep-code-result strong {display:flex;gap:.1em .55em;flex-wrap:wrap;font-weight:700}
+.prep-code-result strong span {min-width:0;flex:1 1 9em;color:var(--vs-ink)}
+.prep-code-result .prep-code-count {display:inline;color:var(--vs-ac-text)}
+.prep-code-result:focus-visible {outline-offset:-3px}
+@media(max-width:600px){
+  .codes .prep-code-field {flex-basis:100%}
+  .prep-code-finder {width:100%;max-width:calc(100vw - 1rem);max-height:94vh;max-height:94dvh}
+}
+@media(max-height:480px){
+  .prep-code-finder {max-height:100vh;max-height:100dvh;padding-block:.3em}
+  .prep-code-query {margin-block:0}
+}
+@media print {
+  .prep-code-finder,.prep-code-title button {display:none}
+}

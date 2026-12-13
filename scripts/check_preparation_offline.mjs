@@ -192,6 +192,13 @@ try {
     assert.ok(await page.evaluate(() => Boolean(window.VisableChecklistProgress && window.VisableChecklistText?.('ko')?.cardDate)));
     assert.ok(await page.evaluate(() => typeof window.VisablePacketProgress?.matches === 'function'));
     assert.ok(await page.locator('#stay-head').isVisible());
+    assert.ok(await page.evaluate(()=>Boolean(window.PrepCodePicker && window.PrepStatusCodes)));
+    await page.click('#current-find');
+    const chooser=page.locator('#prep-code-finder');
+    await chooser.locator('input').fill('d22');
+    assert.match(await chooser.locator('[data-choice="D-2-2"]').innerText(),/학사/);
+    await chooser.getByRole('button',{name:'닫기'}).click();
+    assert.equal(await page.locator('#current').inputValue(),'D-2-1');
     await page.locator('#review').click();
     await page.locator('#checklist button[aria-label^="여권"]').first().click();
     await page.locator('#documentLibrary[open] .dl-tip').waitFor();

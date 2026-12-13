@@ -50,6 +50,23 @@ function select(parent,label,choices,value,id,onchange){
   for(const [v,label] of choices)s.add(new Option(label,v));
   s.value=value;s.onchange=()=>onchange(s.value);return s;
 }
+// One status field for tasks, the optional profile and manually dated history.
+// Keep existing selections editable even if the catalogue cannot be loaded.
+function codeField(parent,label,role,value,id,onchange){
+  const picker=window.PrepCodePicker, copy=PrepScope.copy(lang);
+  const choices=[['',copy.unset]];
+  if(role==='current')choices.push(['unknown',copy.unknown]);
+  if(picker)choices.push(...picker.options(role,value,lang));
+  else if(value && store.code(value))choices.push([value,value]);
+  const item=select(parent,label,choices,value,id,onchange);
+  item.dir='auto';
+  if(picker)picker.attach(item,role,lang);
+  else {
+    const warning=el(parent,'small',text('자료를 불러오지 못했어요. 연결 후 다시 시도하세요.','Guidance unavailable. Reconnect and retry.'),'warning');
+    warning.setAttribute('role','status');
+  }
+  return item;
+}
 function disclosure(parent,label,cls=''){
   const d=el(parent,'details','',cls);el(d,'summary',label);return d;
 }
@@ -205,16 +222,13 @@ function situate(root,task,info,{changes,stale,canEdit:reviewed}){
   const kind=store.statusKind(task.current,task.id);
   if(controls)for(const k of ['current','target']){
     const previous=k==='current'&&kind==='unknown'?'unknown':task[k];
-    const choices=[['',copy.unset]];
-    if(k==='current')choices.push(['unknown',copy.unknown]);
     // Comparing a future status is optional. Address guidance has no code prerequisite.
     const optional=k==='target'&&!planning||task.procedure==='address'&&!task.current&&kind==='unset';
-    const s=select(optional?compareCodes:controls,t[k],[...choices,...store.codes.map(c=>[c,c])],previous,k,value=>{
+    const s=codeField(optional?compareCodes:controls,t[k],k,previous,k,value=>{
       const currentChanged=planning?previous!==value:k==='current'&&task.current!==(value==='unknown'?'':value);
       if(currentChanged&&Object.keys(task.items).length&&!confirm(planning?t.changeReset:text('현재 자격을 바꾸면 이 업무의 항목을 다시 확인해야 합니다. 계속할까요?','Changing the current status resets this checklist. Continue?'))){s.value=previous;return;}
       save({...task,[k]:value==='unknown'?'':value,confirmed:!planning&&k==='target'&&task.confirmed,...(currentChanged?{items:{},version:''}:{})},k,false,undefined,k==='current'?value==='unknown':undefined);
     });
-    s.dir='auto';
   }
   if(task.procedure==='extension'&&PrepScope.permanent(task.current)){
     PrepScope.cardNotice(sectionEl,lang);
@@ -367,11 +381,12 @@ function documents(root,task,personal){
       link(s,t.checkTest,'nationality-interview-hub.html?lang='+lang+'#kiip','formlink');
       link(s,journey.interview,'nationality-interview-hub.html?lang='+lang+'#interview','formlink');
     }else{
-      if(task.target)btn(s,StayCopy[lang].path,()=>{
+      const target=window.PrepCodePicker?.usable(task.target,'target')?task.target:'';
+      if(target&&window.PrepCodePicker.usable(task.current,'current'))btn(s,StayCopy[lang].path,()=>{
         if(!VisableStay.openPath(task,lang))el(s,'p',StayCopy[lang].problem).setAttribute('role','alert');
       },'primary','change-path');
       else link(s,StayCopy[lang].path,'index.html?lang='+lang+'#eligibility-path','formlink');
-      link(s,t.changeList,'immigration-checklists.html?lang='+lang+'&procedure=change'+(task.target?'&code='+task.target:''),'formlink');
+      link(s,t.changeList,'immigration-checklists.html?lang='+lang+'&procedure=change'+(target?'&code='+target:''),'formlink');
       link(s,text('통합신청서 (제34호)','Integrated application (Form 34)'),'form-helper.html?from=prepare&lang='+lang+'&procedure=status_change','formlink');
     }
     if(window.VisableDocuments)btn(s,journey.docs,()=>VisableDocuments.open(),'quiet');
@@ -455,7 +470,7 @@ function startFromPlan(procedure,plan){
 }
 function render(){
   drawTools();sidebar();alertError();
-  window.VisableStay?.mount({root:$('stay'),lang,t,el,btn,link,select,text,render,open:startFromPlan,choose:selectStayTask});
+  window.VisableStay?.mount({root:$('stay'),lang,t,el,btn,link,select,codeField,text,render,open:startFromPlan,choose:selectStayTask});
   const root=$('work');root.replaceChildren();
   const record=store.get();if(!record||adding)return empty(root);
   const {task,persistent}=record;
@@ -463,7 +478,13 @@ function render(){
   el(meta,'span',t[task.stage]+' · '+(persistent?text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only')));
   manage(meta,task,persistent);
   el(root,'h1',t[task.procedure]||t.my);
-  if(usesCodes(task.procedure))el(root,'p',[t.current+' '+currentLabel(task),task.target&&t.target+' '+task.target].filter(Boolean).join(' · '),'paper');
+  if(usesCodes(task.procedure)){
+    el(root,'p',[t.current+' '+currentLabel(task),task.target&&t.target+' '+task.target].filter(Boolean).join(' · '),'paper');
+    for(const code of new Set([task.current,task.target])){
+      const note=window.PrepCodePicker?.caution(code,lang);
+      if(note)el(root,'p',code+' · '+note,'paper');
+    }
+  }
   const info=guidance(task);
   if(info&&!info.personal&&lang!=='ko'&&lang!=='en')el(root,'p','English guidance · '+labels('ko')[task.procedure],'sub').lang='en';
   if(!info){el(root,'p',text('자료를 불러오지 못했어요. 연결 후 다시 시도하세요.','Guidance unavailable. Reconnect and retry.'));btn(root,text('다시 시도','Retry'),()=>location.reload());return;}

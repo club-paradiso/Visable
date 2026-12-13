@@ -1763,5 +1763,9 @@
   "statusException": "예외적 허용",
   "statusRestricted": "원칙적 불가",
   "statusOriginal": "원문 확인",
-  "statusOriginalDetail": "원문 확인 표시가 있으면 정리된 안내 대신 공식 자료의 해당 쪽을 열어 보세요."
+  "statusOriginalDetail": "원문 확인 표시가 있으면 정리된 안내 대신 공식 자료의 해당 쪽을 열어 보세요.",
+  "statusFindCode": "코드 찾기",
+  "statusFindByName": "이름, 활동 또는 코드",
+  "statusChooseFamily": "{code}만 선택",
+  "statusAllFamilies": "전체 자격 보기"
 }

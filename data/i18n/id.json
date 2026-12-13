@@ -1763,5 +1763,9 @@
   "statusException": "Hanya pengecualian",
   "statusRestricted": "Umumnya tidak diizinkan",
   "statusOriginal": "Lihat sumber",
-  "statusOriginalDetail": "Untuk bagian bertanda “Lihat sumber”, baca halaman rujukan dalam dokumen resmi."
+  "statusOriginalDetail": "Untuk bagian bertanda “Lihat sumber”, baca halaman rujukan dalam dokumen resmi.",
+  "statusFindCode": "Cari kode",
+  "statusFindByName": "Nama, aktivitas, atau kode",
+  "statusChooseFamily": "Pilih {code} saja",
+  "statusAllFamilies": "Semua izin tinggal"
 }

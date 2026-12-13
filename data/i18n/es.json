@@ -1763,5 +1763,9 @@
   "statusException": "Solo excepciones",
   "statusRestricted": "Por lo general no se permite",
   "statusOriginal": "Ver original",
-  "statusOriginalDetail": "En los trámites marcados «Ver original», consulte la página citada del documento oficial."
+  "statusOriginalDetail": "En los trámites marcados «Ver original», consulte la página citada del documento oficial.",
+  "statusFindCode": "Buscar código",
+  "statusFindByName": "Nombre, actividad o código",
+  "statusChooseFamily": "Elegir solo {code}",
+  "statusAllFamilies": "Todos los tipos de estancia"
 }

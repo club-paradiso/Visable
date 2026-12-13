@@ -11,7 +11,8 @@
   function openPath(plan,lang) {
     const current=plan.current==='unknown'?'':plan.current;
     const target=plan.target;
-    if(!target||!VisablePrep.code(current)||!VisablePrep.code(target))return false;
+    if(!target||!VisablePrep.code(current)||!VisablePrep.code(target)||
+      !window.PrepCodePicker?.usable(current,'current')||!window.PrepCodePicker.usable(target,'target'))return false;
     try {
       sessionStorage.setItem('visable.path.once',JSON.stringify({at:Date.now(),current,target}));
       location.assign('index.html?lang='+encodeURIComponent(lang)+'#stay-path');
@@ -19,7 +20,7 @@
     } catch { return false; }
   }
   function mount(context) {
-    const {root,lang,t,el,btn,link,select,text,render,open,choose}=context;
+    const {root,lang,t,el,btn,link,select,codeField,text,render,open,choose}=context;
     const {plan,persistent,problem,populated}=store.view();
     const c=StayCopy[lang] || StayCopy.en;
     const copy=PrepScope.copy(lang), actions=VisableJourneyText(lang);
@@ -38,7 +39,11 @@
     if (plan.expiry) dates.push({id:plan.id,date:plan.expiry,kind:expiryKind,alarm:plan.alarm,profile:true});
     dates.sort((a,b)=>a.date.localeCompare(b.date));
     const day=date=>cal.ddayLabel(cal.daysUntil(date));
+    const picker=window.PrepCodePicker;
     const current=plan.current==='unknown'?copy.unknown:plan.current;
+    const safeCurrent=picker?.usable(plan.current,'current')?plan.current:'';
+    const safeTarget=picker?.usable(plan.target,'target')?plan.target:'';
+    const outdated=Boolean((plan.current&&plan.current!=='unknown'&&!safeCurrent)||(plan.target&&!safeTarget));
     const storage=persistent?text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only');
     root.replaceChildren();
     root.lang=lang;
@@ -70,8 +75,8 @@
     function commit(next,keep=persistent,focus='stay-head') {
       const ok=store.write(next,keep);
       if (ok) {
-        drafts.delete(panel); status='✓ '+(keep&&store.view().populated?
-          text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only'));
+        drafts.delete(panel);
+        status='saved';
       }
       redraw(ok?focus:'stay-error',true);
       return ok;
@@ -107,11 +112,17 @@
     el(info,'small',storage);
     if (!populated && !panel) el(info,'small',c.empty);
     if (permanent && plan.expiry) el(info,'small',card.checkCardDate);
+    if (!panel&&picker) {
+      for (const code of new Set([plan.current,plan.target])) {
+        const message=picker.caution(code,lang);
+        if(message)el(info,'small',code+' · '+message,'prep-code-note');
+      }
+    }
     if (permanent && !panel) PrepScope.cardNotice(box,lang);
     if (problem) {
       const error=el(box,'p',c.problem,'warning');error.id='stay-error';error.tabIndex=-1;error.setAttribute('role','alert');
     }
-    const notice=el(box,'span',status,'stay-result');
+    const notice=el(box,'span',status?'✓ '+storage:'','stay-result');
     notice.setAttribute('role','status');
     const body=el(box,'div');body.id='stay-panel';body.hidden=!panel;
     if (!panel) return;
@@ -161,12 +172,9 @@
       const form=el(parent,'form','','stay-form');
       form.autocomplete='off';
       const save=(k,v)=>{draft[k]=v;drafts.set(panel,draft);};
-      function code(key,title,unknown=false,required=false) {
-        const choices=[['',copy.unset]];
-        if (unknown) choices.push(['unknown',copy.unknown]);
-        choices.push(...VisablePrep.codes.map(code=>[code,code]));
-        const item=select(form,title,choices,draft[key],'stay-'+key,v=>save(key,v));
-        item.dir='auto';item.required=required;return item;
+      function code(key,title,required=false) {
+        const item=codeField(form,title,key,draft[key],'stay-'+key,v=>save(key,v));
+        item.required=required;return item;
       }
       function date(key,title,id,required) {
         const input=el(el(form,'label',title),'input');
@@ -197,7 +205,7 @@
       const editing=plan.events.some(x=>x.id===draft.id);
       el(body,'h3',editing?c.edit:history?c.history:c.add);
       const f=fields(body,draft);
-      if (history) f.code('code',actions.status,false,true);
+      if (history) f.code('code',actions.status,true);
       else select(f.form,t.schedule,[['prepare',t.prepare],['appointment',t.visit]],draft.kind,'stay-kind',v=>f.save('kind',v));
       const date=f.date('date',text('직접 입력한 날짜','Your date'),'stay-event-date',true);
       if (history) date.max=cal.localDay();
@@ -211,7 +219,7 @@
     function profile() {
       const draft=drafts.get('status') || {current:plan.current,target:plan.target,expiry:plan.expiry,alarm:plan.alarm};
       const f=fields(body,draft);
-      const code=f.code('current',t.current,true);
+      const code=f.code('current',t.current);
       f.code('target',t.target);
       const date=f.date('expiry',t.expiry,'stay-expiry',false);
       const published=PrepScope.cardNotice(body,lang);
@@ -238,10 +246,15 @@
       if (plan.current || plan.target) {
         el(body,'h3',c.reuse);
         const bar=el(body,'div','','line');
-        el(bar,'bdi',[current,plan.target].filter(Boolean).join(' → '));
+        if(!outdated)el(bar,'bdi',[current,plan.target].filter(Boolean).join(' → '));
+        else el(bar,'bdi',safeCurrent||copy.unknown);
         const tasks=permanent?['registration','address']:['extension','registration','address'];
-        for (const k of tasks) btn(bar,t[k],()=>open(k,plan));
-        if (plan.target && plan.target!==plan.current) {
+        if(outdated)note(copy.hint);
+        // Existing tasks remain accessible. Reuse only the status roles that
+        // can still be supplied. A retired goal must never block address help.
+        const reuse=outdated?{current:safeCurrent||'unknown',target:''}:plan;
+        for (const k of tasks) btn(bar,t[k],()=>open(k,reuse));
+        if (!outdated&&plan.target && plan.target!==plan.current) {
           btn(bar,c.path,()=>{if(!openPath(plan,lang))note(c.problem).setAttribute('role','alert');});
           if(window.PrepGuides && t.status_change)btn(bar,t.status_change,()=>open('status_change',plan));
         }
@@ -254,7 +267,7 @@
           // Only reviewed codes. An unknown status is not a code. The
           // optional selection in Waymaker must still be explicitly checked.
           sessionStorage.setItem('visable.stay.once',JSON.stringify({
-            current:plan.current==='unknown'?'':plan.current,target:plan.target,at:Date.now()
+            current:safeCurrent,target:safeTarget,at:Date.now()
           }));
         } catch { /* Waymaker opens with no shared context. */ }
       });

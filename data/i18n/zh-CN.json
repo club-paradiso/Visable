@@ -1763,5 +1763,9 @@
   "statusException": "仅限例外情况",
   "statusRestricted": "原则上不允许",
   "statusOriginal": "查看原文",
-  "statusOriginalDetail": "标有“查看原文”的项目暂无整理好的指南，请阅读官方资料所引页面。"
+  "statusOriginalDetail": "标有“查看原文”的项目暂无整理好的指南，请阅读官方资料所引页面。",
+  "statusFindCode": "查找代码",
+  "statusFindByName": "名称、活动或代码",
+  "statusChooseFamily": "仅选择 {code}",
+  "statusAllFamilies": "全部居留资格"
 }

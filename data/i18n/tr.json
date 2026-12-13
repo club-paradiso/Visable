@@ -1763,5 +1763,9 @@
   "statusException": "Yalnızca istisnalar",
   "statusRestricted": "Genelde izin verilmez",
   "statusOriginal": "Kaynağa bakın",
-  "statusOriginalDetail": "“Kaynağa bakın” işareti varsa resmî belgenin belirtilen sayfasını okuyun."
+  "statusOriginalDetail": "“Kaynağa bakın” işareti varsa resmî belgenin belirtilen sayfasını okuyun.",
+  "statusFindCode": "Kod bul",
+  "statusFindByName": "Ad, faaliyet veya kod",
+  "statusChooseFamily": "Yalnızca {code} seç",
+  "statusAllFamilies": "Tüm ikamet statüleri"
 }

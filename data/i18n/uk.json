@@ -1763,5 +1763,9 @@
   "statusException": "Лише як виняток",
   "statusRestricted": "Зазвичай не дозволено",
   "statusOriginal": "Лише джерело",
-  "statusOriginalDetail": "Для пунктів із позначкою «Лише джерело» прочитайте вказану сторінку офіційного документа."
+  "statusOriginalDetail": "Для пунктів із позначкою «Лише джерело» прочитайте вказану сторінку офіційного документа.",
+  "statusFindCode": "Знайти код",
+  "statusFindByName": "Назва, діяльність або код",
+  "statusChooseFamily": "Вибрати лише {code}",
+  "statusAllFamilies": "Усі статуси перебування"
 }

@@ -1763,5 +1763,9 @@
   "statusException": "Nur in Ausnahmefällen",
   "statusRestricted": "In der Regel unzulässig",
   "statusOriginal": "Quelle lesen",
-  "statusOriginalDetail": "Lesen Sie bei „Quelle lesen“ die angegebene Seite im offiziellen Dokument."
+  "statusOriginalDetail": "Lesen Sie bei „Quelle lesen“ die angegebene Seite im offiziellen Dokument.",
+  "statusFindCode": "Code suchen",
+  "statusFindByName": "Name, Tätigkeit oder Code",
+  "statusChooseFamily": "Nur {code} auswählen",
+  "statusAllFamilies": "Alle Aufenthaltsstatus"
 }
