@@ -7,6 +7,13 @@
 /** @typedef {{task:PrepTask,persistent:boolean}} PrepRecord */
 /** @param {unknown} x @returns {x is Record<string,unknown>} */
 function prepObject(x) {return !!x && typeof x==='object' && !Array.isArray(x);}
+// Both workspaces contain validated JSON records only. Older WebKit may
+// lack structuredClone. Never give a renderer the mutable stored object.
+/** @template T @param {T} x @returns {T} */
+function copyPreparation(x) {
+  if (x===undefined) return x;
+  return typeof structuredClone==='function'?structuredClone(x):JSON.parse(JSON.stringify(x));
+}
 var VisablePrep = (() => {
   const disk='visable.preparation.v1', tab=disk+'.tab';
   // Derived from the coverage manifest. Exclude non-status programme/group keys.
@@ -48,12 +55,12 @@ var VisablePrep = (() => {
   function statusKind(current, id=''){
     return current ? (current.split('-').length>2?'exact':'parent') : unknown.has(id)?'unknown':'unset';
   }
-  let active='',error='',base='',loaded=false;
+  let active='',error='',base='',tabBase='',loaded=false;
   /** @param {boolean} permanent */
   function read(permanent){
     try {
       const raw=permanent?localStorage.getItem(disk):sessionStorage.getItem(tab);
-      if(permanent)base=raw||'';
+      if(permanent)base=raw||'';else tabBase=raw||'';
       if(!raw)return;
       /** @type {unknown} */
       const obj=JSON.parse(raw);
@@ -66,7 +73,7 @@ var VisablePrep = (() => {
           if(typeof id==='string'&&records.get(id)?.task.current==='')unknown.add(id);
         }
       }
-    } catch { error=permanent?'storage':'session'; if(permanent)base='invalid'; }
+    } catch { error=permanent?'storage':'session'; if(permanent)base='invalid';else tabBase='invalid'; }
   }
   function init(){
     if(!loaded){loaded=true;read(true);read(false);}
@@ -83,38 +90,68 @@ var VisablePrep = (() => {
     init();
     return Array.from(records.values(),({task:{id,procedure,date,kind,stage}})=>({id,procedure,date,kind,stage}));
   }
-  function saveTab(){
+  /** @param {boolean} permanent @param {string} raw */
+  function write(permanent,raw){
     try {
-      const tasks=Array.from(records.values()).filter(r=>!r.persistent).map(r=>r.task);
-      if(!tasks.every(valid))throw Error();
-      if(!tasks.length&&!active)sessionStorage.removeItem(tab);
-      else sessionStorage.setItem(tab,JSON.stringify({schema:1,active,tasks,unknown:[...unknown]}));
-      if(error==='session')error='';
+      const area=permanent?localStorage:sessionStorage;
+      const key=permanent?disk:tab;
+      const expected=permanent?base:tabBase;
+      if(expected==='invalid' || (area.getItem(key)||'')!==expected){
+        error=permanent?'conflict':'session';return false;
+      }
+      if(raw!==expected){
+        if(raw)area.setItem(key,raw);else area.removeItem(key);
+      }
+      if(permanent)base=raw;else tabBase=raw;
       return true;
-    }catch{error='session';return false;}
+    }catch{error=permanent?'storage':'session';return false;}
   }
-  /** @param {PrepTask|null} task @param {string} id */
-  function saveDisk(task,id){
-    try{
-      if((localStorage.getItem(disk)||'')!==base ||base==='invalid'){error='conflict';return false;}
-      const tasks=Array.from(records.values()).filter(r=>r.persistent&&r.task.id!==id).map(r=>r.task);
-      if(task)tasks.push(task);
-      if(!tasks.every(valid))throw Error();
-      const raw=tasks.length?JSON.stringify({schema:1,tasks}):'';
-      if(raw)localStorage.setItem(disk,raw);else localStorage.removeItem(disk);
-      base=raw;error='';return true;
-    }catch{error='storage';return false;}
+  /** @param {boolean} permanent */
+  function persist(permanent){
+    const tasks=Array.from(records.values()).filter(r=>r.persistent===permanent).map(r=>r.task);
+    if(!tasks.every(valid)){error='invalid';return false;}
+    const selection=permanent?{}:{active,unknown:[...unknown]};
+    const raw=tasks.length||(!permanent&&active)?JSON.stringify({schema:1,tasks,...selection}):'';
+    return write(permanent,raw);
+  }
+  function saveTab(){
+    if(!persist(false))return false;
+    if(error==='session')error='';
+    return true;
+  }
+  // A move must not discard the old copy until the new destination accepted
+  // it. If removing the old copy fails, undo only our own new snapshot.
+  /** @param {boolean} keep */
+  function move(keep){
+    const before=keep?base:tabBase;
+    if(!persist(keep))return false;
+    if(persist(!keep)){error='';return true;}
+    write(keep,before);
+    return false;
   }
   /** @param {PrepTask} task @param {boolean} [persistent] @param {boolean} [unsure] */
   function put(task,persistent,unsure){
     init();
     if(!valid(task)){error='invalid';return false;}
-    const previous=records.get(task.id)?.persistent||false;
-    const keep=persistent??previous;
-    if((previous||keep)&&!saveDisk(keep?task:null,task.id))return false;
+    const previous=records.get(task.id),wasActive=active,wasUnsure=unknown.has(task.id);
+    const keep=persistent??previous?.persistent??false;
     if(task.current||unsure===false)unknown.delete(task.id);
     else if(unsure===true)unknown.add(task.id);
-    records.set(task.id,{task:structuredClone(task),persistent:keep});active=task.id;saveTab();return true;
+    records.set(task.id,{task:copyPreparation(task),persistent:keep});
+    active=task.id;
+    if(previous&&previous.persistent!==keep){
+      if(move(keep))return true;
+    }else if(!keep||persist(true)){
+      // A tab-only task can still be used in memory when storage is
+      // unavailable. The session error remains visible until a write works.
+      if(keep)error='';
+      saveTab();
+      return true;
+    }
+    active=wasActive;
+    if(previous)records.set(task.id,previous);else records.delete(task.id);
+    if(wasUnsure)unknown.add(task.id);else unknown.delete(task.id);
+    return false;
   }
   /** @param {PrepProcedure} procedure @param {string} current @param {string} target @param {boolean} [unsure] */
   function add(procedure,current='',target='',unsure=false){
@@ -123,15 +160,27 @@ var VisablePrep = (() => {
   }
   /** @param {string} id */
   function select(id){init();if(records.has(id)){active=id;saveTab();}}
-  function get(){init();return structuredClone(records.get(active));}
+  function get(){init();return copyPreparation(records.get(active));}
   function remove(){
-    init();if(records.get(active)?.persistent&&!saveDisk(null,active))return false;
-    records.delete(active);unknown.delete(active);init();return saveTab();
+    init();
+    const current=records.get(active),id=active,wasUnsure=unknown.has(id);
+    if(!current)return false;
+    records.delete(id);unknown.delete(id);init();
+    if(current.persistent?persist(true):saveTab()){
+      if(current.persistent){error='';saveTab();}
+      return true;
+    }
+    records.set(id,current);
+    if(wasUnsure)unknown.add(id);
+    active=id;
+    return false;
   }
   function erase(){
-    try{localStorage.removeItem(disk);base='';error='';}catch{error='storage';}
-    try{sessionStorage.removeItem(tab);}catch{error='session';}
-    records.clear();unknown.clear();active='';loaded=false;init();return !error;
+    init();
+    const before=tabBase;
+    if(!write(false,''))return false;
+    if(!write(true,'')){write(false,before);return false;}
+    records.clear();unknown.clear();active='';error='';return true;
   }
   /** @param {PrepTask} task @param {PrepRequirement[]} requirements */
   function review(task,requirements){
@@ -142,6 +191,23 @@ var VisablePrep = (() => {
       return {r,state,changed};
     });
   }
+  /** Build progress from today's evidence without selecting the task or
+   * rewriting any saved checks. Withdrawn items and an edition change
+   * also require review, even if every remaining revision still matches.
+   * @param {string} id @param {{version:string,requirements:PrepRequirement[]}} info */
+  function assess(id,info){
+    init();
+    const task=records.get(id)?.task;
+    if(!task)return null;
+    const rows=review(task,info.requirements);
+    const changes=rows.filter(row=>row.changed);
+    const stale=task.confirmed&&(task.version!==info.version||!!changes.length||
+      Object.keys(task.items).some(key=>!rows.some(row=>row.r.id===key)));
+    const applicable=rows.filter(row=>row.state.applies==='yes');
+    return {rows,changes,stale,canEdit:task.confirmed&&!stale,
+      pending:rows.filter(row=>row.state.applies==='unknown').length,
+      count:applicable.length,done:applicable.filter(row=>row.state.checked).length};
+  }
   function reload(){if(error==="session")return;records.clear();unknown.clear();active="";loaded=false;error="";init();}
-  return Object.freeze({reload,calendarTasks,codes:Object.freeze(codes),procedure,code,statusKind,summary,add,get,select,put,remove,erase,review,error:()=>error});
+  return Object.freeze({reload,assess,calendarTasks,codes:Object.freeze(codes),procedure,code,statusKind,summary,add,get,select,put,remove,erase,review,error:()=>error});
 })();

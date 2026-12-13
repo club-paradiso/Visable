@@ -94,12 +94,19 @@ function sidebar(){
     for(const q of tasks){
       const b=btn(group,t[q.procedure],()=>{store.select(q.id);legacyScenario='';adding=false;render();go('work',true);},'task');
       if(current?.id===q.id&&!adding){b.setAttribute('aria-current','true');if(group!==nav)group.open=true;}
-      if(q.id===current?.id && current.confirmed && evidence){
-        const rows=store.review(current,evidence.get(current.procedure,current.current,lang).requirements);
-        const valid=rows.filter(({state})=>state.applies==='yes');
-        if(valid.length)el(b,'small',t.checklist+' · '+valid.filter(({state})=>state.checked).length+' / '+valid.length);
-      }
       el(b,'small',[currentLabel(q),q.target?'→ '+q.target:'',t[q.stage]].filter(Boolean).join(' · ')).dir='auto';
+      if(evidence && q.stage==='active'){
+        const progress=store.assess(q.id,evidence.get(q.procedure,q.current,lang));
+        const details=[];
+        if(!progress.canEdit)details.push(progress.stale?t.unknown+' · '+t.confirm:t.confirm);
+        else if(!progress.rows.length)details.push(t.unknown+' · '+t.sources);
+        else {
+          if(progress.count)details.push(t.checklist+' '+progress.done+' / '+progress.count);
+          if(progress.pending)details.push(t.unknown+' '+progress.pending);
+          if(!details.length)details.push(t.no);
+        }
+        el(b,'small',details.join(' · '),'task-progress');
+      }
     }
   }
   const privacy=$('privacy');privacy.replaceChildren();
@@ -133,7 +140,7 @@ function section(parent,id,n,title){
   const s=el(parent,'section');s.id=id;s.tabIndex=-1;
   const h=el(s,'h2');el(h,'span',n,'number');h.append(title);return s;
 }
-function situate(root,task,info,changes){
+function situate(root,task,info,{changes,stale,canEdit:reviewed}){
   const sectionEl=section(root,'conditions','01',t.confirm);
   const controls=el(sectionEl,'div','','line codes');
   const compareCodes=document.createElement('div');
@@ -168,10 +175,10 @@ function situate(root,task,info,changes){
   for(const c of info.conditions)el(lines,'p',c);
   if(dual&&lang!=='ko')for(const c of evidence.get(task.procedure,task.current,'ko').conditions)el(lines,'p',c,'sub').lang='ko';
   const bar=el(sectionEl,'div','','line');
-  if(changes.length){
-    el(sectionEl,'p',text('자료 변경 또는 새 항목으로 재확인 필요','New or changed items to review')+' · '+changes.map(x=>x.r.label).join(', '),'warning');
+  if(stale){
+    const detail=changes.length?changes.map(x=>x.r.label).join(', '):[task.version,info.version].filter(Boolean).join(' → ');
+    el(sectionEl,'p',[text('자료 변경 또는 새 항목으로 재확인 필요','New or changed items to review'),detail].filter(Boolean).join(' · '),'warning');
   }
-  const reviewed=task.confirmed&&!changes.length;
   btn(bar,reviewed?text('조건 다시 검토','Review again'):text('안내를 읽었어요','I reviewed the guidance'),()=>{
     const items=Object.fromEntries(store.review(task,info.requirements).map(({r,state})=>[r.id,state]));
     save({...task,items,confirmed:!reviewed,version:info.version},reviewed?'conditions':'checklist',true);
@@ -209,22 +216,23 @@ function migration(parent,task,rows){
     }catch{action.disabled=false;action.textContent=text('목록을 읽지 못했어요. 다시 시도','Could not read checklist. Retry');}
   });
 }
-function checklist(root,task,rows){
+function checklist(root,task,{rows,done,pending,count,canEdit}){
   const s=section(root,'checklist','02',t.checklist);
-  const applicable=rows.filter(x=>x.state.applies==='yes');
-  const done=applicable.filter(x=>x.state.checked).length;
-  const pending=rows.filter(x=>x.state.applies==='unknown').length;
-  const canEdit=task.confirmed&&!rows.some(x=>x.changed);
   if(!rows.length){
     el(s,'p',text('이 조건의 확인된 항목이 없습니다. 자격을 확인하거나 전체 체크리스트에서 상황을 찾아보세요.','No verified list for this selection. Check your status or browse all scenarios.'));
     link(s,text('전체 체크리스트','All checklists'),'immigration-checklists.html?lang='+lang+(task.procedure==='address'?'':'&procedure='+task.procedure+'&code='+task.current));return;
   }
   if(!canEdit)link(s,text('먼저 위의 조건을 읽고 확인하세요.','Review the conditions first.'),'#conditions');
   if(canEdit)migration(s,task,rows);
-  const stat=el(s,'div','','stat');stat.setAttribute('aria-live','polite');
-  el(stat,'strong',done+' / '+applicable.length);
-  el(stat,'span',text('해당 항목 준비','applicable items ready')+' · '+t.unknown+' '+pending);
-  const meter=el(stat,'progress');meter.max=applicable.length||1;meter.value=done;meter.setAttribute('aria-label',t.checklist);
+  if(canEdit){
+    const stat=el(s,'div','','stat');stat.setAttribute('aria-live','polite');
+    if(count)el(stat,'strong',done+' / '+count);
+    const totals=count?text('해당 항목 준비','applicable items ready'):pending?'':t.no;
+    el(stat,'span',[totals,t.unknown+' '+pending].filter(Boolean).join(' · '));
+    if(count){
+      const meter=el(stat,'progress');meter.max=count;meter.value=done;meter.setAttribute('aria-label',t.checklist);
+    }
+  }
   for(const {r,state,changed} of rows){
     const row=el(s,'div','','item'),label=el(row,'label');
     const box=el(label,'input');box.type='checkbox';box.id='check-'+r.id;
@@ -340,15 +348,15 @@ function render(){
   if(lang!=='ko'&&lang!=='en')el(root,'p','English guidance · '+PrepCopy.ko[task.procedure],'sub').lang='en';
   if(!evidence){el(root,'p',text('자료를 불러오지 못했어요. 연결 후 다시 시도하세요.','Guidance unavailable. Reconnect and retry.'));btn(root,text('다시 시도','Retry'),()=>location.reload());return;}
   const info=evidence.get(task.procedure,task.current,lang);
-  const rows=store.review(task,info.requirements);
-  const changes=rows.filter(x=>x.changed);
-  const next=!task.confirmed||changes.length?'conditions':rows.some(x=>x.state.applies==='unknown'||x.state.applies==='yes'&&!x.state.checked)?'checklist':!task.date?'schedule':'documents';
+  const progress=store.assess(task.id,info);
+  const next=!progress.canEdit?'conditions':!progress.rows.length?'sources':
+    progress.pending||progress.done<progress.count?'checklist':!task.date?'schedule':'documents';
   const steps=el(root,'nav','','steps screen');
   steps.setAttribute('aria-label',t[task.procedure]);
   for(const key of ['conditions','checklist','documents','schedule','sources']){
     const a=link(steps,t[key==='conditions'?'confirm':key],'#'+key);if(key===next)a.setAttribute('aria-current','step');
   }
-  situate(root,task,info,changes);checklist(root,task,rows);documents(root,task);dates(root,task);sources(root,info);
+  situate(root,task,info,progress);checklist(root,task,progress);documents(root,task);dates(root,task);sources(root,info);
 }
 try{if(localStorage.getItem('paradiso:brightness')==='dark')document.body.dataset.theme='dark';}catch{}
 if(store.procedure(entry)){

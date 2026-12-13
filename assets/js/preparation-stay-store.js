@@ -54,7 +54,7 @@ var VisableStayStore = (() => {
   }
   function view() {
     init();
-    return {plan:structuredClone(plan),persistent,problem,populated:populated(plan)};
+    return {plan:copyPreparation(plan),persistent,problem,populated:populated(plan)};
   }
   /** Commit only after validating the entire snapshot. On a change of
    * storage, write the destination first and roll back on removal failure.
@@ -84,7 +84,7 @@ var VisableStayStore = (() => {
       if (persistent||keep) base=keep?raw:'';
       sessionBase=keep?'':raw;
     } catch {problem='storage';return false;}
-    plan=structuredClone(next);
+    plan=copyPreparation(next);
     persistent=!!raw&&keep;
     problem='';
     return true;
