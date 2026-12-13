@@ -168,10 +168,15 @@ function showSuggestions(val) {
         list.classList.add('active');
     } else list.classList.remove('active');
 }
-function executeSearch() {
+function executeSearch(options) {
+    clearTimeout(dt);
     if (!dataReady) return;
     document.getElementById('auto-list').classList.remove('active');
     const query = qEl.value.trim(); if (!query) return;
+    // Offer guided branching only after a deliberate submit in the results
+    // field. Live input, history restoration and chip actions stay put.
+    if (options?.submitted && document.body.classList.contains('searched') &&
+        window.VisableCivicSearch?.guideRequest?.(query)) return;
     closeSearchBlockingSurfaces();
     if(/scn/i.test(query)) showToast(tx('scenarioToastWarning'), "warning");
 
@@ -263,6 +268,7 @@ function handleDirectSearchToggle() {
 }
 
 function resetToLanding(){
+    clearTimeout(dt);
     debugSearchState('resetToLanding:start');
     document.body.classList.remove('searched', 'searching'); document.body.classList.add('landing'); qEl.value='';
     document.getElementById('xb').classList.remove('v'); document.getElementById('auto-list').classList.remove('active');
@@ -324,7 +330,35 @@ function reviewStateLabel(v){
     return '';
 }
 
+// The primary guidance hides #rlist. Broad queries can match every status.
+// Keep card headers and guide slots available for the existing integrations,
+// but build the document tabs only when a card is actually needed. Retiring
+// a list retires its closures too, including queries superseded while loading.
+const deferredCards = new WeakMap();
+let visibilityObserver;
+
+function ensureCardBody(card) {
+    const mount = deferredCards.get(card);
+    if (!mount) return;
+    mount();
+    deferredCards.delete(card);
+    restoreCardViewModes(card);
+}
+
+function watchLegacyFallback() {
+    if (visibilityObserver) return;
+    visibilityObserver = new MutationObserver(() => {
+        // Guidance failed or the user requested the full list. Only open
+        // cards need their details; the header handles later expansions.
+        if (document.body.dataset.sgState === 'failed' || document.body.dataset.legacyCard === 'open') {
+            document.querySelectorAll('#rlist article.vc.open').forEach(ensureCardBody);
+        }
+    });
+    visibilityObserver.observe(document.body, { attributeFilter: ['data-sg-state', 'data-legacy-card'] });
+}
+
 function renderResults(query){
+    clearTimeout(dt);
     if(!dataReady) return;
     const box=document.getElementById('rlist'), rc=document.getElementById('rc');
     const rawQuery = String(query || '').trim();
@@ -373,6 +407,9 @@ function renderResults(query){
     // Showing the compact card and the full card for the same visa made the
     // results page feel duplicated and crowded.
     renderCompactResults(filtered.length === 1 ? [] : filtered, kw);
+    const deferBodies = filtered.length > 1 && window.VisableStatusGuidance &&
+        document.body.classList.contains('civic-refresh') && typeof MutationObserver === 'function';
+    if (deferBodies) watchLegacyFallback();
     const fg=document.createDocumentFragment();
     filtered.forEach((v,idx)=>{
         const c=document.createElement('article'); c.className='vc manual-result'; c.dataset.code = v.code || ''; c.dataset.testid = 'visa-result-card'; c.dataset.visaCode = v.code || ''; c.style.setProperty('--cbc', CC[v.cat]||CC.other); c.style.setProperty('--i', Math.min(idx,10));
@@ -391,6 +428,22 @@ function renderResults(query){
         const nameEn = getVisaNameEn(v);
         const primaryName = getLocalizedVisaName(v);
         const secondaryName = getSecondaryVisaName(v);
+        const lazy = deferBodies && v.cat !== 'scn';
+        const slot = `<div class="external-guide-slot" data-guide-slot="${escapeHtml(v.code || '')}"></div>`;
+        const leading = () => `${renderViewModeToggle(v, isVisaCode)}
+                    ${renderParentScopeNotice(v, primaryCodeQuery)}
+                    ${renderNextActionArea(v, isVisaCode)}
+                    ${renderCardSummary(v, kw)}`;
+        const trailing = () => `${renderSubcodes(v, kw, ms, { broadParentQuery, queryCode: primaryCodeQuery })}
+                    ${renderF4RouteChooser(v)}
+                    ${renderProcedures(v, kw)}
+                    ${renderStandaloneVisaIssuanceSection(v, kw)}
+                    ${renderDocumentTabs(v)}
+                    ${renderCautionBlock()}
+                    ${renderSourceEvidencePanel(v)}
+                    ${renderManualActions(v, isVisaCode)}
+                    ${ddHtml}
+                    ${renderEasyModePanel(v)}`;
         c.innerHTML=`
             <div class="vc-h" data-action="toggle-su">
                 <div class="manual-head-main">
@@ -409,23 +462,21 @@ function renderResults(query){
             <div class="vc-cw"><div class="vc-c">
                 ${v.cat === 'scn' ? `<div class="ai-cta" style="flex-direction:column; align-items:center; text-align:center; padding:2.5rem 1rem; background:var(--bg0);"><h4 style="color:var(--t1); font-weight:800; font-size:1.1rem; margin-bottom:0.5rem;">${tx('specialCaseTitle')}</h4><p style="font-size:0.85rem; color:var(--t3); margin-bottom:1.5rem; word-break:keep-all; max-width:400px;">${tx('specialCaseBody')}</p><button type="button" class="ai-btn" style="width:100%; max-width:320px; justify-content:center; box-shadow:var(--shD);" data-action="open-ai-modal" data-visa-code="${escapeHtml(v.code)}">${tx('specialCaseButton')}</button></div>` : `
                 <div class="manual-layout">
-                    ${renderViewModeToggle(v, isVisaCode)}
-                    ${renderParentScopeNotice(v, primaryCodeQuery)}
-                    ${renderNextActionArea(v, isVisaCode)}
-                    ${renderCardSummary(v, kw)}
-                    <div class="external-guide-slot" data-guide-slot="${escapeHtml(v.code || '')}"></div>
-                    ${renderSubcodes(v, kw, ms, { broadParentQuery, queryCode: primaryCodeQuery })}
-                    ${renderF4RouteChooser(v)}
-                    ${renderProcedures(v, kw)}
-                    ${renderStandaloneVisaIssuanceSection(v, kw)}
-                    ${renderDocumentTabs(v)}
-                    ${renderCautionBlock()}
-                    ${renderSourceEvidencePanel(v)}
-                    ${renderManualActions(v, isVisaCode)}
-                    ${ddHtml}
-                    ${renderEasyModePanel(v)}
+                    ${!lazy ? leading() : ''}
+                    ${slot}
+                    ${!lazy ? trailing() : ''}
                 </div>`}
             </div></div>`;
+        if (lazy) {
+            deferredCards.set(c, () => {
+                // Keep the slot in place. The F-4, short-stay and complex
+                // guides attach live controls on results-rendered.
+                const anchor = c.querySelector('.external-guide-slot');
+                anchor.insertAdjacentHTML('beforebegin', leading());
+                anchor.insertAdjacentHTML('afterend', trailing());
+            });
+            c.querySelector('.vc-h').addEventListener('click', () => ensureCardBody(c), { once: true });
+        }
         fg.appendChild(c);
     });
     box.innerHTML=''; box.appendChild(fg);
@@ -441,11 +492,23 @@ function renderResults(query){
 }
 
 let dt;
-function handleInput(){
-    const v=qEl.value; document.getElementById('xb').classList.toggle('v',v.length>0); showSuggestions(v);
-    if(document.body.classList.contains('searched') && dataReady){ clearTimeout(dt); dt=setTimeout(()=>renderResults(v),150); }
+function handleInput(event){
+    clearTimeout(dt);
+    const v = qEl.value;
+    document.getElementById('xb').classList.toggle('v', v.length > 0);
+    if (event?.isComposing || event?.type === 'compositionstart') {
+        document.getElementById('auto-list').classList.remove('active');
+        return;
+    }
+    showSuggestions(v);
+    if (document.body.classList.contains('searched') && dataReady) {
+        dt = setTimeout(() => {
+            if (qEl.value === v && !document.body.classList.contains('cs-guiding')) renderResults(v);
+        }, 150);
+    }
 }
 function handleAutocompleteKeydown(e){
+    if (e.isComposing || e.keyCode === 229) return;
     const list = document.getElementById('auto-list');
     if (!list || !list.classList.contains('active')) return;
     const items = [...list.querySelectorAll('.auto-item')];
@@ -480,6 +543,6 @@ function setSearchMode(m){currentSearchMode=m;document.getElementById('ma').clas
 export {
     calculateScore, getExactCodeMatchRank, expandKeywords, suggestionTypeForKeyword, showSuggestions, executeSearch,
     setDirectSearchToggleState, closeDirectSearchMode, closeSearchBlockingSurfaces, openDirectSearchMode, handleDirectSearchToggle, resetToLanding,
-    renderCompactResults, reviewStateLabel, renderResults, handleInput, handleAutocompleteKeydown, clearSearch,
+    renderCompactResults, reviewStateLabel, renderResults, ensureCardBody, handleInput, handleAutocompleteKeydown, clearSearch,
     setSearchMode
 };

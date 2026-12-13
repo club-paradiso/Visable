@@ -7,7 +7,7 @@
  * three parse-time shims register their own DOMContentLoaded handlers while the document is parsed, and the inline
  * registration keeps the main bootstrap ahead of them exactly as before (a module-time registration would run after
  * them). Everything else is verbatim. The `let INTEGRATED_FORM_META` and `let _currentInKoreaAction` are module-private;
- * `DOC_MODAL_ACTION_MAP` moved with its only reader. Uses the inline state owners (VISA_DATA, dataReady, currentLanguage,
+ * The purpose picker uses shared search and the inline state owners (VISA_DATA, dataReady, currentLanguage,
  * …) by bare name and the Visable.* stubs at call time (compatibility surface, ADR-009). assets/js/visable-theme.js calls
  * `window.toggleTheme`, assets/js/civic-search.js calls startPreEntryTrack/startInKoreaTrack, so those keep inline stubs.
  * Covered by every golden spec (boot, search, language, tools, legacy card).
@@ -344,7 +344,11 @@ async function onDomReady() {
     loadDocGuide();
     loadDocComposerMeta();
     loadVisaData();
+    let composing = false;
     if(qEl) {
+        qEl.addEventListener('compositionstart', event => { composing = true; handleInput(event); });
+        qEl.addEventListener('compositionend', event => { composing = false; handleInput(event); });
+        qEl.addEventListener('blur', () => { composing = false; });
         qEl.addEventListener('input', handleInput);
         qEl.addEventListener('keydown', handleAutocompleteKeydown);
     }
@@ -358,7 +362,8 @@ async function onDomReady() {
 
     const searchForm = document.getElementById('searchForm');
     searchForm?.addEventListener('submit', (e) => {
-        e.preventDefault(); executeSearch();
+        e.preventDefault();
+        if (!composing) executeSearch({ submitted: e.isTrusted });
     });
 
     const citySearch = document.getElementById('citySearch');
@@ -834,277 +839,118 @@ function resetReveal() {
 
 // ── Visa Manual Section Functions ──────────────────────────────────────────
 
-// 입국 전 트랙: 목적 선택 UI
-function startPreEntryTrack() {
-  const dynamicEl = document.getElementById('visaManualDynamic');
-  if (!dynamicEl) return;
-  const en = currentLanguage === 'en';
-  const zh = currentLanguage === 'zh-CN';
-
-  dynamicEl.innerHTML = `
-    <div class="visa-step-container">
-      <div class="visa-step-header">
-        <h3>${zh ? '入境前 — 驻外公馆签证申请' : en ? 'Before entry — consular visa issuance' : '입국 전 — 재외공관 사증(비자) 신청'}</h3>
-        <p>${zh ? '请选择您来韩国的目的，我们会为您推荐匹配的居留资格。' : en ? 'Choose your purpose for coming to Korea. We will suggest matching residence statuses.' : '한국에 오시는 목적을 선택하세요. 맞춤형 체류자격을 추천해 드립니다.'}</p>
-      </div>
-      <div class="visa-purpose-grid">
-        <div class="visa-purpose-card" onclick="showVisaRecommendations('study')">
-          <div class="visa-purpose-icon">📚</div>
-          <div>${zh ? '留学·研修' : en ? 'Study & training' : '유학·연수'}</div>
-          <div class="visa-purpose-hint">${zh ? '大学、语言研修、专业教育' : en ? 'University, language study, professional training' : '대학, 어학연수, 전문교육'}</div>
-        </div>
-        <div class="visa-purpose-card" onclick="showVisaRecommendations('work')">
-          <div class="visa-purpose-icon">💼</div>
-          <div>${zh ? '就业·事业' : en ? 'Work & business' : '취업·사업'}</div>
-          <div class="visa-purpose-hint">${zh ? '专业职、一般就业、投资' : en ? 'Professionals, general employment, investment' : '전문직, 일반 취업, 투자'}</div>
-        </div>
-        <div class="visa-purpose-card" onclick="showVisaRecommendations('family')">
-          <div class="visa-purpose-icon">👨‍👩‍👧‍👦</div>
-          <div>${zh ? '家庭·婚姻' : en ? 'Family & marriage' : '가족·결혼'}</div>
-          <div class="visa-purpose-hint">${zh ? '随行、婚姻移民、永住' : en ? 'Accompanying family, marriage migration, permanent residence' : '동반, 결혼이민, 영주'}</div>
-        </div>
-        <div class="visa-purpose-card" onclick="showVisaRecommendations('visit')">
-          <div class="visa-purpose-icon">✈️</div>
-          <div>${zh ? '访问·旅游' : en ? 'Visit & tourism' : '방문·관광'}</div>
-          <div class="visa-purpose-hint">${zh ? '短期访问、探亲' : en ? 'Short visits, visiting relatives' : '단기 방문, 친지 방문'}</div>
-        </div>
-      </div>
-    </div>`;
-
-  dynamicEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-// 입국 후 트랙: 민원 유형 선택 UI
-function startInKoreaTrack() {
-  const dynamicEl = document.getElementById('visaManualDynamic');
-  if (!dynamicEl) return;
-  const en = currentLanguage === 'en';
-  const zh = currentLanguage === 'zh-CN';
-
-  dynamicEl.innerHTML = `
-    <div class="visa-step-container">
-      <div class="visa-step-header">
-        <h3>${zh ? '入境后 — 国内居留民愿程序' : en ? 'After entry — in-Korea residence services' : '입국 후 — 국내 체류 민원 절차'}</h3>
-        <p>${zh ? '请选择您需要的程序。' : en ? 'Choose the procedure you need.' : '필요하신 절차를 선택하세요.'}</p>
-      </div>
-      <div class="visa-purpose-grid">
-        <div class="visa-purpose-card" onclick="selectInKoreaAction('register')">
-          <div class="visa-purpose-icon">📝</div>
-          <div>${zh ? '外国人登录' : en ? 'Foreigner registration' : '외국인등록'}</div>
-          <div class="visa-purpose-hint">${zh ? '入境后 90 天以内' : en ? 'Within 90 days of entry' : '입국 후 90일 이내'}</div>
-        </div>
-        <div class="visa-purpose-card" onclick="selectInKoreaAction('extend')">
-          <div class="visa-purpose-icon">⏳</div>
-          <div>${zh ? '居留期限延长' : en ? 'Extension of stay' : '체류기간 연장'}</div>
-          <div class="visa-purpose-hint">${zh ? '到期日前申请' : en ? 'Apply before expiry' : '만료일 전 신청'}</div>
-        </div>
-        <div class="visa-purpose-card" onclick="selectInKoreaAction('change')">
-          <div class="visa-purpose-icon">🔄</div>
-          <div>${zh ? '居留资格变更' : en ? 'Change of status' : '체류자격 변경'}</div>
-          <div class="visa-purpose-hint">${zh ? '转为其他资格' : en ? 'Switch to another status' : '다른 자격으로 전환'}</div>
-        </div>
-        <div class="visa-purpose-card" onclick="selectInKoreaAction('workplace')">
-          <div class="visa-purpose-icon">🏢</div>
-          <div>${zh ? '工作单位变更·追加' : en ? 'Change/add workplace' : '근무처 변경·추가'}</div>
-          <div class="visa-purpose-hint">${zh ? '持就业资格者' : en ? 'For work-status holders' : '취업 자격 소지자'}</div>
-        </div>
-      </div>
-    </div>`;
-
-  dynamicEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-// ── 카테고리 매핑 ──────────────────────────────────────────────────────────
+// Purpose browsing lives in the same host as the search form. Bind real
+// buttons here instead of relying on inline handlers to see module locals.
 const PURPOSE_TO_CAT = {
-  study:  ['study'],
-  work:   ['work', 'invest'],
-  family: ['family'],
-  visit:  ['short', 'other', 'diplo']
+  study: ['study'], work: ['work', 'invest'], family: ['family'], visit: ['short', 'other', 'diplo']
 };
-const ACTION_CAT_LABELS = {
-  study:  '📚 유학·연수',
-  work:   '💼 취업·전문직 / 투자·경영',
-  family: '👨‍👩‍👧‍👦 가족·이민',
-  visit:  '✈️ 단기 체류 / 기타'
+const PRE_LABELS = {
+  study: [1], work: [2, 3], family: [4], visit: [0, 5, 6]
 };
-const ACTION_CAT_LABELS_EN = {
-  study:  '📚 Study & training',
-  work:   '💼 Work & professional / investment & management',
-  family: '👨‍👩‍👧‍👦 Family & migration',
-  visit:  '✈️ Short stay / other'
+const POST_PROCEDURES = {
+  register: [5, '외국인등록'], extend: [3, '체류기간 연장'],
+  change: [2, '체류자격 변경'], workplace: [7, '근무처 변경·추가']
 };
-const ACTION_CAT_LABELS_ZH = {
-  study:  '📚 留学·研修',
-  work:   '💼 就业·专业职 / 投资·经营',
-  family: '👨‍👩‍👧‍👦 家庭·移民',
-  visit:  '✈️ 短期居留 / 其他'
-};
-const DOC_MODAL_ACTION_MAP = { register: 'new', extend: 'ext' };
-let _currentInKoreaAction = 'extend';
+let _currentInKoreaAction = '';
+let purposeLoadFailed = false;
+// A response must not replace a newer choice or steal focus from another task.
+document.addEventListener('paradiso:data-failed', () => {
+  purposeLoadFailed = true;
+  const pending = document.querySelector('[data-pending-purpose]');
+  if (pending) pending.textContent = tx('visaDataLoadError');
+});
+document.addEventListener('paradiso:data-ready', () => {
+  purposeLoadFailed = false;
+  const pending = document.querySelector('[data-pending-purpose]');
+  if (pending && !pending.closest('[hidden]')) showVisaRecommendations(pending.dataset.pendingPurpose, false);
+});
+function purposeLabel(key) {
+  if (currentLanguage === 'ko') return {study: '유학·연수', work: '취업·사업', family: '가족·결혼', visit: '방문·관광'}[key];
+  return PRE_LABELS[key].map(i => txAt('searchedCategoryLabels', i)).join(' · ');
+}
 
-// ── 입국 전 트랙: 목적별 체류자격 추천 ────────────────────────────────────
-function showVisaRecommendations(purpose) {
-  const dynamicEl = document.getElementById('visaManualDynamic');
-  if (!dynamicEl || !dataReady) return;
-
-  const en = currentLanguage === 'en';
-  const zh = currentLanguage === 'zh-CN';
-  const targetCats  = PURPOSE_TO_CAT[purpose] || [];
-  const SKIP_CATS   = ['faq', 'scn', 'nhis'];
-  const matchedVisas = VISA_DATA.filter(v => targetCats.includes(v.cat) && !SKIP_CATS.includes(v.cat));
-
-  if (!matchedVisas.length) {
-    dynamicEl.innerHTML = `
-      <div class="visa-step-container">
-        <div class="visa-step-header">
-          <h3>${zh ? '没有符合该目的的居留资格。' : en ? 'No residence status matches this purpose.' : '해당 목적에 맞는 체류자격이 없습니다.'}</h3>
-          <p>${zh ? '请改用搜索框查找。' : en ? 'Try the search box instead.' : '검색창을 이용해 보세요.'}</p>
-        </div>
-      </div>`;
-    return;
-  }
-
-  const label = (zh ? ACTION_CAT_LABELS_ZH[purpose] : en ? ACTION_CAT_LABELS_EN[purpose] : ACTION_CAT_LABELS[purpose]) || (zh ? '推荐' : en ? 'Suggested' : '추천');
-  const countLabel = zh ? `${label} 居留资格（${matchedVisas.length} 项）` : en ? `${label} statuses (${matchedVisas.length})` : `${label} 체류자격 (${matchedVisas.length}건)`;
-  const cardsHtml = matchedVisas.map(v => `
-    <div class="visa-result-card">
-      <div class="visa-result-header">
-        <span class="bc">${escapeHtml(v.code)}</span>
-        <span class="vt">${escapeHtml(getLocalizedVisaName(v) || v.name)}</span>
-        ${v.period ? `<span class="bp">${escapeHtml(v.period)}</span>` : ''}
+function drawPurposePicker(pre) {
+  const host = document.getElementById('visaManualDynamic');
+  if (!host) return;
+  _currentInKoreaAction = '';
+  const choices = pre ? PURPOSE_TO_CAT : POST_PROCEDURES;
+  const cards = Object.keys(choices).map(key => {
+    const label = pre ? purposeLabel(key) : txAt('procedureLabels', choices[key][0]);
+    return `<button type="button" class="visa-purpose-card" data-track-choice="${key}">${escapeHtml(label)}</button>`;
+  });
+  host.innerHTML = `
+    <div class="visa-step-container">
+      <div class="visa-step-header">
+        <h3>${escapeHtml(tx(pre ? 'preTrackTitle' : 'inTrackTitle'))}</h3>
+        <p>${escapeHtml(tx(pre ? 'preTrackDesc' : 'inTrackDesc'))}</p>
       </div>
-      <p class="visa-result-desc">${escapeHtml(makeManualPreview(v.newReq, 100) || (zh ? '请查看详细信息。' : en ? 'Check the detailed information.' : '상세 정보를 확인하세요.'))}</p>
+      <div class="visa-purpose-grid">${cards.join('')}</div>
+    </div>`;
+  for (const item of host.querySelectorAll('[data-track-choice]')) {
+    const key = item.dataset.trackChoice;
+    item.addEventListener('click', () => pre ? showVisaRecommendations(key) : selectInKoreaAction(key));
+  }
+}
+function startPreEntryTrack() { drawPurposePicker(true); }
+function startInKoreaTrack() { drawPurposePicker(false); }
+
+function showVisaRecommendations(purpose, focus = true) {
+  const host = document.getElementById('visaManualDynamic');
+  if (!host || !Object.hasOwn(PURPOSE_TO_CAT, purpose)) return;
+  const categories = PURPOSE_TO_CAT[purpose];
+  const matches = dataReady ? VISA_DATA.filter(v => categories.includes(v.cat)) : [];
+  const cards = matches.map(v => `
+    <article class="visa-result-card">
+      <h4 class="visa-result-header">
+        <bdi class="bc">${escapeHtml(v.code)}</bdi>
+        <span class="vt">${escapeHtml(getLocalizedVisaName(v) || v.name)}</span>
+      </h4>
       <div class="visa-result-actions">
-        <button class="visa-track-btn" data-pg="file" onclick="openDocModal('${escapeHtml(v.code)}', 'new')">${zh ? '新申请发放材料' : en ? 'New issuance documents' : '신규 발급 서류'}</button>
-        <button class="visa-track-btn visa-track-btn-secondary" data-pg="sparkles" onclick="openAiModal('${escapeHtml(v.code)}')">${zh ? 'AI 分析' : en ? 'AI analysis' : 'AI 분석'}</button>
+        <button type="button" class="visa-track-btn" data-action="open-doc-modal" data-vcode="${escapeHtml(v.code)}" data-type="new">${escapeHtml(tx('actionNewDocs'))}</button>
+        <button type="button" class="visa-track-btn visa-track-btn-secondary" data-action="open-ai-modal" data-visa-code="${escapeHtml(v.code)}">${escapeHtml(tx('actionAskAi'))}</button>
       </div>
-    </div>`).join('');
-
-  dynamicEl.innerHTML = `
+    </article>`).join('');
+  host.innerHTML = `
     <div class="visa-step-container">
       <div class="visa-step-header">
-        <h3>${countLabel}</h3>
-        <p>${zh ? '请选择与您情况最匹配的居留资格。' : en ? 'Choose the residence status that best fits your situation.' : '본인의 상황과 가장 일치하는 체류자격을 선택하세요.'}</p>
-        <button class="cb" style="margin-top:0.8rem;" onclick="startPreEntryTrack()">${zh ? '← 重新选择目的' : en ? '← Choose purpose again' : '← 목적 다시 선택'}</button>
+        <h3 tabindex="-1">${escapeHtml(purposeLabel(purpose))}</h3>
+        <p>${escapeHtml(tx('aiScenarioCandidateStatus'))}</p>
+        <button type="button" class="visa-track-btn visa-track-btn-secondary" data-purpose-back>${escapeHtml(tx('hkReselect'))}</button>
       </div>
-      <div class="visa-results-grid">${cardsHtml}</div>
+      ${cards ? `<div class="visa-results-grid">${cards}</div>` : `<p role="status" data-pending-purpose="${purpose}">${escapeHtml(tx(dataReady || purposeLoadFailed ? 'visaDataLoadError' : 'dataLoading'))}</p>`}
     </div>`;
-
-  dynamicEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  host.querySelector('[data-purpose-back]').addEventListener('click', () => {
+    startPreEntryTrack();
+    host.querySelector(`[data-track-choice="${purpose}"]`)?.focus();
+  });
+  if (focus) host.querySelector('h3').focus();
 }
 
-// ── 입국 후 트랙: 민원 유형별 안내 ────────────────────────────────────────
-function selectInKoreaAction(actionType) {
-  const dynamicEl = document.getElementById('visaManualDynamic');
-  if (!dynamicEl || !dataReady) return;
-  _currentInKoreaAction = actionType;
-
-  const en = currentLanguage === 'en';
-  const zh = currentLanguage === 'zh-CN';
-  const hikoreaReqBtn = `<a class="doc-trigger-btn" href="https://www.hikorea.go.kr" target="_blank" rel="noopener noreferrer">${zh ? '在 HiKorea 确认官方要件' : en ? 'Check official requirements on HiKorea' : 'HiKorea에서 공식 요건 확인'}</a>`;
-  const docsVaryNote = `<p class="text-desc" style="margin-top:0.8rem;">${zh ? '具体的提交材料可能因居留资格和个人情况而异。请在 HiKorea 或管辖出入境·外国人厅确认最新指引。' : en ? 'The exact documents required can vary by residence status and personal circumstances. Check the latest guidance on HiKorea or at your competent immigration office.' : '구체적인 제출서류는 체류자격과 개인 상황에 따라 달라질 수 있습니다. HiKorea 또는 관할 출입국·외국인청에서 최신 안내를 확인하세요.'}</p>`;
-  const CONFIG = {
-    register: {
-      title: zh ? '📝 外国人登录' : en ? '📝 Foreigner registration' : '📝 외국인등록',
-      desc:   zh ? '入境后 90 天以内，须在居留地管辖的出入境·外国人厅办理外国人登录。' : en ? 'You must register as a foreigner at the immigration office for your area of residence within 90 days of entry.' : '입국 후 90일 이내에 체류지 관할 출입국·외국인청에서 외국인등록을 해야 합니다.',
-      extra:  `<div class="subcode-warning" style="margin-top:0.8rem;">
-                 ✅ <strong>${zh ? '提示：' : en ? 'Notice:' : '안내:'}</strong> ${zh ? '外国人登录原则上须在入境后 90 天以内申请。' : en ? 'As a rule, foreigner registration must be applied for within 90 days of entry.' : '외국인등록은 입국 후 90일 이내 신청이 원칙입니다.'}
-               </div>
-               ${docsVaryNote}
-               ${hikoreaReqBtn}`
-    },
-    extend: {
-      title: zh ? '⏳ 居留期限延长' : en ? '⏳ Extension of stay' : '⏳ 체류기간 연장',
-      desc:   zh ? '须在居留期限到期日之前完成延长申请。' : en ? 'You must complete the extension application before your period of stay expires.' : '체류기간 만료일 전까지 연장 신청을 완료해야 합니다.',
-      extra:  `<div class="subcode-warning" style="margin-top:0.8rem;">
-                 ⚠️ <strong>${zh ? '注意：' : en ? 'Caution:' : '주의:'}</strong> ${zh ? '在到期当日或之后申请，可能被视为非法滞留。' : en ? 'Applying on or after the expiry date may be treated as illegal stay.' : '만료 당일·이후 신청 시 불법체류로 간주될 수 있습니다.'}
-               </div>`
-    },
-    change: {
-      title: zh ? '🔄 居留资格变更' : en ? '🔄 Change of status' : '🔄 체류자격 변경',
-      desc:   zh ? '从当前居留资格变更为其他居留资格，须事先取得许可。' : en ? 'Changing from your current status of stay to a different one requires prior permission.' : '현재 체류자격에서 다른 체류자격으로 변경하려면 사전 허가가 필요합니다.',
-      extra:  `<div class="subcode-warning" style="margin-top:0.8rem;">
-                 ⚠️ <strong>${zh ? '注意：' : en ? 'Caution:' : '주의:'}</strong> ${zh ? '能否变更居留资格，取决于当前资格、变更目的及提交材料的审查结果。' : en ? 'Whether a change of status is possible depends on your current status, the purpose of the change, and the review of your submitted documents.' : '체류자격 변경 가능 여부는 현재 자격, 변경 목적, 제출서류 심사 결과에 따라 달라질 수 있습니다.'}
-               </div>`
-    },
-    workplace: {
-      title: zh ? '🏢 工作单位变更·追加' : en ? '🏢 Change/add workplace' : '🏢 근무처 변경·추가',
-      desc:   zh ? '变更·追加工作单位，原则上须事先取得许可；持有法令所定专业知识·技术·技能者，可改以变更·追加之日起 15 日内的申报代替（出入境管理法第 21 条）。' : en ? 'In principle you must obtain prior permission to change or add a workplace; persons holding professional knowledge, skills, or expertise as prescribed by law may instead report within 15 days of the change/addition (Immigration Act Article 21).' : '근무처를 변경·추가하려면 원칙적으로 사전에 허가를 받아야 하며, 전문 지식·기술·기능 보유자로서 법령이 정하는 사람은 변경·추가한 날부터 15일 이내 신고로 갈음합니다(출입국관리법 제21조).',
-      extra:  `<div class="subcode-warning" style="margin-top:0.8rem;">
-                 ⚠️ <strong>${zh ? '注意：' : en ? 'Caution:' : '주의:'}</strong> ${zh ? '工作单位变更可能因居留资格不同而采取申报或许可的不同类型。' : en ? 'Workplace changes may require either a report or permission depending on the residence status.' : '근무처 변경은 체류자격별로 신고/허가 유형이 다를 수 있습니다.'}
-               </div>
-               ${docsVaryNote}
-               ${hikoreaReqBtn}`
-    }
-  };
-
-  const { title, desc, extra } = CONFIG[actionType] || { title: actionType, desc: '', extra: '' };
-
-  dynamicEl.innerHTML = `
-    <div class="visa-step-container">
-      <div class="visa-step-header">
-        <button class="cb" style="margin-bottom:0.8rem;" onclick="startInKoreaTrack()">${zh ? '← 重新选择程序' : en ? '← Choose procedure again' : '← 절차 다시 선택'}</button>
-        <h3>${title}</h3>
-        <p>${desc}</p>
-      </div>
-      ${extra}
-      <div class="visa-search-box" style="margin-top:1.5rem;">
-        <h4 style="font-size:1rem; font-weight:700; color:var(--t1); margin-bottom:0.5rem;">${zh ? '🔍 搜索您的居留资格' : en ? '🔍 Search your residence status' : '🔍 본인의 체류자격 검색'}</h4>
-        <p style="font-size:0.85rem; color:var(--t3); margin-bottom:1rem;">${zh ? '请输入当前居留资格代码或名称。' : en ? 'Enter your current residence status code or name.' : '현재 체류자격 코드 또는 이름을 입력하세요.'}</p>
-        <div style="display:flex; gap:0.5rem;">
-          <input type="search" id="inKoreaVisaSearch" class="jc-search-input"
-            style="flex:1; min-width:200px; margin-bottom:0;" placeholder="${zh ? '例：F-6, E-9, D-2' : en ? 'e.g. F-6, E-9, D-2' : '예: F-6, E-9, D-2'}"
-            onkeyup="filterInKoreaVisaList(this.value)">
-          <button class="visa-track-btn" style="width:auto;" onclick="searchInKoreaVisa()">${zh ? '搜索' : en ? 'Search' : '검색'}</button>
-        </div>
-        <div id="inKoreaVisaList" class="visa-results-grid" style="margin-top:1rem;"></div>
-      </div>
-    </div>`;
-
-  dynamicEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-// ── 보조 함수들 ────────────────────────────────────────────────────────────
+// Domestic procedures use the shared status-aware search. This keeps a missing
+// code unknown and avoids the old registration -> visa-issuance fallback.
+// Keep the existing Visable.boot calls usable from integrations.
 function getCurrentInKoreaAction() { return _currentInKoreaAction; }
-
+function selectInKoreaAction(key) {
+  if (!Object.hasOwn(POST_PROCEDURES, key)) return;
+  _currentInKoreaAction = key;
+  showVisaDocForAction('');
+}
+function showVisaDocForAction(code) {
+  const procedure = POST_PROCEDURES[_currentInKoreaAction];
+  if (!procedure || (code && !window.VisablePrep?.code(code))) return;
+  const input = document.getElementById('civicQuery');
+  if (!input?.form) return;
+  input.value = [code, procedure[1]].filter(Boolean).join(' ');
+  searchInKoreaVisa();
+}
 function filterInKoreaVisaList(query) {
-  const listEl = document.getElementById('inKoreaVisaList');
-  if (!listEl) return;
-  const en = currentLanguage === 'en';
-  const zh = currentLanguage === 'zh-CN';
-  if (!query || !query.trim()) { listEl.innerHTML = `<p style="font-size:0.85rem;color:var(--t3);padding:0.5rem 0;">${zh ? '输入代码或名称即可显示列表。' : en ? 'Enter a code or name to see the list.' : '코드 또는 이름을 입력하면 목록이 표시됩니다.'}</p>`; return; }
-
-  const q      = query.toLowerCase().trim();
-  const SKIP   = ['faq', 'scn', 'nhis'];
-  const matched = VISA_DATA
-    .filter(v => !SKIP.includes(v.cat) && (v.code.toLowerCase().includes(q) || v.name.toLowerCase().includes(q)))
-    .slice(0, 10);
-
-  listEl.innerHTML = matched.map(v => `
-    <div class="visa-result-card" style="cursor:pointer;" onclick="showVisaDocForAction('${escapeHtml(v.code)}')">
-      <div class="visa-result-header">
-        <span class="bc">${escapeHtml(v.code)}</span>
-        <span class="vt">${escapeHtml(getLocalizedVisaName(v) || v.name)}</span>
-        ${v.period ? `<span class="bp">${escapeHtml(v.period)}</span>` : ''}
-      </div>
-    </div>`).join('');
+  const input = document.getElementById('civicQuery');
+  if (!input) return;
+  input.value = String(query || '');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 }
-
 function searchInKoreaVisa() {
-  const input = document.getElementById('inKoreaVisaSearch');
-  if (input) filterInKoreaVisaList(input.value);
-}
-
-function showVisaDocForAction(visaCode) {
-  const actionType = _currentInKoreaAction;
-  const docMode    = DOC_MODAL_ACTION_MAP[actionType];
-  if (docMode) {
-    openDocModal(visaCode, docMode);
-  } else {
-    // change / workplace: 서류 모달 직접 지원 없음 → AI 분석으로 안내
-    showToast(tx('aiDocsToast'), 'warning');
-    openAiModal(visaCode);
-  }
+  document.getElementById('civicQuery')?.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 }
 
 /* initAgentFinder moved to src/features/finders.js (Phase 3). */
@@ -1120,6 +966,6 @@ export {
     buildProcedureEvidenceIndex, fetchOptionalJson, loadVisaIssuanceData, loadVisaData, runCountUp, initScrollReveal,
     resetReveal, startPreEntryTrack, startInKoreaTrack, showVisaRecommendations, selectInKoreaAction, getCurrentInKoreaAction,
     filterInKoreaVisaList, searchInKoreaVisa, showVisaDocForAction, REGION_I18N, EDITORIAL_THEME_STORAGE_KEY, EDITORIAL_THEMES,
-    VISA_DATA_API_TIMEOUT_MS, PURPOSE_TO_CAT, ACTION_CAT_LABELS, ACTION_CAT_LABELS_EN, ACTION_CAT_LABELS_ZH, DOC_MODAL_ACTION_MAP
+    VISA_DATA_API_TIMEOUT_MS, PURPOSE_TO_CAT
 };
 export { onDomReady };

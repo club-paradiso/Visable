@@ -1,0 +1,740 @@
+{
+  "ref": "cfb356a0247ed116248b31f402693d5dbdc928d5",
+  "modulePath": "src/search/results.js",
+  "browser": "158.0.8127.0",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "repetitions": 5,
+  "samples": [
+    {
+      "query": "주소 변경 신고",
+      "trial": 0,
+      "variant": "base",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 197.6,
+      "frameMs": 411,
+      "nodes": 11304,
+      "longTasksMs": [
+        239
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 0,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 97.9,
+      "frameMs": 148.5,
+      "nodes": 11304,
+      "longTasksMs": [
+        134
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 0,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 20,
+      "frameMs": 188.6,
+      "nodes": 282,
+      "longTasksMs": [
+        56
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 0,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 9.4,
+      "frameMs": 24.5,
+      "nodes": 282,
+      "longTasksMs": []
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 1,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 25,
+      "frameMs": 347.2,
+      "nodes": 282,
+      "longTasksMs": [
+        60,
+        56,
+        163
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 1,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 18,
+      "frameMs": 38.9,
+      "nodes": 282,
+      "longTasksMs": []
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 1,
+      "variant": "base",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 224.2,
+      "frameMs": 486.2,
+      "nodes": 11304,
+      "longTasksMs": [
+        268,
+        51,
+        59
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 1,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 144.8,
+      "frameMs": 240.4,
+      "nodes": 11304,
+      "longTasksMs": [
+        218
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 2,
+      "variant": "base",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 188.5,
+      "frameMs": 412,
+      "nodes": 11304,
+      "longTasksMs": [
+        243,
+        57
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 2,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 125.1,
+      "frameMs": 179.5,
+      "nodes": 11304,
+      "longTasksMs": [
+        162
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 2,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 38.7,
+      "frameMs": 282.9,
+      "nodes": 282,
+      "longTasksMs": [
+        56,
+        67
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 2,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 19.7,
+      "frameMs": 35.2,
+      "nodes": 282,
+      "longTasksMs": []
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 3,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 25.7,
+      "frameMs": 206.6,
+      "nodes": 282,
+      "longTasksMs": [
+        70
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 3,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 11.6,
+      "frameMs": 29.7,
+      "nodes": 282,
+      "longTasksMs": []
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 3,
+      "variant": "base",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 182.8,
+      "frameMs": 381,
+      "nodes": 11304,
+      "longTasksMs": [
+        229
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 3,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 123.8,
+      "frameMs": 231.2,
+      "nodes": 11304,
+      "longTasksMs": [
+        200
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 4,
+      "variant": "base",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 194.6,
+      "frameMs": 465,
+      "nodes": 11304,
+      "longTasksMs": [
+        252
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 4,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 114.9,
+      "frameMs": 169,
+      "nodes": 11304,
+      "longTasksMs": [
+        152
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 4,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 11,
+      "submitMs": 28.7,
+      "frameMs": 187.2,
+      "nodes": 282,
+      "longTasksMs": [
+        70
+      ]
+    },
+    {
+      "query": "주소 변경 신고",
+      "trial": 4,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 11,
+      "submitMs": 10.1,
+      "frameMs": 20.8,
+      "nodes": 282,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 0,
+      "variant": "base",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 451.1,
+      "frameMs": 691.9,
+      "nodes": 30668,
+      "longTasksMs": [
+        560
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 0,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 283.8,
+      "frameMs": 429.7,
+      "nodes": 30668,
+      "longTasksMs": [
+        399
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 0,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 41.4,
+      "frameMs": 170.6,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 0,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 18.7,
+      "frameMs": 29,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 1,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 32.9,
+      "frameMs": 171.4,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 1,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 12,
+      "frameMs": 24.5,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 1,
+      "variant": "base",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 371.5,
+      "frameMs": 658.9,
+      "nodes": 30668,
+      "longTasksMs": [
+        472
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 1,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 264.5,
+      "frameMs": 410.7,
+      "nodes": 30668,
+      "longTasksMs": [
+        377
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 2,
+      "variant": "base",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 461.5,
+      "frameMs": 811.9,
+      "nodes": 30668,
+      "longTasksMs": [
+        590
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 2,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 285,
+      "frameMs": 454,
+      "nodes": 30668,
+      "longTasksMs": [
+        409
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 2,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 25,
+      "frameMs": 127.9,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 2,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 20.3,
+      "frameMs": 31.4,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 3,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 33.3,
+      "frameMs": 174.6,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 3,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 25.8,
+      "frameMs": 42.7,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 3,
+      "variant": "base",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 521.3,
+      "frameMs": 832.2,
+      "nodes": 30668,
+      "longTasksMs": [
+        703
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 3,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 276.7,
+      "frameMs": 451.1,
+      "nodes": 30668,
+      "longTasksMs": [
+        408
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 4,
+      "variant": "base",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 776.9,
+      "frameMs": 1062.1,
+      "nodes": 30668,
+      "longTasksMs": [
+        926
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 4,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 281.4,
+      "frameMs": 454.2,
+      "nodes": 30668,
+      "longTasksMs": [
+        412
+      ]
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 4,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 40,
+      "submitMs": 33.6,
+      "frameMs": 165.4,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "체류기간 연장",
+      "trial": 4,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 40,
+      "submitMs": 23.3,
+      "frameMs": 39,
+      "nodes": 1035,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 0,
+      "variant": "base",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 32.4,
+      "frameMs": 102.8,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 0,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 14.9,
+      "frameMs": 24.9,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 0,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 35.7,
+      "frameMs": 113.1,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 0,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 118.7,
+      "frameMs": 137.9,
+      "nodes": 729,
+      "longTasksMs": [
+        129
+      ]
+    },
+    {
+      "query": "E-7",
+      "trial": 1,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 37.3,
+      "frameMs": 139.6,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 1,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 22.6,
+      "frameMs": 30.4,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 1,
+      "variant": "base",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 38.6,
+      "frameMs": 287.6,
+      "nodes": 729,
+      "longTasksMs": [
+        62,
+        59,
+        77
+      ]
+    },
+    {
+      "query": "E-7",
+      "trial": 1,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 18.5,
+      "frameMs": 26.1,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 2,
+      "variant": "base",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 54.7,
+      "frameMs": 174.7,
+      "nodes": 729,
+      "longTasksMs": [
+        62
+      ]
+    },
+    {
+      "query": "E-7",
+      "trial": 2,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 19.6,
+      "frameMs": 29.3,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 2,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 41.4,
+      "frameMs": 157.3,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 2,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 14,
+      "frameMs": 20.3,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 3,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 31.6,
+      "frameMs": 112.2,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 3,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 21.4,
+      "frameMs": 37.6,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 3,
+      "variant": "base",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 46.3,
+      "frameMs": 146.2,
+      "nodes": 729,
+      "longTasksMs": [
+        51
+      ]
+    },
+    {
+      "query": "E-7",
+      "trial": 3,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 15.7,
+      "frameMs": 29.4,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 4,
+      "variant": "base",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 45,
+      "frameMs": 150.4,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 4,
+      "variant": "base",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 14.9,
+      "frameMs": 25.7,
+      "nodes": 729,
+      "longTasksMs": []
+    },
+    {
+      "query": "E-7",
+      "trial": 4,
+      "variant": "candidate",
+      "pass": "first",
+      "matches": 1,
+      "submitMs": 54.6,
+      "frameMs": 161,
+      "nodes": 729,
+      "longTasksMs": [
+        60
+      ]
+    },
+    {
+      "query": "E-7",
+      "trial": 4,
+      "variant": "candidate",
+      "pass": "repeat",
+      "matches": 1,
+      "submitMs": 16.8,
+      "frameMs": 31.9,
+      "nodes": 729,
+      "longTasksMs": []
+    }
+  ]
+}

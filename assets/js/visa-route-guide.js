@@ -833,7 +833,13 @@
   /* ----------------------------------------------------------- navigation */
   function ensureRendered(code) {
     var sel = '#rlist .vc[data-code="' + cssEsc(code) + '"]';
-    if (document.querySelector(sel)) return true;
+    var card = document.querySelector(sel);
+    if (card) {
+      // Multi-result lists initially render headers and guide slots only.
+      // Read procedure availability from the selected record's actual tabs.
+      window.Visable?.search?.ensureCardBody?.(card);
+      return true;
+    }
     if (typeof renderResults !== 'function') return false;
     var q = document.getElementById('q');
     if (q) q.value = code;
