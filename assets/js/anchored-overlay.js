@@ -71,11 +71,21 @@
     function update() { frame = 0; place(panel, trigger, opts); }
     function schedule() { if (!frame) frame = requestAnimationFrame(update); }
     place(panel, trigger, opts);
+    // A font swap or a translated sibling can move the opener after the
+    // viewport resize event. Observe its control group, never the panel
+    // that place() itself resizes, and coalesce callbacks with scrolling.
+    var observer = null;
+    if (trigger && window.ResizeObserver) {
+      observer = new ResizeObserver(schedule);
+      observer.observe(trigger);
+      if (trigger.parentElement) observer.observe(trigger.parentElement);
+    }
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, { capture: true, passive: true });
     var vv = window.visualViewport;
     if (vv) vv.addEventListener('resize', schedule);
     return function stop() {
+      if (observer) observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('scroll', schedule, { capture: true });

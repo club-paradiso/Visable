@@ -106,6 +106,17 @@ test('resizing while open keeps the panel attached and switches popover ↔ shee
   }
 });
 
+test('a late header label reflow keeps the language popover on its trigger', async ({ page }) => {
+  await boot(page);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const { opener, panel } = await openLang(page);
+  const before = await opener.boundingBox();
+  // Simulate text metrics changing after layout, without another window resize.
+  await page.locator('.cs-theme-home .cs-theme-label').evaluate(label => { label.textContent = 'Display brightness'; });
+  await expect.poll(async () => (await opener.boundingBox()).x).toBeLessThan(before.x - 10);
+  await expect(async () => { await expectAnchored(page, opener, panel, 'header reflow'); }).toPass({ timeout: 2000 });
+});
+
 test('Escape and a backdrop click close the panel and return focus; repeated opens are stable', async ({ page }) => {
   await boot(page);
   const boxes = [];

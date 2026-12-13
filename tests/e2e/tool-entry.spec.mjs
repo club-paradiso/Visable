@@ -40,8 +40,10 @@ async function search(page, text, language = 'ko') {
 // A title is read from the same public locale as the directory, not from the
 // suggestion ranking implementation. Exercise both the option and Enter route.
 for (const [key, destination] of Object.entries(tools)) {
-  test('tool discovery · ' + key, async ({ page }) => {
-    for (const method of ['option', 'enter']) {
+  // Use an independent browser page per path. A destination can still be
+  // loading its resources when WebKit starts the next navigation.
+  for (const method of ['option', 'enter']) {
+    test('tool discovery · ' + key + ' · ' + method, async ({ page }) => {
       const input = await search(page, civic[key]);
       if (method === 'option') {
         const option = page.locator('#civicSuggest [role="option"]').first();
@@ -77,8 +79,8 @@ for (const [key, destination] of Object.entries(tools)) {
         await expect.poll(() => new URL(page.url()).pathname, { message: method }).toBe('/' + destination);
         await expect(page.locator('body')).toBeVisible();
       }
-    }
-  });
+    });
+  }
 }
 
 test('the visible tool title still works when the suggestions file fails', async ({ page }) => {
