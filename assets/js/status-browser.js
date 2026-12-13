@@ -38,7 +38,8 @@
   const filters = new Map();
   document.addEventListener('paradiso:landing-reset',()=>filters.clear());
   function compact(term) {
-    return term.normalize('NFKC').toLowerCase().replace(/[\s_\-‐‑‒–—−]+/g,'');
+    const value = /^zh-/.test(locale()) ? window.ParadisoZhT?.toSimplified(term) || term : term;
+    return value.normalize('NFKC').toLowerCase().replace(/[\s_\-‐‑‒–—−]+/g,'');
   }
   // The procedure resolver also has choices for a parent, a scenario
   // (D-9#...) or a group (F-1~...). A subtype filter must describe only

@@ -15,8 +15,10 @@
  *   8. Procedure title mapping across languages.
  *   9. Status examples use public family codes and scope prompts retain their variables.
  *  10. Subtype labels and selection prompts cover every language pack.
+ *  11. Traditional Chinese display round-trips to the search index.
  * ============================================================================
  */
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -270,6 +272,36 @@ check('translated subtype headings and filters match the public codebook', () =>
     // The same description must not become a unique candidate by accident.
     assert(pack.statusSubtypes['F-5-2'] === pack.statusSubtypes['F-6-1'], loc + ': spouse headings');
   }
+});
+
+check('zh-TW display is stable, preserves codes and uses the visa sense of 簽', () => {
+  const context = {};
+  runInNewContext(readFileSync(join(ROOT, 'assets/js/zh-traditional.js'), 'utf8'), context);
+  const { convert, toSimplified } = context.ParadisoZhT;
+  const strings = JSON.parse(readFileSync(join(ROOT,'data/i18n/zh-CN.json'), 'utf8'));
+  for (const [source, expected] of [
+    ['签证与居留', '簽證與居留'], ['护照签发或换发手续', '護照簽發或換發手續'],
+    ['免签协定', '免簽協定'], ['永久居留证换发', '永久居留證換發'],
+    ['本工具不收集签名', '本工具不收集簽名'], ['仅本标签页', '僅本標籤頁'],
+    ['D-2-3 硕士学位课程', 'D-2-3 碩士學位課程'], ['获准人道主义居留者', '獲准人道主義居留者'],
+    ['批准', '批准'], ['准许', '准許'], ['农业', '農業'], ['制造业', '製造業'],
+  ]) {
+    assert(convert(source) === expected, 'Check conversion of ' + source);
+    assert(toSimplified(expected) === source, 'Check lookup using ' + expected);
+  }
+  function checkText(value, path) {
+    if (value && typeof value === 'object') {
+      for (const [key, text] of Object.entries(value)) checkText(text, path + '.' + key);
+    } else if (typeof value === 'string') {
+      const text = convert(value);
+      assert(text === convert(text), 'Second conversion changes ' + path);
+      assert(toSimplified(text) === value, 'Simplified search mismatch at ' + path);
+      assert(!/籤證|免籤|籤發|換髮|批準|獲準|籤名/u.test(text), 'Immigration context for ' + path);
+      assert(text.replace(/\p{Script=Han}/gu, '') === value.replace(/\p{Script=Han}/gu, ''),
+        'Non-Han content changed in ' + path);
+    }
+  }
+  checkText(strings,'zh-TW');
 });
 
 // Report

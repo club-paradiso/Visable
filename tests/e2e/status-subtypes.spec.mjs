@@ -143,3 +143,24 @@ test('a long list can be narrowed by a translated term and Back restores it in m
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('Technologie');
   await checkWidth(page);
 });
+
+test('Chinese course names accept either writing system and keep the reader’s chosen script', async ({
+  page,
+}) => {
+  for (const [lang, query, title] of [
+    ['zh-TW', '硕士学位课程', '碩士學位課程'],
+    ['zh-CN', '碩士學位課程', '硕士学位课程'],
+  ]) {
+    const input = await open(page, lang);
+    await input.fill(query);
+    const result = page.locator('#civicSuggest [data-kind=substatus] .cs-sug-label').first();
+    await expect(result).toHaveText('D-2-3 ' + title);
+    await expect(result).toHaveAttribute('lang', lang);
+    await input.press('Enter');
+    const hit = page.locator('.vs-hits [data-sg-value="D-2-3"]');
+    await expect(hit).toHaveText('D-2-3 ' + title);
+    await hit.click();
+    await expect(page.locator('.sg-interp-name')).toHaveText(title);
+    await checkWidth(page);
+  }
+});

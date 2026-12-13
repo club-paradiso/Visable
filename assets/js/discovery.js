@@ -188,16 +188,20 @@
   }
   // An exact display-name match offers a choice. Keep the interpreter's
   // code, evidence and status-role decisions independent from UI translations.
+  function foldHeading(text,locale) {
+    const lower=text.toLocaleLowerCase(locale).replace(/[’ʻʼ]/g,"'");
+    const key=normalize(lower);
+    return locale==='zh-CN'||locale==='zh-TW' ? window.ParadisoZhT?.toSimplified(key)||key : key;
+  }
   function familyMatch(value,locale=document.documentElement.lang) {
     const labels=window.VisableStatusLabels;
     if (!labels || !locale || ['ko','en'].includes(locale)) return;
-    const fold=s=>normalize(s.toLocaleLowerCase(locale).replace(/[’ʻʼ]/g,"'"));
-    const key=fold(value);
+    const key=foldHeading(value,locale);
     if (key.length<2 || key.length>100 || /\d/.test(key)) return;
     let choice;
     for (const code of labels.codes) {
       const name=window.localizedVisaNameFromPack?.(code,locale);
-      if (name && fold(name)===key) {
+      if (name && foldHeading(name,locale)===key) {
         if (choice) return; // ambiguous translations
         choice={code,label:code+' '+name};
       }
@@ -212,8 +216,7 @@
     if (!codes || !lang || lang==='ko' || lang==='en') return [];
     const pack=window.tx?.('statusSubtypes');
     if (!pack || typeof pack!=='object') return [];
-    const fold=text=>normalize(text.toLocaleLowerCase(lang).replace(/[’ʻʼ]/g,"'"));
-    const key=fold(value);
+    const key=foldHeading(value,lang);
     if (key.length<2 || key.length>160) return [];
     let stored=byHeading.get(pack);
     if (!stored || stored.lang!==lang) {
@@ -221,7 +224,7 @@
       for (const code of Object.keys(pack)) {
         const label=window.localizedVisaNameFromPack?.(code,lang);
         if (!label) continue;
-        const term=fold(label);
+        const term=foldHeading(label,lang);
         if (!names.has(term)) names.set(term,[]);
         names.get(term).push({code,label:code+' '+label});
       }
