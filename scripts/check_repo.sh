@@ -397,6 +397,7 @@ if command -v node >/dev/null 2>&1; then
   node scripts/check_document_physical_form.mjs
   echo "[13c/14] Validating the Form Helper (inventory, exclusions, template drift, engine, exports)..."
   node scripts/check_form_helper.mjs
+  node scripts/check_form_guides.mjs
   node scripts/build_document_library.mjs --check
   node scripts/check_document_terms.mjs
   node scripts/check_fee_rules.mjs

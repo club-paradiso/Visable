@@ -107,27 +107,28 @@
   }
 
   /* ── validation ──────────────────────────────────────────────────────── */
-  function validate(form, values, lang, tr) {
+  function validate(form, values, lang, tr, localize) {
+    var label = localize || function (entry) { return pick(entry, lang); };
     tr = tr || function (k, vars) { return k + (vars ? ' ' + JSON.stringify(vars) : ''); };
     var issues = [];
     form.fields.forEach(function (f) {
       if (f.type === 'note' || !fieldVisible(f, values, form)) return;
       var v = values[f.key];
       if (isRequired(f, values) && isEmpty(v)) {
-        issues.push({ level: 'error', key: f.key, step: f.step, code: 'required', msg: tr('validationRequired', { label: pick(f.label, lang) }) });
+        issues.push({ level: 'error', key: f.key, step: f.step, code: 'required', msg: tr('validationRequired', { label: label(f.label) }) });
         return;
       }
       if (isEmpty(v)) return;
-      if (f.type === 'arc' && digitsOnly(v).length !== 13) issues.push({ level: 'warn', key: f.key, step: f.step, code: 'arc', msg: tr('validationArc', { label: pick(f.label, lang) }) });
-      if (f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v))) issues.push({ level: 'warn', key: f.key, step: f.step, code: 'email', msg: tr('validationEmail', { label: pick(f.label, lang) }) });
-      if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) issues.push({ level: 'error', key: f.key, step: f.step, code: 'date', msg: tr('validationDate', { label: pick(f.label, lang) }) });
+      if (f.type === 'arc' && digitsOnly(v).length !== 13) issues.push({ level: 'warn', key: f.key, step: f.step, code: 'arc', msg: tr('validationArc', { label: label(f.label) }) });
+      if (f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v))) issues.push({ level: 'warn', key: f.key, step: f.step, code: 'email', msg: tr('validationEmail', { label: label(f.label) }) });
+      if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) issues.push({ level: 'error', key: f.key, step: f.step, code: 'date', msg: tr('validationDate', { label: label(f.label) }) });
     });
     (form.validation || []).forEach(function (rule) {
       if (rule.kind === 'dateOrder') {
         var a = values[rule.before], b = values[rule.after];
-        if (a && b && /^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b) && b < a) issues.push({ level: rule.level || 'warn', key: rule.after, step: fieldStep(form, rule.after), code: 'dateOrder', msg: pick(rule.msg, lang) });
+        if (a && b && /^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b) && b < a) issues.push({ level: rule.level || 'warn', key: rule.after, step: fieldStep(form, rule.after), code: 'dateOrder', msg: label(rule.msg) });
       } else if (rule.kind === 'anyOf') {
-        if (!rule.fields.some(function (k) { return !isEmpty(values[k]); })) issues.push({ level: rule.level || 'error', key: rule.fields[0], step: fieldStep(form, rule.fields[0]), code: 'anyOf', msg: pick(rule.msg, lang) });
+        if (!rule.fields.some(function (k) { return !isEmpty(values[k]); })) issues.push({ level: rule.level || 'error', key: rule.fields[0], step: fieldStep(form, rule.fields[0]), code: 'anyOf', msg: label(rule.msg) });
       }
     });
     return issues;
@@ -295,16 +296,34 @@
 
   /* ── search ───────────────────────────────────────────────────────────── */
   function norm(s) {
-    return String(s || '').toLowerCase().replace(/[\s\-_·ㆍ.,()/]+/g, '').replace(/제(\d+)호(의\d+)?서식/g, '$1$2').replace(/별지/g, '');
+    // Accent folding applies only to discovery. Printed values use normalizeValue.
+    return String(s || '').normalize('NFKC').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '').normalize('NFC')
+      .replace(/['’ʼ]/g, '').replace(/đ/g, 'd').replace(/ı/g, 'i').replace(/[\s\-_·ㆍ.,()/]+/g, '').replace(/제(\d+)호(의\d+)?서식/g, '$1$2').replace(/별지/g, '');
   }
-  function buildSearchIndex(definitions, inventory, lang) {
+  function buildSearchIndex(definitions, inventory, lang, localize, examples) {
+    var label = localize || function (entry) { return pick(entry, lang); };
     var entries = [];
     Object.keys(definitions.forms).forEach(function (fid) {
       var f = definitions.forms[fid];
       var terms = [].concat(pick(f.name, 'ko'), pick(f.name, 'en'), pick(f.short, 'ko'), pick(f.short, 'en'), pick(f.number, 'ko'), pick(f.number, 'en'), (f.search && f.search.ko) || [], (f.search && f.search.en) || [], f.procedures || [], fid);
       if (f.editions) f.editions.forEach(function (e) { terms.push(e.v); terms.push(pick(e.label, 'ko')); });
       var primary = ((f.search && f.search.primary) || []).map(norm);
-      entries.push({ kind: 'form', id: fid, form: f, status: 'FILLABLE', terms: terms.map(norm).filter(Boolean), primary: primary, title: pick(f.name, lang), sub: pick(f.number, lang) });
+      // A task suggested above the search box should prioritize its
+      // dedicated form over another form's incidental reference to it.
+      var example = examples && examples[fid];
+      if (example) { terms.push(example); primary.push(norm(example)); }
+      if (fid === 'F08') { terms.push('address change'); primary.push(norm('address change')); }
+      // Keep all original aliases, task weights and official annex numbers.
+      if (localize && lang !== 'ko' && lang !== 'en') {
+        var task = f.fields.find(function (field) { return field.key === 'app_type'; });
+        if (task) task.options.forEach(function (o) { terms.push(label(o.label)); });
+        var names = [label(f.name), label(f.short)];
+        terms = terms.concat(names, label(f.number));
+        primary = primary.concat(names.map(norm));
+        (f.editions || []).forEach(function (edition) { terms.push(label(edition.label)); });
+      }
+      entries.push({ kind: 'form', id: fid, form: f, status: 'FILLABLE', terms: terms.map(norm).filter(Boolean), primary: primary, title: label(f.name), sub: label(f.number) });
     });
     var covered = {};
     Object.keys(definitions.forms).forEach(function (fid) { var f = definitions.forms[fid]; covered[f.schema] = true; (f.editions || []).forEach(function (e) { covered[e.v] = true; }); });
@@ -321,6 +340,10 @@
     var q = norm(query);
     if (!q) return [];
     var alt = q.replace(/^f(\d)/, 'f-$1');
+    // Match a whole printed number, never a substring of a date or a number
+    // formed by joining the pieces of a revision date with the annex number.
+    var withoutDates = String(query).normalize('NFKC').replace(/\d{4}\s*[-./年]\s*\d{1,2}(?:\s*[-./月]\s*\d{1,2})?/g, ' ');
+    var numbers = (withoutDates.match(/\d+(?:\s*[-의]\s*\d+)?/g) || []).map(norm);
     var scored = [];
     index.forEach(function (e) {
       var best = 0;
@@ -329,7 +352,8 @@
         if (t === q || t === alt) s = 100;
         else if (t.indexOf(q) === 0) s = 80;
         else if (t.indexOf(q) >= 0) s = 60;
-        else if (q.length >= 2 && q.indexOf(t) >= 0 && t.length >= 2) s = 40;
+        else if (q.length >= 2 && q.indexOf(t) >= 0 && t.length >= 2 &&
+          (!/^\d+$/.test(t) || numbers.includes(t))) s = 40;
         if (s && e.primary && e.primary.indexOf(t) >= 0) s += 10; // the form's own primary tasks outrank aliases shared with other forms
         if (s > best) best = s;
       });

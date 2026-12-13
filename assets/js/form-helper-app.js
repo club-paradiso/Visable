@@ -13,6 +13,7 @@
 (function () {
   'use strict';
   var E = window.VisableFormEngine;
+  var guides = window.VisableFormGuides;
   if (!E) return;
 
   /* ── constants ─────────────────────────────────────────────────────────── */
@@ -23,7 +24,7 @@
 
   /* ── state ─────────────────────────────────────────────────────────────── */
   var data = { defs: null, schemas: null, inventory: null, charset: null, packs: {}, manifest: null };
-  var st = { lang: 'ko', screen: 'home', formId: null, values: {}, stepIndex: 0, ops: [], issues: [], validation: [], query: '', from: null, zoom: 1, focusKey: null, pageImages: {}, fontReady: false, measure: null, glyphs: null, dirtyForms: {} };
+  var st = { lang: 'ko', screen: 'home', formId: null, values: {}, stepIndex: 0, ops: [], issues: [], validation: [], query: '', group: '', from: null, zoom: 1, focusKey: null, pageImages: {}, fontReady: false, measure: null, glyphs: null, dirtyForms: {} };
   var app = {};
   var els = {};
   var initialParams = new URLSearchParams(location.search);
@@ -71,7 +72,9 @@
     if (st.lang === 'zh-TW' && window.ParadisoZhT) s = window.ParadisoZhT.convert(s);
     return s;
   }
-  function L(obj) { return E.pick(obj, st.lang === 'zh-TW' ? 'zh-CN' : st.lang); }
+  function L(obj) {
+    return guides?.label(obj, st.lang) || E.pick(obj, st.lang === 'zh-TW' ? 'zh-CN' : st.lang);
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function h(tag, attrs, children) {
     var el = document.createElement(tag);
@@ -192,7 +195,7 @@
     lay.ops.forEach(function (op) { op.field = o2f[op.key] || op.key; });
     lay.issues.forEach(function (i) { i.field = o2f[i.key] || i.key; });
     st.ops = lay.ops; st.issues = lay.issues;
-    st.validation = E.validate(f, v, st.lang, t);
+    st.validation = E.validate(f, v, st.lang, t, L);
     st.dirtyForms[st.formId] = f.fields.some(function (x) { var d = E.initialValues(f)[x.key]; return x.type !== 'note' && !E.isEmpty(v[x.key]) && v[x.key] !== d; });
   }
   function setValue(fieldDef, raw) {
@@ -205,6 +208,7 @@
 
   /* ── render root ──────────────────────────────────────────────────────── */
   function render() {
+    clearTimeout(previewTimer);
     stopExport();
     if (documents) documents.close();
     document.documentElement.lang = st.lang;
@@ -212,7 +216,12 @@
     document.title = t('title') + ' — Visable';
     renderChrome();
     positionNavigation();
-    ['home', 'explain', 'edit', 'review', 'preview'].forEach(function (s) { els[s].hidden = st.screen !== s; });
+    ['home', 'explain', 'edit', 'review', 'preview'].forEach(function (s) {
+      els[s].hidden = st.screen !== s;
+      // The state object owns the draft. Release old inputs and canvas
+      // backing stores once they are no longer on the active screen.
+      if (els[s].hidden && (s === 'edit' || s === 'review' || s === 'preview')) els[s].replaceChildren();
+    });
     closeSheet();
     if (st.screen === 'home') renderHome();
     else if (st.screen === 'explain') renderExplain();
@@ -230,7 +239,8 @@
     var checklist = document.querySelector('.fh-checklist-link');
     var back = document.getElementById('fhReturn');
     var links = document.getElementById('fhLinks');
-    var mode = compact ? 'editor' : mobile ? 'browser' : 'desktop';
+    var narrow = window.matchMedia('(max-width: 390px)').matches;
+    var mode = compact ? 'editor' : narrow ? 'narrow' : mobile ? 'browser' : 'desktop';
     if (!nav || !checklist || !back || !links || links.dataset.mode === mode) return;
     links.dataset.mode = mode;
     document.body.classList.toggle('fh-compact', compact);
@@ -247,7 +257,8 @@
       links.append(back);
       if (mobile) links.append(checklist);
       else els.langSelect.before(checklist);
-      els.langSelect.after(els.themeBtn);
+      if (narrow) links.append(els.themeBtn);
+      else els.langSelect.after(els.themeBtn);
       if (themePicker) els.themeBtn.after(themePicker);
     }
   }
@@ -270,7 +281,7 @@
     }
     els.home.setAttribute('aria-label', t('title'));
     els.sheet.setAttribute('aria-label', t('previewTitle'));
-    els.privacy.textContent = t('privacyShort');
+    els.privacy.textContent = t(st.screen === 'edit' ? 'privacyEditor' : 'privacyShort');
     els.langSelect.setAttribute('aria-label', t('langLabel'));
     els.themeBtn.setAttribute('aria-label', t('themeToggle'));
     els.footerLegal.textContent = t('legal');
@@ -283,12 +294,15 @@
 
   /* ── HOME ─────────────────────────────────────────────────────────────── */
   var searchIndex = null;
+  function examples() {
+    var pack = packFor(st.lang).fh || data.packs.ko?.fh;
+    return guides?.aliases(pack, st.lang) || {};
+  }
   function renderHome() {
     var root = els.home; root.innerHTML = '';
     var inv = data.inventory || {};
     var cov = { supported: (inv.supported_now || []).length, partial: (inv.partial_now || []).length, total: (inv.inventory || []).length };
     root.appendChild(h('div', { 'class': 'fh-hero' }, [
-      h('p', { 'class': 'fh-kicker', text: 'Visable' }),
       h('h1', { 'class': 'fh-h1', text: t('title') }),
       h('p', { 'class': 'fh-lead', text: t('tagline') }),
     ]));
@@ -297,11 +311,18 @@
     var box = h('section', { 'class': 'fh-search', 'aria-label': t('searchLabel') }, [
       h('label', { 'class': 'fh-search-label', 'for': 'fhSearch', text: t('searchLabel') }),
       h('div', { 'class': 'fh-search-row' }, [h('span', { 'class': 'fh-search-icon', 'aria-hidden': 'true' }), input]),
-      h('p', { 'class': 'fh-search-hint', text: t('searchHint') }),
+      h('p', { 'class': 'fh-search-hint', text: t('searchHint', { tasks: Object.values(examples()).join(' · ') }) }),
       results,
     ]);
     root.appendChild(box);
-    input.addEventListener('input', function () { st.query = input.value; renderResults(results); });
+    function updateSearch() {
+      st.query = input.value;
+      renderResults(results);
+      // Keep browsing available after a miss, without duplicating hits.
+      groups.hidden = !!results.querySelector('.fh-result');
+      box.querySelector('.fh-search-hint').hidden = groups.hidden;
+    }
+    input.addEventListener('input', updateSearch);
     input.addEventListener('keydown', function (e) {
       if (e.isComposing || e.keyCode===229 || !st.query.trim() || !['Enter','ArrowDown'].includes(e.key)) return;
       var first = results.querySelector('.fh-result[data-form],.fh-result-static');
@@ -311,17 +332,44 @@
       if (e.key==='Enter' && first.dataset.form && results.querySelectorAll('.fh-result').length===1) first.click();
       else { if (!first.dataset.form) first.tabIndex=-1; first.focus(); }
     });
-    renderResults(results);
-    // task groups
-    var groups = h('section', { 'class': 'fh-groups', 'aria-labelledby': 'fhGroupsTitle' }, [h('h2', { id: 'fhGroupsTitle', 'class': 'fh-h2', text: t('groupsTitle') })]);
-    data.defs.groups.forEach(function (g) {
-      var members = Object.keys(data.defs.forms).filter(function (fid) { return (data.defs.forms[fid].groups || []).indexOf(g.id) >= 0; });
-      if (!members.length) return;
-      var list = h('div', { 'class': 'fh-cards' });
-      members.forEach(function (fid) { list.appendChild(formCard(fid)); });
-      groups.appendChild(h('div', { 'class': 'fh-group' }, [h('h3', { 'class': 'fh-h3', text: L(g.label) }), h('p', { 'class': 'fh-muted', text: L(g.lead) }), list]));
+    // An individual form may belong to several tasks. Show it once in the
+    // combined list, then let people filter by any of its original groups.
+    var select = h('select', { id: 'fhFormGroup' }, [
+      h('option', { value: '', text: t('allForms') })
+    ]);
+    data.defs.groups.forEach(function (group) {
+      select.appendChild(h('option', { value: group.id, text: L(group.label) }));
     });
+    select.value = st.group;
+    var lead = h('p', { 'class': 'fh-muted', id: 'fhGroupLead' });
+    var count = h('span', { role: 'status', 'aria-atomic': 'true' });
+    var list = h('div', { 'class': 'fh-cards', id: 'fhBrowse' });
+    var groups = h('section', { 'class': 'fh-groups', 'aria-labelledby': 'fhGroupsTitle' }, [
+      h('h2', { id: 'fhGroupsTitle', 'class': 'fh-h3' }, [h('label', { 'for': select.id, text: t('groupsTitle') })]),
+      h('div', { 'class': 'fh-filter' }, [select, count]),
+      lead,
+      h('div', { 'class': 'fh-group' }, [list])
+    ]);
+    function updateGroup() {
+      st.group = select.value;
+      var active = data.defs.groups.find(function (group) { return group.id === st.group; });
+      lead.hidden = !active;
+      lead.textContent = active ? L(active.lead) : '';
+      var forms = data.defs.forms;
+      var members = Object.keys(forms).filter(function (key) {
+        return !active || forms[key].groups.includes(active.id);
+      });
+      members.sort(function (a,b) { return Number(!!forms[b].featured) - Number(!!forms[a].featured); });
+      count.textContent = String(members.length);
+      count.setAttribute('aria-label', (active ? L(active.label) : t('allForms')) + ' · ' + members.length);
+      list.textContent = '';
+      members.forEach(function (fid) { list.appendChild(formCard(fid)); });
+    }
+    select.setAttribute('aria-controls',list.id);
+    select.addEventListener('change',updateGroup);
     root.appendChild(groups);
+    updateGroup();
+    updateSearch();
     root.appendChild(h('p', { 'class': 'fh-coverage' }, [
       h('span', { text: t('coverageLine', cov) }), ' ',
       h('a', { href: 'docs/forms_official/FORM_HELPER_COVERAGE_20260923.md', text: t('coverageLink') }), ' · ',
@@ -343,19 +391,18 @@
   }
   function formCard(fid) {
     var f = data.defs.forms[fid];
-    var dirty = !!st.dirtyForms[fid];
+    var dirty = !!st.dirtyForms[fid], status = supportStatus(fid);
     return h('button', { 'class': 'fh-card', type: 'button', 'data-form': fid, onclick: function () { openForm(fid); } }, [
-      h('span', { 'class': 'fh-card-top' }, [statusChip(supportStatus(fid)), dirty ? h('span', { 'class': 'fh-chip fh-chip-dirty', text: t('dirty') }) : null]),
+      status !== 'FILLABLE' || dirty ? h('span', { 'class': 'fh-card-top' }, [status !== 'FILLABLE' ? statusChip(status) : null, dirty ? h('span', { 'class': 'fh-chip fh-chip-dirty', text: t('dirty') }) : null]) : null,
       h('span', { 'class': 'fh-card-title', text: L(f.short) || L(f.name) }),
-      h('span', { 'class': 'fh-card-sub', text: L(f.name) !== L(f.short) ? L(f.name) : L(f.number) }),
-      h('span', { 'class': 'fh-card-num', text: L(f.number) }),
+      L(f.name) !== L(f.short) ? h('span', { 'class': 'fh-card-sub', text: L(f.name) }) : null,
     ]);
   }
   function renderResults(container) {
     container.innerHTML = '';
     var q = (st.query || '').trim();
     if (!q) return;
-    if (!searchIndex) searchIndex = E.buildSearchIndex(data.defs, data.inventory, st.lang);
+    if (!searchIndex) searchIndex = E.buildSearchIndex(data.defs, data.inventory, st.lang, L, examples());
     var hits = E.search(searchIndex, q, 10);
     if (!hits.length) { container.appendChild(h('p', { 'class': 'fh-empty', text: t('searchNone') })); return; }
     var list = h('ul', { 'class': 'fh-result-list' });
@@ -370,7 +417,7 @@
         var cls = it['class'];
         var body = cls === 'excluded_refugee' || cls === 'excluded_departure' ? t('handoffExcluded') : (cls === 'official_use' || cls === 'enforcement') ? t('handoffOfficial') : t('handoffBlocked');
         list.appendChild(h('li', {}, [h('div', { 'class': 'fh-result fh-result-static' }, [
-          statusChip(it.status, cls), h('span', { 'class': 'fh-result-title', text: it.title }), h('span', { 'class': 'fh-result-sub', text: t('annexOf', { law: it.source === 'overseas_koreans_rule' ? t('lawOverseas') : t('lawImmigration'), number: it.number }) + (it.revision ? ' · ' + it.revision : '') }),
+          statusChip(it.status, cls), h('span', { 'class': 'fh-result-title', text: it.title, lang: 'ko', dir: 'ltr' }), h('span', { 'class': 'fh-result-sub', text: t('annexOf', { law: it.source === 'overseas_koreans_rule' ? t('lawOverseas') : t('lawImmigration'), number: it.number }) + (it.revision ? ' · ' + it.revision : '') }),
           h('p', { 'class': 'fh-handoff' }, [h('strong', { text: t('handoffTitle') }), ' ', body]),
           h('p', { 'class': 'fh-handoff-links' }, [h('a', { href: 'https://www.hikorea.go.kr', target: '_blank', rel: 'noopener noreferrer', text: t('hikorea') }), ' · ', h('a', { href: 'tel:1345', text: t('call1345') })]),
         ])]));
@@ -405,12 +452,35 @@
     var f = form(); var root = els.explain; root.innerHTML = '';
     var dirty = !!st.dirtyForms[st.formId];
     root.appendChild(h('nav', { 'class': 'fh-crumbs', 'aria-label': t('title') }, [h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('home'); }, text: t('title') }), h('span', { text: ' / ' }), h('span', { text: L(f.short) })]));
-    root.appendChild(h('header', { 'class': 'fh-form-head' }, [statusChip(supportStatus(st.formId)), h('h1', { 'class': 'fh-h1', text: L(f.name) }), h('p', { 'class': 'fh-muted', text: L(f.number) })]));
-    var rows = [['aboutTitle', L(f.summary)], ['who', L(f.who)], ['when', f.when ? L(f.when) : ''], ['where', L(f.where)], ['attachments', L(f.attachments)]];
-    var dl = h('dl', { 'class': 'fh-facts' });
-    rows.forEach(function (r) { if (!r[1]) return; dl.appendChild(h('div', {}, [h('dt', { text: t(r[0]) }), h('dd', { text: r[1] })])); });
-    if (f.notes && f.notes.length) dl.appendChild(h('div', {}, [h('dt', { text: t('notes') }), h('dd', {}, [h('ul', {}, f.notes.map(function (n) { return h('li', { text: L(n) }); }))])]));
-    root.appendChild(dl);
+    root.appendChild(h('header', { 'class': 'fh-form-head' }, [
+      statusChip(supportStatus(st.formId)),
+      h('h1', { 'class': 'fh-h1', text: L(f.name) }),
+      st.lang !== 'ko' ? h('p', { 'class': 'fh-official', lang: 'ko', dir: 'ltr', text: f.name.ko }) : null,
+      h('p', { 'class': 'fh-muted', text: L(f.number) })
+    ]));
+    function facts(name, describe) {
+      var dl = h('dl', { 'class': 'fh-facts' });
+      [['aboutTitle', f.summary], ['who', f.who], ['when', f.when], ['where', f.where], ['attachments', f.attachments]].forEach(function (row) {
+        if (row[1]) dl.appendChild(h('div', {}, [
+          h('dt', { text: name(row[0]) }), h('dd', { text: describe(row[1]) })
+        ]));
+      });
+      if (f.notes && f.notes.length) dl.appendChild(h('div', {}, [
+        h('dt', { text: name('notes') }),
+        h('dd', {}, [h('ul', {}, f.notes.map(function (n) { return h('li', { text: describe(n) }); }))])
+      ]));
+      return dl;
+    }
+    root.appendChild(facts(t, L));
+    if (st.lang !== 'ko') {
+      root.appendChild(h('details', { 'class': 'fh-original', dir: 'ltr' }, [
+        h('summary', { dir: 'auto', text: t('viewKorean') }),
+        h('div', { lang: 'ko', dir: 'ltr' }, [
+          h('p', { text: f.number.ko }),
+          facts(function (key) { return data.packs.ko?.fh?.[key] || key; }, function (entry) { return E.pick(entry,'ko'); })
+        ])
+      ]));
+    }
     if (f.editions && f.editions.length > 1) root.appendChild(h('p', { 'class': 'fh-muted fh-editions' }, [h('strong', { text: t('editionsTitle') + ': ' }), f.editions.map(function (e) { return L(e.label); }).join(' · ')]));
     var edition = E.editionOf(f, values());
     var schema = data.schemas.forms[edition];
@@ -485,7 +555,7 @@
         h('p', { 'class': 'fh-kicker', text: L(f.short) + ' · ' + t('stepOf', { n: st.stepIndex + 1, total: steps.length }) }),
         h('h1', { 'class': 'fh-h2', id: 'fhStepTitle', text: L(step.title) }),
         step.lead ? h('p', { 'class': 'fh-muted', text: L(step.lead) }) : null,
-        st.lang !== 'ko' && st.lang !== 'en' ? h('p', { 'class': 'fh-muted fh-small', text: t('labelNote') + ' ' + t('otherLangNote') }) : null,
+        st.lang !== 'ko' && st.lang !== 'en' ? h('p', { 'class': 'fh-muted fh-small', text: (guides?.label(step.title, st.lang) ? '' : t('labelNote') + ' ') + t('otherLangNote') }) : null,
       ]),
       h('div', { 'class': 'fh-fields', id: 'fhFields' }),
       h('div', { 'class': 'fh-nav' }, [
@@ -561,10 +631,25 @@
     var koLabel = fd.label.ko;
     var wrap = h('div', { 'class': 'fh-field fh-field-' + fd.type + (fd.layout === 'cards' ? ' fh-field-cards' : ''), 'data-key': fd.key });
     if (fd.type === 'note') { wrap.appendChild(h('p', { 'class': 'fh-note', text: L(fd.text) })); return wrap; }
-    var lab = h('label', { 'class': 'fh-label', 'for': id }, [h('span', { 'class': 'fh-label-text', text: labelText }), h('span', { 'class': 'fh-tag ' + (req ? 'fh-tag-req' : ''), text: req ? t('required') : t('optional') })]);
-    if (fd.type === 'choice' || fd.type === 'yesno') { lab = h('div', { 'class': 'fh-label', id: id + '_l' }, [h('span', { 'class': 'fh-label-text', text: labelText }), h('span', { 'class': 'fh-tag ' + (req ? 'fh-tag-req' : ''), text: req ? t('required') : t('optional') })]); }
+    var groupLabel = fd.type === 'choice' || fd.type === 'yesno';
+    var english = fd.label.en;
+    var translated = st.lang !== 'ko' && english && english !== labelText;
+    // Give the control one accessible name in the selected language. Keep the
+    // source field names together below it for comparison with the paper form.
+    var lab = h(groupLabel ? 'div' : 'label', {
+      'class': 'fh-label', 'for': groupLabel ? null : id, id: groupLabel ? id + '_l' : null
+    }, [
+      h('span', { 'class': translated ? 'fh-local-label' : 'fh-label-text', text: labelText }),
+      h('span', { 'class': 'fh-tag ' + (req ? 'fh-tag-req' : ''), text: req ? t('required') : t('optional') })
+    ]);
     wrap.appendChild(lab);
-    if (st.lang !== 'ko' && koLabel && koLabel !== labelText) wrap.appendChild(h('p', { 'class': 'fh-official', text: t('officialLabel') + ': ' + koLabel }));
+    var official;
+    if (st.lang !== 'ko' && koLabel && koLabel !== labelText) {
+      var names = [t('officialLabel') + ' ', h('bdi', { lang: 'ko', dir: 'ltr', text: koLabel })];
+      if (translated && english !== koLabel) names.push(' · ', h('bdi', { 'class': 'fh-label-text', lang: 'en', dir: 'ltr', text: english }));
+      official = h('p', { 'class': 'fh-official' }, names);
+      if (groupLabel) wrap.appendChild(official);
+    }
     if (!fd.map && fd.type !== 'choice' && fd.type !== 'yesno') wrap.appendChild(h('p', { 'class': 'fh-official', text: t('notPrinted') }));
     var control;
     if (fd.type === 'choice') {
@@ -603,6 +688,9 @@
     if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
     described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
     wrap.appendChild(control);
+    // Keep the question next to the editable control, with the printed wording
+    // below it. A choice group can be much taller, so its names stay together.
+    if (official && !groupLabel) wrap.appendChild(official);
     if (fd.help) wrap.appendChild(h('p', { 'class': 'fh-help', id: id + '_help', text: L(fd.help) }));
     wrap.appendChild(h('p', { 'class': 'fh-field-issue', id: id + '_issue', role: 'status' }));
     markIssue(wrap, fd.key);
@@ -649,6 +737,8 @@
     }
   }
   function drawAllPreviews() {
+    // A page image or the preview font can finish after Back or a new form.
+    if (!st.formId || (st.screen !== 'edit' && st.screen !== 'preview')) return;
     document.querySelectorAll('canvas.fh-canvas').forEach(drawCanvas);
   }
   function drawCanvas(c) {
@@ -846,6 +936,7 @@
     pendingPDF = releasePDF = null;
   }
   window.addEventListener('pagehide', function () {
+    clearTimeout(previewTimer);
     stopExport();
     if (documents) documents.reset();
     closeSheet();
@@ -925,9 +1016,10 @@
       try { history.replaceState(history.state, '', hashFor(st)); } catch (e) {}
     }
     try { localStorage.setItem('paradiso:language', lang); } catch (e) {}
-    loadPack(lang).then(function () {
+    Promise.all([loadPack(lang), guides?.prepare(lang)]).then(function () {
       if (st.lang !== lang || !data.defs) return;
       els.langSelect.value = lang;
+      searchIndex = null;
       render();
     });
   }
@@ -966,7 +1058,7 @@
     });
     st.measure = makeMeasure();
     var params = new URLSearchParams(location.search);
-    return Promise.all([fetchJson('data/form_definitions.json'), fetchJson('data/form_schemas.json'), fetchJson('data/forms_inventory.json').catch(function () { return null; }), fetchJson('assets/forms/fonts/NanumGothic-Regular.charset.json').catch(function () { return null; }), loadPack('ko'), loadPack(st.lang)])
+    return Promise.all([fetchJson('data/form_definitions.json'), fetchJson('data/form_schemas.json'), fetchJson('data/forms_inventory.json').catch(function () { return null; }), fetchJson('assets/forms/fonts/NanumGothic-Regular.charset.json').catch(function () { return null; }), loadPack('ko'), loadPack(st.lang), guides?.prepare(st.lang)])
       .then(function (res) {
         data.defs = res[0]; data.schemas = res[1]; data.inventory = res[2]; data.charset = res[3];
         st.glyphs = data.charset ? E.makeGlyphChecker(data.charset) : null;
