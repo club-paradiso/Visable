@@ -118,6 +118,58 @@
     }
     return label;
   }
-  window.VisableStatusLabels = Object.freeze({ codes, get, display });
+  // Short index names can differ from a checklist's actual subject.
+  // This is a display safeguard only, independent of source lifecycle,
+  // confidence and manual-review flags. See docs/simplicity/SOURCES.md.
+  // Stop applying it when the observed index label changes.
+  const cases = new Map([
+    // Old or disputed use for new applications. Keep records readable.
+    ['C-3-11', ['교대선원', 0]],
+    ['F-1-1', ['구 방문동거 (국민의 미성년 외국인 자녀)', 0]],
+    ['F-1-72', ['난민인정자 가족 (구 약호)', 0]],
+    ['F-2-1', ['결혼이민 (구 약호, 현 F-6)', 0]],
+    ['F-2-10', ['결혼이민 (구 약호, 현 F-6)', 0]],
+    ['F-2-1·F-2-10', ['F-2-1·F-2-10', 0]],
+    ['G-1-19', ['기타 (구 약호)', 0]],
+    // Index and individual documents name different people.
+    ['F-1-21', ['공관원 동일국적 동거인', 1]],
+    ['F-1-22', ['고액투자가 가족', 1]],
+    // The index alone is too broad or too narrow to choose a case.
+    ['C-4-5', ['대학 90일 이내 강의', 2]],
+    ['D-3-12', ['기술투자 연수', 2]],
+    ['D-4-2', ['국공립기관 연수', 2]],
+    ['F-1-12', ['점수제 우수인재의 배우자·미성년 자녀', 2]],
+    ['F-1-15', ['우수인재(톱티어) 부모', 2]],
+    ['F-1-23', ['첨단 가사보조인', 2]],
+    ['F-1-24', ['톱티어 가사보조인', 2]],
+    ['F-2-7S', ['K-STAR 거주', 2]],
+    ['F-2-71', ['점수제 우수인재의 배우자·미성년 자녀 (거주)', 2]],
+    ['F-3-18', ['점수제 우수인재 동반', 2]],
+  ]);
+  const explanations = {
+    ko: ['이전 자료에 나오는 코드입니다. 새 신청에 쓰기 전에 현재 적용되는 자격을 1345에 확인하세요.', '같은 코드라도 자료별로 대상자가 다릅니다. 서류를 준비하기 전에 본인에게 맞는 유형을 1345에 확인하세요.', '코드만으로 신청 대상을 알기 어렵습니다. 세부 상황을 확인하고 모르면 1345에 문의하세요.'],
+    en: ['This code appears in older material. Ask 1345 which status applies before using it for a new application.', 'Sources describe different applicants under this code. Check your case with 1345 before preparing documents.', 'The code alone does not identify your case. Check the specific situation or ask 1345.'],
+    'zh-CN': ['这是旧资料中的代码。新申请前请向1345确认目前适用的身份。','不同资料中此代码的适用对象不同。准备材料前，请向1345确认您的具体情况。','仅凭代码无法确定适用对象。请核对具体情况，如有疑问请咨询1345。'],
+    'zh-TW': ['這是舊資料中的代碼。新申請前請向1345確認目前適用的身分。','不同資料中此代碼的適用對象不同。準備文件前，請向1345確認您的具體情況。','僅憑代碼無法確定適用對象。請核對具體情況，如有疑問請洽1345。'],
+    vi: ['Mã này xuất hiện trong tài liệu cũ. Hãy hỏi 1345 về tư cách hiện áp dụng trước khi nộp đơn mới.', 'Các nguồn nêu những đối tượng khác nhau cho mã này. Hãy hỏi 1345 về trường hợp của bạn trước khi chuẩn bị giấy tờ.', 'Chỉ có mã thì chưa xác định được đối tượng. Hãy xem tình huống cụ thể hoặc hỏi 1345.'],
+    id: ['Kode ini tercantum dalam materi lama. Sebelum mengajukan permohonan baru, tanyakan status yang berlaku ke 1345.', 'Sumber yang berbeda menyebut pemohon yang berbeda untuk kode ini. Konfirmasikan situasi Anda ke 1345 sebelum menyiapkan dokumen.', 'Kode saja belum cukup untuk menentukan kategori Anda. Periksa situasi spesifik atau hubungi 1345.'],
+    ja: ['以前の資料にあるコードです。新たに申請する前に、現在該当する資格を1345にご確認ください。','同じコードでも資料によって対象者が異なります。書類を準備する前に該当する区分を1345にご確認ください。','コードだけでは対象者が分かりません。個別の状況を確認し、不明な点は1345にお問い合わせください。'],
+    tl: ['Makikita ang code na ito sa lumang materyal. Alamin sa 1345 ang kasalukuyang naaangkop na status bago maghain ng bagong aplikasyon.', 'Iba-iba ang tinutukoy na aplikante ng mga sanggunian para sa code na ito. Alamin sa 1345 ang sakop ng iyong kaso bago maghanda ng mga dokumento.', 'Kulang ang code para matukoy ang iyong kaso. Suriin ang partikular na sitwasyon o magtanong sa 1345.'],
+    ru: ['Этот код встречается в старых материалах. Перед новой подачей уточните по номеру 1345, какой статус действует сейчас.', 'В разных источниках этому коду соответствуют разные категории заявителей. Перед подготовкой документов уточните свою категорию по номеру 1345.', 'Одного кода недостаточно. Проверьте условия для вашей ситуации или позвоните по номеру 1345.'],
+    fr: ['Ce code figure dans des documents anciens. Avant toute nouvelle demande, vérifiez au 1345 quel statut s’applique aujourd’hui.', 'Les sources indiquent des publics différents pour ce code. Vérifiez votre cas au 1345 avant de préparer les documents.', 'Le code seul ne suffit pas pour déterminer votre cas. Vérifiez les situations décrites ou appelez le 1345.'],
+    es: ['Este código figura en documentos anteriores. Antes de presentar una nueva solicitud, consulte al 1345 qué estatus se aplica hoy.', 'Las fuentes indican distintos tipos de solicitantes para este código. Consulte su caso al 1345 antes de preparar los documentos.', 'El código por sí solo no identifica su caso. Revise la situación concreta o llame al 1345.'],
+    ar: ['يرد هذا الرمز في مراجع قديمة. قبل تقديم طلب جديد، اتصل بالرقم 1345 للتحقق من وضع الإقامة المنطبق حاليًا.', 'تختلف فئات المتقدمين لهذا الرمز بين المراجع. تحقق من حالتك عبر الرقم 1345 قبل تجهيز المستندات.', 'الرمز وحده لا يحدد حالتك. راجع الظروف المحددة أو اتصل بالرقم 1345.'],
+    de: ['Dieser Code steht in älteren Unterlagen. Fragen Sie vor einem neuen Antrag unter 1345 nach, welcher Status heute gilt.', 'Die Quellen nennen für diesen Code unterschiedliche Personengruppen. Klären Sie Ihren Fall unter 1345, bevor Sie Unterlagen vorbereiten.', 'Der Code allein reicht nicht aus. Prüfen Sie die konkrete Situation oder rufen Sie 1345 an.'],
+    tr: ['Bu kod eski kaynaklarda yer alıyor. Yeni başvurudan önce geçerli statüyü 1345’ten doğrulayın.', 'Kaynaklar bu kod için farklı başvuru sahibi grupları belirtiyor. Belgeleri hazırlamadan önce durumunuzu 1345’ten doğrulayın.', 'Kod tek başına durumunuzu belirlemez. Ayrıntıları kontrol edin veya 1345’i arayın.'],
+    uk: ['Цей код є в старих матеріалах. Перед новою заявою уточніть за номером 1345, який статус діє зараз.', 'У різних джерелах цей код стосується різних категорій заявників. Перед підготовкою документів уточніть свою ситуацію за номером 1345.', 'Лише коду недостатньо. Перевірте умови для своєї ситуації або зателефонуйте за номером 1345.'],
+  };
+  function review(code, lang, observed) {
+    const row = cases.get(code);
+    if (!row || row[0] !== observed) return null;
+    const index = row[1];
+    const words = Object.hasOwn(explanations,lang) ? explanations[lang] : explanations.en;
+    return { message: words[index], older: index === 0, separate: index !== 2 };
+  }
+  window.VisableStatusLabels = Object.freeze({ codes, get, display, review });
   window.VisableJourneyText = (lang = document.documentElement.lang) => copy.get(lang) || copy.get('en');
 })();

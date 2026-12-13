@@ -347,6 +347,7 @@ function procedureCode(value, rows) {
 function statusWords(code, lang, includeDescription) {
   var record = Object.hasOwn(VISA_DESCRIPTIONS, code) ? VISA_DESCRIPTIONS[code] : {};
   var info = getVisaInfo(code, lang);
+  if (info.review?.separate) return searchTerm(code);
   var names = window.VisableStatusDirectory?.names(info.code) || {};
   return [code,info.name_ko,info.localized_name,info.en,record.name,record.en,
     record['zh-CN'],record.vi,record.id,record.ja,record.ar,
@@ -670,6 +671,7 @@ function getVisaInfo(rawCode, optLang) {
     ja: names.ja || local.ja || english,
     ar: names.ar || local.ar || english,
     desc: desc || '',
+    review: window.VisableStatusLabels?.review?.(code,lang,korean),
     caution: directory?.caution(code,lang) || ''
   };
 }
@@ -827,14 +829,15 @@ function card(original, search) {
   var labels=window.VisableChecklistText(lang);
   var info=getVisaInfo(item.status_code,lang);
   left.appendChild(code);
-  if (info.localized_name !== info.name_ko) {
+  if (!info.review && info.localized_name !== info.name_ko) {
     var name = element('bdi','',info.localized_name);
     name.lang=info.labelLang;
     left.appendChild(name);
   }
   if (state.nationalDrafts[item.id]) left.appendChild(element('span', 'chip', labels.local));
   append(head,[left,title]);
-  if (info.caution) head.appendChild(element('p','ic-result-alert',info.caution));
+  var warning=info.review?.message || info.caution;
+  if (warning) head.appendChild(element('p','ic-result-alert',warning));
   if (mentionsExemption(item)) head.appendChild(element('p','ic-result-alert',labels.exemption));
   cardEl.appendChild(head);
 
@@ -1332,11 +1335,11 @@ function renderStatusCandidates() {
 
     var textCol = element('div', 'candidate-text-col');
     var name = element('h4');
-    var jointlyListed = code.indexOf('·')>=0 && count===1;
+    var jointlyListed = (code.indexOf('·')>=0 || info.review) && count===1;
     var official = element('bdi','ic-candidate-source',jointlyListed ? codesMap.get(code)[0].scenario : info.name_ko);
     official.lang='ko';
     name.appendChild(official);
-    if (info.localized_name!==info.name_ko) {
+    if (!jointlyListed && info.localized_name!==info.name_ko) {
       var title = element('bdi','',info.localized_name);
       title.lang=info.labelLang;
       name.append(' ',title);
@@ -1351,7 +1354,8 @@ function renderStatusCandidates() {
       textCol.appendChild(element('p','',sample.example+' · '+example));
     }
     textCol.appendChild(element('p','ic-count',countTemplate.replace('{n}',String(count))));
-    if (info.caution) textCol.appendChild(element('p', 'candidate-warning', info.caution));
+    var warning=info.review?.message || info.caution;
+    if (warning) textCol.appendChild(element('p', 'candidate-warning', warning));
 
     append(btn, [codeCol, textCol]);
 
@@ -1372,7 +1376,8 @@ function selectStatusCode(code, items) {
   state.status_code = code;
 
   // A lone parent-tagged row can be just one special case (E-7).
-  if (items.length === 1 && items[0].status_code === code && /^[A-H]-\d{1,2}-[A-Z0-9]+$/.test(code)) {
+  // Conflicting labels need an explicit case choice, even with one row.
+  if (items.length === 1 && !getVisaInfo(code).review && items[0].status_code === code && /^[A-H]-\d{1,2}-[A-Z0-9]+$/.test(code)) {
     state.selected_item = items[0];
     state.scenario_id = items[0].id;
     setStep(4);
@@ -1381,9 +1386,17 @@ function selectStatusCode(code, items) {
   }
 }
 
+function caseWarning(id, info) {
+  var warning = $(id);
+  warning.hidden = !info.review;
+  warning.textContent = info.review?.message || '';
+  warning.lang = state.lang;
+}
 function updateScenarioStatus() {
   $('step-3-code-pill').textContent = state.status_code;
-  $('step-3-name-label').textContent = getVisaInfo(state.status_code, state.lang).name;
+  var info = getVisaInfo(state.status_code,state.lang);
+  $('step-3-name-label').textContent = info.review ? '' : info.name;
+  caseWarning('step-3-review',info);
 }
 
 function renderGuidedStep3() {
@@ -1401,7 +1414,8 @@ function renderGuidedStep3() {
   var t = function (k, vars, fallback) {
     return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
   };
-  $('step-3-title').textContent = t('step3TitlePattern', { code: state.status_code, name: info.name_ko }, state.status_code + ' (' + info.name + ') 세부 상황 선택');
+  var caption = info.review || info.code===info.name_ko ? '' : info.name_ko;
+  $('step-3-title').textContent = t('step3TitlePattern', {code:state.status_code, name:caption}, state.status_code + ' 세부 상황 선택').replace(/\s*[（(][)）]/g,'');
 
   matching.forEach(function (rawItem) {
     var item = rawItem;
@@ -1419,7 +1433,7 @@ function renderGuidedStep3() {
       : (state.lang === 'en' ? 'Basic documents check needed' : '기본 서류 확인 필요');
     // Before a parent-code user chooses a scenario, avoid showing a
     // combined wall of different required lists.
-    if (!/^[A-H]-\d{1,2}$/.test(state.status_code)) body.appendChild(element('p', '', docsPreview));
+    if (!info.review && !/^[A-H]-\d{1,2}$/.test(state.status_code)) body.appendChild(element('p', '', docsPreview));
 
     var metaRow = element('div', 'scenario-meta-row');
     var lineLabel = window.VisableChecklistText(state.lang).sourceLocation+' '+item.source_line;
@@ -1443,18 +1457,20 @@ function renderGuidedStep4() {
   if (!item) return;
 
   var info = getVisaInfo(item.status_code, state.lang);
+  $('step-4-title').textContent = info.review ? window.VisableChecklistText(state.lang).lists :
+    window.VisableI18n?.t('step4Title', null, '맞춤 서류 준비 체크리스트') || '서류 준비 체크리스트';
   $('summary-proc-tag').textContent = getProcedureTitle(state.procedure, state.lang);
   var tag = $('summary-code-tag');
   var title = $('summary-scenario-title');
   tag.textContent = item.status_code;
-  if (info.name_ko !== item.status_code) {
+  if (!info.review && info.name_ko !== item.status_code) {
     tag.append(' ');
     var canonical = element('bdi','',info.name_ko);
     canonical.lang='ko';
     tag.appendChild(canonical);
   }
   title.replaceChildren();
-  if (info.localized_name!==info.name_ko) {
+  if (!info.review && info.localized_name!==info.name_ko) {
     var translated = element('bdi','',info.localized_name);
     translated.lang=info.labelLang;
     title.appendChild(translated);
@@ -1464,7 +1480,7 @@ function renderGuidedStep4() {
   // Preserve the English cross-reference previously used for a missing
   // local heading. It is not a translation of the case-specific wording.
   var reference = window.PrepStatusCodes?.codes?.[info.code];
-  if (reference?.parent && info.labelLang!=='ko' && info.labelLang!=='en' &&
+  if (!info.review && reference?.parent && info.labelLang!=='ko' && info.labelLang!=='en' &&
       !VISA_DESCRIPTIONS[info.code]?.[info.labelLang] && reference.names.en &&
       info.localized_name!==reference.names.en) {
     var row = element('span','ic-scenario-reference');
@@ -1473,10 +1489,11 @@ function renderGuidedStep4() {
     row.append(en, ' · ', scenario);
     title.appendChild(row);
   } else title.appendChild(scenario);
+  caseWarning('summary-review-scope',info);
   var notice = $('summary-publication');
   if (notice) {
-    notice.hidden=!info.caution;
-    notice.textContent=info.caution;
+    notice.hidden=!info.caution || !!info.review;
+    notice.textContent=notice.hidden ? '' : info.caution;
   }
   var labels = window.VisableChecklistText(state.lang);
   var date = sourceMonth(getDataset()) || labels.unconfirmedEdition;

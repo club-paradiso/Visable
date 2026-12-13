@@ -876,7 +876,17 @@
       var info = code && bundle.codes[code];
       if (!info || (info.kind !== 'status' && info.kind !== 'substatus')) return;
       if (info.parent && info.kind === 'substatus') inspect(info.parent, destination);
-      if (info.lifecycle === 'active') return;
+      if (info.lifecycle === 'active') {
+        // A current index row can still describe a historical notation
+        // or name a different applicant than the underlying checklist.
+        var language = root.document?.documentElement?.lang || model.lang;
+        var reviewed = root.VisableStatusLabels?.review?.(code,language,info.name_ko);
+        if (reviewed && !notes.some(function (n) { return n.code === code; })) {
+          notes.push({code:code, message:reviewed.message, language:language});
+          if (reviewed.separate) model.referenceOnly = true;
+        }
+        return;
+      }
       var legacy = info.lifecycle === 'legacy_holders_only';
       var newStatus = isVisaProcedure(model.procedure) ||
         model.procedure === 'status_grant' || model.procedure === 'status_change';
@@ -1009,6 +1019,7 @@
     else if (procLabel) text = interp.unknownCodes?.length ? procLabel : tr(lang, 'understoodProcOnly', { procedure: procLabel });
     else text = tr(lang, 'noStatus');
     var name = status ? (lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) : '';
+    if (root.VisableStatusLabels?.review?.(status,lang,model.statusName)?.separate) name = '';
     var office = model.localPractice && model.localPractice.office;
     var officeHtml = office ? ' <span class="sg-interp-office">· ' + esc(tr(lang, 'understoodOffice', { office: lang === 'en' ? office.name_en : office.name_ko })) + '</span>' : '';
     // The next question (or the no-results heading) already explains the ambiguity.
@@ -1475,7 +1486,7 @@
   function aiHref(model) {
     // A copied link, open-in-new-tab or a failed one-use handoff must not
     // expose the context of a private search as a public bookmark.
-    if (root.history?.state?.searchKey) return 'ai.html?lang=' +
+    if (model.referenceOnly || root.history?.state?.searchKey) return 'ai.html?lang=' +
       encodeURIComponent(root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang);
     return 'ai.html?' + (model.status && !model.statusInferred ? 'visa_code=' + encodeURIComponent(model.status) + '&' : '') + (model.procedure ? 'selected_procedure_key=' + encodeURIComponent(model.procedure) + '&' : '') + 'lang=' + encodeURIComponent(root.VisableI18n?.getLocale?.() || root.document?.documentElement?.lang || model.lang);
   }
@@ -1597,7 +1608,8 @@
     return '<div id="sgScopeNote">' + model.scopeNotes.map(function (n) {
       var direction = root.document?.documentElement?.dir === 'rtl' ? 'rtl' : 'ltr';
       return '<p class="sg-warn sg-scope" dir="' + direction + '"><bdi class="sg-code" dir="ltr">' + esc(n.code) +
-        '</bdi> ' + scopeText(model, n.key, { date:n.date, next:n.next }) + '</p>';
+        '</bdi> ' + (n.message ? '<span lang="' + esc(n.language) + '">' + esc(n.message) + '</span>' :
+          scopeText(model, n.key, { date:n.date, next:n.next })) + '</p>';
     }).join('') + '</div>';
   }
 
@@ -2457,7 +2469,7 @@
     if (action === 'followup') {
       var cm2 = currentModel();
       track('ai_followup_started', { procedure: cm2 && cm2.model.procedure });
-      if (root.VisableQuickAnswer && typeof root.VisableQuickAnswer.handoff === 'function' && cm2) { try { if (root.VisableQuickAnswer.handoff(cm2.model, state, bundle) === false) return; event.preventDefault(); return; } catch (e) { /* fall through to the plain link */ } }
+      if (root.VisableQuickAnswer && typeof root.VisableQuickAnswer.handoff === 'function' && cm2 && !cm2.model.referenceOnly) { try { if (root.VisableQuickAnswer.handoff(cm2.model, state, bundle) === false) return; event.preventDefault(); return; } catch (e) { /* fall through to the plain link */ } }
       return;
     }
   });

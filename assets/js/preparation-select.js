@@ -19,19 +19,22 @@
     const parent = row(record.parent);
     return parent?.lifecycle ? parent : record;
   }
+  function review(code, lang) {
+    return global.VisableStatusLabels?.review?.(code,lang,row(code)?.names.ko);
+  }
   function allowed(code, role) {
     const record = scope(code);
     if (!record) return false;
     if (role === 'code') return true; // Manually recorded history.
-    if (role === 'target') return !record.lifecycle;
+    if (role === 'target') return !record.lifecycle && !review(code)?.older;
     return role === 'current' && record.lifecycle !== 'abolished';
   }
   function usable(code, role) {
-    return !code || (allowed(code, role) && scope(code).lifecycle !== 'unverified');
+    return !code || (allowed(code, role) && scope(code).lifecycle !== 'unverified' && !review(code)?.older);
   }
   function caution(code, lang) {
     const r = scope(code);
-    if (!r?.lifecycle) return '';
+    if (!r?.lifecycle) return review(code,lang)?.message || '';
     const t = copy[lang] || copy.en;
     const warning =
       r.lifecycle === 'legacy_holders_only' && r.date
@@ -64,7 +67,7 @@
     return all
       .filter((code) => allowed(code, role) || code === previous)
       .map((code) => {
-        const note = scope(code).lifecycle === 'unverified' ? ' · ' + t.refReview : '';
+        const note = scope(code).lifecycle === 'unverified' || review(code,lang)?.separate ? ' · ' + t.refReview : '';
         return [code, code + ' · ' + name(code, lang) + note];
       });
   }
