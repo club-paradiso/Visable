@@ -111,6 +111,16 @@ function getProcedureFeeInfo(v, procedureKey) {
     return fee;
 }
 
+function renderFeeExemption() {
+    // D5 (1안): the generic 수수료 checklist tile was removed; carry its
+    // fee-exemption clause here so the 면제 예외조항 is never lost. Sourced from
+    // doc_guide doc_fee.conditional (시행규칙 제74조) — not invented.
+    const feeExemption = (typeof docGuideData === 'object' && docGuideData && docGuideData.doc_fee && docGuideData.doc_fee.conditional) || '';
+    if (typeof feeExemption !== 'string' || !feeExemption) return '';
+    const prefix = currentLanguage === 'zh-CN' ? '减免：' : currentLanguage === 'en' ? 'Exemption: ' : '면제: ';
+    return `<div class="procedure-fee-exemption">${escapeHtml(prefix + feeExemption)}</div>`;
+}
+
 function renderProcedureFeeBox(feeInfo) {
     if (!feeInfo) return '';
     const amountBits = [];
@@ -137,17 +147,13 @@ function renderProcedureFeeBox(feeInfo) {
             : `등록증·영주증은 방문 수령 시 ${formatWon(feeInfo.cardIssueFee)}이며, 등기우편 수령을 선택하면 우편요금 ${formatWon(CARD_DELIVERY_SURCHARGE)}이 추가되어 ${formatWon(feeInfo.cardIssueFee + CARD_DELIVERY_SURCHARGE)}입니다.`)
         : '';
     const notes = cardDeliveryNote ? [...baseNotes, cardDeliveryNote] : baseNotes;
-    // D5 (1안): the generic 수수료 checklist tile was removed; carry its
-    // fee-exemption clause here so the 면제 예외조항 is never lost. Sourced from
-    // doc_guide doc_fee.conditional (시행규칙 제74조) — not invented.
-    const feeExemption = (typeof docGuideData === 'object' && docGuideData && docGuideData.doc_fee && docGuideData.doc_fee.conditional) || '';
     const title = feeInfo.commonReference
         ? (currentLanguage === 'zh-CN' ? '通用手续费参考' : currentLanguage === 'en' ? 'Common fee reference' : '공통 수수료 참고')
         : (currentLanguage === 'zh-CN' ? (feeInfo.label || '手续费') : currentLanguage === 'en' ? 'Fee' : (feeInfo.label || '수수료'));
     return `<div class="procedure-fee-box">
         <div class="procedure-fee-title"><span>${escapeHtml(title)}</span><span class="procedure-fee-amount">${escapeHtml(amountText)}</span></div>
         ${notes.length ? `<ul class="procedure-fee-list">${notes.map(note => `<li>${escapeHtml(note)}</li>`).join('')}</ul>` : ''}
-        ${feeExemption ? `<div class="procedure-fee-exemption">${escapeHtml((currentLanguage === 'zh-CN' ? '减免：' : currentLanguage === 'en' ? 'Exemption: ' : '면제: ') + feeExemption)}</div>` : ''}
+        ${renderFeeExemption()}
         <div class="procedure-fee-note">${escapeHtml(feeInfo.sourceNote || STAY_FEE_SOURCE_NOTE)}</div>
     </div>`;
 }
@@ -155,5 +161,5 @@ function renderProcedureFeeBox(feeInfo) {
 // Code normalisation, visa naming, document-requirement normalisation and manual-text helpers
 
 export {
-    formatWon, getProcedureFeeInfo, renderProcedureFeeBox, CARD_DELIVERY_SURCHARGE, DEFAULT_PROCEDURE_FEES
+    formatWon, getProcedureFeeInfo, renderProcedureFeeBox, renderFeeExemption, CARD_DELIVERY_SURCHARGE, DEFAULT_PROCEDURE_FEES
 };

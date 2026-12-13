@@ -1058,18 +1058,52 @@ async function submitAiAnalysis(actionType, btnEl) {
 // ── Source-grounded document explainer (data/document_help.json) ────────────
 let documentHelpData = null;
 let documentHelpMatcher = null;
+let helpSettled = false;
+let guidesSettled = false;
+
+// Late optional sources can enrich already mounted cards. Keep inert slots
+// only until their sources settle. Re-running the query here would destroy
+// the user's reader, choices, dialog return target and scroll position.
+function pendingHelp(key, label, visaCode = null) {
+    const attr = Visable.render.escapeAttr;
+    const code = visaCode == null ? '' : ` data-guide-code="${attr(visaCode)}"`;
+    return `<template data-pending-help="${attr(key)}" data-help-label="${attr(label)}"${code}></template>`;
+}
+
+function guideToggle() {
+    return `<button type="button" class="doc-guide-toggle" data-action="toggle-doc-guide" aria-expanded="false">${currentLanguage === 'zh-CN' ? '指南' : currentLanguage === 'en' ? 'Guide' : '가이드'}</button>`;
+}
+
+function completePendingHelp() {
+    if (!helpSettled) return;
+    for (const slot of document.querySelectorAll('template[data-pending-help]')) {
+        const { pendingHelp:key, helpLabel:label, guideCode:code } = slot.dataset;
+        const button = renderDocumentHelpButton(key, label);
+        if (button) slot.insertAdjacentHTML('afterend', button);
+        else if (code !== undefined) {
+            if (!guidesSettled) continue;
+            const row = slot.closest('.doc-chk-item');
+            if (row && docGuideData && Object.prototype.hasOwnProperty.call(docGuideData, key)) {
+                slot.insertAdjacentHTML('afterend', guideToggle());
+                row.insertAdjacentHTML('afterend', buildDocGuideDrawer(key, code));
+            }
+        }
+        slot.remove();
+    }
+}
 
 async function loadDocumentHelp() {
     try {
         const json = await (window.VisableDocuments?.help() ||
-            Visable.data.fetchJson(Visable.data.DATA_PATHS.documentHelp)).catch(() => null);
+            Visable.data.fetchJsonWithTimeout(Visable.data.DATA_PATHS.documentHelp, 10000)).catch(() => null);
         if (!json) return;
         if (!Array.isArray(json) || !window.ParadisoDocumentHelp) return;
         documentHelpData = json;
         documentHelpMatcher = window.ParadisoDocumentHelp.createMatcher(json);
     } catch (e) { /* optional enrichment: requirements must still render */ }
-    if (documentHelpMatcher && dataReady && qEl && qEl.value.trim() && document.body.classList.contains('searched')) {
-        renderResults(qEl.value.trim());
+    finally {
+        helpSettled = true;
+        completePendingHelp();
     }
 }
 
@@ -1078,10 +1112,11 @@ function findDocumentHelp(...candidates) {
 }
 
 function renderDocumentHelpButton(docKey, label, className = '') {
+    if (!helpSettled) return pendingHelp(docKey, label);
     const record = findDocumentHelp(docKey, label);
     if (!record || !window.ParadisoDocumentHelp) return '';
     const buttonLabel = window.ParadisoDocumentHelp.ui(currentLanguage).open;
-    return `<button type="button" class="document-help-trigger${className ? ` ${className}` : ''}" data-action="open-document-help" data-document-help-id="${escapeHtml(record.id)}" aria-haspopup="dialog">${escapeHtml(buttonLabel)}</button>`;
+    return `<button type="button" class="document-help-trigger${className ? ` ${Visable.render.escapeAttr(className)}` : ''}" data-action="open-document-help" data-document-help-id="${Visable.render.escapeAttr(record.id)}" aria-haspopup="dialog">${escapeHtml(buttonLabel)}</button>`;
 }
 
 function openDocumentHelp(recordId, trigger) {
@@ -1117,17 +1152,19 @@ function closeDocumentHelp() {
 // docGuideData stays null and checklists render exactly as before.
 async function loadDocGuide() {
     try {
-        const json = await Visable.data.fetchJson(Visable.data.DATA_PATHS.docGuide).catch(() => null);
-        if (!json) return;
+        const json = await (window.VisableDocuments?.loadGuides?.() ||
+            Visable.data.fetchJsonWithTimeout(Visable.data.DATA_PATHS.docGuide, 10000));
         if (json && typeof json === 'object' && !Array.isArray(json)) docGuideData = json;
     } catch (e) { /* optional enhancement — checklist must keep working without it */ }
-    // The guide load runs in parallel with visa/API data and is not awaited
-    // before initial render. For ?q= deep links, the visa response can win the
-    // race and renderDocTags() runs while docGuideData is still null, omitting
-    // the guide buttons. If results are already on screen when the guide data
-    // arrives, re-render the current query so the buttons appear.
-    if (docGuideData && dataReady && qEl && qEl.value.trim() && document.body.classList.contains('searched')) {
-        renderResults(qEl.value.trim());
+    guidesSettled = true;
+    completePendingHelp();
+    const fee = Visable.cards.renderFeeExemption();
+    if (fee) {
+        for (const box of document.querySelectorAll('.procedure-fee-box')) {
+            if (!box.querySelector('.procedure-fee-exemption')) {
+                box.querySelector('.procedure-fee-note')?.insertAdjacentHTML('beforebegin', fee);
+            }
+        }
     }
 }
 
@@ -1268,16 +1305,17 @@ function renderDocTags(docKeys, keywords, isSubCode = false, visaCode = '', proc
         const library = typeof window !== 'undefined' && window.VisableDocuments;
         let ref = !isUnresolvedId && library ? (String(key).startsWith('doc_') ? key : library.reference(key, visaCode)) : '';
         if (ref === 'doc_app_form' && (procedureKey === 'visaIssuance' || /^F-4(?:-|$)/.test(visaCode))) ref = '';
-        const debugAttr = isUnresolvedId ? ` data-doc-id="${escapeHtml(key)}"` : ref ? ` data-doc-ref="${escapeHtml(ref)}"` : '';
+        const debugAttr = isUnresolvedId ? ` data-doc-id="${Visable.render.escapeAttr(key)}"` : ref ? ` data-doc-ref="${Visable.render.escapeAttr(ref)}"` : '';
         const isCritical = ['doc_health', 'doc_crim', 'doc_tb'].includes(key);
         const criticalClass = isCritical ? ' critical' : '';
         // Long manual excerpts shouldn't become an oversized card squeezed into
         // one grid cell — flag them so CSS can let them span the full row.
         const blockClass = String(officialName).length > 80 ? ' doc-chk-item--block' : '';
         const iconHtml = isCritical ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
-        const documentHelpBtnHtml = !isUnresolvedId ? renderDocumentHelpButton(key, officialName) : '';
-        const guideAvailable = !documentHelpBtnHtml && !isUnresolvedId && docGuideData && docGuideData[key];
-        const guideBtnHtml = documentHelpBtnHtml || (guideAvailable ? `<button type="button" class="doc-guide-toggle" data-action="toggle-doc-guide" aria-expanded="false">${currentLanguage === 'zh-CN' ? '指南' : currentLanguage === 'en' ? 'Guide' : '가이드'}</button>` : '');
+        const documentHelpBtnHtml = helpSettled && !isUnresolvedId ? renderDocumentHelpButton(key, officialName) : '';
+        const pending = !isUnresolvedId && !documentHelpBtnHtml && (!helpSettled || !guidesSettled);
+        const guideAvailable = !documentHelpBtnHtml && !isUnresolvedId && !pending && docGuideData && Object.prototype.hasOwnProperty.call(docGuideData, key);
+        const guideBtnHtml = documentHelpBtnHtml || (pending ? pendingHelp(key, officialName, visaCode || '') : guideAvailable ? guideToggle() : '');
         const guideDrawerHtml = guideAvailable ? buildDocGuideDrawer(key, visaCode) : '';
         return `<div class="doc-chk-item${criticalClass}${blockClass}${isUnresolvedId ? ' doc-chk-item--undefined' : ''}"${debugAttr}>${iconHtml}<span>${hl(officialName, keywords)}</span>${guideBtnHtml}</div>${guideDrawerHtml}`;
     }).join('');

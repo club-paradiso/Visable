@@ -729,5 +729,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
+  window.VisableDocuments = Object.freeze({load,help,loadGuides,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
 })();
