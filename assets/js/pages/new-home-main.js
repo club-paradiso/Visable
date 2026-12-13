@@ -279,6 +279,14 @@
   function richPathCardHtml(p) {
     var li = function (s) { return '<li>' + esc(s) + '</li>'; };
     var kc = fldArr(p, 'keyChecks').map(li).join('');
+    // These are examples of circumstances to clarify, not eligibility
+    // criteria, intake questions or items to count as prepared.
+    var notes = fldArr(p, 'riskFlags').map(li).join('');
+    var ask = pick({
+      ko: '이럴 때는 관할기관에 확인하세요',
+      en: 'Ask the relevant office if any of these apply',
+      'zh-CN': '遇到以下情况，请向主管机关确认'
+    });
     var ev = fldArr(p, 'requiredEvidenceGroups').length;
     var ns = fldArr(p, 'nextSteps').map(li).join('');
     var pathIndex = (paths.paths || []).findIndex(function (item) { return item.id === p.id; });
@@ -294,6 +302,7 @@
       '<div class="nh-path-body"><div class="nh-path-detail">' +
       '<div><h5>' + esc(pick(content.ui.whoLabel)) + '</h5><ul><li>' + esc(fld(p, 'who')) + '</li></ul></div>' +
       (kc ? '<div><h5>' + esc(pick(content.ui.keyChecksLabel)) + '</h5><ul>' + kc + '</ul></div>' : '') +
+      (notes ? '<div class="nh-case-notes"><h5>' + esc(ask) + '</h5><ul>' + notes + '</ul></div>' : '') +
       (ev ? '<div><h5>' + esc(pick(content.ui.evidenceLabel)) + '</h5><div class="nh-marks"></div><div class="nh-evidence"></div></div>' : '') +
       (ns ? '<div><h5>' + esc(pick(content.ui.nextStepsLabel)) + '</h5><ul>' + ns + '</ul></div>' : '') +
       '<div class="nh-path-caution">' + esc(fld(p, 'caution')) + '</div>' +

@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+const pathSource=JSON.parse(readFileSync(new URL('../../data/nationality_paths.json',import.meta.url),'utf8')).paths;
 
 async function next(page,choice,name='pathfinder') {
   const body=page.locator('#'+name+'Body');
@@ -89,7 +91,15 @@ test('all ten evidence groups are reachable from the hub without answering a que
     const cards=page.locator('#detailBody .nh-path-card');
     for (const card of await cards.all()) {
       await card.locator('.nh-path-head').click();
-      paths.add(await card.getAttribute('data-path'));
+      const id=await card.getAttribute('data-path');
+      paths.add(id);
+      const language=await page.locator('html').getAttribute('lang');
+      const source=pathSource.find(p=>p.id===id);
+      const notes=card.locator('.nh-case-notes');
+      await expect(notes).toBeVisible();
+      await expect(notes.locator('li')).toHaveText(source.riskFlags[language]);
+      await expect(notes.locator('input,button')).toHaveCount(0);
+      await expect(card.locator('.nh-evidence input')).toHaveCount(source.requiredEvidenceGroups[language].length);
       await expect(card.locator('input').first()).toBeVisible();
       await expect(card.locator('.nh-src-chip').first()).toHaveAttribute('href',/^https:\/\//);
       await expect(card.locator('.nh-path-caution')).toBeVisible();

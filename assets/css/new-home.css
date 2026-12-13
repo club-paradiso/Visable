@@ -507,7 +507,9 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
 .nh-path-card.open .nh-path-body { display: block; }
 .nh-path-detail { display: grid; gap: 14px; }
 .nh-path-detail h5 { margin-bottom: 4px; color: var(--vp-ink); font-size: 14px; font-weight: 740; }
-.nh-path-detail ul { margin: 0; padding-left: 18px; }
+.nh-path-detail ul { margin: 0; padding-inline-start: 18px; }
+.nh-case-notes { border-inline-start: 3px solid var(--vp-green); padding-inline-start: 12px; }
+.nh-case-notes h5 { font-size: 16px; line-height: 1.5; }
 .nh-path-detail li { color: var(--vp-ink-2); font-size: 16px; line-height: 1.6; margin-bottom: 3px; }
 .nh-path-caution {
   padding: 10px 14px; border-left: 3px solid var(--vp-amber); border-radius: 0 var(--vp-r-sm) var(--vp-r-sm) 0;

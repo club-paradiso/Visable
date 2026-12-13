@@ -116,6 +116,7 @@
 | --- | --- | --- | --- | --- | --- |
 | New Home `new-home.html` <!-- tool=newhome --> | 질문지와 관련 업무·근거의 관계가 불분명 | 질문 없이도 국적 취득·귀화·회복 관련 10개 자료 그룹과 학습 화면을 열 수 있음. `nationality-view.js`, `new-home.html` | V | `new-home`, `nationality-paths` C/W. 화면 내 이동, 자료 연결, 손상 시 재시도 | 공식 내용에 해당 언어가 없는 경우 제공되는 언어로 원문 표시 |
 | 상황별 국적 절차 | 접수와 허가 후 절차를 혼동할 수 있음 | 선택과 이전 답변 수정 시 다음 분기 재평가, 허가 전후 분리, 날짜가 지난 시행 예정 표시 구분. `nationality-view.js` | V | `nationality-paths` C/W. 접수·신청 준비·허가 후 읽음 상태, 8개 선택지 | 신청 여부·결과는 기관에 확인 |
+| 경로별 확인 사항 | 10개 국적 절차에 딸린 주의 항목 22개가 상세 화면에서 빠짐 | 해당할 때 관할기관에 확인하도록 안내. 점수·선택지·서류와 분리. `assets/js/pages/new-home-main.js`, `assets/css/new-home.css` | V | `nationality-paths` C/W에서 원문·서류 개수 대조, `verify110-notes-c.jsonl` 320px, `verify110-notes-w.jsonl` 390px | 개인별 법률 판단은 하지 않음 |
 | 학습 진척·관련 자료 | 읽은 항목 수를 실제 준비·심사 단계로 오해 | 열람 여부 직접 표시, 언어 전환 중 유지, 초기화. `nationality-view.js` | V | `nationality-paths` C/W. 처음에는 0개, 표시 변경과 해제 | 현재 화면에서만 유지 |
 | 면접 학습 `nationality-interview-hub.html#interview` <!-- tool=interview --> | 긴 질문 목록과 탭 이동 때 작성 중인 답변 손실 | 주제 필터·구간 이동, 질문별 초안 분리, 키보드 탭, 기기 내 점검. `nationality-interview-hub.js`, `interview-copy.js` | V | `interview-practice` C/W. 질문 52개, 8개 주제, 6개 구간과 언어 전환 | 예시·연습 자료로 사용. 실제 면접 출제·합격 보장 없음 |
 | 답변별 선택 코칭 | 응답 지연 중 다른 질문에 결과가 붙거나 외부 전송 범위가 불분명 | 선택한 한 답변에만 동의, 식별자 검사·취소·이전 응답 무효화·기기 내 점검 표시. `backend/routers/nationality.py` | I | `interview-practice` C/W, `test_nationality_coach.py`. 동의·오류·빈 응답·늦은 답변 | 실제 외부 코칭 서비스 품질 |
