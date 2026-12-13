@@ -27,10 +27,15 @@ const urls = new Set(pages.map((p) => '/' + p));
 urls.add('/');
 const required = new Set(urls);
 const source = htmlPaths(root, pages);
-if (pages.includes('form-helper.html')) required.add('/assets/js/form-pdf-source.mjs');
+
 const fragments = new Set();
 const built = htmlPaths(dist, pages);
 if (pages.includes('form-helper.html')) {
+  for (const name of ['pdf-source','heic','heic-worker','scan-locale','scan-batch','scan-ui']) {
+    required.add('/assets/js/form-' + name + '.mjs');
+  }
+  source.add('/node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs');
+  built.add('/assets/forms/ocr/libheif-bundle.mjs');
   for (const name of ['pdf.min.mjs','pdf.worker.min.mjs','pdf.renderer.min.mjs']) {
     source.add('/node_modules/pdfjs-dist/legacy/build/' + name);
     built.add('/assets/forms/ocr/' + name);

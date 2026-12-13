@@ -54,6 +54,7 @@
       if (!w || !h || w*h > 16000000 || Math.max(w,h) > 8192 || (file.type && file.type !== type)) throw Error();
       return type;
     };
+    if (u32(4) === 0x66747970 && ['', 'image/heic','image/heif','application/octet-stream'].includes(file.type)) return 'image/heic';
     if (u32(0) === 0x89504e47 && u32(4) === 0x0d0a1a0a && u32(8) === 13 && u32(12) === 0x49484452) {
       for (let i = 33, count = 0; i + 12 <= file.size && count < 4096; count++) {
         const type = u32(i+4);
@@ -96,49 +97,9 @@
     ctx.drawImage(image, -w*scale/2, -h*scale/2, w*scale, h*scale);
   }
 
-  // Pinned Tesseract.js 6.0.1 worker protocol. Own the Worker from construction
-  // so a slow core/model download can be cancelled before initialization.
-  async function recognize(canvas, signal, reading) {
-    let runtime = new URL('assets/forms/ocr/', location.href);
-    let workerUrl = new URL('worker.min.js', runtime), core = runtime.href, lang = core;
-    if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)
-      && !(await fetch(workerUrl,{method:'HEAD',signal})).ok) {
-      // Raw source test server. Production builds include only copy-ocr.mjs outputs.
-      runtime = new URL('node_modules/', location.href);
-      workerUrl = new URL('tesseract.js/dist/worker.min.js', runtime);
-      core = new URL('tesseract.js-core/', runtime).href;
-      lang = new URL('@tesseract.js-data/kor/4.0.0_best_int/', runtime).href;
-    }
-    const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    const image = new Uint8Array(await png.arrayBuffer());
-    if (signal.aborted) throw Error();
-    const worker = new Worker(workerUrl);
-    let seq = 0;
-    function send(action, payload) {
-      if (signal.aborted) throw Error();
-      const jobId = String(++seq);
-      return new Promise((resolve, reject) => {
-        const fail = () => reject(Error());
-        signal.addEventListener('abort', fail, {once:true});
-        worker.onerror = worker.onmessageerror = fail;
-        worker.onmessage = ({data}) => {
-          if (!data || data.jobId !== jobId || data.workerId !== 'address' || data.action !== action) return;
-          if (data.status === 'resolve') resolve(data.data);
-          else if (data.status !== 'progress') fail();
-        };
-        worker.postMessage({workerId:'address', jobId, action, payload}, action === 'recognize' ? [image.buffer] : []);
-      });
-    }
-    try {
-      await send('load',{options:{lstmOnly:true,corePath:core,logging:false}});
-      await send('loadLanguage',{langs:'kor',options:{langPath:lang,cacheMethod:'none',gzip:true,lstmOnly:true}});
-      await send('initialize',{langs:'kor',oem:1,config:{}});
-      reading();
-      const result = await send('recognize',{image,options:{tessedit_pageseg_mode:'6'},output:{text:true}});
-      if (typeof result?.text !== 'string' || result.text.length > 50000) throw Error();
-      return window.JusoOCRCore.extractCandidates([{text:result.text, confidence:result.confidence}], 4);
-    } finally { worker.terminate(); }
-  }
+  const extract = (text,confidence) => window.JusoOCRCore
+    .extractCandidates([{text,confidence}],4).map(result => result.text);
+  const blank = () => ({angle:0,contrast:false,draft:'',dirty:false,candidates:[]});
 
   function el(tag, attrs, ...children) {
     const node = document.createElement(tag);
@@ -147,15 +108,26 @@
     return node;
   }
   function button(id, lang, field, fieldLabel, old, applyValue) {
-    const tr = key => copy(lang, key);
+    let scanCopy, reader, pageRange, askPassword, fileIcon;
+    const tr = key => scanCopy?.(lang,key) || copy(lang,key);
     const make = (key, onclick, style = '') => el('button', {type:'button', className:'fh-btn ' + style, onclick}, tr(key));
     const open = make('open', show, 'fh-open-docs');
     open.setAttribute('aria-haspopup','dialog');
+    open.disabled = true;
+    Promise.all([import('./form-scan-locale.mjs'),import('./form-scan-batch.mjs'),import('./form-scan-ui.mjs')])
+      .then(([locale,batch,ui]) => {
+        ({scanCopy} = locale);
+        ({reader,pageRange} = batch);
+        ({askPassword,fileIcon} = ui);
+        open.textContent = tr('open');
+        open.disabled = false;
+      }).catch(() => { open.textContent = tr('error'); });
     function show() {
       close();
       if (!sessions.has(id)) sessions.set(id, {files:[], index:0});
       const session = sessions.get(id);
       const files = session.files;
+      const unlocked = new WeakMap();
       let task, timer, loaded = false, link, raster;
       const dialog = el('dialog',{className:'fh-docs', lang:labels[lang] || lang === 'zh-TW' ? lang : 'en'});
       dialog.setAttribute('aria-labelledby','fhDocTitle');
@@ -173,13 +145,23 @@
         cancel();
         release();
         if (manifestUrl) URL.revokeObjectURL(manifestUrl);
+        for (const item of files) {
+          if (!unlocked.has(item)) continue;
+          unlocked.delete(item);
+          item.drafts.clear();
+          item.results.clear();
+          Object.assign(item,blank());
+        }
+        value.value = '';
+        choices.replaceChildren();
+        results.replaceChildren();
         dialog.close();
         dialog.remove();
         active = null;
         if (open.isConnected) open.focus();
       }
       function filename(entry,index) {
-        const extension = entry.count ? '.pdf' : entry.type === 'image/png' ? '.png' : '.jpg';
+        const extension = entry.count ? '.pdf' : entry.type === 'image/heic' ? '.heic' : entry.type === 'image/png' ? '.png' : '.jpg';
         return 'attachment-'+(index+1)+extension;
       }
       // Same generic names as the individual downloads. No source file
@@ -212,19 +194,19 @@
         el('option',{value:String(percent)},percent+'%')));
       zoom.setAttribute('aria-label',tr('zoom'));
       zoom.onchange = () => { canvas.style.width = zoom.value+'%'; };
-      const placeholder = el('p',{},tr('blank'));
       const status = el('p',{role:'status',className:'fh-doc-status'});
       status.setAttribute('aria-live','polite');
       const original = el('a',{className:'fh-btn'},tr('original'));
       const remove = make('remove',() => {
         release();
+        unlocked.delete(files[session.index]);
         files.splice(session.index,1);
         session.index = Math.max(0,session.index-1);
         value.value = ''; choices.replaceChildren(); checked.checked = false;
         select(session.index);
       });
       const read = make('read',run,'fh-btn-primary');
-      const stop = make('cancel',() => { cancel(); status.textContent = tr('cancel'); (loaded ? read : dialog.querySelector('.fh-doc-import button')).focus(); });
+      const stop = make('cancel',() => { cancel(); status.textContent = tr('stopped'); (loaded ? read : dialog.querySelector('.fh-doc-import button')).focus(); });
       const choices = el('div',{className:'fh-doc-choices'});
       const value = el(field.type === 'textarea' ? 'textarea' : 'input',{dir:'auto',autocomplete:'off',spellcheck:false,id:'fhDocValue'});
       if (field.type === 'textarea') value.rows = 3;
@@ -251,11 +233,132 @@
       const enhance = el('label',{hidden:!('filter' in canvas.getContext('2d'))},contrast,tr('contrast'));
       const edit = el('div',{className:'fh-doc-tools'},
         make('rotate',() => adjust(90)),make('reset',() => adjust(0)),enhance);
-      const panel = el('section',{className:'fh-doc-verify'},
-        el('p',{},tr('hint')),read,stop,status,choices,
+      const batchToggle = make('batch', () => {
+        itemPanel.hidden = !itemPanel.hidden;
+        files[session.index].expanded = !itemPanel.hidden;
+        batchToggle.setAttribute('aria-expanded',String(!itemPanel.hidden));
+        if (!itemPanel.hidden) itemPanel.scrollIntoView({block:'nearest'});
+      });
+      batchToggle.id = 'fhBatchToggle';
+      batchToggle.setAttribute('aria-controls','fhRange');
+      const first = el('select',{id:'fhBatchFrom'});
+      const last = el('select',{id:'fhBatchTo'});
+      const start = make('start',()=>runBatch(pageRange(+first.value,+last.value,files[session.index].count)),'fh-btn-primary');
+      start.id = 'fhBatchStart';
+      const itemPanel = el('div',{id:'fhRange',hidden:true},
+        el('div',{},el('label',{},tr('from'),first),el('label',{},tr('to'),last)),start,el('p',{},tr('keep')));
+      const results = el('div',{id:'fhBatchResults',tabIndex:-1,hidden:true});
+      const batchBox = el('div',{className:'fh-batch',hidden:true},batchToggle,itemPanel);
+      first.onchange = last.onchange = () => {
+        const item = files[session.index];
+        item.from = +first.value;
+        item.to = +last.value;
+      };
+      function seeResults() {
+        panel.prepend(results);
+        results.focus({preventScroll:true});
+        results.scrollIntoView({block:'start'});
+      }
+      function renderBatch(item) {
+        batchBox.hidden = !loaded || !(item?.count > 1);
+        const hasResults = !batchBox.hidden && item.results.size > 0;
+        results.hidden = !hasResults;
+        if (hasResults && panel.firstChild !== review) panel.prepend(review,results);
+        else if (!hasResults && panel.lastChild !== review) panel.append(review);
+        if (batchBox.hidden) { results.replaceChildren(); return; }
+        for (const select of [first,last]) {
+          if (select.length !== item.count) select.replaceChildren(...Array.from({length:item.count},(_,i)=>el('option',{value:String(i+1)},String(i+1))));
+        }
+        first.value = String(item.from || 1);
+        last.value = String(item.to || item.count);
+        itemPanel.hidden = !item.expanded;
+        batchToggle.setAttribute('aria-expanded',String(!!item.expanded));
+        results.dataset.finished = String(!task && !!item.results.size);
+        results.replaceChildren(el('strong',{},tr('results')));
+        const failures = [];
+        for (const [page,state] of [...item.results].sort(([a],[b])=>a-b)) {
+          if (state === 'failed') failures.push(page);
+          const entry = page === item.page ? item : item.drafts.get(page);
+          const go = el('button',{type:'button',onclick:() => {
+            if (page !== item.page) openPdf(item,page,false);
+            else { panel.prepend(review); checked.checked = false; validateValue(); visit(sourcePanel); }
+          }},el('bdi',{},lang === 'ko' ? page+'쪽' : tr('page')+' '+page),el('span',{dir:'auto'},state==='found' ? entry.candidates[0] : tr(state)));
+          go.dataset.resultPage = String(page);
+          go.dataset.state = state;
+          go.setAttribute('aria-current',String(page === item.page));
+          results.append(go);
+        }
+        if (failures.length) results.append(make('retry',()=>runBatch(failures)));
+        for (const control of panel.querySelectorAll('.fh-batch button,.fh-batch select,#fhBatchResults button')) control.disabled = !!task;
+      }
+      function applyResults(entry,candidates) {
+        entry.candidates = candidates;
+        if (!entry.dirty) entry.draft = candidates[0] || '';
+        if (entry === files[session.index]) {
+          value.value = entry.draft;
+          showCandidates(entry);
+          checked.checked = false;
+          validateValue();
+        }
+      }
+      async function runBatch(numbers) {
+        if (task) return;
+        if (!numbers.length) { status.textContent = tr('rangeError'); first.focus(); return; }
+        const item = files[session.index];
+        checked.checked = false;
+        const signal = begin();
+        status.textContent = tr('loading');
+        const engine = reader(signal,extract);
+        const progress = el('progress',{max:numbers.length,value:0});
+        progress.setAttribute('aria-label',tr('batch'));
+        stop.focus({preventScroll:true});
+        try {
+          const {scanPage} = await import('./form-pdf-source.mjs');
+          for (const page of numbers) {
+            if (signal.aborted) break;
+            const temp = el('canvas',{});
+            let source;
+            const report = key => status.replaceChildren(tr(key)+' · '+(lang === 'ko' ? page+'쪽' : tr('page')+' '+page)+' ('+progress.value+'/'+numbers.length+')',progress);
+            report('opening');
+            const entry = page === item.page ? item : item.drafts.get(page) || blank();
+            try {
+              timer = setTimeout(() => { cancel(); status.textContent = tr('pdfError'); },30000);
+              if (page === item.page) source = raster;
+              else source = (await scanPage(item.file,page,signal,unlocked.get(item))).canvas;
+              if (signal.aborted) break;
+              clearTimeout(timer);
+              draw(source,source.width,source.height,entry.angle,entry.contrast,temp);
+              report('loading');
+              const candidates = await engine.recognize(temp,()=>report('reading'));
+              if (signal.aborted) break;
+              applyResults(entry,candidates);
+              if (entry !== item) item.drafts.set(page,entry);
+              item.results.set(page,candidates.length ? 'found' : 'empty');
+            } catch {
+              if (signal.aborted) break;
+              item.results.set(page,'failed');
+            } finally {
+              if (!signal.aborted) clearTimeout(timer);
+              if (source && source !== raster) source.width = source.height = 1;
+              temp.width = temp.height = 1;
+            }
+            progress.value++;
+            renderBatch(item);
+          }
+          if (!signal.aborted) {
+            cancel();
+            status.textContent = tr('done')+' · '+progress.value+' / '+numbers.length;
+            seeResults();
+          }
+        } catch { if (!signal.aborted) { cancel(); status.textContent = tr('error'); } }
+        finally { engine.close(); }
+      }
+      const review = el('div',{className:'fh-doc-review',tabIndex:-1,role:'group',ariaLabel:tr('verify')},
+        el('p',{},tr('hint')),choices,
         el('label',{htmlFor:'fhDocValue'},fieldLabel),value,error,
         old ? el('p',{dir:'auto'},tr('current')+' · '+old) : '',
         el('label',{},checked,tr('confirm')),apply);
+      const panel = el('section',{className:'fh-doc-verify'},read,batchBox,results,review);
       function validateValue() {
         const tooLong = value.value.trim().length > (field.maxLen || 120);
         error.textContent = tooLong ? tr('long') : '';
@@ -284,7 +387,11 @@
           pages.disabled = !!task;
         }
         refreshInventory();
-        placeholder.hidden = !!item;
+        renderBatch(item);
+        sourcePanel.hidden = panel.hidden = !loaded;
+        for (const btn of jumps.children) btn.disabled = !loaded && btn !== jumps.firstChild;
+        for (const btn of list.querySelectorAll('button')) btn.disabled = !!task;
+        dialog.classList.toggle('has-file',loaded);
         controls.hidden = !item;
         edit.hidden = original.hidden = !loaded;
         canvas.hidden = !loaded;
@@ -311,7 +418,7 @@
         checked.checked = false;
         choices.replaceChildren();
         const item = files[session.index];
-        if (item) { item.draft = ''; item.candidates = []; }
+        if (item) { item.draft = ''; item.dirty = false; item.candidates = []; item.results?.delete(item.page); renderBatch(item); }
         validateValue();
       }
       function adjust(delta) {
@@ -324,12 +431,13 @@
       }
       function setDraft() {
         checked.checked = false;
+        files[session.index].dirty = true;
         files[session.index].draft = value.value;
         validateValue();
       }
       function showCandidates(item) {
         choices.replaceChildren();
-        for (const text of item.candidates.length > 1 ? item.candidates : []) {
+        for (const text of item.candidates.length > 1 || item.dirty ? item.candidates : []) {
           choices.append(el('button',{type:'button',lang:'ko',dir:'ltr',onclick:() => {
             value.value = text; setDraft(); value.focus();
           }},text));
@@ -340,19 +448,30 @@
       async function openPdf(item,page,add) {
         const signal = begin();
         status.textContent = tr('opening');
-        timer = setTimeout(() => { cancel(); status.textContent = tr('pdfError'); },30000);
         try {
-          const {scanPage} = await import('./form-pdf-source.mjs');
-          if (signal.aborted) return;
-          const {canvas:source,count} = await scanPage(item.file,page,signal);
+          const {scanPage,PasswordNeeded} = await import('./form-pdf-source.mjs');
+          let password = unlocked.get(item), result;
+          while (!signal.aborted) {
+            timer = setTimeout(() => { cancel(); status.textContent = tr('pdfError'); },30000);
+            try { result = await scanPage(item.file,page,signal,password); break; }
+            catch (error) {
+              if (signal.aborted || !(error instanceof PasswordNeeded)) throw error;
+              clearTimeout(timer);
+              password = await askPassword(dialog,tr,error.wrong,signal);
+              if (password === null) { status.textContent = tr('stopped'); return; }
+            }
+          }
+          if (!result) return;
+          const {canvas:source,count} = result;
           try {
             if (signal.aborted) return;
+            if (password) unlocked.set(item,password);
             if (page !== item.page) {
               if (item.page) {
-                const {angle,contrast,draft,candidates} = item;
-                item.drafts.set(item.page,{angle,contrast,draft,candidates});
+                const {angle,contrast,draft,candidates,dirty} = item;
+                item.drafts.set(item.page,{angle,contrast,draft,candidates,dirty});
               }
-              Object.assign(item,{page,count},item.drafts.get(page) || {angle:0,contrast:false,draft:'',candidates:[]});
+              Object.assign(item,{page,count},item.drafts.get(page) || blank());
               item.drafts.delete(page);
             }
             if (add) files.push(item);
@@ -361,7 +480,11 @@
         } catch {
           if (!signal.aborted) status.textContent = tr('pdfError');
         } finally {
-          if (!signal.aborted) { cancel(); if (!pageLabel.hidden) pages.focus({preventScroll:true}); }
+          if (!signal.aborted) {
+            cancel();
+            if (loaded && files[session.index] === item) visit(sourcePanel);
+            else if (!loaded) visit(upload);
+          }
         }
       }
       function display(index,source) {
@@ -374,14 +497,14 @@
         contrast.checked = item.contrast;
         draw(source,source.width,source.height,item.angle,item.contrast,canvas);
         raster = source;
-        canvas.setAttribute('aria-label',item.file.name+' · '+tr('page')+' '+item.page+' / '+item.count);
+        canvas.setAttribute('aria-label',item.file.name+(item.count ? ' · '+tr('page')+' '+item.page+' / '+item.count : ''));
         link = URL.createObjectURL(item.file);
         original.href = link;
         original.download = filename(item,index);
         loaded = true;
-        status.textContent = tr('page')+' '+item.page+' / '+item.count;
+        status.textContent = '';
       }
-      async function select(index) {
+      async function select(index,prepared) {
         if (files[index]?.count) return openPdf(files[index],files[index].page,false);
         cancel(); release();
         session.index = index;
@@ -395,6 +518,12 @@
         const signal = begin();
         status.textContent = tr('opening');
         try {
+          if (item.type === 'image/heic') {
+            const source = prepared || await (await import('./form-heic.mjs')).decodeHeic(item.file,signal);
+            if (signal.aborted) { source.width = source.height = 1; return; }
+            display(index,source);
+            return;
+          }
           await preview(item.file,item.angle,item.contrast,canvas,signal);
           if (signal.aborted) return;
           canvas.setAttribute('aria-label',item.file.name);
@@ -404,7 +533,7 @@
           loaded = true;
           status.textContent = '';
         } catch { if (!signal.aborted) { files.splice(index,1); await select(0); status.textContent = tr('invalid'); } }
-        finally { if (!signal.aborted) cancel(); }
+        finally { if (!signal.aborted) { cancel(); if (loaded) visit(sourcePanel); } }
       }
       function pdfPicker() {
         const input = el('input',{type:'file',accept:'application/pdf',hidden:true});
@@ -413,60 +542,104 @@
           input.value = '';
           if (!file || task) return;
           if (files.length >= 3) { status.textContent = tr('invalid'); return; }
-          openPdf({file,type:'application/pdf',drafts:new Map()},1,true);
+          openPdf({file,type:'application/pdf',drafts:new Map(),results:new Map()},1,true);
         };
-        return el('div',{},input,el('button',{type:'button',className:'fh-btn',onclick:() => input.click()},'PDF'));
+        return el('div',{},input,pickButton('pdf',input));
+      }
+      function pickButton(key,input) {
+        const btn = make(key,() => input.click());
+        btn.prepend(fileIcon(key));
+        return btn;
       }
       function picker(camera) {
-        const input = el('input',{type:'file',accept:'image/jpeg,image/png',multiple:!camera,hidden:true});
+        const input = el('input',{type:'file',accept:'image/jpeg,image/png,image/heic,image/heif,.heic,.heif',multiple:!camera,hidden:true});
         if (camera) input.setAttribute('capture','environment');
         input.onchange = async () => {
           const incoming = Array.from(input.files);
           input.value = '';
-          if (!incoming.length) return;
+          if (task || !incoming.length) return;
           if (files.length + incoming.length > 3) { status.textContent = tr('invalid'); return; }
           const signal = begin();
           status.textContent = tr('opening');
           const batch = [];
+          let prepared, failure = 'invalid';
           try {
             for (const file of incoming) {
               const type = await validate(file);
               if (signal.aborted) return;
-              batch.push({file,type,angle:0,contrast:false,draft:'',candidates:[]});
+              if (type === 'image/heic') {
+                failure = 'heicError';
+                const source = await (await import('./form-heic.mjs')).decodeHeic(file,signal);
+                if (!batch.length) prepared = source;
+                else source.width = source.height = 1;
+                if (signal.aborted) return;
+                failure = 'invalid';
+              }
+              batch.push({file,type,...blank()});
             }
             const first = files.length;
             files.push(...batch);
-            await select(first);
-          } catch { if (!signal.aborted) { cancel(); status.textContent = tr('invalid'); } }
+            await select(first,prepared);
+          } catch { if (!signal.aborted) { cancel(); status.textContent = tr(failure); } }
+          finally { if (prepared && raster !== prepared) prepared.width = prepared.height = 1; }
         };
-        return el('div',{},input,make(camera?'camera':'add',() => input.click()));
+        return el('div',{},input,pickButton(camera?'camera':'add',input));
       }
       async function run() {
         const item = files[session.index];
         const signal = begin();
-        resetValue();
+        checked.checked = false;
         status.textContent = tr('loading');
-        timer = setTimeout(() => { cancel(); status.textContent = tr('error'); },90000);
+        stop.focus({preventScroll:true});
         try {
-          const results = await recognize(canvas, signal, () => { if (!signal.aborted) status.textContent = tr('reading'); });
+          const candidates = await reader(signal,extract).recognize(canvas, () => {
+            if (!signal.aborted) status.textContent = tr('reading');
+          });
           if (signal.aborted) return;
-          item.candidates = results.map(result => result.text);
-          showCandidates(item);
-          value.value = item.candidates[0] || '';
-          setDraft();
-          status.textContent = value.value ? '' : tr('empty');
+          applyResults(item,candidates);
+          if (item.results?.size) item.results.set(item.page,candidates.length ? 'found' : 'empty');
+          status.textContent = candidates.length ? tr('done') : copy(lang,'empty');
         } catch { if (!signal.aborted) status.textContent = tr('error'); }
-        finally { if (!signal.aborted) { cancel(); value.focus({preventScroll:true}); value.scrollIntoView({block:'nearest'}); } }
+        finally { if (!signal.aborted) { cancel(); visit(panel); } }
       }
       value.oninput = setDraft;
       checked.onchange = validateValue;
       contrast.onchange = () => { if (loaded) adjust(360); };
+      const upload = el('section',{className:'fh-doc-files'},el('div',{className:'fh-doc-import'},picker(false),picker(true),pdfPicker()),
+        el('p',{},tr('limits')),list,controls,inventory,el('p',{},tr('privacy')));
+      const sourcePanel = el('section',{className:'fh-doc-source'},navigation,viewport,edit);
+      const sections = [upload,sourcePanel,panel];
+      const grid = el('div',{className:'fh-doc-grid'},...sections);
+      const jumps = el('nav',{className:'fh-scan-steps'});
+      jumps.setAttribute('aria-label',tr('title'));
+      sections.forEach((section,i) => {
+        section.tabIndex = -1;
+        const title = tr(['files','scan','verify'][i]);
+        section.setAttribute('aria-label',title);
+        jumps.append(el('button',{type:'button',onclick:()=>visit(section)},el('span',{},String(i+1)),title));
+      });
+      function highlight(i) {
+        [...jumps.children].forEach((btn,n)=>btn.setAttribute('aria-current',n === i ? 'step' : 'false'));
+      }
+      function visit(section) {
+        const region = section === panel ? review : section;
+        region.focus({preventScroll:true});
+        if (getComputedStyle(grid).display === 'block' || region === review) region.scrollIntoView({block:'start'});
+        else grid.scrollTop = 0;
+        highlight(sections.indexOf(section));
+      }
+      grid.onscroll = () => {
+        if (!loaded || !grid.scrollTop) return highlight(0);
+        const end = grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 2;
+        const offset = grid.getBoundingClientRect().top;
+        const sourceY = sourcePanel.getBoundingClientRect().top - offset;
+        const verifyY = panel.getBoundingClientRect().top - offset;
+        highlight(verifyY < 24 || (end && sourceY < -30) ? 2 : sourceY < grid.clientHeight*.35 ? 1 : 0);
+      };
+      highlight(0);
       dialog.append(
-        el('header',{},el('h2',{id:'fhDocTitle'},tr('title')),make('close',teardown)),
-        el('div',{className:'fh-doc-grid'},
-          el('section',{},el('div',{className:'fh-doc-import'},picker(false),picker(true),pdfPicker()),
-            el('p',{},tr('limits')),list,controls,inventory,el('p',{},tr('privacy'))),
-          el('section',{className:'fh-doc-source'},navigation,placeholder,viewport,edit), panel));
+        el('header',{},el('h2',{id:'fhDocTitle'},tr('title')),make('close',teardown)),jumps,
+        el('div',{className:'fh-scan-state'},status,stop),grid);
       dialog.oncancel = event => {event.preventDefault(); teardown();};
       document.body.append(dialog);
       active = teardown;

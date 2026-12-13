@@ -37,7 +37,25 @@ try {
       new PerformanceObserver(list=>blocks.push(...list.getEntries().map(x=>x.duration))).observe({type:'longtask'});
     });
     const samples=[];
-    for (const number of [1,20,3,18,7,15]) {
+    if (process.argv.includes('--batch')) {
+      await page.locator('input[accept="application/pdf"]').setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer});
+      await page.click('#fhBatchToggle');
+      for (let i=0;i<3;i++) {
+        let engines = 0;
+        const count = worker => { if (worker.url().endsWith('/worker.min.js')) engines++; };
+        page.on('worker',count);
+        const start = await page.evaluate(()=>{ window.blocks=[]; return performance.now(); });
+        await page.click('#fhBatchStart');
+        await page.waitForSelector('#fhBatchResults[data-finished="true"]',{timeout:180000});
+        const end = await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(performance.now())))));
+        assert.deepEqual(await page.locator('[data-result-page] span').allTextContents(),Array(20).fill(address));
+        await page.waitForTimeout(100);
+        page.off('worker',count);
+        assert.equal(engines,1);
+        assert.equal(page.workers().length,0);
+        samples.push({pages:20,ms:Math.round(end-start),ocrTasks:await page.evaluate(()=>blocks.splice(0)),engines});
+      }
+    } else for (const number of [1,20,3,18,7,15]) {
       const start = await page.evaluate(()=>{ window.blocks=[]; return performance.now(); });
       if (number === 1) await page.locator('input[accept="application/pdf"]').setInputFiles({name:'주소 확인용 예시.pdf',mimeType:'application/pdf',buffer});
       else await page.selectOption('#fhDocPage',String(number));

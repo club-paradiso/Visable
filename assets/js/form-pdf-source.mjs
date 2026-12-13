@@ -1,5 +1,5 @@
 // Read-only scan preview. No viewer, scripting manager, links, annotation
-// layers, embedded attachments, password prompt or URL-based document load.
+// layers, embedded attachments or URL-based document load.
 const maxBytes = 8 * 1024 * 1024;
 const maxPages = 20;
 
@@ -23,8 +23,9 @@ async function library(signal) {
  * @param {File} file
  * @param {number} number
  * @param {AbortSignal} signal
+ * @param {string} [password] Supplied by the local prompt, never used as a URL.
  */
-export async function scanPage(file, number, signal) {
+export async function scanPage(file, number, signal, password = '') {
   if (file.size < 12 || file.size > maxBytes || (file.type && file.type !== 'application/pdf')
       || !Number.isInteger(number) || number < 1 || number > maxPages) throw Error();
   if (!/^%PDF-\d\.\d/.test(await file.slice(0,8).text())
@@ -63,7 +64,7 @@ export async function scanPage(file, number, signal) {
     }
     try {
       loading = api.getDocument({
-        data, worker, verbosity:0, stopAtErrors:true, enableXfa:false,
+        data, worker, password, verbosity:0, stopAtErrors:true, enableXfa:false,
         useWorkerFetch:false, useWasm:false, disableFontFace:true,
         useSystemFonts:false, maxImageSize:16000000, canvasMaxAreaInBytes:64000000
       });
@@ -81,6 +82,11 @@ export async function scanPage(file, number, signal) {
     await Promise.race([render.promise,aborted]);
     complete = true;
     return {count,canvas};
+  } catch (error) {
+    if (error instanceof api.PasswordException) {
+      throw new PasswordNeeded(error.code === api.PasswordResponses.INCORRECT_PASSWORD);
+    }
+    throw error;
   } finally {
     signal.removeEventListener('abort',stop);
     if (!complete) {
@@ -93,5 +99,14 @@ export async function scanPage(file, number, signal) {
     worker?.destroy();
     parser.terminate();
     renderer?.terminate();
+  }
+}
+
+// Do not propagate a library message or a submitted value into UI/logs.
+export class PasswordNeeded extends Error {
+  /** @param {boolean} wrong */
+  constructor(wrong) {
+    super('Password needed');
+    this.wrong = wrong;
   }
 }
