@@ -37,7 +37,8 @@ test('all verified sheets and their PDFs use the selected edition, pending forms
     if (group.id === 'F06') {
       await expect(dialog.locator('.dl-condition')).toBeVisible();
       await expect(dialog.locator('.vs-blank,[data-dl-form]')).toHaveCount(0);
-      await expect(dialog.locator('a[href^="https://www.hikorea.go.kr"]').first()).toBeVisible();
+      await expect(dialog.locator('.dl-links a[href="https://www.hikorea.go.kr/board/BoardApplicationListR.pt"]')).toBeVisible();
+      await expect(dialog.locator('a[href="tel:1345"]')).toBeVisible();
     } else {
       await expect(dialog.locator('a[data-dl-form]')).toBeVisible();
       for (const { id } of group.editions) {

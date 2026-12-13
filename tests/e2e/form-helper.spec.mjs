@@ -339,3 +339,30 @@ test('a linked form honours a later language choice through reload without retai
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });
+
+test('pending HiKorea editions have an actionable warning before writing and before export', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const external = [];
+  page.on('request', r => { if (r.url().includes('hikorea.go.kr')) external.push(r.url()); });
+  await boot(page, '?form=F06');
+  const source = page.locator('.fh-unconfirmed:visible');
+  const check = async (before) => {
+    await expect(source).toContainText('최신판과 아직 대조하지 못했어요');
+    const link = source.locator('a[target="_blank"]');
+    await expect(link).toHaveAttribute('href', 'https://www.hikorea.go.kr/board/BoardApplicationListR.pt');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(source.locator('a[href="tel:1345"]')).toBeVisible();
+    expect(await source.evaluate((el, selector) => {
+      const next = document.querySelector(selector);
+      return !document.querySelector('.vs-blank') &&
+        el.getBoundingClientRect().bottom <= next.getBoundingClientRect().top &&
+        document.documentElement.scrollWidth <= innerWidth + 1;
+    }, before)).toBe(true);
+  };
+  await check('#fhStart');
+  await page.goto('/form-helper.html#form=F06&screen=preview');
+  await expect(page.locator('#fhExport')).toBeVisible();
+  await check('#fhExport');
+  await expect(source).toContainText('개정 2024. 5.');
+  expect(external).toEqual([]);
+});

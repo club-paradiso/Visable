@@ -369,11 +369,25 @@
   function openForm(fid) { ensureValues(fid); go('explain', { formId: fid, stepIndex: 0 }); }
 
   /* ── EXPLAIN ──────────────────────────────────────────────────────────── */
-  function sourceLine(f) {
-    var s = data.schemas.forms[E.editionOf(f, ensureValues(st.formId))];
-    var tpl = s.template || {};
-    var ver = tpl.verification === 'VERIFIED_CURRENT' ? t('verificationMatches', { date: (tpl.verifiedAgainst && tpl.verifiedAgainst.checkedOn) || '' }) : t('verificationPending');
-    return t('sourceLine', { basis: s.legalBasis + ' · ' + (tpl.revisionOnForm || s.revisionDate), edition: ver });
+  function sourceInfo(schema) {
+    var tpl = schema.template || {};
+    var current = tpl.verification === 'VERIFIED_CURRENT';
+    var revision = tpl.revisionOnForm || schema.revisionDate;
+    var basis = schema.legalBasis;
+    if (revision && !basis.includes(revision)) basis += ' · ' + revision;
+    var verification = current ? t('verificationMatches', { date: (tpl.verifiedAgainst && tpl.verifiedAgainst.checkedOn) || '' }) : t('verificationPending');
+    // F06 already names the issuing site and revision in the translated header.
+    var shown = !current && st.formId === 'F06' && st.screen === 'explain';
+    var p = h('p', { 'class': current ? 'fh-source' : 'fh-source fh-unconfirmed',
+      text: shown ? verification : t('sourceLine', { basis: basis, edition: verification }) });
+    if (!current) {
+      // Keep the original, explicitly unconfirmed template. Send no draft or field values.
+      p.appendChild(h('span', {}, [
+        h('a', { href: 'https://www.hikorea.go.kr/board/BoardApplicationListR.pt', target: '_blank', rel: 'noopener noreferrer', text: t('hikorea') + ' ↗' }),
+        h('a', { href: 'tel:1345', text: t('call1345') }),
+      ]));
+    }
+    return p;
   }
   function renderExplain() {
     var f = form(); var root = els.explain; root.innerHTML = '';
@@ -386,10 +400,13 @@
     if (f.notes && f.notes.length) dl.appendChild(h('div', {}, [h('dt', { text: t('notes') }), h('dd', {}, [h('ul', {}, f.notes.map(function (n) { return h('li', { text: L(n) }); }))])]));
     root.appendChild(dl);
     if (f.editions && f.editions.length > 1) root.appendChild(h('p', { 'class': 'fh-muted fh-editions' }, [h('strong', { text: t('editionsTitle') + ': ' }), f.editions.map(function (e) { return L(e.label); }).join(' · ')]));
-    root.appendChild(h('p', { 'class': 'fh-source', text: sourceLine(f) }));
     var edition = E.editionOf(f, values());
     var schema = data.schemas.forms[edition];
-    if (schema?.template?.verification === 'VERIFIED_CURRENT') window.VisableDocuments?.preview(root,edition,schema);
+    var source = sourceInfo(schema);
+    if (schema.template?.verification === 'VERIFIED_CURRENT') {
+      root.appendChild(source);
+      window.VisableDocuments?.preview(root,edition,schema);
+    } else root.querySelector('.fh-form-head').after(source);
     if (window.VisableDocuments && window.VisableJourneyText) {
       var guide=h('button', { type:'button', 'class':'vs-doc-open', 'aria-haspopup':'dialog', text:window.VisableJourneyText().docs });
       window.VisableDocuments.bind(guide,window.VisableDocuments.familyId(st.formId),{
@@ -791,7 +808,11 @@
     buildPreviewCanvases(pages, 'full');
     var status = h('p', { 'class': 'fh-status', id: 'fhExportStatus', role: 'status', 'aria-live': 'polite' });
     var errs = st.validation.filter(function (i) { return i.level === 'error'; }).length;
+    var schema = spec();
+    var source = sourceInfo(schema);
+    var pending = schema.template?.verification !== 'VERIFIED_CURRENT';
     root.appendChild(h('div', { 'class': 'fh-export' }, [
+      pending && source,
       st.issues.length ? h('p', { 'class': 'fh-warn', text: t('exportConfirmBody', { n: st.issues.length }) }) : null,
       errs ? h('p', { 'class': 'fh-warn', text: t('errors') + ': ' + errs }) : null,
       h('div', { 'class': 'fh-actions' }, [
@@ -802,7 +823,7 @@
       ]),
       status,
       h('p', { 'class': 'fh-muted fh-small', text: t('signNote') }),
-      h('p', { 'class': 'fh-source', text: sourceLine(f) }),
+      !pending && source,
     ]));
     drawAllPreviews();
   }

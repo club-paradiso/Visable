@@ -708,7 +708,12 @@
       link(links,t.fill,formUrl(form,context)).dataset.dlForm='';
     }
     manualLink(links,context);
-    link(links,'HiKorea','https://www.hikorea.go.kr/');
+    if (doc.family?.id==='F06' && !doc.family.editions.length) {
+      link(links,'HiKorea ↗','https://www.hikorea.go.kr/board/BoardApplicationListR.pt');
+      link(links,'1345','tel:1345').removeAttribute('target');
+    } else {
+      link(links,'HiKorea','https://www.hikorea.go.kr/');
+    }
     node(modal,'p',[!ko() && words.translated,t.scope].filter(Boolean).join(' · '),'dl-note');
     const externalLanguage=locale()!==primary;
     const extra=externalLanguage && (doc.detail||doc.family||doc.description) ? node(modal,'details','','dl-notes') : modal;
