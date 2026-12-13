@@ -34,7 +34,8 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-editor-label { font-size: 13px; font-weight: 700; color: var(--cs-muted); margin: 8px 0 8px; }
 .sg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .sg-chip { border: 1px solid var(--cs-line); background: var(--cs-bg); color: var(--cs-ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: 14px; }
-.sg-chip[aria-pressed="true"] { background: var(--cs-green); border-color: var(--cs-green); color: var(--cs-bg); }
+.sg-chip[aria-pressed="true"] { background: var(--cs-green); border-color: var(--cs-green); color: var(--cs-bg); font-weight:700; }
+.sg-chip[aria-pressed="true"]::before { content:"✓ "; }
 .sg-code-form { display: flex; gap: 8px; margin-top: 4px; max-width: 360px; }
 .sg-code-form input { flex: 1; min-width: 0; border: 1px solid var(--cs-line); border-radius: 7px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--cs-bg); color: var(--cs-ink); }
 .sg-code-form input[aria-invalid="true"] { border-color: #b0553f; }
@@ -475,3 +476,49 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg-scope-help .sg-btn{display:flex;align-items:center;justify-content:center;inline-size:fit-content;max-width:100%;white-space:normal;block-size:auto;min-height:44px;text-align:center;text-decoration:none;margin-block:.5rem}
 .sg-code-form:has([role=alert]){flex-wrap:wrap}
 .sg-code-form [role=alert]{flex:1 0 100%;font-size:1rem;margin:0}
+
+/* A code search is a list of possible next actions. Only the active list
+   takes up space, even where the outer template uses grid or flex. */
+.sb [hidden], .sb .sb-row[hidden] { display:none }
+.sb-filter { display:flex; flex-wrap:wrap; gap:0 16px; border-bottom:1px solid var(--cs-line); }
+.sg .sb-filter button {
+  min-height:48px; padding:6px 3px; border:0; border-bottom:3px solid transparent;
+  background:transparent; color:var(--cs-muted); font-size:15px; font-weight:600;
+}
+.sb-filter button[aria-pressed="true"] { border-bottom-color:var(--cs-green); color:var(--cs-green); }
+.sb .sg-question, .sb-list { margin:0; padding:20px 0 0; border:0; background:transparent; }
+.sb-list select {
+  display:block; width:100%; max-width:100%; min-height:48px; margin:10px 0 12px;
+  border:1px solid var(--cs-line); border-radius:6px; background:var(--cs-bg);
+  color:var(--cs-ink); font:inherit; padding:8px;
+}
+.sb .sg-options-grid { display:block; border-top:1px solid var(--cs-line); }
+.sb .sg-options-grid .sg-option, .sb .sb-row {
+  position:relative; display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:2px 12px;
+  padding:14px 28px 14px 2px; min-height:56px; width:100%; border:0; border-bottom:1px solid var(--cs-line);
+  border-radius:0; background:transparent; font-size:16px; font-weight:600; color:var(--cs-ink);
+  line-height:1.5; text-decoration:none; overflow-wrap:anywhere; text-align:start;
+}
+.sb .sb-row small { flex:1 1 100%; font-size:14px; color:var(--cs-muted); font-weight:400; }
+.sb .sg-option::after, .sb .sb-row::after {
+  content:""; position:absolute; right:8px; top:calc(50% - 6px);
+  width:7px; height:12px; background:var(--cs-green);
+  clip-path:polygon(0 0,22% 0,100% 50%,22% 100%,0 100%,76% 50%);
+}
+.sb .sg-option:hover, .sb .sb-row:hover { color:var(--cs-green); background:var(--cs-row); }
+.sb .sb-code { color:var(--cs-green); font-weight:500; font-variant-numeric:tabular-nums; margin-left:auto; }
+.sb-more summary { min-height:48px; padding:12px 0; color:var(--cs-green); font-weight:600; cursor:pointer; }
+.sg .sb-list p { margin-top:6px; font-size:15px; }
+.sb-list p .sg-link { padding:0 4px; min-width:44px; }
+@media (max-width:360px) { .sb-filter {column-gap:10px} .sg .sb-filter button {font-size:14px} }
+
+.sg .sg-interp .es-search-link {margin:0 0 0 auto; min-height:44px; font-size:15px; padding:4px 0;}
+.sg .sg-interp:has(.es-search-link) {gap:4px 14px;align-items:center;}
+.sg .sg-interp:has(.es-search-link) .sg-interp-text {margin-inline-end:auto;}
+.sg .sg-return {display:inline-flex; gap:6px; margin-right:auto;}
+.sg .sg-return::before {content:"←";font-family:system-ui,sans-serif}
+.sg .sg-need-status .sg-basis {margin-top:8px;}
+.sg-basis summary {cursor:pointer;color:var(--cs-green);padding-block:10px;min-height:44px;}
+.sg-basis .sg-lead {margin-bottom:10px;}
+.sg-duration summary { padding-block:12px; font-size:16px; color:var(--cs-green); cursor:pointer; min-height:44px; }
+.sg-duration p { line-height:1.65; font-size:16px; }

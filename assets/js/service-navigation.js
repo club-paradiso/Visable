@@ -1,41 +1,62 @@
+/* The same four destinations across the public apps. Keep the static links
+   useful without JS. Each app retains its own language / workflow controls. */
 (function () {
   'use strict';
-  var labels = {
-    ko: ['전체 도구', '비자·체류 검색', 'Waymaker 상담'],
-    en: ['All services', 'Visa & stay search', 'Ask Waymaker'],
-    'zh-CN': ['全部工具', '签证与居留搜索', '咨询 Waymaker'],
-    'zh-TW': ['全部工具', '簽證與居留搜尋', '諮詢 Waymaker'],
-    ja: ['すべてのツール', 'ビザ・在留検索', 'Waymaker に相談'],
-    vi: ['Tất cả công cụ', 'Tìm visa và cư trú', 'Hỏi Waymaker'],
-    id: ['Semua layanan', 'Cari visa dan izin tinggal', 'Tanya Waymaker'],
-    ar: ['جميع الخدمات', 'بحث التأشيرة والإقامة', 'اسأل Waymaker'],
-    fr: ['Tous les services', 'Visa et séjour', 'Demander à Waymaker'],
-    es: ['Todos los servicios', 'Visados y estancia', 'Consultar a Waymaker'],
-    de: ['Alle Dienste', 'Visum und Aufenthalt', 'Waymaker fragen'],
-    ru: ['Все сервисы', 'Визы и пребывание', 'Спросить Waymaker'],
-    tr: ['Tüm hizmetler', 'Vize ve ikamet', "Waymaker’a sor"],
-    uk: ['Усі сервіси', 'Візи та перебування', 'Запитати Waymaker'],
-    tl: ['Lahat ng serbisyo', 'Visa at pananatili', 'Magtanong sa Waymaker']
+  const labels = {
+    ko: ['검색','내 체류','도구'], en: ['Search','My Stay','Tools'],
+    'zh-CN':['搜索','我的居留','工具'], 'zh-TW':['搜尋','我的居留','工具'],
+    vi:['Tìm kiếm','Lưu trú','Công cụ'], id:['Cari','Izin tinggal','Alat'],
+    ja:['検索','在留管理','ツール'], tl:['Hanapin','Pagtira ko','Mga tool'],
+    ru:['Поиск','Мой статус','Сервисы'], ar:['بحث','إقامتي','أدوات'],
+    fr:['Recherche','Mon séjour','Outils'], es:['Buscar','Mi estancia','Servicios'],
+    de:['Suche','Aufenthalt','Dienste'], tr:['Ara','İkametim','Araçlar'],
+    uk:['Пошук','Мій статус','Сервіси']
   };
-  const prep = {ko:'내 준비',en:'My preparation','zh-CN':'我的准备','zh-TW':'我的準備',ja:'準備中の手続き',vi:'Việc của tôi',ar:'تحضيراتي',id:'Persiapan saya',fr:'Mes démarches',es:'Mis trámites',de:'Meine Vorbereitung',ru:'Мои задачи',uk:'Мої справи',tr:'Hazırlıklarım',tl:'Paghahanda ko'};
-  document.querySelectorAll('[data-vs-service-nav]').forEach(nav => {
-    const a = document.createElement('a');
-    a.href = 'prepare.html';
-    a.dataset.preparation = '';
-    nav.appendChild(a);
-  });
+  const path = location.pathname.split('/').pop() || 'index.html';
   function update() {
-    var text = labels[document.documentElement.lang] || labels.en;
-    document.querySelectorAll('[data-vs-service-nav] a').forEach(function (link, i) { if (link.hasAttribute('data-preparation')) { const lang = document.documentElement.lang;link.textContent = prep[lang]||prep.en;link.href = 'prepare.html?lang='+encodeURIComponent(lang); } else if(text[i]) link.textContent = text[i]; });
+    const lang = document.documentElement.lang;
+    const [search,stay,tools] = Object.hasOwn(labels,lang) ? labels[lang] : labels.en;
+    const current = path === 'index.html' && location.hash !== '#tools' ? 'index.html'
+      : ['prepare.html','ai.html'].includes(path) ? path : 'index.html#tools';
+    for (const nav of document.querySelectorAll('[data-vs-service-nav]')) {
+      if (!nav.dataset.mounted) {
+        const links = [...nav.children];
+        const paths = ['index.html','ai.html','prepare.html','index.html#tools'];
+        for (const href of paths) {
+          const a = links.find(el => el.getAttribute('href') === href ||
+            (href === 'index.html#tools' && el.getAttribute('href') === 'index.html#csTools')) || document.createElement('a');
+          a.dataset.destination = href;
+          if (href === 'prepare.html') a.dataset.preparation = '';
+          nav.append(a);
+        }
+        nav.dataset.mounted = 'true';
+      }
+      for (const a of nav.querySelectorAll('[data-destination]')) {
+        const href = a.dataset.destination;
+        const name = {'index.html':search,'ai.html':'Waymaker','prepare.html':stay,'index.html#tools':tools}[href];
+        if (a.textContent !== name) a.textContent = name;
+        const [file, hash] = href.split('#');
+        const next = file + (lang && lang !== 'ko' ? '?lang='+encodeURIComponent(lang) : '') + (hash ? '#'+hash : '');
+        if (a.getAttribute('href') !== next) a.setAttribute('href', next);
+        if (current === href) a.setAttribute('aria-current', current === path ? 'page' : 'location');
+        else a.removeAttribute('aria-current');
+      }
+    }
   }
   update();
-
-  // Keep active product visible in the shared service switcher.
-  var current = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  document.querySelectorAll('[data-vs-service-nav] a').forEach(function (link) {
-    var path = (link.getAttribute('href') || '').split('#')[0].toLowerCase();
-    if (path === current && path !== 'index.html') link.setAttribute('aria-current', 'page');
+  new MutationObserver(update).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
+  window.addEventListener('hashchange', update);
+  document.addEventListener('visable:home-mounted', update);
+  document.addEventListener('visable:guidance-rendered', () => {
+    const host = document.getElementById('statusGuidance');
+    if (!host || host.querySelector('[data-vs-service-nav]')) return;
+    const nav = document.createElement('nav');
+    nav.className='vs-service-nav';
+    nav.dataset.vsServiceNav='';
+    nav.setAttribute('aria-label','Visable');
+    nav.lang=document.documentElement.lang;
+    nav.dir=document.documentElement.dir||'ltr';
+    host.append(nav);
+    update();
   });
-  new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  document.addEventListener('paradiso-language-applied', update);
 })();

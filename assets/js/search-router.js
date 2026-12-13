@@ -211,7 +211,11 @@
     if (objects.card && FIRST_ARRIVAL.test(text) && /신청|발급|apply|get|issue/i.test(text) && !actions.reissue) {
       return { procedure: 'registration', candidates: ['registration'], why: 'object:card+first application' };
     }
-    if (PASSPORT_ONLY_REISSUE.test(text) && !actions.change && !objects.card && !objects.registration_info) {
+    // A particle or intervening words ("여권을 다시 발급", "renew my
+    // passport") must not let the fallback keyword 재발급 mean an ARC.
+    if (objects.passport && (actions.reissue || PASSPORT_ONLY_REISSUE.test(text) ||
+        /갱신|renew|re[ -]?issue|재발행|만료|expired?/i.test(text)) &&
+        !objects.card && !objects.registration_info && !actions.change) {
       return { procedure: null, candidates: [], why: 'passport_reissue_is_not_immigration', hint: 'passport_reissue' };
     }
     if (objects.registration_info) return { procedure: 'registration_info_report', candidates: ['registration_info_report'], why: 'object:registration_info' };
@@ -310,6 +314,14 @@
     // Actions are matched on the text with the object words removed, so "외국인등록증" never yields the
     // action "외국인등록" and "registration card" never yields "registration".
     var actions = extractActions(stripObjects(text, objects));
+    // Completed passport replacement differs from a request to issue a passport.
+    if (objects.passport) {
+      if (/여권(?:을|이)?\s*(?:새로\s*(?:만들었|받았|발급\s*받았)|(?:재발급|갱신)\s*(?:했|받았))|(?:got|received) (?:a |my )?new passport|renewed my passport/i.test(text)) actions.change = ['passport'];
+      // 갱신 also belongs to the "change" lexicon. An application for a
+      // renewal is not itself a report of an already completed change.
+      else if (/갱신/.test(text) && !/신고|변경|바뀌|바꿨|바꿔|등록사항|report/i.test(text)) delete actions.change;
+    }
+    if (!objects.passport && /^(?:(?:한국에?서?\s*)?(?:좀\s*)?더\s*(?:오래\s*)?(?:있|머물|살)고\s*싶(?:어|어요|습니다)?|(?:비자|체류\s*기간)(?:가|이)?\s*(?:곧|이제)\s*(?:끝나|끝나요|만료돼요)|(?:i want to )?stay longer(?: in korea)?|my visa (?:is expiring|expires) soon)[.!?。 ]*$/i.test(text.trim())) actions.extend = ["extension"];
     var composed = composeProcedure(text, objects, actions);
     var procedure = composed && composed.procedure ? composed.procedure : ((composed && (composed.ambiguous || composed.hint)) ? null : interp.procedure);
     var candidates = composed && composed.candidates && composed.candidates.length ? composed.candidates : (procedure ? [procedure] : []);
@@ -344,6 +356,11 @@
     // A user program can stand in for the status family (GKS → student statuses) so the question is not a dead end.
     var aliasQuestion = interp.aliasQuestion || null;
     var statusCandidates = interp.aliasCandidates || [];
+    if (!status && !aliasQuestion && !procedure && !interp.unknownCodes.length &&
+        /^(?:결혼(?:했어요|했습니다|했는데 어떤 절차가 필요한가요)|i (?:just )?got married)[.?! ]*$/i.test(text.trim())) {
+      const spouse = bundle?.aliases?.find(a=>a.terms.includes('배우자'));
+      if (spouse) { aliasQuestion=spouse; statusCandidates=spouse.candidates; }
+    }
     if (!status && !aliasQuestion && userProgram && userProgram.statusCandidates && bundle && bundle.aliases) {
       var studentAlias = bundle.aliases.filter(function (a) { return a.candidates.join(',') === userProgram.statusCandidates.join(','); })[0];
       if (studentAlias) { aliasQuestion = studentAlias; statusCandidates = studentAlias.candidates; }

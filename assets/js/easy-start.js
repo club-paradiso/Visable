@@ -44,9 +44,9 @@
   function intent(input, router) {
     const q = input.trim().replace(/[.!?。！？]+$/, '');
     if (router?.isJobSwitch?.(q) || /^(?:i )?(?:changed|changing|switching) (?:my )?workplace$/i.test(q)) return 'job';
-    if (/^(?:한국에?서?\s*)?(?:좀\s*)?더\s*(?:머물|살|있)고\s*싶(?:어|어요|습니다)?$|^(?:i (?:want to |need to )?)?stay longer(?: in korea)?$|^想在韩国多待一段时间$|^muốn ở lại (?:hàn quốc )?lâu hơn$|^أريد البقاء لفترة أطول$/i.test(q)) return 'stay';
-    if (/^(?:한국에서\s*)?일하고\s*싶(?:어|어요|습니다)?$|^(?:i want to )?work in korea$|^想在韩国工作$|^muốn làm việc ở hàn quốc$|^أريد العمل في كوريا$/i.test(q)) return 'work';
-    if (/^(?:무엇|뭐)부터\s*(?:해야|할)|^잘\s*모르겠어요$|^where (?:do i|to) start$/i.test(q)) return 'unsure';
+    if (/^(?:한국에?서?\s*)?(?:좀\s*)?더\s*(?:오래\s*)?(?:머물|살|있)고\s*싶(?:어|어요|습니다)?$|^(?:i (?:want to |need to )?)?stay longer(?: in korea)?$|^想在韩国多待一段时间$|^muốn ở lại (?:hàn quốc )?lâu hơn$|^أريد البقاء لفترة أطول$/i.test(q)) return 'stay';
+    if (/^(?:한국에서\s*)?(?:일|취업)하고\s*싶(?:어|어요|습니다)?$|^(?:i want to )?work in korea$|^想在韩国工作$|^muốn làm việc ở hàn quốc$|^أريد العمل في كوريا$/i.test(q)) return 'work';
+    if (/^(?:무엇|뭐)부터\s*(?:해야|할)|^(?:비자\s*종류|체류자격)(?:를|을)?\s*모르겠어요$|^잘\s*모르겠어요$|^신청\s*가능한\s*비자가\s*뭐(?:에|예)요$|^(?:i (?:don.t|do not) know (?:my visa|my status|which visa i have)|where (?:do i|to) start)$/i.test(q)) return 'unsure';
     return '';
   }
   window.VisableEasyStart = function ({root, lang, t, esc, icon, handoff}) {
@@ -307,7 +307,8 @@
       btn.lang=lang();
       btn.dir=lang()==='ar'?'rtl':'ltr';
       const intro=host.querySelector('.sg-interp');
-      if (intro && !['resolved','procedure'].includes(detail.kind)) intro.after(btn);
+      if (intro && host.querySelector('.sb')) intro.append(btn);
+      else if (intro && !['resolved','procedure'].includes(detail.kind)) intro.after(btn);
       else host.append(btn);
     }
     return {

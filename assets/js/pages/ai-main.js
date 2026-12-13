@@ -112,6 +112,7 @@
                 if (!hist) return;
                 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 const isAnswer = Boolean(target && target.classList && target.classList.contains('answer'));
+                if (isAnswer && window.WaymakerStart?.canFollow(target) === false) return;
                 const behavior = reduce || isAnswer ? 'instant' : 'smooth';
                 const docScroll = hist.scrollHeight <= hist.clientHeight + 1 || getComputedStyle(hist).overflowY === 'visible';
                 if (docScroll) {
@@ -2377,10 +2378,12 @@
             btn.hidden = true;
             language.disabled = true;
             document.getElementById('wmShareTask').disabled = true;
+            for (const field of document.querySelectorAll('#wmStayCodes select,#wmNewChat')) field.disabled = true;
             // Remember only a completed exchange. A retry does not duplicate the
             // failed turn in the request history.
             const previousTurns = recentChatHistory();
 
+            window.WaymakerStart?.beforeSend();
             // Append User Msg
             appendMsg(escapeHtml(text).replace(/\n/g, '<br>'), 'user');
             rememberTurn('user', text);
@@ -2567,6 +2570,7 @@
                 btn.hidden = false;
                 language.disabled = false;
                 document.getElementById('wmShareTask').disabled = false;
+                for (const field of document.querySelectorAll('#wmStayCodes select,#wmNewChat')) field.disabled = false;
                 inp.disabled = false;
                 // Include the selected facts for one question only. Avoid sending a
                 // guide-derived answer back in the history of an unrelated question.
@@ -2803,6 +2807,7 @@
                 const chip = e.target.closest('.ai-welcome-chip');
                 if (chip && chip.dataset.chipText) {
                     const ta = document.getElementById('aiQ');
+                    if (window.WaymakerStart) return window.WaymakerStart.fill(chip.dataset.chipText);
                     if (ta) {
                         ta.value = chip.dataset.chipText;
                         ta.focus();

@@ -983,8 +983,9 @@
     if (DOC_MASTER) return Promise.resolve(DOC_MASTER);
     if (docMasterPromise) return docMasterPromise;
     if (typeof fetch !== 'function') return Promise.resolve(null);
-    docMasterPromise = fetch('doc_master.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    var source = window.VisableDocuments?.master() || fetch('doc_master.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    docMasterPromise = source
       .then(function (arr) { DOC_MASTER = buildDocMasterMap(arr); return DOC_MASTER; })
       .catch(function () { docMasterPromise = null; return null; }); // graceful: fall back to handoff
     return docMasterPromise;

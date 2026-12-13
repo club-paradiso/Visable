@@ -1,0 +1,258 @@
+/* A view of preparation v1, existing reminder dates and the optional plan.
+   Drafts remain in this page and survive a language or task re-render. */
+(function () {
+  'use strict';
+  const store=window.VisableStayStore;
+  if (!store || !window.StayCopy || !window.VisableCalendar) return;
+  const drafts=new Map();
+  let panel='', expanded=false, first=true, status='';
+  function mount(context) {
+    const {root,lang,t,el,btn,link,select,text,render,open,choose}=context;
+    const {plan,persistent,problem,populated}=store.view();
+    const c=StayCopy[lang] || StayCopy.en;
+    const copy=PrepScope.copy(lang), actions=VisableJourneyText(lang);
+    const label={appointment:t.visit,prepare:t.prepare,visa:t.expiry,history:c.history,arc:'ARC'};
+    const cal=VisableCalendar.create(k=>label[k],()=>c.title);
+    const {tasks,reminders}=store.dates();
+    const active=tasks.filter(x=>x.stage==='active');
+    const dates=[
+      ...plan.events.filter(x=>x.kind!=='history'),
+      ...active.filter(x=>x.date).map(x=>({...x,task:true})),
+      ...reminders.map(x=>({date:x.date,kind:x.type,legacy:true}))
+    ];
+    if (plan.expiry) dates.push({id:plan.id,date:plan.expiry,kind:'visa',alarm:plan.alarm,profile:true});
+    dates.sort((a,b)=>a.date.localeCompare(b.date));
+    const day=date=>cal.ddayLabel(cal.daysUntil(date));
+    const current=plan.current==='unknown'?copy.unknown:plan.current;
+    const storage=persistent?text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only');
+    root.replaceChildren();
+    root.lang=lang;
+    root.setAttribute('aria-label',c.title);
+    if (first) {
+      expanded=!tasks.length || location.hash==='#stay' || location.hash==='#stay-schedule';
+      if (location.hash==='#stay-schedule') panel='schedule';
+      first=false;
+    }
+    function redraw(focus,scroll=false) {
+      render();
+      const target=document.getElementById(focus);
+      if (target) {
+        target.focus({preventScroll:true});
+        if (scroll) target.scrollIntoView({block:'nearest'});
+      }
+    }
+    function change(next) {
+      panel=next;
+      expanded=true;
+      status='';
+      redraw('stay-'+(next||'head'));
+    }
+    function commit(next,keep=persistent,focus='stay-head') {
+      const ok=store.write(next,keep);
+      if (ok) {
+        drafts.delete(panel); status='✓ '+(keep&&store.view().populated?
+          text('기기에 저장됨','Saved on device'):text('이 탭에서만','This tab only'));
+      }
+      redraw(ok?focus:'stay-error',true);
+      return ok;
+    }
+    function remove(row) {
+      if (!confirm(c.remove+' · '+row.date+'?')) return;
+      commit({...plan,events:plan.events.filter(x=>x.id!==row.id)},persistent,'stay-'+panel);
+    }
+    const head=btn(root,'',()=>{expanded=!expanded;redraw('stay-head');},'stay-head','stay-head');
+    const heading=el(head,'span');
+    el(heading,'strong',c.title);
+    if (current) el(heading,'span',current).dir='auto';
+    if (plan.expiry) {
+      const expiry=el(head,'span','','stay-expiry');
+      el(expiry,'small',t.expiry+' · '+plan.expiry);
+      el(expiry,'strong',day(plan.expiry)).dir='ltr';
+    } else if (!expanded && active.length) el(head,'small',t.active+' · '+active.length);
+    head.setAttribute('aria-expanded',String(expanded));head.setAttribute('aria-controls','stay-content');
+    const box=el(root,'div');box.id='stay-content';box.hidden=!expanded;
+    if (!expanded) return;
+    const next=dates.find(x=>!x.profile && cal.daysUntil(x.date)>=0);
+    if (next) {
+      const upcoming=btn(box,'',()=>change('schedule'),'stay-next');
+      el(upcoming,'span',label[next.kind]);el(upcoming,'bdi',next.date+' · '+day(next.date));
+    }
+    const nav=el(box,'div','','stay-nav');nav.setAttribute('role','group');nav.setAttribute('aria-label',c.title);
+    for (const [id,name] of [['status',c.status],['schedule',t.schedule],['history',c.history],['storage',c.storage]]) {
+      const b=btn(nav,name,()=>change(panel===id?'':id),'','stay-'+id);
+      b.setAttribute('aria-expanded',String(panel===id));
+      b.setAttribute('aria-controls','stay-panel');
+    }
+    const info=el(box,'div','','stay-info');
+    el(info,'small',storage);
+    if (!populated && !panel) el(info,'small',c.empty);
+    if (problem) {
+      const error=el(box,'p',c.problem,'warning');error.id='stay-error';error.tabIndex=-1;error.setAttribute('role','alert');
+    }
+    const notice=el(box,'span',status,'stay-result');
+    notice.setAttribute('role','status');
+    const body=el(box,'div');body.id='stay-panel';body.hidden=!panel;
+    if (!panel) return;
+    body.setAttribute('role','region');body.setAttribute('aria-labelledby','stay-'+panel);
+    const note=msg=>el(body,'p',msg,'sub');
+    function row(title,detail) {
+      const block=el(body,'div','','line stay-row');
+      const item=el(block,'div');
+      el(item,'strong',title).dir='auto';
+      el(item,'small',detail).dir='auto';
+      return block;
+    }
+    function exportDate(bar,x) {
+      const name=text('캘린더 파일 (.ics)','Calendar file (.ics)');
+      const b=btn(bar,name,()=>cal.downloadIcs({type:x.kind,id:x.id,date:x.date,alarm:x.alarm}),'quiet');
+      b.setAttribute('aria-label',name+' · '+label[x.kind]+' '+x.date);
+    }
+    function schedule() {
+      note(c.note);
+      const list=dates.filter(x=>cal.daysUntil(x.date)>=0);
+      const past=dates.filter(x=>cal.daysUntil(x.date)<0).reverse();
+      for (const x of list.concat(past)) {
+        const origin=x.legacy?c.old:x.task?t[x.procedure]:x.profile?c.status:'';
+        const bar=row(label[x.kind]+(origin?' · '+origin:''),x.date+' · '+day(x.date));
+        if (x.task) btn(bar,c.edit,()=>choose(x.id,'schedule'));
+        else if (x.legacy) link(bar,c.edit,'index.html?lang='+lang+'#prepare-reminders');
+        else {
+          exportDate(bar,x);
+          if (x.profile) btn(bar,c.edit,()=>change('status'));
+          else editActions(bar,x);
+        }
+      }
+      if (!dates.length) note(c.empty);
+      eventForm(false);
+      note(c.calendar);
+      link(body,c.old,'index.html?lang='+lang+'#prepare-reminders','quiet');
+    }
+    function editActions(bar,x) {
+      const b=btn(bar,c.edit,()=>{
+        drafts.set(panel,{...x});redraw('stay-event-date',true);
+      });
+      b.setAttribute('aria-label',c.edit+' · '+x.date);
+      const del=btn(bar,c.remove,()=>remove(x),'quiet');
+      del.setAttribute('aria-label',c.remove+' · '+x.date);
+    }
+    function fields(parent,draft) {
+      const form=el(parent,'form','','stay-form');
+      form.autocomplete='off';
+      const save=(k,v)=>{draft[k]=v;drafts.set(panel,draft);};
+      function code(key,title,unknown=false,required=false) {
+        const choices=[['',copy.unset]];
+        if (unknown) choices.push(['unknown',copy.unknown]);
+        choices.push(...VisablePrep.codes.map(code=>[code,code]));
+        const item=select(form,title,choices,draft[key],'stay-'+key,v=>save(key,v));
+        item.dir='auto';item.required=required;
+      }
+      function date(key,title,id,required) {
+        const input=el(el(form,'label',title),'input');
+        input.type='date';input.id=id;input.required=required;
+        input.min='0001-01-01';input.max='9999-12-30';
+        input.value=draft[key];
+        input.oninput=()=>save(key,input.value);
+        input.onchange=input.oninput;
+        return input;
+      }
+      function alarm() {
+        return select(form,c.alarm,store.offsets.map(n=>[String(n),n?'D−'+n:c.off]),
+          String(draft.alarm),'stay-alarm',v=>save('alarm',Number(v)));
+      }
+      function submit(handler) {
+        const bar=el(form,'div','','line');
+        btn(bar,t.apply,null,'primary','stay-apply').type='submit';
+        btn(bar,t.cancel,()=>{drafts.delete(panel);change('');},'quiet');
+        form.onsubmit=event=>{
+          event.preventDefault();
+          handler();
+        };
+      }
+      return {form,save,code,date,alarm,submit};
+    }
+    function eventForm(history) {
+      const draft=drafts.get(panel) || {date:'',code:'',kind:history?'history':'prepare',alarm:history?0:7};
+      const editing=plan.events.some(x=>x.id===draft.id);
+      el(body,'h3',editing?c.edit:history?c.history:c.add);
+      const f=fields(body,draft);
+      if (history) f.code('code',actions.status,false,true);
+      else select(f.form,t.schedule,[['prepare',t.prepare],['appointment',t.visit]],draft.kind,'stay-kind',v=>f.save('kind',v));
+      const date=f.date('date',text('직접 입력한 날짜','Your date'),'stay-event-date',true);
+      if (history) date.max=cal.localDay();
+      else f.alarm();
+      f.submit(()=>{
+        const event={...draft,id:editing?draft.id:store.uid(),date:date.value};
+        const events=editing?plan.events.map(x=>x.id===draft.id?event:x):[...plan.events,event];
+        commit({...plan,events},persistent,'stay-'+panel);
+      });
+    }
+    function profile() {
+      const draft=drafts.get('status') || {current:plan.current,target:plan.target,expiry:plan.expiry,alarm:plan.alarm};
+      const f=fields(body,draft);
+      f.code('current',t.current,true);
+      f.code('target',t.target);
+      const date=f.date('expiry',t.expiry,'stay-expiry',false);
+      f.alarm();
+      f.submit(()=>commit({...plan,...draft,expiry:date.value},persistent,'stay-status'));
+      note(copy.hint);
+      note(c.note);
+      if (plan.expiry) {
+        const bar=row(t.expiry,plan.expiry+' · '+day(plan.expiry));
+        exportDate(bar,{kind:'visa',date:plan.expiry,id:plan.id,alarm:plan.alarm});
+        note(c.calendar);
+      }
+      if (plan.current || plan.target) {
+        el(body,'h3',c.reuse);
+        const bar=el(body,'div','','line');
+        el(bar,'bdi',[current,plan.target].filter(Boolean).join(' → '));
+        for (const k of ['extension','registration','address']) btn(bar,t[k],()=>open(k,plan));
+        if (plan.target && plan.target!==plan.current) btn(bar,c.path,()=>{
+          // The landing consumes this once. No codes, dates, identifiers or
+          // user-entered words in the destination URL or referrer.
+          try {
+            sessionStorage.setItem('visable.path.once',JSON.stringify({
+              at:Date.now(),current:plan.current==='unknown'?'':plan.current,target:plan.target
+            }));
+            location.assign('index.html?lang='+lang+'#stay-path');
+          } catch { note(c.problem).setAttribute('role','alert'); }
+        });
+      }
+      const bar=el(body,'div','','line');
+      const ask=link(bar,'Waymaker','ai.html?lang='+lang+'&from=stay');
+      ask.addEventListener('click',event=>{
+        if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+        try {
+          // Only reviewed codes. An unknown status is not a code. The
+          // optional selection in Waymaker must still be explicitly checked.
+          sessionStorage.setItem('visable.stay.once',JSON.stringify({
+            current:plan.current==='unknown'?'':plan.current,target:plan.target,at:Date.now()
+          }));
+        } catch { /* Waymaker opens with no shared context. */ }
+      });
+      if (window.VisableDocuments) btn(bar,actions.docs,()=>VisableDocuments.open(),'quiet');
+    }
+    if (panel==='status') profile();
+    else if (panel==='history') {
+      note(c.note);
+      const items=plan.events.filter(x=>x.kind==='history').sort((a,b)=>b.date.localeCompare(a.date));
+      if (!items.length) note(c.empty);
+      for (const x of items) editActions(row(x.code,x.date),x);
+      eventForm(true);
+    } else if (panel==='schedule') schedule();
+    else if (panel==='storage') {
+      note(c.scope);
+      if (populated) {
+        const bar=el(body,'div','','line');
+        btn(bar,persistent?text('이 탭에서만 사용','Keep only in this tab'):t.save,
+          ()=>commit(plan,!persistent,'stay-storage'),'primary','stay-persist');
+        btn(bar,c.wipe,()=>{
+          if (!confirm(c.wipe+'?')) return;
+          if (store.erase()) {drafts.clear();change('');}
+          else redraw('stay-error',true);
+        },'quiet','stay-clear');
+      }
+    }
+    if (panel!=='storage') note(c.scope);
+  }
+  window.VisableStay=Object.freeze({mount});
+})();

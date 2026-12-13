@@ -165,7 +165,7 @@
     return document.getElementById('wmShareTask')?.checked ? activeGuide : undefined;
   }
   function endGuideTurn() {
-    if (!sharedGuide()) return false;
+    if (!sharedGuide() && !(stayCodes && sharedTask())) return false;
     document.getElementById('wmShareTask').checked = false;
     return true;
   }
@@ -245,12 +245,64 @@
       status: window.VisablePrep.statusKind?.(current, entry.id)};
   }
   var activeTask;
+  let stayCodes;
+  function initStayCodes() {
+    const params = new URLSearchParams(location.search);
+    if (params.get('from') !== 'stay' || AI_SCENARIO || AI_DOMAIN || params.has('nav')) return;
+    let packet;
+    try {
+      const raw=sessionStorage.getItem('visable.stay.once');
+      sessionStorage.removeItem('visable.stay.once');
+      packet=JSON.parse(raw || 'null');
+    } catch { return; }
+    if (!packet || !Number.isFinite(packet.at) || packet.at>Date.now() || Date.now()-packet.at>=60000) return;
+    const current=cleanCode(packet.current),target=cleanCode(packet.target);
+    if (!current && !target) return;
+    const lang=getChosenLang()||'ko';
+    const checkbox=document.getElementById('wmShareTask');
+    const panel=document.getElementById('wmStayCodes');
+    const sharing=document.getElementById('wmShare');
+    const name=key=>window.VisableEasyText(lang,key);
+    const update=()=>{
+      const cur=cleanCode(document.getElementById('wmStayCurrent').value);
+      const goal=cleanCode(document.getElementById('wmStayTarget').value);
+      stayCodes=cur||goal ? {current:cur,target:goal} : null;
+      checkbox.checked=false;
+      checkbox.disabled=!stayCodes;
+      updateContext(document.getElementById('aiQ').value);
+      document.getElementById('wmShareText').textContent=includeOnce[lang]||includeOnce.en;
+    };
+    for (const [nameKey,value,id] of [['current',current,'wmStayCurrent'],['target',target,'wmStayTarget']]) {
+      const label=document.createElement('label');
+      label.textContent=name(nameKey);
+      const field=document.createElement('select');
+      field.id=id;
+      field.autocomplete='off';
+      field.add(new Option('—',''));
+      for (const code of known) field.add(new Option(code,code));
+      field.value=value;
+      field.onchange=update;
+      label.append(field);
+      panel.append(label);
+    }
+    update();
+    panel.hidden=false;
+    sharing.hidden=false;
+    checkbox.onchange=()=>updateContext(document.getElementById('aiQ').value);
+    function clear() {
+      stayCodes=null;
+      checkbox.checked=false;
+      sharing.hidden=true;panel.hidden=true;panel.replaceChildren();
+    }
+    window.addEventListener('pagehide',clear,{once:true});
+    window.addEventListener('storage',event=>{if (!event.key || event.key==='visable.my-stay.v1') clear();});
+  }
   function taskCodes(task) {
     if (task.target && !task.current) return '→ ' + task.target;
     return [task.current, task.target].filter(Boolean).join(' → ');
   }
   function sharedTask() {
-    return document.getElementById('wmShareTask')?.checked ? activeTask : null;
+    return document.getElementById('wmShareTask')?.checked ? (stayCodes || activeTask) : null;
   }
   function contextForAsk(text, task) {
     const view = interpret(text);
@@ -319,6 +371,12 @@
     link(label('예약 안내', 'Appointments', '预约指南'), 'index.html#prepare-visit');
     link(label('관할 찾기', 'Find office', '查找管辖机关'), 'index.html#prepare-office');
     link(label('매뉴얼 원문', 'Read manual', '手册原文'), 'manual.html');
+    if (window.VisableDocuments && window.VisableJourneyText) {
+      const docs=document.createElement('button');
+      docs.textContent=window.VisableJourneyText().docs;
+      docs.type='button';docs.dataset.library='';docs.className='vs-doc-open';
+      nav.appendChild(docs);
+    }
     card.appendChild(nav);
   }
 
@@ -409,6 +467,7 @@
     var input = document.getElementById('aiQ');
     if (input) {
       initTaskBar(input);
+      initStayCodes();
       updateContext(input.value);
       input.addEventListener('input', function () { updateContext(input.value); });
     }
@@ -466,5 +525,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
   else initialize();
 
-  window.WaymakerWorkspace = { openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, endGuideTurn, guideClarification };
+  window.WaymakerWorkspace = { privacyNotice:lang=>privacy[lang]||privacy.en, openResearch: openResearch, openChat: openChat, updateContext, addTaskLinks, sharedTask, contextForAsk, receiveGuide, sharedGuide, endGuideTurn, guideClarification };
 })();

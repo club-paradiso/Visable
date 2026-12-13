@@ -64,13 +64,12 @@ function openTask(p,current='',target=''){
 }
 function drawTools(){
   const tools=$('tools');tools.replaceChildren();
-  if(fromSearch)btn(tools,t.search,()=>history.back());
-  else link(tools,t.search,'index.html?lang='+lang);
+  if(fromSearch)btn(tools,t.search,()=>history.back(),'quiet back-search');
   if(lang!=='ko'){
     const b=btn(tools,'+ 한국어',()=>{dual=!dual;try{sessionStorage.setItem("visable.civic.bilingual",dual?"1":"0");}catch{}render();go('dual');},'','dual');b.setAttribute('aria-pressed',String(dual));
   }
   const size=btn(tools,'A+',()=>{size.setAttribute('aria-pressed',String(document.body.classList.toggle('larger')));});
-  size.setAttribute('aria-label',text('큰 글자','Large text'));size.setAttribute('aria-pressed',String(document.body.classList.contains('larger')));
+  size.setAttribute('aria-label','A+ · '+text('큰 글자','Large text'));size.setAttribute('aria-pressed',String(document.body.classList.contains('larger')));
   select(tools,t.language,I.getAvailableLocales().map(l=>[l.code,l.local]),lang,'language',async v=>{
     lang=await I.setLocale(v);t=PrepCopy[lang];dual=false;
     history.replaceState(history.state,'','prepare.html?lang='+lang+location.hash);
@@ -86,6 +85,7 @@ function sidebar(){
   const side=$('tasks');side.replaceChildren();
   const head=el(side,'div','','line');el(head,'h2',t.my);
   const list=store.summary(), current=store.get()?.task;
+  side.classList.toggle('is-empty',!list.length);
   if(list.length)btn(head,adding?t.cancel:'+ '+t.add,()=>{adding=!adding;render();go(adding?'pick-address':'work',true);},'','new');
   const nav=el(side,'nav');nav.setAttribute('aria-label',t.my);
   for(const stage of ['active','completed','archived']){
@@ -94,6 +94,11 @@ function sidebar(){
     for(const q of tasks){
       const b=btn(group,t[q.procedure],()=>{store.select(q.id);legacyScenario='';adding=false;render();go('work',true);},'task');
       if(current?.id===q.id&&!adding){b.setAttribute('aria-current','true');if(group!==nav)group.open=true;}
+      if(q.id===current?.id && current.confirmed && evidence){
+        const rows=store.review(current,evidence.get(current.procedure,current.current,lang).requirements);
+        const valid=rows.filter(({state})=>state.applies==='yes');
+        if(valid.length)el(b,'small',t.checklist+' · '+valid.filter(({state})=>state.checked).length+' / '+valid.length);
+      }
       el(b,'small',[currentLabel(q),q.target?'→ '+q.target:'',t[q.stage]].filter(Boolean).join(' · ')).dir='auto';
     }
   }
@@ -110,7 +115,7 @@ function empty(root){
   el(root,'p',text('업무별로 서류와 일정을 따로 관리합니다. 우선 이 탭에서 시작하세요.','Keep separate documents and dates for each task. Start in this tab.'));
   for(const p of ['address','extension','registration']){
     const b=btn(root,t[p],()=>openTask(p),'pick','pick-'+p);
-    el(b,'span','↗').setAttribute('aria-hidden','true');
+    el(b,'span','','prep-chevron').setAttribute('aria-hidden','true');
   }
   link(root,text('다른 업무의 체크리스트 찾기','Browse other checklists'),'immigration-checklists.html?lang='+lang);
 }
@@ -236,6 +241,11 @@ function checklist(root,task,rows){
       pick.parentElement.className='applies';
       el(row,'small',t[state.applies],'paper');
     }else el(row,'small',r.kind==='required'?text('기본','Listed'):text('권장','Suggested'));
+    const ref=window.VisableDocuments?.id(r.id.split('.').pop());
+    if(ref && window.VisableJourneyText) {
+      const help=btn(row,window.VisableJourneyText(lang).docs,()=>window.VisableDocuments.open(ref,help),'vs-doc-open');
+      help.setAttribute('aria-label',r.label+' · '+help.textContent);
+    }
     if(changed)el(row,'strong',t.unknown,'warning');
   }
   el(s,'p',text('표시는 준비 상태만 나타냅니다. 접수 가능 여부와 허가 결과는 관할 기관이 판단합니다.','Checks record preparation only. The office determines acceptance and approval.'),'sub');
@@ -303,8 +313,22 @@ function sources(root,info){
   link(actions,'Waymaker','ai.html?from=prepare&lang='+lang);
   btn(actions,t.print,()=>window.print(),'primary','print');
 }
+function selectStayTask(id,section){
+  store.select(id);adding=false;legacyScenario='';
+  render();go(section,true);
+}
+function startFromPlan(procedure,plan){
+  const unknown=plan.current==='unknown',current=unknown?'':plan.current;
+  const found=store.summary().find(task=>task.stage==='active' && task.procedure===procedure &&
+    task.current===current && task.target===plan.target &&
+    (store.statusKind(current,task.id)==='unknown')===unknown);
+  if(found)return selectStayTask(found.id,'work');
+  if(!store.add(procedure,current,plan.target,unknown)){alertError();return;}
+  adding=false;legacyScenario='';render();go('work',true);
+}
 function render(){
   drawTools();sidebar();alertError();
+  window.VisableStay?.mount({root:$('stay'),lang,t,el,btn,link,select,text,render,open:startFromPlan,choose:selectStayTask});
   const root=$('work');root.replaceChildren();
   const record=store.get();if(!record||adding)return empty(root);
   const {task,persistent}=record;
@@ -337,12 +361,12 @@ if(store.procedure(entry)){
   history.replaceState({fromSearch},'','prepare.html?lang='+lang+location.hash);
 }
 render();
-addEventListener("DOMContentLoaded",()=>{const fab=document.querySelector(".vt-fab");if(fab)$("theme-slot").append(fab);});
+
 window.VisableOffline?.mount($('offline'),lang);
 if(location.hash)go(location.hash.slice(1),true);
 function connection(){
   $('announce').textContent=navigator.onLine?'':text('오프라인 · 최신 자료 확인과 외부 조회는 연결 후 이용하세요.','Offline. Reconnect to verify sources and access external services.');
 }
 addEventListener('offline',connection);addEventListener('online',connection);connection();
-addEventListener('storage',e=>{if(e.key==='visable.preparation.v1')$('notice').textContent=text('다른 탭에서 저장 자료가 변경되었어요. 다시 열어 확인하세요.','Saved tasks changed in another tab. Reopen to refresh.');});
+addEventListener('storage',e=>{if(e.key==='visable.preparation.v1'||e.key==='visable.my-stay.v1'||e.key==='paradisoReminders')$('notice').textContent=text('다른 탭에서 저장 자료가 변경되었어요. 다시 열어 확인하세요.','Saved tasks changed in another tab. Reopen to refresh.');});
 })();

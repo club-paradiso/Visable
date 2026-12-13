@@ -164,7 +164,7 @@
     T = T || t;
     var want = code || currentLangCode();
     var cur = langOptions().filter(function (o) { return o.code === want; })[0] || langOptions()[0];
-    return '<button type="button" class="cs-lang ' + (cls || '') + '" data-cs-lang-open aria-haspopup="dialog" aria-expanded="false" aria-controls="csLangDialog" aria-label="' + esc(T('language')) + ': ' + esc(cur.name) + '"><span class="cs-lang-code" aria-hidden="true">' + esc(cur.short) + '</span><span class="cs-lang-name" lang="' + esc(cur.html) + '">' + esc(cur.name) + '</span></button>';
+    return '<button type="button" class="cs-lang ' + (cls || '') + '" data-cs-lang-open aria-haspopup="dialog" aria-expanded="false" aria-controls="csLangDialog" aria-label="' + esc(T('language')) + ' · ' + esc(cur.short) + ' ' + esc(cur.name) + '"><span class="cs-lang-code" aria-hidden="true">' + esc(cur.short) + '</span><span class="cs-lang-name" lang="' + esc(cur.html) + '">' + esc(cur.name) + '</span></button>';
   }
   function brightnessButton(cls, T) {
     var label = esc((T || t)('theme'));
@@ -332,6 +332,7 @@
     var directory = root.querySelector('.cs-directory');
     if (!directory) return;
     var input = directory.querySelector('[data-cs-tool-filter]'), group = 'all';
+    var extraFilter = window.VisableDiscovery?.bind(directory), extraLinks = [];
     var counter = document.createElement('p');
     counter.className = 'cs-result-count';
     directory.querySelector('.cs-directory-controls').appendChild(counter);
@@ -374,7 +375,12 @@
     empty.after(resetAllButton);
     var STORE = 'visable.tools-directory';
     function save() {
-      try { sessionStorage.setItem(STORE, JSON.stringify({ open: directory.open, q: input.value, g: group })); } catch (e) {}
+      // Store only short catalogue words needed to restore a filter on Back.
+      // A pasted identifier, an address or an unmatched query stays in the input.
+      var value = input.value.trim(), terms = value.split(/\s+/).map(normalized).filter(Boolean);
+      var safe = value.length <= 40 && !/[^\p{L}\p{M}\s-]/u.test(value) && terms.length <= 4 &&
+        index.some(function (entry) { return terms.every(function (word) { return entry.includes(word); }); });
+      try { sessionStorage.setItem(STORE, JSON.stringify({ open: directory.open, q: safe ? value : '', g: group })); } catch (e) {}
     }
     function filter() {
       var words = input.value.trim().split(/\s+/).map(normalized).filter(Boolean);
@@ -385,14 +391,16 @@
         tile.hidden = !match;
         if (match) count++;
       });
+      extraLinks = extraFilter ? extraFilter(input.value, group) : [];
+      count += extraLinks.length;
       empty.hidden = count > 0;
       resetAllButton.hidden = !compact && group === 'all';
-      var countText = lang() === 'ko' ? count + '개 도구' : count + ' services';
+      var countText = lang() === 'ko' ? count + '개 도구' : (lang()==='en' ? count+' services' : t('allTools')+' · '+count);
       counter.textContent = countText;
       status.textContent = countText;
       save();
     }
-    function visibleTiles() { return tiles.filter(function (tile) { return !tile.hidden; }); }
+    function visibleTiles() { return Array.from(directory.querySelectorAll('.cs-service-grid :is(.cs-service,.vs-destination):not([hidden])')); }
     function resetTools() {
       input.value = '';
       group = 'all';
@@ -436,7 +444,14 @@
     // summary, a catalogue search or a direct #csTools link opens it.
     // The active header reserves its space for language and brightness controls.
     // A language re-render preserves the visitor's intentional expansion.
-    directory.addEventListener('toggle', function () { syncDirectoryLink(); save(); });
+    directory.addEventListener('toggle', function () {
+      if (!directory.open && location.hash === '#tools') {
+        root.classList.remove('cs-catalogue');
+        history.replaceState(history.state,'',location.pathname + location.search);
+        document.dispatchEvent(new CustomEvent('visable:home-mounted'));
+      }
+      syncDirectoryLink(); save();
+    });
     // Coming back from a tool with the Back button restores the open state, the
     // typed words and the selected group within this tab.
     // Only on Back/Forward: a fresh visit or reload still starts collapsed.
@@ -465,7 +480,14 @@
   }
   function openDirectoryForHash() {
     var directory = directoryEl();
-    if (directory && window.location.hash === '#csTools') { directory.open = true; syncDirectoryLink(); }
+    if (!directory) return;
+    var focused = location.hash === '#tools';
+    root.classList.toggle('cs-catalogue', focused);
+    if (focused || location.hash === '#csTools') {
+      directory.open = true;
+      syncDirectoryLink();
+      if (focused) directory.querySelector('summary').focus({preventScroll:true});
+    }
   }
   function toggleDirectory(open) {
     var directory = directoryEl();
@@ -578,7 +600,23 @@
     bindReading(host, link);
   }
   function openPreparationTool() {
-    var tool = location.hash === '#prepare-office' ? 'office' : location.hash === '#prepare-visit' ? 'reservation' : '';
+    if (location.hash === '#stay-path' && document.body.classList.contains('landing')) {
+      try {
+        var path = JSON.parse(sessionStorage.getItem('visable.path.once') || 'null');
+        sessionStorage.removeItem('visable.path.once');
+        history.replaceState(history.state,'',location.pathname+location.search);
+        if (path && Number.isFinite(path.at) && Date.now() >= path.at && Date.now()-path.at < 60000 &&
+          window.VisablePrep?.code(path.current) && path.target && window.VisablePrep.code(path.target)) {
+          var value = (path.current ? path.current+' → ' : '')+path.target+' 체류자격 변경';
+          searchFromHome(value);
+          return;
+        }
+      } catch (e) { /* Expired or unavailable. Let the user choose afresh. */ }
+      showDirectory();
+      return;
+    }
+    var tool = location.hash === '#prepare-office' ? 'office' : location.hash === '#prepare-visit' ? 'reservation' :
+      location.hash === '#prepare-reminders' ? 'reminders' : '';
     if (!tool || !document.body.classList.contains('landing')) return;
     var button = el('.cs-tools-core [data-cs-tool="' + tool + '"]');
     if (!button) return;
@@ -676,7 +714,7 @@
     ctx = ctx || {};
     var langHtml = ctx.langButton || langButton('cs-lang-home', ctx.langCode, T);
     var sourceLinksHtml = '<a href="' + VISA_PDF + '" target="_blank" rel="noopener">' + esc(T('visa')) + ' PDF</a> · <a href="' + STAY_PDF + '" target="_blank" rel="noopener">' + esc(T('stay')) + ' PDF</a>';
-    return '<header class="cs-nav"><a class="cs-mobile-prep" href="prepare.html">' + esc(T('prepTitle')) + '</a><a class="cs-brand" href="./" aria-label="Visable"><img src="assets/brand/logos/visable-wordmark-blue.svg" width="4097" height="1233" alt="Visable"></a>' +
+    return '<header class="cs-nav"><a class="cs-brand" href="./" aria-label="Visable"><img src="assets/brand/logos/visable-wordmark-blue.svg" width="4097" height="1233" alt="Visable"></a>' +
       '<nav aria-label="' + esc(T('about')) + '"><button type="button" data-cs-focus>' + esc(T('search')) + '</button><a href="form-helper.html">' + esc(T('forms')) + '</a><a href="#civic-about">' + esc(T('about')) + '</a>' +
       '<span class="cs-languages">' + langHtml + brightnessButton('cs-theme-home', T) + '</span></nav></header>' +
       '<main class="cs-home"><section class="cs-hero"><h1>' + esc(T('title')).replace(/&lt;(\/?em)&gt;/g, '<$1>') + '</h1><p id="civicSearchSub">' + esc(T('sub')) + '</p>' +
@@ -693,7 +731,8 @@
       '<div class="cs-examples" role="group" aria-labelledby="csExamplesLabel"><span class="cs-examples-label" id="csExamplesLabel">' + esc(T('examples')) + '</span>' +
       EXAMPLES.map(function (ex) { return '<button type="button" data-cs-query="' + esc(ex[0]) + '">' + icon('search') + '<span>' + esc(T(ex[1])) + '</span></button>'; }).join('') +
       '<a class="cs-example-link" href="form-helper.html">' + icon('file-text') + '<span>' + esc(T('exForms')) + '</span></a></div>' +
-      '</details>' + directoryHtml(T) + '</div></section>' + preparationHtml(T, ctx.langCode) +
+      '</details>' + directoryHtml(T) + '</div></section>' +
+      '<nav class="vs-service-nav" data-vs-service-nav aria-label="Visable"><a href="index.html">검색</a><a href="ai.html">Waymaker</a><a class="cs-mobile-prep" href="prepare.html">내 체류</a><a href="index.html#tools">도구</a></nav>' + preparationHtml(T, ctx.langCode) +
       '<section class="cs-tools cs-tools-core" aria-labelledby="csCoreTitle"><h2 id="csCoreTitle">' + esc(T('coreTools')) + '</h2><div class="cs-tool-grid">' +
       toolLink(T, 'form-helper.html', 'file-text', 'paperwork', 'paperworkSub', ' data-cs-tool="forms"') +
       toolButton(T, 'data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog" data-cs-tool="reminders"', 'calendar-days', 'reminders', 'remindersSub') +
@@ -826,14 +865,14 @@
   }
   function optionHtml(item, i, query) {
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
-    var labelLang = item.kind === 'tool' ? '' : ' lang="' + (item.labelLang === 'ko' ? 'ko' : 'en') + '"';
+    var labelLang = ['tool','destination'].includes(item.kind) ? '' : ' lang="' + (item.labelLang === 'ko' ? 'ko' : 'en') + '"';
     var sub = (item.sub || []).map(function (s) { return esc(fmt(t(s.key), s.vars)); }).filter(Boolean).join(' · ');
     if (askBeforeWorkplace(item, query) && window.VisableEasyText) {
       label += '?';
       sub = esc(window.VisableEasyText(currentLangCode(), 'jobQ'));
     }
     // Phones fold the type badge into the sub line, so a row is one label and one quiet line.
-    var kindText = esc(t(KIND_KEY[item.kind] || 'kindTool'));
+    var kindText = esc(item.kind === 'document' ? window.VisableJourneyText().docs : t(KIND_KEY[item.kind] || 'kindTool'));
     var subHtml = '<span class="cs-sug-sub"><span class="cs-sug-kind-inline">' + kindText + '</span>' + (sub ? '<span class="cs-sug-sep" aria-hidden="true"> · </span>' + sub : '') + '</span>';
     var attrs = item.kind === 'tool' ? toolActionAttrs(item) : '';
     return '<li id="civicSuggest-' + i + '" class="cs-sug" role="option" aria-selected="false" data-cs-sug="' + i + '" data-kind="' + esc(item.kind) + '" data-match="' + esc(item.match) + '"' + attrs + '>' +
@@ -907,6 +946,8 @@
     if (!box.hidden && sugg.items.length && sugg.renderedKey === renderKey) return;
     var started = (window.performance && performance.now) ? performance.now() : Date.now();
     var result = engine.suggest(value, suggestIndex, { lang: lang(), limit: narrow() ? 6 : 7, translate: t });
+    window.VisableDiscovery?.suggest(value,result.items);
+    result.items = result.items.slice(0,narrow() ? 6 : 7);
     if (asksForDirectory(value)) {
       result.items = [{ kind: 'tool', tool: 'directory', labelKey: 'allTools', match: 'tool', sub: [{ key: 'directoryIntro' }] }];
       result.notes = [];
@@ -938,6 +979,12 @@
   function chooseSuggestion(i) {
     var item = sugg.items[i], input = el('#civicQuery');
     if (!item || !input) return;
+    if (item.kind === 'document' || item.kind === 'destination') {
+      closeSuggest();
+      closeSheet();
+      window.VisableDiscovery.choose(item,el('.cs-submit'));
+      return;
+    }
     if (item.kind === 'tool') {
       if (item.tool === 'directory') { showDirectory(); return; }
       closeSuggest();
@@ -1070,6 +1117,9 @@
     bindDictation();
     rotateExamples();
     bindDirectory();
+    window.VisableDocuments?.load().then(function () {
+      if (document.activeElement === el('#civicQuery')) { sugg.renderedKey = ''; scheduleSuggest(); }
+    }).catch(function () {});
     mountJourneySection();
   }
   // One main landmark per state: the civic shell is the main on the landing, the legacy
@@ -1092,6 +1142,7 @@
     root.setAttribute('data-cs-shell', homeLanguage);
     root.setAttribute('data-cs-hydrated', reuse ? 'reused' : 'rendered');
     bindHome();
+    document.dispatchEvent(new CustomEvent('visable:home-mounted'));
     var state = opts.keepJourney ? journey.state : 'CLOSED';
     setJourney(state, { scroll: false, focus: false, rerender: true });
   }
@@ -1381,6 +1432,11 @@
     journey: { open: openJourney, close: closeJourney, toggle: toggleJourney, state: function () { return journey.state; } },
     directory: { toggle: toggleDirectory, isOpen: function () { var d = directoryEl(); return !!(d && d.open); } },
     // Read-only view of the suggestion panel for tests and QA (no query text is kept anywhere else).
+    spelling: function (value) {
+      if (!suggestIndex || !window.VisableSearchSuggest) return;
+      return window.VisableSearchSuggest.suggest(value,suggestIndex,{lang:lang(),limit:4,translate:t})
+        .items.find(item=>item.match==='spelling');
+    },
     suggestions: { state: function () { return { ready: !!suggestIndex, failed: suggestFailed, count: sugg.items.length, active: sugg.active, renderMs: sugg.renderMs, items: sugg.items.map(function (i) { return { kind: i.kind, match: i.match, label: i.label || i.labelKey, query: i.query || null, href: i.href || null, action: i.action || null }; }) }; } }
   };
   // Pages (and the Node parity check) that have no landing DOM stop here: the API above is still published.

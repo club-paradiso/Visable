@@ -377,16 +377,16 @@ body[data-theme="dark"] .vt-mini[data-p="neon"],html[data-theme="dark"] .vt-mini
 :root[data-vt="neon"] body[data-theme="dark"] :is(.cs-submit,.sg-btn-primary):hover{box-shadow:0 0 0 1px #7FE8FF,0 0 34px rgba(127,232,255,.85)}
 
 /* ---- 6.6 Apply: cards and panels ----------------------------------------- */
-:root[data-vt] body :is(.cs-tool,.cs-service,.cs-directory,.sg-question,.sg-overview,.cs-suggest,.auto-list:not(:empty),.cs-lang-dialog,.vt-pop):not(#vt-a){
+:root[data-vt] body :is(.cs-tool,.cs-directory,.cs-suggest,.auto-list:not(:empty),.cs-lang-dialog,.vt-pop):not(#vt-a){
   background:var(--vf-card-bg);border:var(--vf-card-bd);border-radius:var(--vf-r-card);box-shadow:var(--vf-card-sh);
 }
-:root[data-vt="chrome"] body :is(.cs-tool,.cs-service,.cs-directory,.sg-question,.sg-overview,.cs-suggest,.vt-pop):not(#vt-a){-webkit-backdrop-filter:var(--vf-blur);backdrop-filter:var(--vf-blur)}
-:root[data-vt] body :is(a.cs-tool,button.cs-tool,a.cs-service,button.cs-service):not(#vt-a){margin:0;transition:transform .16s cubic-bezier(.2,.7,.3,1),box-shadow .16s ease,background-color .16s ease,border-color .16s ease}
-:root[data-vt] body :is(a.cs-tool,button.cs-tool,a.cs-service,button.cs-service):not(#vt-a):hover{transform:var(--vf-card-hover-tf);box-shadow:var(--vf-card-hover-sh);background:var(--vf-card-bg)}
-:root[data-vt="stamp"] body :is(a.cs-tool,button.cs-tool,a.cs-service,button.cs-service):not(#vt-a):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--vs-ac)}
+:root[data-vt="chrome"] body :is(.cs-tool,.cs-directory,.cs-suggest,.vt-pop):not(#vt-a){-webkit-backdrop-filter:var(--vf-blur);backdrop-filter:var(--vf-blur)}
+:root[data-vt] body :is(a.cs-tool,button.cs-tool):not(#vt-a){margin:0;transition:transform .16s cubic-bezier(.2,.7,.3,1),box-shadow .16s ease,background-color .16s ease,border-color .16s ease}
+:root[data-vt] body :is(a.cs-tool,button.cs-tool):not(#vt-a):hover{transform:var(--vf-card-hover-tf);box-shadow:var(--vf-card-hover-sh);background:var(--vf-card-bg)}
+:root[data-vt="stamp"] body :is(a.cs-tool,button.cs-tool):not(#vt-a):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--vs-ac)}
 
 /* ---- 6.7 Apply: controls (examples, options, chips, secondary buttons) --- */
-:root[data-vt] body :is(.cs-example-link,.cs-examples button,.sg-option,.sg-chip,.sg-btn:not(.sg-btn-primary),.cs-more,.cs-lang,.cs-theme-toggle,.cs-tool-search):not(#vt-a){
+:root[data-vt] body :is(.cs-example-link,.cs-examples button,.sg-option:not(.sb .sg-option),.sg-chip:not([aria-pressed="true"]),.sg-btn:not(.sg-btn-primary),.cs-more,.cs-lang,.cs-theme-toggle,.cs-tool-search):not(#vt-a){
   background:var(--vf-ctl-bg);border:var(--vf-ctl-bd);border-radius:var(--vf-r-ctl);box-shadow:none;
 }
 :root[data-vt] body :is(.cs-example-link,.cs-examples button,.sg-option,.sg-chip,.sg-btn,.cs-more,.cs-submit,.cs-lang,.cs-theme-toggle):not(#vt-a){transition:transform .16s cubic-bezier(.2,.7,.3,1),box-shadow .16s ease,background-color .16s ease,border-color .16s ease,filter .16s ease}

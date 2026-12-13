@@ -42,7 +42,7 @@
       closest: '현재 정보로는 {target} 안내와 가장 가까워 보여요.', exact: '{target} 기준으로 안내해요.', inherited: '{parent} 공통 기준이 적용돼요. 세부 유형에 따른 추가 조건은 확인하세요.',
       commonLead: '체류자격과 관계없이 같은 기준이 적용돼요.', commonLeadWithStatus: '{status}도 같은 공통 기준이 적용돼요.', commonKicker: '공통 절차',
       optionalStatus: '체류자격을 알려주기 (선택)', optionalStatusWhy: '체류자격을 알려주시면 해당되는 추가 서류와 조건을 함께 보여드려요.',
-      needStatusTitle: '{procedure}은(는) 체류자격에 따라 서류가 달라요', needStatusLead: '한 가지만 확인할게요.', pickCloser: '조금 더 구체적으로 골라 주세요.',
+      needStatusTitle: '체류자격에 따라 필요한 서류가 달라요', needStatusLead: '한 가지만 확인할게요.', pickCloser: '조금 더 구체적으로 골라 주세요.',
       unresolvedTitle: '정확한 세부유형을 아직 확인하지 못했어요',
       unresolvedBody: '아래 유형 중 하나에 해당할 수 있어요. 각 유형의 근거를 확인하거나, 외국인등록증의 체류자격란(예: F-1-5)으로 다시 검색해 보세요.',
       candidates: '가능한 유형', sourceOnlyTitle: '정리된 안내가 아직 없어요', sourceOnlyBody: '이 항목은 공식 원문으로만 확인할 수 있어요. 원문 페이지를 열어 확인하세요.',
@@ -1037,7 +1037,8 @@
         renderWaymaker(model, step);
     }
     var head = '<section class="sg-answer sg-need-status" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(tr(lang, 'needStatusTitle', { procedure: model.procedureLabel })) + '</h2>' +
-      '<p class="sg-lead">' + esc(step.registry ? L(lang, step.registry, 'basis') : tr(lang, 'needStatusLead')) + '</p></section>';
+      (step.registry && model.procedure === 'extension' ? '<details class="sg-basis"><summary>' + esc(tr(lang, 'source')) + '</summary><p class="sg-lead">' + esc(L(lang, step.registry, 'basis')) + '</p></details>' :
+        '<p class="sg-lead">' + esc(step.registry ? L(lang, step.registry, 'basis') : tr(lang, 'needStatusLead')) + '</p>') + '</section>';
     return head + renderQuestion(step, model, state) + renderWaymaker(model, step);
   }
 
@@ -1160,6 +1161,8 @@
     var body = details.length ? '<dl class="sg-doc-meta">' + details.map(function (p) { return '<div><dt>' + esc(p[0]) + '</dt><dd' + koIf(lang, p[1]) + '>' + esc(p[1]) + '</dd></div>'; }).join('') + '</dl>' : '';
     var head = '<span class="sg-doc-main"><span class="sg-doc-name">' + esc(name) + '</span>' + sub + (form ? '<span class="sg-doc-form' + (prep.kind === 'PREPARATION_RECOMMENDATION' ? ' sg-doc-form-rec' : '') + '" data-sg-form-kind="' + prep.kind + '">' + esc(form) + '</span>' : '') + (d.adminNote ? '<span class="sg-doc-tag">' + esc(tr(lang, 'grpAdmin')) + '</span>' : '') + '</span>';
     var line = who.length || cond ? '<span class="sg-doc-line">' + cond + who.join('') + '</span>' : '';
+    var ref = root.VisableDocuments?.id(d.ref);
+    if (ref && root.VisableJourneyText) body += '<button type="button" class="vs-doc-open" data-library="'+esc(ref)+'">'+esc(root.VisableJourneyText().docs)+'</button>';
     if (!body && !alts) return '<li class="sg-doc"><div class="sg-doc-row">' + head + line + '</div></li>';
     return '<li class="sg-doc"><details class="sg-doc-details"><summary class="sg-doc-row">' + head + line + '</summary>' + alts + body + '</details></li>';
   }
@@ -1194,12 +1197,19 @@
 
   function renderFacts(model) {
     var lang = model.lang; var e = model.entry; var rows = [];
-    if (e && e.period_ko) rows.push([tr(lang, 'period'), L(lang, e, 'period')]);
+    // Period can be a second, near-identical table of course durations.
+    // Never fold the deadline, filing channel, applicant or a restriction.
+    var period = e && e.period_ko && L(lang, e, 'period');
+    var folded = period && !e.timing_ko && model.procedure === 'extension' &&
+      /^D-2(?:-|$)/.test(model.status || '') && L(lang, e, 'summary').length > 80;
+    if (period && !folded) rows.push([tr(lang, 'period'), period]);
     if (e && e.timing_ko) rows.push([tr(lang, 'timing'), L(lang, e, 'timing')]);
     if (e && e.channel_ko) rows.push([tr(lang, 'channel'), L(lang, e, 'channel')]);
     if (e && e.filer) rows.push([tr(lang, 'filer'), tr(lang, 'roles')[e.filer] || e.filer]);
-    if (!rows.length) return '';
-    return '<dl class="sg-facts">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
+    var extra = folded ? '<details class="sg-duration"><summary>' + esc(tr(lang, 'period')) +
+      '</summary><p>' + esc(period) + '</p></details>' : '';
+    if (!rows.length) return extra;
+    return extra + '<dl class="sg-facts">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
   }
 
   function feeAmountLine(lang, f) {
@@ -1677,6 +1687,11 @@
       var open = !!state.fullOpen;
       html += '<div class="sg-full" id="sgFull"' + (open ? '' : ' hidden') + '>' + body + '</div>';
     } else html += body;
+    if (bundle.missingAnnotations && model.procedure) {
+      html += '<p class="sg-warn" role="status">' + esc(lang === 'ko'
+        ? '지역별 안내나 매뉴얼 변경 알림을 불러오지 못했어요. 신청 전에 공식 원문과 관할 기관에 확인하세요.'
+        : 'Local guidance or manual updates could not load. Check the official text and your local office before applying.') + '</p>';
+    }
     html += renderManualUpdates(model, step, lang, bundle);
     html += renderDisclaimer(lang, bundle);
     model.quick = quick ? quick.model : null;
@@ -1737,22 +1752,36 @@
   // Korean; every other locale gets English rather than untranslated Korean.
   function lang() { var l = String(document.documentElement.lang || 'ko').toLowerCase(); return l === 'ko' || l.indexOf('ko-') === 0 ? 'ko' : 'en'; }
   function track(event, props) { try { if (root.PARADISO_ANALYTICS && typeof root.PARADISO_ANALYTICS.track === 'function') root.PARADISO_ANALYTICS.track(event, props || {}); } catch (e) { /* analytics never breaks guidance */ } }
+  // Independent reads begin together only after a search. Wait for the
+  // annotations before publishing a result to avoid a flash of advice that
+  // omits pending revisions. A hung optional read has a bounded lifetime.
+  function requestData(path, optional) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, optional ? 4500 : 25000);
+    return fetch('data/'+path, { signal:controller.signal })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .catch(function (e) { if (optional) return null; throw e; })
+      .finally(function () { clearTimeout(timer); });
+  }
   function load() {
     if (bundle) return Promise.resolve(bundle);
     if (loadPromise) return loadPromise;
-    loadPromise = fetch('data/status-guidance-202609.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (b) {
-      rawBundle = b;
-      bundle = applySchedules(b, Date.now());
+    loadPromise = Promise.all([
+      requestData('status-guidance-202609.json',false),
+      requestData('local-practice-202609.json',true),
+      requestData('manual-updates/pending_revisions.json',true)
+    ]).then(function (data) {
+      rawBundle = data[0];
+      if (data[1]) rawBundle.local_practice = data[1];
+      if (data[2]) rawBundle.manual_updates = data[2];
+      rawBundle.missingAnnotations = !data[1] || !data[2];
+      bundle = applySchedules(rawBundle, Date.now());
       watchSchedules();
-      // Local practice is optional: the national baseline never waits for it.
-      return fetch('data/local-practice-202609.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (lp) {
-        if (lp) bundle.local_practice = lp;
-        // Newer-manual notices are optional too: the reviewed guidance never waits for them.
-        return fetch('data/manual-updates/pending_revisions.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (mu) { if (mu) bundle.manual_updates = mu; return bundle; });
-      });
+      return bundle;
     }).catch(function (e) { loadPromise = null; throw e; });
     return loadPromise;
   }
+  api.prepare = function () { load().catch(function () { /* show the existing failure view on demand */ }); };
   function ensureHost() {
     if (host && host.isConnected) return host;
     host = document.getElementById('statusGuidance');
@@ -1784,6 +1813,7 @@
     try {
       var key = storageKey(state.query, true);
       if (!key) return;
+      state.entryKey = history.state?.sgKey;
       sessionStorage.setItem(key, JSON.stringify(Object.assign(snapshot(), {
         history: state.history.slice(-24), office: state.office || null, fullOpen: !!state.fullOpen, at: Date.now()
       })));
@@ -1845,6 +1875,15 @@
     // The result page's document heading: the legacy hero h1 is hidden once a search runs,
     // so the guidance names the page (screen-reader only); the answer title is the h2 below it.
     h.innerHTML = '<h1 id="sgHeading" class="sg-sr">' + esc(tr(state.lang, 'answerTitle')) + ' · ' + esc(state.query) + '</h1>' + out.html;
+    root.VisableDiscovery?.render(h,state,step);
+    if (step.dimension === '__procedure') root.VisableStatusBrowser?.mount(h,out.model,bundle);
+    if (history.state?.sgDetail && state.history.length && !h.querySelector('[data-sg-action="back"]')) {
+      var back = document.createElement('button');
+      back.type = 'button'; back.className = 'sg-link sg-return';
+      back.textContent = tr(state.lang, 'back');
+      back.dataset.sgAction = 'back';
+      h.querySelector('.sg-interp')?.prepend(back);
+    }
     // Content language of the block; on an RTL page the Korean/English guidance keeps LTR order.
     h.setAttribute('lang', state.lang);
     if (document.documentElement.dir === 'rtl') h.setAttribute('dir', 'ltr'); else h.removeAttribute('dir');
@@ -1968,6 +2007,15 @@
     if (!state) return;
     if (action === 'answer') {
       var dim = btn.getAttribute('data-sg-dim'); var val = btn.getAttribute('data-sg-value');
+      // Let browser Back return to this result list. Keep the public code
+      // or opaque search key. Each child gets a fresh, tab-scoped answer key.
+      if (dim === '__procedure' && btn.closest('.sb') && state.entryKey) {
+        try {
+          var child = Object.assign({},history.state,{sgDetail:true});
+          ['sgKey','sgPanel','sgY','sgGroup','sgMore','sgRow'].forEach(function (k) { delete child[k]; });
+          history.pushState(child,'');
+        } catch (e) { /* on-page back remains available */ }
+      }
       state.history.push(snapshot());
       state.variant = null;
       if (dim === '__procedure') state.procedure = val;
@@ -1977,6 +2025,7 @@
       else { delete state.answers['__suggest_' + dim]; state.answers[dim] = val; if (dim === 'current_status') delete state.answers.__ask_current_status; }
       render(true); return;
     }
+    if (action === 'back' && history.state?.sgDetail && state.history.length === 1) { history.back(); return; }
     if (action === 'back') { var prev = state.history.pop(); if (prev) { state.answers = prev.answers; state.procedure = prev.procedure; state.status = prev.status; state.variant = prev.variant || null; state.askStatus = !!prev.askStatus; } render(true); return; }
     if (action === 'reopen') {
       var d = btn.getAttribute('data-sg-dim');
@@ -2091,6 +2140,12 @@
   });
   document.addEventListener('paradiso:results-rendered', function (event) { legacyDirty = true; document.body.removeAttribute('data-legacy-card'); var q = event.detail && event.detail.query; if (state && bundle && String(q || '').trim() === state.query && lastQuery === state.query) { render(false); return; } start(q); });
   document.addEventListener('paradiso:landing-reset', function () { state = null; lastQuery = ''; if (host) host.innerHTML = ''; document.body.removeAttribute('data-sg-kind'); document.body.removeAttribute('data-sg-legacy'); document.body.removeAttribute('data-sg-state'); document.body.removeAttribute('data-legacy-card'); });
+  window.addEventListener('popstate', function () {
+    // The shared router owns a changed query. It does not re-render the
+    // same-query list/detail pair, so handle those local moves here.
+    if (state && state.query === root.ParadisoUnifiedSearch?.currentQuery() &&
+        state.entryKey !== history.state?.sgKey && history.state?.sgKey) start(state.query);
+  });
   window.addEventListener('paradiso-language-applied', function () { if (state && bundle) render(false); });
   if (document.body.classList.contains('searched')) { var q0 = document.getElementById('q'); if (q0 && q0.value) start(q0.value); }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

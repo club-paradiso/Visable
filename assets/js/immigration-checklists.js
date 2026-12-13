@@ -640,10 +640,10 @@ function card(original) {
     : (lang === 'en' ? 'Source Edition' : lang === 'zh-CN' ? '官方汇编版' : '원문 편집본');
   append(right, [element('span', 'chip', chipText)]);
 
-  // Maintainer button: Accessible name contains "문구 편집" for E2E tests and maintainers
-  var btn = element('button', 'outline-button', lang === 'en' ? 'Edit Copy' : '워딩 수정');
+  // Editing is local. Never imply a change to the official checklist.
+  var btn = element('button', 'outline-button', lang === 'en' ? 'Edit copy' : lang === 'zh-CN' ? '编辑副本' : '문구 편집');
   btn.type = 'button';
-  btn.setAttribute('aria-label', item.status_code + ' ' + item.scenario + ' 문구 편집');
+  btn.setAttribute('aria-label', btn.textContent + ' · ' + item.status_code + ' ' + item.scenario);
   btn.addEventListener('click', function () { openEditor(original); });
   right.appendChild(btn);
 
@@ -683,7 +683,7 @@ function card(original) {
     : '맞춤 체크리스트로 열기 →';
   var quickBtn = element('button', 'card-quick-cta', quickBtnText);
   quickBtn.type = 'button';
-  quickBtn.setAttribute('aria-label', item.status_code + ' ' + item.scenario + ' 맞춤 체크리스트 열기');
+  quickBtn.setAttribute('aria-label', quickBtnText + ' · ' + item.status_code + ' ' + item.scenario);
   quickBtn.addEventListener('click', function () {
     state.status_code = item.status_code;
     state.selected_item = item;

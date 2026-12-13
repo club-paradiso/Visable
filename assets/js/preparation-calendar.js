@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {{id:string, date:string, type:string, memo?:string}} CalendarItem */
+/** @typedef {{id:string, date:string, type:string, memo?:string,alarm?:number}} CalendarItem */
 /** @param {string} iso */
 function validCalendarDay(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso < '0001-01-01' || iso > '9999-12-30') return false;
@@ -48,7 +48,11 @@ function createVisableCalendar(typeLabel, rtx) {
       'DTSTART;VALUE=DATE:' + d,
       'DTEND;VALUE=DATE:' + dEnd,
       'SUMMARY:' + summary,
-      'DESCRIPTION:' + rtx('reminderCalendarDesc', 'Visable 기한 알림'),
+      'DESCRIPTION:' + rtx('reminderCalendarDesc', 'Visable 기한 알림')
+    ];
+    // Existing tools retain their two original alerts. My Stay's explicit
+    // choice is a single offset, with 0 meaning no requested alarm.
+    if (item.alarm === undefined) lines.push(
       'BEGIN:VALARM',
       'TRIGGER:-P7D',
       'ACTION:DISPLAY',
@@ -58,10 +62,12 @@ function createVisableCalendar(typeLabel, rtx) {
       'TRIGGER:-P1D',
       'ACTION:DISPLAY',
       'DESCRIPTION:' + summary + ' ' + rtx('reminderBefore1', '(1일 전)'),
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ];
+      'END:VALARM'
+    );
+    else if (Number.isInteger(item.alarm) && item.alarm>0 && item.alarm<=90) {
+      lines.push('BEGIN:VALARM','TRIGGER:-P'+item.alarm+'D','ACTION:DISPLAY','DESCRIPTION:'+summary,'END:VALARM');
+    }
+    lines.push('END:VEVENT','END:VCALENDAR');
     return lines.join('\r\n');
   }
   /** @param {CalendarItem} item */
@@ -70,7 +76,7 @@ function createVisableCalendar(typeLabel, rtx) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'paradiso-reminder-' + item.date + '.ics';
+    a.download = item.alarm === undefined ? 'paradiso-reminder-' + item.date + '.ics' : 'visable-calendar.ics';
     document.body.appendChild(a);
     try { a.click(); } finally {
       a.remove();

@@ -439,18 +439,85 @@ window.verifyFaqWithAi = function(visaCode, question) {
         : `[법령 진위여부 검증 요청]\n다음 상황/질문에 대한 2026년 출입국관리법 및 사증/체류 매뉴얼의 정확한 법적 근거와 원문 규정을 확인해 주십시오.\n\n검증 대상: ${question}`;
     setTimeout(() => { const btn = document.querySelector('.ai-action-btn[data-type="analyze"]'); if(btn) btn.click(); }, 150);
 };
+// The catalogue and each status share these records. Search only in the loaded
+// public data. A search never sends any part of the query to Waymaker.
 function openFaqModal(visaCode) {
-    const visa = VISA_DATA.find(v => v.code === visaCode);
-    if (!visa || !visa.faq) return;
-    document.getElementById('faqModalTitle').innerHTML = currentLanguage === 'zh-CN' ? `${escapeHtml(visa.code)} 常见问题` : currentLanguage === 'en' ? `${escapeHtml(visa.code)} FAQ` : `${escapeHtml(visa.code)} 자주 묻는 질문`;
-    const pairs = visa.faq.split(/Q:\s*/).filter(Boolean);
-    const html = pairs.map(p => {
-        const parts = p.split(/A:\s*/); const q = parts[0].trim(); const a = (parts[1] || '').trim();
-        const verifyLabel = currentLanguage === 'zh-CN' ? 'AI 事实核查（核对法令/手册依据）' : currentLanguage === 'en' ? 'AI fact-check with legal/manual sources' : 'AI 팩트체크 (법령/매뉴얼 근거 확인)';
-        return `<div class="faq-item"><div class="faq-q">Q. ${escapeHtml(q)}</div><div class="faq-a">${escapeHtml(a).replace(/\n/g, '<br>')}<div style="margin-top:0.85rem; text-align:right; border-top:1px dashed var(--bd2); padding-top:0.6rem;"><button type="button" class="cb" style="color:var(--ac); border-color:var(--ac);" data-action="verify-faq" data-vcode="${escapeHtml(visa.code)}" data-q="${escapeHtml(q).replace(/'/g,"\\'").replace(/"/g,"&quot;")}">🤖 ${escapeHtml(verifyLabel)}</button></div></div></div>`;
-    }).join('');
-    document.getElementById('faqModalBody').innerHTML = html || `<div class="text-desc">${currentLanguage === 'zh-CN' ? '暂无已登记的常见问题。' : currentLanguage === 'en' ? 'No registered FAQ entries.' : '등록된 자주 묻는 질문이 없습니다.'}</div>`;
+    const all = !visaCode;
+    const visas = VISA_DATA.filter(v => v.faq && (all || v.code === visaCode));
+    const body = document.getElementById('faqModalBody');
+    const copy = window.VisableJourneyText?.() || {search:'Search',more:'More',source:'Sources'};
+    const rows = [];
+    for (const v of visas) {
+        for (const pair of v.faq.split(/Q:\s*/)) {
+            const [question, answer] = pair.split(/A:\s*/);
+            if (!question?.trim()) continue;
+            // Some editions only have a dated notice. Keep it under the
+            // status it came from, without inventing a question or an answer.
+            rows.push({code:v.code, name:getLocalizedVisaName(v),
+                question:answer ? question.trim() : v.code,
+                answer:(answer || question).trim(), note:!answer});
+        }
+    }
+    function add(parent, tag, text, cls) {
+        const el = document.createElement(tag);
+        if (text) el.textContent = text;
+        if (cls) el.className = cls;
+        parent.append(el);
+        return el;
+    }
+    const normalize = text => text.normalize('NFKC').toLowerCase().replace(/[\s‐‑–—-]/g,'');
+    document.getElementById('faqModalTitle').textContent = (all ? '' : visaCode + ' · ') + tx('faqModalTitle');
+    body.replaceChildren();
+    body.removeAttribute('aria-live');
+    const field = add(body,'input',null,'vs-faq-input');
+    field.type='search';
+    field.placeholder=copy.search+' · FAQ';
+    field.autocomplete='off';
+    field.setAttribute('aria-label',field.placeholder);
+    const info = add(body,'p',null,'vs-faq-total');
+    info.setAttribute('role','status');
+    const list = add(body,'div',null,'vs-faq-list');
+    const more = add(body,'button',copy.more,'cb');
+    more.type='button';
+    const master = add(body,'a','FAQ · '+copy.source,'vs-faq-sources');
+    master.href='manual.html?lang='+encodeURIComponent(document.documentElement.lang);
+    const verification = currentLanguage === 'ko' ? 'Waymaker로 근거 확인' : 'Waymaker · '+copy.source;
+    let matches, shown;
+    function batch(focus) {
+        const next = matches.slice(shown,shown+12);
+        let first;
+        for (const row of next) {
+            const entry = add(list,'details',null,'faq-item');
+            const summary = add(entry,'summary',null,'faq-q');
+            if (!first) first = summary;
+            if (all) add(summary,'bdi',row.code + ' · '+row.name);
+            add(summary,'span',row.question).lang='ko';
+            const answer = add(entry,'div',null,'faq-a');
+            add(answer,'p',row.answer).lang='ko';
+            if (row.note) continue;
+            const verify = add(answer,'button',verification,'cb');
+            verify.type='button';
+            verify.dataset.action='verify-faq';
+            verify.dataset.vcode=row.code;
+            verify.dataset.q=row.question;
+        }
+        shown+=next.length;
+        more.hidden = shown>=matches.length;
+        if (focus) first?.focus();
+    }
+    function filter() {
+        const q = normalize(field.value);
+        matches = rows.filter(row=>[row.code,row.name,row.question,row.answer].some(value=>normalize(value||'').includes(q)));
+        info.textContent=matches.length ? 'FAQ · '+matches.length : tx('resultEmptyTitle');
+        shown=0;
+        list.replaceChildren();
+        batch(false);
+    }
+    field.addEventListener('input',filter);
+    more.addEventListener('click',()=>batch(true));
+    filter();
     openModal('faqModalOverlay');
+    body.scrollTop=0;
 }
 
 function fallbackCopy(text) {
@@ -811,7 +878,8 @@ let documentHelpLastTrigger = null;
 
 async function loadDocumentHelp() {
     try {
-        const json = await Visable.data.fetchJson(Visable.data.DATA_PATHS.documentHelp).catch(() => null);
+        const json = await (window.VisableDocuments?.help() ||
+            Visable.data.fetchJson(Visable.data.DATA_PATHS.documentHelp)).catch(() => null);
         if (!json) return;
         if (!Array.isArray(json) || !window.ParadisoDocumentHelp) return;
         documentHelpData = json;

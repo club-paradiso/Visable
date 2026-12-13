@@ -77,6 +77,12 @@ var VisablePrep = (() => {
     return Array.from(records.values(),({task:{id,procedure,current,target,stage}})=>({id,procedure,current,target,stage}))
       .sort((a,b)=>Number(b.id===active)-Number(a.id===active));
   }
+  // Read a fresh projection for the dashboard without changing active task
+  // or exposing document checks to the other service entry points.
+  function calendarTasks(){
+    init();
+    return Array.from(records.values(),({task:{id,procedure,date,kind,stage}})=>({id,procedure,date,kind,stage}));
+  }
   function saveTab(){
     try {
       const tasks=Array.from(records.values()).filter(r=>!r.persistent).map(r=>r.task);
@@ -137,5 +143,5 @@ var VisablePrep = (() => {
     });
   }
   function reload(){if(error==="session")return;records.clear();unknown.clear();active="";loaded=false;error="";init();}
-  return Object.freeze({reload,codes:Object.freeze(codes),procedure,code,statusKind,summary,add,get,select,put,remove,erase,review,error:()=>error});
+  return Object.freeze({reload,calendarTasks,codes:Object.freeze(codes),procedure,code,statusKind,summary,add,get,select,put,remove,erase,review,error:()=>error});
 })();

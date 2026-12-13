@@ -116,7 +116,7 @@
       langBtn.innerHTML = '<span class="nh-lang-code" aria-hidden="true">' + esc(LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + '</span>' +
         '<span class="nh-lang-name">' + esc(LANG_LABEL[selectedLocale] || selectedLocale) + '</span>';
       langBtn.setAttribute('data-s2t', 'off');
-      langBtn.setAttribute('aria-label', pick({ ko: '언어 선택', en: 'Choose language', 'zh-CN': '选择语言' }) + ' · ' + (LANG_LABEL[selectedLocale] || selectedLocale));
+      langBtn.setAttribute('aria-label', pick({ ko: '언어 선택', en: 'Choose language', 'zh-CN': '选择语言' }) + ' · ' + (LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + ' ' + (LANG_LABEL[selectedLocale] || selectedLocale));
     }
     renderLangMenu();
     updateLangNote(selectedLocale);

@@ -1,0 +1,171 @@
+/* Presentation for a status without a selected procedure. The resolver still
+   owns eligibility, lifecycle, documents, warnings and every procedure choice.
+   Only small UI enums and offsets enter history. Never persist the filter text. */
+(function () {
+  'use strict';
+  const types = {
+    ko:'세부 유형',en:'Subtypes','zh-CN':'细分类别','zh-TW':'細分類別',vi:'Loại chi tiết',id:'Subjenis',
+    ja:'詳細区分',tl:'Mga uri',ru:'Подтипы',ar:'أنواع فرعية',fr:'Sous-types',es:'Subtipos',
+    de:'Unterarten',tr:'Alt türler',uk:'Підтипи'
+  };
+  const locale = () => document.documentElement.lang;
+  const localized = (item,key,lang) => item[key+'_'+lang] || item[key+'_ko'] || '';
+  const replace = values => {
+    try { history.replaceState({...history.state,...values},''); } catch { /* private browsing */ }
+  };
+  function el(parent,tag,text,cls) {
+    const item=document.createElement(tag);
+    if (text) item.textContent=text;
+    if (cls) item.className=cls;
+    parent.append(item);
+    return item;
+  }
+  function button(parent,text,cls) {
+    const b=el(parent,'button',text,cls);b.type='button';return b;
+  }
+  function link(parent,text,url) {
+    const a=el(parent,'a',text,'sb-row');
+    a.href=url;
+    return a;
+  }
+  function makeTypes(panel,code,children,bundle,lang,copy) {
+    const group=bundle.families[code]?.dimensions?.[0];
+    const prompt=group && localized(group,'question',lang);
+    el(panel,'h3',prompt || code+' · '+(types[locale()]||types.en));
+    const hint=window.PrepScope?.copy(locale())?.hint;
+    if (hint) {
+      const p=el(panel,'p',hint+' ','sg-muted');
+      p.dir='auto';p.lang=locale();
+      link(p,'1345','tel:1345').className='sg-link';
+    }
+    const choices=(group?.options||[]).filter(o=>o.targets?.some(c=>children.some(([k])=>c===k)));
+    const select=choices.length>1 ? el(panel,'select') : null;
+    if (select) {
+      select.setAttribute('aria-label',prompt||copy.status);
+      select.add(new Option(copy.all,''));
+      choices.forEach(o=>select.add(new Option(o[lang]||o.ko,o.id)));
+    }
+    const list=el(panel,'div');
+    const rows=children.map(([child,item])=>{
+      const b=button(list,localized(item,'name',lang),'sb-row');
+      b.dataset.sgAction='search';b.dataset.sgValue=child;
+      el(b,'span',child,'sb-code');
+      return b;
+    });
+    function apply(remember) {
+      const choice=choices.find(o=>o.id===select?.value);
+      for (const b of rows) b.hidden=!!choice && !choice.targets.includes(b.dataset.sgValue);
+      if (remember) replace({sgGroup:select.selectedIndex});
+    }
+    if (select) {
+      const index=history.state?.sgGroup;
+      if (Number.isInteger(index) && choices[index-1]) select.selectedIndex=index;
+      select.onchange=()=>apply(true);
+      apply(false);
+    }
+    const confirm=link(panel,'HiKorea ↗','https://www.hikorea.go.kr/');
+    confirm.rel='noopener noreferrer';confirm.target='_blank';
+  }
+  function makeTools(panel,code,copy) {
+    // Reuse trusted, localized titles and routes from the public catalogue.
+    const tools=['immigration-checklists.html','form-helper.html','address-helper.html'];
+    if (code==='E-7') tools.unshift('e7-guide.html');
+    for (const path of tools) {
+      const entry=document.querySelector('#csTools a[href^="'+path+'"]');
+      const name=entry?.querySelector('strong')?.textContent;
+      if (name) link(panel,name,entry.getAttribute('href'));
+    }
+    if (window.VisableDocuments) button(panel,copy.docs,'sb-row').dataset.library='';
+    link(panel,'Waymaker','ai.html');
+    link(panel,copy.all+' · '+copy.tool,'index.html#tools');
+  }
+  function makeSources(panel,status,code,bundle,lang,copy) {
+    for (const [key,chapters] of Object.entries(bundle.chapters)) {
+      const source=bundle.sources[key], chapter=chapters[code];
+      if (!source || !chapter) continue;
+      const domain=key.startsWith('visa_')?'visa_issuance':'stay';
+      const href=window.VisableManualReaderRoute?.href(status,null,{domain});
+      if (!href) continue;
+      const a=link(panel,localized(source,'title',lang),href);
+      el(a,'small',localized(chapter,'title',lang)+' · PDF '+chapter.pdf_start+'–'+chapter.pdf_end);
+    }
+    if (!panel.children.length) link(panel,copy.source,'manual.html');
+    if (typeof VISA_DATA!=='undefined' && VISA_DATA.some(v=>v.code===code && v.faq)) {
+      const faq=button(panel,code+' · FAQ','sb-row');
+      faq.dataset.action='open-faq-modal';faq.dataset.vcode=code;
+    }
+    link(panel,copy.legal,'ai.html#legalSourceSearchRoot');
+    const confirm=link(panel,'HiKorea ↗','https://www.hikorea.go.kr/');
+    confirm.rel='noopener noreferrer';confirm.target='_blank';
+  }
+  function mount(host,model,bundle) {
+    const question=host.querySelector('.sg-question[data-sg-dim="__procedure"]');
+    if (!question || !model.status || !window.VisableJourneyText) return;
+    const status=model.status, code=bundle.codes[status]?.parent || status;
+    const copy=window.VisableJourneyText();
+    const children=Object.entries(bundle.codes).filter(([,item])=>
+      item.kind==='substatus' && item.parent===code && item.lifecycle==='active');
+    const container=document.createElement('section');
+    container.className='sb';
+    question.before(container);
+    const nav=el(container,'div','','sb-filter');
+    nav.setAttribute('role','group');nav.setAttribute('aria-label',status+' · '+copy.search);
+    nav.lang=locale();nav.dir=document.documentElement.dir||'ltr';
+    const panels=new Map();
+    function activate(name,remember) {
+      for (const [key,{tab,section}] of panels) {
+        section.hidden=key!==name;
+        tab.setAttribute('aria-pressed',String(key===name));
+      }
+      if (remember) replace({sgPanel:name,sgY:0,sgRow:null});
+    }
+    function panel(key,label,section) {
+      const tab=button(nav,label);
+      if (!section) section=el(container,'section','','sb-list');
+      else container.append(section);
+      tab.id='sb-tab-'+key;
+      section.id='sb-panel-'+key;
+      tab.setAttribute('aria-controls',section.id);
+      section.setAttribute('aria-labelledby',tab.id);
+      tab.onclick=()=>activate(key,true);
+      panels.set(key,{tab,section});
+      return section;
+    }
+    panel('guide',copy.guide,question);
+    const grid=question.querySelector('.sg-options-grid');
+    const primary=['extension','status_change','registration','visa_issuance','status_grant','part_time_work','workplace_change'];
+    const rows=[...grid.children];
+    const first=primary.map(id=>rows.find(row=>row.dataset.sgValue===id)).filter(Boolean).slice(0,6);
+    const more=rows.filter(row=>!first.includes(row));
+    grid.replaceChildren(...first);
+    const legend=question.querySelector('.sg-chip-legend');
+    if (more.length>1 && first.length>=3) {
+      const details=el(grid,'details','','sb-more');
+      el(details,'summary',copy.more+' · '+more.length);
+      details.open=history.state?.sgMore===true;
+      details.append(...more);
+      if (legend && !first.some(b=>b.querySelector('.sg-state-source_only'))) details.append(legend);
+      details.ontoggle=()=>{if (details.isConnected) replace({sgMore:details.open});};
+    } else grid.append(...more);
+    if (children.length) makeTypes(panel('types',types[locale()]||types.en),code,children,bundle,model.lang,copy);
+    makeTools(panel('tool',copy.tool),code,copy);
+    makeSources(panel('source',copy.source),status,code,bundle,model.lang,copy);
+    const desired=/faq|자주\s*묻는\s*질문/i.test(document.getElementById('q')?.value||'')?'source':'guide';
+    activate(panels.has(history.state?.sgPanel)?history.state.sgPanel:desired,false);
+    container.addEventListener('click',e=>{
+      const item=e.target.closest('[data-sg-action],.sb-row');
+      if (!item) return;
+      replace({sgY:Math.round(scrollY),sgRow:[...container.querySelectorAll('[data-sg-action],.sb-row')].indexOf(item)});
+    },true);
+    const previous=history.state;
+    if (Number.isInteger(previous?.sgRow)) requestAnimationFrame(()=>{
+      if (!container.isConnected || history.state?.sgKey!==previous.sgKey) return;
+      const row=container.querySelectorAll('[data-sg-action],.sb-row')[previous.sgRow];
+      if (row?.getClientRects().length) {
+        row.focus({preventScroll:true});
+        if (Number.isInteger(previous.sgY)) window.scrollTo({left:0,top:Math.max(0,previous.sgY),behavior:'instant'});
+      }
+    });
+  }
+  window.VisableStatusBrowser=Object.freeze({mount});
+})();

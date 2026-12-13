@@ -142,6 +142,15 @@ check('여권 재발급 is not an immigration procedure: no fake card reissue, a
   assert(r.route.procedure === null && r.route.hint === 'passport_reissue', JSON.stringify([r.route.procedure, r.route.hint]));
   assert(r.step.kind === 'no-status' && r.html.includes('대사관'), 'embassy hint');
 });
+check('passport renewal questions and completed replacements have distinct routes', () => {
+  for (const q of ['여권을 재발급 받고 싶어요', '여권을 잃어버렸어요', '여권 갱신', 'renew my passport', 'I lost my passport']) {
+    const r = run(q);
+    assert(r.route.procedure === null && r.route.hint === 'passport_reissue', q);
+  }
+  for (const q of ['여권을 새로 만들었어요', '여권을 재발급 받았어요', '여권 갱신 후 신고', 'I received a new passport']) {
+    assert(run(q).route.procedure === 'registration_info_report', q);
+  }
+});
 check('object words never turn into the registration procedure (ARC / residence card)', () => {
   for (const q of ['ARC 재발급', 'residence card reissue', 'alien registration card lost']) assert(run(q).route.procedure === 'card_reissue', q);
 });

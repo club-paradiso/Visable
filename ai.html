@@ -28,6 +28,10 @@
 <script src="assets/js/visable-theme.js?v=20261028-anchor"></script>
 <link rel="stylesheet" href="assets/css/ui-consistency.css?v=20261102-ui2">
 <script defer src="assets/js/ui-pictograms.js"></script>
+<link rel="stylesheet" href="assets/css/service-navigation.css">
+<script defer src="assets/js/journey-copy.js"></script>
+<script defer src="assets/js/document-library.js"></script>
+<script defer src="assets/js/service-navigation.js"></script>
 </head>
 <body class="product-waymaker">
 <!-- Hidden legacy selector retained for visual checks. -->
@@ -57,11 +61,16 @@
         </span>
         <div class="vf-actions header-right">
             <span class="quota-badge" aria-label="남은 분석 횟수" title="일일 분석 횟수"><span data-quota-before>오늘 </span><span id="quotaCount">0</span><span data-quota-after>회 남음</span></span>
+            <button type="button" id="wmNewChat" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+              <span></span>
+            </button>
             <button type="button" id="aiThemeBtn" class="vf-icon-btn vf-theme-btn" data-shell="themeAria" data-shell-attr="aria-label" aria-label="밝기 전환 (라이트/다크)"><svg class="vf-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="vf-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
         </div>
     </header>
     <script src="assets/js/pages/ai-theme-button.js?v=20261104-p5"></script>
 
+    <nav class="vs-service-nav" data-vs-service-nav aria-label="Visable"><a href="index.html">검색</a><a href="ai.html">Waymaker</a><a class="cs-mobile-prep" href="prepare.html">내 체류</a><a href="index.html#csTools">도구</a></nav>
     <div class="wm-workspace-shell" id="wmWorkspaceShell">
       <!-- Mode rail. Desktop: a quiet left column with one line of explanation
            per mode. Tablet/phone: the three in-product modes become a segmented
@@ -80,7 +89,6 @@
             <svg class="wm-nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>
             <span class="wm-nav-text"><span class="wm-nav-label" data-shell="navResearch">법령·판례 찾기</span><span class="wm-nav-desc" data-shell="navResearchDesc">공식 근거를 직접 검색</span></span>
           </a>
-        <a href="index.html#csTools" class="wm-workspace-nav-link"><img class="wm-nav-icon" src="assets/icons/civic/compass.svg" width="20" height="20" alt=""><span class="wm-nav-text"><span class="wm-nav-label" data-shell="tools">전체 도구</span><span class="wm-nav-desc" data-shell="toolsDesc">Visable 서비스 둘러보기</span></span></a>
         </nav>
         <div class="wm-workspace-links">
           <p class="wm-workspace-links-label" data-shell="navMore">다른 도구</p>
@@ -163,6 +171,7 @@
             <p id="wmGuideSummary"></p>
         </section>
         <a id="wmPrepare" href="prepare.html" data-shell="prepare">내 준비</a>
+        <div id="wmStayCodes" hidden></div>
         <label id="wmShare" hidden><input type="checkbox" id="wmShareTask" autocomplete="off"><span id="wmShareText"></span></label>
         <label class="wm-language"><span data-shell="answerLanguage">답변 언어</span>
             <select id="wmAnswerLanguage" data-s2t="off"></select>
@@ -172,9 +181,10 @@
 
     <!-- Composer -->
     <footer class="chat-input-area">
+        <button type="button" id="wmReadLatest" hidden></button>
         <div class="wm-composer">
             <label for="aiQ" class="sr-only">상황 분석 요청 입력창</label>
-            <textarea id="aiQ" dir="auto" class="ai-textarea" rows="1" placeholder="예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?" aria-describedby="charCount"></textarea>
+            <textarea id="aiQ" autocomplete="off" dir="auto" class="ai-textarea" rows="1" placeholder="예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?" aria-describedby="charCount"></textarea>
             <div class="wm-composer-bar">
                 <div class="wm-composer-mode">
                     <span class="ai-mode-label" id="aiModeLabel">답변 방식</span>
@@ -355,5 +365,6 @@
     <script src="assets/js/pages/ai-surface-switcher.js?v=20261104-p5"></script>
     <script src="assets/js/easy-start-copy.js"></script>
     <script src="assets/js/waymaker-workspace.js?v=20261213-guide"></script>
+    <script src="assets/js/waymaker-start.js"></script>
 </body>
 </html>

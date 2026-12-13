@@ -1,0 +1,172 @@
+/* Local question builder. It edits the draft, never submits a question or
+   fabricates an answer. Keep existing guides and domain-specific starts intact. */
+(function () {
+  'use strict';
+  const copy={
+    ko:'새 대화|지금 대화와 입력 중인 내용을 지우고 새로 시작할까요?|외국인등록증을 잃어버렸어요|결혼 후 절차를 알고 싶어요|입력 중인 질문을 바꿀까요?|새 답변 보기',
+    en:'New chat|Clear this chat and draft to start again?|I lost my residence card|What steps follow marriage?|Replace your current draft?|Read new answer',
+    'zh-CN':'新对话|清除此对话和草稿，重新开始吗？|我的外国人登录证丢了|结婚后要办什么手续？|替换正在输入的问题吗？|查看新回复',
+    'zh-TW':'新對話|要清除此對話和草稿並重新開始嗎？|我的外國人登錄證遺失了|結婚後要辦什麼手續？|取代目前的草稿嗎？|查看新回覆',
+    ja:'新しい会話|会話と下書きを消してやり直しますか？|外国人登録証をなくしました|結婚後の手続きは？|入力中の質問を置き換えますか？|新しい回答を見る',
+    vi:'Trò chuyện mới|Xóa cuộc trò chuyện và bản nháp để bắt đầu lại?|Tôi mất thẻ cư trú|Kết hôn xong cần làm gì?|Thay nội dung đang nhập?|Xem câu trả lời mới',
+    id:'Obrolan baru|Hapus obrolan dan draf untuk memulai lagi?|Kartu izin tinggal saya hilang|Bagaimana prosedur setelah menikah?|Ganti draf pertanyaan?|Lihat jawaban baru',
+    tl:'Bagong usapan|Burahin ang usapan at draft para magsimula muli?|Nawala ang residence card ko|Ano ang kailangan pagkatapos ikasal?|Palitan ang tanong mo?|Tingnan ang bagong sagot',
+    ru:'Новый чат|Удалить эту беседу и черновик и начать заново?|Я потерял карту резидента|Что делать после брака?|Заменить набранный текст?|Новый ответ',
+    ar:'محادثة جديدة|هل تريد مسح المحادثة والمسودة والبدء من جديد؟|فقدت بطاقة الإقامة|ما الإجراءات بعد الزواج؟|هل تريد استبدال مسودة السؤال؟|عرض الرد الجديد',
+    fr:'Nouvelle discussion|Effacer la discussion et le brouillon pour recommencer ?|J’ai perdu ma carte de séjour|Que faire après le mariage ?|Remplacer le brouillon ?|Lire la nouvelle réponse',
+    es:'Nueva conversación|¿Borrar la conversación y el borrador para empezar de nuevo?|Perdí mi tarjeta de residencia|¿Qué hago tras casarme?|¿Reemplazar el borrador?|Ver nueva respuesta',
+    de:'Neuer Chat|Unterhaltung und Entwurf löschen und neu beginnen?|Aufenthaltskarte verloren|Was folgt nach der Heirat?|Entwurf ersetzen?|Neue Antwort lesen',
+    tr:'Yeni sohbet|Sohbet ve taslak silinip yeniden başlansın mı?|İkamet kartımı kaybettim|Evlilikten sonra ne yapmalıyım?|Taslak değiştirilsin mi?|Yeni yanıtı gör',
+    uk:'Нова розмова|Видалити розмову й чернетку та почати знову?|Я загубив картку резидента|Що робити після одруження?|Замінити чернетку?|Нова відповідь'
+  };
+  const strings=()=> (Object.hasOwn(copy,document.documentElement.lang)?copy[document.documentElement.lang]:copy.en).split('|');
+  const input=document.getElementById('aiQ');
+  const history=document.getElementById('chatHistory');
+  let lastDraft='', userScrolled=false, latest=null;
+  function fill(text) {
+    if (input.disabled || !text) return;
+    if (input.value.trim() && input.value!==lastDraft && !confirm(strings()[4])) return;
+    lastDraft=text;
+    input.value=text;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+  }
+  function node(tag,parent,value) {
+    const item=document.createElement(tag);
+    if (value) item.textContent=value;
+    parent.append(item);return item;
+  }
+  function choice(parent,text,fn,key) {
+    const b=node('button',parent,text);
+    b.type='button';b.onclick=fn;
+    if (key) b.dataset.wmChoice=key;
+    return b;
+  }
+  function setup() {
+    const lang=document.documentElement.lang;
+    const words=strings(),tr=key=>window.VisableEasyText(lang,key);
+    const action=document.getElementById('wmNewChat');
+    action.hidden=false;action.title=words[0];action.setAttribute('aria-label',words[0]);
+    action.querySelector('span').textContent=words[0];
+    action.onclick=()=>{
+      if (input.disabled) return;
+      if ((input.value.trim() || document.body.classList.contains('wm-conversing')) && !confirm(words[1])) return;
+      const url=new URL('ai.html',location.href);
+      const selected=document.getElementById('wmAnswerLanguage')?.value||getChosenLang();
+      if (Object.hasOwn(copy,selected)) url.searchParams.set('lang',selected);
+      input.value='';
+      location.replace(url.href);
+    };
+    const read=document.getElementById('wmReadLatest');
+    read.textContent=words[5];
+    read.onclick=()=>{
+      const answer=latest;
+      userScrolled=false;read.hidden=true;
+      if (answer?.isConnected) {
+        answer.tabIndex=-1;
+        answer.focus({preventScroll:true});
+        scrollConversationToEnd(answer);
+      }
+    };
+    // Keep local navigation inside the workspace, including a trip to legal
+    // sources. A second tap of the active brand must not throw away a draft.
+    const current=document.querySelector('[data-vs-service-nav] [data-destination="ai.html"]');
+    current?.addEventListener('click',event=>{
+      if (event.ctrlKey||event.metaKey||document.body.classList.contains('wm-active')) return;
+      event.preventDefault();
+      document.querySelector('[data-workspace-route="chat"]')?.click();
+      input.focus();
+    });
+    function pauseFollowing() {
+      if (!document.querySelector('#wmCancel[hidden]')) userScrolled=true;
+    }
+    for (const type of ['wheel','touchmove']) window.addEventListener(type,pauseFollowing,{passive:true});
+    window.addEventListener('keydown',event=>{
+      if (['PageUp','PageDown','Home','End'].includes(event.key)) pauseFollowing();
+    });
+    const vv=window.visualViewport;
+    let frame=0;
+    function adjust() {
+      if (!vv || vv.scale!==1 || document.activeElement!==input || innerWidth>=1024) return;
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const rect=input.getBoundingClientRect();
+        const high=vv.offsetTop+8,low=vv.offsetTop+vv.height-12;
+        if (rect.bottom>low || rect.top<high) {
+          const delta=rect.bottom>low?rect.bottom-low:rect.top-high;
+          window.scrollBy({top:delta,behavior:'instant'});
+        }
+      });
+    }
+    vv?.addEventListener('resize',adjust,{passive:true});
+    input.addEventListener('focus',adjust);
+    if (AI_SCENARIO || AI_DOMAIN || !window.VisableEasyText || !window.VisableJourneyText ||
+        document.body.classList.contains('wm-guide-active') || location.search.includes('handoff=')) return;
+    const welcome=document.getElementById('welcomeMessage');
+    const bubble=welcome.querySelector('.msg-bubble');
+    const examples=bubble.querySelector('.ai-welcome-chips');
+    const section=node('div',bubble);
+    section.className='wm-situations';
+    section.setAttribute('role','group');section.setAttribute('aria-label',tr('goal'));
+    const menu=window.VisableJourneyText(lang);
+    function show(items,question) {
+      section.replaceChildren();
+      if (question) {
+        const heading=node('h2',section,question);
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+      }
+      const list=node('div',section);list.className='wm-choices';
+      for (const key of items) {
+        const title=key==='lost'?words[2]:key==='marriage'?words[3]:key==='more'?menu.more:tr(key);
+        choice(list,title,()=>{
+          if (key==='more') return show(['job','papers','lost','marriage','unknown','unsure'],tr('goal'));
+          const steps={stay:['same','change'],work:['here','abroad'],job:['switch','add'],papers:['form','list']};
+          if (Object.hasOwn(steps,key)) return ask(key,steps[key]);
+          if (key==='move') fill(tr('askMove'));
+          else if (key==='unknown') fill(tr('unknown')+'. '+tr('askCode'));
+          else fill(title+'. '+tr('ask'));
+        },key);
+      }
+      if (question) choice(section,tr('back'),initial,'back');
+    }
+    function ask(key,steps) {
+      section.replaceChildren();
+      const heading=node('h2',section,tr(key+'Q'));
+      const list=node('div',section);list.className='wm-choices';
+      for (const id of [...steps,'unsure']) choice(list,tr(id),()=>{
+        const parts=[tr(key),tr(id),tr('ask')];
+        fill(parts.join('\n'));
+      },id);
+      choice(section,tr('back'),initial,'back');
+      heading.tabIndex=-1;heading.focus({preventScroll:true});
+    }
+    function initial() {show(['stay','work','move','more']);}
+    initial();
+    if (examples) {
+      const d=node('details',bubble);d.className='wm-examples';
+      node('summary',d,lang==='ko'?'예시 질문':tr('examples'));
+      d.append(examples);
+    }
+    welcome.classList.add('wm-simple');
+    document.getElementById('aiBrandTagline').textContent=tr('goal');
+    const p=bubble.querySelector('p');
+    if (p && window.WaymakerWorkspace?.privacyNotice) p.textContent=WaymakerWorkspace.privacyNotice(lang);
+    const title=document.querySelector('label[for=aiQ]');
+    if (title) title.textContent=tr('goal');
+  }
+  window.WaymakerStart=Object.freeze({
+    fill,
+    beforeSend() {
+      userScrolled=false;latest=null;
+      document.getElementById('wmReadLatest').hidden=true;
+    },
+    canFollow(target) {
+      if (!userScrolled) return true;
+      latest=target;
+      document.getElementById('wmReadLatest').hidden=false;
+      return false;
+    }
+  });
+  document.addEventListener('DOMContentLoaded',setup);
+})();

@@ -1162,7 +1162,7 @@ body[data-theme="dark"] #civicLanding :is(.cs-guide-entry, .cs-discover summary,
 
 /* On phones the search field is the front door. Reuse the same search,
    directory and examples; the wide layout keeps its task shortcuts. */
-.cs-mobile-prep { display: none; }
+
 #vtCivicPop .vt-bright { border: 0; padding: 0; }
 #vtCivicPop .vt-seg { flex: 1; min-width: 0; }
 #vtCivicPop .vt-seg button { flex: 1; min-height: 44px; overflow-wrap: anywhere; padding: 6px 10px; }
@@ -1176,17 +1176,7 @@ body[data-theme="dark"] #civicLanding :is(.cs-guide-entry, .cs-discover summary,
     height: auto;
     padding: max(10px,env(safe-area-inset-top)) 20px 0;
   }
-  #civicLanding .cs-mobile-prep {
-    display: inline-flex;
-    align-items: center;
-    min-width: 44px;
-    min-height: 44px;
-    justify-self: start;
-    font-size: 15px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  body.cs-guiding #civicLanding .cs-mobile-prep { display: none; }
+  #civicLanding .cs-home .vs-service-nav { margin-top:clamp(12px,6svh,60px); }
   #civicLanding .cs-nav nav { grid-area: 1 / 2; }
   body.landing:not(.cs-guiding) #civicLanding .cs-brand {
     grid-area: 2 / 1 / auto / -1;
@@ -1292,3 +1282,62 @@ body[data-theme="dark"] #civicLanding :is(.cs-guide-entry, .cs-discover summary,
   body.landing:not(.cs-sheet,.cs-guiding) #civicLanding:has(.cs-discover details[open]) .cs-brand { margin-top: 14px; }
   body.landing:not(.cs-sheet,.cs-guiding) #civicLanding:has(.cs-discover details[open]) .cs-brand img { width: 120px; }
 }
+
+/* A bookmarked tools workspace reuses the native directory and all its handlers. */
+body.cs-sheet #civicLanding .vs-service-nav { display:none; }
+#civicLanding.cs-catalogue .cs-hero > :not(.cs-discover,.cs-boot-failed,noscript),
+#civicLanding.cs-catalogue .cs-samples,
+#civicLanding.cs-catalogue .cs-tools-core { display:none; }
+body.landing:not(.cs-guiding) #civicLanding.cs-catalogue .cs-nav .cs-brand { margin-top:0; }
+body.landing:not(.cs-guiding) #civicLanding.cs-catalogue .cs-nav .cs-brand img { width:112px; }
+#civicLanding.cs-catalogue .cs-home { display:flex; flex-direction:column; }
+#civicLanding.cs-catalogue .cs-home .vs-service-nav { order:-1; margin:12px auto; }
+#civicLanding.cs-catalogue .cs-home .cs-discover { margin-top:0; }
+#civicLanding.cs-catalogue .cs-directory > summary { font-size:20px; font-weight:700; }
+#civicLanding.cs-catalogue .cs-home .cs-hero { padding-top:0; }
+#civicLanding .cs-discover .cs-directory .cs-service-grid { display:block; text-align:start; }
+#civicLanding .cs-discover .cs-service-grid .cs-service {
+  background:transparent; box-shadow:none; border:0; border-radius:0; border-block-end:1px solid var(--cs-line);
+  padding:14px 2px; text-align:start; width:100%; min-height:56px;
+}
+#civicLanding .cs-discover .cs-service-grid .cs-service:hover { background:var(--cs-soft); }
+#civicLanding .cs-service-grid .cs-service strong { font-size:16px; }
+#civicLanding .cs-service-grid .cs-service small { font-size:14px; line-height:1.5; }
+#civicLanding .cs-service-grid .cs-service-icon { background:none; }
+#civicLanding .cs-directory-controls { text-align:start; }
+@media (max-height:580px) {
+  body.landing:not(.cs-guiding) #civicLanding .cs-nav .cs-brand { margin-top:18px; }
+}
+
+#civicLanding .vs-destination:not([hidden]) { display:flex; align-items:center; }
+#civicLanding .vs-destination, #statusGuidance .vs-hits :is(button,a) {
+  font:inherit; font-size:16px; font-weight:600; text-align:start; color:var(--vs-ac-text,#3546a5);
+  background:none; border:0; min-height:46px; padding:10px 0; cursor:pointer; overflow-wrap:anywhere;
+}
+#civicLanding .vs-destination:hover, #statusGuidance .vs-hits :is(button,a):hover {text-decoration:underline}
+#statusGuidance .vs-hits h3 {font-size:15px; color:var(--cs-muted);margin:0}
+#statusGuidance .vs-hits :is(button,a) { display:block; width:100%; border-bottom:1px solid var(--cs-line); padding:16px 0; font-size:18px; }
+#statusGuidance .vs-hits small {display:block;font-weight:400;font-size:15px;color:var(--cs-muted)}
+
+#faqModalBody .vs-faq-input { width:100%; min-height:48px; padding:10px 14px; font:inherit; font-size:16px; color:var(--t1); background:var(--bg0); border:1px solid var(--bd); border-radius:8px; }
+#faqModalBody .vs-faq-total { margin-block:16px 8px; color:var(--t2); font-size:15px; }
+.vs-faq-list .faq-item { margin:0; padding:0; border:0; border-bottom:1px solid var(--bd2); background:none; border-radius:0; }
+.vs-faq-list .faq-q { padding-block:14px; font-size:16px; line-height:1.55; cursor:pointer; }
+.vs-faq-list .faq-q bdi { color:var(--t2); display:inline; font-size:14px; }
+.vs-faq-list .faq-q bdi + span { display:block; }
+.vs-faq-list .faq-a { font-size:16px; line-height:1.7; padding-block-end:12px; }
+.vs-faq-list .faq-a p { white-space:pre-line; }
+#faqModalBody .cb, .vs-faq-sources { min-height:44px; margin-block-start:8px; }
+.vs-faq-sources { display:flex; align-items:center; color:var(--ac); }
+
+#civicLanding .cs-service-grid section { min-width:0; }
+#civicLanding .cs-service-grid h3 { font-size:17px; color:var(--cs-ink); margin:26px 0 5px; line-height:1.45; }
+#civicLanding .cs-service-grid .vs-destination { width:100%; min-height:54px; border-bottom:1px solid var(--cs-line); color:var(--cs-ink); text-align:start; padding:10px 0; }
+#civicLanding .vs-tool-pref { display:flex; align-items:center; gap:10px; min-height:48px; font-size:15px; margin-top:16px; text-align:start; }
+#civicLanding .vs-tool-pref input { margin:0; width:21px; height:21px; accent-color:var(--cs-green); flex:none; }
+#civicLanding .vs-recent:not([hidden]):not(:empty) { display:flex; flex-wrap:wrap; gap:0 16px; }
+#civicLanding .vs-recent button { min-height:44px; font:inherit; font-size:16px; text-align:start; color:var(--cs-green); background:none; border:0; text-decoration:underline; }
+@media(min-width:840px) {
+  #civicLanding.cs-catalogue .cs-discover .cs-directory .cs-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:44px; align-items:start; }
+}
+#statusGuidance .vs-service-nav { margin-top:24px; }

@@ -282,9 +282,12 @@ async function loadVisaIssuanceData() {
 
 const VISA_DATA_API_TIMEOUT_MS = 4000;
 async function loadVisaData() {
+    // Issuance evidence is independent of the visa API. Start it in parallel
+    // with the primary read but never publish data-ready before both settle.
+    const issuanceReady = loadVisaIssuanceData();
     const parse = (raw) => injectLocalData(Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : (Array.isArray(raw?.visas) ? raw.visas : [])));
     const applySuccess = async (arr, label) => {
-        await loadVisaIssuanceData();
+        await issuanceReady;
         VISA_DATA = arr; dataReady = true; if(rcEl) rcEl.textContent = tx('dataReady', { count: VISA_DATA.length, source: label });
         setSearchEnabled(true); initUI(); updateCategoryCounts();
         document.dispatchEvent(new CustomEvent('paradiso:data-ready'));

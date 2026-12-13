@@ -177,6 +177,9 @@ function executeSearch(options) {
     // field. Live input, history restoration and chip actions stay put.
     if (options?.submitted && document.body.classList.contains('searched') &&
         window.VisableCivicSearch?.guideRequest?.(query)) return;
+    // Begin the shared resolver read before legacy scoring/card creation.
+    // No typed content is part of this static request.
+    if (document.body.classList.contains('civic-refresh')) window.VisableStatusGuidance?.prepare?.();
     closeSearchBlockingSurfaces();
     if(/scn/i.test(query)) showToast(tx('scenarioToastWarning'), "warning");
 
@@ -345,8 +348,27 @@ function ensureCardBody(card) {
     restoreCardViewModes(card);
 }
 
+// Keep single-result back-compat surfaces (print, bilingual document tools
+// and integrations which use a hidden procedure tab) available after paint.
+// Broad searches never hydrate their full list. A user opening one of those
+// cards, a drawer or a failed resolver still mounts the selected card now.
+function hydrateSingleWhenIdle() {
+    const list = document.getElementById('rlist');
+    if (list?.childElementCount !== 1) return;
+    const card = list.firstElementChild;
+    if (!card || !deferredCards.has(card)) return;
+    const mount = () => {
+        if (card.isConnected && card.parentElement === list) ensureCardBody(card);
+    };
+    requestAnimationFrame(() => {
+        if ('requestIdleCallback' in window) window.requestIdleCallback(mount,{timeout:1000});
+        else setTimeout(mount,100);
+    });
+}
+
 function watchLegacyFallback() {
     if (visibilityObserver) return;
+    document.addEventListener('visable:guidance-rendered',hydrateSingleWhenIdle);
     visibilityObserver = new MutationObserver(() => {
         // Guidance failed or the user requested the full list. Only open
         // cards need their details; the header handles later expansions.
@@ -407,7 +429,7 @@ function renderResults(query){
     // Showing the compact card and the full card for the same visa made the
     // results page feel duplicated and crowded.
     renderCompactResults(filtered.length === 1 ? [] : filtered, kw);
-    const deferBodies = filtered.length > 1 && window.VisableStatusGuidance &&
+    const deferBodies = window.VisableStatusGuidance &&
         document.body.classList.contains('civic-refresh') && typeof MutationObserver === 'function';
     if (deferBodies) watchLegacyFallback();
     const fg=document.createDocumentFragment();
@@ -481,6 +503,12 @@ function renderResults(query){
     });
     box.innerHTML=''; box.appendChild(fg);
     restoreCardViewModes(box);
+    // An explicit reading preference must be populated synchronously, including
+    // a language change while reading. Leave broad searches lazy.
+    if (deferBodies && filtered.length === 1 &&
+        box.firstElementChild.matches('.card-mode-easy, .card-mode-official')) {
+        ensureCardBody(box.firstElementChild);
+    }
     rc.textContent=(st ? tx('resultCountWithSub', { count: filtered.length, subcount: st }) : tx('resultCount', { count: filtered.length })) + ` · ${tx('resultTotalSuffix', { count: VISA_DATA.length })}`;
     const modeStr=currentSearchMode==='and'?'AND':'OR';
     const catLabels = txArray('searchedCategoryLabels');
