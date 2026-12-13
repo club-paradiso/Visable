@@ -261,9 +261,6 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-top-right { gap: 6px; flex-shrink: 0; }
   .fh-brand { font-size: 16px; }
   .fh-back { min-height: 38px; padding: 0 6px; font-size: 13px; }
-  .fh-checklist-link { padding: 6px 8px; font-size: 12px; min-height: 36px; }
-  .fh-lang { min-height: 38px; height: 38px; padding: 0 6px; font-size: 12px; max-width: 28vw; }
-  .fh-theme { width: 38px; height: 38px; }
 }
 @media (max-width: 360px) {
   .fh-top { padding: 6px 8px; gap: 4px; }
@@ -271,29 +268,34 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-top-right { gap: 4px; flex-shrink: 1; min-width: 0; }
   .fh-brand { font-size: 14px; }
   .fh-back { font-size: 12px; padding: 0 2px; min-height: 32px; }
-  .fh-checklist-link { padding: 4px 5px; font-size: 12px; min-height: 32px; }
-  .fh-lang { max-width: 19vw; padding: 0 2px; font-size: 12px; min-height: 32px; height: 32px; }
-  .fh-theme { width: 32px; height: 32px; }
   .fh-h1 { font-size: 26px; }
   .fh-mobile-bar .fh-btn { font-size: 14px; padding: 10px 6px; }
 }
 @media print { .fh-top, .fh-mobile-bar, .fh-aside, .fh-rail, .fh-footer, .fh-actions, .fh-nav { display: none !important; } }
 
-/* Cross-product document checklist entry: accessible on narrow screens. */
-.fh-checklist-link{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border:1px solid #c7dfcc;border-radius:999px;background:rgba(247,252,248,.96);color:#175e40;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
-.fh-checklist-link:hover{background:#e5f4e8}
-.fh-checklist-link:focus-visible{outline:3px solid #63b580;outline-offset:2px}
-/* The base rule above is declared after the narrow-screen blocks, so it used to
-   cancel their smaller link. Re-apply them here; at 360px and below the link may
-   also wrap so the header never pushes the brightness button off screen (RTL). */
-@media (max-width: 520px) { .fh-checklist-link { padding: 6px 8px; font-size: 12px; min-height: 36px; } }
-@media (max-width: 360px) { .fh-checklist-link { padding: 4px 5px; font-size: 12px; min-height: 32px; flex-shrink: 1; min-width: 0; white-space: normal; line-height: 1.15; text-align: center; } }
-
-/* 2026-12 UX/UI pass: 44px targets in the header. */
-.fh-back, .fh-checklist-link, .fh-lang, .fh-theme { min-height: 44px; }
-.fh-back, .fh-theme { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
-.fh-checklist-link { display: inline-flex; align-items: center; }
-.fh-search-input { min-height: 44px; }
+/* Keep all destinations available without narrowing the language picker. */
+#fhLinks {display:flex;align-items:center;flex-wrap:wrap;gap:0 1rem}
+.fh-checklist-link {
+  display:inline-flex;
+  align-items:center;
+  color:var(--cs-green);
+  font-size:1rem;
+  font-weight:650;
+  text-underline-offset:.2em;
+  overflow-wrap:anywhere;
+}
+.fh-checklist-link:hover {text-decoration-thickness:2px}
+.fh-checklist-link:focus-visible {outline:3px solid var(--cs-green);outline-offset:2px}
+.fh-back, .fh-checklist-link, .fh-lang, .fh-theme, .fh-search-input {min-height:44px}
+.fh-back, .fh-theme {min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+.fh-back:dir(rtl) svg {transform:scaleX(-1)}
+@media (max-width:900px) {
+  #fhReturn:not([hidden]) + .fh-checklist-link {margin-inline-start:auto}
+  body:not(.fh-compact) .fh-lang {width:min(37vw,10rem);font-size:1rem;min-width:0;padding-inline:5px}
+  body:not(.fh-compact) .fh-top-right {flex-basis:0;flex-grow:1;justify-content:flex-end;min-width:0}
+  body:not(.fh-compact) .fh-hero {padding-top:1.25rem}
+}
+@media print {#fhLinks {display:none}}
 
 /* Source and form have different roles. Keep the original beside the editable
    candidate on wide screens, and ahead of it on a small screen. */
@@ -375,7 +377,6 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-compact .vt-fab.vt-inline { display:inline-flex; margin:0; }
   .fh-compact .vt-fab-narrow { display:none; }
   .fh-compact .fh-brand img { width:clamp(64px,21vw,104px); height:auto; }
-  .fh-compact:dir(rtl) .fh-back svg { transform:scaleX(-1); }
   .fh-compact #fhMain { padding:0 var(--fh-edge) 18px; max-width:740px; }
   .fh-compact .fh-privacy {
     margin:12px 0 4px; border:0; padding:0; font-size:13px; line-height:1.55; text-wrap:pretty;

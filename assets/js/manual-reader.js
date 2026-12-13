@@ -10,7 +10,10 @@
 'use strict';
 const BASE = 'data/manual-reader/';
 const fromPrep = new URLSearchParams(location.search).get('from') === 'prepare';
-const returnTo = fromPrep && new URLSearchParams(location.search).get('return') === 'compare' ? 'prepare.html#compare' : 'prepare.html';
+const compare = fromPrep && new URLSearchParams(location.search).get('return') === 'compare';
+function stayPath(){
+  return 'prepare.html' + (lang==='ko'?'':'?lang='+encodeURIComponent(lang)) + (compare?'#compare':'');
+}
 if (fromPrep) document.querySelector('.mr-access > a').hidden = true;
 const I = window.VisableI18n;
 const marks = window.VisableManualState;
@@ -20,7 +23,9 @@ let common = window.VisableJourneyText(lang);
 function updateControls(){
   document.querySelector('.mr-name').textContent = ui.name;
   document.querySelector('.mr-contents').textContent = ui.contents;
-  document.querySelector('.mr-access > a').textContent = lang === 'ko' ? '내 준비' : 'My Stay';
+  const stay = document.querySelector('.mr-access > a');
+  stay.textContent = lang==='ko' ? '내 준비' : common.myStay;
+  stay.href = stayPath();
   const query = document.querySelector('#mr-q');
   query.setAttribute('aria-label',ui.search);
   query.dir = 'auto';
@@ -255,8 +260,8 @@ function resetView(back){
   tableObserver?.disconnect();
   const link = $('.mr-return');
   link.hidden = !back && !fromPrep;
-  link.href = back ? '#results' : returnTo;
-  link.textContent = '← ' + (back ? ui.results : lang === 'ko' ? '내 준비' : 'My Stay');
+  link.href = back ? '#results' : stayPath();
+  link.textContent = (lang==='ar'?'→ ':'← ') + (back ? ui.results : lang === 'ko' ? '내 준비' : common.myStay);
   $('.mr-contents').hidden = true;
   $('.mr-name').hidden = !link.hidden;
 }
@@ -520,9 +525,9 @@ function drawChapter(key, tab, ch, secIdx, opts){
     const title = b.t === 'sec' ? `<header><h2>${esc(secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length === 1 ? esc(info.name) + ' 안내 본문' : '본문'}</h2></header>`;
     const kind = tab === 's' ? ui.stay : ui.visa;
     const procedure = b.k === 'extend' ? 'extension' : 'registration';
-    const action = lang === 'ko' ? (b.k === 'extend' ? '연장' : '등록') + ' 준비 열기' : I.getProcedureName(procedure,lang) + ' · My Stay';
-    const task = fromPrep ? `<a href="${returnTo}">${lang==='ko'?'내 준비로 돌아가기':'← My Stay'}</a>` : tab === 's' && ['extend','reg'].includes(b.k) && /^[A-H]-\d{1,2}$/.test(key) ?
-      `<a href="prepare.html?procedure=${procedure}&amp;current=${key}">${esc(action)}</a>` : '';
+    const action = lang === 'ko' ? (b.k === 'extend' ? '연장' : '등록') + ' 준비 열기' : I.getProcedureName(procedure,lang) + ' · ' + common.myStay;
+    const task = fromPrep ? `<a href="${esc(stayPath())}">${lang==='ko'?'내 준비로 돌아가기':(lang==='ar'?'→ ':'← ')+esc(common.myStay)}</a>` : tab === 's' && ['extend','reg'].includes(b.k) && /^[A-H]-\d{1,2}$/.test(key) ?
+      `<a href="prepare.html?procedure=${procedure}&amp;current=${key}${lang==='ko'?'':'&amp;lang='+encodeURIComponent(lang)}">${esc(action)}</a>` : '';
     s.innerHTML = `<div class="mr-source-line"><span>${esc(info.code)} · ${esc(kind)} · <bdi>${esc(CAT.sources[tab].date)}</bdi> · ${lang==='ko'?'변환본':esc(ui.korean)}</span>${task}</div>${title}<div class="sec-body${b.t === 'html' ? ' free' : ''}"></div>`;
     const body = s.querySelector('.sec-body');
     body.lang = 'ko';
@@ -861,7 +866,11 @@ function searchPlan(value) {
   for(const [id,proc] of [['extend','extension'],['reg','registration'],['change','change']]){
     for(const l of I.getAvailableLocales()){
       const phrase=I.getProcedureName(proc,l.code);
-      if(phrase) taskTerms[id].push(norm(phrase));
+      if (phrase) {
+        taskTerms[id].push(norm(phrase));
+        // A reader can search either part of the two registration tasks.
+        if (id==='reg') taskTerms[id].push(...phrase.split(/\s*(?:·|・|\/|거나|\bor\b|\bou\b|\bo\b|\boder\b|\batau\b|\bveya\b|\bhoặc\b|или|або| أو |及)\s*/iu).filter(Boolean).map(norm));
+      }
     }
   }
   const task = Object.keys(taskTerms).find(id=>taskTerms[id].includes(query));

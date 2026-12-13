@@ -224,11 +224,15 @@
   // Keep the existing links and their keyboard order together, below the mobile
   // workflow. The header back arrow still returns to the originating task.
   function positionNavigation() {
-    var compact = isMobile() && ['edit', 'review', 'preview'].includes(st.screen);
+    var mobile = isMobile();
+    var compact = mobile && ['edit', 'review', 'preview'].includes(st.screen);
     var nav = document.querySelector('[data-vs-service-nav]');
     var checklist = document.querySelector('.fh-checklist-link');
     var back = document.getElementById('fhReturn');
-    if (!nav || !checklist || !back || compact === document.body.classList.contains('fh-compact')) return;
+    var links = document.getElementById('fhLinks');
+    var mode = compact ? 'editor' : mobile ? 'browser' : 'desktop';
+    if (!nav || !checklist || !back || !links || links.dataset.mode === mode) return;
+    links.dataset.mode = mode;
     document.body.classList.toggle('fh-compact', compact);
     var appearance = document.getElementById('fhAppearance');
     var themePicker = document.querySelector('.vt-fab.vt-inline');
@@ -240,10 +244,11 @@
       document.getElementById('fhMain').append(back);
     } else {
       document.querySelector('.fh-top').after(nav);
-      els.langSelect.before(checklist);
+      links.append(back);
+      if (mobile) links.append(checklist);
+      else els.langSelect.before(checklist);
       els.langSelect.after(els.themeBtn);
       if (themePicker) els.themeBtn.after(themePicker);
-      els.privacy.before(back);
     }
   }
   function renderChrome() {
@@ -258,6 +263,13 @@
       els.backLink.href = back.href;
     }
     els.backLink.setAttribute('aria-label', returnPath && back ? back.textContent : t('back'));
+    var check = document.getElementById('fhChecklistName');
+    if (check && window.VisableJourneyText) {
+      check.textContent = window.VisableJourneyText(st.lang).checklists;
+      check.href = 'immigration-checklists.html' + (st.lang==='ko'?'':'?lang='+encodeURIComponent(st.lang));
+    }
+    els.home.setAttribute('aria-label', t('title'));
+    els.sheet.setAttribute('aria-label', t('previewTitle'));
     els.privacy.textContent = t('privacyShort');
     els.langSelect.setAttribute('aria-label', t('langLabel'));
     els.themeBtn.setAttribute('aria-label', t('themeToggle'));
@@ -392,7 +404,7 @@
   function renderExplain() {
     var f = form(); var root = els.explain; root.innerHTML = '';
     var dirty = !!st.dirtyForms[st.formId];
-    root.appendChild(h('nav', { 'class': 'fh-crumbs', 'aria-label': 'breadcrumb' }, [h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('home'); }, text: t('title') }), h('span', { text: ' / ' }), h('span', { text: L(f.short) })]));
+    root.appendChild(h('nav', { 'class': 'fh-crumbs', 'aria-label': t('title') }, [h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('home'); }, text: t('title') }), h('span', { text: ' / ' }), h('span', { text: L(f.short) })]));
     root.appendChild(h('header', { 'class': 'fh-form-head' }, [statusChip(supportStatus(st.formId)), h('h1', { 'class': 'fh-h1', text: L(f.name) }), h('p', { 'class': 'fh-muted', text: L(f.number) })]));
     var rows = [['aboutTitle', L(f.summary)], ['who', L(f.who)], ['when', f.when ? L(f.when) : ''], ['where', L(f.where)], ['attachments', L(f.attachments)]];
     var dl = h('dl', { 'class': 'fh-facts' });

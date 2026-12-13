@@ -148,7 +148,7 @@
 :root[data-vt][data-vt-page="agency-directory"] :is(.disclaimer,.disclaimer a,.footer-links a){color:var(--vs-ink3)}
 
 :root[data-vt][data-vt-page="agency-directory"] .staff-link a{color:var(--vs-ink3)}
-:root[data-vt] .fh-checklist-link{background:var(--vs-surface);border-color:var(--vs-line2);color:var(--vs-ac-text)}
+:root[data-vt] .fh-checklist-link{color:var(--vs-ac-text)}
 :root[data-vt] .pv-btn-primary{color:var(--vs-ac-ink)}
 
 /* Interview hub coach band (hard-coded civic green in visable-product-2026.css) */

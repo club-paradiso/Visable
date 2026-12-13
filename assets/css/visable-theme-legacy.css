@@ -211,12 +211,6 @@
 :where(:root[data-vt][data-vt-page="form-helper"]) .fh-switch-track {
   background: var(--vs-line2);
 }
-:where(:root[data-vt][data-vt-page="form-helper"]) .fh-checklist-link {
-  color: var(--vs-ac-text);
-}
-:where(:root[data-vt][data-vt-page="form-helper"]) .fh-checklist-link:focus-visible {
-  outline: 3px solid var(--vs-ac);
-}
 
 /* ---- content-studio ---- */
 :where(:root[data-vt][data-vt-page="content-studio"]) .cs-proc-seg-ext {
