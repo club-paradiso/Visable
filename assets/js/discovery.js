@@ -326,7 +326,10 @@
       if (empty && !state.interp?.unknownCodes?.length && !step.office && !state.interp?.userProgram &&
           !empty.querySelector('.sg-warn') && !empty.contains(document.activeElement)) {
         const disclosure=document.createElement('details');
+        disclosure.className='sg-find-more';
         const summary=document.createElement('summary');
+        summary.lang=slot.lang;
+        summary.dir=slot.dir;
         summary.textContent=label().more+' · '+label().guide;
         disclosure.append(summary);
         empty.before(disclosure);

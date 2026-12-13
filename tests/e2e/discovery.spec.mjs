@@ -122,3 +122,26 @@ test('an empty status table does not masquerade as a working FAQ and retry recov
   await expect(page.locator('.vs-faq-list summary')).toHaveCount(1);
   await expect(page.locator('.vs-faq-input')).toHaveValue('B-1과 B-2');
 });
+
+test('document search keeps the extra procedure disclosure touchable and keyboard operable',async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await ready(page);
+  for(const [input,q] of [['#civicQuery','여권'],['#q','신청서']]){
+    await page.fill(input,q);
+    await page.press(input,'Enter');
+    await expect(page.locator('#sgHeading')).toContainText(q);
+    const more=page.locator('#statusGuidance > details > summary');
+    await expect(more).toBeVisible();
+    await expect(more).toContainText('절차');
+    const box=await more.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    const content=page.locator('#statusGuidance > details .sg-answer');
+    await expect(content).toBeHidden();
+    await more.press('Enter');
+    await expect(content).toBeVisible();
+    await more.press('Space');
+    await expect(content).toBeHidden();
+    await expect(more).toBeFocused();
+  }
+});
