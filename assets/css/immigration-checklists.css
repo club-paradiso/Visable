@@ -1098,6 +1098,12 @@ main {
 }
 .app-guidance-card p { margin: 0; color: var(--info-text, #214e70); white-space: pre-wrap; }
 
+#summary-exception {margin-block:.75em;font-weight:650;line-height:1.6}
+.app-guidance-card p + p {margin-top:.75em}
+.app-guidance-card [lang=ko] {text-align:left}
+.ic-law {display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;margin-top:.6em;font-size:1rem}
+.ic-law a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;text-decoration:underline;color:inherit}
+
 /* Office Specific Notice in Checklist */
 .office-transparent-notice {
   background: #f7faf8;

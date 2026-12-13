@@ -1502,34 +1502,52 @@ function renderApplicationGuidance(item) {
   var container = $('application-docs-content');
   container.replaceChildren();
 
-  var text = item.application_text;
-  if (!text) {
-    if (state.procedure === 'registration') {
-      text = (state.lang === 'en')
-        ? 'First-time Alien Registration and Residence Reporting require personal attendance for fingerprint and facial biometric registration (age 17+). In-person attendance at the jurisdiction office is mandatory regardless of whether document filing by proxy is permitted.'
-        : (state.lang === 'zh-CN')
-        ? '初次外国人登录及居所申报需要录入指纹和面部生物信息（17周岁以上），本人必须亲自到场。无论是否允许代交材料，生物信息采集流程均必须亲自前往管辖出入境办事处。'
-        : (state.lang === 'vi')
-        ? 'Đăng ký cư trú và báo cáo cư sở lần đầu yêu cầu người từ 17 tuổi trở lên phải trực tiếp có mặt để lấy sinh trắc học (vân tay và ảnh khuôn mặt). Bắt buộc phải trực tiếp đến cơ quan quản hạt bất kể có được nộp hồ sơ thay hay không.'
-        : (state.lang === 'id')
-        ? 'Pendaftaran orang asing dan pelaporan tinggal pertama kali mewajibkan kehadiran langsung untuk perekaman biometrik (usia 17+). Kehadiran di kantor imigrasi adalah wajib terlepas dari pengajuan berkas oleh kuasa.'
-        : '신규 외국인등록 및 국내거소신고는 등록대상자의 연령(17세 이상)·생체정보(지문 및 얼굴) 등록 여부에 따라 본인 출석이 필요합니다. 대리 접수 가능 여부와 별개로 생체정보 제공 절차는 관할 청 방문이 필수입니다.';
-    } else {
-      text = (state.lang === 'en')
-        ? 'Applications may be filed by the applicant or a legally qualified representative (family member, licensed administrative attorney). However, individual appearance may be required if personal identity verification is requested during examination.'
-        : (state.lang === 'zh-CN')
-        ? '可由本人或依法具备代办资格的代理人（直系亲属、注册出入境行政士等）递交。但若审查过程中需要确认本人身份，可能会被要求亲自到场。'
-        : (state.lang === 'vi')
-        ? 'Đơn có thể do đương đơn hoặc người đại diện hợp pháp (người thân, luật sư hành chính được cấp phép) nộp. Tuy nhiên có thể được yêu cầu có mặt trực tiếp nếu cần xác minh danh tính cá nhân.'
-        : (state.lang === 'id')
-        ? 'Permohonan dapat diajukan sendiri atau oleh kuasa yang sah (keluarga, kuasa hukum terdaftar). Namun, kehadiran pribadi dapat diminta jika verifikasi identitas diperlukan.'
-        : '본인 또는 출입국관리법상 자격 있는 대리인(가족, 행정사 등)이 접수할 수 있습니다. 단, 개별 심사 및 본인 확인이 필요한 경우 출석을 요구받을 수 있습니다.';
-    }
+  var text = window.VisableChecklistText(state.lang);
+  var registration = state.procedure === 'registration';
+  var overseas = /^F-4(?:-|$)/i.test(item.status_code);
+  // Highlight the exception only when the published row actually mentions
+  // it. A status code alone cannot decide whether Article 31(2) applies.
+  var exempt = registration && /^외국인등록\s*면제대상[. ]/.test(item.note_text || '');
+  var alert = $('summary-exception');
+  if (alert) {
+    alert.hidden = !exempt;
+    alert.textContent = exempt ? text.exemption : '';
   }
 
-  var cardEl = element('div', 'app-guidance-card');
-  cardEl.appendChild(element('p', '', text));
-  container.appendChild(cardEl);
+  var card = element('div', 'app-guidance-card');
+  if (item.application_text) {
+    var published = element('p', '', item.application_text);
+    published.lang = 'ko';
+    published.dir = 'ltr';
+    card.appendChild(published);
+  }
+  if (registration) {
+    // Immigration Act, effective 2026-10-02. Art 38(1)1(a) excludes
+    // voluntary registrations. Art 38(1)1(b) separately covers residence
+    // reports. Art 79 item 5 addresses those obliged to register under Art 31.
+    if (overseas) {
+      card.appendChild(element('p', '', text.overseas));
+    } else {
+      card.appendChild(element('p', '', text.biometric));
+      card.appendChild(element('p', '', text.voluntary));
+      card.appendChild(element('p', '', text.under17));
+    }
+    var sources = element('div', 'ic-law');
+    sources.appendChild(element('span', '', text.actName));
+    (overseas ? [38] : [31, 38, 79]).forEach(function (article) {
+      var title = '제' + article + '조';
+      var link = element('a', '', title);
+      link.href = 'https://www.law.go.kr/법령/출입국관리법/' + title;
+      link.lang = 'ko';
+      link.dir = 'ltr';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', '출입국관리법 ' + title);
+      sources.appendChild(link);
+    });
+    card.appendChild(sources);
+  }
+  if (card.childNodes.length) container.appendChild(card);
 }
 
 function renderOfficeDifferences(item) {
@@ -2048,7 +2066,7 @@ function updateLanguage(locale) {
   var appBadge = document.querySelector('.application-group .group-badge');
   if (appBadge) appBadge.textContent = t('groupApplicationBadge', null, '출석·대리 절차');
   var appGroupDesc = document.querySelector('.application-group .group-desc');
-  if (appGroupDesc) appGroupDesc.textContent = t('groupApplicationDesc', null, '서류 접수 대리와 본인 출석(지문·생체정보 등록, 인터뷰, 실물 등록증 수령)은 별개의 절차입니다.');
+  if (appGroupDesc) appGroupDesc.textContent = t('groupApplicationDesc', null, '대리인이 서류를 낼 수 있는지, 본인이 직접 해야 할 절차가 있는지 관할 사무소에 각각 확인하세요.');
 
   var officeGroupTitle = $('office-group-title');
   if (officeGroupTitle) officeGroupTitle.textContent = t('groupOfficeTitle', null, '관할 출입국관서별 안내');
