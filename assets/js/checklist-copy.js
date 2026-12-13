@@ -195,6 +195,23 @@
     'tr': ["Ülke genelinde geçerli bilgiler", "Şube", "Bu ofiste istenen belgelerin farklı olduğuna dair doğrulanmış bir kaydımız yok. Ek belge istenebilir. Gitmeden önce ofisin güncel duyurularını inceleyin.", "Yetkili göçmenlik idaresi"],
     'uk': ["Загальні правила для країни", "Філія", "Ми не маємо підтверджених даних про відмінності в переліку документів цього відділення. Можуть попросити додаткові документи. Перед візитом перевірте останні оголошення відділення.", "Компетентний міграційний орган"],
   });
+  group('caseCount', {
+    'ko': ["{n}개 세부 상황"],
+    'en': ["Scenarios · {n}"],
+    'zh-CN': ["{n} 个细分情形"],
+    'zh-TW': ["{n} 個細分情形"],
+    'ja': ["{n} 通りの状況"],
+    'vi': ["{n} trường hợp"],
+    'id': ["{n} skenario"],
+    'tl': ["{n} sitwasyon"],
+    'ru': ["Варианты · {n}"],
+    'fr': ["Situations · {n}"],
+    'es': ["Situaciones · {n}"],
+    'de': ["Situationen · {n}"],
+    'tr': ["{n} durum"],
+    'uk': ["Варіанти · {n}"],
+    'ar': ["الحالات · {n}"],
+  });
   for (const row of Object.values(copy)) Object.freeze(row);
   root.VisableChecklistText = lang => copy[lang] || copy.en;
 })(window);

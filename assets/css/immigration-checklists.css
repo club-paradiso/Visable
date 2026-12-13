@@ -585,7 +585,7 @@ main {
   border: 1.5px solid #c7dcd1;
   border-radius: var(--radius-sm);
   padding: 12px 16px;
-  font-size: 15px;
+  font-size: 1rem;
   color: var(--ink);
 }
 .status-search-label input:focus {
@@ -644,39 +644,46 @@ main {
 
 .status-candidate-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr));
+  gap:0 1.25rem;
 }
 .candidate-item-btn {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 14px 16px;
-  text-align: left;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  display:flex;
+  align-items:flex-start;
+  gap:.7rem;
+  color:var(--ink);
+  background:transparent;
+  border:0;
+  border-top:1px solid var(--vs-line,var(--line));
+  padding:1rem .15rem;
+  text-align:start;
+  min-width:0;
 }
-.candidate-item-btn:hover {
-  border-color: var(--green);
-  background: #f7fbf9;
-  box-shadow: 0 4px 14px rgba(22, 105, 73, 0.08);
-}
-.candidate-code-col {
-  flex-shrink: 0;
-}
+.candidate-item-btn:hover { background:var(--vs-surface-2,var(--paper)); }
+.candidate-item-btn:focus-visible { outline-offset:-2px; }
+.candidate-code-col { flex-shrink:0; }
 .candidate-text-col h4 {
-  margin: 0 0 3px;
-  font-size: 15px;
-  font-weight: 750;
-  color: var(--ink);
+  margin:0 0 .25rem;
+  font-size:1rem;
+  font-weight:700;
+  line-height:1.45;
+  color:var(--ink);
+}
+.ic-candidate-source:not(:only-child) {
+  display:block;
+  font-size:.925rem;
+  font-weight:500;
+  color:var(--muted);
 }
 .candidate-text-col p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--quiet);
-  line-height: 1.45;
+  margin:0;
+  font-size:1rem;
+  color:var(--quiet);
+  line-height:1.5;
+}
+.candidate-text-col .ic-count {
+  color:var(--vs-ac-text,var(--green));
+  margin-top:.2rem;
 }
 
 /* Practical help at the point of choosing a status. */
@@ -702,7 +709,6 @@ main {
 #guided-step-2 :is(button, input) { min-block-size: 44px; }
 #status-picker-input { font-size: 1rem; }
 #guided-step-2 :is(.muted-hint, .candidate-text-col p, .chips-label) { font-size: .875rem; }
-#guided-step-2 .candidate-item-btn { text-align:start; }
 @media (max-width: 600px) {
   .scenario-card-body, .step-status-tag, .candidate-text-col, .subtab-btn { min-width: 0; overflow-wrap: anywhere; }
   .step-nav-row, .step-status-tag { flex-wrap: wrap; }

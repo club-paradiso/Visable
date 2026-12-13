@@ -56,9 +56,6 @@
   background: var(--vs-ac-soft);
   color: var(--vs-ac-text);
 }
-:where(:root[data-vt][data-vt-page="immigration-checklists"]) .candidate-item-btn:hover {
-  background: var(--vs-ac-soft);
-}
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .scenario-choice-card:hover {
   background: var(--vs-bg2);
 }

@@ -33,6 +33,8 @@ var $ = function (id) { return document.getElementById(id); };
 var FIELDS = ['required_text', 'conditional_text', 'application_text', 'note_text'];
 
 // Standard visa status dictionary for human-friendly plain language discovery
+// Older aliases supplement the source-backed directory. D-2-7, D-2-8 and
+// E-7-Y use the current manual names only. See SOURCES.md for the crosswalk.
 var VISA_DESCRIPTIONS = {
   'A-1': { name: '외교', en: 'Diplomat', 'zh-CN': '外交', vi: 'Ngoại giao', id: 'Diplomat', ja: '外交', ar: 'دبلوماسي', desc: '주한 공관원 및 동등 외교관' },
   'A-2': { name: '공무', en: 'Official Duty', 'zh-CN': '公务', vi: 'Công vụ', id: 'Tugas Resmi', ja: '公務', ar: 'مهمة رسمية', desc: '외국 정부 또는 국제기구의 공무 수행자' },
@@ -49,8 +51,6 @@ var VISA_DESCRIPTIONS = {
   'D-2-3': { name: '석사 유학', en: 'Master Degree', 'zh-CN': '硕士学位留学', vi: 'Du học thạc sĩ', id: 'Studi Magister', ja: '修士留学', ar: 'دراسة ماجستير', desc: '대학원 석사학위 정규과정' },
   'D-2-4': { name: '박사 유학', en: 'Doctoral Degree', 'zh-CN': '博士学位留学', vi: 'Du học tiến sĩ', id: 'Studi Doktoral', ja: '博士留学', ar: 'دراسة دكتوراه', desc: '대학원 박사학위 정규과정' },
   'D-2-6': { name: '교환학생', en: 'Exchange Student', 'zh-CN': '交换学生', vi: 'Sinh viên trao đổi', id: 'Pertukaran Pelajar', ja: '交換留学', ar: 'طالب تبادل', desc: '국내외 대학 협정에 따른 교환학생' },
-  'D-2-7': { name: '정부초청 장학생', en: 'Govt Scholarship Student', 'zh-CN': '政府奖学金生', vi: 'Học bổng chính phủ', id: 'Beasiswa Pemerintah', ja: '政府奨学生', ar: 'منحة حكومية', desc: '대한민국 정부초청 외국인 장학생' },
-  'D-2-8': { name: '단기유학', en: 'Short-term Study', 'zh-CN': '短期留学', vi: 'Du học ngắn hạn', id: 'Studi Singkat', ja: '短期留学', ar: 'دراسة قصيرة الأجل', desc: '1년 이하의 학점취득 및 단기 유학 연수' },
   'D-3': { name: '기술연수', en: 'Industrial Trainee', 'zh-CN': '技术研修', vi: 'Thực tập kỹ thuật', id: 'Pelatihan Industri', ja: '技術研修', ar: 'تدريب صناعي', desc: '국내 기업체 기술·기능 연수' },
   'D-4': { name: '일반연수', en: 'General Training', 'zh-CN': '一般研修', vi: 'Đào tạo tổng quát', id: 'Pelatihan Umum', ja: '一般研修', ar: 'تدريب عام', desc: '대학 부설 어학원 어학연수 및 초중고 연수' },
   'D-4-1': { name: '어학연수', en: 'Korean Language Trainee', 'zh-CN': '韩国语研修(语学院)', vi: 'Học tiếng Hàn', id: 'Bahasa Korea', ja: '韓国語研修', ar: 'تدريب لغة كورية', desc: '대학 어학당 한국어 어학연수과정' },
@@ -72,7 +72,7 @@ var VISA_DESCRIPTIONS = {
   'E-4': { name: '기술지도', en: 'Technology Transfer', 'zh-CN': '技术指导', vi: 'Chuyển giao công nghệ', id: 'Instruktur Teknis', ja: '技術指導', ar: 'توجيه تقني', desc: '자연과학·첨단산업 기술 도입 제공자' },
   'E-5': { name: '전문직업', en: 'Professional Employment', 'zh-CN': '专门职业', vi: 'Nghề nghiệp chuyên môn', id: 'Profesional', ja: '専門職業', ar: 'مهن متخصصة', desc: '의사, 변호사, 회계사, 항공기 조종사 등' },
   'E-6': { name: '예술흥행', en: 'Arts & Entertainment', 'zh-CN': '艺术演艺', vi: 'Nghệ thuật giải trí', id: 'Seni & Hiburan', ja: '芸術興行', ar: 'فنون وترفيه', desc: '방송·음악·공연·호텔공연 및 프로운동선수' },
-  'E-7': { name: '특정활동', en: 'Special Ability', 'zh-CN': '特定活动', vi: 'Hoạt động chuyên biệt', id: 'Kegiatan Khusus', ja: '特定活動', ar: 'أنشطة محددة خاصة', desc: '대한민국 공·사기관 고용 전문인력 (87개 직종)' },
+  'E-7': { name: '특정활동', en: 'Special Ability', 'zh-CN': '特定活动', vi: 'Hoạt động chuyên biệt', id: 'Kegiatan Khusus', ja: '特定活動', ar: 'أنشطة محددة خاصة', desc: '법무부가 지정한 직종에서 일하는 활동' },
   'E-7-1': { name: '전문인력', en: 'Professional Personnel', 'zh-CN': '专业人才', vi: 'Nhân lực chuyên môn', id: 'Tenaga Profesional', ja: '専門人材', ar: 'كوادر مهنية متخصصة', desc: '관리자 및 첨단·전문가 (IT, 엔지니어, 마케팅 등)' },
   'E-7-2': { name: '준전문인력', en: 'Semi-Professional Personnel', 'zh-CN': '准专业人才', vi: 'Bán chuyên môn', id: 'Tenaga Semi-Profesional', ja: '準専門人材', ar: 'شبه متخصصين', desc: '면세점 판매원, 항공운송 사무원 등' },
   'E-7-3': { name: '일반기능인력', en: 'General Skilled Worker', 'zh-CN': '一般技能人才', vi: 'Lao động kỹ năng', id: 'Pekerja Terampil Umum', ja: '一般技能人材', ar: 'عمالة ماهرة عامة', desc: '조선용접공, 뿌리기업 기능인력 등' },
@@ -80,7 +80,6 @@ var VISA_DESCRIPTIONS = {
   'E-7-4R': { name: '지역특화 숙련기능', en: 'Regional Skilled Technician', 'zh-CN': '地域特化熟练技能', vi: 'Lao động lành nghề khu vực', id: 'Teknisi Khusus Daerah', ja: '地域特化熟練技能', ar: 'فنيون مهرة مناطقيون', desc: '인구감소지역 장기체류 숙련기능 점수제 특례' },
   'E-7-S': { name: '혁신인재 네거티브', en: 'Innovative Talent (Negative List)', 'zh-CN': '创新人才', vi: 'Nhân tài đổi mới', id: 'Talenta Inovatif', ja: '革新人材', ar: 'مواهب ابتكارية', desc: '첨단 신산업·혁신분야 네거티브 규제 적용 전문인력' },
   'E-7-T': { name: '톱티어 전문인력', en: 'Top-Tier Professional', 'zh-CN': '顶尖专业人才', vi: 'Nhân tài đỉnh cao', id: 'Profesional Top-Tier', ja: 'トップ人材', ar: 'كوادر نخبة', desc: 'AI·반도체 등 첨단 과학기술 분야 최고급 인재' },
-  'E-7-Y': { name: '청년 우수인재', en: 'Global Youth Talent', 'zh-CN': '青年优秀人才', vi: 'Tài năng trẻ', id: 'Pemuda Berbakat', ja: '青年の優秀人材', ar: 'شباب موهوبون', desc: '세계 유수대학 졸업 청년 대상 전문인력' },
   'E-8': { name: '계절근로', en: 'Seasonal Worker', 'zh-CN': '季节性劳动', vi: 'Lao động thời vụ', id: 'Pekerja Musiman', ja: '季節労働', ar: 'عمالة موسمية', desc: '농번기·어번기 단기 계절근로' },
   'E-9': { name: '비전문취업', en: 'Non-Professional (EPS)', 'zh-CN': '非专门就业', vi: 'Lao động phổ thông (EPS)', id: 'Pekerja Non-Profesional', ja: '非専門就労', ar: 'توظيف غير مهني', desc: '고용허가제 제조업·농축산업·어업·건설업' },
   'E-10': { name: '선원취업', en: 'Vessel Crew', 'zh-CN': '船员就业', vi: 'Thủy thủ tàu thuyền', id: 'Awak Kapal', ja: '船員就労', ar: 'طاقم سفن', desc: '연근해 어선 및 내항여객선 선원' },
@@ -1270,15 +1269,22 @@ function renderStatusCandidates() {
 
   var query = $('status-picker-input').value;
   var matchingCodes = Array.from(codesMap.keys()).sort();
+  document.querySelector('.popular-chips-wrap').hidden = !!query.trim();
 
   if (query) {
     matchingCodes = filterStatusCandidatesByQuery(matchingCodes, query, state.lang);
+    // Keep the full source order for exports and references. In the chooser,
+    // a direct family match comes before a joint programme such as D-2·E-7.
+    var exact = procedureCode(query,dataset.items);
+    var index = matchingCodes.indexOf(exact);
+    if (index>0) matchingCodes.unshift(matchingCodes.splice(index,1)[0]);
   }
 
   var t = function (k, vars, fallback) {
     return (window.VisableI18n && window.VisableI18n.t) ? window.VisableI18n.t(k, vars, fallback) : (fallback || k);
   };
 
+  grid.setAttribute('aria-labelledby','candidate-count');
   $('candidate-count').textContent = t('candidateCountLabel', { count: matchingCodes.length }, matchingCodes.length + '개 체류자격 선택 가능');
 
   if (!matchingCodes.length) {
@@ -1291,15 +1297,7 @@ function renderStatusCandidates() {
     return;
   }
 
-  var scenarioSuffix = (state.lang === 'en')
-    ? ' scenarios'
-    : (state.lang === 'zh-CN')
-    ? '个细分情形'
-    : (state.lang === 'vi')
-    ? ' trường hợp'
-    : (state.lang === 'id')
-    ? ' skenario'
-    : '개 세부 상황';
+  var countTemplate = window.VisableChecklistText(state.lang).caseCount;
 
   // Render a short page first. A new filter always starts with its first match.
   var offset = 0;
@@ -1328,11 +1326,31 @@ function renderStatusCandidates() {
     btn.type = 'button';
 
     var codeCol = element('div', 'candidate-code-col');
-    codeCol.appendChild(element('span', 'code-pill', code));
+    var pill = element('bdi','code-pill',code);
+    pill.dir='ltr';
+    codeCol.appendChild(pill);
 
     var textCol = element('div', 'candidate-text-col');
-    textCol.appendChild(element('h4', '', info.name));
-    textCol.appendChild(element('p', '', (info.desc ? info.desc + ' · ' : '') + count + scenarioSuffix));
+    var name = element('h4');
+    var jointlyListed = code.indexOf('·')>=0 && count===1;
+    var official = element('bdi','ic-candidate-source',jointlyListed ? codesMap.get(code)[0].scenario : info.name_ko);
+    official.lang='ko';
+    name.appendChild(official);
+    if (info.localized_name!==info.name_ko) {
+      var title = element('bdi','',info.localized_name);
+      title.lang=info.labelLang;
+      name.append(' ',title);
+    }
+    textCol.appendChild(name);
+    // Parent examples explain a purpose, not a guarantee for any child.
+    var sample = window.PrepStatusCodes?.copy?.[state.lang];
+    var example = sample?.examples?.[info.code];
+    if (info.desc && state.lang==='ko' && !example && !info.caution) {
+      textCol.appendChild(element('p','',info.desc));
+    } else if (!info.caution && example) {
+      textCol.appendChild(element('p','',sample.example+' · '+example));
+    }
+    textCol.appendChild(element('p','ic-count',countTemplate.replace('{n}',String(count))));
     if (info.caution) textCol.appendChild(element('p', 'candidate-warning', info.caution));
 
     append(btn, [codeCol, textCol]);
@@ -2385,7 +2403,12 @@ function updateLanguage(locale, deferList) {
 
   document.querySelectorAll('.popular-chip').forEach(function(btn){
     var code = btn.dataset.code;
-    btn.textContent = code + ' ' + getVisaInfo(code, loc).name;
+    var info = getVisaInfo(code, loc);
+    var badge = element('bdi','',code);
+    badge.dir='ltr';
+    var label = element('bdi','',info.localized_name);
+    label.lang=info.labelLang;
+    btn.replaceChildren(badge, ' ', label);
   });
   $('switch-to-picker-btn').textContent = PrepScope.copy(loc).edit;
 
@@ -2880,6 +2903,9 @@ document.querySelectorAll('.popular-chip').forEach(function (btn) {
     var code = btn.getAttribute('data-code');
     $('status-picker-input').value = code;
     renderStatusCandidates();
+    // The shortcuts just closed. Move focus to a choice, not to the body.
+    var first = $('status-candidate-grid').querySelector('button');
+    (first || $('status-picker-input')).focus();
   });
 });
 
