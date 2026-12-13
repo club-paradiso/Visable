@@ -1161,8 +1161,14 @@
     var body = details.length ? '<dl class="sg-doc-meta">' + details.map(function (p) { return '<div><dt>' + esc(p[0]) + '</dt><dd' + koIf(lang, p[1]) + '>' + esc(p[1]) + '</dd></div>'; }).join('') + '</dl>' : '';
     var head = '<span class="sg-doc-main"><span class="sg-doc-name">' + esc(name) + '</span>' + sub + (form ? '<span class="sg-doc-form' + (prep.kind === 'PREPARATION_RECOMMENDATION' ? ' sg-doc-form-rec' : '') + '" data-sg-form-kind="' + prep.kind + '">' + esc(form) + '</span>' : '') + (d.adminNote ? '<span class="sg-doc-tag">' + esc(tr(lang, 'grpAdmin')) + '</span>' : '') + '</span>';
     var line = who.length || cond ? '<span class="sg-doc-line">' + cond + who.join('') + '</span>' : '';
-    var ref = root.VisableDocuments?.id(d.ref);
-    if (ref && root.VisableJourneyText) body += '<button type="button" class="vs-doc-open" data-library="'+esc(ref)+'">'+esc(root.VisableJourneyText().docs)+'</button>';
+    var ref = root.VisableDocuments?.id(d.ref,{
+      label:d.name_ko, procedure:model.procedure,
+      status:model.procedure==='status_change' ? (model.target || model.status) : model.status
+    });
+    if (ref && root.VisableJourneyText) {
+      var label = root.VisableJourneyText().docs;
+      body += '<button type="button" class="vs-doc-open" data-library="'+esc(ref)+'" data-library-procedure="'+esc(model.procedure)+'" data-library-language="'+(lang==='en'?'en':'ko')+'" aria-label="'+esc(label+' · '+name)+'" aria-haspopup="dialog">'+esc(label)+'</button>';
+    }
     if (!body && !alts) return '<li class="sg-doc"><div class="sg-doc-row">' + head + line + '</div></li>';
     return '<li class="sg-doc"><details class="sg-doc-details"><summary class="sg-doc-row">' + head + line + '</summary>' + alts + body + '</details></li>';
   }

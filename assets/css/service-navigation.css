@@ -116,3 +116,15 @@ dialog.vs-library .document-help-chips { display:flex; gap:12px; font-size:15px;
   text-align: start;
   overflow-wrap: anywhere;
 }
+dialog.vs-library .dl-editions select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: .5rem;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--vs-surface, Canvas);
+  border: 1px solid var(--vs-line2, currentColor);
+  border-radius: 6px;
+}

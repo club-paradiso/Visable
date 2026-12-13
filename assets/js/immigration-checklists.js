@@ -1377,7 +1377,13 @@ function renderBaselineChecklist(item) {
       if (ref && docItem.type!=='alternative') {
         var help=element('button','vs-doc-open',window.VisableJourneyText().detail);
         help.type='button';
-        help.dataset.library=ref;
+        window.VisableDocuments.bind(help, ref, {
+          procedure:state.procedure==='change'?'status_change':state.procedure,
+          task:getProcedureTitle(state.procedure),
+          item:docItem.label, language:'ko',
+          applies:docItem.type==='conditional'?condBadgeText:''
+        });
+        help.setAttribute('aria-haspopup','dialog');
         help.setAttribute('aria-label',help.textContent+' · '+docItem.displayLabel);
         textWrap.appendChild(help);
       }

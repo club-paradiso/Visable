@@ -375,8 +375,11 @@
     var schema = data.schemas.forms[edition];
     if (schema?.template?.verification === 'VERIFIED_CURRENT') window.VisableDocuments?.preview(root,edition,schema);
     if (window.VisableDocuments && window.VisableJourneyText) {
-      var related = {F01:'doc_app_form', F07:'doc_guarantee', F08:'doc_address_change', F06:'doc_accom'};
-      root.appendChild(h('button', { type:'button', 'class':'vs-doc-open', 'data-library':related[st.formId]||'', text:window.VisableJourneyText().docs }));
+      var guide=h('button', { type:'button', 'class':'vs-doc-open', 'aria-haspopup':'dialog', text:window.VisableJourneyText().docs });
+      window.VisableDocuments.bind(guide,window.VisableDocuments.familyId(st.formId),{
+        edition:edition, task:f.short.ko, item:schema?.nameKo || f.name.ko, language:'ko'
+      });
+      root.appendChild(guide);
     }
     var steps = E.visibleSteps(f, values());
     root.appendChild(h('ol', { 'class': 'fh-step-list', 'aria-label': t('stepsTitle') }, steps.map(function (s, i) { return h('li', {}, [h('span', { 'class': 'fh-step-n', text: String(i + 1) }), h('span', { text: L(s.title) })]); })));
@@ -916,7 +919,19 @@
         if (params.get('source') === 'waymaker') st.from = { visa: params.get('visa') || '', procedure: proc };
         var target = null, preset = {};
         if (formParam && Object.hasOwn(data.defs.forms,formParam)) { target = formParam; var wt = data.defs.forms[formParam].waymakerTypes || {}; if (typeParam && Object.hasOwn(wt,typeParam)) preset = wt[typeParam]; }
-        else if (formParam) { Object.keys(data.defs.forms).forEach(function (fid) { var f = data.defs.forms[fid]; if (!target && (f.editions || []).some(function (e) { return e.v === formParam; })) { target = fid; preset = { edition: formParam }; } }); }
+        else if (formParam) {
+          // A translated edition can still describe the same administrative task.
+          // Carry only the presets of the matching form family.
+          Object.keys(data.defs.forms).forEach(function (fid) {
+            var f = data.defs.forms[fid];
+            if (target || !(f.editions || []).some(function (e) { return e.v === formParam; })) return;
+            target = fid;
+            var types = f.waymakerTypes || {};
+            var task = Object.hasOwn(data.defs.waymaker, proc) ? data.defs.waymaker[proc] : null;
+            var values = Object.hasOwn(types,typeParam) ? types[typeParam] : task && task.form === fid ? task.values : null;
+            preset = Object.assign({},values,{ edition:formParam });
+          });
+        }
         else if (proc && Object.hasOwn(data.defs.waymaker,proc)) { target = data.defs.waymaker[proc].form; preset = data.defs.waymaker[proc].values || {}; }
         if (initial.formId) { st.formId = initial.formId; ensureValues(st.formId); st.screen = initial.screen; st.stepIndex = initial.stepIndex; }
         if (target) { st.formId = target; var v = ensureValues(target); Object.keys(preset).forEach(function (k) { v[k] = preset[k]; }); st.screen = initial.formId ? initial.screen : 'explain'; }

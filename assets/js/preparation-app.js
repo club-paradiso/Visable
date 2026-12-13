@@ -319,7 +319,9 @@ function checklist(root,task,{rows,done,pending,count,canEdit},personal){
       pick.parentElement.className='applies';
       el(row,'small',t[state.applies],'paper');
     }else if(!personal)el(row,'small',r.kind==='required'?text('기본','Listed'):text('권장','Suggested'));
-    const ref=window.VisableDocuments?.id(r.id.split('.').pop());
+    const ref=window.VisableDocuments?.id(r.id.split('.').pop(),{
+      status:task.current, procedure:task.procedure, label:r.labelKo
+    });
     if(ref && window.VisableJourneyText) {
       row.classList.add('has-guide');
       const help=btn(row,window.VisableJourneyText(lang).docs,()=>window.VisableDocuments.open(ref,help,{

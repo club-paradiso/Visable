@@ -667,13 +667,14 @@ function enhance(body, base){
       return parts;
     })) {
       const clean = label.replace(/^\s*(?:[①-⑳]|\d+[.)]|[◦○●\-])\s*/,'');
-      const ref = window.VisableDocuments?.reference(clean,base.split('|')[0]);
+      const [status,book]=base.split('|');
+      const ref = window.VisableDocuments?.id('',{label:clean,status,procedure:book==='v'?'visa_issuance':''});
       if (!ref || seen.has(ref)) continue;
       seen.add(ref);
       const b=document.createElement('button');
       b.type='button';
       b.textContent=clean;
-      b.dataset.library=ref;
+      window.VisableDocuments.bind(b,ref,{task:status,item:label,language:'ko'});
       b.setAttribute('aria-haspopup','dialog');
       guide.append(b);
     }

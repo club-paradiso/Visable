@@ -7,22 +7,43 @@
     arc:'id', arc_existing_original:'id', photo:'photo', photo_reissue:'photo', residence_proof:'address', residence_move_proof:'address',
     employment_contract:'emp_contract', family_relation_cert:'fam_rel', tb_cert:'tb',
     enrollment_cert:'enroll', student_enrollment_proof:'enroll', finance_proof:'finance',
-    income_proof:'inc_proof', guarantor:'guarantee', residence_change_form:'address_change'
+    income_proof:'inc_proof', guarantor:'guarantee', residence_change_form:'address_change',
+    passport_original:'passport_org', passport_copy:'passport_copy', passport_and_arc:'passport_and_arc',
+    fee:'fee_generic', business_reg:'biz_reg', business_reg_copy:'biz_reg', occupation_report:'job_report',
+    tax_clearance:'tax_cert', job_plan:'job_search_plan', resident_reg:'resident_reg', photo1:'standard_photo_one',
+    overseas_criminal_record:'crim', app_form_dongpo:'form_f04', residence_proof_f3:'address'
   }));
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s·(),.‐‑–—-]/g,'');
-  let catalogue = [], request, masterRequest, helpRequest, modal, origin;
+  let catalogue = [], request, masterRequest, helpRequest, modal, origin, incomplete=false, visit=0;
   const text = () => window.VisableJourneyText?.() || {docs:'Documents',search:'Search',back:'Back',close:'Close',retry:'Retry',more:'More',source:'Sources'};
   const ko = () => document.documentElement.lang === 'ko';
   const title = doc => ko() || !doc.en ? doc.ko : doc.en;
   const known = new Map();
-  function index(master,help) {
+  const familyId = key => ({
+    F01:'doc_app_form', F07:'doc_guarantee', F08:'doc_address_change'
+  })[key] || 'doc_form_'+key.toLowerCase();
+
+  const enTitle = {
+    doc_case_specific_evidence:'Evidence for your specific case',
+    doc_change_reason_evidence:'Proof of the reason for a status change',
+    doc_visa_application_form:'Visa application form (Annex 17)',
+    doc_photo_one_optional:'One photo, if applicable',
+    doc_fee_generic:'Fee',
+    doc_passport_and_arc:'Passport and residence card',
+    doc_status_specific_attachments:'Additional documents by status',
+    doc_unified_application_form_change:'Integrated application for a change of status',
+    doc_standard_photo_one:'One standard photo'
+  };
+  function index(master,help,families) {
+    known.clear();
     const groups = new Map();
     for (const item of master) {
       if (!item?.ko_name || !/^doc_[a-z0-9_]+$/.test(item.id)) continue;
       const key = normalize(item.ko_name);
       if (groups.has(key)) { known.set(item.id,groups.get(key)); continue; }
-      const en = item.en_name === 'Required Supporting Document' ? '' : item.en_name;
-      const detail = help.find(x=>x.docIds?.includes(item.id));
+      const en = enTitle[item.id] || (item.en_name === 'Required Supporting Document' ? '' : item.en_name);
+      const detail = help.find(x=>x.docIds?.includes(item.id) &&
+        !(x.id==='accommodation_provision_confirmation' && families.some(f=>f.id==='F06')));
       const aliases = [item.ko_name,en];
       if (detail && detail.docIds[0] === item.id) aliases.push(detail.titleKo,detail.titleEn,...detail.aliasesKo,...detail.aliasesEn);
       // No unscoped fee amounts or generic instructions from older form records.
@@ -31,14 +52,38 @@
       known.set(item.id,record);
       groups.set(key,record);
     }
+    for (const family of families) {
+      let doc = known.get(family.ref);
+      if (!doc) {
+        doc = {id:family.ref,ko:family.name.ko,en:family.name.en,terms:[]};
+        if (family.id==='F06') {
+          doc.detail=help.find(x=>x.id==='accommodation_provision_confirmation');
+          if (doc.detail) doc.terms.push(...[doc.detail.titleKo,doc.detail.titleEn,...doc.detail.aliasesKo,...doc.detail.aliasesEn].map(normalize));
+        }
+        known.set(doc.id,doc);
+        groups.set(normalize(doc.ko),doc);
+      }
+      doc.family=family;
+      for (const pair of [family.name,family.short,family.number]) {
+        doc.terms.push(normalize(pair.ko),normalize(pair.en));
+      }
+    }
+    for (const [alias,id] of byName) known.get(id)?.terms.push(alias);
     catalogue = [...groups.values()];
     return catalogue;
   }
+  async function readJson(path,options) {
+    const pending = new AbortController();
+    const timer = setTimeout(()=>pending.abort(),10000);
+    try {
+      const response = await fetch(path,{...options,signal:pending.signal});
+      if (!response.ok) throw Error('library');
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
   async function json(path,options) {
-    const response = await fetch(path,options);
-    if (!response.ok) throw Error('library');
-    const data = await response.json();
-    if (!Array.isArray(data)) throw Error('catalogue');
+    const data = await readJson(path,options);
+    if (!Array.isArray(data)||!data.length) throw Error('catalogue');
     return data;
   }
   // Also used by the existing source panel. Share in-flight reads and let
@@ -51,9 +96,32 @@
     if (!masterRequest) masterRequest = json('doc_master.json',{cache:'no-cache'}).catch(err=>{masterRequest=null;throw err;});
     return masterRequest;
   }
+  let formRequest;
+  function formCatalog() {
+    if (!formRequest) formRequest=records('data/document_forms.json').then(({version,forms})=>{
+      const ids=new Set();
+      const named = item => ['ko','en'].every(key=>typeof item?.[key]==='string'&&item[key].length>0);
+      if (version!==1 || !Array.isArray(forms) || !forms.length) throw Error('catalogue');
+      for (const form of forms) {
+        if (!/^F(?:0[14789]|1[0-5])$/.test(form?.id) && form?.id!=='F06') throw Error('family');
+        if (ids.has(form.id) || form.ref!==familyId(form.id) || ![form.name,form.short,form.number,form.summary,form.where].every(named) ||
+          !Array.isArray(form.editions)) throw Error('edition');
+        ids.add(form.id);
+        const valid = {F01:['F01','F02','F03'],F04:['F04','F05'],F06:[]}[form.id] || [form.id];
+        if (valid.length!==form.editions.length || new Set(form.editions.map(e=>e.id)).size!==valid.length ||
+            !form.editions.every(e=>valid.includes(e.id)&&named(e.label))) throw Error('source');
+      }
+      return forms;
+    }).catch(e=>{formRequest=null;throw e;});
+    return formRequest;
+  }
   function load() {
-    if (!request) request = Promise.all([master(),help().catch(()=>[])])
-      .then(([master,help])=>index(master,help)).catch(err=>{request=null;throw err;});
+    if (!request) request = Promise.all([master(),help().catch(()=>null),formCatalog().catch(()=>null)])
+      .then(([master,help,families])=>{
+        incomplete=!help||!families;
+        if (incomplete) request=null; // a transient outage must not become permanent
+        return index(master,help||[],families||[]);
+      }).catch(err=>{request=null;throw err;});
     return request;
   }
   function matches(value,limit=6) {
@@ -61,7 +129,9 @@
     if (q.length < 2 || q.length > 90) return [];
     const hits = [];
     for (const doc of catalogue) {
-      const rank = Math.max(...doc.terms.map(t=>t===q ? 3 : t.startsWith(q) ? 2 : t.includes(q) ? 1 : 0));
+      const exact = [doc.ko,doc.en,doc.family?.name.ko,doc.family?.name.en].some(n=>n && normalize(n)===q);
+      const rank = exact ? 5 : byName.get(q)===doc.id ? 4 :
+        Math.max(...doc.terms.map(t=>t===q ? 3 : t.startsWith(q) ? 2 : t.includes(q) ? 1 : 0));
       if (rank) hits.push({rank,doc});
     }
     return hits.sort((a,b)=>b.rank-a.rank || a.doc.ko.length-b.doc.ko.length).slice(0,limit).map(x=>x.doc);
@@ -86,16 +156,44 @@
     ['여권','passport'],['여권사본','passport_copy'],['여권원본','passport_org'],
     ['외국인등록증','id'],['통합신청서','app_form'],['통합신청서(신고서)','app_form'],
     ['신원보증서','guarantee'],['고용계약서','emp_contract'],['근로계약서','emp_contract'],
-    ['체류지입증서류','address'],['거주숙소제공확인서','accom'],['재학증명서','enroll'],
+    ['체류지입증서류','address'],['거주숙소제공확인서','form_f06'],['재학증명서','enroll'],
     ['사증발급신청서','visa_application_form'],['사증발급신청서 (별지 제17호 서식)','visa_application_form'],['초청장','invitation'],
     ['표준규격사진 1매','standard_photo_one'],['사진 1매','photo'],['여권용 사진','photo'],
     ['재정입증서류','finance'],['재정능력 입증서류','finance'],['결핵진단서','tb'],['결핵진단서(해당자)','tb'],
     ['사진','photo'],['증명사진','photo'],['가족관계증명서','fam_rel'],
-    ['혼인관계증명서','mar_rel'],['기본증명서','basic'],['소득금액증명원','inc_proof']
+    ['혼인관계증명서','mar_rel'],['기본증명서','basic'],['소득금액증명원','income_tax'],['소득금액증명','income_tax'],
+    ['표준규격사진 1매(3.5×4.5cm)','standard_photo_one'],['표준규격사진 1장','standard_photo_one'],
+    ['외국인등록증(등록자 지참)','id'],['외국인등록증(해당자)','id'],['여권 사본 1부','passport_copy'],
+    ['외국인등록증 발급 수수료','arc_fee'],['수수료','fee_generic'],['수수료 납부증빙','fee'],
+    ['사업자등록증','biz_reg'],['사업자등록증 사본','biz_reg'],['법인등기사항증명서','corp_reg'],
+    ['신원보증서 원본','guarantee'],['외국인 직업 신고서','job_report'],['구직활동계획서','job_search_plan'],
+    ['거주/숙소 제공확인서','form_f06'],['숙소제공확인서','form_f06'],
+    ['재외동포 통합신청서','form_f04'],['재외동포 통합신청서(별지 제1호)','form_f04'],
+    ['재외동포 통합신청서(별지1호)','form_f04'],
+    ['체류지 입증','address'],['재직증명서','emp_certificate'],['경력증명서','career'],['학위증명서','degree'],
+    ['재학증명(재학자)','enroll'],['재학(연구생)증명서','enroll'],['성적증명서','transcript'],
+    ['고용계약 원본·사본','emp_contract'],['표준근로계약서 사본','emp_contract'],['잔고증명서','bank_bal'],
+    ['납세증명서','tax_cert'],['국내법인 납세증명서','tax_cert'],['범죄경력증명서','crim'],
+    ['주민등록등본','resident_reg'],['건강진단서','health'],['사회통합프로그램 이수증','kiip_cert'],
+    ['자녀 명의 가족관계증명서(2명 이상이면 모두)','fam_rel'],['고용허가서 사본','eps'],
+    ['사증발급인정서','cvi'],['표준입학허가서','enroll'],['출석확인서','attend'],['신상기술서','personal_statement']
   ].map(([name,id])=>[normalize(name),'doc_'+id]));
   function reference(label,code) {
     const id=byName.get(normalize(label));
+    if (id==='doc_form_f04' && code && !/^F-4(?:-|$)/i.test(code)) return '';
     return id==='doc_app_form' && /^F-4(?:-|$)/i.test(code||'')?'':id||'';
+  }
+  const application = ref => ['app_form','app_form_34','app_form_dongpo'].includes(ref);
+  function id(ref, context={}) {
+    // The same generic ref is used by the stay and consular datasets.
+    // Never select a Korean stay form for a visa or issuance confirmation.
+    if (application(ref)) {
+      if (/^visa_issuance/.test(context.procedure||'')) return '';
+      if (/^F-4(?:-|$)/i.test(context.status||'')) return 'doc_form_f04';
+    }
+    const doc=refs.has(ref)?'doc_'+refs.get(ref):reference(context.label,context.status);
+    if (/^visa_issuance/.test(context.procedure||'') && ['doc_app_form','doc_form_f04','doc_address_change'].includes(doc)) return '';
+    return doc;
   }
   const forms = new Map([
     ['doc_app_form','F01'],['doc_unified_application_form_change','F01'],
@@ -103,9 +201,7 @@
   ]);
   let schemas, guides;
   async function records(path) {
-    const res=await fetch(path);
-    if (!res.ok) throw Error('reference');
-    const data=await res.json();
+    const data=await readJson(path);
     if (!data || Array.isArray(data) || typeof data!=='object') throw Error('reference');
     return data;
   }
@@ -115,7 +211,7 @@
     return guides;
   }
   function notes(panel,id,t) {
-    if (/^doc_fee/.test(id)) return;
+    if (/^doc_.*fee/.test(id)) return;
     const slot=node(panel,'div');
     loadGuides().then(data=>{
       const g=data[id];
@@ -206,14 +302,66 @@
     }
     details.ontoggle=()=>{if (details.open && !started) read();};
   }
-  function render(id,filter='',fromList=false,context=null) {
+  const contexts=new WeakMap();
+  function bind(control,ref,context) {
+    control.dataset.library=ref;
+    contexts.set(control,context);
+  }
+  function formUrl(form,context) {
+    const procedure=context?.procedure;
+    let query='form='+form;
+    if (/^F0[123]$/.test(form) && [
+      'registration','extension','card_reissue','status_change','registration_info_report','status_grant',
+      'activities_outside_status','part_time_work','workplace_change','workplace_report','reentry'
+    ].includes(procedure)) {
+      query=(form==='F01'?'':query+'&')+'procedure='+procedure;
+    }
+    if (form==='F04'||form==='F05') {
+      const types={registration:'overseas_reg',residence_report:'move_report',extension:'extension',
+        card_reissue:'card_reissue',status_change:'status_change',status_grant:'status_grant'};
+      if (Object.hasOwn(types,procedure)) query+='&type='+types[procedure];
+    }
+    const lang=encodeURIComponent(document.documentElement.lang);
+    return 'form-helper.html?'+query+'&lang='+lang+(location.pathname.endsWith('/prepare.html')?'&from=prepare':'');
+  }
+  function editions(panel,doc,t,context) {
+    const family=doc.family, versions=family?.editions||[];
+    const first=versions[0]?.id||forms.get(doc.id);
+    if (!first) return '';
+    if (versions.length<=1) {preview(panel,first);return first;}
+    const box=node(panel,'div','','dl-editions');
+    const select=node(box,'select');
+    select.setAttribute('aria-label',t.blank+' · '+title(doc));
+    const picked=context?.edition;
+    for (const version of versions) {
+      const label=ko()?version.label.ko:version.label.en;
+      select.add(new Option(label,version.id,false,version.id===picked));
+    }
+    const slot=node(box,'div');
+    preview(slot,select.value);
+    select.onchange=()=>{
+      const fill=panel.querySelector('[data-dl-form]');
+      if (fill) fill.href=formUrl(select.value,context);
+      slot.replaceChildren();
+      preview(slot,select.value);
+      slot.querySelector('details').open=true;
+    };
+    return select.value;
+  }
+  function render(id,filter='',fromList=false,context=null,position=null) {
     modal.replaceChildren();
     const t=text();
     const doc=known.get(id);
     const header=node(modal,'header');
-    if (doc) button(header,'← '+t.back,()=>render('',filter,true));
+    if (doc) button(header,'← '+t.back,()=>render('',filter,true,null,position));
     const heading=node(header,'h2',t.docs);heading.id='libraryTitle';
     button(header,t.close,()=>modal.close());
+    if (incomplete || (id && !doc)) {
+      const note=node(modal,'div','','dl-condition');
+      note.setAttribute('role','status');
+      node(note,'span',t.failed+' ');
+      button(note,t.retry,()=>open(id,origin,context));
+    }
     if(!doc||!context)node(modal,'p',t.scope,'dl-note');
     modal.scrollTop=0;
     if (!doc) {
@@ -227,15 +375,20 @@
         count.textContent=t.docs+' · '+rows.length;
         list.replaceChildren();
         if (!rows.length) button(list,t.back,()=>{input.value='';draw();input.focus();});
-        rows.slice(0,limit).forEach(row=>{
-          const b=button(list,title(row),()=>render(row.id,input.value,true));
+        rows.slice(0,limit).forEach((row,index)=>{
+          const b=button(list,title(row),()=>render(row.id,input.value,true,null,{
+            limit,index,top:modal.scrollTop
+          }));
           b.dir='auto';
           if (row.en) node(b,'small',ko()?row.en:row.ko).lang=ko()?'en':'ko';
         });
         if (rows.length>limit) button(list,t.more,()=>{draw(limit+12);list.children[limit].focus();});
       }
-      input.oninput=()=>draw();draw();
-      if (fromList) input.focus();
+      input.oninput=()=>draw();draw(position?.limit);
+      if (position) {
+        modal.scrollTop=position.top;
+        (list.children[position.index]||input).focus({preventScroll:true});
+      } else if (fromList) input.focus();
       return;
     }
     const titleEl=node(modal,'h3',title(doc));titleEl.tabIndex=-1;titleEl.dir='auto';
@@ -251,15 +404,18 @@
     }
     if (doc.description) node(modal,'p',doc.description).lang='ko';
     notes(modal,doc.id,t);
-    const form=forms.get(doc.id);
-    if (form) preview(modal,form);
+    if (doc.family) {
+      const l=ko()?'ko':'en';
+      node(modal,'p',doc.family.summary[l]).lang=l;
+      node(modal,'p',doc.family.where[l]).lang=l;
+      node(modal,'small',doc.family.number[l]).lang=l;
+      if (!doc.family.editions.length) node(modal,'p',t.verify,'dl-condition');
+    }
+    const form=editions(modal,doc,t,context);
     const links=node(modal,'div','','dl-links');
     const lang=encodeURIComponent(document.documentElement.lang);
     if (form && !location.pathname.endsWith('/form-helper.html')) {
-      const procedure=context?.procedure;
-      const scoped=form==='F01'&&['registration','extension','card_reissue'].includes(procedure);
-      const selection=scoped?'procedure='+procedure:'form='+form;
-      link(links,t.fill,'form-helper.html?'+selection+'&lang='+lang+(context?'&from=prepare':''));
+      link(links,t.fill,formUrl(form,context)).dataset.dlForm='';
     }
     link(links,t.source,'manual.html?lang='+lang);
     link(links,'HiKorea','https://www.hikorea.go.kr/');
@@ -293,7 +449,7 @@
         }
       }
     }
-    if (fromList) titleEl.focus();
+    if (fromList) titleEl.focus({preventScroll:true});
   }
   async function open(id,trigger,context=null) {
     if (!modal) {
@@ -314,6 +470,7 @@
         modal.dispatchEvent(new Event('visable:close'));
       });
     }
+    const active=++visit;
     origin=trigger||document.activeElement;
     modal.replaceChildren();
     const label=node(modal,'h2',text().docs+' …');label.id='libraryTitle';
@@ -325,16 +482,34 @@
     }
     try {
       await load();
-      if (!modal.open) return;
+      if (visit!==active || !modal.open) return;
       render(id,'',false,context);
       (modal.querySelector('h3')||modal.querySelector('input')).focus({preventScroll:true});
     } catch {
-      if (modal.open) button(modal,text().retry,()=>open(id,origin,context));
+      if (visit!==active || !modal.open) return;
+      label.textContent=text().docs;
+      const error=node(modal,'p',text().failed);
+      error.setAttribute('role','alert');
+      button(modal,text().retry,()=>open(id,origin,context)).focus();
     }
   }
   document.addEventListener('click',event=>{
     const b=event.target.closest('[data-library]');
-    if (b) {event.preventDefault();open(b.dataset.library,b);}
+    if (b) {
+      event.preventDefault();
+      let context=contexts.get(b);
+      const row=b.closest('.sg-doc');
+      if (!context && row && b.dataset.libraryProcedure) {
+        context={
+          procedure:b.dataset.libraryProcedure,
+          task:row.closest('.sg-doc-group')?.querySelector('h4')?.firstChild?.textContent,
+          item:row.querySelector('.sg-doc-name')?.textContent,
+          condition:row.querySelector('.sg-doc-cond')?.textContent,
+          language:b.dataset.libraryLanguage
+        };
+      }
+      open(b.dataset.library,b,context);
+    }
   });
-  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,preview,reference,id:ref=>refs.has(ref)?'doc_'+refs.get(ref):''});
+  window.VisableDocuments = Object.freeze({load,help,master,matches,open,title,preview,reference,id,bind,familyId});
 })();
