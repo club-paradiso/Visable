@@ -1,12 +1,17 @@
 // @ts-check
 /* The personal calendar complements preparation v1. Never migrate a task,
    autofill a status from a search, or copy a reminder memo into the profile. */
-/** @typedef {{id:string,kind:'appointment'|'prepare'|'history',date:string,code:string,alarm:number}} StayEvent */
+/** @typedef {PrepWork|'visit'} StayActivity */
+/** @typedef {{id:string,kind:'appointment'|'prepare'|'history',date:string,code:string,alarm:number}|{id:string,kind:'activity',date:string,procedure:StayActivity,alarm:0}} StayEvent */
 /** @typedef {{schema:1,id:string,current:string,target:string,expiry:string,alarm:number,events:StayEvent[]}} StayPlan */
 var VisableStayStore = (() => {
   'use strict';
   const device='visable.my-stay.v1', tab=device+'.tab';
   const offsets=Object.freeze([0,1,3,7,14,30,60,90]);
+  // A previous visit or procedure is a private, user-entered record. Never
+  // attach a status, task ID, decision, identifier, reminder or free text.
+  /** @type {readonly StayActivity[]} */
+  const activities=Object.freeze(['visit','registration','extension','address','card_reissue','status_change','naturalization']);
   const validCode=VisablePrep.code, validDate=validCalendarDay;
   const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
   /** @param {unknown} x */
@@ -16,7 +21,8 @@ var VisableStayStore = (() => {
     return prepObject(x) && Object.keys(x).length===5 && ident(x.id)
       && typeof x.date==='string' && validDate(x.date)
       && typeof x.alarm==='number' && offsets.includes(x.alarm)
-      && (x.kind==='history' ? !!x.code && validCode(x.code) && !x.alarm :
+      && (x.kind==='activity' ? !x.alarm && activities.some(item=>item===x.procedure) :
+        x.kind==='history' ? !!x.code && validCode(x.code) && !x.alarm :
         (x.kind==='appointment'||x.kind==='prepare') && x.code==='');
   }
   /** @param {unknown} x @returns {x is StayPlan} */
@@ -61,8 +67,23 @@ var VisableStayStore = (() => {
    * @param {StayPlan} next @param {boolean} keep */
   function write(next,keep) {
     init();
-    if (!valid(next)) {problem='invalid';return false;}
+    // A later validation failure may not clear an unreadable or newer
+    // snapshot's write barrier, even if a caller subsequently retries.
     if (problem==='conflict') return false;
+    if (!valid(next)) {problem='invalid';return false;}
+    // Do not let a future appointment pass as a past activity, including
+    // for callers outside the HTML form. A time zone or clock change must
+    // not invalidate an existing record or block unrelated changes.
+    const today=visableCalendarLocalDay();
+    for (const x of next.events) {
+      if ((x.kind!=='activity' && x.kind!=='history') || x.date<=today) continue;
+      const previous=plan.events.find(r=>r.id===x.id && r.date===x.date);
+      if (x.kind==='activity'
+        ? previous?.kind==='activity' && previous.procedure===x.procedure
+        : previous?.kind==='history' && previous.code===x.code) continue;
+      problem='invalid';
+      return false;
+    }
     const raw=populated(next)?JSON.stringify(next):'';
     try {
       if ((sessionStorage.getItem(tab)||'')!==sessionBase ||
@@ -105,5 +126,5 @@ var VisableStayStore = (() => {
     } catch { /* separate legacy tool may be unavailable */ }
     return {tasks,reminders};
   }
-  return Object.freeze({view,write,erase,uid,dates,valid,offsets,device});
+  return Object.freeze({view,write,erase,uid,dates,valid,offsets,activities,device});
 })();

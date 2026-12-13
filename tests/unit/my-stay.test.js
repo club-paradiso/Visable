@@ -113,3 +113,74 @@ test('calendar output folds multilingual text, quotes content and never puts a m
   assert.throws(()=>cal.buildIcs({...item,date:'2029-02-29'}));
   assert.throws(()=>cal.googleCalUrl({...item,date:'9999-12-31'}));
 });
+
+test('each manual activity is a dated category only, independent of all tasks and alerts',()=>{
+  const {store,sessionStorage,localStorage}=app();
+  const plan=store.view().plan;
+  const old={id:store.uid(),date:'2012-04-23',kind:'history',code:'D-2',alarm:0};
+  const visit={id:store.uid(),date:'2017-05-31',kind:'activity',procedure:'visit',alarm:0};
+  assert.equal(store.write({...plan,events:[old]},false),true);
+  const events=[old];
+  for(const procedure of ['visit','extension','registration','address','status_change','card_reissue','naturalization']){
+    events.push({...visit,id:store.uid(),procedure});
+    assert.equal(store.write({...plan,events},false),true,procedure);
+  }
+  const before=sessionStorage.getItem(store.device+'.tab');
+  for(const extra of [{code:'D-2'}, {memo:'extra'}, {ticket:'1'}, {approved:true}, {date:'2025-02-29'},
+    {procedure:'history'}, {procedure:{}}, {procedure:['visit']}, {procedure:'__proto__'},
+    {procedure:null}, {kind:'appointment'}, {alarm:1}, {alarm:'0'}]){
+    assert.equal(store.write({...plan,events:[old,{...visit,...extra}]},false),false);
+  }
+  assert.equal(sessionStorage.getItem(store.device+'.tab'),before);
+  assert.equal(localStorage.map.size,0);
+  const reload=app(localStorage,sessionStorage).store;
+  assert.deepEqual(reload.view().plan.events,events);
+  assert.equal(reload.dates().tasks.length+reload.dates().reminders.length,0);
+  assert.equal(reload.write(reload.view().plan,true),true);
+  assert.deepEqual(app(localStorage).store.view().plan.events,events);
+  assert.equal(sessionStorage.map.size,0);
+});
+
+test('the history view can name every record and explain local storage in each language',()=>{
+  const context=vm.createContext({});
+  for (const file of ['locale','guide-copy','stay-copy']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../../assets/js/preparation-'+file+'.js'),'utf8'),context);
+  }
+  const {store}=app();
+  const supported=JSON.parse(fs.readFileSync(path.join(__dirname,'../../data/i18n/manifest.json'),'utf8')).supportedLocales;
+  for(const lang of [...supported,'zh-TW']){
+    const labels={...context.PrepCopy[lang],...context.PrepGuideCopy[lang]};
+    const c=context.StayCopy[lang];
+    for(const key of ['recordType','recordNote','visitRecord','scope']) assert.ok(c[key]?.trim(),lang+' '+key);
+    for(const key of store.activities) if(key!=='visit') assert.ok(labels[key]?.trim(),lang+' '+key);
+  }
+});
+
+test('validation after a storage conflict cannot unlock an unknown or newer plan',()=>{
+  const {store,localStorage}=app();
+  const original='{"schema":42}';
+  localStorage.setItem(store.device,original);
+  const {plan,problem}=store.view();
+  assert.equal(problem,'conflict');
+  assert.equal(store.write({...plan,extra:true},true),false);
+  assert.equal(store.write({...plan,current:'D-2'},true),false);
+  assert.equal(store.erase(),false);
+  assert.equal(localStorage.getItem(store.device),original);
+});
+
+test('future events must be scheduled, while a clock change leaves older entries readable',()=>{
+  const {store,localStorage}=app();
+  const plan=store.view().plan;
+  const id=store.uid(), date='9999-12-20', alarm=0;
+  for(const event of [{id,date,alarm,kind:'activity',procedure:'visit'},{id,date,alarm,kind:'history',code:'F-6'}]) {
+    assert.equal(store.write({...plan,events:[event]},true),false);
+    assert.equal(localStorage.map.size,0);
+  }
+  assert.equal(store.write({...plan,events:[{id,date,alarm,kind:'appointment',code:''}]},true),true);
+  const old={...plan,events:[{id,date,alarm,kind:'history',code:'D-2'}]};
+  localStorage.setItem(store.device,JSON.stringify(old));
+  const other=app(localStorage).store;
+  assert.equal(other.view().plan.events[0].code,'D-2');
+  assert.equal(other.write({...old,current:'D-4'},true),true);
+  assert.equal(other.write({...old,events:[{...old.events[0],code:'D-4'}]},true),false);
+});

@@ -32,7 +32,7 @@
     const {tasks,reminders}=store.dates();
     const active=tasks.filter(x=>x.stage==='active');
     const dates=[
-      ...plan.events.filter(x=>x.kind!=='history'),
+      ...plan.events.filter(x=>x.kind==='appointment'||x.kind==='prepare'),
       ...active.filter(x=>x.date).map(x=>({...x,kind:x.cardDate?'card':x.kind,task:true})),
       ...reminders.map(x=>({date:x.date,kind:x.type,legacy:true}))
     ];
@@ -49,7 +49,8 @@
     root.lang=lang;
     root.setAttribute('aria-label',c.title);
     if (first) {
-      expanded=!tasks.length || location.hash==='#stay' || location.hash==='#stay-schedule';
+      expanded=!tasks.length || ['#stay','#stay-schedule','#stay-history'].includes(location.hash);
+      if (location.hash==='#stay-history') panel='history';
       if (location.hash==='#stay-schedule') panel='schedule';
       if (location.hash==='#stay-appointment') {
         expanded=true;
@@ -72,18 +73,23 @@
       status='';
       redraw('stay-'+(next||'head'));
     }
-    function commit(next,keep=persistent,focus='stay-head') {
+    function commit(next,keep=persistent,focus='stay-head',keepDraft=false) {
       const ok=store.write(next,keep);
       if (ok) {
-        drafts.delete(panel);
+        if (!keepDraft) drafts.delete(panel);
         status='saved';
       }
       redraw(ok?focus:'stay-error',true);
       return ok;
     }
+    function activityName(key) { return key==='visit'?c.visitRecord:t[key]; }
+    function eventName(item) {
+      return item.kind==='activity'?activityName(item.procedure):item.kind==='history'?item.code:label[item.kind];
+    }
     function remove(row) {
-      if (!confirm(c.remove+' · '+row.date+'?')) return;
-      commit({...plan,events:plan.events.filter(x=>x.id!==row.id)},persistent,'stay-'+panel);
+      if (!confirm(c.remove+' · '+row.date+' · '+eventName(row)+'?')) return;
+      const keepDraft=drafts.get(panel)?.id!==row.id;
+      commit({...plan,events:plan.events.filter(x=>x.id!==row.id)},persistent,'stay-'+panel,keepDraft);
     }
     const head=btn(root,'',()=>{expanded=!expanded;redraw('stay-head');},'stay-head','stay-head');
     const heading=el(head,'span');
@@ -160,13 +166,18 @@
       note(c.calendar);
       link(body,c.old,'index.html?lang='+lang+'#prepare-reminders','quiet');
     }
+    let eventIndex=0;
     function editActions(bar,x) {
       const b=btn(bar,c.edit,()=>{
         drafts.set(panel,{...x});redraw('stay-event-date',true);
       });
+      const description=bar.querySelector('strong');
+      description.id='stay-entry-'+(++eventIndex);
       b.setAttribute('aria-label',c.edit+' · '+x.date);
+      b.setAttribute('aria-describedby',description.id);
       const del=btn(bar,c.remove,()=>remove(x),'quiet');
       del.setAttribute('aria-label',c.remove+' · '+x.date);
+      del.setAttribute('aria-describedby',description.id);
     }
     function fields(parent,draft) {
       const form=el(parent,'form','','stay-form');
@@ -205,13 +216,23 @@
       const editing=plan.events.some(x=>x.id===draft.id);
       el(body,'h3',editing?c.edit:history?c.history:c.add);
       const f=fields(body,draft);
-      if (history) f.code('code',actions.status,true);
-      else select(f.form,t.schedule,[['prepare',t.prepare],['appointment',t.visit]],draft.kind,'stay-kind',v=>f.save('kind',v));
+      if (history) {
+        const types=[['history',actions.status],...store.activities.map(key=>[key,activityName(key)])];
+        select(f.form,c.recordType,types,draft.kind==='activity'?draft.procedure:'history','stay-record-kind',key=>{
+          f.save('kind',key==='history'?'history':'activity');
+          f.save('procedure',key);
+          redraw('stay-record-kind',true);
+        });
+        if (draft.kind==='history') f.code('code',actions.status,true);
+      } else select(f.form,t.schedule,[['prepare',t.prepare],['appointment',t.visit]],draft.kind,'stay-kind',v=>f.save('kind',v));
       const date=f.date('date',text('직접 입력한 날짜','Your date'),'stay-event-date',true);
       if (history) date.max=cal.localDay();
       else f.alarm();
       f.submit(()=>{
-        const event={...draft,id:editing?draft.id:store.uid(),date:date.value};
+        // Preserve a draft during edits but never persist an inactive field.
+        const value={id:editing?draft.id:store.uid(),date:date.value,kind:draft.kind};
+        const event=draft.kind==='activity'?{...value,procedure:draft.procedure,alarm:0}:
+          {...value,code:draft.code||'',alarm:draft.alarm};
         const events=editing?plan.events.map(x=>x.id===draft.id?event:x):[...plan.events,event];
         commit({...plan,events},persistent,'stay-'+panel);
       });
@@ -275,10 +296,11 @@
     }
     if (panel==='status') profile();
     else if (panel==='history') {
-      note(c.note);
-      const items=plan.events.filter(x=>x.kind==='history').sort((a,b)=>b.date.localeCompare(a.date));
+      note(c.recordNote);
+      const items=plan.events.filter(x=>x.kind==='history'||x.kind==='activity')
+        .sort((a,b)=>b.date.localeCompare(a.date));
       if (!items.length) note(c.empty);
-      for (const x of items) editActions(row(x.code,x.date),x);
+      for (const x of items) editActions(row(eventName(x),x.date),x);
       eventForm(true);
     } else if (panel==='schedule') schedule();
     else if (panel==='storage') {

@@ -1,5 +1,11 @@
 // @ts-check
 /** @typedef {{id:string, date:string, type:string, memo?:string,alarm?:number}} CalendarItem */
+// The profile and its calendar must agree around midnight in the local time zone.
+function visableCalendarLocalDay() {
+  const now = new Date();
+  return [String(now.getFullYear()).padStart(4,'0'), String(now.getMonth()+1).padStart(2,'0'),
+    String(now.getDate()).padStart(2,'0')].join('-');
+}
 /** @param {string} iso */
 function validCalendarDay(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso < '0001-01-01' || iso > '9999-12-30') return false;
@@ -24,10 +30,7 @@ function createVisableCalendar(typeLabel, rtx) {
     next.setUTCDate(next.getUTCDate() + 1);
     return next.toISOString().slice(0, 10).replace(/-/g, '');
   }
-  function localDay() {
-    var now = new Date();
-    return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
-  }
+  function localDay() { return visableCalendarLocalDay(); }
   /** @param {string} s */
   function escapeText(s) {
     return s.replace(/([,;\\])/g, '\\$1').replace(/\r\n?|\n/g, '\\n');
