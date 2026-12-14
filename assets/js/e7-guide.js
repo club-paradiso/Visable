@@ -24,6 +24,21 @@
   const I18N = {
     ko: {},
     en: {
+      koreanRules: 'Rules and estimates in Korean · 1345',
+      switchTask: 'Other tasks',
+      occupationQuestion: 'What work will you do?',
+      occupationLead: 'Enter a job title, task or code.',
+      occupation: 'Occupation',
+      jobGroup1: 'Managers and professionals',
+      jobGroup2: 'Office and service roles',
+      jobGroup3: 'Skilled trades',
+      jobGroup4: 'Skilled workers',
+      comparePay: 'Pay thresholds and exceptions',
+      process: 'Application process',
+      sources: 'Sources and tools',
+      stayManual: 'Stay manual',
+      darkMode: 'Dark mode',
+      guideMenu: 'E-7 tasks',
       pilot: 'Pilot guide',
       handbook: 'Manual',
       oldCode: 'Former code',
@@ -34,11 +49,11 @@
       loadError: 'The guide could not load. Check the source or call 1345.', retry: 'Retry', manual: 'Visa issuance manual',
       skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
       heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
-      trust1: '91 occupations + E-7-4', trust2: 'Your answers are calculated in this browser only. Nothing is sent or stored.', trust3: 'No account',
+      trust1: '91 occupations + E-7-4', trust2: 'Answers stay on this device and are not saved.', trust3: 'No account',
       tabOcc: 'Find occupation', tabForeigner: 'Worker check', tabCompany: 'Employer check', tabE74: 'Skilled worker E-7-4', tabCalc: 'Hiring cap', tabCheck: 'Checklist', tabHelp: 'FAQ & info',
       loading: 'Loading…', footerTitle: 'E-7 employment visa guide', footerDisclaimer: 'Results are for reference only. The immigration office decides every application. Help: Immigration Contact Center ☎1345.',
       settingsTitle: 'Edit threshold amounts (advanced)',
-      koOnly: 'Requirement texts and verdicts are shown in the official Korean wording. Reviewed translations are not available yet — ask ☎1345 (multilingual) when unsure.',
+      koOnly: 'See the manual for the official Korean wording. Rules and estimates appear in Korean. Multilingual help at 1345.',
       occTitle: 'Find your occupation', occLead: 'Search by job title, code or what you will do. E-7-4 skilled workers have their own tab.',
       searchPh: 'e.g. developer, cook, 2223', byGroup: 'Browse by group', results: 'results', noResults: 'No match. If a similar occupation exists, its rules may apply — ask ☎1345.', pickFirst: 'Pick an occupation first.', change: 'Change',
       whatJob: 'What is the job?', examples: 'Example jobs', workerReq: 'Worker requirements', recommendation: 'Employment recommendation', employerReq: 'Employer requirements', visaStay: 'Visa & stay', extraDocs: 'Occupation-specific documents', cautions: 'Cautions',
@@ -54,6 +69,21 @@
       saved: 'Saved.', save: 'Save', reset: 'Back to defaults', overridden: 'Your own threshold amounts are in use on this device.', staleYear: 'Amounts are the {y} figures. Check the new year\'s official amounts before relying on results.'
     },
     zh: {
+      koreanRules: '条件及估算结果为韩文 · 1345',
+      switchTask: '其他业务',
+      occupationQuestion: '您准备从事什么工作？',
+      occupationLead: '输入职业名称、工作内容或代码。',
+      occupation: '职业',
+      jobGroup1: '管理人员及专业人员',
+      jobGroup2: '事务及服务人员',
+      jobGroup3: '一般技能人员',
+      jobGroup4: '熟练技能人员',
+      comparePay: '各类工资标准及例外',
+      process: '申请流程',
+      sources: '官方资料和工具',
+      stayManual: '居留手册',
+      darkMode: '深色模式',
+      guideMenu: 'E-7 业务',
       pilot: '试行指南',
       handbook: '手册',
       oldCode: '旧代码',
@@ -85,6 +115,21 @@
     }
   };
   const KO = {
+    koreanRules: '한국어 요건과 계산 결과 · 1345',
+    switchTask: '다른 업무',
+    occupationQuestion: '어떤 일을 하시나요?',
+    occupationLead: '직종명이나 하는 일, 코드로 찾아보세요.',
+    occupation: '직종',
+    jobGroup1: '관리자·전문가',
+    jobGroup2: '사무·서비스',
+    jobGroup3: '일반기능인력',
+    jobGroup4: '숙련기능인력',
+    comparePay: '유형별 임금 기준과 예외',
+    process: '신청 절차',
+    sources: '공식 자료와 도구',
+    stayManual: '체류 매뉴얼',
+    darkMode: '어두운 화면',
+    guideMenu: 'E-7 업무 선택',
     pilot: '시범 길잡이',
     handbook: '매뉴얼',
     oldCode: '옛 코드',
@@ -116,7 +161,10 @@
       const v = I18N[LANG] && I18N[LANG][el.dataset.i18n];
       el.innerHTML = LANG === 'ko' || !v ? el.dataset.koText : v; // values are our own constants
     });
-    $('#tabs').setAttribute('aria-label', LANG === 'en' ? 'E-7 guide menu' : LANG === 'zh' ? 'E-7 指南菜单' : 'E-7 길잡이 메뉴');
+    $('#tabs').setAttribute('aria-label', t('guideMenu'));
+    $('#e7Theme').setAttribute('aria-label', t('darkMode'));
+    $('.e7-brand').href='index.html?lang='+document.documentElement.lang;
+    document.title=t('footerTitle')+' · Visable';
   }
 
   /* ---------------- small builders ---------------- */
@@ -167,11 +215,16 @@
     const id = nid('q');
     const chosen = PICK[key];
     return `<div class="picker" data-picker="${key}">
-      <label class="lbl" for="${id}">${LANG === 'ko' ? '하려는 일(직종)' : LANG === 'zh' ? '工作（职业）' : 'Occupation'}</label>
+      <label class="${key==='occ'?'sr':'lbl'}" for="${id}">${esc(t('occupation'))}</label>
       <div class="chosen"${chosen ? '' : ' hidden'} data-chosen>${chosen ? chosenHtml(chosen) : ''}</div>
       <div data-search${chosen ? ' hidden' : ''}>
-        <input type="search" id="${id}" data-q="${key}" autocomplete="off" placeholder="${esc(t('searchPh'))}" aria-controls="${id}-list">
-        <div class="row" style="margin-top:8px"><span class="fine">${esc(t('byGroup'))}</span>${['E-7-1', 'E-7-2', 'E-7-3'].map((g) => `<button type="button" class="btn sm sec" data-act="group" data-key="${key}" data-g="${g}">${g}</button>`).join('')}</div>
+        <input type="search" dir="auto" id="${id}" data-q="${key}" autocomplete="off" placeholder="${esc(t('searchPh'))}" aria-controls="${id}-list">
+        <div class="job-groups" role="group" aria-label="${esc(t('byGroup'))}">
+          <span class="fine">${esc(t('byGroup'))}</span>
+          ${['E-7-1','E-7-2','E-7-3'].map((g,i)=>`<button type="button" aria-pressed="false" data-act="group" data-key="${key}" data-g="${g}">
+            <bdi>${g}</bdi> <span>${esc(t('jobGroup'+(i+1)))}</span></button>`).join('')}
+          ${key==='occ'?`<a href="#e74"><bdi>E-7-4</bdi> <span>${esc(t('jobGroup4'))}</span></a>`:''}
+        </div>
         <div class="olist" id="${id}-list" data-list="${key}" aria-live="polite"></div>
       </div>
     </div>`;
@@ -224,6 +277,7 @@
     const selected=scope.dataset.groupFilter||'';
     $$('[data-g]',scope).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===selected)));
     const text=compact(q);
+    scope.classList.toggle("has-query",Boolean(text||selected));
     if (!text && !selected) { list.replaceChildren(); return; }
     const alias=occupationTerms.find(([pattern])=>pattern.test(text))?.[1].split('|');
     const ranked=[];
@@ -327,18 +381,27 @@
     </div>`;
   }
   function renderOcc() {
-    $('#p-occ').innerHTML = `<div class="split"><div class="card"><h2 id="h-occ">${esc(t('occTitle'))}</h2><p class="lead small">${esc(t('occLead'))}</p>${picker('occ')}</div><div id="occ-detail">${PICK.occ ? occDetail(PICK.occ) : overviewHtml()}</div></div>`;
+    $('#p-occ').innerHTML = `<div class="split"><div class="card"><h2 id="h-occ">${esc(t('occupationQuestion'))}</h2><p class="lead">${esc(t('occupationLead'))}</p>${picker('occ')}</div><div id="occ-detail">${PICK.occ ? occDetail(PICK.occ) : overviewHtml()}</div></div>`;
     ON_PICK.occ = (o) => { $('#occ-detail').innerHTML = o ? occDetail(o) : overviewHtml(); if (o) $('#occ-detail-title').focus(); };
   }
   function overviewHtml() {
     const g = (k) => DATA.ALL_OCC.filter((o) => o.group === k).length;
-    return `<div class="card"><h2>E-7 비자 한눈에 보기</h2><div class="tbl-wrap"><table><tr><th scope="col">구분</th><th scope="col">대상</th><th scope="col" class="n">직종 수</th><th scope="col" class="n">임금요건(’${String(BASE.year).slice(2)})</th></tr>
+    const locale=document.documentElement.lang;
+    return `<div class="guide-sources">
+      <h2>${esc(t('sources'))}</h2>
+      <details><summary>${esc(t('comparePay'))}</summary>
+      <div lang="ko" dir="ltr"><h3>E-7 비자 한눈에 보기</h3><div class="tbl-wrap" tabindex="0"><table><tr><th scope="col">구분</th><th scope="col">대상</th><th scope="col" class="n">직종 수</th><th scope="col" class="n">임금요건(’${String(BASE.year).slice(2)})</th></tr>
       <tr><td>${tag('E-7-1')} 전문인력</td><td>관리자·전문가</td><td class="n">${g('E-7-1')}개</td><td class="n">연 ${Core.fmt(BASE.wageE71)}만원↑</td></tr>
       <tr><td>${tag('E-7-2')} 준전문인력</td><td>사무·서비스 종사자</td><td class="n">${g('E-7-2')}개</td><td class="n">연 ${Core.fmt(BASE.wageE72)}만원↑</td></tr>
       <tr><td>${tag('E-7-3')} 일반기능인력</td><td>기능원 등</td><td class="n">${g('E-7-3')}개</td><td class="n">연 ${Core.fmt(BASE.wageE73)}만원↑</td></tr>
       <tr><td>${tag('E-7-4')} 숙련기능인력</td><td>E-9·E-10·H-2 4년 이상 체류자(점수제 전환)</td><td class="n">${DATA.E74.jobs.length}개</td><td class="n">연 ${Core.fmt(BASE.wageE74)}만원↑</td></tr></table></div>
       <p class="small muted">※ 조선용접공 등 일부 직종은 전전년도 1인당 GNI의 80%·70% 등 별도 임금기준이 적용됩니다. 그 밖에 고소득자·첨단산업 종사자를 위한 E-7-S, 국내성장인력 E-7-Y, 최우수인재 E-7-T가 있습니다.</p>
-      <h3>신청 절차</h3>${DATA.INFO.procedure.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join('')}</div>`;
+      </div></details>
+      <details><summary>${esc(t('process'))}</summary><div lang="ko" dir="ltr">${DATA.INFO.procedure.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join('')}</div></details>
+      <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a>
+      <a href="manual.html?lang=${locale}#c-E-7.s">${esc(t('stayManual'))} · E-7</a>
+      <a href="index.html?lang=${locale}#job-codes">${esc(lookups[LANG][1])}</a>
+    </div>`;
   }
 
   /* ---------------- 외국인 자가진단 ---------------- */
@@ -668,7 +731,8 @@
     const y = Core.staleYear(BASE, today());
     if (y) b.push(`<div class="banner">${esc(t('staleYear', { y: BASE.year }))}</div>`);
     if (OVERRIDDEN) b.push(`<div class="banner">${esc(t('overridden'))} <button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div>`);
-    if (LANG !== 'ko') b.push(`<div class="banner info" lang="${LANG === 'zh' ? 'zh-CN' : 'en'}">${esc(t('koOnly'))}</div>`);
+    if (LANG !== 'ko') b.push(`<details class="banner info"><summary>${esc(t('koreanRules'))}</summary>
+      <div>${esc(t('koOnly'))} <a href="tel:1345">1345</a></div></details>`);
     $('#banners').innerHTML = b.join('');
     const P = DATA._provenance;
     $('#sourceLine').innerHTML = `원 자료: ${esc(P.authority)} 「${esc(P.title)}」(<a href="${esc(P.url)}" target="_blank" rel="noopener noreferrer">원문</a>, ${esc(P.retrieved_at)} 확인). 원문 기준: ${esc(P.stated_basis.replace(/^이 길잡이는 /, ''))}. Visable은 원문의 계산 오류 등을 고쳐 반영했어요(<a href="data/e7-guide/README.md">수정 내역</a>).`;
@@ -677,13 +741,36 @@
   /* ---------------- routing ---------------- */
   const RENDER = { occ: renderOcc, foreigner: renderForeigner, company: renderCompany, e74: renderE74, calc: renderCalc, check: renderCheck, help: renderHelp };
   const rendered = {};
+  const menu=$('#tabs'), toggle=$('#task-toggle');
+  const small=matchMedia('(max-width: 959px)');
+  function expandTasks(open) {
+    menu.classList.toggle('is-open',open);
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  toggle.addEventListener('click',()=>expandTasks(!menu.classList.contains('is-open')));
+  menu.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && menu.classList.contains('is-open')){
+      e.preventDefault();
+      expandTasks(false);
+      toggle.focus();
+    }
+  });
+  menu.addEventListener('click',e=>{
+    const link=e.target.closest('[data-tab]');
+    if(!link)return;
+    expandTasks(false);
+    if(location.hash===link.hash && BASE)route(true);
+  });
+  document.addEventListener('focusin',e=>{
+    if(menu.classList.contains('is-open') && !menu.contains(e.target))expandTasks(false);
+  });
+  small.addEventListener?.('change',()=>expandTasks(false));
   function show(tab, focus) {
     if (!TABS.includes(tab)) tab = 'occ';
     if (!rendered[tab]) { RENDER[tab](); rendered[tab] = true; }
     TABS.forEach((k) => { $('#p-' + k).hidden = k !== tab; });
     $$('#tabs a').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    const cur = $(`#tabs a[data-tab="${tab}"]`), bar = $('#tabs');
-    if (cur && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
+    expandTasks(false);
     if (focus) { const h = $('#h-' + tab); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }); }
   }
   function route(focus) {
@@ -853,7 +940,11 @@
     });
     const themeBtn = $('#e7Theme');
     if (themeBtn) {
-      const sync = () => themeBtn.setAttribute('aria-pressed', String(document.body.getAttribute('data-theme') === 'dark'));
+      const sync = () => {
+        const dark=document.body.dataset.theme==='dark';
+        themeBtn.setAttribute('aria-pressed',String(dark));
+        $('meta[name=theme-color]').content=dark?'#0E1116':'#F3F2EE';
+      };
       sync();
       themeBtn.addEventListener('click', () => {
         const dark = document.body.getAttribute('data-theme') !== 'dark';

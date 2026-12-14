@@ -16,7 +16,16 @@ async function open(page, hash = '') {
 test('boots and renders every tab without errors', async ({ page }) => {
   const errors = await open(page);
   for (const tab of ['occ', 'foreigner', 'company', 'e74', 'calc', 'check', 'help']) {
-    await page.locator(`#tabs a[data-tab="${tab}"]`).click();
+    const link=page.locator(`#tabs a[data-tab="${tab}"]`);
+    const toggle=page.locator('#task-toggle');
+    if(await toggle.isVisible()) {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded','true');
+      await expect(page.locator('#tasks a:visible')).toHaveCount(7);
+    }
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
     await expect(page.locator(`#p-${tab}`)).toBeVisible();
     await expect(page.locator(`#tabs a[data-tab="${tab}"]`)).toHaveAttribute('aria-current', 'page');
   }
@@ -136,4 +145,54 @@ test('deep links open at the tool, with the active tab chip in view', async ({ p
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(vw + 1);
   await expect(page.locator('#h-e74')).toBeInViewport();
+});
+
+test('phone task menu supports keyboard dismissal, keeps the current tab, and leaves the job field in view', async ({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await open(page);
+  const toggle=page.locator('#task-toggle');
+  const job=page.locator('[data-q=occ]');
+  for(const locale of ['ko','en','zh']){
+    await page.selectOption('#language',locale);
+    await expect(job).toBeInViewport({ratio:1});
+    await expect(page.locator('#tabs a:visible')).toHaveCount(1);
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tabs a:visible')).toHaveCount(7);
+    expect(await page.locator('#tabs a').evaluateAll(nodes=>nodes.every(node=>{
+      const r=node.getBoundingClientRect();
+      return r.x>=0 && r.right<=document.documentElement.clientWidth && r.height>=44;
+    }))).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#tabs [data-tab=occ]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
+  }
+  await page.selectOption('#language','ko');
+  await toggle.click();
+  await page.click('#tabs [data-tab=e74]');
+  await expect(page.locator('#h-e74')).toBeFocused();
+  await expect(page.locator('#tabs [data-tab=e74]')).toBeVisible();
+  await page.goBack();
+  await expect(job).toBeVisible();
+  await expect(page.locator('#tabs [data-tab=occ]')).toBeVisible();
+});
+
+test('pay and procedure disclosures keep the source table, original steps and distinct manual links', async({page})=>{
+  await open(page);
+  const side=page.locator('#occ-detail .guide-sources');
+  await expect(side.locator('details')).toHaveCount(2);
+  await expect(side.locator('table')).toBeHidden();
+  await side.locator('details summary').first().click();
+  await expect(side.locator('table')).toBeVisible();
+  await expect(side.locator('tr')).toHaveCount(5);
+  await expect(side).toContainText('일부 직종');
+  await side.locator('details summary').last().click();
+  await expect(side.locator('.step').last()).toBeVisible();
+  await expect(side.locator('a[href$="#c-E-7.v"]')).toBeVisible();
+  await expect(side.locator('a[href$="#c-E-7.s"]')).toBeVisible();
+  await side.locator('a[href$="#c-E-7.v"]').click();
+  await expect(page.locator('#mr-q')).toBeVisible();
+  await expect(page.locator('main')).toContainText('특정활동');
 });
