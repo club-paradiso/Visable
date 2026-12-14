@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "Ada göre arama yapılamıyor. Tekrar deneyin veya bir sınıflandırma kodu girin.",
   "statusLoading": "Rehber yükleniyor…",
-  "statusLoadError": "Rehber yüklenemedi. Aşağıda kaynak metinlerde arama yapabilirsiniz."
+  "statusLoadError": "Rehber yüklenemedi. Aşağıda kaynak metinlerde arama yapabilirsiniz.",
+  "statusEditTask": "Ne yapmak istiyorsunuz?",
+  "statusPickTask": "İşlem seçin",
+  "statusEditCode": "İkamet statüsü kodu (isteğe bağlı)",
+  "statusEditApply": "Rehberi göster",
+  "statusEditMissing": "Bir işlem seçin veya bildiğiniz bir kodu girin."
 }

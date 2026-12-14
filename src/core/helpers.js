@@ -6,18 +6,35 @@
  * window.Visable.core, inline stubs with the same names delegate here. `escapeHtml`/`escapeRegExp`/`hl` are not
  * here: their inline copies became stubs to the identical implementations in src/render/escape.js.
  */
+// Only success feedback yields to the next interaction. Never shorten a
+// warning because the user is trying to correct the input it describes.
+let closeSuccess = null;
 function showToast(message, type = 'warning') {
+    closeSuccess?.();
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
     toast.textContent = message;
     document.body.appendChild(toast);
-    setTimeout(() => toast.classList.add('show'), 10);
-    setTimeout(() => {
+    const appear = setTimeout(() => toast.classList.add('show'), 10);
+    const expire = setTimeout(close, 4000);
+    if (type === 'success') {
+        closeSuccess = close;
+        document.addEventListener('pointerdown', close, true);
+        document.addEventListener('keydown', close, true);
+    }
+    function close() {
+        if (closeSuccess === close) {
+            closeSuccess = null;
+            document.removeEventListener('pointerdown', close, true);
+            document.removeEventListener('keydown', close, true);
+        }
+        clearTimeout(appear);
+        clearTimeout(expire);
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    }
 }
 
 function getSearchDebugSnapshot(label){

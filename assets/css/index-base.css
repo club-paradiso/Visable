@@ -133,11 +133,38 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
 .language-option-preparing { cursor: not-allowed; opacity: 0.6; }
 .language-option-preparing:hover, .language-option-preparing:focus-visible { background: transparent; transform: none; }
 
-/* Toast */
-.toast { position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--color-surface-dark); color: var(--color-surface); padding: 0.9rem 1.4rem; border-radius: var(--radius-md); box-shadow: var(--shD); opacity: 0; transition: opacity 0.3s, transform 0.3s; z-index: 2000; max-width: 90vw; font-size: 0.88rem; line-height: 1.5; pointer-events: none; }
+/* WebKit paints the native select surface separately from its CSS
+   background. Its system color scheme must match the active page. */
+:where(body.civic-refresh[data-theme="dark"]) select { color-scheme: dark; }
+:where(body.civic-refresh[data-theme="light"]) select { color-scheme: light; }
+
+/* Transient feedback uses one inverse pair in either brightness. */
+.toast {
+  position: fixed;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  width: max-content;
+  max-width: min(34rem, 100vw - 2rem);
+  overflow-wrap: anywhere;
+  background: var(--vs-ink, var(--t1));
+  color: var(--vs-bg, var(--bg0));
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shD);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 2000;
+  font-size: 1rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast-warning { border-left: 3px solid var(--color-warning); }
-.toast-success { border-left: 3px solid var(--color-success); }
+.toast-warning { border-inline-start: 3px solid var(--color-warning); }
+.toast-success { border-inline-start: 3px solid var(--color-success); }
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: none; }
+}
 
 /* Hero Actions Panel */
 .hero-actions { display: grid; grid-template-columns: 1fr; gap: var(--sp-2); width: 100%; max-width: 680px; margin-top: var(--sp-5); }

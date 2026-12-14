@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "Hindi makapaghanap gamit ang pangalan. Subukang muli o ilagay ang code ng klasipikasyon.",
   "statusLoading": "Nilo-load ang gabay…",
-  "statusLoadError": "Hindi ma-load ang gabay. Maaari ka pa ring maghanap sa mga orihinal na dokumento sa ibaba."
+  "statusLoadError": "Hindi ma-load ang gabay. Maaari ka pa ring maghanap sa mga orihinal na dokumento sa ibaba.",
+  "statusEditTask": "Ano ang kailangan mong gawin?",
+  "statusPickTask": "Pumili ng gawain",
+  "statusEditCode": "Code ng katayuan sa pananatili (opsyonal)",
+  "statusEditApply": "Tingnan ang gabay",
+  "statusEditMissing": "Pumili ng gawain o maglagay ng code na alam mo."
 }

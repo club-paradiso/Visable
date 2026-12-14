@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "Pencarian berdasarkan nama belum tersedia. Coba lagi atau masukkan kode klasifikasi.",
   "statusLoading": "Memuat panduan…",
-  "statusLoadError": "Panduan tidak dapat dimuat. Anda tetap dapat mencari teks asli di bawah."
+  "statusLoadError": "Panduan tidak dapat dimuat. Anda tetap dapat mencari teks asli di bawah.",
+  "statusEditTask": "Apa yang perlu Anda lakukan?",
+  "statusPickTask": "Pilih keperluan",
+  "statusEditCode": "Kode status tinggal (opsional)",
+  "statusEditApply": "Lihat panduan",
+  "statusEditMissing": "Pilih keperluan atau masukkan kode yang Anda ketahui."
 }

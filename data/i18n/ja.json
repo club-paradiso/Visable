@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "名称で検索できません。もう一度試すか、分類コードを入力してください。",
   "statusLoading": "案内を読み込んでいます…",
-  "statusLoadError": "案内を読み込めませんでした。下の原文検索は引き続き利用できます。"
+  "statusLoadError": "案内を読み込めませんでした。下の原文検索は引き続き利用できます。",
+  "statusEditTask": "必要な手続き",
+  "statusPickTask": "手続きを選択",
+  "statusEditCode": "在留資格コード（任意）",
+  "statusEditApply": "案内を見る",
+  "statusEditMissing": "手続きを選ぶか、わかるコードを入力してください。"
 }

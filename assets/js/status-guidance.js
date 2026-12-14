@@ -1047,6 +1047,17 @@
     if (interp.confidence === 'LOW' && (status || procLabel)) html += '<p class="sg-muted">' + esc(tr(lang, 'confidenceLow')) + '</p>';
     return html + interpEditor(model, state, bundle);
   }
+  function correctionTasks(bundle, status, current) {
+    var rules = bundle.codes[status]?.procedures;
+    var opts = PROCEDURE_ORDER.filter(function (pid) {
+      return rules?.[pid] && rules[pid].s !== 'UNVERIFIED';
+    });
+    if (!opts.length) opts = PROCEDURE_ORDER.slice(0, 10);
+    // A procedure-only query can name a task outside the ten common ones.
+    // Keep that reading instead of silently selecting the first task.
+    if (PROCEDURE_ORDER.includes(current) && !opts.includes(current)) opts.push(current);
+    return opts;
+  }
   function interpEditor(model, state, bundle) {
     var lang = model.lang; var interp = state.interp; var status = model.status; var html = '';
     if (interp.unknownCodes?.length) {
@@ -1055,11 +1066,20 @@
         esc(tr(lang, 'unknownCode', { code: unknown })) + '</span></div>';
     }
     if (state.editing) {
-      var opts = PROCEDURE_ORDER.filter(function (pid) { var c = bundle.codes[status]; var st = c && c.procedures && c.procedures[pid]; return st && st.s !== 'UNVERIFIED'; });
-      if (!opts.length) opts = PROCEDURE_ORDER.slice(0, 10);
-      html += '<div id="sgEditor" class="sg-editor"><p class="sg-editor-label">' + esc(tr(lang, 'changeProcedure')) + '</p><div class="sg-chips" role="group" aria-label="' + esc(tr(lang, 'changeProcedure')) + '">' +
-        opts.map(function (pid) { var p = procedureMeta(bundle, pid); return '<button type="button" class="sg-chip" data-sg-action="set-procedure" data-sg-value="' + esc(pid) + '" aria-pressed="' + (pid === model.procedure) + '">' + esc(lang === 'en' ? p.en : p.ko) + '</button>'; }).join('') + '</div>' +
-        '<p class="sg-editor-label">' + esc(tr(lang, 'changeStatus')) + '</p><form class="sg-code-form" data-sg-form="code"><label class="sg-sr" for="sgEditedCode">' + esc(tr(lang, 'searchCode')) + '</label><input id="sgEditedCode" type="text" inputmode="text" autocomplete="off" placeholder="F-1-5" maxlength="12"><button type="submit" class="sg-btn">' + esc(tr(lang, 'searchCode')) + '</button></form></div>';
+      var opts = correctionTasks(bundle, status, model.procedure);
+      html += '<form id="sgEditor" class="sg-editor" data-sg-form="code" autocomplete="off">' +
+        '<label for="sgEditedTask">' + esc(tr(lang, 'changeProcedure')) + '</label>' +
+        '<select id="sgEditedTask">' +
+        (model.procedure ? '' : '<option value="">' + esc(tr(lang, 'changeProcedure')) + '</option>') +
+        opts.map(function (pid) {
+          var p = procedureMeta(bundle, pid);
+          return '<option value="' + esc(pid) + '"' + (pid === model.procedure ? ' selected' : '') + '>' + esc(LL(lang, p)) + '</option>';
+        }).join('') + '</select>' +
+        '<label for="sgEditedCode">' + esc(tr(lang, 'changeStatus')) + '</label>' +
+        '<input id="sgEditedCode" type="text" inputmode="text" placeholder="' + esc(status || 'F-1-5') + '" maxlength="12" spellcheck="false">' +
+        '<button type="submit" class="sg-btn sg-btn-primary">' + esc(tr(lang, 'done')) + '</button></form>';
+    } else if (status || model.procedure) {
+      html += '<span id="sgEditor" hidden></span>';
     }
     return html;
   }
@@ -2205,6 +2225,7 @@
     local(host.querySelector('#sgHeading'), heading + ' · ' + (isolate ? '\u2068' + state.query + '\u2069' : state.query));
     local(host.querySelector('.sg-interp-text > .sg-sr'), root.tx('statusSearchLabel') + ': ');
     local(host.querySelector('.sg-interp [data-sg-action="edit"][aria-expanded="false"]'), root.tx('reminderEditBtn'));
+    local(host.querySelector('.sg-interp [data-sg-action="edit"][aria-expanded="true"]'), root.tx('closeModal'));
     if (!['ko','en'].includes(language) && root.VisableJourneyText) {
       host.querySelectorAll('[data-sg-action="back"]').forEach(function (button) {
         local(button, root.VisableJourneyText().back);
@@ -2242,6 +2263,21 @@
       form.dir = direction;
       var input = form.querySelector('input');
       input.dir = 'auto';
+      var task = form.querySelector('#sgEditedTask');
+      if (task) {
+        var title = root.VisableSearchChoices?.title;
+        var status = effectiveStatus(state);
+        form.querySelector('label[for="sgEditedTask"]').textContent = root.tx('statusEditTask');
+        for (var opt of task.options) {
+          if (!opt.value) opt.textContent = root.tx('statusPickTask');
+          else if (title) opt.textContent = title({procedure:opt.value, status:status}) || opt.textContent;
+        }
+        input.dir = 'ltr';
+        if (!status) input.placeholder = root.tx('statusCodeField');
+        form.querySelector('label[for="sgEditedCode"]').textContent = root.tx('statusEditCode');
+        form.querySelector('button').textContent = root.tx('statusEditApply');
+        return;
+      }
       input.placeholder = root.tx('statusCodeField');
       form.querySelector('label').textContent = input.placeholder;
       form.querySelector('button').textContent = root.tx('statusFindCode');
@@ -2326,7 +2362,9 @@
     // so the guidance names the page (screen-reader only); the answer title is the h2 below it.
     var drafts = [];
     if (!focusTarget) h.querySelectorAll('[data-sg-form="code"] input').forEach(function (input) {
-      drafts.push({ id: input.id, value: input.value, invalid: input.getAttribute('aria-invalid') === 'true' });
+      var task = input.form.querySelector('#sgEditedTask');
+      drafts.push({ id: input.id, value: input.value, invalid: input.getAttribute('aria-invalid') === 'true',
+        task: task?.value, missing: task?.getAttribute('aria-invalid') === 'true' });
     });
     h.innerHTML = '<h1 id="sgHeading" class="sg-sr">' + esc(tr(state.lang, 'answerTitle')) + ' · ' + esc(state.query) + '</h1>' + out.html;
     if (state.interp.unknownCodes?.length || drafts.length || h.querySelector('[data-sg-form="code"]')) {
@@ -2337,7 +2375,10 @@
         var draft = drafts.find(function (item) { return item.id === input.id; });
         if (!draft) return;
         input.value = draft.value;
+        var task = input.form.querySelector('#sgEditedTask');
+        if (task && Array.from(task.options).some(function (opt) { return opt.value === draft.task; })) task.value = draft.task;
         if (draft.invalid) codeError(input);
+        else if (task && draft.missing) codeError(task);
       });
     }
     h.dataset.sgView = out.list ? 'matches' : 'guide';
@@ -2717,24 +2758,46 @@
       warning.id = input.id + 'Help'; warning.setAttribute('role','alert');
       input.form.appendChild(warning); input.setAttribute('aria-describedby',warning.id);
     }
-    warning.textContent = root.tx?.('statusCheckInvalid') || tr(lang(),'searchCode');
+    warning.textContent = root.tx?.(input.id === 'sgEditedTask' ? 'statusEditMissing' : 'statusCheckInvalid') || tr(lang(),'searchCode');
   }
-  document.addEventListener('input', function (event) {
-    var input = event.target;
-    if (!input.matches?.('[data-sg-form="code"] input[aria-invalid="true"]')) return;
-    input.removeAttribute('aria-invalid');
-    input.removeAttribute('aria-describedby');
-    input.form.querySelector('[role=alert]')?.remove();
-  });
+  function clearCodeError(event) {
+    var form = event.target.closest?.('[data-sg-form="code"]');
+    if (!form) return;
+    var invalid = form.querySelector('[aria-invalid="true"]');
+    if (!invalid || (invalid !== event.target && invalid.id !== 'sgEditedTask')) return;
+    invalid.removeAttribute('aria-invalid');
+    invalid.removeAttribute('aria-describedby');
+    form.querySelector('[role=alert]')?.remove();
+  }
+  document.addEventListener('input', clearCodeError);
+  document.addEventListener('change', clearCodeError);
   document.addEventListener('submit', function (event) {
     var form = event.target.closest && event.target.closest('[data-sg-form="code"]');
     if (!form || !state) return;
     event.preventDefault();
-    var val = form.querySelector('input').value.trim();
+    var input = form.querySelector('input');
+    var task = form.querySelector('#sgEditedTask');
+    var val = input.value.trim();
     var n = normalizeCode(val, bundle.codes);
-    if (typeof n === 'string') { state.history.push(snapshot()); state.status = n; state.answers = {__ignorePrefill:true}; state.variant = null; state.editing = false; state.askStatus = false; render(true); }
-    else {
-      var input = form.querySelector('input');
+    var pid = task?.value;
+    if (task && !val && !pid) {
+      codeError(task);
+      task.focus();
+      return;
+    }
+    if (typeof n === 'string' || (task && !val)) {
+      // A single submit commits both edits. An invalid explicit code must
+      // never fall through to the procedure-only result.
+      if (pid && !correctionTasks(bundle, effectiveStatus(state), effectiveProcedure(state)).includes(pid)) return;
+      state.history.push(snapshot());
+      if (pid) state.procedure = pid;
+      if (n) state.status = n;
+      state.answers = {__ignorePrefill:true};
+      state.variant = null;
+      state.editing = false;
+      state.askStatus = false;
+      render(true);
+    } else {
       codeError(input);
       input.focus({preventScroll:true});
       // Focusing the field alone can leave the error below a small viewport.

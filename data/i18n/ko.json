@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "명칭 검색을 열지 못했어요. 다시 시도하거나 분류 코드를 입력하세요.",
   "statusLoading": "안내를 불러오는 중이에요.",
-  "statusLoadError": "안내를 불러오지 못했어요. 아래 원문 검색은 그대로 사용할 수 있어요."
+  "statusLoadError": "안내를 불러오지 못했어요. 아래 원문 검색은 그대로 사용할 수 있어요.",
+  "statusEditTask": "찾는 업무",
+  "statusPickTask": "업무 선택",
+  "statusEditCode": "체류자격 코드 (선택)",
+  "statusEditApply": "안내 보기",
+  "statusEditMissing": "업무를 선택하거나 아는 코드를 입력해 주세요."
 }

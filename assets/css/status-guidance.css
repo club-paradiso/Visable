@@ -34,15 +34,23 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-interp { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 0 14px; border-bottom: 1px solid var(--cs-line); }
 .sg-interp-text { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
 .sg-interp-name { font-weight: 500; color: var(--cs-muted); }
-.sg-editor { padding: 14px 0 6px; border-bottom: 1px solid var(--cs-line); }
+.sg-editor {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; text-align: start;
+  padding: 14px 0 16px; border-bottom: 1px solid var(--cs-line);
+}
+.sg-editor label { font-size: 1rem; font-weight: 600; }
+.sg-editor label:not(:first-child) { margin-top: 6px; }
+.sg-editor .sg-btn { margin-top: 6px; font-weight: 600; }
+.sg-editor [role=alert] { grid-row: 5; }
+.sg-editor select, .sg-editor input { width: 100%; min-height: 48px; }
 .sg-editor-label { font-size: 13px; font-weight: 700; color: var(--cs-muted); margin: 8px 0 8px; }
 .sg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .sg-chip { border: 1px solid var(--cs-line); background: var(--cs-bg); color: var(--cs-ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font-size: 14px; }
 .sg-chip[aria-pressed="true"] { background: var(--cs-green); border-color: var(--cs-green); color: var(--cs-bg); font-weight:700; }
 .sg-chip[aria-pressed="true"]::before { content:"✓ "; }
 .sg-code-form { display: flex; gap: 8px; margin-top: 4px; max-width: 360px; }
-.sg-code-form input { flex: 1; min-width: 0; border: 1px solid var(--cs-line); border-radius: 7px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--cs-bg); color: var(--cs-ink); }
-.sg-code-form input[aria-invalid="true"] { border-color: #b0553f; }
+.sg-editor select, .sg-editor input, .sg-code-form input { flex: 1; min-width: 0; border: 1px solid var(--cs-line); border-radius: 7px; padding: 10px 12px; font: inherit; font-size: 16px; background: var(--cs-bg); color: var(--cs-ink); }
+.sg-editor [aria-invalid="true"], .sg-code-form input[aria-invalid="true"] { border-color: #b0553f; }
 
 /* 2 · clarification */
 .sg-question { margin: 22px 0 8px; padding: 22px 24px 18px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-bg); }

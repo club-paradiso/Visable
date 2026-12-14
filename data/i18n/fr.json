@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "La recherche par nom est indisponible. Réessayez ou saisissez un code de classification.",
   "statusLoading": "Chargement du guide…",
-  "statusLoadError": "Le guide n’a pas pu être chargé. Vous pouvez toujours rechercher les textes originaux ci-dessous."
+  "statusLoadError": "Le guide n’a pas pu être chargé. Vous pouvez toujours rechercher les textes originaux ci-dessous.",
+  "statusEditTask": "Quelle démarche souhaitez-vous faire ?",
+  "statusPickTask": "Choisir une démarche",
+  "statusEditCode": "Code du statut de séjour (facultatif)",
+  "statusEditApply": "Voir le guide",
+  "statusEditMissing": "Choisissez une démarche ou saisissez un code que vous connaissez."
 }

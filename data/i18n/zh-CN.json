@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "暂时无法按名称搜索。请重试或输入分类代码。",
   "statusLoading": "正在加载指南…",
-  "statusLoadError": "未能加载指南。您仍可在下方搜索原文。"
+  "statusLoadError": "未能加载指南。您仍可在下方搜索原文。",
+  "statusEditTask": "要办理的业务",
+  "statusPickTask": "选择业务",
+  "statusEditCode": "居留资格代码（可选）",
+  "statusEditApply": "查看指南",
+  "statusEditMissing": "请选择业务或输入已知的代码。"
 }

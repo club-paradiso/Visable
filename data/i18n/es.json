@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "La búsqueda por nombre no está disponible. Vuelve a intentarlo o introduce un código de clasificación.",
   "statusLoading": "Cargando la guía…",
-  "statusLoadError": "No se pudo cargar la guía. Puedes buscar en los documentos originales más abajo."
+  "statusLoadError": "No se pudo cargar la guía. Puedes buscar en los documentos originales más abajo.",
+  "statusEditTask": "¿Qué trámite necesita hacer?",
+  "statusPickTask": "Elegir trámite",
+  "statusEditCode": "Código de estatus de estancia (opcional)",
+  "statusEditApply": "Ver guía",
+  "statusEditMissing": "Elija un trámite o introduzca un código que conozca."
 }

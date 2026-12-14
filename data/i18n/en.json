@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "Search by name is unavailable. Try again or enter a classification code.",
   "statusLoading": "Loading guidance…",
-  "statusLoadError": "Guidance could not be loaded. The source search below still works."
+  "statusLoadError": "Guidance could not be loaded. The source search below still works.",
+  "statusEditTask": "What do you need to do?",
+  "statusPickTask": "Choose a task",
+  "statusEditCode": "Status code (optional)",
+  "statusEditApply": "Show guide",
+  "statusEditMissing": "Choose a task or enter a code you know."
 }

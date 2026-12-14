@@ -2051,5 +2051,10 @@
   },
   "jobCodeTextUnavailable": "Chưa thể tìm theo tên. Hãy thử lại hoặc nhập mã phân loại.",
   "statusLoading": "Đang tải hướng dẫn…",
-  "statusLoadError": "Không thể tải hướng dẫn. Bạn vẫn có thể tìm văn bản gốc ở bên dưới."
+  "statusLoadError": "Không thể tải hướng dẫn. Bạn vẫn có thể tìm văn bản gốc ở bên dưới.",
+  "statusEditTask": "Việc cần làm",
+  "statusPickTask": "Chọn thủ tục",
+  "statusEditCode": "Mã tư cách lưu trú (không bắt buộc)",
+  "statusEditApply": "Xem hướng dẫn",
+  "statusEditMissing": "Chọn thủ tục hoặc nhập mã mà bạn biết."
 }
