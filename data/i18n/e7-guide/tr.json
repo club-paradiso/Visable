@@ -350,7 +350,7 @@
     "listOther": "Başvurudan önce",
     "listSources": "Kaynak ve koşullar",
     "listDetails": "Bu işleme ait belge ve koşulları kaynaktan kontrol edin. Bir alternatif yeterliyse hepsini hazırlamak gerekmez.",
-    "listShort": "Bu liste statü değişikliği içindir. İş yeri değişikliği belgelerini 1345'e veya yetkili birime sorun.",
+    "listShort": "İş yeri değişikliğinden önce izin alın. Statü değişikliği için puan tablosu ve belgeler ayrıdır. İlgili birime veya 1345’e danışın.",
     "listTerms": "Terim açıklaması",
     "listGuide": "Bu bir hazırlık listesidir. Başvuru veya onay kaydı sayılmaz.",
     "listForms": "Form yardımı",
@@ -427,7 +427,10 @@
     "siNegative": "Yüksek gelirliler ve ileri teknoloji çalışanları",
     "siData": "Ad, bölge veya telefon numarası ara",
     "siClear": "Aramayı temizle",
-    "siWaiverPoints": "Gelirden en az 50, toplamda en az 150 puan ve diğer şartlar gerekir. Korece koşulunu en geç ilk uzatmada karşılayın. Erteleme sırasında ailenizi davet edemezsiniz."
+    "siWaiverPoints": "Gelirden en az 50, toplamda en az 150 puan ve diğer şartlar gerekir. Korece koşulunu en geç ilk uzatmada karşılayın. Erteleme sırasında ailenizi davet edemezsiniz.",
+    "skIncomeGap": "Ek 3 gelir belgesini listeler. Pilot kılavuzda yalnızca ek doğrulama için belirtilir. Sunulması gerekip gerekmediğini sorun.",
+    "skCompanyGap": "Ek 3 tavsiye edenin kimlik kopyasını ve sektöre özgü belgeleri belirtir. İş yeri değiştiyse pilot kılavuzdaki işletme kayıt belgesi kopyasını da kontrol edin.",
+    "skPermitSet": "İş yeri değişikliği izni için belgeler ve istisnalar"
   },
   "jobs": {
     "S110": "Ekonomik çıkar kuruluşu üst düzey yöneticisi",

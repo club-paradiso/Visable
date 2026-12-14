@@ -1171,6 +1171,28 @@
     buildCL();
   }
   const ci = (text, sub) => `<label class="ci" lang="ko" dir="ltr"><input type="checkbox"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  // The first list is the pilot's own text. Never turn differences with
+  // Appendix 3 of the stay manual into new mandatory or pre-checked rows.
+  function skilledAnnex(worker) {
+    const text=worker?[
+      '세무서 발행 소득금액증명원(최근 2년간 평균소득 확인용)',
+      '한국어 유예 후 첫 연장인 경우 한국어능력 입증서류. TOPIK으로 입증할 경우 점수표를 제출하고, 사회통합프로그램 이수나 사전평가 점수로 하는 경우 이수증이나 사전평가 성적표 제출 생략.'
+    ]:[
+      '4대보험 사업장 가입자 명부 또는 농업경영체등록(국립농산물품질관리원), 공사금액 입증서류(시공능력순위확인서 등)(건설업에 한함)',
+      '고용기업 추천서(붙임9) 및 추천자 신분증 사본',
+      '신원보증서(붙임13, 별지129호) → 고용주가 신원보증인'
+    ];
+    return `<div class="list-comparison" data-annex="${worker?'worker':'employer'}">
+      <p>${esc(t(worker?'skIncomeGap':'skCompanyGap'))}</p>
+      <details class="skill-panel"><summary><span>${esc(t('stayManual'))} · <bdi>2026-12-04</bdi></span></summary>
+        <ul lang="ko" dir="ltr">${text.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>
+      </details>
+      <div class="row noprint">
+        <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('listSources'))} · <bdi>E-7</bdi></a>
+        <a href="tel:1345">1345</a>
+      </div>
+    </div>`;
+  }
   // Keep one mark for each source row, including grouped alternatives. The
   // pilot's generic header overlaps the purpose-specific form/fee information.
   // Extra conditions for the same document stay with its checkbox.
@@ -1188,10 +1210,29 @@
     }
     const rows = list => list.forEach(value=>doc(value));
     if (skilled) {
-      if (apply==='extend') {
+      if (apply==='wc') {
+        // S740, S610 and S700 appear in the manual's permission section.
+        // Its evidence groups have no worker/employer split.
+        section(1,t('skPermitSet'));
+        rows(C.docsWcPermit);
+        h+=`<div class="row list-cross-links noprint">
+          <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s.work">${esc(t('stayManual'))} · <bdi>E-7</bdi></a>
+          <a href="tel:1345">1345</a>
+          <button type="button" class="list-go noprint" data-act="list-conversion">${esc(t('listChange'))}</button>
+        </div>`;
+      } else if (apply==='extend') {
         // Only this E-7-4 list explicitly attributes each item to one side.
-        if (worker) { section(1,t('docsWorker'));rows(E.docsExtend.filter(x=>x.startsWith('(외국인)'))); }
-        if (employer) { section(2,t('docsEmployer'));rows(E.docsExtend.filter(x=>x.startsWith('(기업)'))); }
+        if(worker && employer)h+='<div class="skill-sides">';
+        for(const [show,side,key] of [[worker,'외국인','docsWorker'],[employer,'기업','docsEmployer']]){
+          if(!show)continue;
+          const isWorker=side==='외국인';
+          h+='<div class="skill-party">';
+          section(isWorker?1:2,t(key));
+          h+=skilledAnnex(isWorker);
+          rows(E.docsExtend.filter(x=>x.startsWith('('+side+')')));
+          h+='</div>';
+        }
+        if(worker && employer)h+='</div>';
       } else {
         section(1,t('listCore'));
         rows(E.docsBasic);
@@ -1298,6 +1339,63 @@
     }).catch(()=>{}); // Keep the original and the per-row source if the optional pack fails.
   }
   function feeOf(apply, permit) { return { cert: '사증발급인정서 무료, 재외공관 사증 발급 단수 미화 40불·복수 90불 내외(국가별 상이), 입국 후 외국인등록증 발급 3만 5천원', change: '체류자격 변경허가 10만원(전자민원 감면 가능)', extend: '체류기간 연장허가 6만원(전자민원 감면 가능)', wc: permit ? '근무처 변경·추가 허가 12만원' : '근무처 변경·추가 신고 무료' }[apply] + ' — 접수 후에는 반환되지 않습니다.'; }
+  // The E-7-4 conversion score sheet does not describe a change of employer
+  // or a stay extension. Keep the three processes separate in print, too.
+  function skilledChecks(apply,who) {
+    const E=DATA.E74;
+    const worker=who!=='c', employer=who!=='f';
+    const heading=(prefix,key)=>`<h3>${prefix}. ${esc(t(key))}</h3>`;
+    const mark=value=>ci(esc(value));
+    const list=values=>values.map(mark).join('');
+    let h='';
+    if (apply==='wc') {
+      if(worker) {
+        h+=heading('A','workerReq')+mark('계약 정상 만료 또는 본인 책임 없는 퇴직 사유와 입증 방법 확인');
+        h+=mark('전환 후 최초 2년(비수도권 특례 전환자는 3년) 이내라면 같은 직종·업종 여부 확인');
+      }
+      if(employer)h+=heading('B','employerReq')+mark('새 업체의 고용허용인원 등 점수제 요건 확인');
+      return h+`<details class="skill-panel"><summary>${esc(t('faq29'))}</summary>
+        <p lang="ko" dir="ltr">${esc(DATA.FAQ[29].a)}</p></details>`;
+    }
+    if (apply==='extend') {
+      if(worker) {
+        h+=heading('A','workerReq')+list(['고용계약과 소득요건, 본인의 제외대상 여부 확인',
+          '한국어 요건을 유예받은 경우 최초 연장 시 보완 조건 확인']);
+      }
+      if(employer)h+=heading('B','employerReq')+list(['고용계약과 기업 추천 확인','고용허용비율·최소임금요건 유지 여부 확인']);
+      return h+`<p class="fine" lang="ko" dir="ltr">${esc(E.extendNote)}</p>`;
+    }
+    if(worker) {
+      h+=heading('A','workerReq')+list(E.basic.map(b=>b.t))+deferralNotice();
+      h+=mark('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음');
+      h+=mark('점수 자체 계산(해당 기준 확인) · 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점');
+    }
+    if(employer) {
+      h+=heading('B','employerReq')+`<h4>B-1. ${esc(t('basicChecks'))}</h4>`+list(E.company.slice(0,3).map(c=>c.t));
+      h+='<h4 lang="ko" dir="ltr">B-2. 고용허용 인원</h4>'+list(E.company.slice(3).map(c=>c.t));
+      h+='<h4 lang="ko" dir="ltr">B-3. 임금·계약</h4>'+list([
+        'E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시',
+        '고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'
+      ]);
+    }
+    return h;
+  }
+  function skilledCautions(apply) {
+    const E=DATA.E74;
+    const lines=[];
+    if(apply==='change') {
+      lines.push(`하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map(w=>w.join(' ')).join(' / ')}).`);
+      lines.push('전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.');
+      lines.push('체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.');
+    } else if(apply==='wc') {
+      lines.push('같은 고용주의 본사·지사 간 이동도 근무처 변경 허가가 필요합니다.');
+    }
+    lines.push('허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.');
+    const fee={extend:'체류기간 연장 6만원',wc:'근무처 변경 허가 12만원',change:'체류자격 변경 10만원'}[apply];
+    lines.push(`수수료: ${fee}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.`);
+    return `<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3>
+      <ul class="list small" lang="ko" dir="ltr">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+  }
   function buildCL() {
     const form = $('#cl-form'); if (!form) return;
     const type=form.elements.type.value, skilled=type==='e74';
@@ -1371,10 +1469,9 @@
       h+=checklistDocuments({skilled,apply,who,occupation,permit});
       h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr">${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}${sales && !askMode?'':`, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.`}</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
     } else {
-      if (who !== 'c') { h += `<h3>A. ${esc(t('workerReq'))}</h3>`; E.basic.forEach((b) => { h += ci(esc(b.t)); }); h += ci('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음') + ci('점수 자체 계산: 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점 (200점 이상)'); }
-      if (who !== 'f') { h += `<h3>B. ${esc(t('employerReq'))}</h3><h4>B-1. ${esc(t('basicChecks'))}</h4>` + ci(esc(E.company[0].t)) + ci(esc(E.company[1].t)) + (apply === 'extend' ? ci('연장 시에는 기업의 세금 체납 이력을 확인하지 않습니다(납세증명서 불필요)') : ci(esc(E.company[2].t))) + '<h4 lang="ko" dir="ltr">B-2. 고용허용 인원</h4>' + ci(esc(E.company[3].t)) + ci(esc(E.company[4].t)) + '<h4 lang="ko" dir="ltr">B-3. 임금·계약</h4>' + ci('E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시') + ci('고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'); }
+      h+=skilledChecks(apply,who);
       h+=checklistDocuments({skilled,apply,who,occupation,permit});
-      h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr"><li>하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' / ')}).</li><li>허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.</li><li>전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.</li><li>체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.</li>${apply === 'extend' ? `<li>${esc(E.extendNote)}</li>` : ''}<li>수수료: ${apply === 'extend' ? '체류기간 연장 6만원' : (apply === 'wc' ? '근무처 변경 허가 12만원' : '체류자격 변경 10만원')}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.</li></ul>`;
+      h+=skilledCautions(apply);
     }
     h += '<div class="sign paper" lang="ko" dir="ltr"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot" lang="ko" dir="ltr">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
     $('#cl-out').innerHTML = h;
@@ -1802,6 +1899,12 @@
       STATE[g] = v;
       $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
     }
+    else if (act === 'list-conversion') {
+      const choice=$('#cl-form [name=apply][value=change]');
+      choice.click();
+      choice.focus({preventScroll:true});
+      choice.scrollIntoView({block:'nearest'});
+    }
     else if (act === 'list-section') {
       const anchor=document.getElementById(el.dataset.target);
       if(anchor) {anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'});}
@@ -1877,6 +1980,20 @@
     if(target.name==='apply')applies[type]=target.value;
     window.VisableJobList?.forget();
     buildCL();
+  });
+  // Paper has no disclosure controls. Print the source exceptions and then
+  // restore just the sections which were closed when the dialog opened.
+  window.addEventListener('beforeprint',()=>{
+    for(const panel of $$('#cl-out .skill-panel:not([open])')){
+      panel.dataset.printOpened='';
+      panel.open=true;
+    }
+  });
+  window.addEventListener('afterprint',()=>{
+    for(const panel of $$('#cl-out [data-print-opened]')){
+      delete panel.dataset.printOpened;
+      panel.open=false;
+    }
   });
   // Embedded task links may change the route while the two files are in flight.
   window.addEventListener('hashchange', () => { if (DATA && BASE) route(true); });

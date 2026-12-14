@@ -350,7 +350,7 @@
     "listOther": "Antes de solicitar",
     "listSources": "Fuente y condiciones",
     "listDetails": "Consulte en la fuente los documentos y condiciones del trámite. Cuando basta con una alternativa, no hace falta prepararlas todas.",
-    "listShort": "Esta lista sirve de referencia para cambiar de estatus. Para cambiar de lugar de trabajo, confirme los documentos con el 1345 o la oficina competente.",
+    "listShort": "Pida permiso antes de cambiar de lugar de trabajo. Los puntos y documentos para cambiar de estatus se indican aparte. Consulte con su oficina o llame al 1345.",
     "listTerms": "Guía de términos",
     "listGuide": "Lista de preparación. No acredita presentación ni aprobación.",
     "listForms": "Ayuda con formularios",
@@ -427,7 +427,10 @@
     "siNegative": "Ingresos altos y sectores de alta tecnología",
     "siData": "Buscar un nombre, región o teléfono",
     "siClear": "Borrar búsqueda",
-    "siWaiverPoints": "Se requieren al menos 50 puntos de ingresos, 150 en total y cumplir las demás condiciones. Acredite el nivel de coreano a más tardar en la primera prórroga. No puede invitar a su familia durante el aplazamiento."
+    "siWaiverPoints": "Se requieren al menos 50 puntos de ingresos, 150 en total y cumplir las demás condiciones. Acredite el nivel de coreano a más tardar en la primera prórroga. No puede invitar a su familia durante el aplazamiento.",
+    "skIncomeGap": "El anexo 3 incluye el certificado de ingresos. La guía piloto solo lo menciona para verificaciones adicionales. Confirme si debe presentarlo.",
+    "skCompanyGap": "El anexo 3 menciona la copia del documento de identidad de quien recomienda y pruebas del sector. Si cambió de lugar de trabajo, consulte también la copia del registro de la empresa en la guía piloto.",
+    "skPermitSet": "Documentos para el permiso de cambio de lugar de trabajo y excepciones"
   },
   "jobs": {
     "S110": "Alto directivo de una organización empresarial",

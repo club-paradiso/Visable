@@ -350,7 +350,7 @@
     "listOther": "Bago mag-apply",
     "listSources": "Pinagmulan at mga kondisyon",
     "listDetails": "Tingnan sa orihinal ang mga dokumento at kondisyon ng proseso. Kung sapat ang isang alternatibo, hindi kailangang ihanda ang lahat.",
-    "listShort": "Sanggunian ito para sa pagbabago ng katayuan. Para sa pagbabago ng lugar ng trabaho, itanong ang dokumento sa 1345 o lokal na tanggapan.",
+    "listShort": "Kumuha muna ng pahintulot bago lumipat ng trabaho. Hiwalay ang talaan ng puntos at mga dokumento para sa pagbabago ng status. Magtanong sa tanggapan o sa 1345.",
     "listTerms": "Paliwanag ng termino",
     "listGuide": "Para ito sa paghahanda. Hindi ito tala ng pagsusumite o pag-apruba.",
     "listForms": "Gabay sa mga form",
@@ -427,7 +427,10 @@
     "siNegative": "Mataas ang kita at mga manggagawa sa makabagong teknolohiya",
     "siData": "Maghanap ng pangalan, rehiyon o numero ng telepono",
     "siClear": "Burahin ang hinanap",
-    "siWaiverPoints": "Kailangan ng hindi bababa sa 50 puntos sa kita, 150 puntos sa kabuuan at lahat ng iba pang kondisyon. Tuparin ang kailangan sa wikang Koreano sa unang pagpapalawig o mas maaga. Bawal mag-imbita ng pamilya habang ipinagpapaliban ito."
+    "siWaiverPoints": "Kailangan ng hindi bababa sa 50 puntos sa kita, 150 puntos sa kabuuan at lahat ng iba pang kondisyon. Tuparin ang kailangan sa wikang Koreano sa unang pagpapalawig o mas maaga. Bawal mag-imbita ng pamilya habang ipinagpapaliban ito.",
+    "skIncomeGap": "Nasa Kalakip 3 ang sertipiko ng kita. Sa pansubok na gabay, para lang ito sa karagdagang pagsusuri. Itanong kung dapat isumite.",
+    "skCompanyGap": "Binabanggit sa Kalakip 3 ang kopya ng ID ng nagrekomenda at katibayan ayon sa industriya. Kung lumipat ng trabaho, tingnan din ang kopya ng rehistro ng negosyo sa pansubok na gabay.",
+    "skPermitSet": "Mga dokumento para sa pahintulot na lumipat ng trabaho at mga eksepsiyon"
   },
   "jobs": {
     "S110": "Mataas na opisyal ng samahang pang-ekonomiya",

@@ -350,7 +350,7 @@
     "listOther": "Avant la demande",
     "listSources": "Source et conditions",
     "listDetails": "Vérifiez les pièces et conditions de la démarche dans la source. Si une alternative suffit, inutile de toutes les fournir.",
-    "listShort": "Cette liste concerne le changement de statut. Pour un changement de lieu de travail, vérifiez les pièces auprès du 1345 ou du bureau compétent.",
+    "listShort": "Obtenez une autorisation avant de changer de lieu de travail. Le barème et les pièces pour changer de statut sont distincts. Vérifiez auprès du bureau compétent ou au 1345.",
     "listTerms": "Explication des termes",
     "listGuide": "Cette liste sert à préparer la demande. Elle ne confirme ni dépôt ni accord.",
     "listForms": "Aide aux formulaires",
@@ -427,7 +427,10 @@
     "siNegative": "Hauts revenus et secteurs de pointe",
     "siData": "Rechercher un nom, une région ou un numéro",
     "siClear": "Effacer la recherche",
-    "siWaiverPoints": "Il faut au moins 50 points de revenu, 150 au total et remplir les autres conditions. Justifiez le niveau de coréen au plus tard à la première prolongation. Vous ne pouvez pas inviter votre famille pendant le report."
+    "siWaiverPoints": "Il faut au moins 50 points de revenu, 150 au total et remplir les autres conditions. Justifiez le niveau de coréen au plus tard à la première prolongation. Vous ne pouvez pas inviter votre famille pendant le report.",
+    "skIncomeGap": "Le certificat de revenu figure à l’annexe 3. Le guide pilote le cite uniquement en cas de vérification supplémentaire. Demandez si vous devez le fournir.",
+    "skCompanyGap": "L’annexe 3 mentionne la copie de la pièce d’identité du signataire de la recommandation et les justificatifs du secteur. Si le lieu de travail a changé, vérifiez aussi la copie d’immatriculation de l’entreprise dans le guide pilote.",
+    "skPermitSet": "Justificatifs pour changer de lieu de travail et exceptions"
   },
   "jobs": {
     "S110": "Cadre dirigeant d’une organisation économique",

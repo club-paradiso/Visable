@@ -243,6 +243,31 @@ const deferral = norm(stay.blocks.find(b=>b.h?.includes('150점')).h.replace(/<[
 assert.ok(deferral.includes('한국어외점수요건을충족총점150점이상할경우최초연장2년시까지한국어능력보완할것을조건으로한시적유예261231'));
 assert.match(deferral,/한국어능력한시적유예대상자.{1,55}소득50점이상인사람으로서총점기본항목가점항목이150점이상/);
 assert.equal(core.TIME_LIMITS.e74KoreanWaiver.until,'2026-12-31');
+// Reconcile the E-7-4 workplace and extension references against both the
+// reader blocks and the text extracted from this edition of the official HWP.
+const reader = JSON.parse(readFileSync(new URL('../data/manual-reader/catalog.json',import.meta.url),'utf8'));
+assert.equal(reader.sources.s.date, '2026-12-04');
+const extract = norm(readFileSync(new URL('../'+reader.sources.s.crosscheck_text,import.meta.url),'utf8'));
+const permitSection = norm(stay.blocks.find(b=>b.k==='work').h.replace(/<[^>]*>/g,' ')).split('근무처변경추가허가').at(-1);
+const mustAppear = (scope,phrase)=>{
+  assert.ok(scope.includes(norm(phrase)),'stay reader · '+phrase);
+  assert.ok(extract.includes(norm(phrase)),'official stay HWP · '+phrase);
+};
+for (const job of data.E74.jobs) mustAppear(permitSection,job.code);
+for (const part of ['숙련기능 점수제 종사자','해당서류 중 1종','원 고용주의 이적동의서',
+  '고용계약기간 종료 시까지 근무한 경우는 제외','새로 고용 계약한 업체의 자격요건']) mustAppear(permitSection,part);
+assert.equal(data.COMMON.docsWcPermit.length,4);
+assert.match(data.COMMON.docsWcPermit[1],/중 1종.*해당 사유/);
+assert.match(data.COMMON.docsWcPermit[2],/이적동의서.*계약기간 만료까지 근무한 경우는 제외/);
+assert.match(data.FAQ[29].a,/전환 후 최초 2년.*사전허가.*본사·지사/);
+const annex = deferral.split('붙임3제출서류목록체류기간연장시').at(1)?.split('붙임4점수제자체심사표')[0] || '';
+for (const part of ['세무서 발행 소득금액증명원(최근 2년간 평균소득 확인용)',
+  '한국어 유예 후, 첫 연장인 경우','이수증이나 사전평가 성적표 제출 생략',
+  '4대보험 사업장 가입자 명부 또는 농업경영체등록','공사금액 입증서류','건설업에 한함',
+  '고용기업 추천서(붙임9) 및 추천자 신분증 사본','신원보증서(붙임13, 별지129호)']) mustAppear(annex,part);
+assert.ok(data.E74.docsExtend.some(line=>line.includes('소득금액증명원(별도 확인이 필요한 경우)')));
+assert.ok(data.E74.docsExtend.some(line=>line.includes('사업자등록증 사본(근무처를 변경한 경우)')));
+console.log('Checked E-7-4 permission, conversion and extension distinctions with the reader and the 2026-12-04 HWP text.');
 const online = '해외영업원2742중해외온라인상품판매원';
 assert.equal(codes.codes['2842'].manual_old_code, '2742');
 assert.deepEqual(

@@ -350,7 +350,7 @@
     "listOther": "Vor dem Antrag",
     "listSources": "Quelle und Bedingungen",
     "listDetails": "Prüfen Sie in der Quelle die Unterlagen und Bedingungen dieses Verfahrens. Reicht eine Alternative aus, brauchen Sie nicht alle.",
-    "listShort": "Dies ist eine Orientierung für den Statuswechsel. Erfragen Sie Unterlagen für den Arbeitsortwechsel bei 1345 oder der zuständigen Stelle.",
+    "listShort": "Holen Sie vor einem Arbeitsplatzwechsel die Genehmigung ein. Punkte und Unterlagen zum Statuswechsel sind gesondert aufgeführt. Fragen Sie bei Ihrer Behörde oder unter 1345 nach.",
     "listTerms": "Begriffserklärung",
     "listGuide": "Diese Liste dient der Vorbereitung. Sie bestätigt weder Antrag noch Genehmigung.",
     "listForms": "Formularhilfe",
@@ -427,7 +427,10 @@
     "siNegative": "Gutverdienende und Hightech-Beschäftigte",
     "siData": "Nach Name, Region oder Telefonnummer suchen",
     "siClear": "Suche löschen",
-    "siWaiverPoints": "Mindestens 50 Einkommenspunkte, insgesamt mindestens 150 Punkte und alle weiteren Voraussetzungen sind nötig. Weisen Sie bis zur ersten Verlängerung die Koreanischkenntnisse nach. Während des Aufschubs ist keine Einladung der Familie möglich."
+    "siWaiverPoints": "Mindestens 50 Einkommenspunkte, insgesamt mindestens 150 Punkte und alle weiteren Voraussetzungen sind nötig. Weisen Sie bis zur ersten Verlängerung die Koreanischkenntnisse nach. Während des Aufschubs ist keine Einladung der Familie möglich.",
+    "skIncomeGap": "Anlage 3 nennt die Einkommensbescheinigung. Der Pilotleitfaden nennt sie nur für zusätzliche Prüfungen. Klären Sie, ob sie erforderlich ist.",
+    "skCompanyGap": "Anlage 3 nennt die Ausweiskopie der empfehlenden Person und Branchennachweise. Prüfen Sie nach einem Arbeitsplatzwechsel auch die Kopie der Gewerbeanmeldung im Pilotleitfaden.",
+    "skPermitSet": "Unterlagen und Ausnahmen zur Genehmigung des Arbeitsplatzwechsels"
   },
   "jobs": {
     "S110": "Führungskraft eines Wirtschaftsverbands",

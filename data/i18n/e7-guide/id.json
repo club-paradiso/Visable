@@ -350,7 +350,7 @@
     "listOther": "Sebelum mengajukan",
     "listSources": "Sumber dan syarat",
     "listDetails": "Periksa sumber untuk dokumen dan syarat prosedur ini. Jika satu alternatif cukup, tidak perlu menyiapkan semuanya.",
-    "listShort": "Ini daftar referensi untuk perubahan status. Untuk pindah tempat kerja, tanyakan dokumen kepada 1345 atau kantor setempat.",
+    "listShort": "Minta izin sebelum pindah tempat kerja. Tabel poin dan dokumen perubahan status terpisah. Konfirmasikan ke kantor terkait atau 1345.",
     "listTerms": "Penjelasan istilah",
     "listGuide": "Daftar ini untuk persiapan. Daftar ini bukan bukti pengajuan atau persetujuan.",
     "listForms": "Bantuan formulir",
@@ -427,7 +427,10 @@
     "siNegative": "Pekerja berpenghasilan tinggi dan teknologi tinggi",
     "siData": "Cari nama, daerah atau nomor telepon",
     "siClear": "Hapus pencarian",
-    "siWaiverPoints": "Perlu minimal 50 poin penghasilan, total minimal 150 poin dan semua syarat lain. Penuhi syarat bahasa Korea selambatnya saat perpanjangan pertama. Selama penangguhan, Anda tidak dapat mengundang keluarga."
+    "siWaiverPoints": "Perlu minimal 50 poin penghasilan, total minimal 150 poin dan semua syarat lain. Penuhi syarat bahasa Korea selambatnya saat perpanjangan pertama. Selama penangguhan, Anda tidak dapat mengundang keluarga.",
+    "skIncomeGap": "Lampiran 3 mencantumkan surat keterangan penghasilan. Panduan uji coba hanya memintanya untuk verifikasi lebih lanjut. Pastikan perlu tidaknya diserahkan.",
+    "skCompanyGap": "Lampiran 3 memuat salinan identitas pemberi rekomendasi dan bukti per sektor. Jika pindah tempat kerja, cek juga salinan izin usaha di panduan uji coba.",
+    "skPermitSet": "Dokumen izin pindah tempat kerja dan pengecualian"
   },
   "jobs": {
     "S110": "Eksekutif senior organisasi kepentingan ekonomi",

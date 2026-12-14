@@ -236,6 +236,13 @@ ul.list{margin:6px 0;padding-inline-start:20px}ul.list li{margin:4px 0}
 /* The first column may wrap. A number, phone or score stays together. */
 .skilled-reading{max-width:760px;margin-inline:auto}
 .skilled-reading .job-references{border:0;padding:0;display:flex;gap:0 18px;align-items:center;margin-block:4px 10px}
+.list-comparison{border-inline-start:3px solid var(--e7-accent);padding-inline-start:12px;margin:10px 0 16px}
+.list-comparison .skill-panel{border:0}
+.list-comparison .skill-panel summary{font-size:.94rem;min-height:44px;padding:6px 0}
+.list-comparison .skill-panel ul{padding-inline-start:1.2em}
+.list-comparison p{margin:0}
+.cl .list-comparison .row,.cl .list-cross-links{gap:4px 16px;flex-wrap:wrap}
+.list-comparison a,.list-cross-links a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--e7-accent-text);text-underline-offset:3px}
 .skill-deferral{border-inline-start:3px solid var(--e7-accent);padding-inline-start:12px;margin-block:12px 20px;font-size:1rem}
 .skill-deferral p{margin:5px 0}
 .skill-panel{border-block-start:1px solid var(--cs-line)}
@@ -386,6 +393,16 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   main#main{padding:0}.e7-wrap{max-width:none;padding:0}
   .cl{border:0;padding:0;margin:0}
   .cl .paper{display:block}
+  .cl .skill-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15pt;break-inside:avoid}
+  .cl .skill-party{min-width:0}
+  .cl .skill-party .list-comparison{padding-inline-start:6pt}
+  .cl .skill-party .skill-panel ul{padding-inline-start:13pt}
+  .cl .skill-party .ci,.cl .skill-party .job-word{line-height:1.38}
+  .cl .skill-party .job-word{font-size:10pt;margin-block-end:2pt}
+  .cl .list-comparison,.cl .skill-deferral,.cl .skill-panel{break-inside:avoid;border-color:currentColor;font-size:10pt;line-height:1.4;margin:4pt 0}
+  .cl .skill-panel summary{min-height:0;font-size:10pt;padding:0}
+  .cl .skill-panel summary::after{display:none}
+  .cl .skill-panel p,.cl .skill-panel ul{margin-block:3pt}
   .cl .sign{display:flex}
   .cl .meta{grid-template-columns:1fr 1fr;gap:2px 12px;margin:5pt 0}
   .cl .meta .fine{grid-column:auto}

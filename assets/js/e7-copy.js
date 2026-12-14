@@ -370,7 +370,7 @@
         listDetails:
           '해당 업무의 서류와 제출 조건은 원문을 확인하세요. 하나만 필요한 대체서류를 모두 준비할 필요는 없습니다.',
         listShort:
-          '아래는 전환 시 참고할 목록입니다. 근무처 변경에 필요한 서류는 1345 또는 관할 관서에 확인하세요.',
+          '근무처 변경은 사전 허가 대상입니다. 전환 시 참고하는 점수표와 서류는 별도입니다. 내 상황에 맞는 서류를 관할 관서 또는 1345에 확인하세요.',
         listTerms: '용어 설명',
         listGuide: '이 목록은 신청 준비용입니다. 제출하거나 허가받은 기록이 아닙니다.',
         listForms: '서식 작성 도우미',
@@ -451,6 +451,11 @@
         siClear: '검색어 지우기',
         siWaiverPoints:
           '평균소득 50점 이상, 총점 150점 이상과 나머지 요건을 갖춰야 합니다. 최초 연장 시까지 한국어 요건을 갖춰야 하며, 유예 중에는 가족을 초청할 수 없습니다.',
+        skIncomeGap:
+          '매뉴얼 붙임 3은 소득금액증명원을 열거합니다. 시범 안내는 별도 확인 시로 한정합니다. 제출 여부를 확인하세요.',
+        skCompanyGap:
+          '매뉴얼 붙임 3에는 추천자 신분증 사본과 업종별 증빙이 나옵니다. 근무처가 바뀐 경우 시범 안내의 사업자등록증 사본도 확인하세요.',
+        skPermitSet: '근무처 변경 허가 서류와 예외',
       },
       jobs: {},
     },
@@ -838,7 +843,7 @@
         listDetails:
           'Check the source for this procedure and its conditions. If one alternative is sufficient, you do not need all of them.',
         listShort:
-          'This is a reference list for a status change. For a workplace change, confirm the documents with 1345 or your local office.',
+          'Get permission before changing workplaces. The score sheet and documents for switching status are separate. Check what applies with your office or 1345.',
         listTerms: 'Term guide',
         listGuide: 'This is a preparation list. It does not record submission or approval.',
         listForms: 'Form helper',
@@ -922,6 +927,11 @@
         siClear: 'Clear search',
         siWaiverPoints:
           'At least 50 income points, 150 points in total and all other requirements apply. Meet the Korean requirement by the first extension. You cannot invite family during the deferral.',
+        skIncomeGap:
+          'Annex 3 lists the income certificate. The pilot guide lists it only for extra checks. Ask whether to submit it.',
+        skCompanyGap:
+          'Annex 3 also names a copy of the recommender’s ID and industry evidence. If workplaces changed, check the business registration copy in the pilot guide.',
+        skPermitSet: 'Workplace permission documents and exceptions',
       },
       jobs: {
         271: 'Legal professional',
@@ -1374,7 +1384,8 @@
         listOther: '申请前确认',
         listSources: '原文与条件',
         listDetails: '请在原文中确认本手续的材料和条件。若替代材料任选一种即可，无须全部准备。',
-        listShort: '下列为变更资格的参考清单。变更工作单位所需材料请咨询1345或管辖办事处。',
+        listShort:
+          '变更工作单位须事先取得许可。转换居留资格的积分表和材料另列。请向管辖机构或1345确认适用材料。',
         listTerms: '术语说明',
         listGuide: '此清单仅供准备申请，不表示已提交或获批。',
         listForms: '填表助手',
@@ -1454,6 +1465,10 @@
         siClear: '清除搜索',
         siWaiverPoints:
           '平均收入至少50分、总分至少150分，并须符合其他条件。首次延期前须达到韩语要求，缓期内不得邀请家属。',
+        skIncomeGap: '手册附件3列出了收入金额证明，试行指南仅在需要另行核实时列出。请确认是否须提交。',
+        skCompanyGap:
+          '附件3提到推荐人证件复印件和行业证明。若工作单位有变，请一并核实试行指南中的营业执照复印件。',
+        skPermitSet: '变更工作单位许可材料及例外',
       },
       jobs: {
         271: '法律专业人员',

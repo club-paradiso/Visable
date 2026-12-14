@@ -350,7 +350,7 @@
     "listOther": "Trước khi nộp",
     "listSources": "Nguồn và điều kiện",
     "listDetails": "Xem bản gốc để biết giấy tờ và điều kiện của thủ tục. Nếu chỉ cần một giấy tờ thay thế thì không cần chuẩn bị tất cả.",
-    "listShort": "Đây là danh sách tham khảo khi đổi tư cách. Hỏi 1345 hoặc cơ quan phụ trách về giấy tờ đổi nơi làm việc.",
+    "listShort": "Cần xin phép trước khi đổi nơi làm việc. Bảng điểm và hồ sơ đổi tư cách lưu trú được liệt kê riêng. Hỏi cơ quan phụ trách hoặc 1345.",
     "listTerms": "Giải thích thuật ngữ",
     "listGuide": "Danh sách dùng để chuẩn bị, không phải hồ sơ đã nộp hay phê duyệt.",
     "listForms": "Hỗ trợ điền đơn",
@@ -427,7 +427,10 @@
     "siNegative": "Người thu nhập cao và lao động công nghệ cao",
     "siData": "Tìm tên, vùng hoặc số điện thoại",
     "siClear": "Xóa từ khóa",
-    "siWaiverPoints": "Cần ít nhất 50 điểm thu nhập, tổng ít nhất 150 điểm và đủ các điều kiện khác. Phải đạt yêu cầu tiếng Hàn trước hoặc khi gia hạn lần đầu. Không được mời gia đình trong thời gian hoãn."
+    "siWaiverPoints": "Cần ít nhất 50 điểm thu nhập, tổng ít nhất 150 điểm và đủ các điều kiện khác. Phải đạt yêu cầu tiếng Hàn trước hoặc khi gia hạn lần đầu. Không được mời gia đình trong thời gian hoãn.",
+    "skIncomeGap": "Phụ lục 3 liệt kê giấy chứng nhận thu nhập. Hướng dẫn thí điểm chỉ nêu khi cần xác minh thêm. Hãy hỏi xem có phải nộp không.",
+    "skCompanyGap": "Phụ lục 3 nêu bản sao giấy tờ tùy thân của người đề cử và giấy tờ theo ngành. Nếu đổi nơi làm việc, kiểm tra cả bản sao đăng ký kinh doanh theo hướng dẫn thí điểm.",
+    "skPermitSet": "Hồ sơ xin phép đổi nơi làm việc và ngoại lệ"
   },
   "jobs": {
     "S110": "Lãnh đạo cấp cao của hiệp hội kinh tế",
