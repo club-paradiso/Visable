@@ -383,6 +383,13 @@
     if (children.length) makeTypes(panel('types',types[locale()]||types.en),code,children,bundle,model.lang,copy);
     makeTools(panel('tool',copy.tool),code,copy);
     const displayEditions=makeSources(panel('source',copy.source),status,code,bundle,model.lang,copy);
+    // Wrap related choices together at their intrinsic width. This also
+    // responds to text zoom without a resize listener or a locale list.
+    if (panels.size===4) {
+      const [guide,subtypes,tools,sources]=nav.children;
+      el(nav,'div','','sb-pair').append(guide,subtypes);
+      el(nav,'div','','sb-pair').append(tools,sources);
+    }
     const query=document.getElementById('q')?.value||'';
     const desired=(window.VisableDiscovery?.faqIntent(query) || /faq|자주\s*묻는\s*질문/i.test(query))?'source':'guide';
     activate(panels.has(history.state?.sgPanel)?history.state.sgPanel:desired,false);

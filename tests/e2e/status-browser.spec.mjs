@@ -140,3 +140,41 @@ test('switching language preserves the chosen procedure, name filter and selecte
   await switchTo('ko');
   await expect(page.locator('.sg-interp-proc')).toContainText('연장');
 });
+
+test('long status controls wrap in pairs and the keyboard stays on the active control', async ({ page }) => {
+  await status(page, 'D-2', 'de');
+  const controls = page.locator('.sb-filter button');
+  await expect(controls).toHaveCount(4);
+  for (const large of [false, true]) {
+    if (large) await page.addStyleTag({ content: '.sg .sb-filter button {font-size:1.3rem}' });
+    for (const width of [1280, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      const { rows, clipped } = await controls.evaluateAll(async (buttons) => {
+        await document.fonts.ready;
+        const rects = buttons.map((button) => button.getBoundingClientRect());
+        return {
+          rows: rects.map((r) => Math.round(r.top)),
+          clipped: buttons.some((el, i) =>
+            rects[i].height < 48 || rects[i].width < 44 ||
+            rects[i].left < 0 || rects[i].right > innerWidth ||
+            el.clientWidth + 1 < el.scrollWidth || el.clientHeight + 1 < el.scrollHeight
+          ),
+        };
+      });
+      expect(clipped, `${width} large=${large}`).toBe(false);
+      expect(rows[0]).toBe(rows[1]);
+      expect(rows[2]).toBe(rows[3]);
+      if (width === 320 && large) expect(rows[2]).toBeGreaterThan(rows[0]);
+      if (width === 1280) expect(rows[0]).toBe(rows[2]);
+    }
+  }
+  const types = page.locator('#sb-tab-types');
+  await types.focus();
+  await types.press('Tab');
+  const tools = page.locator('#sb-tab-tool');
+  await expect(tools).toBeFocused();
+  await tools.press('Enter');
+  await expect(tools).toBeFocused();
+  await expect(tools).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sb-panel-tool')).toBeVisible();
+});

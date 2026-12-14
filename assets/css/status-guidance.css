@@ -504,6 +504,14 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
    takes up space, even where the outer template uses grid or flex. */
 .sb [hidden], .sb .sb-row[hidden] { display:none }
 .sb-filter { display:flex; flex-wrap:wrap; gap:0 16px; border-bottom:1px solid var(--cs-line); }
+.sb-filter .sb-pair {
+  display:flex; column-gap:inherit; min-width:0; flex:0 1 auto;
+}
+.sb-filter .sb-pair button { overflow-wrap:anywhere; hyphens:auto; }
+@media (max-width:480px) {
+  .sb-filter .sb-pair { flex-grow:1; }
+  .sb-filter .sb-pair button { flex:1 1 auto; }
+}
 .sg .sb-filter button {
   min-width:44px; min-height:48px; padding:6px 3px; border:0; border-bottom:3px solid transparent;
   background:transparent; color:var(--cs-muted); font-size:15px; font-weight:600;
