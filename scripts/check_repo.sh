@@ -404,6 +404,7 @@ if command -v node >/dev/null 2>&1; then
   node scripts/check_form_guides.mjs
   node scripts/build_document_library.mjs --check
   node scripts/check_document_terms.mjs
+  node --test tests/unit/checklist-terms.test.mjs
   node scripts/check_fee_rules.mjs
   node scripts/check_legal_verification_scope.mjs
   node scripts/check_local_practice.mjs

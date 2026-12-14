@@ -1697,6 +1697,9 @@ function checklistCaption(entry, headings, words) {
     case '사업자등록증사본':
     case '고용허가서사본': return title + ' · ' + words.listedCopy;
     case '신원보증서원본': return title + ' · ' + words.listedOriginal;
+    case '고용계약사본':
+    case '고용계약서사본': return title + ' · ' + words.listedCopy;
+    case '고용계약서원본·사본':
     case '고용계약원본·사본': return title + ' · ' + words.originalAndCopy;
     case '국내법인납세증명서': return title + ' · ' + words.domesticCorp;
   }

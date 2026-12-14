@@ -245,6 +245,8 @@
     ['재외동포 통합신청서(별지1호)','form_f04'],['재외동포(F-4) 통합신청서(신고서)','form_f04'],
     ['체류지 입증','address'],['재직증명서','emp_certificate'],['경력증명서','career'],['학위증명서','degree'],
     ['재학증명(재학자)','enroll'],['재학(연구생)증명서','enroll'],['성적증명서','transcript'],
+    ['고용계약서 원본·사본','emp_contract'],['고용계약서 사본','emp_contract'],['고용계약 사본','emp_contract'],
+    ['지자체 추천서','local_recommendation'],['노동관서 진정서 사본','labor_complaint'],
     ['고용계약 원본·사본','emp_contract'],['표준근로계약서 사본','emp_contract'],['잔고증명서','bank_bal'],
     ['납세증명서','tax_cert'],['국내법인 납세증명서','tax_cert'],['범죄경력증명서','crim'],
     ['주민등록등본','resident_reg'],['건강진단서','health'],['사회통합프로그램 이수증','kiip_cert'],
@@ -279,6 +281,10 @@
   }
   function reference(label,code) {
     const id=byName.get(referenceKey(label));
+    // The two master entries describe a regional programme and an unpaid
+    // wage complaint. An identical title alone cannot supply that context.
+    if (id==='doc_local_recommendation' && code!=='F-3-2R') return '';
+    if (id==='doc_labor_complaint' && code!=='G-1-4') return '';
     if (id==='doc_form_f04' && code && !/^F-4(?:-|$)/i.test(code)) return '';
     return id==='doc_app_form' && /^F-4(?:-|$)/i.test(code||'')?'':id||'';
   }
@@ -558,6 +564,9 @@
     const terms=new Set();
     // Do not extract possible alternatives from an omission or exemption.
     if (!label || /면제|생략|불요|제외|불필요|않(?:음|은)|불가/.test(label)) return [];
+    if (!source?.kind) {
+      for (const key of window.VisableChecklistTerms?.related(label) || []) terms.add(key);
+    }
     if (source?.kind==='e7-pilot') {
       // Only the printed names in this edition. A term is for reading.
       // Never infer form 34 from a bare 'application' or an invitation.
@@ -659,6 +668,10 @@
     node(modal,'p',terms.length?copy.relatedHint:copy.noTerm,'dl-note');
     const slot=node(modal,'div','','dl-list');
     const original=checklistSource(modal,context);
+    if (!context.source.kind && window.VisableChecklistTerms?.related(context.item).length) {
+      // These used to be source-only rows. Keep the entire original open.
+      original.open=true;
+    }
     const links=node(modal,'div','','dl-links');
     manualLink(links,context);
     link(links,'HiKorea','https://www.hikorea.go.kr/');
