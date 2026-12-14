@@ -13,7 +13,10 @@
   let DATA = null, BASE = null, OVERRIDDEN = false, LANG = 'ko';
   const PICK = {};
   const STATE = { e74: 'f', calc: 'q', faqCat: '' };
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Apply the edition's calendar dates in Korea (UTC+09). No filing
+  // times or additional deadlines are derived from these day boundaries.
+  const today=()=>new Date(Date.now()+9*60*60*1000).toISOString().slice(0,10);
+  let renderedDay;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -54,7 +57,7 @@
   const docList = (arr) => `<ul class="items">${arr.map((d) => `<li>${icon('na')}<span lang="ko" dir="ltr">${esc(d)}</span></li>`).join('')}</ul>`;
   let uid = 0; const nid = (p) => `${p}-${++uid}`;
   function radios(name, label, opts, val, hint) {
-    return `<fieldset><legend>${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</legend><div class="choices">${opts.map(([v, l]) => `<label class="choice"><input type="radio" name="${name}" value="${esc(v)}"${v === val ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;
+    return `<fieldset><legend>${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</legend><div class="choices">${opts.map(([v, l]) => `<label class="choice"><input type="radio" name="${name}" value="${esc(v)}"${v === val ? ' checked' : ''}><span>${withCodes(l)}</span></label>`).join('')}</div></fieldset>`;
   }
   // The source expresses different amounts in units of 10,000 and
   // 100,000,000 KRW. Echo an exact conversion without changing the input.
@@ -74,14 +77,14 @@
   }
   function num(name, label, opts) {
     const id = nid(name); opts = opts || {};
-    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${withCodes(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}>
+    return `<div class="field"><label class="lbl" for="${id}">${withCodes(label)}${opts.hint ? `<span class="hint">${withCodes(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}>
       ${unitFor(name)?`<output class="e7-won" for="${id}" dir="auto" hidden></output>`:''}
     </div>`;
   }
   const check = (name, label, opts) => { opts = opts || {}; return `<label class="check"><input${opts.multiple?' data-multi':''} type="checkbox" name="${name}"${opts.value ? ` value="${esc(opts.value)}"` : ''}${opts.checked ? ' checked' : ''}${opts.disabled ? ' disabled' : ''}><span>${label}</span></label>`; };
   function select(name, label, opts, hint) {
     const id = nid(name);
-    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</label><select class="in" id="${id}" name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></div>`;
+    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${hint ? `<span class="hint"${name.startsWith('pen_')?' lang="ko" dir="ltr"':''}>${esc(hint)}</span>` : ''}</label><select class="in" id="${id}" name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></div>`;
   }
   /** Read a form into a plain object for the core (numbers → number|null, checkboxes → bool or array). */
   function collect(form) {
@@ -744,46 +747,138 @@
 
   /* ---------------- E-7-4 ---------------- */
   const seg = (group, cur, opts) => `<div class="seg noprint" role="group">${opts.map(([v, l]) => `<button type="button" data-act="seg" data-group="${group}" data-v="${v}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('')}</div>`;
-  const E74_IND = [['root', '뿌리산업체'], ['agri', '농림축산어업체'], ['manu', '일반 제조업체'], ['const', '건설업체'], ['ship', '조선업(일반제조업)'], ['sea', '내항정기여객(화물) 운송사업체']];
-  function renderE74() {
-    const E = DATA.E74; const waiver = Core.TIME_LIMITS.e74KoreanWaiver; const waiverOn = Core.isActive('e74KoreanWaiver', today());
-    const f = `<form id="k-form" class="noprint" novalidate><p class="fine">${esc(t('unchecked'))}</p>
-      <h3>① 기본 요건</h3>
-      ${num('stay', '최근 10년 동안 E-9·E-10·H-2로 체류한 기간(합산, 년)', { step: 0.1, ph: '예: 4.5' })}
-      ${check('nonmetro', '비수도권(서울·경기·인천 제외)에서 3년 이상 체류 중이고 광역지자체 추천을 받았습니다(4년 미만이어도 가능)')}
-      ${check('working', '지금 근무처에서 외국인등록을 하고 합법적으로 정상 근무 중입니다')}
-      ${radios('ind', '근무 업종', [['manu', '제조업·뿌리산업·건설업'], ['agri', '농·축산업, 어업·내항상선'], ['ship', '조선업·내항정기운송업']], 'manu')}
-      ${num('cwage', 'E-7-4 고용계약 연봉(만원)', { ph: '예: 2800', hint: '기본급+수당 총액' })}
-      ${num('cterm', '고용계약 기간(년)', { step: 0.5, ph: '예: 2' })}
-      ${num('tenure', '지금 근무처에서 근무한 기간(년)', { step: 0.1, ph: '예: 1.5', hint: '같은 회사의 과거 근무기간, 본인 책임 없는 이직 시 직전 근무처 기간 합산 가능' })}
-      ${check('companyRec', '현재 근무처 대표의 추천서(및 신분증 사본)를 받을 수 있습니다'+originalLine(E.bonus.find(b=>b.k==='company').t+' +50'))}
-      <h3>② 기본 항목 점수</h3>
-      <div class="grid2">${num('inc1', '1년 전 소득(만원)', { ph: '예: 2900', hint: '세무서 소득금액증명원 기준' })}${num('inc2', '2년 전 소득(만원)', { ph: '예: 2700' })}</div>
-      ${select('korean', '한국어 능력', E.korean.map((k) => [k.v, k.t]))}
-      ${waiverOn ? check('korWaiver', `한국어 요건 한시 유예(${esc(waiver.until)}까지)를 신청하려고 합니다 — 다른 요건을 모두 갖추면 최초 연장 시까지 한국어 보완 조건으로 가능(유예 중 가족초청 불가)`) : `<p class="box small">한국어 요건 한시 유예는 원문 기준 ${esc(waiver.until)}에 끝나 계산에 넣지 않습니다. 연장 여부는 ☎1345로 확인하세요.</p>`}
-      ${num('age', '만 나이', { ph: '예: 31' })}
-      <h3>③ 가점</h3>${E.bonus.filter(b=>b.k!=='company').map(b=>check('bonus',`${esc(b.t)} <b>+${b.s}</b>`,{value:b.k,multiple:true})).join('')}
-      <h3>④ 감점 <span class="small muted">(최근 10년, 각 항목 횟수)</span></h3>
-      <div class="grid2">${E.penalty.map((p) => select('pen_' + p.k, p.t, [['0', '없음'], ['1', `1회(−${p.s[0]})`], ['2', `2회(−${p.s[1]})`], ['3', `3회 이상(−${p.s[2]})`]])).join('')}</div>
-      <h3>⑤ 제외 대상 확인</h3>${E.exclude.map((e, i) => check('exclude', esc(e), { value: String(i) }).replace('<input', '<input data-multi')).join('')}
-      <button type="submit" class="btn">점수 계산 및 결과 보기</button></form><div id="k-result" class="result"></div>`;
-    const c = `<form id="kc-form" class="noprint" novalidate><p class="fine">${esc(t('unchecked'))}</p>
-      ${radios('ind', '업종', E74_IND, 'manu')}
-      ${radios('employment','신청일 현재 고용 상황',[
-        ['current','E-9·E-10 근로자를 1명 이상 정상 고용 중입니다.'],
-        ['other','H-2 근로자를 정상 고용 중이거나 기존 근로자가 E-7-4로 전환해 지금은 없습니다.'],
-        ['none',t('doesNotApply')],['unknown',t('unsure')]
+  const shortRule=(label,text)=>LANG==='ko'?esc(text):esc(t(label))+originalLine(text);
+  function skilledWorkerForm(){
+    const e=DATA.E74, waiver=Core.TIME_LIMITS.e74KoreanWaiver;
+    const active=Core.isActive('e74KoreanWaiver',today());
+    const recommendation=e.bonus.find(b=>b.k==='company');
+    const bonuses=e.bonus.filter(b=>b!==recommendation).map(b=>check('bonus',
+      shortRule('b_'+b.k,b.t)+` <bdi dir="ltr">+${b.s}</bdi>`,{value:b.k,multiple:true})).join('');
+    const penalties=e.penalty.map(p=>select('pen_'+p.k,LANG==='ko'?p.t:t('p_'+p.k),[
+      ['0','0'],...p.s.map((points,index)=>[String(index+1),`${index+1}${index===2?'+':''}  (−${points})`])
+    ],LANG==='ko'?'':p.t)).join('');
+    const exclusions=['fine','tax','immi','overstay','safety','order'];
+    const levels=e.korean.map(row=>{
+      if(LANG==='ko')return [row.v,row.t];
+      const scores={'2':'41–60','3':'61–80','4':'81+'};
+      const level=row.v+(row.v==='4'?'+':'');
+      return [row.v,row.s?`TOPIK ${level} / KIIP ${level} / ${t('skillTopik')} ${scores[row.v]}`:t('doesNotApply')];
+    });
+    return `<form id="k-form" autocomplete="off" class="noprint skilled-form" novalidate>
+      <p class="fine">${esc(t('kScope'))} ${esc(t('unchecked'))}</p>
+      <h3>1. ${esc(t('basicChecks'))}</h3>
+      ${num('stay',t('kStay'),{ph:'4.5'})}
+      ${check('nonmetro',esc(t('kRegion')))}
+      ${check('working',esc(t('kRegistered')))}
+      ${radios('ind',t('kIndustry'),[['manu',t('wManu')],['agri',t('wAgri')],['ship',t('wShip')]],'manu')}
+      ${num('cwage',t('kWage'),{ph:'2800',hint:t('kWageHint')})}
+      <div class="grid2">
+        ${num('cterm',t('kContract'),{ph:'2'})}
+        ${num('tenure',t('kTenure'),{ph:'1.5',hint:t('kTenureHint')})}
+      </div>
+      ${check('companyRec',esc(t('kLetter'))+originalLine(recommendation.t+' +'+recommendation.s))}
+      <h3>2. ${esc(t('kBase'))}</h3>
+      <p class="fine">${esc(t('kProof'))}</p>
+      <div class="grid2">
+        ${num('inc1',t('kIncome1'),{ph:'2900'})}
+        ${num('inc2',t('kIncome2'),{ph:'2700'})}
+      </div>
+      ${select('korean',t('kKorean'),levels)}
+      <div id="k-level" class="language-basis" aria-live="polite"></div>
+      ${active?check('korWaiver',`${esc(t('kWaive'))} <bdi>${esc(waiver.until)} KST</bdi>
+        ${LANG==='ko'?'':`<strong class="e7-original">${esc(t('kNotice'))}</strong>`}
+        ${originalLine('다른 요건을 모두 갖추면 최초 연장 시까지 한국어 보완 조건으로 가능(유예 중 가족초청 불가)')}`):
+        `<p class="box">${esc(t('kWaiveEnd'))} <bdi>${esc(waiver.until)} KST</bdi>
+        ${originalLine('한국어 요건 한시 유예는 보관본 기준으로 끝나 계산에 넣지 않습니다. 연장 여부를 확인하세요.')}
+        <a href="tel:1345"><bdi>1345</bdi></a></p>`}
+      ${num('age',t('kAge'),{ph:'31'})}
+      <details class="e7-special skilled-bonus">
+        <summary>3. ${esc(t('kExtra'))} <span></span></summary>
+        <p class="fine">${esc(t('kSelect'))}</p>${bonuses}
+      </details>
+      <h3>4. ${esc(t('kDeductions'))}</h3><p class="fine">${esc(t('kOccurrences'))}</p>
+      <div class="skilled-penalties">${penalties}</div>
+      <h3>5. ${esc(t('kExclusions'))}</h3>
+      ${e.exclude.map((text,i)=>check('exclude',shortRule('x_'+exclusions[i],text),{multiple:true,value:String(i)})).join('')}
+      <button type="submit" class="btn">${esc(t('kSubmit'))}</button>
+    </form><div id="k-result" class="result"></div>`;
+  }
+  function skilledCompanyForm(employer){
+    const id=employer?'kc':'calc-k';
+    const industries=['root','agri','manu','const','ship','sea'].map(key=>[key,t('i_'+key)]);
+    const terms=DATA.E74.company;
+    const original=key=>originalLine(terms.find(entry=>entry.k===key).t);
+    return `<form id="${id}-form" autocomplete="off" class="noprint skilled-form" novalidate>
+      ${employer?`<p class="fine">${esc(t('kScope'))} ${esc(t('unchecked'))}</p>`:''}
+      ${radios('ind',t('kIndustry'),industries,'manu')}
+      ${employer?`${radios('employment',t('currentTeam'),[
+        ['current',t('currentEmployees74')],['other',t('otherEmployees74')],['none',t('doesNotApply')],['unknown',t('unsure')]
       ],'unknown')}
-      ${check('tax', '세금(국세·지방세·관세) 체납이 없고 불법고용 등 제한 사유가 없습니다')}
-      ${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}
-      ${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 가입자명부상 고용보험 3개월 이상 등재 국민' })}
-      ${num('cur', '현재 고용 중인 E-7-4 + E-7-4R 인원', { value: 0 })}
-      ${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력', hint: '업체에 유리한 금액' })}
-      ${num('nw', '이번에 전환(추천)하려는 인원', { value: 1, min: 1 })}
-      <button type="submit" class="btn">${esc(t('run'))}</button></form><div id="kc-result" class="result"></div>`;
+      ${check('tax',esc(t('kTaxes'))+original('tax'))}`:''}
+      <div data-industry="staff">
+        ${check('shrink',esc(t('kDecline'))+originalLine('행정안전부 고시 89개 지역'))}
+        ${employer?'':check('e9',withCodes(t('kForeign'))+originalLine('국민고용이 없어도 최소 1명, 특례 업종 2명'))}
+        ${num('nat',t('koreanStaff'),{ph:'20',hint:t('national74')})}
+      </div>
+      <div data-industry="const">
+        ${num('constAmt',t('kProject'),{ph:'20',hint:t('kBetter')})}
+      </div>
+      <div class="grid2">
+        ${num('cur',t('current74'),{value:0})}
+        ${num('nw',t('kConvert'),{value:1,min:1})}
+      </div>
+      <details class="ratio-source"><summary>${esc(t('kRatioNote'))}</summary>
+        ${original('e9')}${original('ratio')}${original('count')}
+      </details>
+      <button type="submit" class="btn">${esc(t(employer?'run':'calculate'))}</button>
+    </form><div id="${id}-result" class="result"></div>`;
+  }
+  function syncSkilled(form){
+    if(form.id==='k-form'){
+      const value=form.elements.korean.value;
+      const original=DATA.E74.korean.find(row=>row.v===value);
+      const label=$('.language-basis',form);
+      const selectedText=form.elements.korean.selectedOptions[0]?.textContent;
+      label.textContent=LANG==='ko'?'':(original?.s?selectedText:t('kNoTest'));
+      if(original?.s){
+        const source=document.createElement('span');
+        source.lang='ko';source.dir='ltr';source.className='e7-original';
+        source.textContent=original.t;
+        label.append(source);
+      }
+      label.hidden=!label.textContent;
+      form.elements.korean.setAttribute('aria-describedby',label.id);
+      const selected=$$('[name=bonus]:checked',form).length;
+      $('.skilled-bonus summary span',form).textContent=selected?'('+selected+')':'';
+      return;
+    }
+    const construction=form.elements.ind.value==='const';
+    for(const block of $$('[data-industry]',form)){
+      block.hidden=(block.dataset.industry==='const')!==construction;
+      for(const field of $$('input',block)){
+        field.disabled=block.hidden;
+        if(field.disabled && field.hasAttribute('aria-invalid'))indicateIssue(field,'');
+      }
+    }
+  }
+  function syncSkilledPage(page){
+    for(const form of $$('.skilled-form',page))syncSkilled(form);
+  }
+  function renderE74() {
+    const f=skilledWorkerForm(), c=skilledCompanyForm(true);
     $('#p-e74').innerHTML = `<div class="card"><h2 id="h-e74">${esc(t('e74Title'))}</h2><p class="lead small">${esc(t('e74Lead'))}</p>
       ${seg('e74', STATE.e74, [['f', t('e74F')], ['c', t('e74C')], ['i', t('e74I')]])}
       <div data-seg-e74="f"${STATE.e74 === 'f' ? '' : ' hidden'}>${f}</div><div data-seg-e74="c"${STATE.e74 === 'c' ? '' : ' hidden'}>${c}</div><div data-seg-e74="i"${STATE.e74 === 'i' ? '' : ' hidden'}>${e74Info()}</div></div>`;
+    syncSkilledPage($('#p-e74'));
+  }
+  function pointsSummary(s){
+    const parts=[['kIncome',s.income,120],['kKorean',s.korean,120],['kAge',s.age,60],
+      ['kExtra',s.bonus?'+'+s.bonus:0],['kDeductions',s.penalty?'−'+s.penalty:0]];
+    return `<dl class="score">
+      ${parts.map(([key,points,max])=>`<div><dt>${esc(t(key))}</dt><dd dir="ltr"><b>${esc(points)}</b>${max?' / '+max:''}</dd></div>`).join('')}
+      <div class="total"><dt>${esc(t('kTotal'))}</dt>
+        <dd><b dir="ltr">${s.total}</b> / ${esc(t('kMinimum'))} <bdi>${s.need}</bdi></dd></div>
+    </dl>`;
   }
   function runE74() {
     const x = collect($('#k-form')); x.penalty = {}; DATA.E74.penalty.forEach((p) => { x.penalty[p.k] = x['pen_' + p.k]; });
@@ -792,9 +887,12 @@
     const partial=['inc1','inc2','age','cwage','cterm'].some(key=>x[key]==null);
     const note=partial?`<p class="banner" role="note">${esc(t('incompleteScore'))}</p>`:'';
     showResult($('#k-result'), `${note}${verdictBox(r,t('pointsNote'))}
-      <div class="score"><div><b>${s.income}</b><span>평균소득(최대 120)</span></div><div><b>${s.korean}</b><span>한국어(최대 120)</span></div><div><b>${s.age}</b><span>나이(최대 60)</span></div><div><b>+${s.bonus}</b><span>가점</span></div><div><b>−${s.penalty}</b><span>감점</span></div><div class="total"><b>${s.total}</b><span>총점 / 기준 ${s.need}</span></div></div>
-      ${assessmentItems(r.items)}<h3>제출 서류(기본)</h3>${docList(DATA.E74.docsBasic)}<h3>추가 서류(해당자)</h3>${docList(DATA.E74.docsExtra)}
-      <p class="fine">수수료: 체류자격 변경 10만원(전자민원 감면 가능), 체류기간 연장 6만원. 신청은 하이코리아 전자민원(평일 07~22시)으로 하며, 출생연도 끝자리에 따른 요일(${DATA.E74.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' · ')})에 신청합니다. 허가 시 체류기간은 고용계약기간 + 1개월(최대 2년 1개월)입니다.</p>
+      ${pointsSummary(s)}
+      ${assessmentItems(r.items)}
+      <h3>${esc(t('kDocs'))}</h3>${docList(DATA.E74.docsBasic)}
+      <h3>${esc(t('kOtherDocs'))}</h3>${docList(DATA.E74.docsExtra)}
+      <h3>${esc(t('kFees'))}</h3>
+      <p class="fine" lang="ko" dir="ltr">수수료: 체류자격 변경 10만원(전자민원 감면 가능), 체류기간 연장 6만원. 신청은 하이코리아 전자민원(평일 07~22시)으로 하며, 출생연도 끝자리에 따른 요일(${DATA.E74.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' · ')})에 신청합니다. 허가 시 체류기간은 고용계약기간 + 1개월(최대 2년 1개월)입니다.</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="cl-e74">${esc(t('toChecklist'))}</a></div>`);
   }
   function runE74C(formSel, boxSel) {
@@ -811,8 +909,8 @@
     }
     showResult($(boxSel), `${verdictBox(r,t('refOnly'), `직종 코드: ${r.job.code} ${r.job.name} · 업종 확인 서류: ${r.job.check}`)}${assessmentItems(r.items)}
       <h3>${esc(t('docsEmployer'))}</h3>${docList(['사업자등록증 사본 또는 농업경영체등록', '납세증명서, 지방세납세증명서', '4대보험 사업장 가입자명부(고용보험) / 건설업은 공사금액 입증서류(시공능력순위확인서 등)', '신원보증서(고용주 작성, 보증기간 2년 이상 권장)', '고용기업 추천서 + 추천자 신분증 사본', '고용(예정)계약서(E-7-4용, 2년 이상·연봉 2,600만원 이상 명시)', '(뿌리기업) 뿌리기업 확인서 / (조선업) 원청확인서 또는 기자재업체확인서 / (내항운송) 면허증·등록증'])}
-      <h3>체류기간 연장 시 기업 서류</h3>${docList(DATA.E74.docsExtend.filter((d) => d.startsWith('(기업)')))}
-      <p class="fine">${esc(DATA.E74.extendNote)} 고용허용비율과 최소임금요건을 유지하지 못한 업체는 확인서 제출 후 6개월만 연장됩니다.</p>`);
+      <h3>${esc(t('kExtension'))}</h3>${docList(DATA.E74.docsExtend.filter((d) => d.startsWith('(기업)')))}
+      <p class="fine" lang="ko" dir="ltr">${esc(DATA.E74.extendNote)} 고용허용비율과 최소임금요건을 유지하지 못한 업체는 확인서 제출 후 6개월만 연장됩니다.</p>`);
   }
   function e74Info() {
     const E = DATA.E74, S = DATA.E7S;
@@ -879,11 +977,17 @@
       <p class="fine">${withCodes(t('ratioHint'))}</p>
     </div>`;
     const o = `${picker('calc')}<form id="calc-o-form" class="noprint" hidden novalidate></form><div id="calc-o-result" class="result"></div>`;
-    const k = `<form id="calc-k-form" class="noprint" novalidate>${radios('ind', '업종', E74_IND, 'manu')}${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}${check('e9', '현재 E-9·E-10 외국인을 고용하고 있습니다(국민고용이 없어도 최소 1명, 특례 업종 2명)')}<input type="hidden" name="tax" value="1"><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 명부상 고용보험 3개월 이상 등재 국민' })}${num('cur', '현재 E-7-4 + E-7-4R 인원', { value: 0 })}${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력' })}${num('nw', '이번에 전환하려는 인원', { value: 1, min: 1 })}</div><button type="submit" class="btn">계산하기</button></form><div id="calc-k-result" class="result"></div>
-      <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table>${DATA.E74.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div><p class="small muted">E-7-4와 E-7-4R을 함께 고용하는 기업은 지역특화형 기준을 적용하되, 인구감소지역·뿌리·농축어업에서 내국인 71명 초과 또는 인구감소관심지역 내국인 135명 이상 등 본 기준이 더 유리하면 본 기준을 적용합니다.</p></details>`;
+    const k = `${skilledCompanyForm(false)}
+      <details class="qa"><summary>${withCodes(t('kLocalCap'))}</summary>
+        <div class="tbl-wrap" lang="ko" dir="ltr"><table>
+          <thead><tr><th scope="col">내국인 고용인원</th><th scope="col">최대 고용 가능(E-7-4R)</th></tr></thead>
+          <tbody>${DATA.E74.e74r.map(r=>`<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <p class="small muted" lang="ko" dir="ltr">E-7-4와 E-7-4R을 함께 고용하는 기업은 지역특화형 기준을 적용하되, 인구감소지역·뿌리·농축어업에서 내국인 71명 초과 또는 인구감소관심지역 내국인 135명 이상 등 본 기준이 더 유리하면 본 기준을 적용합니다.</p></details>`;
     $('#p-calc').innerHTML = `<div class="card"><h2 id="h-calc">${esc(t('calcTitle'))}</h2><p class="lead small">${esc(t('calcLead'))}</p>
       ${seg('calc', STATE.calc, [['q', t('calcQ')], ['o', t('calcO')], ['k', t('calcK')]])}
       <div data-seg-calc="q"${STATE.calc === 'q' ? '' : ' hidden'}>${q}</div><div data-seg-calc="o"${STATE.calc === 'o' ? '' : ' hidden'}>${o}</div><div data-seg-calc="k"${STATE.calc === 'k' ? '' : ' hidden'}>${k}</div></div>`;
+    syncSkilledPage($('#p-calc'));
     ON_PICK.calc = o=>applyOccupation(o,false);
     if (PICK.calc) ON_PICK.calc(PICK.calc);
   }
@@ -1075,6 +1179,7 @@
       </div><div class="row" style="margin-top:8px"><button type="submit" class="btn sm">${esc(t('save'))}</button><button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div><p id="st-msg" class="fine" role="status"></p></form>`;
   }
   function renderBanners() {
+    renderedDay=today();
     const b = [];
     if (!CODES) b.push(`<div class="banner">${esc(t('comparisonMissing'))}
       <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a></div>`);
@@ -1193,6 +1298,7 @@
     }
     if(tab==='foreigner')syncWorkerFields();
     if(tab==='calc')quickCalc();
+    if(tab==='calc'||tab==='e74')syncSkilledPage(page);
     if(tab==='calc'||tab==='company')syncOccupationFields($(tab==='calc'?'#calc-o-form':'#c-form'));
     if(tab==='help' && faq){$('[data-faq]',page).value=faq;faqList();}
     for(const [id,submitted,message] of results){
@@ -1332,6 +1438,7 @@
     if(id==='k-form'&&el.checked&&el.name==='bonus'&&['tenure3','tenure5'].includes(el.value)){
       for(const option of $$('[name=bonus][value^=tenure]',el.form))if(el!==option)option.checked=false;
     }
+    if(el.form?.classList.contains('skilled-form')&&['ind','bonus','korean'].includes(el.name))syncSkilled(el.form);
     if(id==='st-form')settingsMessage('');
     if(el.type==='number')displayWon(el);
     if(id==='f-form' && ['status','special'].includes(el.name))syncWorkerFields();
@@ -1491,5 +1598,11 @@
     renderBanners(); renderSettings(); route(false);
     if (location.hash && location.hash.length > 1) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }));
   }
+  function checkEditionDate(){
+    if(renderedDay && !document.hidden && today()!==renderedDay)refreshGuide();
+  }
+  document.addEventListener('visibilitychange',checkEditionDate);
+  window.addEventListener('pageshow',checkEditionDate);
+  window.addEventListener('focus',checkEditionDate);
   boot().catch(showLoadFailure);
 })();

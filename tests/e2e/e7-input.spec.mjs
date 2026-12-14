@@ -508,6 +508,7 @@ test('one employer letter controls the requirement and its 50 points in both dir
   await letter.uncheck();
   await submit(page, 'k-form');
   await expect(score).toHaveText('160');
+  await form.locator('.skilled-bonus summary').click();
   await form.locator('[value=tenure5]').check();
   await submit(page, 'k-form');
   await expect(score).toHaveText('160');
@@ -545,4 +546,115 @@ test('H-2 or prior conversion is not a declaration of current E-9 or E-10 employ
   await submit(page, 'kc-form');
   await expect(result).toContainText('고용허용 인원 최대 4명');
   await expect(result.locator('.verdict')).toHaveClass(/\bok\b/);
+});
+
+test('E-7-4 pay, penalty and exclusion answers stay on the page through a language change and clear on reload', async ({
+  page,
+}) => {
+  await open(page, 'e74');
+  const form = page.locator('#k-form');
+  const pay = '7432.1823';
+  const field = (name) => form.locator('[name=' + name + ']');
+  const tax = field('pen_tax');
+  const exclusion = field('exclude').first();
+  const requests = [];
+  const messages = [];
+  const storage = () =>
+    page.evaluate(() =>
+      [localStorage, sessionStorage].map((area) =>
+        Object.fromEntries(
+          Object.keys(area)
+            .filter((k) => !k.toLowerCase().includes('lang'))
+            .map((k) => [k, area.getItem(k)]),
+        ),
+      ),
+    );
+  const snapshot = await storage();
+  page.on('request', (r) =>
+    requests.push({
+      method: r.method(),
+      hasAnswer: [r.url(), ...Object.values(r.headers()), r.postData()].some(
+        (part) => part && part.includes(pay),
+      ),
+    }),
+  );
+  page.on('console', (entry) => {
+    if (entry.text().includes(pay)) messages.push(entry.type());
+  });
+  await field('stay').fill('4');
+  await field('tenure').fill('2');
+  await field('inc1').fill(pay);
+  await tax.selectOption('2');
+  await exclusion.check();
+  await submit(page, 'k-form');
+  await expect(page.locator('#k-result .verdict')).toBeVisible();
+  await page.selectOption('#language', 'es');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(field('inc1')).toHaveValue(pay);
+  await expect(tax).toHaveValue('2');
+  await expect(exclusion).toBeChecked();
+  expect(page.url()).not.toContain(pay);
+  expect(await storage()).toEqual(snapshot);
+  await page.reload();
+  await expect(field('inc1')).toHaveValue('');
+  await expect(tax).toHaveValue('0');
+  await expect(exclusion).not.toBeChecked();
+  expect(requests.filter((r) => r.method !== 'GET' || r.hasAnswer)).toEqual([]);
+  expect(messages).toEqual([]);
+});
+
+test.describe('date boundaries on the E-7 pilot edition', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+  test('the dated Korean deferral follows the Korean calendar even on an overseas device', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-12-31T14:59:58Z'));
+    await open(page, 'e74');
+    await expect(page.locator('#k-form [name=korWaiver]')).toBeEnabled();
+    await page.locator('#k-form [name=korWaiver]').check();
+    await page.locator('#k-form [name=tenure]').fill('2');
+    await page.clock.setFixedTime(new Date('2026-12-31T15:00:02Z'));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.locator('#k-form [name=korWaiver]')).toHaveCount(0);
+    await expect(page.locator('#k-form [name=tenure]')).toHaveValue('2');
+    await page.reload();
+    await expect(page.locator('#k-form')).toBeVisible();
+    await expect(page.locator('#k-form [name=korWaiver]')).toHaveCount(0);
+    await expect(page.locator('#k-form')).toContainText('2026-12-31');
+    await expect(page.locator('#k-form')).toContainText('1345');
+  });
+});
+
+test('industry switches exclude inactive construction operands and keep each figure available', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'e74');
+  await page.selectOption('#language', 'es');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await page.locator('[data-group=e74][data-v=c]').click();
+  const form = page.locator('#kc-form');
+  const field = (name) => form.locator('[name=' + name + ']');
+  const choose = async (value) => form.locator('[name=ind][value=' + value + ']').check();
+  const statement = form.locator('[name=employment][value=current]+span');
+  await expect(statement).toContainText('E-9 o E-10');
+  expect(await statement.evaluate((el) => getComputedStyle(el).display)).toBe('block');
+  await field('nat').fill('12.5');
+  await submit(page, 'kc-form');
+  await expect(field('nat')).toHaveAttribute('aria-invalid', 'true');
+  await choose('const');
+  await expect(field('nat')).toBeDisabled();
+  await expect(field('nat')).not.toHaveAttribute('aria-invalid', 'true');
+  await field('constAmt').fill('30');
+  await expect(form.locator('[data-industry=const] output')).toContainText(/3.000.000.000/);
+  await submit(page, 'kc-form');
+  await expect(page.locator('#kc-result')).toContainText('고용허용 인원 최대 12명');
+  await choose('manu');
+  await expect(field('constAmt')).toBeDisabled();
+  await expect(field('nat')).toHaveValue('12.5');
+  await field('nat').fill('10');
+  await submit(page, 'kc-form');
+  await expect(page.locator('#kc-result')).toContainText('고용허용 인원 최대 3명');
+  await choose('const');
+  await expect(field('constAmt')).toHaveValue('30');
 });
