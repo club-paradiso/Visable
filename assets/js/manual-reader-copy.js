@@ -1,7 +1,7 @@
 /* Controls are localized. Manual excerpts keep the published Korean wording. */
 (function () {
   'use strict';
-  const keys = 'name home contents visa stay old search results korean changed note unavailable chapter session remember forget previous erase failed copied copy reset enlargement limit topic chapters empty extra work reentry grant'.split(' ');
+  const keys = 'name home contents visa stay old search results korean changed note unavailable chapter session remember forget previous erase failed copied copy reset enlargement limit topic chapters empty extra work reentry grant findTitle clearTitle notHere noTitles fullText text'.split(' ');
   const source = {
     ko:'매뉴얼 원문 읽기|처음으로|목차|사증발급|국내 체류|이전 판|코드나 업무 검색|검색 결과|공식 원문은 한국어입니다.|수록 판본과 원본|변환본입니다. 표와 문단은 원본을 확인하세요.|선택한 매뉴얼에 해당 장이 없습니다.|다른 매뉴얼 열기|이 탭에서만 체크|이 목록을 기기에 저장|기기에서 지우고 탭에서만 사용|이전 체크는 판본을 확인할 수 없어 적용하지 않았어요.|모든 매뉴얼 체크 기록 삭제|저장할 수 없어요. 다른 탭의 변경이나 저장 설정을 확인하세요.|목록을 복사했어요.|목록 복사|체크 지우기|글자 크기|세부코드는 상위 자격의 장에서 확인하세요.|무엇을 하려고 하나요?|체류자격 고르기|일치하는 본문이 없어요. 더 짧은 단어나 다른 자격 코드를 사용해 보세요.',
     en:'Manuals|Home|Contents|Visa issuance|Stay in Korea|Previous|Search by code or task|Search results|The original text is in Korean.|Editions and originals|Converted text. Check tables and paragraphs against the original.|This chapter is missing from the selected manual.|Open the other manual|Checks in this tab only|Save this list on device|Remove from device and keep in tab|Previous checks were not applied because the edition is unknown.|Delete all manual checklist records|Could not save. Check storage settings or edits in another tab.|List copied.|Copy list|Clear checks|Text size|Look for subcodes in the parent chapter.|What do you need to do?|Choose a status|No matches in the text. Try a shorter term or a status code.',
@@ -36,8 +36,25 @@
     tr:'Diğer faaliyetler|İş yeri değişikliği veya ekleme|Yeniden giriş izni|Statü verilmesi',
     uk:'Інша діяльність|Зміна або додавання місця роботи|Дозвіл на повторний в’їзд|Надання статусу'
   };
+  const titles = {
+    'ko':'목차에서 찾기|목차 검색어 지우기|요청한 항목을 이 판본에서 찾을 수 없습니다. 목차에서 다시 확인하세요.|이 목차에 일치하는 제목이 없어요. 더 짧은 단어로 찾아보세요.|본문 전체|본문',
+    'en':'Find in contents|Clear contents search|The requested section was not found in this edition. Check the contents.|No headings match. Try a shorter term.|Full text|Text',
+    'zh-CN':'在目录中查找|清除目录搜索|此版本中未找到所需条目。请查看目录。|目录中没有匹配的标题。请缩短搜索词。|全文|正文',
+    'zh-TW':'在目錄中尋找|清除目錄搜尋|此版本中找不到所需項目。請查看目錄。|目錄中沒有相符的標題。請縮短搜尋字詞。|全文|正文',
+    'ja':'目次内を検索|目次の検索をクリア|この版には指定の項目が見つかりません。目次をご確認ください。|一致する見出しがありません。短い言葉で探してみてください。|全文|本文',
+    'vi':'Tìm trong mục lục|Xóa tìm kiếm trong mục lục|Không tìm thấy mục yêu cầu trong ấn bản này. Hãy kiểm tra mục lục.|Không có đề mục phù hợp. Hãy thử từ ngắn hơn.|Toàn văn|Nội dung',
+    'id':'Cari di daftar isi|Hapus pencarian daftar isi|Bagian yang diminta tidak ditemukan dalam edisi ini. Periksa daftar isi.|Tidak ada judul yang cocok. Coba kata yang lebih pendek.|Teks lengkap|Teks',
+    'tl':'Hanapin sa talaan ng nilalaman|Burahin ang hinanap sa talaan|Hindi nakita sa edisyong ito ang hiniling na bahagi. Tingnan ang talaan ng nilalaman.|Walang katugmang pamagat. Subukan ang mas maikling salita.|Buong teksto|Teksto',
+    'ru':'Найти в оглавлении|Очистить поиск в оглавлении|В этом издании запрошенный раздел не найден. Проверьте оглавление.|Подходящих заголовков нет. Попробуйте более короткий запрос.|Весь текст|Текст',
+    'uk':'Знайти у змісті|Очистити пошук у змісті|У цьому виданні потрібного розділу не знайдено. Перевірте зміст.|Відповідних заголовків немає. Спробуйте коротший запит.|Увесь текст|Текст',
+    'fr':'Chercher dans le sommaire|Effacer la recherche dans le sommaire|La rubrique demandée est introuvable dans cette édition. Consultez le sommaire.|Aucun titre trouvé. Essayez un terme plus court.|Texte intégral|Texte',
+    'es':'Buscar en el índice|Borrar búsqueda en el índice|No se encontró la sección solicitada en esta edición. Consulte el índice.|Ningún título coincide. Prueba con un término más corto.|Texto completo|Texto',
+    'de':'Im Inhalt suchen|Suche im Inhaltsverzeichnis löschen|Der gewünschte Abschnitt fehlt in dieser Ausgabe. Prüfen Sie das Inhaltsverzeichnis.|Keine passende Überschrift. Versuchen Sie einen kürzeren Suchbegriff.|Volltext|Text',
+    'tr':'İçindekilerde ara|İçindekiler aramasını temizle|Bu sürümde istenen bölüm bulunamadı. İçindekileri kontrol edin.|Eşleşen başlık yok. Daha kısa bir sözcük deneyin.|Tam metin|Metin',
+    'ar':'ابحث في الفهرس|مسح البحث في الفهرس|تعذر العثور على القسم المطلوب في هذه الطبعة. راجع الفهرس.|لا توجد عناوين مطابقة. جرّب كلمة أقصر.|النص الكامل|النص',
+  };
   window.VisableManualCopy = Object.freeze(Object.fromEntries(Object.entries(source).map(([lang,line]) => {
-    const values = (line+'|'+taskNames[lang]).split('|');
+    const values = (line+'|'+taskNames[lang]+'|'+titles[lang]).split('|');
     return [lang,Object.freeze(Object.fromEntries(keys.map((key,i)=>[key,values[i]])))];
   })));
 })();

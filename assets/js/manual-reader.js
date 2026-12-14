@@ -280,7 +280,7 @@ function route(){
   if (h === 'glossary'){ renderGlossary(); return; }
   if (h.startsWith('c-')){
     const parts = h.slice(2).split('.');
-    renderChapter(parts[0], parts[1], parts[2]);
+    renderChapter(parts[0], parts[1], parts[2], { heading: parts.slice(3).join('.') });
     return;
   }
   renderHome();
@@ -404,6 +404,29 @@ function renderGlossary(){
 }
 
 // ---------- chapter
+function headingFor(link) {
+  if(!link)return null;
+  const section=document.getElementById('s'+link.dataset.i);
+  if(!section)return null;
+  return link.dataset.h==null ? $('header h2',section) :
+    $$(headingSelector,section)[Number(link.dataset.h)];
+}
+// A language switch updates controls without losing open original text or
+// the last destination. These values stay in this document for one redraw.
+function readingState(){
+  const list=$('#mr-toc .tocd');
+  const active=$('a[aria-current]',list);
+  return {
+    keepY:window.scrollY,
+    relativeTop:$('#secs').getBoundingClientRect().top<0 ?
+      headingFor(active)?.getBoundingClientRect().top : undefined,
+    openBodies:new Set($$('#secs .sec').filter(s=>!$('.mr-long:not([open])',s)).map(s=>s.id)),
+    dictionaries:$$('#secs .mr-terms').map(d=>d.open),
+    filter:$('input',list)?.value, openContents:list.open,
+    selected:active && [active.dataset.i,active.dataset.h],
+    missing:!!$('.mr-toc-missing',app)
+  };
+}
 let current = null;
 let renderSeq = 0;
 function renderChapter(key, tab, secIdx, opts){
@@ -428,15 +451,21 @@ function renderChapter(key, tab, secIdx, opts){
     const ch = { [tab]: data };
     const secs = ch[tab].blocks;
     const resolved = sectionIndex(secs, secIdx);
-    drawChapter(key, tab, ch, resolved >= 0 ? String(resolved) : null, opts);
+    const matched = drawChapter(key, tab, ch, resolved >= 0 ? String(resolved) : null, opts);
     app.dataset.chapter = key + '.' + tab;
-    if (opts?.keepY !== undefined) requestAnimationFrame(()=>window.scrollTo(0,opts.keepY));
-    if (secIdx && resolved < 0) {
+    if (opts?.keepY !== undefined) requestAnimationFrame(()=>{
+      if(seq!==renderSeq)return;
+      const top=headingFor($('#mr-toc a[aria-current]'))?.getBoundingClientRect().top;
+      if(top!=null && opts.relativeTop!=null)window.scrollBy(0,top-opts.relativeTop);
+      else window.scrollTo(0,opts.keepY);
+    });
+    if ((secIdx && resolved < 0) || !matched || opts?.missing) {
       const note = document.createElement('p');
       note.setAttribute('role','status');
-      note.textContent = '요청한 항목을 이 판본에서 찾지 못해 장의 처음을 열었어요. 목차에서 해당 내용을 확인하세요.';
+      note.className = 'mr-toc-missing';
+      note.textContent = ui.notHere;
       app.prepend(note);
-      note.scrollIntoView({block:'center'});
+      if(!opts?.missing)note.scrollIntoView({block:'center'});
     }
   }).catch(err => {
     if (seq !== renderSeq) return;
@@ -449,6 +478,98 @@ function renderChapter(key, tab, secIdx, opts){
       $('#mr-retry').textContent = common.retry;
     }
   });
+}
+const narrowReader = matchMedia('(max-width:900px)');
+function orientContents() {
+  const list=$('#mr-toc .tocd');
+  if(!list)return;
+  if(!narrowReader.matches)list.open=true;
+  else if(!list.contains(document.activeElement))list.open=false;
+}
+if(narrowReader.addEventListener)narrowReader.addEventListener('change',orientContents);
+else narrowReader.addListener?.(orientContents);
+const headingSelector = 'h3.banner, h4.fh';
+function contentsKey(text) {
+  return text.normalize('NFKC').toLowerCase()
+    .replace(/[٠-٩۰-۹]/g, digit=>String(digit.charCodeAt(0)&15))
+    .replace(/[\s‐‑–—-]+/g,'');
+}
+function filterContents(nav, draft) {
+  const rows = $$('a[data-i]', nav);
+  if (rows.length < 7 && !nav.querySelector('.sub')) return;
+  const controls = document.createElement('div');
+  controls.className='mr-contents-filter';
+  controls.innerHTML=`<div>
+    <input type="search" autocomplete="off" spellcheck="false" maxlength="80"
+      aria-label="${esc(ui.findTitle)}" placeholder="${esc(ui.findTitle)}" dir="auto">
+    <button type="button" aria-label="${esc(ui.clearTitle)}" hidden>×</button>
+    <output role="status" aria-live="polite" dir="ltr"></output>
+  </div>`;
+  rows[0].before(controls);
+  const input=$('input',controls), clear=$('button',controls), count=$('output',controls);
+  const titles=rows.map(a=>contentsKey(a.textContent));
+  const empty=document.createElement('p');
+  empty.className='mr-toc-empty';
+  empty.textContent=ui.noTitles;
+  rows[rows.length-1].after(empty);
+  function apply() {
+    const query=input.value.trim().split(/\s+/).map(contentsKey).filter(Boolean);
+    let n=0;
+    rows.forEach((a,i)=>{
+      a.hidden=!query.every(q=>titles[i].includes(q));
+      if(!a.hidden)n++;
+    });
+    empty.hidden=n!==0;
+    clear.hidden=!input.value;
+    count.textContent=n+' / '+rows.length;
+  }
+  function reset(){
+    input.value='';
+    apply();
+    input.focus();
+  }
+  clear.addEventListener('click',reset);
+  input.addEventListener('input',apply);
+  input.addEventListener('keydown',event=>{
+    if(event.isComposing||event.keyCode===229)return;
+    if(event.key==='Escape'&&input.value){event.preventDefault();reset();}
+    if(event.key==='Enter'){
+      event.preventDefault();
+      const first=rows.find(row=>!row.hidden);
+      if(first)first.click();
+    }
+  });
+  input.value=draft||'';
+  apply();
+}
+// Derive the navigation from the same sanitized DOM the reader can see.
+// Repeated captions keep distinct addresses. No filter text enters a URL.
+function linkHeadings(wrap, key, tab, opts) {
+  const nav=$('#mr-toc .tocd');
+  const edition=CAT.sources[tab].date;
+  for(const section of $$('.free-sec',wrap)){
+    const i=section.id.slice(1);
+    const primary=$(`a[data-i="${i}"]`,nav);
+    const fragment=document.createDocumentFragment();
+    const heads=$$(headingSelector,$('.sec-body',section));
+    heads.forEach((heading,j)=>{
+      const text=heading.textContent.replace(/\s+/g,' ').trim();
+      if(!text)return;
+      const tag=ROUTE()?.headingTag?.(j,edition);
+      const link=document.createElement('a');
+      link.className='sub';
+      link.lang='ko';
+      link.dir='ltr';
+      link.href=`#c-${key}.${tab}.${i}`+(tag?'.'+tag:'');
+      link.dataset.i=i;
+      link.dataset.h=String(j);
+      link.textContent=text;
+      fragment.append(link);
+    });
+    primary.after(fragment);
+  }
+  filterContents(nav,opts.filter);
+  if(opts.openContents!=null)nav.open=opts.openContents;
 }
 function drawChapter(key, tab, ch, secIdx, opts){
   opts = opts || {};
@@ -476,9 +597,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
       const orig = SEC[b.k] ? SEC[b.k].s : '';
       toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(secTitle(b))}${orig ? `<small>${esc(orig)}</small>` : ''}</a>`;
     } else {
-      const heads = [...b.h.matchAll(/<(h3 class="banner"|h4 class="fh"|h1|h2)[^>]*>([\s\S]*?)<\/(h3|h4|h1|h2)>/g)].map(m => stripTags(m[2])).filter(Boolean);
-      toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${blocks.length === 1 ? '본문 전체' : '본문'}</a>`;
-      heads.slice(0, 60).forEach((hd, j) => { toc += `<a class="sub" href="#c-${key}.${tab}.${i}" data-i="${i}" data-h="${j}">${esc(hd.length > 40 ? hd.slice(0, 40) + '…' : hd)}</a>`; });
+      toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(blocks.length===1 ? ui.fullText : ui.text)}</a>`;
     }
   });
 
@@ -493,7 +612,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
     ${facts.length ? `<div class="facts">${facts.join('')}</div>` : ''}
     <div class="tabs" role="group" aria-label="매뉴얼 선택">${tabBtn('v')}${tabBtn('s')}</div>
     <div class="layout">
-      <nav id="mr-toc" class="toc" aria-label="${esc(ui.contents)}"><details class="tocd" ${matchMedia('(max-width:900px)').matches ? '' : 'open'}><summary>${esc(ui.contents)}</summary>${toc}</details></nav>
+      <nav id="mr-toc" class="toc" aria-label="${esc(ui.contents)}"><details class="tocd" ${narrowReader.matches ? '' : 'open'}><summary>${esc(ui.contents)}</summary>${toc}</details></nav>
       <div class="doc">
         <p class="disc" lang="ko" dir="ltr"><span class="state">공식 원문 발췌</span> 아래는 「${SRC_NAME[tab]}」(${esc(CAT.sources[tab].date.replace(/-/g, '. ').replace(/^(\d+)\. 0?(\d+)\. 0?(\d+)$/, '$1. $2. $3.'))}) 원문이에요. 굵은 제목은 Visable이 붙인 쉬운 말이고, 회색 꼬리표가 원문 항목명이에요. ${chapterSourceNote(tab)}</p>
         ${chapterNotices(key, tab)}
@@ -508,7 +627,8 @@ function drawChapter(key, tab, ch, secIdx, opts){
     if (!nav) return;
     const list = $('.tocd', nav);
     list.open = true;
-    const active = list.querySelector('a[aria-current]') || list.querySelector('a');
+    const active = list.querySelector('a[aria-current]:not([hidden])') ||
+      list.querySelector('a:not([hidden])') || list.querySelector('input');
     if (active) {
       active.focus({preventScroll:true});
       active.scrollIntoView({block:'center'});
@@ -522,7 +642,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
     s.className = 'sec' + (b.t === 'html' ? ' free-sec' : '');
     s.id = `s${i}`;
     const orig = b.t === 'sec' && SEC[b.k] ? `<span class="orig">${esc(b.l)}</span>` : '';
-    const title = b.t === 'sec' ? `<header><h2>${esc(secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length === 1 ? esc(info.name) + ' 안내 본문' : '본문'}</h2></header>`;
+    const title = b.t === 'sec' ? `<header><h2>${esc(secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length===1 ? esc(info.name)+(lang==='ko'?' 안내 본문':' · '+esc(ui.fullText)) : esc(ui.text)}</h2></header>`;
     const kind = tab === 's' ? ui.stay : ui.visa;
     const procedure = b.k === 'extend' ? 'extension' : 'registration';
     const action = lang === 'ko' ? (b.k === 'extend' ? '연장' : '등록') + ' 준비 열기' : I.getProcedureName(procedure,lang) + ' · ' + common.myStay;
@@ -539,6 +659,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
       // A visual crop used to leave invisible checkboxes in the tab order.
       const fold = document.createElement('details');
       fold.className = 'mr-long';
+      fold.open = !!opts.openBodies?.has(s.id);
       const heading = document.createElement('summary');
       const mins = Math.max(1, Math.round(stripTags(b.h).length / 600));
       heading.textContent = lang==='ko' ? `전체 원문 · 약 ${mins}분 분량` : common.detail + ' · ' + ui.korean;
@@ -554,17 +675,32 @@ function drawChapter(key, tab, ch, secIdx, opts){
   }
 
   $$('.tab').forEach(bt => bt.onclick = () => { if (!bt.disabled) go(`c-${key}.${bt.dataset.tab}`); });
+  linkHeadings(wrap,key,tab,opts);
+  if(opts.selected)markCurrentSection(...opts.selected);
+  if(opts.dictionaries)$$('.mr-terms',wrap).forEach((d,i)=>{d.open=!!opts.dictionaries[i];});
   $$('.toc a').forEach(a => a.addEventListener('click', e => {
+    if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0)return;
     e.preventDefault();
     const i = a.dataset.i;
-    history.replaceState(null, '', `#c-${key}.${tab}.${i}`);
-    if (matchMedia('(max-width:900px)').matches){ const d = a.closest('details'); if (d) d.open = false; }
+    history.replaceState(null, '', a.getAttribute('href'));
+    $('.mr-toc-missing',app)?.remove();
+    if (narrowReader.matches){ const d = a.closest('details'); if (d) d.open = false; }
     scrollToSec(i, a.dataset.h);
   }));
-  setupSpy();
+  setupSpy(opts.selected);
+  let heading=null;
+  if(opts.heading){
+    heading=ROUTE()?.headingIndex?.(opts.heading,CAT.sources[tab].date)??-1;
+    const section=secIdx!=null && document.getElementById('s'+secIdx);
+    if(heading<0 || !section || !section.classList.contains('free-sec') ||
+       !$$(headingSelector,section)[heading])return false;
+  }
   if (secIdx != null && secIdx !== ''){
-    requestAnimationFrame(() => scrollToSec(secIdx, null, opts.term));
-  } else window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      if(wrap.isConnected)scrollToSec(secIdx, heading, opts.term);
+    });
+  } else if(opts.keepY===undefined)window.scrollTo(0,0);
+  return true;
 }
 
 function scrollToSec(i, h, term){
@@ -574,8 +710,9 @@ function scrollToSec(i, h, term){
   const fold = body.closest('.mr-long');
   if (fold) fold.open = true;
   let target = s;
+  markCurrentSection(i,h);
   if (h != null){
-    const heads = $$('h3.banner, h4.fh, h1, h2', body);
+    const heads = $$(headingSelector, body);
     if (heads[+h]) target = heads[+h];
   }
   if (term){
@@ -589,21 +726,63 @@ function scrollToSec(i, h, term){
   s.classList.add('hit'); setTimeout(() => s.classList.remove('hit'), 1600);
 }
 
-function setupSpy(){
-  const links = $$('.toc a:not(.sub)');
-  if (!('IntersectionObserver' in window) || !links.length) return;
-  const map = new Map(links.map(a => [a.dataset.i, a]));
-  const io = new IntersectionObserver(es => {
-    es.forEach(e => {
-      if (e.isIntersecting){
-        links.forEach(a => {a.classList.remove('on');a.removeAttribute('aria-current');});
-        const a = map.get(e.target.id.slice(1));
-        if (a) {a.classList.add('on');a.setAttribute('aria-current','location');}
-      }
-    });
-  }, { rootMargin: '-30% 0px -60% 0px' });
-  observer = io;
-  $$('#secs > section').forEach(s => io.observe(s));
+function markCurrentSection(i,h) {
+  const nav=$('#mr-toc');
+  if(!nav)return;
+  const match=`a[data-i="${Number(i)}"]`+(h==null?':not(.sub)':`[data-h="${Number(h)}"]`);
+  const active=$(match,nav);
+  for(const a of $$('a[aria-current]',nav)){
+    a.classList.remove('on');
+    a.removeAttribute('aria-current');
+  }
+  if(active) {
+    active.classList.add('on');
+    active.setAttribute('aria-current','location');
+  }
+}
+function setupSpy(restoring){
+  const items=$$('#secs > section, #secs .free-sec .sec-body :is(h3.banner,h4.fh)');
+  const nav=$('#mr-toc');
+  const anchors=$$('a[data-i]',nav);
+  if(!items.length || items.length!==anchors.length)return;
+  const header=$('.mr-top');
+  let frame=0;
+  const positions=new Map(anchors.map((a,i)=>[a,i]));
+  function track(){
+    frame=0;
+    // Keep an explicit destination while it is visible, even after focus
+    // moves to a document control. Above the chapter retain the last place.
+    const edge=Math.max(0,header.getBoundingClientRect().bottom);
+    const y=Math.max(edge+8,innerHeight*.42);
+    if(items[0].getBoundingClientRect().top>y)return;
+    const last=positions.get($('a[aria-current]',nav));
+    if(last!=null){
+      const item=items[last];
+      const title=item.matches('section') ? $('header h2',item) : item;
+      const r=title.getBoundingClientRect();
+      if(r.top<innerHeight && r.bottom>edge)return;
+    }
+    let first=0, next=items.length;
+    while(first+1<next){
+      const mid=(first+next)>>1;
+      if(items[mid].getBoundingClientRect().top<=y)first=mid;
+      else next=mid;
+    }
+    if(first!==last){
+      markCurrentSection(anchors[first].dataset.i,anchors[first].dataset.h);
+    }
+  }
+  function schedule(){
+    if(!frame)frame=requestAnimationFrame(track);
+  }
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule);
+  if(!restoring)schedule();
+  observer={disconnect(){
+    window.removeEventListener('scroll',schedule);
+    window.removeEventListener('resize',schedule);
+    cancelAnimationFrame(frame);
+  }};
 }
 
 // ---------- enhancements: images, checklists, glossary terms
@@ -991,7 +1170,6 @@ $('#mr-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComp
 
 // Changing language must never confuse the current article with the search it came from.
 $('#mr-lang').onchange = async event => {
-  const at = scrollY;
   lang = await I.setLocale(event.target.value);
   ui = window.VisableManualCopy[lang];
   common = window.VisableJourneyText(lang);
@@ -1005,7 +1183,7 @@ $('#mr-lang').onchange = async event => {
   const draft = $('#mr-q').value;
   if (chapter && current && app.dataset.chapter) {
     resetView(!!lastSearch);
-    renderChapter(current.key,current.tab,null,{keepY:at});
+    renderChapter(current.key,current.tab,null,readingState());
   } else route();
   $('#mr-q').value = draft;
 };

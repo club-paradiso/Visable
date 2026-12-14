@@ -931,6 +931,11 @@
       <h3>${esc(t('kExtension'))}</h3>${docList(DATA.E74.docsExtend.filter((d) => d.startsWith('(기업)')))}
       <p class="fine" lang="ko" dir="ltr">${esc(DATA.E74.extendNote)} 고용허용비율과 최소임금요건을 유지하지 못한 업체는 확인서 제출 후 6개월만 연장됩니다.</p>`);
   }
+  function appendix(topic,title) {
+    const hash=window.VisableManualReaderRoute?.skilledAnnex?.(topic) || '#c-E-7.s';
+    return `<a href="manual.html?lang=${document.documentElement.lang}${hash}" data-appendix="${topic}">
+      ${esc(t(title))} · <bdi>E-7-4</bdi></a>`;
+  }
   function deferralNotice() {
     const active=Core.isActive('e74KoreanWaiver',today());
     const {until}=Core.TIME_LIMITS.e74KoreanWaiver;
@@ -956,6 +961,7 @@
       <p class="fine">${esc(t('pointsNote'))}</p>
       <p lang="ko" dir="ltr">점수표(기본항목 300점 만점, 가점 포함 200점 이상) · 평균소득과 한국어능력은 각각 50점 이상</p>
       ${deferralNotice()}
+      <div class="job-references">${appendix('points','stayManual')}</div>
       ${pointTable('kIncome',E.income.map(([amount,score])=>[
         LANG==='ko'?source(Core.fmt(amount)+'만원 이상'):`≥ ${fmtWon(amount)}`,score]))}
       ${incomeNote?`<p class="fine" lang="ko" dir="ltr">${esc(incomeNote)}</p>`:''}
@@ -1188,7 +1194,7 @@
         <ul lang="ko" dir="ltr">${text.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>
       </details>
       <div class="row noprint">
-        <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('listSources'))} · <bdi>E-7</bdi></a>
+        ${appendix('extend','listSources')}
         <a href="tel:1345">1345</a>
       </div>
     </div>`;
@@ -1234,6 +1240,7 @@
         }
         if(worker && employer)h+='</div>';
       } else {
+        h+=`<div class="row list-cross-links noprint">${appendix('change','listSources')}${appendix('self','e74F')}</div>`;
         section(1,t('listCore'));
         rows(E.docsBasic);
         section(2,t('listConditional'));

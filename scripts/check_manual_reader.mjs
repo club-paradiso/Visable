@@ -45,6 +45,7 @@ for (const [tag, s] of Object.entries(cat.sources)) {
 }
 const keys = new Set(cat.chapters.map((c) => c.key));
 let blocksSeen = 0;
+const subheadings=new Map();
 const unsafe = /<script\b|<iframe\b|<object\b|<embed\b|\son[a-z]+\s*=|javascript:/i;
 for (const c of cat.chapters) {
   for (const tag of ['s','v']) ok(route.available(c.key,tag) === !!c[tag], `${c.key}.${tag} reader route availability`);
@@ -57,12 +58,39 @@ for (const c of cat.chapters) {
     ok(ch.blocks.length === c[tag].sections.length, `${file}: catalog section count matches`);
     ch.blocks.forEach((b, i) => {
       blocksSeen++;
+      if (b.t === 'html') {
+        const headings=[...b.h.matchAll(/<h([34]) class="(?:banner|fh)"[^>]*>([\s\S]*?)<\/h\1>/g)];
+        headings.forEach((m,index)=>{
+          const sourceDate = cat.sources[tag].date;
+          const heading = route.headingTag(index,sourceDate);
+          const link = `#c-${c.key}.${tag}.${i}.${heading}`;
+          ok(heading && route.headingIndex(heading,sourceDate)===index && !subheadings.has(link),
+            link+' unique reversible edition-specific link');
+          subheadings.set(link,m[2].replace(/\s+/g,' ').trim());
+        });
+      }
       ok(b.t === 'sec' || b.t === 'html', `${file}#${i}: block type`);
       if (b.t === 'sec') ok(SECTION_KEYS.has(b.k), `${file}#${i}: known section key ${b.k}`);
       ok(!unsafe.test(b.h), `${file}#${i}: chapter HTML is inert`);
       for (const m of b.h.matchAll(/data-img="([\w-]+)"/g)) ok(existsSync(join(ROOT, `assets/manual-reader/img/${m[1]}.webp`)), `${file}#${i}: image ${m[1]}.webp exists`);
     });
   }
+}
+// An updated edition needs a new review of the four application-specific
+// links. An older bookmark must not silently select the same index.
+ok(subheadings.size>=504,'all published manual headings indexed');
+for(const [topic,expected] of Object.entries({
+  points:'붙임1 「K-point E74」 점수표',
+  change:'붙임2 제출 서류 목록(체류자격 전환 시)',
+  extend:'붙임3 제출 서류 목록(체류기간 연장 시)',
+  self:'붙임4 점수제 자체 심사표 : 외국인 본인이 작성'
+})) {
+  const hash=route.skilledAnnex(topic);
+  ok(hash.startsWith('#c-E-7.s.') && subheadings.get(hash)===expected, `${hash} → ${expected}`);
+}
+ok(route.skilledAnnex('other')===null,'no inferred attachment for an unknown procedure');
+for(const bad of ['h8-20261102','h08-20261204','h-1-20261204','h8-20261204.x','','__proto__']) {
+  ok(route.headingIndex(bad, '2026-12-04')===-1,'refuse mismatched heading or date: '+bad);
 }
 ok(blocksSeen > 400, `chapters carry the manual body (${blocksSeen} blocks)`);
 const search = json(BASE + 'search.json');

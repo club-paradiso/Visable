@@ -7,6 +7,7 @@
  *   chapter  = parent status (F-6), or a program chapter (dongpo, regional, youth, toptier, kstar, metro, common)
  *   v / s    = 사증발급 안내매뉴얼 / 외국인체류 안내매뉴얼 (never mixed)
  *   section  = a section key (extend, change, reg, …) or a block index
+ *   optional subheading suffix = .h<zero-based index>-<edition YYYYMMDD>
  * Subcodes link to the parent chapter; the reader never presents a parent chapter
  * as a subcode-specific rule.
  */
@@ -103,7 +104,26 @@
     if (!match || Number(match[1])>813 || (match[2] && (Number(match[2])<Number(match[1]) || Number(match[2])>813))) return null;
     return 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf#page='+match[1];
   }
-  var api = { references:references, citedStayPdf:citedStayPdf, href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
+  // Keep headings in their own edition. Equal Korean titles are common
+  // across neighbouring annexes, so a title search cannot identify one.
+  function headingTag(index, date) {
+    if (!Number.isInteger(index) || index < 0 || index > 9999 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    return 'h' + index + '-' + date.replace(/-/g, '');
+  }
+  function headingIndex(tag, date) {
+    var match = /^h(\d{1,4})-(\d{8})$/.exec(tag);
+    if (!match || headingTag(+match[1], date) !== tag) return -1;
+    return +match[1];
+  }
+  // The manual validator compares each of these four targets with its
+  // complete source heading, HWP edition, and chapter block.
+  function skilledAnnex(topic) {
+    var links = new Map([['points', 6], ['change', 7], ['extend', 8], ['self', 9]]);
+    return links.has(topic) ? '#c-E-7.s.11.' + headingTag(links.get(topic), '2026-12-04') : null;
+  }
+  var api = { headingTag:headingTag, headingIndex:headingIndex, skilledAnnex:skilledAnnex,
+    references:references, citedStayPdf:citedStayPdf, href: href, available: available, chapterFor: chapterFor, PROCEDURE_SECTION: PROCEDURE_SECTION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VisableManualReaderRoute = api;
 })(typeof window !== 'undefined' ? window : this);

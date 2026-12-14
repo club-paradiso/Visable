@@ -10,7 +10,10 @@ async function openInformation(page) {
   await expect(page.locator('.skill-panel')).toHaveCount(0);
   await control.click();
   await expect(page.locator('.skill-panel')).toHaveCount(11);
-  await expect(page.locator('.skilled-reading a[href^="manual.html"]')).toHaveAttribute('href', /#c-E-7\.s$/);
+  const originals = page.locator('.skilled-reading a[href^="manual.html"]');
+  await expect(originals).toHaveCount(2);
+  await expect(originals.first()).toHaveAttribute('href', /#c-E-7\.s$/);
+  await expect(originals.last()).toHaveAttribute('href', /#c-E-7\.s\.11\.h6-20261204$/);
 }
 
 test('E-7-4 tables retain complete qualifications and the dated exception expires in Seoul', async ({

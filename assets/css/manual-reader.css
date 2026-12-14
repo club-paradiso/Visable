@@ -137,7 +137,20 @@ footer.foot p{margin:0;max-width:52rem}
 .toc a small{display:block;color:var(--muted);font-size: .75rem}
 .toc a:hover{background:var(--tint)}
 .toc a.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
-.toc a.sub{padding-left:1.2rem;font-size:.82rem}
+.toc a.sub{padding-inline-start:1rem;font-size:max(.93rem,15px);overflow-wrap:anywhere}
+.toc,.tocd{scroll-padding-block-start:4rem}
+.mr-contents-filter{position:sticky;top:0;z-index:1;padding-block:5px;background:var(--bg)}
+.mr-contents-filter>div{display:flex;align-items:center;gap:3px;min-height:46px;border:1px solid var(--muted);border-radius:8px;background:var(--surface)}
+.mr-contents-filter>div:focus-within{outline:2px solid var(--accent-ink);outline-offset:-2px}
+.mr-contents-filter input{font:inherit;font-size:max(1rem,16px);background:transparent;border:0;padding:8px 5px;min-width:0;flex:1;min-height:44px;outline:none;color:var(--ink)}
+.mr-contents-filter input::placeholder{color:var(--muted);opacity:1}
+.mr-contents-filter input::-webkit-search-cancel-button{display:none}
+.mr-contents-filter button{width:44px;min-height:44px;border:0;background:none;font-size:1.25rem;cursor:pointer;color:var(--accent-ink)}
+.mr-contents-filter output{font-variant-numeric:tabular-nums;padding-inline:3px 6px;font-size:.875rem}
+.mr-toc-empty,.mr-toc-missing{padding:.55rem;line-height:1.5;font-size:1rem}
+.mr-toc-missing{color:var(--note-ink);background:var(--note);border-inline-start:3px solid currentColor}
+@media (max-width:900px){.mr-contents-filter{background:var(--surface)}}
+@media (max-height:420px){.mr-contents-filter{position:static}.toc,.tocd{scroll-padding-block-start:0}}
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .toc{position:static;max-height:none;margin:0 0 8px}
