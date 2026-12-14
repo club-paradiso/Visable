@@ -367,3 +367,108 @@ test('quick ratios use each staff population, with no calculation for untouched 
   expect(await counts('qs')).toEqual([]);
   expect(await counts('q')).toHaveLength(4);
 });
+
+test('changing a job preserves general employer answers but clears job specific declarations and headcounts', async ({
+  page,
+}) => {
+  await open(page, 'company?code=7406');
+  const form = page.locator('#c-form');
+  const pick = page.locator('[data-picker=company]');
+  const choose = async (code) => {
+    await pick.locator('[data-act=unpick]').click();
+    await pick.locator('[data-q]').fill(code);
+    await pick.locator(`[data-act=pick][data-code="${code}"]`).click();
+  };
+  const field = (name) => form.locator('[name=' + name + ']');
+  for (const name of ['tax', 'm3', 'cmp', 'rec', 'sme']) await field(name).check({ force: true });
+  await field('forn').fill('3');
+  await field('wage').fill('4010');
+  await field('s_small').check({ force: true });
+  await expect(field('nat')).toBeDisabled();
+  await submit(page, 'c-form');
+  await expect(field('s_sales')).toHaveAttribute('aria-invalid', 'true');
+  await field('s_sales').fill('45');
+  await expect(form.locator('[data-when=shipSales] output')).toContainText('4,500,000,000');
+  await submit(page, 'c-form');
+  await expect(page.locator('#c-result')).toContainText('추가 가능 4명');
+  await choose('2832');
+  await expect(page.locator('#c-result .verdict')).toHaveCount(0);
+  await expect(field('tax')).toBeChecked();
+  await expect(field('m3')).toBeChecked();
+  await expect(field('wage')).toHaveValue('4010');
+  await expect(field('cmp')).not.toBeChecked();
+  await expect(field('rec')).not.toBeChecked();
+  await expect(field('forn')).toHaveValue('0');
+  for (const name of ['nat', 'sme', 'sp', 's_sales']) await expect(field(name)).toHaveCount(0);
+  await choose('2223');
+  for (const name of ['m3', 'dom', 'nat', 'all', 'forn', 'nw', 'sme', 'sp'])
+    await expect(field(name)).toHaveCount(0);
+  await submit(page, 'c-form');
+  await expect(page.locator('#c-result')).toContainText('국민고용 보호 비적용');
+});
+
+test('an unknown sales role or zero online exports never receives the general sales estimate', async ({
+  page,
+}) => {
+  await open(page, 'calc?code=2842');
+  await page.click('[data-group=calc][data-v=o]');
+  const form = page.locator('#calc-o-form');
+  const output = page.locator('#calc-o-result');
+  const field = (name) => form.locator('[name=' + name + ']');
+  const role = async (value) => form.locator('[name=salesKind][value=' + value + ']').check({ force: true });
+  await expect(field('nat')).toBeDisabled();
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict.warn')).toBeVisible();
+  await expect(output).toContainText('해외 온라인상품 판매원');
+  await role('general');
+  await field('nat').fill('85');
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict')).toContainText('17명');
+  await role('online');
+  await expect(field('nat')).toBeDisabled();
+  await expect(field('sp')).toBeDisabled();
+  await field('x_sales').fill('0');
+  await field('x_all').fill('100');
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict.warn')).toBeVisible();
+  await expect(output).not.toContainText('17명');
+  await field('x_sales').fill('70');
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict.ok')).toContainText('40명');
+  await page.selectOption('#language', 'en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(output.locator('.verdict.ok')).toContainText('40');
+  await expect(field('nat')).toBeDisabled();
+  await expect(field('x_sales')).toHaveValue('70');
+  await role('general');
+  await expect(field('nat')).toHaveValue('85');
+  await expect(field('x_sales')).toBeDisabled();
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict.ok')).toContainText('17');
+});
+
+test('special ratios show their original conditions and avoid using excluded draft values', async ({
+  page,
+}) => {
+  await open(page, 'calc?code=2224');
+  await page.click('[data-group=calc][data-v=o]');
+  const form = page.locator('#calc-o-form');
+  const output = page.locator('#calc-o-result');
+  const field = (name) => form.locator('[name=' + name + ']');
+  await field('nat').fill('20');
+  await field('forn').fill('3');
+  await field('sp').selectOption('hitech');
+  await expect(form.locator('.e7-exception [lang=ko]')).toContainText('KOTRA');
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict')).toContainText('추가 가능 7명');
+  await field('sp').selectOption('startup');
+  await expect(field('nat')).toBeDisabled();
+  await expect(field('forn')).toBeDisabled();
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict.warn')).toContainText('유예');
+  await field('sp').selectOption('');
+  await expect(field('nat')).toHaveValue('20');
+  await expect(field('forn')).toHaveValue('3');
+  await submit(page, 'calc-o-form');
+  await expect(output.locator('.verdict.ok')).toContainText('추가 가능 1명');
+});

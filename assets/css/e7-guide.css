@@ -108,6 +108,10 @@ legend,.lbl{display:block;font-weight:750;font-size:15px;margin:0 0 9px;padding:
 .e7-special summary{padding-block:13px;min-height:48px;font-weight:650;cursor:pointer}
 .e7-special summary span:not(:empty){display:block;color:var(--e7-accent-text);padding-top:4px;font-weight:550}
 .e7-special .check{border:0;border-radius:0;border-block-start:1px solid var(--cs-line);padding:15px 3px;font-size:1rem}
+.e7-exception{margin-block:-6px 22px;border-inline-start:3px solid var(--cs-line);padding-inline-start:14px}
+#c-form .check,#calc-o-form .check{padding-inline:0;font-size:1rem}
+#c-form .box,#calc-o-form .box{background:none;border:0;border-radius:0;padding:0}
+#c-form .box>b,#calc-o-form .box>b{display:block;margin-block-end:10px;color:var(--e7-accent-text)}
 .e7-original{display:block;margin-block-start:6px;font-size:.95rem;line-height:1.64}
 .expired{display:block;color:var(--e7-bad)}
 .e7-body select.in{max-width:100%;text-overflow:ellipsis}

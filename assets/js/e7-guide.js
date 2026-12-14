@@ -74,7 +74,7 @@
   }
   function num(name, label, opts) {
     const id = nid(name); opts = opts || {};
-    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${esc(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}>
+    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${withCodes(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}>
       ${unitFor(name)?`<output class="e7-won" for="${id}" dir="auto" hidden></output>`:''}
     </div>`;
   }
@@ -117,18 +117,7 @@
     const occupation=PICK[id==='c-form'?'company':'calc'];
     if(!occupation)return false;
     if(name==='all')return ['2351','2395'].includes(occupation.code);
-    if(name==='nat'){
-      if(Core.R.ownCalcCodes.includes(occupation.code))return false;
-      if(id==='calc-o-form' && ['2832','44213','3612','S3612','3620','7103','76231','6301','1512'].includes(occupation.code))return false;
-      if(occupation.code==='2351'||(occupation.code==='2842'&&form.elements.x_sales.valueAsNumber>0))return false;
-      if(Core.R.gni80Codes.includes(occupation.code))return !form.elements.s_small?.checked;
-      return occupation.prot?.apply ||
-      ['2395','295','S71032','S85411','S8417','S75104','S85513','42210'].includes(occupation.code);
-    }
-    if(name==='s_sales')return form.elements.s_small?.checked;
-    if(occupation.code==='2842' && (name==='x_sales'||name==='x_all')){
-      return name==='x_sales'?form.elements.x_all.value!=='':form.elements.x_sales.valueAsNumber>0;
-    }
+    if(['nat','s_sales','x_sales','x_all'].includes(name))return !el.disabled;
     return /^(?:r_|d_|t_|h_|m_|x_)/.test(name);
   }
   function numberIssue(el){
@@ -136,7 +125,7 @@
     if(el.validity.badInput)return whole?'wholeError':'numberError';
     if(el.value==='')return needsNumber(el)?'required':'';
     const value=el.valueAsNumber;
-    if(!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER / 10000)return 'outOfRange';
+    if(!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER / (unitFor(n)||10000))return 'outOfRange';
     if(n==='stay' && (value<0||value>10))return 'stayRange';
     if(n==='nw' && (!Number.isInteger(value)||value<1))return 'oneOrMore';
     if(thresholdKeys.includes(n) && value<=0)return 'aboveZero';
@@ -175,7 +164,7 @@
   function validNumbers(form){
     let first=null;
     for(const el of $$('input[type="number"]',form)){
-      if(el.closest('#f-general[hidden]'))continue;
+      if(el.disabled||el.closest('#f-general[hidden]'))continue;
       const key=numberIssue(el);
       indicateIssue(el,key);
       if(key && !first)first=el;
@@ -580,46 +569,176 @@
 
   /* ---------------- 기업 자가진단 ---------------- */
   const SP_OPTS = [['', '해당 없음'], ['fdi', '외투기업·특수언어 무역업체·벤처(매출 10만불+국민 1명, 주무부처 추천) → 1명'], ['fez', '새만금·경제자유구역·식품클러스터 입주기업 → 30%'], ['hitech', '첨단산업분야 제조업체(KOTRA·무역협회 추천) → 50%'], ['lang', '특수언어지역 연 50만불 이상 수출업체(추천) → 70%'], ['startup', '창업 2년 이내 소규모 외투·벤처기업 → 허용기준 유예'], ['d27', '채용 대상이 일-학습연계유학(D-2-7) 졸업자 → 비율·규모 면제']];
+  const originalLine=text=>`<span class="e7-original" lang="ko" dir="ltr">${esc(text)}</span>`;
   function occExtras(o) {
     const c = o.code;
-    if (c === '451') return `<div class="box"><b>주방장·조리사 허용인원 계산 입력</b>${radios('r_type', '식당 유형', [['cn', '중식당'], ['gen', '일반(양식·일식·기타) 식당'], ['zone', '안산 다문화특구·인천 차이나타운 특구']], 'gen')}${num('r_area', '사업장 면적(㎡)', { ph: '예: 120' })}${num('r_vat', '연간 부가세 납부액(만원)', { ph: '예: 800', hint: '부가가치세과세표준증명 기준, 환급분 제외' })}${num('r_nat', '내국인 고용인원(명)', { ph: '예: 4', hint: '고용보험 3개월 이상 + 최저임금 이상(국민·화교·영주권자·결혼이민자)' })}${check('r_tour', '관광편의시설업 지정 업체입니다')}</div>`;
-    if (c === '31124') return `<div class="box"><b>면세점 판매사무원 허용인원 계산 입력</b>${num('d_area', '사업장 면적(㎡)', { ph: '예: 400' })}${num('d_sales', '연간 매출액(만원)', { ph: '예: 60000' })}${num('d_nat', '상시 국민고용 인원(명)', { ph: '예: 6' })}${check('d_good', '관리우수업체(연매출 36억↑ + 국민 8명↑ + 1년 내 이탈자·범칙금 200만원↑ 없음)')}<p class="fine">제주 음식점·제주영어교육도시 상업시설은 별도 기준(직종 설명 참고)</p></div>`;
-    if (Core.R.gni80Codes.includes(c)) return `<div class="box">${check('s_small', '소규모 조선업체(업력 1년 이상 + 소기업 확인서)입니다 → 최소 5명 + 연매출 20억당 1명')}${num('s_sales', '연매출(억원)', { ph: '예: 45', step: 0.1 })}</div>`;
-    if (c === '7103') return `<div class="box">${num('h_sales', '연간 매출액(억원)', { ph: '예: 60', step: 0.1 })}</div>`;
-    if (c === '2832' || c === '44213') return `<div class="box">${num('t_cnt', '최근 2년 평균 연간 외국인 관광객 유치실적(명)', { ph: '예: 3500' })}${c === '2832' ? check('t_kr', '채용 대상이 자국 대학 한국학 전공자 또는 국내 대학 졸업자입니다(+1명)') : ''}</div>`;
-    if (c === 'S3612') return `<div class="box">${radios('m_type', '기관 유형', [['hosp', '유치의료기관'], ['agent', '유치업자'], ['dhosp', '지정 유치의료기관'], ['dagent', '지정 유치업자']], 'hosp')}${num('m_cnt', '최근 1년 외국인환자 유치실적(명)', { ph: '예: 1500' })}</div>`;
-    if (c === '3620' || c === '2842') return `<div class="box">${num('x_sales', c === '3620' ? '국제용역 전년도 매출액(억원)' : '해외 온라인상품 판매원인 경우 전년도 수출실적(억원)', { ph: '예: 70', step: 0.1 })}${num('x_all', '해당 분야 전체 고용인력(명)', { ph: '예: 100' })}</div>`;
+    if (c === '451') return `<div class="box"><b>${esc(t('cookInputs'))}</b>
+      ${radios('r_type',t('restaurantType'),[['cn',t('chineseRestaurant')],['gen',t('regularRestaurant')],['zone',t('specialZone')]],'gen')}
+      ${num('r_area',t('area'),{ph:'120'})}
+      ${num('r_vat',t('annualVat'),{ph:'800',hint:t('vatBasis')})}
+      ${num('r_nat',t('cookLocal'),{ph:'4',hint:t('localBasis')})}
+      ${check('r_tour',esc(t('tourismFirm')))}</div>`;
+    if (c === '31124') return `<div class="box"><b>${esc(t('dutyFreeInputs'))}</b>
+      ${num('d_area',t('area'),{ph:'400'})}
+      ${num('d_sales',t('salesSmall'),{ph:'60000'})}
+      ${num('d_nat',t('regularKoreans'),{ph:'6'})}
+      ${check('d_good',esc(t('bestFirm'))+originalLine('관리우수업체(연매출 36억↑ + 국민 8명↑ + 1년 내 이탈자·범칙금 200만원↑ 없음)'))}
+      <p class="fine">${esc(t('jejuRule'))}</p></div>`;
+    if (Core.R.gni80Codes.includes(c)) return `<div class="box">
+      ${check('s_small',esc(t('smallShipyard'))+originalLine('소규모 조선업체(업력 1년 이상 + 소기업 확인서) → 최소 5명 + 연매출 20억당 1명'))}
+      <div data-when="shipSales">${num('s_sales',t('salesLarge'),{ph:'45'})}</div></div>`;
+    if (c === '7103') return num('h_sales',t('salesLarge'),{ph:'60'});
+    if (c === '2832' || c === '44213') return num('t_cnt',t('touristAverage'),{ph:'3500'})+
+      (c==='2832'?check('t_kr',esc(t('koreanGraduate'))+originalLine('한국학 전공·국내 졸업자 +1명')):'');
+    if (c === 'S3612') return `<div class="box">
+      ${radios('m_type',t('agencyType'),[['hosp',t('patientHospital')],['agent',t('patientAgency')],
+        ['dhosp',t('designatedHospital')],['dagent',t('designatedAgency')]],'hosp')}
+      ${num('m_cnt',t('patients'),{ph:'1500'})}</div>`;
+    if(c==='3620' || c==='2842'){
+      const overseas=c==='2842';
+      return `${overseas?radios('salesKind',t('salesKind'),[['general',t('overseasRep')],['online',t('onlineRep')],['unknown',t('unsure')]],'unknown'):''}
+        <div class="box"${overseas?' data-when="online"':''}>
+          ${num('x_sales',t(overseas?'onlineExports':'serviceRevenue'),{ph:'70'})}
+          ${num('x_all',t('sectorStaff'),{ph:'100'})}
+          ${overseas?originalLine(o.prot.company):''}
+        </div>`;
+    }
     return '';
   }
-  const companyCounts = (prefix) => `${num('nat', '국민고용인원', { ph: '예: 12', hint: '고용보험 3개월 이상 등재 + 최저임금 이상 국민 근로자 수' })}${num('forn', '현재 고용 중인 E-7 등 외국인 수', { value: 0, hint: 'E-1~E-7-1·2·3 포함, E-7-4·E-9·E-10·H-2·F-2·F-4·F-5·F-6 제외' })}${num('nw', '이번에 새로 고용(초청·변경)하려는 인원', { value: 1, min: 1 })}${num('all', '상시근로자 수', { ph: '예: 25', hint: '내·외국인 전체(일부 직종 계산에 사용)' })}${select('sp', '해당되는 특례', SP_OPTS)}${prefix || ''}`;
+
+  // Keep operands in step with allowCalc and diagnoseCompany. A separate
+  // company-size check can still need nat when the quota itself does not.
+  const noNationalCount=['2351','2832','44213','3612','S3612','3620','7103','76231','6301'];
+  const standardRatio=['2224','2842','2914','32222','441','44291','61395','7303','7521'];
+  function occupationFields(o, employer){
+    if(!o.prot?.apply)return '';
+    const c=o.code, ship=Core.R.gni80Codes.includes(c);
+    const sizeCheck=employer&&!Core.R.companyRatioExemptCodes.includes(c);
+    const national=sizeCheck || (!Core.R.ownCalcCodes.includes(c)&&!noNationalCount.includes(c));
+    const special=standardRatio.includes(c);
+    // The 3 size exceptions are also read by diagnoseCompany for a few
+    // jobs with a separate cap formula. Do not offer irrelevant percentages.
+    const exceptions=SP_OPTS.filter(([key])=>special||!key||['fdi','startup','d27'].includes(key));
+    const options=exceptions.map(([key])=>[key,t(key?'ex_'+key:'doesNotApply')]);
+    return `${occExtras(o)}
+      ${special||sizeCheck?`<div data-when="exception">
+        ${select('sp',t('exception'),options)}
+        <div class="e7-exception" aria-live="polite"><b></b><span class="e7-original" lang="ko" dir="ltr"></span></div>
+      </div>`:''}
+      ${national?`<div data-when="national">${num('nat',t('koreanStaff'),{ph:'12',hint:t('koreanStaffHint')})}</div>`:''}
+      ${['2351','2395'].includes(c)?num('all',t('permanentStaff'),{ph:'25',hint:t('allWorkers')}):''}
+      <div class="grid2" data-when="hiring">
+        ${num('forn',t(ship?'currentShip':'foreignStaff'),{value:0,hint:ship?t('shipRule'):staffHint()})}
+        ${num('nw',t('newHires'),{value:1,min:1})}
+      </div>
+      ${sizeCheck?`<div data-when="market">${radios('dom',t('firmType'),[['export',t('exportMarket')],['dom',t('localMarket')],['unknown',t('unsure')]],'unknown')}</div>`:''}`;
+  }
+  function syncOccupationFields(form){
+    const c=form.dataset.code;
+    if(!c)return;
+    const employer=form.id==='c-form';
+    const sale=form.elements.salesKind?.value;
+    const online=sale==='online', unspecific=sale==='unknown';
+    const exemption=form.elements.sp;
+    const applicable=!unspecific&&(!online||employer);
+    const key=applicable?exemption?.value:'';
+    const ownLimit=(!standardRatio.includes(c)||online);
+    const noLimit=!ownLimit&&['d27','startup'].includes(key);
+    const covered=['fdi','startup','d27'].includes(key);
+    const small=form.elements.s_small?.checked;
+    const show={
+      shipSales:small,online,exception:applicable,
+      national:!small&&!unspecific&&!noLimit&&(!online||(employer&&!covered)),
+      market:!unspecific&&!covered,hiring:!unspecific&&!noLimit
+    };
+    if(!employer&&sale){
+      $('[type=submit]',form).textContent=t(unspecific?'seeBasis':'calculate');
+    }
+    for(const block of $$('[data-when]',form)){
+      block.hidden=!show[block.dataset.when];
+      for(const el of $$('input,select',block)){
+        el.disabled=block.hidden;
+        if(el.disabled&&el.hasAttribute('aria-invalid'))indicateIssue(el,'');
+      }
+    }
+    if(exemption){
+      for(const option of exemption.options){
+        const ratioOnly=online&&['fez','hitech','lang'].includes(option.value);
+        option.disabled=ratioOnly;
+        option.hidden=ratioOnly;
+        if(ratioOnly&&option.selected)exemption.value='';
+      }
+      const basis=$('.e7-exception',form);
+      basis.id=form.id+'-exception';
+      exemption.setAttribute('aria-describedby',basis.id);
+      const chosen=exemption.value;
+      $('b',basis).textContent=chosen?t('ex_'+chosen):'';
+      $('.e7-original',basis).textContent=chosen?(SP_OPTS.find(([v])=>v===chosen)?.[1]||''):'';
+      basis.hidden=!chosen;
+    }
+  }
+
+  function companyRequirements(o){
+    const p=o.prot||{};
+    let details='';
+    if(p.company)details+=check('cmp',esc(t('meetCompany'))+originalLine(p.company));
+    if(o.rec.required)details+=check('rec',esc(t(o.rec.required===true?'recommendationRequired':'recommendationIf'))+originalLine(o.rec.org));
+    return details||`<p class="small muted">${esc(t('noCompany'))}</p>`;
+  }
+  function applyOccupation(o,employer){
+    const id=employer?'c':'calc-o';
+    const form=$('#'+id+'-form');
+    form.hidden=!o;
+    const output=$('#'+id+'-result');
+    output.replaceChildren();
+    delete output.dataset.message;
+    if(!o||form.dataset.code===o.code)return;
+    // Carry the common answers, never a declaration or foreign-worker
+    // count made for a different role, scope or recommendation.
+    const restore=saveFields(form,el=>['tax','noBan','m3','wage','hours','all','nat','dom'].includes(el.name));
+    form.dataset.code=o.code;
+    const counts=occupationFields(o,employer);
+    form.innerHTML=employer?`<p class="fine">${esc(t('unchecked'))}</p>
+      <h3>${esc(t('basicChecks'))}</h3>
+      ${check('tax',esc(t('noDebt')))}
+      ${check('noBan',esc(t('noSuspension')))}
+      ${o.prot?.apply?check('m3',esc(t('insuranceProof'))):''}
+      ${counts?`<h3>${esc(t('currentEmployees'))}</h3>${counts}`:''}
+      <h3>${esc(t('jobConditions'))}</h3><div id="c-req">${companyRequirements(o)}</div>
+      <h3>${esc(t('payHeading'))}</h3>
+      ${num('wage',t('annualOffer'),{ph:'3300',hint:t('annualHint')})}
+      ${Core.R.shipGniCodes.includes(o.code)?check('sme',esc(t('certifiedFirm'))+originalLine('GNI 80% 직종은 3년간 70% 적용 가능')):''}
+      ${check('hours',esc(t('hoursListed')))}
+      <button type="submit" class="btn">${esc(t('run'))}</button>`:
+      `${counts}
+      <button type="submit" class="btn">${esc(t(counts?'calculate':'seeBasis'))}</button>`;
+    restore();
+    syncOccupationFields(form);
+  }
   function renderCompany() {
     $('#p-company').innerHTML = `<div class="card"><h2 id="h-company">${esc(t('cTitle'))}</h2><p class="lead small">${esc(t('cLead'))}</p>${picker('company')}
-      <form id="c-form" class="noprint" hidden novalidate>
-        <p class="fine">${esc(t('unchecked'))}</p>
-        <h3>① 공통 요건</h3>${check('tax', '세금(국세·지방세·관세) 체납이 없습니다')}${check('noBan', '불법고용 등으로 사증발급인정서 발급이 제한된 사실이 없습니다')}${check('m3', '개업(고용보험 가입) 후 3개월이 지났고 고용보험 가입자명부를 제출할 수 있습니다')}
-        <h3>② 고용 현황</h3>${companyCounts()}${radios('dom', '회사 성격', [['export', '수출·해외사업 등 외부 매출 비중이 있음'], ['dom', '내수 위주'], ['unknown',t('unsure')]], 'unknown')}
-        <div id="c-extra"></div>
-        <h3>③ 직종별 업체요건</h3><div id="c-req"></div>
-        <h3>④ 임금</h3>${num('wage', '제시 연봉(세전, 만원)', { ph: '예: 3300' })}${check('sme', '중소기업·벤처기업·비수도권 중견기업 확인서가 있습니다(GNI 80% 직종은 3년간 70% 적용 가능)')}${check('hours', '고용계약서에 1일·월 근무시간과 급여총액을 명시했습니다(시급·월급 모두 최저임금 이상)')}
-        <button type="submit" class="btn">${esc(t('run'))}</button>
-      </form><div id="c-result" class="result"></div></div>`;
-    ON_PICK.company = (o) => {
-      $('#c-form').hidden = !o; $('#c-result').innerHTML = ''; if (!o) return;
-      const p = o.prot || {}; let ch = '';
-      if (p.company) ch += check('cmp', `<b>업체요건:</b> ${esc(p.company)}`);
-      if (o.rec.required === true) ch += check('rec', `<b>고용추천서(필수):</b> ${esc(o.rec.org)}`);
-      else if (o.rec.required === 'partial') ch += check('rec', `<b>고용추천서(해당 시 필수):</b> ${esc(o.rec.org)}`);
-      $('#c-req').innerHTML = ch || '<p class="small muted">이 직종에는 별도의 업체요건이 없습니다.</p>';
-      $('#c-extra').innerHTML = occExtras(o);
-    };
+      <form id="c-form" class="noprint" hidden novalidate></form><div id="c-result" class="result"></div></div>`;
+    ON_PICK.company = o=>applyOccupation(o,true);
     if (PICK.company) ON_PICK.company(PICK.company);
+  }
+
+  // The engine treats a reported zero for 2842 as "general". For a seller
+  // who chose online sales (or does not know), only quote the source rules.
+  function reviewSales(o,x,box){
+    if(o.code!=='2842'||x.salesKind==='general'||(x.salesKind==='online'&&x.x_sales>0))return false;
+    showResult(box,`<div class="verdict warn" role="status"><b>${esc(t('seeBasis'))}</b></div>`+
+      items([o.prot.text,o.prot.company,o.prot.limit].map(text=>({status:'na',text})))+
+      `<a class="btn sm sec noprint" href="#check" data-act="use" data-code="2842" data-to="check">${esc(t('toChecklist'))}</a>`);
+    return true;
   }
   function runCompany() {
     const o = PICK.company; if (!o) return;
-    const r = Core.diagnoseCompany(o, collect($('#c-form')), ctx());
+    const x=collect($('#c-form'));
+    if(reviewSales(o,x,$('#c-result')))return;
+    const r = Core.diagnoseCompany(o,x,ctx());
     showResult($('#c-result'), `${verdictBox(r,t('companyNote'))}${assessmentItems(r.items)}
-      ${r.ratioSpecial ? `<details class="qa"><summary>고용비율 특례 보기</summary><ul class="list small">${r.ratioSpecial.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
-      <h3>${esc(t('docsEmployer'))}</h3>${docList(r.docs)}<p class="fine">준법·사회공헌 기업(모범납세자 표창, 일자리 으뜸기업 등)은 설립 관련 서류와 고용 필요성 입증서류가 간소화됩니다.</p>
+      ${r.ratioSpecial ? `<details class="qa"><summary>${esc(t('ratioExceptions'))}</summary><ul class="list small" lang="ko" dir="ltr">${r.ratioSpecial.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
+      <h3>${esc(t('docsEmployer'))}</h3>${docList(r.docs)}<p class="fine" lang="ko" dir="ltr">준법·사회공헌 기업(모범납세자 표창, 일자리 으뜸기업 등)은 설립 관련 서류와 고용 필요성 입증서류가 간소화됩니다.</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a></div>`);
   }
 
@@ -678,7 +797,7 @@
     const r = Core.diagnoseE74Company(collect($(formSel)), ctx());
     if (boxSel === '#calc-k-result') {
       const a = r.allow; const x = collect($(formSel)); const remain = a.allow - (Math.trunc(x.cur || 0)); const nw = Math.trunc(x.nw || 1);
-      showResult($(boxSel), `<div class="verdict ${remain >= nw ? 'ok' : 'bad'}" role="status"><b>허용 인원 최대 ${a.allow}명 → 추가 가능 ${Math.max(0, remain)}명 (신청 ${nw}명 ${remain >= nw ? '가능' : '초과'})</b><span class="small">산식: ${esc(a.basis)}</span></div>${items(r.items.slice(3))}`);
+      showResult($(boxSel),capVerdict(a,remain,nw)+items(r.items.slice(3)));
       return;
     }
     showResult($(boxSel), `${verdictBox(r,t('refOnly'), `직종 코드: ${r.job.code} ${r.job.name} · 업종 확인 서류: ${r.job.check}`)}${assessmentItems(r.items)}
@@ -708,7 +827,7 @@
 
   /* ---------------- 계산기 ---------------- */
   function staffHint(){
-    return t('countedStaff')+' E-1 – E-7-1·2·3 · '+t('omittedStaff')+' E-7-4, E-7-Y, E-8, E-9, E-10, H-2, F-2, F-4, F-5, F-6';
+    return t('countedStaff')+' E-1 – E-7-1, E-7-2, E-7-3 · '+t('omittedStaff')+' E-7-4, E-7-Y, E-8, E-9, E-10, H-2, F-2, F-4, F-5, F-6';
   }
   // The pilot’s ratio rows describe three different staff populations.
   // Do not subtract an E-1 … E-7-3 total from the shipbuilding or E-7-4 cap.
@@ -750,13 +869,13 @@
     const q=`<div class="quick-calculator">${ratioGroups.map(ratioForm).join('')}
       <p class="fine">${withCodes(t('ratioHint'))}</p>
     </div>`;
-    const o = `${picker('calc')}<form id="calc-o-form" class="noprint" hidden novalidate><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 12' })}${num('forn', '현재 고용 중인 E-7 등 외국인 수', { value: 0 })}${num('all', '상시근로자 수(내·외국인 전체)', { ph: '예: 25' })}${num('nw', '이번에 고용하려는 인원', { value: 1, min: 1 })}</div>${select('sp', '특례(해당 시)', SP_OPTS)}<div id="calc-o-extra"></div><button type="submit" class="btn">계산하기</button></form><div id="calc-o-result" class="result"></div>`;
+    const o = `${picker('calc')}<form id="calc-o-form" class="noprint" hidden novalidate></form><div id="calc-o-result" class="result"></div>`;
     const k = `<form id="calc-k-form" class="noprint" novalidate>${radios('ind', '업종', E74_IND, 'manu')}${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}${check('e9', '현재 E-9·E-10 외국인을 고용하고 있습니다(국민고용이 없어도 최소 1명, 특례 업종 2명)')}<input type="hidden" name="tax" value="1"><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 명부상 고용보험 3개월 이상 등재 국민' })}${num('cur', '현재 E-7-4 + E-7-4R 인원', { value: 0 })}${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력' })}${num('nw', '이번에 전환하려는 인원', { value: 1, min: 1 })}</div><button type="submit" class="btn">계산하기</button></form><div id="calc-k-result" class="result"></div>
       <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table>${DATA.E74.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div><p class="small muted">E-7-4와 E-7-4R을 함께 고용하는 기업은 지역특화형 기준을 적용하되, 인구감소지역·뿌리·농축어업에서 내국인 71명 초과 또는 인구감소관심지역 내국인 135명 이상 등 본 기준이 더 유리하면 본 기준을 적용합니다.</p></details>`;
     $('#p-calc').innerHTML = `<div class="card"><h2 id="h-calc">${esc(t('calcTitle'))}</h2><p class="lead small">${esc(t('calcLead'))}</p>
       ${seg('calc', STATE.calc, [['q', t('calcQ')], ['o', t('calcO')], ['k', t('calcK')]])}
       <div data-seg-calc="q"${STATE.calc === 'q' ? '' : ' hidden'}>${q}</div><div data-seg-calc="o"${STATE.calc === 'o' ? '' : ' hidden'}>${o}</div><div data-seg-calc="k"${STATE.calc === 'k' ? '' : ' hidden'}>${k}</div></div>`;
-    ON_PICK.calc = (oc) => { $('#calc-o-form').hidden = !oc; $('#calc-o-result').innerHTML = ''; if (oc) $('#calc-o-extra').innerHTML = occExtras(oc); };
+    ON_PICK.calc = o=>applyOccupation(o,false);
     if (PICK.calc) ON_PICK.calc(PICK.calc);
   }
   function quickCalc(changed) {
@@ -796,18 +915,28 @@
       <p class="fine">${esc(t('verifyIndustry'))}</p>`;
     }
   }
+  function capVerdict(r,remaining,requested){
+    const ok=remaining>=requested;
+    const count=n=>`<bdi>${esc(n)}${LANG==='ko'?'명':''}</bdi>`;
+    return `<div class="verdict ${ok?'ok':'bad'}" role="status">
+      <b>${esc(t(ok?'capWithin':'capOver'))}</b>
+      <span>${esc(t('hireLimit'))} ${count(r.allow)} · ${esc(t('moreStaff'))} ${count(Math.max(0,remaining))} · ${esc(t('requestCount'))} ${count(requested)}</span>
+      ${originalLine(r.basis)}
+    </div>`;
+  }
   function runCalcO() {
     const o = PICK.calc; if (!o) return; const x = collect($('#calc-o-form'));
+    if(reviewSales(o,x,$('#calc-o-result')))return;
     const r = Core.allowCalc(o, x); const p = o.prot || {}; const forn = Math.trunc(x.forn || 0), nw = Math.trunc(x.nw || 1);
     let h = '';
     if (r.allow == null) h += `<div class="verdict warn" role="status"><b>${esc(t('seeBasis'))}</b><span class="small" lang="ko" dir="ltr">${esc(r.basis)}</span></div>`;
-    else { const remain = r.allow - forn; h += `<div class="verdict ${remain >= nw ? 'ok' : 'bad'}" role="status"><b>허용 인원 최대 ${r.allow}명 → 추가 가능 ${Math.max(0, remain)}명 (신청 ${nw}명 ${remain >= nw ? '가능' : '초과'})</b><span class="small">산식: ${esc(r.basis)}</span></div>`; }
+    else h+=capVerdict(r,r.allow-forn,nw);
     const extra = [];
     if (p.limit) extra.push({ status: 'na', text: '직종 기준: ' + p.limit });
     if (p.company) extra.push({ status: 'warn', text: '업체요건도 함께 충족해야 합니다: ' + p.company });
-    if (p.apply && x.nat != null && x.nat < 5 && !Core.R.ownCalcCodes.includes(o.code)) extra.push({ status: 'warn', text: '국민 근로자 5명 미만: 내수 위주 업체는 원칙적으로 제한됩니다.' });
+    if (p.apply && x.nat != null && x.nat < 5 && !Core.R.companyRatioExemptCodes.includes(o.code) && !['fdi','startup','d27'].includes(x.sp)) extra.push({ status: 'warn', text: '국민 근로자 5명 미만: 내수 위주 업체는 원칙적으로 제한됩니다.' });
     if (p.apply && !Core.R.ownCalcCodes.includes(o.code)) extra.push({ status: 'na', text: DATA.COMMON.ratioExclude });
-    showResult($('#calc-o-result'), h + items(extra) + `<div class="row noprint"><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">기업 자가진단에서 전체 요건 확인</a></div>`);
+    showResult($('#calc-o-result'), h + items(extra) + `<div class="row noprint"><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('checkEmployer'))}</a></div>`);
   }
 
   /* ---------------- 체크리스트 ---------------- */
@@ -1006,11 +1135,11 @@
   };
   const resultFor=id=>document.getElementById(id.replace(/-form$/,'-result'));
   let refreshing=false;
-  function saveFields(root){
+  function saveFields(root,include=()=>true){
     const key=el=>[el.form?.id,el.name,el.type,
       /^(radio|checkbox)$/.test(el.type)?el.value:''].join('|');
     const controls=root=>$$('input[name]:not([type=hidden]),select[name],textarea[name]',root);
-    const entries=new Map(controls(root).map(el=>[key(el),{
+    const entries=new Map(controls(root).filter(include).map(el=>[key(el),{
       value:el.value,checked:el.checked,invalid:el.hasAttribute('aria-invalid')
     }]));
     return ()=>{
@@ -1055,6 +1184,7 @@
     }
     if(tab==='foreigner')syncWorkerFields();
     if(tab==='calc')quickCalc();
+    if(tab==='calc'||tab==='company')syncOccupationFields($(tab==='calc'?'#calc-o-form':'#c-form'));
     if(tab==='help' && faq){$('[data-faq]',page).value=faq;faqList();}
     for(const [id,submitted,message] of results){
       if(submitted && !ratesChanged)calculate[id]();
@@ -1189,6 +1319,7 @@
     if(el.form && (el.type==='radio'||el.type==='checkbox')){
       for(const field of $$('input[type=number][aria-invalid]',el.form))indicateIssue(field,numberIssue(field));
     }
+    if((id==='c-form'||id==='calc-o-form')&&['sp','s_small','salesKind'].includes(el.name))syncOccupationFields(el.form);
     if(id==='st-form')settingsMessage('');
     if(el.type==='number')displayWon(el);
     if(id==='f-form' && ['status','special'].includes(el.name))syncWorkerFields();
