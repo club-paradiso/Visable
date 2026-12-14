@@ -149,3 +149,69 @@ test('dark native controls and transient success feedback stay readable while ed
   await page.keyboard.press('Tab');
   await expect(page.locator('.toast-warning.show')).toHaveText('Check');
 });
+
+test('Back after correcting a filtered result restores the original reading and filter', async ({ page }) => {
+  const guide = await search(page, '이사했어요');
+  const filter = guide.locator('#sgMatches select');
+  await filter.selectOption('tool');
+  await guide.locator('[data-sg-action=edit]').click();
+  await guide.locator('#sgEditedTask').selectOption('card_reissue');
+  await guide.locator('#sgEditor button').click();
+  await expect(guide.locator('.sg-interp-proc')).toHaveText('외국인등록증 재발급');
+  await page.goBack();
+  await expect(filter).toHaveValue('tool');
+  await expect(guide.locator('.sg-interp-text')).toHaveText('체류지 변경 신고 문의로 이해했어요');
+  await expect(guide.locator('form#sgEditor')).toHaveCount(0);
+  await expect(page.locator('#q')).toHaveValue('이사했어요');
+  await page.goForward();
+  await expect(guide.locator('.sg-interp-proc')).toHaveText('외국인등록증 재발급');
+  await guide.locator('[data-sg-action=back]').first().click();
+  await expect(filter).toHaveValue('tool');
+});
+
+test('Back after switching code restores the documents in their own reading context', async ({ page }) => {
+  const guide = await search(page, 'D-2 연장');
+  const documents = guide.locator('#sgMatches [data-result=docs]');
+  await documents.click();
+  await expect(guide.locator('#sgDocsTitle')).toBeFocused();
+  await guide.locator('[data-sg-action=edit]').click();
+  await guide.locator('#sgEditedCode').fill('F-1-13');
+  await guide.locator('#sgEditor button').click();
+  await expect(guide.locator('.sg-interp-code')).toHaveText('F-1-13');
+  await expect(guide.locator('.sr-return')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify([location.href, history.state]))).not.toContain('F-1-13');
+  await guide.locator('[data-sg-action=back]').first().click();
+  await expect(guide.locator('.sg-interp-code')).toHaveText('D-2');
+  await expect(guide.locator('#sgDocsTitle')).toBeFocused();
+  await guide.locator('.sr-return').click();
+  await expect(documents).toBeFocused();
+});
+
+test('Back after successive corrections still works when tab writes are denied', async ({ page }) => {
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (...args) {
+      if (this === sessionStorage) throw new DOMException('Storage unavailable', 'QuotaExceededError');
+      return set.apply(this, args);
+    };
+  });
+  const guide = await search(page, '비자가 곧 끝나요');
+  for (const code of ['D-2', 'F-1-13']) {
+    await guide.locator('[data-sg-action=edit]').click();
+    await guide.locator('#sgEditedCode').fill(code);
+    await guide.locator('#sgEditor button').click();
+    await expect(guide.locator('.sg-interp-code')).toHaveText(code);
+    expect(
+      await page.evaluate(() => JSON.stringify([location.href, history.state, localStorage, sessionStorage])),
+    ).not.toContain(code);
+  }
+  await page.goBack();
+  await expect(guide.locator('.sg-interp-code')).toHaveText('D-2');
+  await page.goBack();
+  await expect(guide.locator('.sg-interp-text')).toHaveText('체류기간 연장 문의로 이해했어요');
+  await expect(guide.locator('.sg-interp-code')).toHaveCount(0);
+  await page.goForward();
+  await expect(guide.locator('.sg-interp-code')).toHaveText('D-2');
+  await page.goForward();
+  await expect(guide.locator('.sg-interp-code')).toHaveText('F-1-13');
+});

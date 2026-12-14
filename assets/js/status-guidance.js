@@ -2135,23 +2135,34 @@
     }
     return 'visable.sg.v2.' + key;
   }
+  // Match the search router's same-page fallback if tab storage is blocked.
+  // Only validated answers and fixed UI flags belong here, never field drafts.
+  var unsavedGuides = new Map();
   function saveState() {
     try {
       var key = storageKey(state.query, true);
       if (!key) return;
       state.entryKey = history.state?.sgKey;
-      sessionStorage.setItem(key, JSON.stringify(Object.assign(snapshot(), {
+      var saved = JSON.stringify(Object.assign(snapshot(), {
         history: state.history.slice(-24), office: state.office || null, fullOpen: !!state.fullOpen, at: Date.now()
-      })));
-    } catch (e) { /* memory-only when tab storage is unavailable */ }
+      }));
+      unsavedGuides.delete(key);
+      try {
+        sessionStorage.setItem(key, saved);
+      } catch (e) {
+        unsavedGuides.set(key, saved);
+        if (unsavedGuides.size > 10) unsavedGuides.delete(unsavedGuides.keys().next().value);
+      }
+    } catch (e) { /* guide remains usable without a history key */ }
   }
   function restoreState(q) {
     try {
       var key = storageKey(q, false);
       if (!key) return null;
-      var raw = sessionStorage.getItem(key);
+      var raw = unsavedGuides.get(key) || sessionStorage.getItem(key);
       var saved = raw && JSON.parse(raw);
       if (!saved || !Number.isFinite(saved.at) || saved.at > Date.now() || Date.now() - saved.at >= 1800000) {
+        unsavedGuides.delete(key);
         sessionStorage.removeItem(key);
         return null;
       }
@@ -2166,6 +2177,22 @@
     } catch (e) { return null; }
   }
   function snapshot() { return { answers: JSON.parse(JSON.stringify(state.answers)), procedure: state.procedure, status: state.status, variant: state.variant || null, askStatus: !!state.askStatus }; }
+
+  // Every confirmed correction owns a new, opaque answer key. Browser
+  // Back restores the previous reading, including a filter or open section.
+  // Later questions are still local steps inside the new history entry.
+  function beginGuideDetail() {
+    if (!state.entryKey || history.state?.sgKey !== state.entryKey) return;
+    try {
+      var next = Object.assign({}, history.state, {sgDetail:true});
+      ['sgKey','sgPanel','sgY','sgGroup','sgMore','sgRow','sgRead','sgResult','sgResultY','sgFilter'].forEach(function (k) {
+        delete next[k];
+      });
+      history.pushState(next,'');
+      state.history = [];
+      state.readingPart = state.openPart = null;
+    } catch (e) { /* retain local Back if pushState is unavailable */ }
+  }
 
   var lastKind = null;
   // Procedure-first results and the legacy per-status list below them.
@@ -2638,15 +2665,7 @@
     if (!state) return;
     if (action === 'answer') {
       var dim = btn.getAttribute('data-sg-dim'); var val = btn.getAttribute('data-sg-value');
-      // Let browser Back return to this result list. Keep the public code
-      // or opaque search key. Each child gets a fresh, tab-scoped answer key.
-      if (dim === '__procedure' && btn.closest('.sb') && state.entryKey) {
-        try {
-          var child = Object.assign({},history.state,{sgDetail:true});
-          ['sgKey','sgPanel','sgY','sgGroup','sgMore','sgRow'].forEach(function (k) { delete child[k]; });
-          history.pushState(child,'');
-        } catch (e) { /* on-page back remains available */ }
-      }
+      if (dim === '__procedure' && btn.closest('.sb')) beginGuideDetail();
       state.history.push(snapshot());
       state.variant = null;
       if (dim === '__procedure') state.procedure = val;
@@ -2789,6 +2808,7 @@
       // A single submit commits both edits. An invalid explicit code must
       // never fall through to the procedure-only result.
       if (pid && !correctionTasks(bundle, effectiveStatus(state), effectiveProcedure(state)).includes(pid)) return;
+      if (task) beginGuideDetail();
       state.history.push(snapshot());
       if (pid) state.procedure = pid;
       if (n) state.status = n;
