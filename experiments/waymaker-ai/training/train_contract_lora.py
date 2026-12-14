@@ -46,6 +46,7 @@ sys.path.insert(0, str(ROOT / "training"))
 import contract_sft
 import contract_sft_disjoint
 import contract_sft_m014
+import contract_sft_m015
 import model_adapters
 from waymaker_ai import candidates
 
@@ -110,7 +111,7 @@ def gates(args, config: dict) -> dict:
                           "(owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.")
         if adapter.key not in auth["approved_models"]:
             raise Refused(f"The recorded approval does not cover {adapter.key}")
-    data = {"disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "suite": contract_sft}[getattr(args, "dataset", "disjoint")]
+    data = {"disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "m015": contract_sft_m015, "suite": contract_sft}[getattr(args, "dataset", "disjoint")]
     different = data.check()
     if different:
         raise Refused(f"Dataset files differ from a fresh build: {different}. Rebuild with the dataset's build command.")
@@ -516,9 +517,9 @@ def main(argv=None) -> int:
     parser.add_argument("--stop-after", type=int, help="stop after this step as a cut-off session would (tests of --resume)")
     parser.add_argument("--paid-endpoint", help="always refused")
     parser.add_argument("--save-every", type=int, help="override the config's checkpoint interval (a 20-step smoke run needs one below 20)")
-    parser.add_argument("--dataset", default="disjoint", choices=("disjoint", "m014", "suite"),
+    parser.add_argument("--dataset", default="disjoint", choices=("disjoint", "m014", "m015", "suite"),
                         help="disjoint: no question family in two splits (default); m014: also without look-alikes of the evaluation "
-                             "questions (Mission 014); suite: the v18 split by suite")
+                             "questions (Mission 014); m015: m014 plus injection cases (Mission 014 follow-up); suite: the v18 split by suite")
     args = parser.parse_args(argv)
     try:
         if args.paid_endpoint:
