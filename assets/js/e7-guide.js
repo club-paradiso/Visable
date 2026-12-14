@@ -18,7 +18,11 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const ctx = () => ({ data: DATA, base: BASE, today: today() });
-  const storage = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } } };
+  const storage = {
+    get(k){try{return localStorage.getItem(k);}catch{return null;}},
+    set(k,v){try{localStorage.setItem(k,v);return true;}catch{return false;}},
+    del(k){try{localStorage.removeItem(k);return true;}catch{return false;}}
+  };
 
   const dictionary = window.VisableE7Copy;
   const t = (key, vars) => {
@@ -54,7 +58,7 @@
   }
   function num(name, label, opts) {
     const id = nid(name); opts = opts || {};
-    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${esc(opts.hint)}</span>` : ''}</label><input type="number" inputmode="decimal" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${opts.step ?? 1}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></div>`;
+    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${esc(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></div>`;
   }
   const check = (name, label, opts) => { opts = opts || {}; return `<label class="check"><input type="checkbox" name="${name}"${opts.value ? ` value="${esc(opts.value)}"` : ''}${opts.checked ? ' checked' : ''}${opts.disabled ? ' disabled' : ''}><span>${label}</span></label>`; };
   function select(name, label, opts, hint) {
@@ -75,9 +79,101 @@
     });
     return x;
   }
+  // The engine deliberately accepts missing operands for backwards
+  // compatibility. On screen, distinguish a blank count from a reported zero.
+  const wholeNumbers=new Set([
+    'nat','forn','cur','nw','all','qnat','qfor','r_nat','d_nat','m_cnt','x_all','age','minWageHour'
+  ]);
+  const thresholdKeys=['gniPrev','wageE71','wageE72','wageE74','wageE74Agri','minWageHour'];
+  function needsNumber(el){
+    const form=el.form, name=el.name;
+    if(!form)return name==='qfor'||name==='qnat';
+    const id=form.id;
+    if(id==='st-form')return true;
+    if(id==='f-form')return false;
+    if(id==='k-form')return (name==='stay'&&!form.elements.nonmetro.checked)||name==='tenure';
+    if(['nw','cur','forn'].includes(name))return true;
+    if(id==='kc-form'||id==='calc-k-form'){
+      return name===(form.elements.ind.value==='const'?'constAmt':'nat');
+    }
+    const occupation=PICK[id==='c-form'?'company':'calc'];
+    if(!occupation)return false;
+    if(name==='all')return ['2351','2395'].includes(occupation.code);
+    if(name==='nat'){
+      if(Core.R.ownCalcCodes.includes(occupation.code))return false;
+      if(id==='calc-o-form' && ['2832','44213','3612','S3612','3620','7103','76231','6301','1512'].includes(occupation.code))return false;
+      if(occupation.code==='2351'||(occupation.code==='2842'&&form.elements.x_sales.valueAsNumber>0))return false;
+      if(Core.R.gni80Codes.includes(occupation.code))return !form.elements.s_small?.checked;
+      return occupation.prot?.apply ||
+      ['2395','295','S71032','S85411','S8417','S75104','S85513','42210'].includes(occupation.code);
+    }
+    if(name==='s_sales')return form.elements.s_small?.checked;
+    if(occupation.code==='2842' && (name==='x_sales'||name==='x_all')){
+      return name==='x_sales'?form.elements.x_all.value!=='':form.elements.x_sales.valueAsNumber>0;
+    }
+    return /^(?:r_|d_|t_|h_|m_|x_)/.test(name);
+  }
+  function numberIssue(el){
+    const n=el.name, whole=wholeNumbers.has(n);
+    if(el.validity.badInput)return whole?'wholeError':'numberError';
+    if(el.value==='')return needsNumber(el)?'required':'';
+    const value=el.valueAsNumber;
+    if(!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER / 10000)return 'outOfRange';
+    if(n==='stay' && (value<0||value>10))return 'stayRange';
+    if(n==='nw' && (!Number.isInteger(value)||value<1))return 'oneOrMore';
+    if(thresholdKeys.includes(n) && value<=0)return 'aboveZero';
+    if(whole && (value<0||!Number.isInteger(value)))return 'wholeError';
+    return value<0?'numberError':'';
+  }
+  function indicateIssue(el,key){
+    const box=el.closest('.field');
+    let message=$('.field-error',box);
+    if(!key){
+      message?.remove();
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+      return;
+    }
+    if(!message){
+      message=document.createElement('p');
+      message.id=el.id+'-error';
+      message.className='field-error';
+      box.append(message);
+    }
+    message.textContent=t(key);
+    el.setAttribute('aria-invalid','true');
+    el.setAttribute('aria-describedby',message.id);
+  }
+  function hasResponse(form){
+    if(!['f-form','c-form'].includes(form.id))return true;
+    return $$('input,select',form).some(el=>{
+      if(el.disabled || el.closest('[hidden]'))return false;
+      if(el.type==='number')return el.value!=='' && el.value!==el.defaultValue;
+      if(el.tagName==='SELECT')return el.selectedIndex>0;
+      if(el.type==='radio')return el.checked && el.value!=='unknown' && !el.defaultChecked;
+      return el.type==='checkbox' && el.checked;
+    });
+  }
+  function validNumbers(form){
+    let first=null;
+    for(const el of $$('input[type="number"]',form)){
+      const key=numberIssue(el);
+      indicateIssue(el,key);
+      if(key && !first)first=el;
+    }
+    if(first){
+      first.focus({preventScroll:true});
+      first.closest('.field').scrollIntoView({block:'center'});
+      return false;
+    }
+    return true;
+  }
+
   function showResult(box, html) {
+    delete box.dataset.message;
     box.innerHTML = html;
-    const h = $('.verdict', box); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    if(refreshing)return;
+    const h = $('[role="note"],.verdict', box); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
   const verdictBox = (r, extra) => `<div class="verdict ${r.cls}" role="status"><b>${esc(r.title)}</b><span class="small">${esc(extra || t('refOnly'))}</span></div>`;
@@ -371,7 +467,7 @@
         <fieldset><legend>해당되는 특별요건이 있으면 모두 선택하세요</legend>${sp}</fieldset>
         <div id="f-own" hidden></div>
         ${num('wage', '제시받은 연봉(세전, 만원)', { ph: '예: 3300', hint: '기본급·수당 등 총액' })}
-        ${select('status', '현재 체류자격', [['abroad', '해외 체류 중(사증 발급 신청)'], ['d2', '유학(D-2)·구직(D-10) 등 변경 가능 자격'], ['e7', '특정활동(E-7)'], ['short', '단기(B·C계열)'], ['e9', '기술연수(D-3)·계절근로(E-8)·비전문취업(E-9)·선원취업(E-10)·기타(G-1)']], '국내 체류 중인 경우')}
+        ${select('status', '현재 체류자격', [['unknown',t('unsure')],['abroad', '해외 체류 중(사증 발급 신청)'], ['d2', '유학(D-2)·구직(D-10) 등 변경 가능 자격'], ['e7', '특정활동(E-7)'], ['short', '단기(B·C계열)'], ['e9', '기술연수(D-3)·계절근로(E-8)·비전문취업(E-9)·선원취업(E-10)·기타(G-1)']], '국내 체류 중인 경우')}
         <button type="submit" class="btn">${esc(t('run'))}</button>
       </form><div id="f-result" class="result"></div></div>`;
     ON_PICK.foreigner = (o) => {
@@ -385,8 +481,10 @@
   }
   function runForeigner() {
     const o = PICK.foreigner; if (!o) return;
-    const r = Core.diagnoseForeigner(o, collect($('#f-form')), ctx());
-    showResult($('#f-result'), `${verdictBox(r, '판정은 입력한 내용만으로 계산한 참고 결과입니다. 기업 요건(고용허용 인원·업체요건)은 기업 자가진단에서 따로 확인하세요.')}${items(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine">${r.docsNote.map(esc).join(' ')}</p>
+    const input=collect($('#f-form'));
+    const r = Core.diagnoseForeigner(o, input, ctx());
+    const note=input.status==='unknown'?`<p class="banner" role="note">${esc(t('statusNotChecked'))}</p>`:'';
+    showResult($('#f-result'), `${note}${verdictBox(r, '판정은 입력한 내용만으로 계산한 참고 결과입니다. 기업 요건(고용허용 인원·업체요건)은 기업 자가진단에서 따로 확인하세요.')}${items(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine">${r.docsNote.map(esc).join(' ')}</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a></div>`);
   }
 
@@ -407,8 +505,9 @@
   function renderCompany() {
     $('#p-company').innerHTML = `<div class="card"><h2 id="h-company">${esc(t('cTitle'))}</h2><p class="lead small">${esc(t('cLead'))}</p>${picker('company')}
       <form id="c-form" class="noprint" hidden novalidate>
+        <p class="fine">${esc(t('unchecked'))}</p>
         <h3>① 공통 요건</h3>${check('tax', '세금(국세·지방세·관세) 체납이 없습니다')}${check('noBan', '불법고용 등으로 사증발급인정서 발급이 제한된 사실이 없습니다')}${check('m3', '개업(고용보험 가입) 후 3개월이 지났고 고용보험 가입자명부를 제출할 수 있습니다')}
-        <h3>② 고용 현황</h3>${companyCounts()}${radios('dom', '회사 성격', [['export', '수출·해외사업 등 외부 매출 비중이 있음'], ['dom', '내수 위주']], 'export')}
+        <h3>② 고용 현황</h3>${companyCounts()}${radios('dom', '회사 성격', [['export', '수출·해외사업 등 외부 매출 비중이 있음'], ['dom', '내수 위주'], ['unknown',t('unsure')]], 'unknown')}
         <div id="c-extra"></div>
         <h3>③ 직종별 업체요건</h3><div id="c-req"></div>
         <h3>④ 임금</h3>${num('wage', '제시 연봉(세전, 만원)', { ph: '예: 3300' })}${check('sme', '중소기업·벤처기업·비수도권 중견기업 확인서가 있습니다(GNI 80% 직종은 3년간 70% 적용 가능)')}${check('hours', '고용계약서에 1일·월 근무시간과 급여총액을 명시했습니다(시급·월급 모두 최저임금 이상)')}
@@ -439,7 +538,7 @@
   const E74_IND = [['root', '뿌리산업체'], ['agri', '농림축산어업체'], ['manu', '일반 제조업체'], ['const', '건설업체'], ['ship', '조선업(일반제조업)'], ['sea', '내항정기여객(화물) 운송사업체']];
   function renderE74() {
     const E = DATA.E74; const waiver = Core.TIME_LIMITS.e74KoreanWaiver; const waiverOn = Core.isActive('e74KoreanWaiver', today());
-    const f = `<form id="k-form" class="noprint" novalidate>
+    const f = `<form id="k-form" class="noprint" novalidate><p class="fine">${esc(t('unchecked'))}</p>
       <h3>① 기본 요건</h3>
       ${num('stay', '최근 10년 동안 E-9·E-10·H-2로 체류한 기간(합산, 년)', { step: 0.1, ph: '예: 4.5' })}
       ${check('nonmetro', '비수도권(서울·경기·인천 제외)에서 3년 이상 체류 중이고 광역지자체 추천을 받았습니다(4년 미만이어도 가능)')}
@@ -459,7 +558,7 @@
       <div class="grid2">${E.penalty.map((p) => select('pen_' + p.k, p.t, [['0', '없음'], ['1', `1회(−${p.s[0]})`], ['2', `2회(−${p.s[1]})`], ['3', `3회 이상(−${p.s[2]})`]])).join('')}</div>
       <h3>⑤ 제외 대상 확인</h3>${E.exclude.map((e, i) => check('exclude', esc(e), { value: String(i) }).replace('<input', '<input data-multi')).join('')}
       <button type="submit" class="btn">점수 계산 및 결과 보기</button></form><div id="k-result" class="result"></div>`;
-    const c = `<form id="kc-form" class="noprint" novalidate>
+    const c = `<form id="kc-form" class="noprint" novalidate><p class="fine">${esc(t('unchecked'))}</p>
       ${radios('ind', '업종', E74_IND, 'manu')}
       ${check('e9', '신청일 현재 E-9·E-10·H-2 외국인을 1명 이상 정상 고용 중입니다(E-9 등이 E-7-4로 바뀌어 현재 없게 된 경우 포함)')}
       ${check('tax', '세금(국세·지방세·관세) 체납이 없고 불법고용 등 제한 사유가 없습니다')}
@@ -477,7 +576,9 @@
     const x = collect($('#k-form')); x.penalty = {}; DATA.E74.penalty.forEach((p) => { x.penalty[p.k] = x['pen_' + p.k]; });
     x.exclude = (x.exclude || []).map(Number);
     const r = Core.diagnoseE74(x, ctx()); const s = r.score;
-    showResult($('#k-result'), `${verdictBox(r, '참고용 계산 결과입니다. 실제 점수는 제출 서류를 기준으로 확인되며, 쿼터 소진 시 마감될 수 있습니다.')}
+    const partial=['inc1','inc2','age','cwage','cterm'].some(key=>x[key]==null);
+    const note=partial?`<p class="banner" role="note">${esc(t('incompleteScore'))}</p>`:'';
+    showResult($('#k-result'), `${note}${verdictBox(r, '참고용 계산 결과입니다. 실제 점수는 제출 서류를 기준으로 확인되며, 쿼터 소진 시 마감될 수 있습니다.')}
       <div class="score"><div><b>${s.income}</b><span>평균소득(최대 120)</span></div><div><b>${s.korean}</b><span>한국어(최대 120)</span></div><div><b>${s.age}</b><span>나이(최대 60)</span></div><div><b>+${s.bonus}</b><span>가점</span></div><div><b>−${s.penalty}</b><span>감점</span></div><div class="total"><b>${s.total}</b><span>총점 / 기준 ${s.need}</span></div></div>
       ${items(r.items)}<h3>제출 서류(기본)</h3>${docList(DATA.E74.docsBasic)}<h3>추가 서류(해당자)</h3>${docList(DATA.E74.docsExtra)}
       <p class="fine">수수료: 체류자격 변경 10만원(전자민원 감면 가능), 체류기간 연장 6만원. 신청은 하이코리아 전자민원(평일 07~22시)으로 하며, 출생연도 끝자리에 따른 요일(${DATA.E74.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' · ')})에 신청합니다. 허가 시 체류기간은 고용계약기간 + 1개월(최대 2년 1개월)입니다.</p>
@@ -520,7 +621,7 @@
     const q = `<div class="grid2">${num('qnat', '국민고용인원', { ph: '예: 23', hint: '고용보험 3개월 이상 등재 + 최저임금 이상 국민 근로자 수' })}${num('qfor', '현재 고용 중인 외국인 수', { value: 0, hint: 'E-1~E-7-1·2·3 (E-7-4·E-9·E-10·H-2·F계열 제외)' })}</div><div id="q-result" aria-live="polite"></div>
       <p class="fine">※ 비율 계산값은 소수점 첫째 자리가 4 이하면 버리고 5 이상이면 올립니다(E-7-1·2·3). E-7-4는 소수점을 올림합니다. 직종별로 인원 상한이나 별도 산식이 있으면 ‘직종별 계산’을 이용하세요.</p>`;
     const o = `${picker('calc')}<form id="calc-o-form" class="noprint" hidden novalidate><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 12' })}${num('forn', '현재 고용 중인 E-7 등 외국인 수', { value: 0 })}${num('all', '상시근로자 수(내·외국인 전체)', { ph: '예: 25' })}${num('nw', '이번에 고용하려는 인원', { value: 1, min: 1 })}</div>${select('sp', '특례(해당 시)', SP_OPTS)}<div id="calc-o-extra"></div><button type="submit" class="btn">계산하기</button></form><div id="calc-o-result" class="result"></div>`;
-    const k = `<form id="calc-k-form" class="noprint" novalidate>${radios('ind', '업종', E74_IND, 'manu')}${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}${check('e9', '현재 E-9·E-10 외국인을 고용하고 있습니다(국민고용이 없어도 최소 1명, 특례 업종 2명)', { checked: true })}<input type="hidden" name="tax" value="1"><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 명부상 고용보험 3개월 이상 등재 국민' })}${num('cur', '현재 E-7-4 + E-7-4R 인원', { value: 0 })}${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력' })}${num('nw', '이번에 전환하려는 인원', { value: 1, min: 1 })}</div><button type="submit" class="btn">계산하기</button></form><div id="calc-k-result" class="result"></div>
+    const k = `<form id="calc-k-form" class="noprint" novalidate>${radios('ind', '업종', E74_IND, 'manu')}${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}${check('e9', '현재 E-9·E-10 외국인을 고용하고 있습니다(국민고용이 없어도 최소 1명, 특례 업종 2명)')}<input type="hidden" name="tax" value="1"><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 명부상 고용보험 3개월 이상 등재 국민' })}${num('cur', '현재 E-7-4 + E-7-4R 인원', { value: 0 })}${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력' })}${num('nw', '이번에 전환하려는 인원', { value: 1, min: 1 })}</div><button type="submit" class="btn">계산하기</button></form><div id="calc-k-result" class="result"></div>
       <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table>${DATA.E74.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div><p class="small muted">E-7-4와 E-7-4R을 함께 고용하는 기업은 지역특화형 기준을 적용하되, 인구감소지역·뿌리·농축어업에서 내국인 71명 초과 또는 인구감소관심지역 내국인 135명 이상 등 본 기준이 더 유리하면 본 기준을 적용합니다.</p></details>`;
     $('#p-calc').innerHTML = `<div class="card"><h2 id="h-calc">${esc(t('calcTitle'))}</h2><p class="lead small">회사가 고용할 수 있는 외국인 인원을 직종별 기준으로 계산합니다. 결과는 참고용이며, 실제 허용 인원은 제출 서류를 기준으로 확인됩니다.</p>
       ${seg('calc', STATE.calc, [['q', t('calcQ')], ['o', t('calcO')], ['k', t('calcK')]])}
@@ -529,7 +630,13 @@
     if (PICK.calc) ON_PICK.calc(PICK.calc);
   }
   function quickCalc() {
-    const nat = parseFloat($('[name="qnat"]').value), forn = parseFloat($('[name="qfor"]').value);
+    const staff=$('[name="qnat"]'), other=$('[name="qfor"]');
+    const staffIssue=staff.value===''&&!staff.validity.badInput?'':numberIssue(staff);
+    const otherIssue=numberIssue(other);
+    indicateIssue(staff,staffIssue);
+    indicateIssue(other,otherIssue);
+    if(staffIssue||otherIssue){$('#q-result').replaceChildren();return;}
+    const nat=staff.valueAsNumber, forn=other.valueAsNumber;
     const r = Core.quickRatios(Number.isFinite(nat) ? nat : null, Number.isFinite(forn) ? forn : 0); const box = $('#q-result');
     if (!r) { box.innerHTML = ''; return; }
     box.innerHTML = `<div class="tbl-wrap"><table><tr><th scope="col">기준</th><th scope="col" class="n">비율</th><th scope="col" class="n">허용</th><th scope="col" class="n">추가 가능</th></tr>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td class="n">${x.pct}%${x.mode === 'ceil' ? ' 올림' : ''}</td><td class="n"><b>${x.allow}명</b></td><td class="n">${x.remain}명</td></tr>`).join('')}</table></div>${r.lowNat ? '<div class="verdict warn"><b>국민 근로자가 5명 미만입니다.</b><span class="small">국민고용 보호 직종은 내수 위주 업체인 경우 원칙적으로 초청이 제한됩니다(외투·벤처·창업 초기 등 특례 제외).</span></div>' : ''}`;
@@ -538,7 +645,7 @@
     const o = PICK.calc; if (!o) return; const x = collect($('#calc-o-form'));
     const r = Core.allowCalc(o, x); const p = o.prot || {}; const forn = Math.trunc(x.forn || 0), nw = Math.trunc(x.nw || 1);
     let h = '';
-    if (r.allow == null) h += `<div class="verdict ok" role="status"><b>인원 제한 없음</b><span class="small">${esc(r.basis)}</span></div>`;
+    if (r.allow == null) h += `<div class="verdict warn" role="status"><b>${esc(t('seeBasis'))}</b><span class="small" lang="ko" dir="ltr">${esc(r.basis)}</span></div>`;
     else { const remain = r.allow - forn; h += `<div class="verdict ${remain >= nw ? 'ok' : 'bad'}" role="status"><b>허용 인원 최대 ${r.allow}명 → 추가 가능 ${Math.max(0, remain)}명 (신청 ${nw}명 ${remain >= nw ? '가능' : '초과'})</b><span class="small">산식: ${esc(r.basis)}</span></div>`; }
     const extra = [];
     if (p.limit) extra.push({ status: 'na', text: '직종 기준: ' + p.limit });
@@ -734,40 +841,132 @@
     const key = { occ: 'occ', foreigner: 'foreigner', company: 'company', check: 'check', calc: 'calc' }[tab];
     if (code && key && occBy(code) && (!PICK[key] || PICK[key].code !== code)) setPick(key, code);
   }
-  function rerenderAll() { Object.keys(rendered).forEach((k) => { rendered[k] = false; }); renderBanners(); renderSettings(); route(false); }
-
-  // Inputs stay in this document only. Never save wages, employers or
-  // personal circumstances in storage, links or analytics on language change.
-  function changeLanguage() {
-    renderBanners();
-    for(const tab of TABS){
-      if(!rendered[tab])continue;
-      const page=$('#p-'+tab);
-      const fields=$$('input[name],select[name],textarea[name]',page).map(el=>({
-        name:el.name,value:el.value,type:el.type,checked:el.checked
-      }));
-      const searches=$$('[data-q]',page).map(el=>[el.dataset.q,el.value,el.closest('[data-picker]').dataset.groupFilter]);
-      const checked=$$('.cl .ci input',page).map(el=>el.checked && el.parentElement.textContent);
-      RENDER[tab]();
-      $$('input[name],select[name],textarea[name]',page).forEach(el=>{
-        const choice=el.type==='radio'||el.type==='checkbox';
-        const saved=fields.find(f=>f.name===el.name && f.type===el.type && (!choice || f.value===el.value));
-        if(!saved)return;
-        if(choice)el.checked=saved.checked;else el.value=saved.value;
-      });
-      searches.forEach(([key,q,g])=>{
-        const el=$('[data-q="'+key+'"]',page);
-        if(el){el.value=q;filterList(key,q,g);}
-      });
-      if(tab==='check'){
-        buildCL();
-        $$('.cl .ci input',page).forEach((el,index)=>{el.checked=checked[index]===el.parentElement.textContent;});
-        $('.cl',page)?.dispatchEvent(new Event('change'));
+  const calculate={
+    'f-form':runForeigner,
+    'c-form':runCompany,
+    'k-form':runE74,
+    'kc-form':()=>runE74C('#kc-form','#kc-result'),
+    'calc-k-form':()=>runE74C('#calc-k-form','#calc-k-result'),
+    'calc-o-form':runCalcO
+  };
+  const resultFor=id=>document.getElementById(id.replace(/-form$/,'-result'));
+  let refreshing=false;
+  function saveFields(root){
+    const key=el=>[el.form?.id,el.name,el.type,
+      /^(radio|checkbox)$/.test(el.type)?el.value:''].join('|');
+    const controls=root=>$$('input[name]:not([type=hidden]),select[name],textarea[name]',root);
+    const entries=new Map(controls(root).map(el=>[key(el),{
+      value:el.value,checked:el.checked,invalid:el.hasAttribute('aria-invalid')
+    }]));
+    return ()=>{
+      const invalid=[];
+      for(const el of controls(root)){
+        const field=entries.get(key(el));
+        if(!field)continue;
+        if(el.type==='checkbox'||el.type==='radio')el.checked=field.checked;
+        else el.value=field.value;
+        if(field.invalid)invalid.push(el);
       }
-      if(tab==='calc')quickCalc();
+      for(const el of invalid)indicateIssue(el,numberIssue(el));
+    };
+  }
+  // Snapshot only in memory for this synchronous re-render. Identical field
+  // names in different calculator forms must never overwrite each other.
+  function refreshPage(tab,ratesChanged){
+    const page=$('#p-'+tab);
+    const restore=saveFields(page);
+    const searches=$$('[data-q]',page).map(el=>[el.dataset.q,el.value,el.closest('[data-picker]').dataset.groupFilter]);
+    const checked=$$('.cl .ci input',page).map(el=>el.checked && el.parentElement.textContent);
+    const faq=$('[data-faq]',page)?.value;
+    const open=$$('details',page).map(el=>el.open);
+    const results=$$('form',page).filter(form=>calculate[form.id]).map(form=>{
+      const old=resultFor(form.id);
+      return [form.id,!!old?.children.length,old?.textContent && old.dataset.message];
+    });
+    RENDER[tab]();
+    restore();
+    for(const [key,q,g] of searches){
+      const el=$('[data-q="'+key+'"]',page);
+      if(el){el.value=q;filterList(key,q,g);}
     }
-    // The bookmark may name an occupation the user has since changed.
-    show(location.hash.slice(1).split('?')[0],false);
+    if(tab==='check'){
+      buildCL();
+      $$('.cl .ci input',page).forEach((el,index)=>{
+        // Never mark a requirement that has changed under a new threshold.
+        el.checked=Boolean(checked[index]) && (!ratesChanged||checked[index]===el.parentElement.textContent);
+      });
+      $('.cl',page)?.dispatchEvent(new Event('change'));
+    }
+    if(tab==='calc')quickCalc();
+    if(tab==='help' && faq){$('[data-faq]',page).value=faq;faqList();}
+    for(const [id,submitted,message] of results){
+      if(submitted && !ratesChanged)calculate[id]();
+      else if(submitted||message)invalidate(resultFor(id),ratesChanged?'changedRates':message);
+    }
+    $$('details',page).forEach((el,i)=>{if(i<open.length)el.open=open[i];});
+  }
+  function refreshGuide(ratesChanged=false) {
+    refreshing=true;
+    try{
+      const restore=!ratesChanged && saveFields($('#settingsBody'));
+      const notice=$('#st-msg')?.dataset.message;
+      renderBanners();
+      renderSettings();
+      if(restore){
+        restore();
+        if(notice)settingsMessage(notice);
+      }
+      for(const tab of TABS)if(rendered[tab])refreshPage(tab,ratesChanged);
+      // A bookmark may name an occupation the user has since changed.
+      show(location.hash.slice(1).split('?')[0],false);
+    } finally {refreshing=false;}
+  }
+  function invalidate(box,key){
+    box.dataset.message=key;
+    box.textContent=t(key);
+  }
+  function settingsMessage(key){
+    const target=$('#st-msg');
+    if(key)target.dataset.message=key;
+    else delete target.dataset.message;
+    target.textContent=key?t(key):'';
+  }
+  function updateThresholds(reset,trigger){
+    const settings=$('#settings');
+    let saved=null;
+    if(!reset){
+      const fields=collect($('#st-form'));
+      const values=Object.fromEntries(thresholdKeys.map(k=>[k,fields[k]]));
+      values.wageE73=values.wageE72;
+      saved={basis:DATA._provenance.snapshot_sha256,values};
+    }
+    const success=reset?storage.del(LS_BASE):storage.set(LS_BASE,JSON.stringify(saved));
+    if(!success){
+      settingsMessage('saveFailed');
+      if(!settings.contains(trigger)){
+        const message=document.createElement('div');
+        message.className='banner';
+        message.role='alert';
+        message.dataset.thresholdError='';
+        message.textContent=t('saveFailed');
+        $('[data-threshold-error]')?.remove();
+        $('#banners').prepend(message);
+      }
+      return;
+    }
+    const next=Core.resolveBase(DATA,saved);
+    const changed=Object.keys(next.base).some(k=>next.base[k]!==BASE[k]);
+    BASE=next.base;
+    OVERRIDDEN=next.overridden;
+    const fromFooter=settings.contains(trigger);
+    if(changed)refreshGuide(true);
+    else{renderBanners();renderSettings();}
+    settingsMessage(reset?'defaultSaved':'saved');
+    const focus=fromFooter?$('#st-msg'):$('#tabs [aria-current=page]');
+    focus.setAttribute('tabindex','-1');
+    focus.focus({preventScroll:true});
+    focus.scrollIntoView({block:'nearest'});
+    if(!fromFooter)focus.removeAttribute('tabindex');
   }
   document.addEventListener('keydown',e=>{
     if(!e.target.dataset.q || e.isComposing || e.keyCode===229 || !['Enter','ArrowDown'].includes(e.key))return;
@@ -804,30 +1003,37 @@
     else if (act === 'print') { if (!$('#cl-out .cl')) return; window.print(); }
     else if (act === 'cl-e74') { e.preventDefault(); location.hash = 'check'; setTimeout(() => { const r = $('#cl-form [name="type"][value="e74"]'); if (r) { r.checked = true; buildCL(); } }, 0); }
     else if (act === 'faqcat') { STATE.faqCat = el.dataset.c; $$('[data-act="faqcat"]').forEach((b) => { const on = b.dataset.c === STATE.faqCat; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('sec', !on); }); faqList(); }
-    else if (act === 'reset-base') { storage.del(LS_BASE); BASE = Core.resolveBase(DATA, null).base; OVERRIDDEN = false; rerenderAll(); }
+    else if (act === 'reset-base') updateThresholds(true,el);
   });
-  document.addEventListener('submit', (e) => {
-    const id = e.target.id; e.preventDefault();
-    if (id === 'f-form') runForeigner();
-    else if (id === 'c-form') runCompany();
-    else if (id === 'k-form') runE74();
-    else if (id === 'kc-form') runE74C('#kc-form', '#kc-result');
-    else if (id === 'calc-k-form') runE74C('#calc-k-form', '#calc-k-result');
-    else if (id === 'calc-o-form') runCalcO();
-    else if (id === 'st-form') {
-      const x = collect(e.target); const values = {};
-      ['gniPrev', 'wageE71', 'wageE72', 'wageE74', 'wageE74Agri', 'minWageHour'].forEach((k) => { if (x[k] != null && x[k] > 0) values[k] = x[k]; });
-      if (values.wageE72) values.wageE73 = values.wageE72;
-      storage.set(LS_BASE, JSON.stringify({ basis: DATA._provenance.snapshot_sha256, values }));
-      const r = Core.resolveBase(DATA, { basis: DATA._provenance.snapshot_sha256, values }); BASE = r.base; OVERRIDDEN = r.overridden;
-      rerenderAll(); const m = $('#st-msg'); if (m) m.textContent = t('saved');
+  document.addEventListener('submit',e=>{
+    const form=e.target;
+    if(!calculate[form.id] && form.id!=='st-form')return;
+    e.preventDefault();
+    if(!validNumbers(form)){
+      resultFor(form.id)?.replaceChildren();
+      return;
     }
+    if(!hasResponse(form)){
+      const box=resultFor(form.id);
+      invalidate(box,'enterAnswer');
+      box.setAttribute('tabindex','-1');
+      box.focus();
+      return;
+    }
+    if(form.id==='st-form')updateThresholds(false,form);
+    else calculate[form.id]();
   });
   document.addEventListener('input', (e) => {
-    const el = e.target;
-    const resultId = {'f-form':'f-result','c-form':'c-result','k-form':'k-result','kc-form':'kc-result','calc-k-form':'calc-k-result','calc-o-form':'calc-o-result'}[el.form?.id];
-    const old = resultId && document.getElementById(resultId);
-    if (old?.querySelector('.verdict,.tbl-wrap,.box')) old.textContent=t('edited');
+    const el=e.target;
+    const id=el.form?.id;
+    const old=calculate[id] && resultFor(id);
+    if(old?.children.length)invalidate(old,'edited');
+    else if(old?.dataset.message==='enterAnswer'){old.replaceChildren();delete old.dataset.message;}
+    if(el.form && (el.type==='radio'||el.type==='checkbox')){
+      for(const field of $$('input[type=number][aria-invalid]',el.form))indicateIssue(field,numberIssue(field));
+    }
+    if(id==='st-form')settingsMessage('');
+    if(el.type==='number' && el.hasAttribute('aria-invalid'))indicateIssue(el,numberIssue(el));
     if (el.dataset.q) filterList(el.dataset.q, el.value);
     else if (el.name === 'qnat' || el.name === 'qfor') quickCalc();
     else if (el.dataset.faq != null) faqList();
@@ -946,7 +1152,7 @@
       url.searchParams.set('lang',document.documentElement.lang);
       try {history.replaceState(history.state,'',url);} catch { /* local-file preview */ }
     }
-    if (DATA && BASE) changeLanguage();
+    if (DATA && BASE) refreshGuide();
     else if ($('#retryGuide')) showLoadFailure();
   }
   async function boot() {

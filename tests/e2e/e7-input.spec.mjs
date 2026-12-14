@@ -1,0 +1,202 @@
+import { test, expect } from '@playwright/test';
+
+test.use({ locale: 'ko-KR' });
+const thresholdKey = 'visable.e7guide.base.v1';
+const open = async (page, hash) => {
+  await page.goto('/e7-guide.html?lang=ko#' + hash);
+  await expect(page.locator('#boot')).toBeHidden();
+};
+const submit = (page, id) => page.locator(`#${id} button[type=submit]`).click();
+const settings = async (page) => {
+  await page.locator('#settings summary').click();
+  await expect(page.locator('#st-form')).toBeVisible();
+};
+
+test('worker draft, changed rates and a completed calculation stay separate', async ({ page }) => {
+  await open(page, 'foreigner?code=2223');
+  const wage = page.locator('#f-form [name=wage]');
+  const rate = page.locator('#st-form [name=wageE71]');
+  await page.locator('#f-form [value=bach]').check({ force: true });
+  await wage.fill('3389');
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-result .verdict')).toBeVisible();
+  await settings(page);
+  await rate.fill('4517');
+  await page.selectOption('#language', 'fr');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(rate).toHaveValue('4517');
+  await expect(wage).toHaveValue('3389');
+  await expect(page.locator('#f-result .verdict')).toBeVisible();
+  expect(await page.evaluate((k) => localStorage.getItem(k), thresholdKey)).toBeNull();
+  await submit(page, 'st-form');
+  await expect(page.locator('#st-msg')).toHaveAttribute('data-message', 'saved');
+  await expect(page.locator('#f-result')).toHaveAttribute('data-message', 'changedRates');
+  await expect(page.locator('#f-result .verdict')).toHaveCount(0);
+  await expect(wage).toHaveValue('3389');
+  await expect(page.locator('#f-form [value=bach]')).toBeChecked();
+  const stored = await page.evaluate(() =>
+    JSON.stringify([localStorage, sessionStorage, location.href, history.state]),
+  );
+  expect(stored).not.toContain('3389');
+  expect(stored).toContain('4517');
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-result .verdict')).toHaveClass(/bad/);
+  await page.locator('#settings [data-act=reset-base]').click();
+  await expect(page.locator('#st-msg')).toHaveAttribute('data-message', 'defaultSaved');
+  await expect(page.locator('#f-result .verdict')).toHaveCount(0);
+  await expect(wage).toHaveValue('3389');
+  await expect(rate).toHaveValue('3112');
+  expect(await page.evaluate((k) => localStorage.getItem(k), thresholdKey)).toBeNull();
+});
+
+test('invalid threshold and unavailable browser storage do not report success or alter the edition', async ({
+  page,
+}) => {
+  await open(page, 'occ');
+  await settings(page);
+  const rate = page.locator('#st-form [name=wageE71]');
+  await rate.fill('0');
+  await submit(page, 'st-form');
+  await expect(rate).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#st-form .field-error')).toContainText('0보다');
+  await rate.fill('4001');
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('no space', 'QuotaExceededError');
+    };
+  });
+  await submit(page, 'st-form');
+  await expect(page.locator('#st-msg')).toHaveAttribute('data-message', 'saveFailed');
+  await expect(page.locator('#banners [data-act=reset-base]')).toHaveCount(0);
+  await expect(rate).toHaveValue('4001');
+  await page.reload();
+  await expect(rate).toHaveValue('3112');
+  await rate.evaluate((el) => {
+    el.closest('details').open = true;
+  });
+  await rate.fill('4001');
+  await submit(page, 'st-form');
+  await page.evaluate(() => {
+    Storage.prototype.removeItem = () => {
+      throw new Error('blocked');
+    };
+  });
+  await page.locator('#banners [data-act=reset-base]').click();
+  await expect(page.locator('#banners [role=alert]')).toHaveText(/이전 기준금액/);
+  await expect(rate).toHaveValue('4001');
+  await page.reload();
+  await expect(rate).toHaveValue('4001');
+});
+
+test('quick counts reject negative, fractional and missing staff counts without displaying an estimate for zero', async ({
+  page,
+}) => {
+  await open(page, 'calc');
+  const staff = page.locator('[name=qnat]');
+  const other = page.locator('[name=qfor]');
+  for (const value of ['-7', '4.5', '9999999999999999']) {
+    await staff.fill(value);
+    await expect(staff).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#q-result table')).toHaveCount(0);
+  }
+  await staff.fill('45');
+  await expect(page.locator('#q-result table')).toContainText('32명');
+  await other.fill('');
+  await expect(other).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#q-result table')).toHaveCount(0);
+  await other.fill('0');
+  await expect(page.locator('#q-result table')).toContainText('32명');
+});
+
+test('two hiring calculations keep separate counts even with identical field names', async ({ page }) => {
+  await open(page, 'calc?code=2395');
+  const segment = (id) => page.locator(`[data-group=calc][data-v="${id}"]`).click();
+  const field = (id, name) => page.locator(`#calc-${id}-form [name=${name}]`);
+  await segment('o');
+  await field('o', 'nat').fill('15');
+  await field('o', 'all').fill('28');
+  await field('o', 'nw').fill('2');
+  await submit(page, 'calc-o-form');
+  await expect(page.locator('#calc-o-result .verdict')).toBeVisible();
+  await segment('k');
+  await field('k', 'nat').fill('31');
+  await field('k', 'nw').fill('7');
+  await submit(page, 'calc-k-form');
+  await expect(page.locator('#calc-k-result .verdict')).toBeVisible();
+  await page.selectOption('#language', 'vi');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await expect(field('k', 'nat')).toHaveValue('31');
+  await expect(field('k', 'nw')).toHaveValue('7');
+  await expect(page.locator('#calc-k-result .verdict')).toBeVisible();
+  await segment('o');
+  await expect(field('o', 'nat')).toHaveValue('15');
+  await expect(field('o', 'nw')).toHaveValue('2');
+  await expect(page.locator('#calc-o-result .verdict')).toBeVisible();
+  await field('o', 'nw').fill('1.1');
+  await submit(page, 'calc-o-form');
+  await expect(field('o', 'nw')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#calc-o-result .verdict')).toHaveCount(0);
+});
+
+test('the construction and restaurant calculations require their own operands', async ({ page }) => {
+  await open(page, 'calc?code=451');
+  await page.click('[data-group=calc][data-v=k]');
+  const form = page.locator('#calc-k-form');
+  await form.locator('[name=ind][value=const]').check({ force: true });
+  await submit(page, 'calc-k-form');
+  const amount = form.locator('[name=constAmt]');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.locator('[name=nat]')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#calc-k-result .verdict')).toHaveCount(0);
+  await amount.fill('20');
+  await submit(page, 'calc-k-form');
+  await expect(page.locator('#calc-k-result .verdict')).toContainText('8명');
+  await page.click('[data-group=calc][data-v=o]');
+  await submit(page, 'calc-o-form');
+  const food = page.locator('#calc-o-form');
+  await expect(food.locator('[aria-invalid=true]')).toHaveCount(3);
+  await expect(page.locator('#calc-o-result .verdict')).toHaveCount(0);
+  await food.locator('[name=r_area]').fill('120');
+  await food.locator('[name=r_vat]').fill('800');
+  await food.locator('[name=r_nat]').fill('4');
+  await submit(page, 'calc-o-form');
+  await expect(food.locator('[aria-invalid=true]')).toHaveCount(0);
+  await expect(page.locator('#calc-o-result .verdict')).toBeVisible();
+});
+
+test('an empty assessment gives no verdict and does not assume an overseas application', async ({ page }) => {
+  await open(page, 'foreigner?code=2223');
+  await expect(page.locator('#f-form [name=status]')).toHaveValue('unknown');
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-result')).toHaveAttribute('data-message', 'enterAnswer');
+  await expect(page.locator('#f-result .verdict')).toHaveCount(0);
+  const wage = page.locator('#f-form [name=wage]');
+  await wage.fill('-5');
+  await submit(page, 'f-form');
+  await expect(wage).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#f-result .verdict')).toHaveCount(0);
+  await wage.fill('3370.8');
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-result [role=note]')).toContainText('국내에서 자격');
+  await page.selectOption('#f-form [name=status]', 'e9');
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-result [role=note]')).toHaveCount(0);
+  await expect(page.locator('#f-result')).toContainText('체류자격 변경이 제한');
+  await open(page, 'company?code=2223');
+  await submit(page, 'c-form');
+  await expect(page.locator('#c-result')).toHaveAttribute('data-message', 'enterAnswer');
+  await expect(page.locator('#c-result .verdict')).toHaveCount(0);
+});
+test('a ten-year period and an incomplete points estimate give different guidance', async ({ page }) => {
+  await open(page, 'e74');
+  const stay = page.locator('#k-form [name=stay]');
+  await stay.fill('10.5');
+  await page.fill('#k-form [name=tenure]', '2');
+  await submit(page, 'k-form');
+  await expect(stay).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#k-result .score')).toHaveCount(0);
+  await stay.fill('3.2');
+  await submit(page, 'k-form');
+  await expect(page.locator('#k-result [role=note]')).toContainText('비워 둔 항목');
+  await expect(page.locator('#k-result .score')).toBeVisible();
+});
