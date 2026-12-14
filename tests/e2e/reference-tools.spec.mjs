@@ -93,7 +93,7 @@ test('photo review is local until an explicit address search',async({page})=>{
       postMessage({workerId,jobId,action,data,status:'resolve'});
     };`}));
   await page.goto('/address-helper.html');
-  await page.click('.read-photo summary');
+  await page.click('.read-photo > summary');
   const pixels=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=500;canvas.height=230;return canvas.toDataURL().split(',')[1];});
   await page.setInputFiles('#photo',{name:'blank.png',mimeType:'image/png',buffer:Buffer.from(pixels,'base64')});
   await page.click('#runOcr');

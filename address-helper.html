@@ -4,63 +4,167 @@
      into Visable as a tool. Photo OCR runs on-device (Tesseract.js); the only
      server call is the official MOIS JUSO search proxy at /api/address/search,
      which fails closed (NOT_CONFIGURED) until JUSO_API_KEY is set on this project.
-     All logic: assets/js/address-helper.js + assets/js/address-ocr-core.js. -->
-<html lang="ko">
+     The form assistant and this page share the pinned local reader. -->
+<html lang="ko" data-vt="default">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#172d36">
+<meta name="theme-color" content="#F3F2EE">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Visable 주소 도우미 — 서류 사진을 기기 안에서 읽고 행정안전부 공식 도로명주소와 대조해 한글·영문 주소를 직접 옮겨 적을 수 있게 돕는 도구.">
 <title>주소 도우미 — Visable</title>
 <link rel="icon" type="image/svg+xml" href="assets/brand/visable-favicon.svg?v=1">
-<link rel="stylesheet" href="assets/css/address-helper.css?v=20261104">
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
+<link rel="stylesheet" href="assets/css/visable-theme-skins.css?v=20261026-original">
+<link rel="stylesheet" href="assets/css/address-helper.css?v=20261214">
 <script src="assets/js/address-ocr-core.js" defer></script>
+<script src="assets/js/address-copy.js" defer></script>
 <script src="assets/js/address-helper.js" defer></script>
 <link rel="stylesheet" href="assets/css/service-navigation.css">
 <script defer src="assets/js/service-navigation.js"></script>
 </head><body>
-<header class="mast">
- <div class="wrap">
-  <nav class="nav"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true">V</span> VISABLE<span class="accent">.</span></a><div class="nav-end"><span class="nav-kicker">AN ADDRESS, NOT A GUESS.</span><label><span class="sr">Choose language</span><select id="language" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="zh">简体中文</option><option value="vi">Tiếng Việt</option><option value="id">Bahasa Indonesia</option><option value="hi">हिन्दी</option></select></label></div></nav>
-<nav class="vs-service-nav" data-vs-service-nav aria-label="Visable"><a href="index.html">검색</a><a href="ai.html">Waymaker</a><a class="cs-mobile-prep" href="prepare.html">내 체류</a><a href="index.html#tools">도구</a></nav>
-  <div class="service-nav"><a href="form-helper.html">서류 작성 도우미</a></div>
-  <div class="hero"><div><div class="overline">VISABLE TOOL / ADDRESS HELPER</div><h1 data-i18n="sectionTitle">Find your Korean address</h1><p data-i18n="hero">Can't write your address in Korean? Scan the document, check the official record, and write it yourself. No guessing, no hand-offs.</p><div class="trust"><span data-i18n="privacyBadge">Photo stays on your device</span><span data-i18n="noLogin">No account needed</span></div></div></div>
- </div>
+<script>
+  (function () {
+    try {
+      var pref=localStorage.getItem('paradiso:brightness');
+      if(pref==='dark'||(pref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.dataset.theme='dark';
+    }catch(e){}
+  })();
+</script>
+<a href="#keyword" class="skip" data-i18n="skip">주소 검색으로 이동</a>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="logo" href="index.html" data-page="index.html"><img src="assets/brand/visable-wordmark.svg" width="104" height="30" alt="Visable"></a>
+    <select id="language" aria-label="언어 선택">
+      <option value="ko" lang="ko">한국어</option>
+      <option value="en" lang="en">English</option>
+      <option value="zh" lang="zh-CN">简体中文</option>
+      <option value="zh-TW" lang="zh-TW">繁體中文</option>
+      <option value="ja" lang="ja">日本語</option>
+      <option value="vi" lang="vi">Tiếng Việt</option>
+      <option value="id" lang="id">Bahasa Indonesia</option>
+      <option value="tl" lang="tl">Tagalog</option>
+      <option value="ru" lang="ru">Русский</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="es" lang="es">Español</option>
+      <option value="ar" lang="ar">العربية</option>
+      <option value="de" lang="de">Deutsch</option>
+      <option value="tr" lang="tr">Türkçe</option>
+      <option value="uk" lang="uk">Українська</option>
+      <option value="hi" lang="hi">हिन्दी</option>
+    </select>
+    <button type="button" id="brightness" aria-label="어두운 화면" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.8a9 9 0 1 1-9.8-9.8A7 7 0 0 0 21 12.8Z"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.3 4.3l2.1 2.1m11.2 11.2 2.1 2.1m0-15.4-2.1 2.1M6.4 17.6l-2.1 2.1"/></svg>
+    </button>
+  </div>
 </header>
-<main class="wrap">
- <div class="section-intro"><small>01 — 02 / SELF-SERVICE</small><h2 data-i18n="sectionTitle">Find your Korean address</h2><p data-i18n="sectionSubtitle">Take a photo of the address area, or type an address to search.</p></div>
- <div class="workspace">
-  <section class="panel" aria-labelledby="capture-title">
-   <div class="panel-head"><span class="step">01</span><h3 id="capture-title" data-i18n="sectionTitle">Find your Korean address</h3></div>
-   <label class="field" for="keyword"><strong data-i18n="addressLabel">Korean address or building name</strong><input id="keyword" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="제주시 중앙로 1"><span data-i18n="searchHint">You can edit any text recognized from your photo.</span></label>
-   <button class="btn primary wide" id="search" type="button"><span data-i18n="searchBtn">Search official address</span><span aria-hidden="true">↗</span></button>
-   <div id="searchStatus" class="status" role="status" hidden></div>
-   <details class="read-photo">
-    <summary data-i18n="step1">Read your document</summary>
-   <div class="notice"><strong data-i18n="noticeTitle">Only the address, please.</strong><span data-i18n="noticeText">Cover names, ID numbers, contract amounts, and signatures. Photograph just the address area.</span></div>
-   <label class="upload" for="photo"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="12" width="34" height="28" rx="5"/><circle cx="24" cy="26" r="8"/><path d="M17 12l2-5h10l2 5"/></svg><strong data-i18n="upload">Take photo / choose image</strong><span data-i18n="uploadHint">JPG, PNG, WebP · 12 MB max · processed on-device</span><input type="file" id="photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment"></label>
-   <label class="gallery-label" for="galleryPhoto">▣ <span data-i18n="galleryLabel">Choose from photos instead</span><input type="file" id="galleryPhoto" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
-   <div id="previewArea" hidden><div class="image-frame" id="imageFrame"><img id="previewImage" alt="Selected address document"><div class="crop" id="crop" role="img" aria-label="Movable and resizable address selection"></div></div><p class="fine" data-i18n="cropHint">Move the orange selection over the address. Drag its corner to resize.</p><div class="actions"><button class="btn coral" id="runOcr" type="button" data-i18n="recognize">Recognize address</button><button class="btn outline" id="stopOcr" type="button" data-i18n="stop" hidden>Stop reading</button><button class="btn outline" id="removePhoto" type="button" data-i18n="remove">Remove image</button></div></div>
-   <div id="ocrStatus" class="status" role="status" aria-live="polite" hidden></div>
-   <div id="ocrCandidates" class="ocr-candidates" role="group" aria-label="OCR address readings" hidden></div>
-   </details>
+<nav class="vs-service-nav" data-vs-service-nav aria-label="Visable">
+  <a href="index.html">검색</a><a href="ai.html">Waymaker</a><a class="cs-mobile-prep" href="prepare.html">내 체류</a><a href="index.html#tools">도구</a>
+</nav>
+<main>
+  <div id="languageNote" role="status" hidden></div>
+  <h1 data-i18n="sectionTitle">한국어 주소 찾기</h1>
+  <p class="lead" data-i18n="hero">도로명이나 건물명으로 한글 주소, 영문 주소와 우편번호를 찾으세요.</p>
+  <div class="workspace">
+    <section class="lookup" aria-labelledby="capture-title">
+      <div class="line">
+        <h2 id="capture-title"><label for="keyword" data-i18n="addressLabel">도로명과 건물번호 또는 건물명</label></h2>
+        <button type="button" id="clearData" class="copy" aria-label="입력 내용 지우기" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18l12-12"/></svg>
+        </button>
+      </div>
+      <input id="keyword" dir="auto" maxlength="80" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="제주시 중앙로 1" aria-describedby="searchScope" />
+      <p class="hint" id="searchScope" data-i18n="scope">검색어만 공식 주소 서비스로 보냅니다. 동·호수는 검색 후 입력하세요.</p>
+      <button class="btn primary" type="button" id="search" data-i18n="searchBtn">공식 주소 검색</button>
+      <div id="searchStatus" class="status" role="status" hidden></div>
+      <div id="manualHelp" class="notice" hidden>
+        <strong data-i18n="manualTitle">공식 사이트에서 직접 확인하기</strong>
+        <p data-i18n="manualHelp">입력한 주소를 복사해 직접 검색할 수 있어요. 사진에서 읽은 글자는 꼭 확인하세요.</p>
+        <div class="actions">
+          <button class="copy" type="button" id="copyInput" data-i18n="copyInput">입력한 내용 복사하기</button>
+          <a href="https://www.juso.go.kr/" target="_blank" rel="noopener noreferrer" data-i18n="officialLink">주소정보누리집 열기</a>
+        </div>
+      </div>
+      <details class="read-photo">
+        <summary>
+          <span data-i18n="step1">사진에서 주소 읽기</span>
+          <small data-i18n="privacyBadge">사진은 기기에서만 처리</small>
+        </summary>
+        <div class="notice">
+          <strong data-i18n="noticeTitle">주소 부분만 촬영하세요.</strong>
+          <span data-i18n="noticeText">이름, 등록번호, 계약금액, 서명은 가리고 주소 부분만 촬영하세요.</span>
+        </div>
+        <label class="upload" for="photo">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="15" rx="3"/><path d="m7 6 2-3h6l2 3"/><circle cx="12" cy="13.5" r="4"/></svg>
+          <strong data-i18n="upload">사진 촬영 / 이미지 선택</strong>
+          <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" capture="environment" aria-describedby="fileHint">
+        </label>
+        <label class="gallery-label" for="galleryPhoto"><span data-i18n="galleryLabel">사진 보관함에서 선택</span>
+          <input type="file" id="galleryPhoto" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-describedby="fileHint">
+        </label>
+        <p class="hint" id="fileHint" data-i18n="uploadHint"></p>
+        <div id="previewArea" hidden>
+          <div class="image-frame" id="imageFrame" dir="ltr">
+            <img id="previewImage" alt="선택한 주소 사진">
+            <div class="crop" id="crop" role="group" aria-label="읽을 영역 조절" tabindex="0"></div>
+          </div>
+          <p class="hint" data-i18n="cropHint"></p>
+          <details id="cropTools">
+            <summary data-i18n="cropTitle">읽을 영역 조절</summary>
+            <label><span data-i18n="cropLeft"></span><input dir="ltr" data-prop="left" type="range" min="0" max="88"></label>
+            <label><span data-i18n="cropTop"></span><input dir="ltr" data-prop="top" type="range" min="0" max="90"></label>
+            <label><span data-i18n="cropWidth"></span><input dir="ltr" data-prop="width" type="range" min="12" max="100"></label>
+            <label><span data-i18n="cropHeight"></span><input dir="ltr" data-prop="height" type="range" min="10" max="100"></label>
+          </details>
+          <div class="actions">
+            <button class="btn primary" type="button" id="runOcr" data-i18n="recognize">주소 인식하기</button>
+            <button class="btn" id="stopOcr" type="button" data-i18n="stop" hidden>인식 취소</button>
+            <button class="copy" id="removePhoto" type="button" data-i18n="remove">사진 삭제</button>
+          </div>
+          <p class="hint" data-i18n="searchHint"></p>
+        </div>
+        <div id="ocrStatus" class="status" role="status" hidden></div>
+        <div id="ocrCandidates" class="ocr-candidates" role="group" aria-label="주소 인식 후보" hidden></div>
+      </details>
+    </section>
+    <section class="result" aria-labelledby="result-title">
+      <h2 id="result-title" tabindex="-1" data-i18n="emptyTitle">검색 결과</h2>
+      <div id="empty" class="hint" data-i18n="emptyText"></div>
+      <div id="candidates" class="candidate-list" hidden></div>
+      <div id="selected" hidden>
+        <p class="hint official" data-i18n="official"></p>
+        <div class="value"><p lang="ko" dir="ltr" id="krResult"></p><button class="copy" id="copyKr" type="button" data-i18n="copyKo"></button></div>
+        <div class="value"><p lang="en" dir="ltr" id="enResult"></p><button class="copy" id="copyEn" type="button" data-i18n="copyEn"></button></div>
+        <div class="value"><p id="zipResult"></p><button class="copy" id="copyZip" type="button" data-i18n="copyZip"></button></div>
+        <div class="value"><p id="extraResult" hidden></p><button class="copy" id="copyLot" type="button" data-i18n="copyLot"></button></div>
+        <button class="copy" id="otherMatches" type="button" data-i18n="otherMatches"></button>
+        <label for="unit" class="label" data-i18n="unitLabel"></label>
+        <input id="unit" dir="auto" maxlength="80" autocomplete="off" placeholder="101동 202호" aria-describedby="unitNotice" spellcheck="false">
+        <p class="hint" id="unitNotice" data-i18n="unitNotice"></p>
+        <div class="actions">
+          <button class="btn primary" id="copyComplete" type="button" data-i18n="copyCombined"></button>
+          <button class="copy" id="restart" type="button" data-i18n="startOver"></button>
+        </div>
+        <p role="status" class="status" id="copyStatus" hidden></p>
+      </div>
+    </section>
+  </div>
+  <section class="next" aria-labelledby="related">
+    <h2 id="related" data-i18n="related">다음에 할 일</h2>
+    <a href="form-helper.html" data-page="form-helper.html" data-i18n="form">서류 작성 도우미</a>
+    <a href="index.html#prepare-office" data-page="index.html#prepare-office" data-i18n="office">관할 출입국 사무소 찾기</a>
+    <a href="prepare.html?procedure=address" data-page="prepare.html?procedure=address" data-i18n="report">이사한 주소 신고 준비</a>
   </section>
-  <section class="panel" aria-labelledby="result-title">
-   <div class="panel-head"><span class="step">02</span><h3 tabindex="-1" id="result-title" data-i18n="step2">Check &amp; write it</h3></div>
-   <div id="empty" class="empty"><svg width="80" height="80" viewBox="0 0 82 82" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="17" y="13" width="48" height="57" rx="7"/><path d="M28 29h26M28 40h26M28 51h15"/><circle cx="59" cy="61" r="13" fill="white"/><path d="M53 61l4 4 8-9"/></svg><strong data-i18n="emptyTitle">Your address appears here.</strong><span data-i18n="emptyText">Search, select the matching official address, and check the building and unit numbers.</span></div>
-   <div id="candidates" class="candidate-list" hidden></div>
-   <div id="selected" hidden><div class="address-card"><div class="small-title"><span>KOREAN / 한국어</span><span class="tag" data-i18n="official">OFFICIAL BASE ADDRESS</span></div><p id="krResult" class="addr"></p><button class="copy" id="copyKr" type="button" data-i18n="copyKo">Copy Korean</button><hr><div class="small-title">ENGLISH</div><p id="enResult" class="addr eng"></p><button class="copy" id="copyEn" type="button" data-i18n="copyEn">Copy English</button><div id="zipResult" class="fine"></div>
-    <button class="copy" id="copyZip" type="button" data-i18n="copyZip">Copy postal code</button>
-    <div id="extraResult" class="fine" hidden></div>
-    <button class="copy" id="copyLot" type="button" data-i18n="copyLot">Copy lot address</button>
-    <button class="copy" id="otherMatches" type="button" data-i18n="otherMatches">Choose another result</button>
-    <p role="status" class="status" id="copyStatus" hidden></p></div><label class="field" for="unit"><strong data-i18n="unitLabel">Building / apartment / unit (if applicable)</strong><input id="unit" maxlength="80" autocomplete="off" placeholder="101동 202호"><span data-i18n="unitNotice">You enter and verify this yourself. It is not checked by official address search.</span></label><div class="actions"><button class="btn coral" id="copyComplete" type="button" data-i18n="copyCombined">Copy address + unit</button><button class="btn outline" id="restart" type="button" data-i18n="startOver">Start over</button></div><div class="warning" data-i18n="warning">This tool does not verify residence, ownership, or document authenticity. Review and write your own application.</div></div>
-   <div id="manualHelp" class="notice" hidden><strong data-i18n="manualTitle">Official search isn't connected yet.</strong><span data-i18n="manualHelp">An API key is required. You may copy recognized text after checking it; OCR text is never an official result.</span><div class="actions"><button class="btn outline" type="button" id="copyInput" data-i18n="copyInput">Copy my text (unverified)</button><a class="btn outline" href="https://www.juso.go.kr/" target="_blank" rel="noopener noreferrer" data-i18n="officialLink">Official address site ↗</a></div></div>
-  </section>
- </div>
- <div class="explainer"><article><b data-i18n="qa1">Photos stay local</b><p data-i18n="qa1t">The Korean reader runs on your device. The photo stays here.</p></article><article><b data-i18n="qa2">Only address queries leave the browser</b><p data-i18n="qa2t">With official lookup enabled, the address keyword is sent to the official API. Never include private identifiers.</p></article><article><b data-i18n="qa3">You're in control</b><p data-i18n="qa3t">An address record cannot prove your residence. Always verify your building and unit.</p></article></div>
+  <details class="privacy">
+    <summary data-i18n="privacy">사진과 주소는 어떻게 처리하나요?</summary>
+    <div class="explainer">
+      <section><h3 data-i18n="qa1"></h3><p data-i18n="qa1t"></p><p data-i18n="sectionSubtitle"></p></section>
+      <section><h3 data-i18n="qa2"></h3><p data-i18n="qa2t"></p><a href="https://www.juso.go.kr/" target="_blank" rel="noopener noreferrer" data-i18n="officialLink"></a></section>
+      <section><h3 data-i18n="qa3"></h3><p data-i18n="qa3t"></p><p data-i18n="noLogin"></p></section>
+    </div>
+  </details>
+  <footer data-i18n="warning"></footer>
 </main>
-<footer><div class="wrap footer"><span><b>Visable</b> — Address Helper</span><span data-i18n="warning">This tool does not verify residence, ownership, or document authenticity. Review and write your own application.</span></div></footer>
-</body></html>
+</body>
+</html>

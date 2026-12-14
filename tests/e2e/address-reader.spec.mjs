@@ -39,7 +39,7 @@ async function start(page, baseURL) {
     return r.continue();
   });
   await page.goto('/address-helper.html?lang=en');
-  await page.locator('.read-photo summary').click();
+  await page.locator('.read-photo > summary').click();
   await page.setInputFiles('#galleryPhoto', await picture(page));
   await expect(page.locator('#previewArea')).toBeVisible();
   return events;
@@ -216,5 +216,39 @@ test('local preview accepts both WebP encodings and JPEG without widening the fo
     );
     expect(formType).toBe(type === 'jpeg' ? 'image/jpeg' : null);
   }
+  expect(events).toEqual({ external: [], search: [], readers: [], errors: [] });
+});
+
+test('the image selection can be adjusted without dragging and stays within the source after translation', async ({
+  page,
+  baseURL,
+}) => {
+  const events = await start(page, baseURL);
+  await page.click('#cropTools summary');
+  const bar = (property) => page.locator('#cropTools [data-prop="' + property + '"]');
+  await expect(bar('width')).toHaveValue('88');
+  await bar('width').press('Home');
+  await expect(bar('width')).toHaveValue('12');
+  await bar('left').press('End');
+  await expect(bar('left')).toHaveValue('88');
+  await bar('height').press('Home');
+  await bar('top').press('End');
+  await page.selectOption('#language', 'ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(bar('top')).toHaveValue('90');
+  await expect(bar('height')).toHaveAttribute('aria-valuetext', '10%');
+  const crop = page.locator('#crop');
+  await crop.press('ArrowLeft');
+  await crop.press('Shift+ArrowRight');
+  await expect(bar('left')).toHaveValue('86');
+  await expect(bar('width')).toHaveValue('14');
+  await expect(crop).toHaveCSS('direction', 'ltr');
+  const area = await crop.boundingBox(),
+    frame = await page.locator('#imageFrame').boundingBox();
+  expect(area.x + area.width).toBeCloseTo(frame.x + frame.width, 0);
+  expect(area.y + area.height).toBeCloseTo(frame.y + frame.height, 0);
+  await page.click('#clearData');
+  await expect(page.locator('#previewArea')).toBeHidden();
+  await expect(page.locator('#previewImage')).not.toHaveAttribute('src', /.+/);
   expect(events).toEqual({ external: [], search: [], readers: [], errors: [] });
 });

@@ -6,7 +6,7 @@
  *  2. the civic directory registers the tool exactly once (tile + keys in the
  *     ko/en bootstrap copy and in every locale pack);
  *  3. the controller actually runs: language switching re-renders copy in all
- *     six shipped languages, a NOT_CONFIGURED answer opens the honest manual
+ *     six original languages and all additional language packs, a NOT_CONFIGURED answer opens the honest manual
  *     fallback, a stubbed official answer renders candidates, and choosing one
  *     fills the Korean/English card and the combined copy text.
  * The live JUSO API is never called: fetch is stubbed, and no key is read.
@@ -20,20 +20,21 @@ const read = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8'
 /* ---- 1. static wiring ---------------------------------------------------- */
 const html = read('address-helper.html');
 const appSrc = read('assets/js/address-helper.js');
-for (const asset of ['assets/js/address-ocr-core.js', 'assets/js/address-helper.js', 'assets/css/address-helper.css']) {
+for (const asset of ['assets/js/address-ocr-core.js', 'assets/js/address-helper.js', 'assets/js/address-copy.js', 'assets/css/address-helper.css']) {
   assert.ok(html.includes(asset), 'address-helper.html wires ' + asset);
 }
 const scripts = Array.from(new JSDOM(html).window.document.scripts).map(script => script.src);
 assert.ok(scripts.includes('assets/js/address-ocr-core.js'));
 assert.ok(scripts.indexOf('assets/js/address-ocr-core.js') < scripts.indexOf('assets/js/address-helper.js'));
-assert.ok(appSrc.includes("import('./form-scan-batch.mjs')"));
+assert.match(appSrc, /import\((['"])\.\/form-scan-batch\.mjs\1\)/);
+assert.ok(scripts.indexOf('assets/js/address-copy.js') < scripts.indexOf('assets/js/address-helper.js'));
 const worker = read('assets/js/form-scan-batch.mjs');
 assert.match(worker, /new Worker\(workerUrl\)/);
 assert.ok(worker.includes("cacheMethod:'none'"));
 assert.ok(worker.includes('worker.min.js'));
 assert.ok(!/cdn\.jsdelivr\.net|<script[^>]+src=["'](?:https?:)?\/\//i.test(html + appSrc + worker));
 assert.equal(JSON.parse(read('package.json')).devDependencies['tesseract.js'], '6.0.1');
-const queriedIds = [...new Set([...appSrc.matchAll(/\$\("([A-Za-z]+)"\)/g)].map((m) => m[1]))];
+const queriedIds = [...new Set([...appSrc.matchAll(/\$\(['"]([A-Za-z-]+)['"]\)/g)].map((m) => m[1]))];
 assert.ok(queriedIds.length >= 20, 'controller queries a real id set (' + queriedIds.length + ')');
 for (const id of queriedIds) {
   assert.ok(new RegExp('id="' + id + '"').test(html), 'page carries #' + id + ' queried by the controller');
@@ -83,6 +84,7 @@ w.fetch = async (url, options) => {
   return { ok: true, status: 200, json: async () => ({ code: 'OK', totalCount: 1, results: [{ roadAddr: '제주특별자치도 제주시 중앙로 1', roadAddrPart2: '', engAddr: '1, Jungang-ro, Jeju-si, Jeju-do, Republic of Korea', jibunAddr: '제주특별자치도 제주시 이도일동 1', zipNo: '63264', buildingName: '' }] }) };
 };
 w.eval(read('assets/js/address-ocr-core.js'));
+w.eval(read('assets/js/address-copy.js'));
 w.eval(appSrc);
 const doc = w.document;
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -99,7 +101,32 @@ for (const lang of ['ko', 'en', 'zh', 'vi', 'id', 'hi']) {
   assert.equal(doc.documentElement.lang, lang === 'zh' ? 'zh' : lang);
 }
 assert.equal(new Set(Object.values(labels)).size, 6, 'six languages render six distinct search labels');
+const choices = [...doc.querySelectorAll('#language option')].map(option=>option.value);
+assert.deepEqual(choices.sort(), [...manifest.supportedLocales.filter(c=>c!=='zh-CN'), 'zh', 'zh-TW', 'hi'].sort());
+const api = w.fetch;
+w.fetch = async (url, options) => {
+  assert.match(url, /^data\/i18n\/address\/[a-z-]+\.json$/i);
+  assert.equal(options.credentials, 'omit');
+  assert.equal(options.referrerPolicy, 'no-referrer');
+  return { ok: true, json: async()=>JSON.parse(read(url)) };
+};
 const sel = doc.querySelector('#language');
+for (const code of [...choices, 'zh-CN']) {
+  const strings = await w.VisableAddressCopy.load(code);
+  assert.ok(strings, code + ' address copy validated');
+  assert.equal(Object.keys(strings).length, 90);
+  assert.ok(Object.values(strings).every(s => typeof s==='string' && s.trim()));
+  if(code==='zh-CN')continue;
+  sel.value = code;
+  sel.dispatchEvent(new w.Event('change'));
+  assert.equal(doc.documentElement.lang,code);
+  assert.equal(doc.documentElement.dir,code==='ar'?'rtl':'ltr');
+  for (const element of doc.querySelectorAll('[data-i18n]')) {
+    assert.ok(strings[element.dataset.i18n]);
+    assert.equal(element.textContent,strings[element.dataset.i18n]);
+  }
+}
+w.fetch=api;
 sel.value = 'ko'; sel.dispatchEvent(new w.Event('change'));
 
 // NOT_CONFIGURED: the honest manual fallback opens, nothing is fabricated.
@@ -146,4 +173,4 @@ crop.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey:
 assert.equal(crop.style.width, '90%');
 dom.window.close();
 
-console.log('Address helper passed: static wiring, civic registration in 14 packs, six-language rendering, NOT_CONFIGURED fallback, candidate → card → copy flow.');
+console.log('Address helper passed: static wiring, civic registration in 14 packs, 16-language rendering, NOT_CONFIGURED fallback, candidate → card → copy flow.');
