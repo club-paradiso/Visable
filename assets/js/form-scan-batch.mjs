@@ -4,10 +4,12 @@
 const timeLimit = 90000;
 
 /**
+ * @template T
  * @param {AbortSignal} signal
- * @param {(text:string,confidence:number)=>string[]} extract
+ * @param {(text:string,confidence:number)=>T} extract
+ * @param {(value:number)=>void} [progress]
  */
-export function reader(signal,extract) {
+export function reader(signal,extract,progress) {
   /** @type {Worker | undefined} */
   let worker;
   let seq = 0;
@@ -41,6 +43,9 @@ export function reader(signal,extract) {
         if (!data || data.jobId !== jobId || data.workerId !== 'address' || data.action !== action) return;
         if (data.status === 'resolve') { cleanup(); resolve(data.data); }
         else if (data.status !== 'progress') fail();
+        else if (action==='recognize' && data.data?.status==='recognizing text' && Number.isFinite(data.data.progress)) {
+          progress?.(Math.min(1,Math.max(0,data.data.progress)));
+        }
       };
       try { target.postMessage({workerId:'address',jobId,action,payload},transfer); }
       catch { fail(); }
@@ -62,8 +67,12 @@ export function reader(signal,extract) {
     await send('loadLanguage',{langs:'kor',options:{langPath:lang,cacheMethod:'none',gzip:true,lstmOnly:true}});
     await send('initialize',{langs:'kor',oem:1,config:{}});
   }
-  /** @param {HTMLCanvasElement} canvas @param {()=>void} reading */
-  async function recognize(canvas,reading) {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {()=>void} reading
+   * @param {{line?:boolean,spaces?:boolean}} [mode]
+   */
+  async function recognize(canvas,reading,mode={}) {
     signal.throwIfAborted();
     if (!worker) await init();
     signal.throwIfAborted();
@@ -72,7 +81,11 @@ export function reader(signal,extract) {
     const blob = await new Promise((resolve,reject) =>
       canvas.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
     const image = new Uint8Array(await blob.arrayBuffer());
-    const result = await send('recognize',{image,options:{tessedit_pageseg_mode:'6'},output:{text:true}},[image.buffer]);
+    const options = {
+      tessedit_pageseg_mode:mode.line?'7':'6',
+      ...(mode.spaces?{preserve_interword_spaces:'1'}:{})
+    };
+    const result = await send('recognize',{image,options,output:{text:true}},[image.buffer]);
     signal.throwIfAborted();
     if (!result || typeof result !== 'object' || !('text' in result) || typeof result.text !== 'string'
         || result.text.length > 50000 || !('confidence' in result)

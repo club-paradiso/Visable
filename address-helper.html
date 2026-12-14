@@ -16,7 +16,6 @@
 <link rel="icon" type="image/svg+xml" href="assets/brand/visable-favicon.svg?v=1">
 <link rel="stylesheet" href="assets/css/address-helper.css?v=20261104">
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
-<meta name="ocr-library" content="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js">
 <script src="assets/js/address-ocr-core.js" defer></script>
 <script src="assets/js/address-helper.js" defer></script>
 <link rel="stylesheet" href="assets/css/service-navigation.css">
@@ -43,7 +42,7 @@
    <div class="notice"><strong data-i18n="noticeTitle">Only the address, please.</strong><span data-i18n="noticeText">Cover names, ID numbers, contract amounts, and signatures. Photograph just the address area.</span></div>
    <label class="upload" for="photo"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="12" width="34" height="28" rx="5"/><circle cx="24" cy="26" r="8"/><path d="M17 12l2-5h10l2 5"/></svg><strong data-i18n="upload">Take photo / choose image</strong><span data-i18n="uploadHint">JPG, PNG, WebP · 12 MB max · processed on-device</span><input type="file" id="photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment"></label>
    <label class="gallery-label" for="galleryPhoto">▣ <span data-i18n="galleryLabel">Choose from photos instead</span><input type="file" id="galleryPhoto" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label>
-   <div id="previewArea" hidden><div class="image-frame" id="imageFrame"><img id="previewImage" alt="Selected address document"><div class="crop" id="crop" role="img" aria-label="Movable and resizable address selection"></div></div><p class="fine" data-i18n="cropHint">Move the orange selection over the address. Drag its corner to resize.</p><div class="actions"><button class="btn coral" id="runOcr" type="button" data-i18n="recognize">Recognize address</button><button class="btn outline" id="removePhoto" type="button" data-i18n="remove">Remove image</button></div></div>
+   <div id="previewArea" hidden><div class="image-frame" id="imageFrame"><img id="previewImage" alt="Selected address document"><div class="crop" id="crop" role="img" aria-label="Movable and resizable address selection"></div></div><p class="fine" data-i18n="cropHint">Move the orange selection over the address. Drag its corner to resize.</p><div class="actions"><button class="btn coral" id="runOcr" type="button" data-i18n="recognize">Recognize address</button><button class="btn outline" id="stopOcr" type="button" data-i18n="stop" hidden>Stop reading</button><button class="btn outline" id="removePhoto" type="button" data-i18n="remove">Remove image</button></div></div>
    <div id="ocrStatus" class="status" role="status" aria-live="polite" hidden></div>
    <div id="ocrCandidates" class="ocr-candidates" role="group" aria-label="OCR address readings" hidden></div>
    </details>
@@ -61,7 +60,7 @@
    <div id="manualHelp" class="notice" hidden><strong data-i18n="manualTitle">Official search isn't connected yet.</strong><span data-i18n="manualHelp">An API key is required. You may copy recognized text after checking it; OCR text is never an official result.</span><div class="actions"><button class="btn outline" type="button" id="copyInput" data-i18n="copyInput">Copy my text (unverified)</button><a class="btn outline" href="https://www.juso.go.kr/" target="_blank" rel="noopener noreferrer" data-i18n="officialLink">Official address site ↗</a></div></div>
   </section>
  </div>
- <div class="explainer"><article><b data-i18n="qa1">Photos stay local</b><p data-i18n="qa1t">OCR runs on your device. Language files may download from third-party CDNs.</p></article><article><b data-i18n="qa2">Only address queries leave the browser</b><p data-i18n="qa2t">With official lookup enabled, the address keyword is sent to the official API. Never include private identifiers.</p></article><article><b data-i18n="qa3">You're in control</b><p data-i18n="qa3t">An address record cannot prove your residence. Always verify your building and unit.</p></article></div>
+ <div class="explainer"><article><b data-i18n="qa1">Photos stay local</b><p data-i18n="qa1t">The Korean reader runs on your device. The photo stays here.</p></article><article><b data-i18n="qa2">Only address queries leave the browser</b><p data-i18n="qa2t">With official lookup enabled, the address keyword is sent to the official API. Never include private identifiers.</p></article><article><b data-i18n="qa3">You're in control</b><p data-i18n="qa3t">An address record cannot prove your residence. Always verify your building and unit.</p></article></div>
 </main>
 <footer><div class="wrap footer"><span><b>Visable</b> — Address Helper</span><span data-i18n="warning">This tool does not verify residence, ownership, or document authenticity. Review and write your own application.</span></div></footer>
 </body></html>

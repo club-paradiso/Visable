@@ -2,7 +2,7 @@
  *
  * Offline, jsdom-only. Verifies:
  *  1. the page carries every element id the ported controller queries, and its
- *     three local assets + the Tesseract CDN script are wired in order;
+ *     local controller, parser and shared Korean reader are wired without an external script;
  *  2. the civic directory registers the tool exactly once (tile + keys in the
  *     ko/en bootstrap copy and in every locale pack);
  *  3. the controller actually runs: language switching re-renders copy in all
@@ -20,10 +20,19 @@ const read = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8'
 /* ---- 1. static wiring ---------------------------------------------------- */
 const html = read('address-helper.html');
 const appSrc = read('assets/js/address-helper.js');
-for (const asset of ['assets/js/address-ocr-core.js', 'assets/js/address-helper.js', 'assets/css/address-helper.css',
-  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js']) {
+for (const asset of ['assets/js/address-ocr-core.js', 'assets/js/address-helper.js', 'assets/css/address-helper.css']) {
   assert.ok(html.includes(asset), 'address-helper.html wires ' + asset);
 }
+const scripts = Array.from(new JSDOM(html).window.document.scripts).map(script => script.src);
+assert.ok(scripts.includes('assets/js/address-ocr-core.js'));
+assert.ok(scripts.indexOf('assets/js/address-ocr-core.js') < scripts.indexOf('assets/js/address-helper.js'));
+assert.ok(appSrc.includes("import('./form-scan-batch.mjs')"));
+const worker = read('assets/js/form-scan-batch.mjs');
+assert.match(worker, /new Worker\(workerUrl\)/);
+assert.ok(worker.includes("cacheMethod:'none'"));
+assert.ok(worker.includes('worker.min.js'));
+assert.ok(!/cdn\.jsdelivr\.net|<script[^>]+src=["'](?:https?:)?\/\//i.test(html + appSrc + worker));
+assert.equal(JSON.parse(read('package.json')).devDependencies['tesseract.js'], '6.0.1');
 const queriedIds = [...new Set([...appSrc.matchAll(/\$\("([A-Za-z]+)"\)/g)].map((m) => m[1]))];
 assert.ok(queriedIds.length >= 20, 'controller queries a real id set (' + queriedIds.length + ')');
 for (const id of queriedIds) {

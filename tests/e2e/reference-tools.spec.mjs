@@ -85,13 +85,13 @@ test('address search rejects private parts locally, supports changing and copyin
 test('photo review is local until an explicit address search',async({page})=>{
   let requests=0;
   await page.route('**/api/address/search',route=>{requests++;return route.fulfill({json:{code:'OK',results:[]}});});
-  await page.addInitScript(()=>{
-    // Simulated text reader and a blank, locally generated canvas. Never use a real document.
-    window.Tesseract={createWorker:async()=>({
-      recognize:async()=>({data:{text:'제주특별자치도 제주시 중앙로 1',confidence:98}}),
-      setParameters:async()=>{},terminate:async()=>{}
-    })};
-  });
+  // Simulated worker and blank, locally generated canvas. Exercise the
+  // actual message protocol while keeping this test independent of OCR accuracy.
+  await page.route('**/worker.min.js',r=>r.fulfill({contentType:'text/javascript',body:`
+    onmessage=({data:{workerId,jobId,action}})=>{
+      const data=action==='recognize'?{text:'제주특별자치도 제주시 중앙로 1',confidence:98}:{};
+      postMessage({workerId,jobId,action,data,status:'resolve'});
+    };`}));
   await page.goto('/address-helper.html');
   await page.click('.read-photo summary');
   const pixels=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=500;canvas.height=230;return canvas.toDataURL().split(',')[1];});

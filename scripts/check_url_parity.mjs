@@ -31,8 +31,16 @@ const source = htmlPaths(root, pages);
 const fragments = new Set();
 const built = htmlPaths(dist, pages);
 if (pages.includes('form-helper.html')) {
-  for (const name of ['pdf-source','heic','heic-worker','scan-locale','scan-batch','scan-ui']) {
+  for (const name of ['pdf-source','heic','heic-worker','scan-locale','scan-batch','scan-image','scan-ui']) {
     required.add('/assets/js/form-' + name + '.mjs');
+  }
+  for (const [packageFile, asset] of [
+    ['tesseract.js/dist/worker.min.js','worker.min.js'],
+    ['@tesseract.js-data/kor/4.0.0_best_int/kor.traineddata.gz','kor.traineddata.gz'],
+    ...['tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm.js'].map(file=>['tesseract.js-core/'+file,file])
+  ]) {
+    source.add('/node_modules/'+packageFile);
+    built.add('/assets/forms/ocr/'+asset);
   }
   source.add('/node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs');
   built.add('/assets/forms/ocr/libheif-bundle.mjs');

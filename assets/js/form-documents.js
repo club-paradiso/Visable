@@ -43,37 +43,6 @@
   function close() { if (active) active(); }
   function reset(id) { close(); if (id) sessions.delete(id); else sessions.clear(); }
 
-  // Reject oversized raster headers BEFORE allocating decoded pixel buffers.
-  // Only single-frame PNG and common JPEG SOF markers are accepted.
-  async function validate(file) {
-    if (!file.size || file.size > 8 * 1024 * 1024) throw Error();
-    const view = new DataView(await file.arrayBuffer());
-    const u32 = i => view.getUint32(i), u16 = i => view.getUint16(i);
-    const u8 = i => view.getUint8(i);
-    const check = (w, h, type) => {
-      if (!w || !h || w*h > 16000000 || Math.max(w,h) > 8192 || (file.type && file.type !== type)) throw Error();
-      return type;
-    };
-    if (u32(4) === 0x66747970 && ['', 'image/heic','image/heif','application/octet-stream'].includes(file.type)) return 'image/heic';
-    if (u32(0) === 0x89504e47 && u32(4) === 0x0d0a1a0a && u32(8) === 13 && u32(12) === 0x49484452) {
-      for (let i = 33, count = 0; i + 12 <= file.size && count < 4096; count++) {
-        const type = u32(i+4);
-        if (type === 0x6163544c) throw Error(); // acTL
-        i += u32(i) + 12;
-        if (type === 0x49454e44 && i === file.size) return check(u32(16),u32(20),'image/png');
-      }
-    } else if (u16(0) === 0xffd8 && u16(file.size-2) === 0xffd9) {
-      for (let i = 2, count = 0; i < file.size && count < 4096; count++) {
-        if (u8(i++) !== 0xff) break;
-        while (u8(i) === 0xff) i++;
-        const type = u8(i++), size = u16(i);
-        if (size < 2 || type === 0xda || i + size > file.size) break;
-        if ([0xc0,0xc1,0xc2].includes(type)) return check(u16(i+5),u16(i+3),'image/jpeg');
-        i += size;
-      }
-    }
-    throw Error();
-  }
   async function preview(file, angle, contrast, canvas, signal) {
     const image = new Image(), url = URL.createObjectURL(file);
     try {
@@ -576,7 +545,8 @@
           let prepared, failure = 'invalid';
           try {
             for (const file of incoming) {
-              const type = await validate(file);
+              const {inspectScan} = await import('./form-scan-image.mjs');
+              const type = await inspectScan(file);
               if (signal.aborted) return;
               if (type === 'image/heic') {
                 failure = 'heicError';
