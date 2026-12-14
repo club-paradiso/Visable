@@ -1723,6 +1723,12 @@
     var page = reading.pages[number - 1], source = reading.source;
     if (!page) return;
     reading.current = number;
+    var position = reading.position;
+    if (position.page !== number) {
+      position.page = number;
+      position.expanded = false;
+      position.offset = 0;
+    }
     var anchor = number === reading.start && reading.passage;
     var offset = anchor ? page.text.indexOf(anchor) : -1;
     var prev = readerLabel('readerPrevious', '이전 쪽', 'Previous page');
@@ -1749,7 +1755,14 @@
       '</div><p class="cs-caveat">' + esc(t('review')) + '. ' + esc(t('caveat')) + '</p>' +
       prefix + '<pre lang="ko" dir="ltr">' + text + '</pre>';
     dialog.setAttribute('aria-labelledby', 'csPageSource civicPageTitle');
-    view.scrollTop = 0;
+    if (prefix && position.expanded) {
+      view.querySelector('#csPagePrefix').hidden = false;
+      view.querySelector('[aria-controls="csPagePrefix"]').setAttribute('aria-expanded', 'true');
+    }
+    view.scrollTop = position.offset;
+    view.onscroll = function () {
+      if (dialog.open && reading?.position === position) position.offset = view.scrollTop;
+    };
     // Preserve the keyboard position on a page turn, including the two ends.
     if (shift) {
       var button = dialog.querySelector('[data-cs-shift="' + shift + '"]:enabled') ||
@@ -1771,9 +1784,10 @@
     } else if (button.getAttribute('aria-controls') === 'csPagePrefix') {
       var prefix = dialog.querySelector('#csPagePrefix');
       prefix.hidden = !prefix.hidden;
+      reading.position.expanded = !prefix.hidden;
       button.setAttribute('aria-expanded', String(!prefix.hidden));
     } else if (button.hasAttribute('data-cs-read-again')) {
-      openPage(reading.id, reading.start, dialogReturn);
+      readCitation(reading.id, reading.start, dialogReturn, reading.position);
     }
   }
   // Page-level evidence bridge for other modules (status guidance).
@@ -1790,10 +1804,14 @@
     });
   }
   function openPage(sourceId, pageNo, origin) {
+    return readCitation(sourceId, pageNo, origin);
+  }
+  function readCitation(sourceId, pageNo, origin, position) {
     var n = Number(pageNo);
     if (!dialog || !Number.isInteger(n) || n < 1 || !/^[a-z0-9_]+$/.test(sourceId) ||
         (origin && !origin.isConnected)) return Promise.resolve();
-    var request = { id: sourceId, start: n };
+    position = position || { page: n, offset: 0, expanded: false };
+    var request = { id: sourceId, start: n, position: position };
     if (origin?.dataset?.sgSource === sourceId && Number(origin.dataset.sgPage) === n) {
       request.passage = origin.dataset.sgPassage;
     }
@@ -1804,8 +1822,13 @@
       esc(t('close')) + '">' + icon('x') + '</button></div><span role="status" class="cs-sr"></span>' +
       '<div class="cs-page-body" role="region" aria-labelledby="civicPageTitle" tabindex="0" aria-busy="true"><h2 id="civicPageTitle">' +
       esc(t('loading')) + '</h2></div>';
-    if (!dialog.open) dialog.showModal();
-    else dialog.querySelector('[data-cs-close]').focus({ preventScroll: true });
+    if (!dialog.open) {
+      dialog.showModal();
+      if (origin) dialog.dispatchEvent(new CustomEvent('visable:open', { detail: {
+        opener: origin,
+        resume: function () { readCitation(sourceId, n, origin, position); }
+      }}));
+    } else dialog.querySelector('[data-cs-close]').focus({ preventScroll: true });
     function failed() {
       if (reading !== request || !dialog.open) return;
       var view = dialog.querySelector('.cs-page-body');
@@ -1816,7 +1839,7 @@
     }
     return sourcePage(sourceId, n, request).then(function (hit) {
       if (reading !== request || !dialog.open) return;
-      if (hit) displayPage(n);
+      if (hit) displayPage(position.page);
       else failed();
     }, failed);
   }
@@ -1893,6 +1916,7 @@
       reading = null;
       if (dialogReturn && dialogReturn.isConnected) dialogReturn.focus({ preventScroll: true });
       dialogReturn = null;
+      dialog.dispatchEvent(new Event('visable:close'));
     });
     mountSearchedLangButton();
     document.addEventListener('click', function (event) {

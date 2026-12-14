@@ -188,3 +188,86 @@ test('RTL, narrow and landscape retain Korean source direction, native text sele
     expect(measures.usable).toBeGreaterThan(128);
   }
 });
+
+test('Back closes the reader before leaving the answer and Forward restores page and scroll without saving them', async ({
+  page,
+}) => {
+  const opener = await fromSearch(page);
+  const dialog = page.locator(modal);
+  await checkStay(page, 42);
+  const entry = await page.evaluate(() => ({
+    count: history.length,
+    url: location.href,
+    state: history.state,
+  }));
+  expect(entry.state.vsTool).toBe('citation');
+  await dialog.locator(next).click();
+  await checkStay(page, 43);
+  const offset = await dialog.locator('.cs-page-body').evaluate(async (area) => {
+    area.scrollTop = 240;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return area.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(150);
+  expect(
+    await page.evaluate(() => ({ count: history.length, url: location.href, state: history.state })),
+  ).toEqual(entry);
+  expect(JSON.stringify(entry.state)).not.toContain(stay);
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(page.locator('#statusGuidance')).toHaveAttribute('data-sg-view', 'guide');
+  expect(await page.evaluate(() => ({ ...history.state, vsTool: 'citation' }))).toEqual(entry.state);
+  await page.goForward();
+  await expect(dialog.locator('.cs-page-nav bdi')).toHaveText('43 / 813');
+  await expect(dialog.locator('.cs-page-body')).toHaveJSProperty('scrollTop', offset);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect.poll(() => page.evaluate(() => history.state?.vsTool || '')).toBe('');
+  await page.goBack();
+  await expect(page.locator('#sgMatches')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('reload or disabled history never creates a stale source route', async ({ page }) => {
+  const opener = await fromSearch(page);
+  const dialog = page.locator(modal);
+  await checkStay(page, 42);
+  await page.reload();
+  await expect(opener).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => history.state?.vsTool || '')).toBe('');
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  const entry = await page.evaluate(() => {
+    history.replaceState = function () {
+      throw new DOMException('History unavailable', 'SecurityError');
+    };
+    const push = history.pushState;
+    history.pushState = function (...args) {
+      if (args[0]?.vsTool === 'citation') throw new DOMException('History unavailable', 'SecurityError');
+      return push.apply(this, args);
+    };
+    return history.length;
+  });
+  await opener.click();
+  await checkStay(page, 42);
+  await dialog.locator('[data-cs-close]').click();
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(() => history.length)).toBe(entry);
+  expect(errors).toEqual([]);
+  await expect(page.locator('#statusGuidance')).toHaveAttribute('data-sg-view', 'guide');
+});
+
+test('the earlier part of a cited page stays expanded on same-tab Forward', async ({ page }) => {
+  await fromSearch(page);
+  const dialog = page.locator(modal);
+  await dialog.locator('[aria-controls=csPagePrefix]').click();
+  await expect(dialog.locator('#csPagePrefix')).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await page.goForward();
+  await expect(dialog.locator('#csPagePrefix')).toBeVisible();
+  await expect(dialog.locator('[aria-controls=csPagePrefix]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(dialog.locator('mark')).toHaveText(passage);
+});

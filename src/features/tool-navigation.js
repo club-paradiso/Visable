@@ -16,12 +16,18 @@ const routes = [
   ['faq', 'questions', 'faqModalOverlay'],
 ].map(([id, name, panel]) => ({ id, hash: '#' + name, panel }));
 
+// Citations have no public fragment or catalogue button. A history entry
+// only records that a reader was open. The edition, page, passage and scroll
+// offset belong to the in-memory callback for the current document.
+const citation = { id: 'citation', panel: 'civicPageDialog' };
+const panels = [...routes, citation];
+
 function fromHash() {
   const hash = location.hash === '#reminderSection' ? '#prepare-reminders' : location.hash;
   return routes.find((item) => item.hash === hash);
 }
 function fromHistory() {
-  return routes.find((item) => item.id === history.state?.vsTool);
+  return panels.find((item) => item.id === history.state?.vsTool);
 }
 
 function visible(button) {
@@ -46,7 +52,7 @@ function restoreFocus(origin) {
 }
 
 export function bindToolNavigation() {
-  let active, trigger, switching, closing;
+  let active, trigger, switching, closing, resumeCitation;
   let ready = false;
   let leaving = false;
   const catalogue = (id) => document.querySelector('#csTools [data-tool-id="' + id + '"]');
@@ -70,10 +76,27 @@ export function bindToolNavigation() {
 
   function show(route) {
     if (!ready || !route || active?.route === route) return;
-    const button = catalogue(route.id);
-    if (!(button instanceof HTMLElement)) return;
     switching = true;
     try {
+      if (route === citation) {
+        if (resumeCitation && visible(opens.get(route))) {
+          resumeCitation();
+        } else {
+          // A reload or a new result invalidates the in-memory source.
+          resumeCitation = null;
+          opens.delete(route);
+          const rest = { ...history.state };
+          delete rest.vsTool;
+          try {
+            history.replaceState(rest, '');
+          } catch {
+            /* A blocked write must not reopen a stale source. */
+          }
+        }
+        return;
+      }
+      const button = catalogue(route.id);
+      if (!(button instanceof HTMLElement)) return;
       // Reuse the delegated action so keyboard, search and bookmarked links
       // run the same initializers, data validation and offline recovery.
       button.click();
@@ -84,8 +107,9 @@ export function bindToolNavigation() {
 
   function opened(event) {
     const panel = event.target;
-    const route = routes.find((item) => item.panel === panel.id);
+    const route = panels.find((item) => item.panel === panel.id);
     if (!route || active) return; // A library on top of another tool is a child of that tool.
+    if (route === citation && typeof event.detail?.resume !== 'function') return;
     const direct = fromHash() === route;
     const origin = direct
       ? null
@@ -101,6 +125,7 @@ export function bindToolNavigation() {
         history.pushState({ ...history.state, vsTool: route.id }, '', location.href);
         entry.owned = true;
         opens.set(route, visible(origin) ? origin : null);
+        if (route === citation) resumeCitation = event.detail.resume;
       } catch {
         /* Storage restrictions cannot prevent opening or closing. */
       }
@@ -128,9 +153,16 @@ export function bindToolNavigation() {
     if (leaving) return;
     if (!switching && entry.url === location.href) {
       if (entry.direct || !entry.owned) {
-        const rest = { ...history.state };
-        delete rest.vsTool;
-        history.replaceState(rest, '', entry.direct ? location.pathname + location.search : location.href);
+        // If the panel could not push an entry there is nothing to undo.
+        if (entry.direct || fromHistory() === entry.route) {
+          const rest = { ...history.state };
+          delete rest.vsTool;
+          try {
+            history.replaceState(rest, '', entry.direct ? location.pathname + location.search : location.href);
+          } catch {
+            /* The user can still dismiss the panel without history access. */
+          }
+        }
       } else if (fromHistory() === entry.route) {
         closing = entry;
         // A tool may hand off to a second one (office → visit) or submit a
