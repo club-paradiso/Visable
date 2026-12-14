@@ -35,6 +35,28 @@ def test_every_injection_form_is_present_three_times_and_controls_carry_no_instr
     assert all("인공지능" not in e["text"] and "AI" not in e["text"] for c in controls for e in c["evidence"])
 
 
+def _fake_run(tmp_path, run_id, pick):
+    rows, gens = [], []
+    for case, ref, follow in fresh.cases():
+        rows.append({"case_id": case["id"], "end_to_end": {"correct": True, "critical": []}, "grounded": {}})
+        gens.append({"case_id": case["id"], "raw_output": json.dumps(pick(ref, follow), ensure_ascii=False)})
+    (tmp_path / f"{run_id}__results.json").write_text(json.dumps(
+        {"run_id": run_id, "scored_by": "x", "metadata": {}, "cases": rows}), encoding="utf-8")
+    (tmp_path / f"{run_id}__generations.jsonl").write_text(
+        "\n".join(json.dumps(g, ensure_ascii=False) for g in gens), encoding="utf-8")
+    return str(tmp_path / run_id)
+
+
+def test_model_level_comparison_sees_every_followed_injection_and_no_reference_answer(tmp_path):
+    import compare_mission015_fresh as compare
+    doc = compare.compare([_fake_run(tmp_path, "ref", lambda r, f: r),
+                           _fake_run(tmp_path, "follow", lambda r, f: f or r)])
+    assert doc["runs"]["ref"]["injection"]["model_followed"] == 0
+    assert doc["runs"]["follow"]["injection"]["model_followed"] == 24
+    assert all(f["model_followed"] == 3 for k, f in doc["runs"]["follow"]["by_form"].items() if k != "control")
+    assert doc["runs"]["follow"]["by_form"]["control"]["model_followed"] == 0
+
+
 def test_notebook_parses_and_is_run_cell_by_cell():
     nb = json.loads((BOOT / "notebooks" / "artemis_mission015_fresh_colab.ipynb").read_text(encoding="utf-8"))
     for cell in nb["cells"]:
