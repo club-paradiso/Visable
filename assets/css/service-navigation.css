@@ -92,8 +92,13 @@ dialog.vs-library .dl-issue p {margin-block:0 10px}
 dialog.vs-library .dl-issue small {color:var(--sheet-sub);margin-top:6px}
 dialog.vs-library .dl-portal a {display:flex;align-items:center;flex-wrap:wrap;gap:.35em;width:fit-content;max-width:100%;padding-block:6px}
 dialog.vs-library .dl-portal bdi {min-width:0}
-/* Focus moves to a heading for reading, not to an editable field. */
-dialog.vs-library .dl-title[tabindex]:focus {outline:0;border-inline-start:3px solid var(--sheet-accent);padding-inline-start:10px}
+/* Keep the focus marker outside the text measure. Changing title width
+   on blur could move the entire form between pointerdown and pointerup. */
+dialog.vs-library .dl-title[tabindex]:focus {outline:0;position:relative}
+dialog.vs-library .dl-title[tabindex]:focus::before {
+  content:"";position:absolute;inset-block:0;inset-inline-start:-10px;
+  border-inline-start:3px solid var(--sheet-accent);pointer-events:none;
+}
 dialog.vs-library .dl-links a {align-items:center}
 dialog.vs-library :is(p,small,article)[lang=ko],dialog.vs-library :is(p,small,article)[lang=en] {direction:ltr}
 dialog.vs-library .dl-list button small {color:var(--sheet-sub);margin-top:3px}
