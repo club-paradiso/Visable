@@ -1789,7 +1789,7 @@
   "statusCodeField": "Status code",
   "statusCheckInvalid": "No matching code here. You can enter just the part you know.",
   "statusCaseTitle": "Is your situation different?",
-  "statusNotice": "This guide draws on official sources. It does not provide legal advice or file applications. Your immigration office makes the final decision.",
+  "statusNotice": "Reference guidance compiled from official sources — not legal advice and not an application agency. The final decision is made by the competent office.",
   "statusNoticeMore": "How this guidance is compiled",
   "statusNoticeOrigin": "We use the Ministry of Justice guides to visa issuance ({visa}) and residence ({stay}), and the Immigration Act, its Decree and its Rule (checked {law}). This guide has no legal effect.",
   "statusNoticeReview": "The head of the immigration office may add or waive documents during review. The outcome depends on that review.",

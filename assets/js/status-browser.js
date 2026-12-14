@@ -264,19 +264,20 @@
     const title=question.querySelector('#sgQuestionTitle');
     const hint=question.querySelector('.sg-muted:not(.sg-chip-legend)');
     const examples=tx('statusExamples');
-    if (hint && model.status===code && examples?.[code]) {
+    if (hint && !model.referenceOnly && model.status===code && examples?.[code]) {
       // One illustrative purpose per family, not an eligibility condition.
       // A subtype may serve a different purpose. Never repeat the family
       // example as the definition of that subtype.
-      hint.classList.add('sb-purpose');
-      hint.textContent=examples.example+' · '+examples[code];
-      hint.lang=language;hint.dir=direction;
-      title.before(hint);
+      // Keep the separate warning that conditions and documents depend
+      // on the procedure, even when the family has an everyday example.
+      const purpose=el(question,'p',examples.example+' · '+examples[code],'sg-muted sb-purpose');
+      purpose.lang=language;purpose.dir=direction;
+      title.before(purpose);
     }
     if (language===model.lang) return;
     title.lang=language;title.dir=direction;
     title.textContent=tx('statusActionPrompt',{code:'\u2066'+model.status+'\u2069'});
-    if (hint && !hint.classList.contains('sb-purpose')) {
+    if (hint) {
       hint.lang=language;hint.dir=direction;
       hint.textContent=tx('statusActionHint');
     }

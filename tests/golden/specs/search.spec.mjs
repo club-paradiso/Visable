@@ -2,9 +2,15 @@
 // codes, shareable ?q= URLs, and guidance language. Expected names come from
 // visa_data.json / data/i18n/visa-names.json; copy from fixtures/guidance-strings.mjs.
 import { test, expect } from '@playwright/test';
-import { LOCALES, visaRecord, subcodeRecord, VISA_NAMES, STAY_EDITION } from '../helpers/data.mjs';
-import { GUIDANCE_STR as STR, fill, editionKo } from '../fixtures/guidance-strings.mjs';
+import { LOCALES, visaRecord, subcodeRecord, VISA_NAMES, STAY_EDITION, GUIDANCE, pack } from '../helpers/data.mjs';
+import { GUIDANCE_STR as STR, fill } from '../fixtures/guidance-strings.mjs';
 import { boot, search, guidanceHeading, mainText, normalize } from '../helpers/page.mjs';
+
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const zh = {};
+runInNewContext(readFileSync(new URL('../../../assets/js/zh-traditional.js', import.meta.url), 'utf8'), zh);
 
 const d2 = visaRecord('D-2');
 
@@ -61,7 +67,14 @@ test.describe('fail-closed on unknown codes', () => {
     await boot(page);
     await search(page, 'Z-9');
     const text = normalize(await mainText(page));
-    expect(text).toContain(fill(STR.ko.unknownCode, { code: 'Z-9', edition: editionKo(STAY_EDITION.edition) }));
+    // Unknown-code review now identifies both manuals down to the day.
+    // This code has no documented parent. Never offer an invented correction.
+    const visa = GUIDANCE.sources.visa_manual_2026_10_19;
+    expect(text).toContain(fill(pack('ko').civic.notACode, { code: '\u2066Z-9\u2069' }));
+    expect(text).toContain(fill(pack('ko').statusCodeSources, {
+      visa: '\u2066' + visa.date + '\u2069',
+      stay: '\u2066' + STAY_EDITION.date + '\u2069',
+    }));
     expect(text).toContain(STR.ko.noStatus);
     expect(text).not.toContain(STR.ko.docsTitle);
     expect(text).not.toContain('₩');
@@ -70,15 +83,24 @@ test.describe('fail-closed on unknown codes', () => {
   });
 });
 
-test('the guidance renders in Korean for ko and in English for every other UI language', async ({ page }) => {
+test('the guidance heading, disclaimer and procedure prompt use the selected UI language', async ({ page }) => {
   test.slow();
   for (const locale of LOCALES) {
     await page.goto('about:blank');
     await boot(page, { query: { lang: locale, q: 'D-2' } });
-    await expect(guidanceHeading(page, 'D-2')).toBeAttached({ timeout: 30_000 });
+    const ui = pack(locale);
+    const display = (s) => locale === 'zh-TW' ? zh.ParadisoZhT.convert(s) : s;
+    const native = locale === 'ko' || locale === 'en';
+    const heading = native ? guidanceHeading(page, 'D-2') : page.getByRole('heading', {
+      level: 1, name: display(ui.statusSearchTitle) + ' · \u2068D-2\u2069', exact: true,
+    });
+    await expect(heading).toBeAttached({ timeout: 30_000 });
     const text = normalize(await mainText(page));
-    const expected = locale === 'ko' ? STR.ko : STR.en; // status-guidance.js:1595 lang(): ko | en
-    expect(text, locale).toContain(expected.disclaimer);
-    expect(text, locale).toContain(fill(expected.askProcedure, { status: 'D-2' }));
+    const prompt = native ? fill(STR[locale].askProcedure, { status: 'D-2' })
+      : display(fill(ui.statusActionPrompt, { code:'\u2066D-2\u2069' }));
+    expect(text, locale).toContain(native ? STR[locale].disclaimer : display(ui.statusNotice));
+    expect(text, locale).toContain(prompt);
+    expect(text, locale).toContain(native ? STR[locale].askProcedureHint : display(ui.statusActionHint));
+    await expect(page.getByRole('heading', { name:prompt, exact:true })).toBeVisible();
   }
 });

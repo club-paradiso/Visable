@@ -6,6 +6,22 @@ import { guidanceEntry, commonProcedure, fee, docsByLevel, won, STAY_EDITION } f
 import { GUIDANCE_STR as STR, fill } from '../fixtures/guidance-strings.mjs';
 import { boot, search, mainText, normalize } from '../helpers/page.mjs';
 
+// A search now offers a short list before showing requirements. Retain
+// every amount, document, condition and source assertion in the reader.
+async function openProcedure(page, query, part = 'guide') {
+  await search(page, query);
+  const results = page.locator('#sgMatches');
+  await expect(results).toBeVisible();
+  await expect(results.locator('[data-result=guide]')).toBeVisible();
+  await expect(results.locator('[data-result=docs]')).toBeVisible();
+  await expect(results.locator('[data-result=fee]')).toBeVisible();
+  await expect(results.locator('[data-result=source]')).toBeVisible();
+  expect(await mainText(page)).not.toContain('₩');
+  await results.locator(`[data-result=${part}]`).click();
+  await expect(results).toHaveCount(0);
+  await expect(page.locator(part === 'fee' ? '#sgFeeTitle' : '#sgAnswerTitle')).toBeVisible();
+}
+
 const ext = guidanceEntry('D-2', 'extension');
 const extFee = fee('extension_general');
 const reissue = commonProcedure('card_reissue');
@@ -22,7 +38,7 @@ function displayedStayFormName(d, lang) {
 test.describe('D-2 → 체류기간 연장 (status-specific procedure)', () => {
   test('ko: period, every required document, conditional document, fee and notices', async ({ page }) => {
     const errors = await boot(page);
-    await search(page, 'D-2 체류기간 연장');
+    await openProcedure(page, 'D-2 체류기간 연장');
     const text = normalize(await mainText(page));
     expect(text).toContain(`${STR.ko.interpLabel}: D-2 유학 · 체류기간 연장`);
     expect(text).toContain(fill(STR.ko.exact, { target: 'D-2' }));
@@ -53,7 +69,7 @@ test.describe('D-2 → 체류기간 연장 (status-specific procedure)', () => {
 
   test('en: the same procedure with English document names and fee label', async ({ page }) => {
     await boot(page, { query: { lang: 'en' } });
-    await search(page, 'D-2 체류기간 연장');
+    await openProcedure(page, 'D-2 체류기간 연장');
     const text = normalize(await mainText(page));
     expect(text).toContain(normalize(ext.summary_en));
     expect(text).toContain(normalize(ext.period_en));
@@ -67,7 +83,7 @@ test.describe('D-2 → 체류기간 연장 (status-specific procedure)', () => {
 test.describe('외국인등록증 재발급 (status-independent procedure)', () => {
   test('ko: common-procedure framing, documents, cash-only fee', async ({ page }) => {
     await boot(page);
-    await search(page, '외국인등록증 재발급');
+    await openProcedure(page, '외국인등록증 재발급');
     const text = normalize(await mainText(page));
     expect(text).toContain(`${STR.ko.interpLabel}: 외국인등록증 재발급`);
     expect(text).toContain(STR.ko.commonKicker);
@@ -106,7 +122,7 @@ test.describe('외국인등록증 재발급 (status-independent procedure)', () 
     // local server — and it falls back to the committed JSON when aborted, so it is not what this test guards.
     let apiCalls = 0;
     await boot(page, { blockApi: false, routes: [['**/api/**', (route) => { if (!/\/api\/visas(\?|$)/.test(route.request().url())) apiCalls += 1; return route.abort(); }]] });
-    await search(page, '외국인등록증 재발급 수수료');
+    await openProcedure(page, '외국인등록증 재발급 수수료', 'fee');
     const text = normalize(await mainText(page));
     expect(text).toContain(won(reissueFee.amount));
     expect(text).toContain(reissueFee.label_ko);

@@ -2116,7 +2116,7 @@
     var heading = nativeTitle ? tr(state.lang, 'answerTitle') : root.tx('statusSearchTitle');
     var isolate = !nativeTitle || /[\u0590-\u08ff\u200f\u202a-\u202e\u2066-\u2069\ufb1d-\ufdff\ufe70-\ufeff]/.test(state.query);
     local(host.querySelector('#sgHeading'), heading + ' · ' + (isolate ? '\u2068' + state.query + '\u2069' : state.query));
-    local(host.querySelector('.sg-interp-text > .sg-sr'), root.tx('statusSearchLabel') + ' · ');
+    local(host.querySelector('.sg-interp-text > .sg-sr'), root.tx('statusSearchLabel') + ': ');
     local(host.querySelector('.sg-interp [data-sg-action="edit"][aria-expanded="false"]'), root.tx('reminderEditBtn'));
     if (!['ko','en'].includes(language) && root.VisableJourneyText) {
       host.querySelectorAll('[data-sg-action="back"]').forEach(function (button) {
