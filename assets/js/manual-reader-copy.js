@@ -144,6 +144,23 @@
     "ar":"تغيّر الوضع الشخصي|المبادئ الأساسية|الفئات المعنية ومعايير الاختيار|ملاحظات إضافية|العمل الموسمي|تأكيد إصدار التأشيرة|الإذن بنشاط خارج وضع الإقامة|نظام تصاريح العمل|القطاعات المسموح بها ورموز الإقامة|الإبلاغ عن تغييرات العمل|تطبيق الإرشادات|تقرير طبي لتشخيص السل|شهادة بشأن السل|رموز الإقامة التفصيلية|معايير الجزاءات الإدارية على جهات السياحة العلاجية|معايير المراجعة",
   };
 
+  const scope = {
+    "ko":"원문 표기 · 해당사항 없음|원문 표기 · 사증발급인정서 발급 제외|원문에 제한이 있습니다. 적용 조건을 확인하세요.",
+    "en":"Marked as not applicable in this manual|This section excludes confirmation of visa issuance|The manual lists a restriction. Check the conditions.",
+    "zh-CN":"手册标明此项不适用|本节列为不签发签证签发认定书的情形|手册有限制说明。请核对适用条件。",
+    "zh-TW":"手冊註明此項不適用|本節列為不核發簽證核發認定書的情形|手冊有限制說明。請核對適用條件。",
+    "ja":"原文では該当なし|原文では査証発給認定書の発給対象外|原文に制限があります。適用条件をご確認ください。",
+    "vi":"Sổ tay ghi mục này không áp dụng|Mục này loại trừ việc cấp giấy xác nhận cấp thị thực|Sổ tay có nêu hạn chế. Hãy kiểm tra các điều kiện áp dụng.",
+    "id":"Panduan menyatakan tidak berlaku|Bagian ini mengecualikan penerbitan konfirmasi visa|Panduan mencantumkan batasan. Periksa persyaratannya.",
+    "tl":"Hindi naaangkop ayon sa manwal|Hindi saklaw ng kumpirmasyon ng pag-isyu ng visa ayon sa seksiyong ito|May limitasyong nakasaad sa manwal. Suriin ang mga kondisyon.",
+    "ru":"В справочнике отмечено как неприменимое|В этом разделе исключена выдача подтверждения о выдаче визы|В справочнике есть ограничение. Проверьте условия.",
+    "uk":"У довіднику зазначено, що цей пункт не застосовується|Цей розділ виключає надання підтвердження видачі візи|У довіднику є обмеження. Перевірте умови.",
+    "fr":"Rubrique sans objet selon le manuel|Cette rubrique exclut la confirmation de délivrance du visa|Le manuel indique une restriction. Vérifiez les conditions.",
+    "es":"No se aplica según el manual|Esta sección excluye la confirmación de expedición del visado|El manual señala una restricción. Comprueba las condiciones.",
+    "de":"Im Handbuch als nicht zutreffend markiert|In diesem Abschnitt ist die Bestätigung der Visumerteilung ausgeschlossen|Das Handbuch nennt eine Einschränkung. Prüfen Sie die Bedingungen.",
+    "tr":"Kılavuzda bu madde için geçerli olmadığı belirtiliyor|Bu bölüm vize verilmesine ilişkin onayı kapsam dışında tutuyor|Kılavuzda bir kısıtlama var. Koşulları kontrol edin.",
+    "ar":"هذا البند غير منطبق وفق الدليل|يستثني هذا القسم تأكيد إصدار التأشيرة|يذكر الدليل قيدًا. تحقق من الشروط.",
+  };
   function row(keys,line) {
     const values=line.split('|');
     return Object.freeze(Object.fromEntries(keys.map((key,i)=>[key,values[i]])));
@@ -152,6 +169,7 @@
     const labels=row(keys,line+'|'+taskNames[lang]+'|'+titles[lang]);
     return [lang,Object.freeze({
       ...labels,
+      scope:row(['none','noConfirmation','restriction'],scope[lang]),
       groups:row(groupsKeys,groups[lang]),
       sections:row(sectionsKeys,sections[lang]),
       reader:row(readerKeys,reader[lang]),

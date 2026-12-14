@@ -245,6 +245,20 @@ const topicKeys = new Map(Object.entries(window.VisableManualCopy.ko.topics)
 function taskForTopic(key){
   return ({parttime:'parttime',online:'evisa',confirmation:'cert',outside:'extra'})[key] || 'topic.'+key;
 }
+// These are reading cues, not eligibility decisions. The manual validator
+// checks the ENTIRE source block, section and edition for each entry. Never
+// apply a word such as “제외” found inside an exception to the whole chapter.
+function sectionNotice(key,tab,block){
+  const notes=ED?.section_notes?.[tab];
+  if(!notes || notes.date!==CAT.sources[tab].date || block.t!=='sec')return '';
+  for(const tag of ['none','noConfirmation','restriction']){
+    if(notes[tag]?.[block.k]?.includes(key))return tag;
+  }
+  return '';
+}
+function noticeText(tag){
+  return tag ? `<span class="mr-scope-note" data-scope="${tag}">${esc(ui.scope[tag])}</span>` : '';
+}
 function sectionKey(block){
   const topic=block?.k==='other' && topicKeys.get(block.l);
   return topic ? taskForTopic(topic) : block?.k;
@@ -428,7 +442,12 @@ function renderHome(){
         const src = t.src;
         const secs = catSections(v.key, src);
         const sec = secs ? secs.findIndex(b => b.t === 'sec' && t.keys.includes(sectionKey(b))) : -1;
-        if (sec >= 0){ href = `#c-${v.key}.${src}.${sec}`; goTxt = esc(taskName(t))+(lang==='ar'?' ←':' →'); }
+        if (sec >= 0){
+          href = `#c-${v.key}.${src}.${sec}`;
+          const note=sectionNotice(v.key,src,secs[sec]);
+          if(note)miss=noticeText(note);
+          else goTxt=esc(taskName(t))+(lang==='ar'?' ←':' →');
+        }
         else if (secs){ href = `#c-${v.key}.${src}`; miss = esc(ui.reader.missingTopic); dim = true; }
         else { href = `#c-${v.key}.${src}`; miss = esc(ui.unavailable); dim = true; }
       }
@@ -670,9 +689,11 @@ function drawChapter(key, tab, ch, secIdx, opts){
   let toc = `<b>${esc(ui.contents)}</b>`;
   blocks.forEach((b, i) => {
     if (b.t === 'sec'){
-      const label=topicLabel(b);
+      const note=sectionNotice(key,tab,b);
+      const label=note==='noConfirmation'?ui.topics.confirmation:topicLabel(b);
       const orig=label ? b.l : SEC[b.k]?.s;
-      toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(label||secTitle(b))}${orig ? `<small lang="ko" dir="ltr">${esc(orig)}</small>` : ''}</a>`;
+      const main=label || (note ? b.l : secTitle(b));
+      toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(main)}${orig && main!==orig && !(note && lang==='ko') ? `<small lang="ko" dir="ltr">${esc(orig)}</small>` : ''}${noticeText(note)}</a>`;
     } else {
       toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(blocks.length===1 ? ui.fullText : ui.text)}</a>`;
     }
@@ -717,16 +738,18 @@ function drawChapter(key, tab, ch, secIdx, opts){
     const s = document.createElement('section');
     s.className = 'sec' + (b.t === 'html' ? ' free-sec' : '');
     s.id = `s${i}`;
-    const label=topicLabel(b);
-    const orig=b.t==='sec' && b.l && (label||SEC[b.k]) ?
+    const note=sectionNotice(key,tab,b);
+    const label=note==='noConfirmation'?ui.topics.confirmation:topicLabel(b);
+    const main=label || (note?b.l:secTitle(b));
+    const orig=b.t==='sec' && b.l && main!==b.l && (label||SEC[b.k]) ?
       `<span class="orig" lang="ko" dir="ltr">${esc(b.l)}</span>` : '';
-    const title = b.t === 'sec' ? `<header><h2>${esc(label||secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length===1 ? esc(readingName(info))+(lang==='ko'?' 안내 본문':' · '+esc(ui.fullText)) : esc(ui.text)}</h2></header>`;
+    const title = b.t === 'sec' ? `<header><h2>${esc(main)}</h2>${orig}</header>` : `<header><h2>${blocks.length===1 ? esc(readingName(info))+(lang==='ko'?' 안내 본문':' · '+esc(ui.fullText)) : esc(ui.text)}</h2></header>`;
     const kind = tab === 's' ? ui.stay : ui.visa;
     const procedure = b.k === 'extend' ? 'extension' : 'registration';
     const action = lang === 'ko' ? (b.k === 'extend' ? '연장' : '등록') + ' 준비 열기' : I.getProcedureName(procedure,lang) + ' · ' + common.myStay;
-    const task = fromPrep ? `<a href="${esc(stayPath())}">${lang==='ko'?'내 준비로 돌아가기':(lang==='ar'?'→ ':'← ')+esc(common.myStay)}</a>` : tab === 's' && ['extend','reg'].includes(b.k) && /^[A-H]-\d{1,2}$/.test(key) ?
+    const task = fromPrep ? `<a href="${esc(stayPath())}">${lang==='ko'?'내 준비로 돌아가기':(lang==='ar'?'→ ':'← ')+esc(common.myStay)}</a>` : !note && tab === 's' && ['extend','reg'].includes(b.k) && /^[A-H]-\d{1,2}$/.test(key) ?
       `<a href="prepare.html?procedure=${procedure}&amp;current=${key}${lang==='ko'?'':'&amp;lang='+encodeURIComponent(lang)}">${esc(action)}</a>` : '';
-    s.innerHTML = `<div class="mr-source-line"><span>${esc(info.code)} · ${esc(kind)} · <bdi>${esc(CAT.sources[tab].date)}</bdi> · ${lang==='ko'?'변환본':esc(ui.korean)}</span>${task}</div>${title}<div class="sec-body${b.t === 'html' ? ' free' : ''}"></div>`;
+    s.innerHTML = `<div class="mr-source-line"><span>${esc(info.code)} · ${esc(kind)} · <bdi>${esc(CAT.sources[tab].date)}</bdi> · ${lang==='ko'?'변환본':esc(ui.korean)}</span>${task}</div>${title}${noticeText(note)}<div class="sec-body${b.t === 'html' ? ' free' : ''}"></div>`;
     const body = s.querySelector('.sec-body');
     body.lang = 'ko';
     body.dir = 'ltr';
@@ -1238,17 +1261,20 @@ function showMatches(q, state, matches) {
   lastSearch = {q, domain, limit};
   const hits = top.map(({e}) => {
     const kind = e.src==='v' ? ui.visa : ui.stay;
+    const note=sectionNotice(e.key,e.src,e.block);
+    const label=note==='noConfirmation'?ui.topics.confirmation:topicLabel(e.block);
     return `<a class="res" href="#c-${e.key}.${e.src}.${e.i}" data-key="${e.key}" data-src="${e.src}" data-i="${e.i}">
       <span class="where"><bdi>${esc(e.info.code)}</bdi> ${esc(kind)} · <bdi>${esc(CAT.sources[e.src].date)}</bdi></span>
-      ${topicLabel(e.block)?`<span class="mr-translation">${esc(topicLabel(e.block))}</span>`:''}
-      <b lang="ko" dir="ltr">${esc(e.title)}</b><p lang="ko" dir="ltr">${snippet(e.text,plan.terms.concat(plan.codes))}</p></a>`;
+      ${label && lang!=='ko'?`<span class="mr-translation">${esc(label)}</span>`:''}
+      <b lang="ko" dir="ltr">${esc(note?e.block.l:e.title)}</b>${noticeText(note)}<p lang="ko" dir="ltr">${snippet(e.text,plan.terms.concat(plan.codes))}</p></a>`;
   }).join('');
   const tab = domain || taskVolume(plan.task);
   const titles = visaHits.filter(v=>!tab||catSections(v.key,tab)).map(v=>{
     const i=tab ? taskSection(catSections(v.key,tab),plan.task) : -1;
     const sub=i>=0?'.'+i:'';
+    const note=i>=0?sectionNotice(v.key,tab,catSections(v.key,tab)[i]):'';
     return `<a class="card" href="#c-${esc(v.key)}${tab ? '.'+tab : ''}${sub}" data-key="${esc(v.key)}" data-src="${tab}"${i>=0?` data-i="${i}"`:''}>
-      <bdi>${esc(v.code)}</bdi> ${esc(readingName(v))}</a>`;
+      <bdi>${esc(v.code)}</bdi> ${esc(readingName(v))}${noticeText(note)}</a>`;
   }).join('');
   const groups=[['',common.all],['v',ui.visa],['s',ui.stay]];
   app.innerHTML = `<div class="results">

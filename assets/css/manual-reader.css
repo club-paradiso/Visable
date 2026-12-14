@@ -113,6 +113,9 @@ footer.foot p{margin:0;max-width:52rem}
 .crumb a{text-decoration:none}
 .chead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;margin-bottom:16px}
 .chead h1{margin:0;font-size:clamp(1.45rem,3vw,2rem)}
+.mr-scope-note{display:block;color:var(--note-ink);background:var(--note);border-inline-start:3px solid currentColor;padding:.55rem .7rem;line-height:1.5;font-size:1rem;overflow-wrap:anywhere}
+#mr-app .toc .mr-scope-note{font-size:max(.9rem,14px);line-height:1.45;padding:.28rem .45rem;margin-block-start:.25rem}
+#mr-app .mr-status-hits .mr-scope-note{flex-basis:100%}
 .mr-original{grid-column:1/-1;font-size:1rem}
 .mr-original summary,.fact a,.mr-err a,.crumb a{display:inline-flex;align-items:center;min-height:44px;line-height:1.45;cursor:pointer;color:var(--accent-ink)}
 .mr-original summary::before{content:"▸";margin-inline-end:.45rem}

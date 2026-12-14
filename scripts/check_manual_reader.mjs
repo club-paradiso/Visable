@@ -69,6 +69,37 @@ for(const lang of locales){
   }
 }
 
+// A short heading can look actionable even when the entire entry says
+// otherwise. Match complete, independently checked blocks. Exceptions inside
+// longer paragraphs cannot be promoted to chapter-level rules.
+function sourceNote(b) {
+  if(b.t!=='sec')return '';
+  const text=b.h.replace(/<[^>]+>/g,'').replace(/[\s❍◦“”☞]/g,'');
+  if(text==='해당사항없음')return 'none';
+  if(b.k==='cert' && [
+    '사증발급인정서발급제외대상임','사증발급인정서발급대상아님',
+    '사증면제(B-1),관광통과(B-2)자격은사증발급인정서발급제외대상임'
+  ].includes(text))return 'noConfirmation';
+  if(['원칙적으로체류자격외활동억제','체류자격변경불가원칙','체류자격외활동억제'].includes(text))return 'restriction';
+  return '';
+}
+const flags=new Map();
+for(const [tag,book] of Object.entries(ed.section_notes)) {
+  ok(book.date===cat.sources[tag]?.date,'re-review section notices for '+tag);
+  for(const [flag,info] of Object.entries(book)){
+    if(flag==='date')continue;
+    ok(locales.every(l=>!!labels[l].scope[flag]),'translated scope cue '+flag);
+    for(const [section,codes] of Object.entries(info)){
+      for(const code of codes){
+        const key=`${tag}:${code}:${section}`;
+        ok(!flags.has(key),key+' only one cue for the current section');
+        flags.set(key,flag);
+      }
+    }
+  }
+}
+ok(flags.size===45,'current edition short topic count');
+
 // 1. sources + files
 for (const [tag, s] of Object.entries(cat.sources)) {
   ok(['v', 's'].includes(tag), `source tag ${tag} is v or s`);
@@ -95,6 +126,9 @@ for (const c of cat.chapters) {
     ok(ch.blocks.length === c[tag].sections.length, `${file}: catalog section count matches`);
     ch.blocks.forEach((b, i) => {
       blocksSeen++;
+      const flagKey=`${tag}:${c.key}:${b.k}`;
+      ok((flags.get(flagKey)||'')===sourceNote(b),flagKey+' entire source text supports its cue');
+      flags.delete(flagKey);
       if (b.t === 'html') {
         const headings=[...b.h.matchAll(/<h([34]) class="(?:banner|fh)"[^>]*>([\s\S]*?)<\/h\1>/g)];
         headings.forEach((m,index)=>{
@@ -129,6 +163,7 @@ ok(route.skilledAnnex('other')===null,'no inferred attachment for an unknown pro
 for(const bad of ['h8-20261102','h08-20261204','h-1-20261204','h8-20261204.x','','__proto__']) {
   ok(route.headingIndex(bad, '2026-12-04')===-1,'refuse mismatched heading or date: '+bad);
 }
+ok(!flags.size,'every section notice has an original '+[...flags.keys()].join(', '));
 ok(blocksSeen > 400, `chapters carry the manual body (${blocksSeen} blocks)`);
 const search = json(BASE + 'search.json');
 ok(search.length === blocksSeen, 'search index has one row per block');
@@ -146,6 +181,10 @@ for (const k of Object.keys(ed.extra_chapters)) ok(keys.has(k), `editorial extra
 for (const k of Object.keys(ed.section_titles)) ok(SECTION_KEYS.has(k), `section title ${k} is a known key`);
 for (const t of ed.tasks) ok(t.keys.every((k) => SECTION_KEYS.has(k)) && ['v', 's'].includes(t.src), `task ${t.id} uses known keys and one manual`);
 for (const t of ed.tasks) ok(t.keys.every((k) => (['consul', 'cert', 'evisa'].includes(k)) === (t.src === 'v')), `task ${t.id} never mixes 사증 and 체류 sections`);
+const spouse=ed.quick.find(q=>q.key==='F-6'&&q.src==='v');
+const spouseSource=json(BASE+'chapters/v/F-6.json').blocks.find(b=>b.k===spouse?.sec);
+ok(spouse?.sec==='consul' && spouseSource?.h.includes('국민의 배우자(F-6-1)') &&
+  spouseSource.h.includes('제출 서류'),'spouse visa documents → consular source with the actual list');
 for (const q of ed.quick) {
   const c = cat.chapters.find((x) => x.key === q.key);
   const secs = c && c[q.src] ? c[q.src].sections : null;
