@@ -2064,7 +2064,10 @@
   // A picker can present public labels without reading the manual bundle
   // a second time or trying to decide which changes are permitted.
   api.pathChoices = function () {
-    return load().then(function (current) {
+    var catalogue = fullBundle || loadPromise || loadPicker().then(function (picker) {
+      return picker ? displayBundle(picker,Date.now()) : load();
+    });
+    return Promise.resolve(catalogue).then(function (current) {
       return Object.entries(current.codes).filter(function (pair) {
         var row = pair[1];
         return (row.kind === 'status' || row.kind === 'substatus') &&

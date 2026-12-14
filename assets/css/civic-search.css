@@ -1391,10 +1391,14 @@ body.landing:not(.cs-guiding) #civicLanding.cs-catalogue .cs-nav .cs-brand img {
   line-height:1.6;
   overflow-wrap:anywhere;
 }
-#pathwaySection .p-section-head {display:block;margin-bottom:16px}
-#pathwaySection .path-top {display:flex;gap:16px;align-items:center;justify-content:space-between}
-#pathwaySection .p-section-title {font-size:clamp(22px,4vw,30px);margin:0;line-height:1.35}
-#pathwaySection .p-section-copy {color:var(--t2);font-size:16px;margin-top:10px}
+#pathwaySection .path-head {margin-bottom:20px}
+#pathwaySection .path-top {display:flex;gap:8px 12px;align-items:center;justify-content:space-between}
+#pPathwayTitle {
+  min-width:0;margin:0;
+  color:var(--t1);font-size:clamp(22px,4vw,28px);line-height:1.35;font-weight:720;
+  word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
+}
+#pPathwayCopy {color:var(--t2);font-size:16px;line-height:1.6;margin:10px 0 0}
 #pathwaySection [data-path-close],#pathPicker button {
   border:1px solid var(--bd2);border-radius:8px;background:var(--bg1);color:var(--t1);
   font:inherit;font-weight:600;min-height:46px;padding:8px 16px;cursor:pointer;flex-shrink:0
@@ -1407,6 +1411,31 @@ body.landing:not(.cs-guiding) #civicLanding.cs-catalogue .cs-nav .cs-brand img {
   max-width:100%;min-width:0;width:100%;padding:10px 8px;
   min-height:48px;border:1px solid var(--bd2);background:var(--bg1);
   border-radius:8px;color:var(--t1);font:inherit;font-size:16px;text-overflow:ellipsis
+}
+/* Leave the native select and its focus indicator intact. Let a long option
+   increase the height of the grid row instead of clipping its last words. */
+.path-control {display:grid;min-width:0}
+.path-control select,.path-value {grid-area:1/1;min-width:0}
+.path-control select {height:100%}
+.path-control .path-value {
+  position:relative;pointer-events:none;user-select:none;
+  margin:2px;border-radius:6px;background:var(--bg1);color:var(--t1);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 12px;line-height:1.45;overflow-wrap:anywhere;
+}
+.path-value > span {min-width:0;hyphens:auto}
+.path-control select:disabled + .path-value > span {
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+.path-value::after {
+  content:"";flex:none;width:7px;height:7px;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);
+}
+.path-control select:focus-visible {outline:3px solid var(--ac);outline-offset:2px}
+.path-control select:disabled + .path-value {color:var(--t2)}
+@media (forced-colors:active) {
+  .path-control .path-value {display:none}
 }
 #pathPicker select[aria-invalid="true"] {border-color:var(--color-error)}
 #path-note:not(:empty) {margin-block:12px;color:var(--t1)}

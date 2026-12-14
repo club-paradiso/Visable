@@ -18,8 +18,12 @@
   };
   function localName(row) {
     const record = typeof VISA_DATA !== 'undefined' && VISA_DATA.find(v=>v.code===row.code);
-    const name = record && typeof getLocalizedVisaName === 'function' && getLocalizedVisaName(record);
-    return name || (document.documentElement.lang === 'ko' ? row.ko : row.en) || row.ko || '';
+    const language = document.documentElement.lang;
+    // Use the same reviewed display names as the subtype browser. Subtypes
+    // often have no separate top-level VISA_DATA record.
+    const name = window.localizedVisaNameFromPack?.(row.code,language) ||
+      (record && typeof getLocalizedVisaName === 'function' && getLocalizedVisaName(record));
+    return name || (language === 'ko' ? row.ko : row.en) || row.ko || '';
   }
   function align() {
     if (!root.classList.contains('is-home-revealed') || !document.body.classList.contains('landing')) return;
@@ -41,7 +45,9 @@
       const allowed = (choices || []).filter(r=>id==='from'||r.goal);
       columns[id] = {allowed, column};
       function select(parent,key,rows,label) {
-        const field = el(parent,'select');
+        const control = el(parent,'span');
+        control.className='path-control';
+        const field = el(control,'select');
         field.id = 'path-'+key;
         field.disabled=loading;
         field.add(new Option(loading ? tx('dataLoading') : label, ''));
@@ -52,7 +58,26 @@
         }
         if (rows.some(r=>r.code===picked[key])) field.value=picked[key];
         else picked[key]='';
+        // The native control owns input, the accessible value and focus.
+        // A non-interactive text layer can wrap the same value on small
+        // screens without adding it to the accessible name a second time.
+        const value = el(control,'span');
+        value.className='path-value';
+        value.setAttribute('aria-hidden','true');
+        function showValue() {
+          const option = field.selectedOptions[0];
+          value.replaceChildren();
+          const text = el(value,'span');
+          if (!option?.value) {
+            text.textContent=option?.text || '';
+          } else {
+            el(text,'bdi',option.value).dir='ltr';
+            text.append(option.text.slice(option.value.length));
+          }
+        }
+        showValue();
         field.addEventListener('change',()=>{
+          showValue();
           picked[key]=field.value;
           if (key===id) {
             picked[id+'Sub']='';

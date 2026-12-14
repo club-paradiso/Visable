@@ -644,7 +644,7 @@ function applyLanguage(code, options = {}) {
     setText('#docComposerNote', tx('docComposerNote'));
     renderDocComposerTags();
     setText('#pPathwayTitle', tx('pathwayTitle'));
-    setText('.p-pathway-section .p-section-copy', tx('pathwayCopy'));
+    setText('#pPathwayCopy', tx('pathwayCopy'));
     setAttr('.p-pathway-grid', 'aria-label', tx('pathwayAria'));
     setIndexedHtml('.p-pathway-title', txArray('pathwayTitles'));
     setIndexedText('.p-pathway-desc', txArray('pathwayDescs'));

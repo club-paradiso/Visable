@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.route('https://**', (r) => r.abort());
+  await page.route(/^https:/, (r) => r.abort());
   await page.route('**/api/**', (r) => r.abort());
 });
 
@@ -66,6 +66,7 @@ test('missing status guidance offers a retry and keeps all eight existing starti
   page,
 }) => {
   const unavailable = (r) => r.fulfill({ status: 503 });
+  await page.route('**/data/status-picker-202609.json', unavailable);
   await page.route('**/data/status-guidance-202609.json', unavailable);
   await page.goto(route);
   await expect(page.locator('#pathPicker [role=alert]')).toBeVisible();
@@ -80,13 +81,16 @@ test('missing status guidance offers a retry and keeps all eight existing starti
 
 test('a late catalogue does not move the preset controls under a finger', async ({ page }) => {
   let resume;
-  const wait = new Promise(resolve => { resume = resolve; });
-  await page.route('**/status-guidance-202609.json*', async route => {
+  const wait = new Promise((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/data/status-picker-202609.json', (route) => route.abort());
+  await page.route('**/status-guidance-202609.json*', async (route) => {
     await wait;
     return route.continue();
   });
   const button = page.locator('#pathwaySection [data-query="D-8"]');
-  const position = () => button.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  const position = () => button.evaluate((el) => el.getBoundingClientRect().top + scrollY);
   let before;
   try {
     await page.goto(route);
@@ -98,8 +102,68 @@ test('a late catalogue does not move the preset controls under a finger', async 
     resume();
   }
   await expect(page.locator('#path-from')).toBeEnabled();
-  expect(Math.abs(await position() - before)).toBeLessThan(2);
+  expect(Math.abs((await position()) - before)).toBeLessThan(2);
   await button.click();
   await expect(page.locator('#q')).toHaveValue('D-8');
   await expect(page.locator('#statusGuidance[data-sg-kind]')).toBeVisible();
+});
+
+test('the catalogue can list names but only the full source can give change guidance', async ({ page }) => {
+  const requests = [];
+  page.on('request', (req) => {
+    const file = new URL(req.url()).pathname.split('/').pop();
+    if (/^status-(picker|guidance)-/.test(file)) requests.push(file);
+  });
+  await ready(page);
+  await page.selectOption('#path-from', 'D-2');
+  await page.selectOption('#path-to', 'E-7');
+  expect(requests).toEqual(['status-picker-202609.json']);
+  await page.click('#path-submit');
+  await expect(page.locator('#statusGuidance .sg-interp')).toContainText('E-7');
+  expect(requests).toEqual(['status-picker-202609.json', 'status-guidance-202609.json']);
+});
+
+test('native selectors show full localized names, including subtypes and RTL at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await ready(page);
+  await page.selectOption('#path-from', 'D-2');
+  await page.selectOption('#path-fromSub', 'D-2-2');
+  await page.selectOption('#path-to', 'E-7');
+  await page.selectOption('#path-toSub', 'E-7-1');
+  for (const [language, title, degree] of [
+    ['ja', '詳細区分（任意）', '学士課程'],
+    ['de', 'Unterart (optional)', 'Bachelorstudium'],
+    ['ar', 'النوع الفرعي (اختياري)', 'برنامج البكالوريوس'],
+  ]) {
+    await page.evaluate((lang) => window.applyLanguage(lang), language);
+    const field = page.locator('#path-fromSub');
+    await expect(field).toHaveValue('D-2-2');
+    await expect(field).toHaveAccessibleName(title);
+    await expect(page.locator('#path-fromSub option:checked')).toHaveText('D-2-2 · ' + degree);
+    await expect(page.locator('#path-fromSub + .path-value')).toHaveText('D-2-2 · ' + degree);
+    await expect(page.locator('#path-toSub')).toHaveValue('E-7-1');
+    await expect(page.locator('#pPathwayCopy')).toHaveCSS('font-size', '16px');
+    const values = await page.locator('#pathPicker select').evaluateAll((fields) =>
+      fields.map((s) => {
+        const value = s.nextElementSibling;
+        const box = s.getBoundingClientRect();
+        return {
+          same: value.textContent === s.selectedOptions[0].textContent,
+          fits: value.scrollWidth <= value.clientWidth + 1 && value.scrollHeight <= value.clientHeight + 1,
+          native:
+            box.height >= 48 && box.height >= value.offsetHeight && box.left >= 0 && box.right <= innerWidth,
+          direction: getComputedStyle(value).direction,
+        };
+      }),
+    );
+    expect(values).toEqual(
+      Array(4).fill({
+        same: true,
+        fits: true,
+        native: true,
+        direction: language === 'ar' ? 'rtl' : 'ltr',
+      }),
+    );
+    if (language === 'de') expect((await page.locator('#path-to').boundingBox()).height).toBeGreaterThan(48);
+  }
 });
