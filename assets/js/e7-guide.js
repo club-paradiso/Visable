@@ -189,7 +189,9 @@
     </div>`;
     if(refreshing)return;
     const h = $('[role="note"],.verdict', box); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
-    box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    // A moving result could leave the next radio in the path of the
+    // user's tap. Finish positioning synchronously before the next input.
+    box.scrollIntoView({ block: 'start', behavior: 'auto' });
   }
   // The source may mark an occupational qualification as satisfied
   // independently of a restriction on changing status. Never headline a
