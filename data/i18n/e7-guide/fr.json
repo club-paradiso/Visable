@@ -411,7 +411,10 @@
     "faq32": "Embauche d’étrangers par une entreprise récente",
     "faq33": "Rédiger les motifs de l’invitation",
     "faq34": "Avantages liés à la conformité et à la contribution sociale",
-    "faq35": "Départ sans autorisation du salarié étranger"
+    "faq35": "Départ sans autorisation du salarié étranger",
+    "workReport": "Déclaration de changement ou d’ajout de lieu de travail",
+    "workPermit": "Autorisation préalable de changer ou d’ajouter un lieu de travail",
+    "salesScope": "La vente en ligne de biens à l’étranger a des conditions particulières. Le code seul ne permet pas de choisir entre déclaration et autorisation préalable. Sélectionnez l’activité ou consultez le 1345 ou votre service avant le changement."
   },
   "jobs": {
     "S110": "Cadre dirigeant d’une organisation économique",

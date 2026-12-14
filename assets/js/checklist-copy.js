@@ -229,6 +229,23 @@
     'tr': ["Yeni davet", "İş yeri değiştir veya ekle", "Çalışan ve işveren", "Çalışan", "İşveren", "Belge hazırlığı", "Belge işaretlerini My Stay'e kaydet", "Yalnızca meslek kodu, başvuru türü, taraf ve belge işaretleri kaydedilir. Koşul işaretleri ve öz değerlendirme yanıtları kaydedilmez.", "Kaydedilmemiş belge işaretleri var.", "Belge işaretleri My Stay'e kaydedildi.", "Yalnızca bu sekmeye kaydet", "İncelenen koşul ve belgeler"],
     'ar': ["دعوة جديدة", "تغيير مكان العمل أو إضافته", "العامل وجهة العمل", "العامل", "جهة العمل", "إعداد المستندات", "حفظ علامات المستندات في إقامتي", "يُحفظ فقط رمز المهنة ونوع الطلب والجهة المعنية وعلامات المستندات. لا تُحفظ علامات الشروط وإجابات التقييم الذاتي.", "هناك تغييرات غير محفوظة في علامات المستندات.", "حُفظت علامات المستندات في إقامتي.", "حفظ في علامة التبويب هذه فقط", "الشروط والمستندات التي تمت مراجعتها"],
   });
+  group('jobWorkReport jobWorkPermit', {
+    'ko': ["근무처 변경·추가 신고", "근무처 변경·추가 사전 허가"],
+    'en': ["Report a workplace change or addition", "Prior permission to change or add a workplace"],
+    'zh-CN': ["申报变更或增加工作单位", "事先申请变更或增加工作单位许可"],
+    'zh-TW': ["申報變更或增加工作單位", "事先申請變更或增加工作單位許可"],
+    'ja': ["勤務先変更・追加の届出", "勤務先変更・追加の事前許可"],
+    'vi': ["Khai báo đổi hoặc thêm nơi làm việc", "Xin phép trước khi đổi hoặc thêm nơi làm việc"],
+    'id': ["Lapor perubahan atau penambahan tempat kerja", "Izin sebelum mengubah atau menambah tempat kerja"],
+    'tl': ["Iulat ang paglipat o pagdagdag ng lugar ng trabaho", "Humingi muna ng pahintulot para lumipat o magdagdag ng lugar ng trabaho"],
+    'ru': ["Уведомление о смене или добавлении места работы", "Предварительное разрешение на смену или добавление места работы"],
+    'uk': ["Повідомлення про зміну або додавання місця роботи", "Попередній дозвіл на зміну або додавання місця роботи"],
+    'fr': ["Déclaration de changement ou d’ajout de lieu de travail", "Autorisation préalable de changer ou d’ajouter un lieu de travail"],
+    'es': ["Aviso de cambio o incorporación de lugar de trabajo", "Permiso previo para cambiar o añadir un lugar de trabajo"],
+    'de': ["Wechsel oder weiteren Arbeitsplatz melden", "Vorabgenehmigung für Wechsel oder weiteren Arbeitsplatz"],
+    'tr': ["İş yeri değişikliği veya ekleme bildirimi", "İş yeri değiştirme veya ekleme için ön izin"],
+    'ar': ["إبلاغ بتغيير مكان العمل أو إضافة مكان", "إذن مسبق لتغيير مكان العمل أو إضافة مكان"],
+  });
   for (const row of Object.values(copy)) Object.freeze(row);
   root.VisableChecklistText = lang => copy[lang] || copy.en;
 })(window);

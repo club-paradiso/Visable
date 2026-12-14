@@ -411,7 +411,10 @@
     "faq32": "Bagong kumpanyang kumukuha ng dayuhan",
     "faq33": "Pagsulat ng dahilan ng pag-imbita",
     "faq34": "Benepisyo sa pagsunod sa batas at ambag sa lipunan",
-    "faq35": "Pag-alis ng manggagawa nang walang paalam"
+    "faq35": "Pag-alis ng manggagawa nang walang paalam",
+    "workReport": "Iulat ang paglipat o pagdagdag ng lugar ng trabaho",
+    "workPermit": "Humingi muna ng pahintulot para lumipat o magdagdag ng lugar ng trabaho",
+    "salesScope": "May ibang kondisyon sa pagbebenta ng produkto online sa ibang bansa. Hindi sapat ang code para malaman kung mag-uulat o hihingi muna ng pahintulot. Piliin ang gawain o itanong sa 1345 o sa tanggapan bago magpalit."
   },
   "jobs": {
     "S110": "Mataas na opisyal ng samahang pang-ekonomiya",

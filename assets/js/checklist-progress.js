@@ -11,6 +11,10 @@
   // from sharing a check. The guide validates the code against its edition.
   function guide(id) {
     if (typeof id !== 'string' || id.length > 30) return null;
+    // 2842 alone cannot select the workplace procedure. Keep explicit
+    // permit/report lists apart without saving any of the assessment fields.
+    const workplace = /^job-2842-wc(permit|report)-(both|f|c)$/.exec(id);
+    if (workplace) return { occupation:'2842', apply:'wc', kind:workplace[1], who:workplace[2] };
     const parsed = /^job-(S?[0-9]{3,5}|skilled)-(cert|extend|change|wc)-(both|f|c)$/.exec(id);
     if (!parsed || (parsed[1] === 'skilled' && parsed[2] === 'cert')) return null;
     return { occupation: parsed[1], apply: parsed[2], who: parsed[3] };
@@ -19,6 +23,7 @@
   function matchesGuide(id, code) {
     const choice=guide(id);
     if (!choice) return true;
+    if (choice.kind) return code==='E-7-1';
     return choice.occupation === 'skilled' ? code === 'E-7-4' : /^E-7-[123]$/.test(code);
   }
   const validCode = (code) =>

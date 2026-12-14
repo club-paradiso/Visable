@@ -411,7 +411,10 @@
     "faq32": "Contratación de extranjeros por empresas nuevas",
     "faq33": "Redactar el motivo de la invitación",
     "faq34": "Ventajas por cumplimiento y contribución social",
-    "faq35": "Abandono del puesto sin autorización"
+    "faq35": "Abandono del puesto sin autorización",
+    "workReport": "Aviso de cambio o incorporación de lugar de trabajo",
+    "workPermit": "Permiso previo para cambiar o añadir un lugar de trabajo",
+    "salesScope": "La venta de productos por internet al extranjero tiene condiciones especiales. El código no basta para saber si debes avisar o pedir permiso previo. Elige tu actividad o consulta al 1345 o a tu oficina antes del cambio."
   },
   "jobs": {
     "S110": "Alto directivo de una organización empresarial",

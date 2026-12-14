@@ -411,7 +411,10 @@
     "faq32": "Doanh nghiệp mới thuê lao động nước ngoài",
     "faq33": "Cách viết lý do mời",
     "faq34": "Ưu đãi cho doanh nghiệp tuân thủ và đóng góp xã hội",
-    "faq35": "Người lao động tự ý bỏ việc"
+    "faq35": "Người lao động tự ý bỏ việc",
+    "workReport": "Khai báo đổi hoặc thêm nơi làm việc",
+    "workPermit": "Xin phép trước khi đổi hoặc thêm nơi làm việc",
+    "salesScope": "Bán hàng trực tuyến ra nước ngoài có điều kiện riêng. Mã nghề không đủ để biết cần khai báo hay xin phép trước. Hãy chọn công việc hoặc hỏi 1345 hay cơ quan phụ trách trước khi thay đổi."
   },
   "jobs": {
     "S110": "Lãnh đạo cấp cao của hiệp hội kinh tế",

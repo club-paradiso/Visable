@@ -433,6 +433,10 @@
         faq33: '초청사유서 작성',
         faq34: '준법·사회공헌 기업',
         faq35: '외국인 근로자 무단이탈',
+        workReport: '근무처 변경·추가 신고',
+        workPermit: '근무처 변경·추가 사전 허가',
+        salesScope:
+          '해외 온라인상품 판매에는 별도 조건이 있습니다. 직종코드만으로 신고와 사전 허가를 구분할 수 없어요. 업무를 선택하거나 변경 전에 1345 또는 관할 관서에 확인하세요.',
       },
       jobs: {},
     },
@@ -885,6 +889,10 @@
         faq33: 'Writing the reason for invitation',
         faq34: 'Compliance and social contribution benefits',
         faq35: 'A worker leaves without notice',
+        workReport: 'Report a workplace change or addition',
+        workPermit: 'Prior permission to change or add a workplace',
+        salesScope:
+          'Online sales of goods abroad have special conditions. The code alone does not tell you whether to report or ask first. Choose your work or check with 1345 or your office before a change.',
       },
       jobs: {
         271: 'Legal professional',
@@ -1399,6 +1407,10 @@
         faq33: '如何写邀请理由书',
         faq34: '守法和社会贡献企业优惠',
         faq35: '外国员工擅自离岗',
+        workReport: '申报变更或增加工作单位',
+        workPermit: '事先申请变更或增加工作单位许可',
+        salesScope:
+          '海外网售商品有特别条件。仅凭职业代码无法区分申报和事先许可。请选择实际工作，或在变更前咨询 1345 或主管机关。',
       },
       jobs: {
         271: '法律专业人员',

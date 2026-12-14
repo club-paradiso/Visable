@@ -368,6 +368,18 @@
   }
   const ON_PICK = {};
 
+  // The pilot row for 2842 also covers non-online overseas sales.
+  // Its online subgroup is named in the stay manual’s "work" and "extend"
+  // sections. Do not use the general report flag for that subgroup.
+  function salesGuidance() {
+    return `<div class="sales-note" role="note">
+      <p>${esc(t('salesScope'))}</p>
+      <div lang="ko" dir="ltr">
+        <p>일반 해외영업은 신고 대상 여부를, 해외 온라인상품 판매는 사전 허가와 신원보증서 제출 조건을 확인하세요.</p>
+        <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s.work">체류 매뉴얼 · 근무처 변경·추가</a>
+      </div><a href="tel:1345">1345</a>
+    </div>`;
+  }
   /** Notice when the visa manual lists this occupation under another code (scripts/audit_e7_guide_manual.py). */
   function codeNotice(o, compact) {
     const row=CODES?.codes[o.code];
@@ -418,7 +430,8 @@
       <h3>${esc(t('employerReq'))}</h3><div lang="ko" dir="ltr">${protP}
         <div class="tbl-wrap"><table>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
       </div>
-      <h3>${esc(t('visaStay'))}</h3><p lang="ko" dir="ltr">1회 체류기간 상한: <b>${esc(o.visa)}</b> · 근무처 변경·추가: <b>${o.wc === 'permit' ? '사전 허가 필요' : '15일 이내 신고'}</b>${guarantee ? ' · 신원보증서 제출 직종' : ''}</p>
+      <h3>${esc(t('visaStay'))}</h3><p lang="ko" dir="ltr">1회 체류기간 상한: <b>${esc(o.visa)}</b> ${o.code==='2842'?'':`· 근무처 변경·추가: <b>${o.wc === 'permit' ? '사전 허가 필요' : '15일 이내 신고'}</b>${guarantee ? ' · 신원보증서 제출 직종' : ''}`}</p>
+      ${o.code==='2842'?salesGuidance():''}
       ${o.docs && o.docs.length ? `<h3>${esc(t('extraDocs'))}</h3><ul class="list" lang="ko" dir="ltr">${o.docs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
       ${o.notes && o.notes.length ? `<h3>${esc(t('cautions'))}</h3><ul class="list" lang="ko" dir="ltr">${o.notes.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
       <div class="job-references">
@@ -566,8 +579,12 @@
     const o = PICK.foreigner; if (!o) return;
     const input=collect($('#f-form'));
     const r = Core.diagnoseForeigner(o, input, ctx());
+    // Some general occupations include a second condition or an exception
+    // for part of the group. The general form cannot resolve that alone.
+    const exception=o.qual.type==='general' && o.qual.text;
+    const summary=exception && r.cls==='ok'?{...r,cls:'warn',title:t('verifyResult')}:r;
     const note=input.status==='unknown'?`<p class="banner" role="note">${esc(t('statusNotChecked'))}</p>`:'';
-    showResult($('#f-result'), `${note}${verdictBox(r,t('workerNote'))}${assessmentItems(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine" lang="ko" dir="ltr">${r.docsNote.map(esc).join(' ')}</p>
+    showResult($('#f-result'), `${note}${verdictBox(summary,t('workerNote'),exception)}${assessmentItems(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine" lang="ko" dir="ltr">${r.docsNote.map(esc).join(' ')}</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a></div>`);
   }
 
@@ -1059,16 +1076,22 @@
       <form id="cl-form" novalidate>${radios('type', t('listCategory'), [['e7', 'E-7-1 · E-7-2 · E-7-3'], ['e74', 'E-7-4 '+t('jobGroup4')]], 'e7')}
       <div id="cl-occ">${picker('check')}</div>
       ${radios('apply',t('listPurpose'),[['cert',t('listCert')],['change',t('listChange')],['extend',t('listExtend')],['wc',t('listWork')]],'cert')}
+      <div id="cl-sales" hidden>${radios('workMode',t('salesKind'),[
+        ['general',t('overseasRep')],['online',t('onlineRep')],['unknown',t('unsure')]
+      ],'unknown')}</div>
       ${radios('who',t('listAudience'),[['both',t('listBoth')],['f',t('listStaff')],['c',t('listCompany')]],'both')}</form>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" data-act="print">${esc(t('print'))}</button></div></div><div id="cl-out"></div>`;
-    ON_PICK.check = () => buildCL();
+    ON_PICK.check = o => {
+      if(o?.code!=='2842')$('#cl-form').elements.workMode.value='unknown';
+      buildCL();
+    };
     buildCL();
   }
   const ci = (text, sub) => `<label class="ci" lang="ko" dir="ltr"><input type="checkbox"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
   // Keep one mark for each source row, including grouped alternatives. The
   // pilot's generic header overlaps the purpose-specific form/fee information.
   // Extra conditions for the same document stay with its checkbox.
-  function checklistDocuments({skilled, apply, who, occupation}) {
+  function checklistDocuments({skilled, apply, who, occupation, permit}) {
     const C=DATA.COMMON, E=DATA.E74;
     const worker=who!=='c', employer=who!=='f';
     let h=`<h3 id="list-documents" tabindex="-1">C. ${esc(t('listDocuments'))}</h3>
@@ -1094,7 +1117,7 @@
       }
       return h;
     }
-    const o=occupation, permit=o.wc==='permit', wc=apply==='wc';
+    const o=occupation, sales=o.code==='2842', wc=apply==='wc';
     const company=apply==='extend'?C.docsExtend.slice(4,-1):C.docsCompany;
     const special=o.docs || [];
     if (worker) {
@@ -1116,10 +1139,14 @@
         if (worker && !permit) note('위 목록 참조 · '+business);
         else doc(business);
         doc('새 근무처 납세증명서, 지방세 납세증명서');
-        doc('(허가 직종) 업체요건·허용인원 확인 서류');
+        if(permit)doc('(허가 직종) 업체요건·허용인원 확인 서류');
+        else note('허가 직종에 한함 · 업체요건·허용인원 확인 서류');
       } else {
         for (const text of company) {
           if (!text.startsWith('신원보증서(')) { doc(text); continue; }
+          // The common list contains 2842. The manual explicitly narrows
+          // the guarantee to overseas online merchandise sales in that job.
+          if(sales){note(text+' · 해외 온라인상품 판매원은 C-3 참조');continue;}
           const guarantee=C.guaranteeCodes.includes(o.code);
           const extra=guarantee?'신원보증서(이 직종은 제출 대상, 보증기간 최대 4년)':'';
           doc(text,[extra,special.includes('신원보증서')?'직종별 추가 서류 · 신원보증서':''].filter(Boolean).join(' · '));
@@ -1129,7 +1156,8 @@
     if (special.length) {
       section(3,t('listMore'));
       for (const row of special) {
-        if (row==='신원보증서' && employer && !wc) note('신원보증서 · C-2 참조');
+        if(sales && wc && !permit)note(row);
+        else if (row==='신원보증서' && employer && !wc) note('신원보증서 · C-2 참조');
         else doc(row);
       }
     }
@@ -1140,11 +1168,11 @@
     return h;
   }
 
-  function checklistLinks(checklist, status, apply, task) {
+  function checklistLinks(checklist, status, apply, task, permit) {
     const lib=window.VisableDocuments;
     if (!lib || !window.VisableSourceText) return;
     const invitation=apply==='cert';
-    const purpose={cert:'visa_issuance_confirmation',change:'status_change',extend:'extension',wc:'workplace_change'};
+    const purpose={cert:'visa_issuance_confirmation',change:'status_change',extend:'extension',wc:permit?'workplace_change':'workplace_report'};
     const source={
       kind:'e7-pilot', status, invitation, location:'E-7 · '+t('pilot')+' · '+DATA._provenance.retrieved_at,
       manual:t(invitation?'manual':'stayManual')
@@ -1194,7 +1222,14 @@
     cert.closest('label').hidden=cert.disabled=skilled;
     if(skilled&&cert.checked)form.elements.apply.value='change';
     const apply=form.elements.apply.value, who=form.elements.who.value;
-    $('[data-act=print]').disabled=!skilled&&!PICK.check;
+    const sales=!skilled && PICK.check?.code==='2842';
+    const askMode=sales && apply==='wc';
+    const mode=form.elements.workMode.value;
+    const unknown=askMode && !['general','online'].includes(mode);
+    $('#cl-sales').hidden=!askMode;
+    const print=$('[data-act=print]');
+    print.disabled=unknown||(!skilled&&!PICK.check);
+    print.parentElement.hidden=print.disabled;
     $('#cl-occ').hidden = type !== 'e7';
     const C = DATA.COMMON, E = DATA.E74;
     const titleKey={cert:'listCert', change:'listChange', extend:'listExtend', wc:'listWork'}[apply];
@@ -1203,26 +1238,33 @@
       $('#cl-out').innerHTML = `<p class="box small">${esc(t('pickFirst'))}</p>`;
       return;
     }
+    if(unknown){
+      $('#cl-out').innerHTML=`<div class="sales-prompt" role="status">${salesGuidance()}</div>`;
+      return;
+    }
     const occupation=skilled?null:PICK.check;
+    const permit=skilled||(askMode?mode==='online':occupation.wc==='permit');
+    const action=apply==='wc'?t(permit?'workPermit':'workReport'):t(titleKey);
     const status=skilled?'E-7-4':occupation.group;
-    const task=t(titleKey)+' · '+status+(occupation?' · '+occupation.code:'');
+    const task=action+' · '+status+(occupation?' · '+occupation.code:'');
     const job=skilled?esc(t('jobGroup4'))+' ('+E.jobs.map(j=>esc(j.code)).join(' / ')+')'
       :jobName(occupation)+' <bdi>('+esc(occupation.code)+')</bdi>';
     const warning=skilled?'':codeNotice(occupation,true);
     const rateNote=OVERRIDDEN?`<p class="banner">${esc(t('overridden'))}</p>`:'';
     const jump=(key,id)=>`<button type="button" class="list-go" data-act="list-section" data-target="${id}">${esc(t(key))}</button>`;
     let h=`<div class="cl"><h2><bdi>${esc(status)}</bdi> · ${esc(t('checkTitle'))}</h2>
-      <div class="meta"><div>${job}</div><div>${esc(t(titleKey))} · ${esc(t(which))}</div>
+      <div class="meta"><div>${job}</div><div>${esc(action)} · ${esc(t(which))}</div>
       <div class="fine" lang="ko" dir="ltr">Visable · 법무부 출입국·외국인정책본부 E-7 길잡이
       (${esc(DATA._provenance.retrieved_at)} 확인${skilled?', E-7-4 기준 2026.11.2. 시행':''})</div>
       <div class="paper" lang="ko" dir="ltr"><b>작성일</b> ${esc(today())} (KST)</div>
       <div class="paper" lang="ko" dir="ltr"><b>외국인 성명</b> ______________</div><div class="paper" lang="ko" dir="ltr"><b>기업명</b> ______________</div></div>
       <p class="small">${esc(t('listGuide'))}</p>${rateNote}
       ${warning?`<p class="banner" role="note">${warning}</p>`:''}
+      ${sales?salesGuidance():''}
       ${skilled&&apply==='wc'?`<p class="banner" role="note">${esc(t('listShort'))}</p>`:''}
       <div class="row noprint list-jumps">${jump('listNeed','list-documents')}${jump('listOther','list-cautions')}</div>`;
     if (!skilled) {
-      const o=occupation, w=Core.wageReq(o,BASE), p=o.prot||{}, permit=o.wc==='permit';
+      const o=occupation, w=Core.wageReq(o,BASE), p=o.prot||{};
       if (who !== 'c') {
         h += `<h3>A. ${esc(t('workerReq'))}</h3>`;
         if (o.qual.type === 'none') h += ci('학력·경력 요건 없음(이력서 등 전문성 확인 자료 준비)');
@@ -1243,19 +1285,19 @@
         if (p.text) h += ci('참고', esc(p.text));
         h += '<h4 lang="ko" dir="ltr">B-4. 임금요건</h4>' + ci('연봉(급여총액) 기준 충족', esc(p.wage || w.text)) + ci('고용계약서에 1일·월 근무시간, 급여총액 명시(시급·월급 모두 최저임금 이상)');
       }
-      h+=checklistDocuments({skilled,apply,who,occupation});
-      h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr">${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
+      h+=checklistDocuments({skilled,apply,who,occupation,permit});
+      h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr">${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}${sales && !askMode?'':`, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.`}</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
     } else {
       if (who !== 'c') { h += `<h3>A. ${esc(t('workerReq'))}</h3>`; E.basic.forEach((b) => { h += ci(esc(b.t)); }); h += ci('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음') + ci('점수 자체 계산: 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점 (200점 이상)'); }
       if (who !== 'f') { h += `<h3>B. ${esc(t('employerReq'))}</h3><h4>B-1. ${esc(t('basicChecks'))}</h4>` + ci(esc(E.company[0].t)) + ci(esc(E.company[1].t)) + (apply === 'extend' ? ci('연장 시에는 기업의 세금 체납 이력을 확인하지 않습니다(납세증명서 불필요)') : ci(esc(E.company[2].t))) + '<h4 lang="ko" dir="ltr">B-2. 고용허용 인원</h4>' + ci(esc(E.company[3].t)) + ci(esc(E.company[4].t)) + '<h4 lang="ko" dir="ltr">B-3. 임금·계약</h4>' + ci('E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시') + ci('고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'); }
-      h+=checklistDocuments({skilled,apply,who,occupation});
+      h+=checklistDocuments({skilled,apply,who,occupation,permit});
       h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr"><li>하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' / ')}).</li><li>허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.</li><li>전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.</li><li>체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.</li>${apply === 'extend' ? `<li>${esc(E.extendNote)}</li>` : ''}<li>수수료: ${apply === 'extend' ? '체류기간 연장 6만원' : (apply === 'wc' ? '근무처 변경 허가 12만원' : '체류자격 변경 10만원')}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.</li></ul>`;
     }
     h += '<div class="sign paper" lang="ko" dir="ltr"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot" lang="ko" dir="ltr">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
     $('#cl-out').innerHTML = h;
     const checklist=$('#cl-out .cl');
     if (checklist) {
-      checklistLinks(checklist,status,apply,task);
+      checklistLinks(checklist,status,apply,task,permit);
       const bar=document.createElement('div');bar.className='row noprint e7-cl-progress';
       const counts=document.createElement('output');counts.dir='ltr';
       const progress=document.createElement('progress');
@@ -1277,7 +1319,7 @@
       sync();
       window.VisableJobList?.mount({
         list:checklist,bar,occupation:skilled?'skilled':PICK.check.code,
-        code:skilled?'E-7-4':PICK.check.group,apply,who,edition:DATA._provenance.snapshot_sha256,sync,
+        code:status,apply:askMode?(permit?'wcpermit':'wcreport'):apply,who,edition:DATA._provenance.snapshot_sha256,sync,
         retry:t('retry'),failed:t('loadError')
       });
     }
@@ -1473,6 +1515,7 @@
     form.elements.type.value=type;
     form.elements.apply.value=applies[type]=guide.apply;
     form.elements.who.value=guide.who;
+    form.elements.workMode.value=guide.kind==='permit'?'online':guide.kind==='report'?'general':'unknown';
     if(skilled)buildCL();else setPick('check',guide.occupation);
   }
   function route(focus) {

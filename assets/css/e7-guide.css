@@ -293,6 +293,11 @@ details.qa p{margin:0 0 14px}
 .cl .job-doc{display:flex;align-items:flex-start;gap:8px;border-block-start:1px solid var(--cs-line)}
 .cl .job-doc .ci{flex:1 1 60%;min-width:0}
 .cl [data-source-label]{display:block}
+.sales-note{margin-block:16px 20px;border-inline-start:3px solid var(--e7-accent);padding-inline-start:14px}
+.sales-note p{margin:0 0 6px}
+.sales-note a{display:inline-flex;align-items:center;min-height:44px;color:var(--e7-accent-text);text-underline-offset:3px}
+.sales-note div{display:inline}
+.sales-note div a{margin-inline-end:16px}
 .cl .job-word{display:block;color:var(--vs-ink2);font-size:.9375rem;margin-bottom:5px;word-break:normal}
 .cl .job-doc-link,.list-go{color:var(--e7-accent-text);border:0;background:none;min-height:46px;min-width:44px;font-weight:650;padding:6px 2px;text-underline-offset:4px;text-decoration:underline;text-decoration-thickness:1px}
 .cl .job-doc-link{font-size:.9375rem;max-width:36%;word-break:normal}
@@ -362,6 +367,8 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   .cl .ci input{width:12px;height:12px;flex:0 0 12px;margin:3px 0 0}
   .cl .ci small{margin-top:2px}
   .cl .sign{margin-block-start:10pt}
+  .cl .sales-note{font-size:10pt;line-height:1.4;break-inside:avoid}
+  .cl .sales-note a{min-height:0}
   /* Paper is always white: ignore dark mode and the selected skin (skins set body background with !important). */
   body.e7-body,:root[data-vt] body.e7-body:not(#vt-a):not(#vt-b){background:#fff!important;background-image:none!important;color:#172521!important}
   .e7-body .cl{--vs-ink2:#414852;--e7-accent-text:#172521;--cs-bg:#fff;--cs-row:#fff;--cs-ink:#172521;--cs-muted:#4f5b66;--cs-line:#c9d0d6;--e7-accent:#172521;background:#fff!important;color:#172521!important}

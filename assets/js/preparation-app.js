@@ -130,7 +130,8 @@ function drawSavedLists(side){
     const row=el(group,'div','','saved-list');
     let a, summary, identifier;
     if(guide){
-      const purpose={cert:copy.jobCert,change:copy.change,extend:copy.extension,wc:copy.jobWork}[guide.apply];
+      const purpose=guide.kind==='permit'?copy.jobWorkPermit:guide.kind==='report'?copy.jobWorkReport:
+        {cert:copy.jobCert,change:copy.change,extend:copy.extension,wc:copy.jobWork}[guide.apply];
       const audience={both:copy.jobBoth,f:copy.jobWorker,c:copy.jobCompany}[guide.who];
       identifier=guide.occupation==='skilled'?code:code+' · '+guide.occupation;
       summary=[identifier,purpose,audience].join(' · ');

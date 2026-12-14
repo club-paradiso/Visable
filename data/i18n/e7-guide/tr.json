@@ -411,7 +411,10 @@
     "faq32": "Yeni şirketlerde yabancı çalışan alımı",
     "faq33": "Davet gerekçesi yazma",
     "faq34": "Yasal uyum ve sosyal katkı avantajları",
-    "faq35": "Çalışanın izinsiz ayrılması"
+    "faq35": "Çalışanın izinsiz ayrılması",
+    "workReport": "İş yeri değişikliği veya ekleme bildirimi",
+    "workPermit": "İş yeri değiştirme veya ekleme için ön izin",
+    "salesScope": "Yurt dışına çevrimiçi ürün satışının özel koşulları vardır. Meslek kodu tek başına bildirim mi ön izin mi gerektiğini göstermez. İşinizi seçin veya değişiklikten önce 1345’e ya da ilgili birime danışın."
   },
   "jobs": {
     "S110": "Ekonomik çıkar kuruluşu üst düzey yöneticisi",

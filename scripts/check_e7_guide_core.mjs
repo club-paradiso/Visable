@@ -234,3 +234,30 @@ for(const item of data.ALL_OCC){
   }
 }
 console.log(`Visa E-7 chapter includes ${names} occupation/code pairs and ${former} former codes.`);
+
+// The general report flag is not the full workplace rule for 2842.
+// If the named subgroup or the crosswalk moves, review each procedure.
+const stay = JSON.parse(readFileSync(new URL('../data/manual-reader/chapters/s/E-7.json', import.meta.url), 'utf8'));
+const online = '해외영업원2742중해외온라인상품판매원';
+assert.equal(codes.codes['2842'].manual_old_code, '2742');
+assert.deepEqual(
+  data.ALL_OCC.filter(o=>data.COMMON.wcPermitCodes.includes(o.code) !== (o.wc==='permit')).map(o=>o.code),
+  ['2842'],
+);
+assert.deepEqual(
+  data.COMMON.wcPermitCodes.filter(c=>!data.ALL_OCC.some(o=>o.code===c)).sort(),
+  data.E74.jobs.map(j=>j.code).sort(),
+);
+const sales = data.ALL_OCC.find(o=>o.code==='2842');
+assert.match(sales.notes.join(' '),/해외 온라인상품 판매원은 근무처 변경·추가가 사전허가 대상/);
+assert.ok(data.COMMON.guaranteeCodes.includes(sales.code));
+for (const [source,section,label] of [
+  [stay,'work','사전허가대상'],
+  [stay,'extend','신원보증서원본'],
+  [chapter,'cert','신원보증서제출이필요한직종'],
+]) {
+  const text=norm(source.blocks.find(block=>block.k===section).h.replace(/<[^>]*>/g,' '));
+  const start=text.indexOf(label);
+  assert.ok(start>=0 && text.slice(start,start+108).includes(online),section+' subgroup');
+}
+console.log('Checked the online sales subgroup in the workplace, extension and issuance confirmation sections.');

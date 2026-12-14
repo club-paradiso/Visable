@@ -411,7 +411,10 @@
     "faq32": "Perusahaan baru merekrut pekerja asing",
     "faq33": "Menulis alasan undangan",
     "faq34": "Insentif kepatuhan dan kontribusi sosial",
-    "faq35": "Pekerja pergi tanpa izin"
+    "faq35": "Pekerja pergi tanpa izin",
+    "workReport": "Lapor perubahan atau penambahan tempat kerja",
+    "workPermit": "Izin sebelum mengubah atau menambah tempat kerja",
+    "salesScope": "Penjualan barang daring ke luar negeri memiliki syarat khusus. Kode pekerjaan saja tidak menentukan apakah perlu melapor atau meminta izin dahulu. Pilih pekerjaan atau hubungi 1345 atau kantor terkait sebelum perubahan."
   },
   "jobs": {
     "S110": "Eksekutif senior organisasi kepentingan ekonomi",
