@@ -7,6 +7,7 @@
 //    Every difference must be one of the documented fixes (F1 half-up ratio,
 //    F2 exact GNI floor); anything else fails.
 // 2. Pinned cases for each fix and for the self-check verdicts.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
@@ -16,6 +17,14 @@ const require = createRequire(import.meta.url);
 const core = require('../assets/js/e7-guide-core.js');
 const data = JSON.parse(readFileSync(new URL('../data/e7-guide/moj_e7guide.json', import.meta.url), 'utf8'));
 const html = readFileSync(new URL('../' + data._provenance.snapshot_path, import.meta.url), 'utf8');
+const view = readFileSync(new URL('../assets/js/e7-guide.js', import.meta.url), 'utf8');
+for (const [file, name] of [['moj_e7guide','guideIntegrity'],['manual_code_check','codeIntegrity']]) {
+  const raw = readFileSync(new URL(`../data/e7-guide/${file}.json`, import.meta.url));
+  const hash = createHash('sha256').update(raw).digest('base64');
+  assert.ok(view.includes(`const ${name} = 'sha256-${hash}'`), file + ' changed. Recheck the source and comparison before updating the integrity value.');
+}
+assert.equal(createHash('sha256').update(html).digest('hex'), data._provenance.snapshot_sha256);
+assert.ok(view.includes(data._provenance.snapshot_sha256));
 let failures = 0, checks = 0;
 const ok = (cond, msg) => { checks++; if (!cond) { failures++; console.error('FAIL', msg); } };
 

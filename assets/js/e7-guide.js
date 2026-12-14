@@ -24,6 +24,7 @@
   const I18N = {
     ko: {},
     en: {
+      loadError: 'The guide could not load. Check the source or call 1345.', retry: 'Retry', manual: 'Visa issuance manual',
       skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
       heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
       trust1: '91 occupations + E-7-4', trust2: 'Your answers are calculated in this browser only. Nothing is sent or stored.', trust3: 'No account',
@@ -46,6 +47,7 @@
       saved: 'Saved.', save: 'Save', reset: 'Back to defaults', overridden: 'Your own threshold amounts are in use on this device.', staleYear: 'Amounts are the {y} figures. Check the new year\'s official amounts before relying on results.'
     },
     zh: {
+      loadError: '无法加载指南。请查阅原文或拨打 1345。', retry: '重试', manual: '签证签发手册',
       skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
       heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
       trust1: '91个职业 + E-7-4', trust2: '输入内容只在本浏览器中计算，不会发送或保存。', trust3: '无需登录',
@@ -69,6 +71,7 @@
     }
   };
   const KO = {
+    loadError: '자료를 불러오지 못했어요. 원문을 확인하거나 1345로 문의하세요.', retry: '다시 불러오기', manual: '사증발급 안내매뉴얼',
     occTitle: '직종 찾기', occLead: '직종명·코드·하는 일로 검색하세요. 숙련기능인력(E-7-4)은 별도 메뉴에서 안내합니다.',
     searchPh: '예: 개발자, 조리사, 2223', byGroup: '분류별 보기', results: '개', noResults: '검색 결과가 없습니다. 비슷한 직종이 있으면 그 직종의 요건을 기준으로 판단할 수 있으니 ☎1345로 문의하세요.', pickFirst: '직종을 먼저 고르세요.', change: '바꾸기',
     whatJob: '어떤 일을 하나요?', examples: '도입 가능 직업 예시', workerReq: '외국인 요건', recommendation: '고용추천', employerReq: '기업 요건', visaStay: '비자·체류', extraDocs: '직종별 추가 서류', cautions: '유의사항',
@@ -603,7 +606,8 @@
   }
   function renderBanners() {
     const b = [];
-    if (!CODES) b.push(`<div class="banner">${esc(lookups[LANG][3])}</div>`);
+    if (!CODES) b.push(`<div class="banner">${esc(lookups[LANG][3])}
+      <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.v">${esc(t('manual'))} · E-7</a></div>`);
     const y = Core.staleYear(BASE, today());
     if (y) b.push(`<div class="banner">${esc(t('staleYear', { y: BASE.year }))}</div>`);
     if (OVERRIDDEN) b.push(`<div class="banner">${esc(t('overridden'))} <button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div>`);
@@ -717,9 +721,67 @@
     else if (el.dataset.faq != null) faqList();
   });
   document.addEventListener('change', (e) => { if (e.target.closest('#cl-form') && e.target.type === 'radio') buildCL(); });
-  window.addEventListener('hashchange', () => route(true));
+  // Embedded task links may change the route while the two files are in flight.
+  window.addEventListener('hashchange', () => { if (DATA && BASE) route(true); });
 
   /* ---------------- boot ---------------- */
+  // Both files are shipped unchanged. Compare the entire snapshot, since
+  // stale data can otherwise claim the right provenance while using different
+  // wages or comparison rows. Re-pin only after the source audit is updated.
+  const guideIntegrity = 'sha256-4nhkbStE1ANUrridoLrrI60W5YdpoI4ood8MAwG/0zU=';
+  const codeIntegrity = 'sha256-c5xghW9R72OMS++XJZkoD4M/uHeOVcLtSud4wr8oJws=';
+  async function readEdition(url, integrity, limit) {
+    const controller = window.AbortController ? new AbortController() : null;
+    let timer;
+    try {
+      const request = fetch(url, {
+        integrity, cache: 'no-cache', credentials: 'omit', mode: 'same-origin',
+        referrerPolicy: 'no-referrer', signal: controller?.signal
+      }).then(async response => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      });
+      const timeout = new Promise((resolve,reject) => {
+        timer = setTimeout(() => { controller?.abort(); reject(new Error()); }, limit);
+      });
+      return await Promise.race([request, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function validGuide(data) {
+    const source = data?._provenance;
+    return source?.status === 'secondary_source' &&
+      source.url === 'https://www.immigration.go.kr/sites/immigration/file/e7guide.html' &&
+      source.snapshot_sha256 === 'deb4c5a1775235640c5d692a913d9e89e691147e8b72b2239fe8f0952b89de2e' &&
+      Array.isArray(data.ALL_OCC) && data.ALL_OCC.length === 91 &&
+      new Set(data.ALL_OCC.map(o=>o.code)).size === 91 &&
+      ['gniPrev','wageE71','wageE72','wageE73','wageE74','wageE74Agri','minWageHour','minWageMonth','year']
+        .every(k=>Number.isFinite(data.BASE?.[k]) && data.BASE[k]>0) &&
+      data.COMMON && data.E74 && data.E7S && data.FAQ && data.INFO;
+  }
+  function validComparison(data, comparison) {
+    return comparison?.guide_sha256 === data._provenance.snapshot_sha256 &&
+      comparison.manual?.date === '2026-10-19' && data.ALL_OCC.every(o=>{
+        const row = comparison.codes?.[o.code];
+        return ['match','name differs'].includes(row?.status) ||
+          (row?.status === 'code differs' && Array.isArray(row.manual_codes) && row.manual_codes.length>0);
+      });
+  }
+  function showLoadFailure() {
+    // No partial rendering, guessed thresholds or technical exception text.
+    DATA = BASE = CODES = null;
+    $('#boot').hidden = false;
+    $('#boot').innerHTML = `<div class="verdict bad" role="alert">
+      <b>${esc(t('loadError'))}</b>
+      <button type="button" class="btn sec" id="retryGuide">${esc(t('retry'))}</button>
+      <span><a href="https://www.immigration.go.kr/sites/immigration/file/e7guide.html" target="_blank" rel="noopener noreferrer">${esc(t('footerTitle'))}</a> · <a href="tel:1345">1345</a></span>
+    </div>`;
+    $('#banners').replaceChildren();
+    $('#settings').hidden = true;
+    TABS.forEach(tab=>{ $('#p-'+tab).hidden = true; });
+    $('#retryGuide').addEventListener('click', () => location.reload());
+  }
   async function boot() {
     const saved = storage.get(LS_LANG); const nav = (navigator.language || 'ko').slice(0, 2);
     const explicit = new URLSearchParams(location.search).get('lang')?.split('-')[0];
@@ -729,7 +791,8 @@
       LANG=e.target.value;
       storage.set(LS_LANG, LANG);
       applyStaticI18n();
-      if (DATA) changeLanguage();
+      if (DATA && BASE) changeLanguage();
+      else if ($('#retryGuide')) showLoadFailure();
     });
     const themeBtn = $('#e7Theme');
     if (themeBtn) {
@@ -743,20 +806,18 @@
     }
     applyStaticI18n();
     if (!Core) throw new Error('core missing');
-    const res = await fetch(DATA_URL, { cache: 'no-cache' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const check = fetch(CODE_URL, {cache:'no-cache'}).catch(()=>null);
-    DATA = await res.json();
-    try { const cr = await check; if (cr.ok) { const c = await cr.json(); if (c.guide_sha256 === DATA._provenance.snapshot_sha256) CODES = c; } } catch (e) { CODES = null; }
+    const [guide, comparison] = await Promise.all([
+      readEdition(DATA_URL, guideIntegrity, 20000),
+      readEdition(CODE_URL, codeIntegrity, 8000).catch(() => null)
+    ]);
+    if (!validGuide(guide)) throw new Error();
+    CODES = validComparison(guide, comparison) ? comparison : null;
+    DATA = guide;
     let saved0 = null; try { saved0 = JSON.parse(storage.get(LS_BASE) || 'null'); } catch (e) { saved0 = null; }
     const r = Core.resolveBase(DATA, saved0); BASE = r.base; OVERRIDDEN = r.overridden;
     $('#boot').hidden = true;
     renderBanners(); renderSettings(); route(false);
     if (location.hash && location.hash.length > 1) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }));
   }
-  boot().catch((err) => {
-    // Fail closed: no guessed content when the official data cannot be loaded.
-    $('#boot').innerHTML = `<div class="verdict bad" role="alert"><b>자료를 불러오지 못했어요.</b><span class="small"><button type="button" id="retryGuide">다시 불러오기</button> 계속 안 되면 법무부 원문(<a href="https://www.immigration.go.kr/sites/immigration/file/e7guide.html" target="_blank" rel="noopener noreferrer">E-7 길잡이</a>) 또는 ☎1345를 이용하세요. (${esc(err && err.message)})</span></div>`;
-    $('#retryGuide').addEventListener('click', () => location.reload());
-  });
+  boot().catch(showLoadFailure);
 })();
