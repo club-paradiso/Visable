@@ -756,20 +756,24 @@
       ${num('cwage', 'E-7-4 고용계약 연봉(만원)', { ph: '예: 2800', hint: '기본급+수당 총액' })}
       ${num('cterm', '고용계약 기간(년)', { step: 0.5, ph: '예: 2' })}
       ${num('tenure', '지금 근무처에서 근무한 기간(년)', { step: 0.1, ph: '예: 1.5', hint: '같은 회사의 과거 근무기간, 본인 책임 없는 이직 시 직전 근무처 기간 합산 가능' })}
-      ${check('companyRec', '현재 근무처 대표의 추천서(및 신분증 사본)를 받을 수 있습니다')}
+      ${check('companyRec', '현재 근무처 대표의 추천서(및 신분증 사본)를 받을 수 있습니다'+originalLine(E.bonus.find(b=>b.k==='company').t+' +50'))}
       <h3>② 기본 항목 점수</h3>
       <div class="grid2">${num('inc1', '1년 전 소득(만원)', { ph: '예: 2900', hint: '세무서 소득금액증명원 기준' })}${num('inc2', '2년 전 소득(만원)', { ph: '예: 2700' })}</div>
       ${select('korean', '한국어 능력', E.korean.map((k) => [k.v, k.t]))}
       ${waiverOn ? check('korWaiver', `한국어 요건 한시 유예(${esc(waiver.until)}까지)를 신청하려고 합니다 — 다른 요건을 모두 갖추면 최초 연장 시까지 한국어 보완 조건으로 가능(유예 중 가족초청 불가)`) : `<p class="box small">한국어 요건 한시 유예는 원문 기준 ${esc(waiver.until)}에 끝나 계산에 넣지 않습니다. 연장 여부는 ☎1345로 확인하세요.</p>`}
       ${num('age', '만 나이', { ph: '예: 31' })}
-      <h3>③ 가점</h3>${E.bonus.map((b) => check('bonus', `${esc(b.t)} <b>+${b.s}</b>`, { value: b.k, checked: b.k === 'company' }).replace('<input', '<input data-multi')).join('')}
+      <h3>③ 가점</h3>${E.bonus.filter(b=>b.k!=='company').map(b=>check('bonus',`${esc(b.t)} <b>+${b.s}</b>`,{value:b.k,multiple:true})).join('')}
       <h3>④ 감점 <span class="small muted">(최근 10년, 각 항목 횟수)</span></h3>
       <div class="grid2">${E.penalty.map((p) => select('pen_' + p.k, p.t, [['0', '없음'], ['1', `1회(−${p.s[0]})`], ['2', `2회(−${p.s[1]})`], ['3', `3회 이상(−${p.s[2]})`]])).join('')}</div>
       <h3>⑤ 제외 대상 확인</h3>${E.exclude.map((e, i) => check('exclude', esc(e), { value: String(i) }).replace('<input', '<input data-multi')).join('')}
       <button type="submit" class="btn">점수 계산 및 결과 보기</button></form><div id="k-result" class="result"></div>`;
     const c = `<form id="kc-form" class="noprint" novalidate><p class="fine">${esc(t('unchecked'))}</p>
       ${radios('ind', '업종', E74_IND, 'manu')}
-      ${check('e9', '신청일 현재 E-9·E-10·H-2 외국인을 1명 이상 정상 고용 중입니다(E-9 등이 E-7-4로 바뀌어 현재 없게 된 경우 포함)')}
+      ${radios('employment','신청일 현재 고용 상황',[
+        ['current','E-9·E-10 근로자를 1명 이상 정상 고용 중입니다.'],
+        ['other','H-2 근로자를 정상 고용 중이거나 기존 근로자가 E-7-4로 전환해 지금은 없습니다.'],
+        ['none',t('doesNotApply')],['unknown',t('unsure')]
+      ],'unknown')}
       ${check('tax', '세금(국세·지방세·관세) 체납이 없고 불법고용 등 제한 사유가 없습니다')}
       ${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}
       ${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 가입자명부상 고용보험 3개월 이상 등재 국민' })}
@@ -794,9 +798,14 @@
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="cl-e74">${esc(t('toChecklist'))}</a></div>`);
   }
   function runE74C(formSel, boxSel) {
-    const r = Core.diagnoseE74Company(collect($(formSel)), ctx());
+    const x = collect($(formSel));
+    if(formSel==='#kc-form'){
+      x.e9=x.employment==='current';
+      x.otherEmployment=x.employment==='other';
+    }
+    const r = Core.diagnoseE74Company(x, ctx());
     if (boxSel === '#calc-k-result') {
-      const a = r.allow; const x = collect($(formSel)); const remain = a.allow - (Math.trunc(x.cur || 0)); const nw = Math.trunc(x.nw || 1);
+      const a = r.allow; const remain = a.allow - (Math.trunc(x.cur || 0)); const nw = Math.trunc(x.nw || 1);
       showResult($(boxSel),capVerdict(a,remain,nw)+items(r.items.slice(3)));
       return;
     }
@@ -1320,6 +1329,9 @@
       for(const field of $$('input[type=number][aria-invalid]',el.form))indicateIssue(field,numberIssue(field));
     }
     if((id==='c-form'||id==='calc-o-form')&&['sp','s_small','salesKind'].includes(el.name))syncOccupationFields(el.form);
+    if(id==='k-form'&&el.checked&&el.name==='bonus'&&['tenure3','tenure5'].includes(el.value)){
+      for(const option of $$('[name=bonus][value^=tenure]',el.form))if(el!==option)option.checked=false;
+    }
     if(id==='st-form')settingsMessage('');
     if(el.type==='number')displayWon(el);
     if(id==='f-form' && ['status','special'].includes(el.name))syncWorkerFields();

@@ -472,3 +472,77 @@ test('special ratios show their original conditions and avoid using excluded dra
   await submit(page, 'calc-o-form');
   await expect(output.locator('.verdict.ok')).toContainText('추가 가능 1명');
 });
+
+test('one employer letter controls the requirement and its 50 points in both directions', async ({
+  page,
+}) => {
+  await open(page, 'e74');
+  const form = page.locator('#k-form');
+  const score = page.locator('#k-result .score .total b');
+  const letter = form.locator('[name=companyRec]');
+  await form.locator('[name=working]').check();
+  for (const [name, value] of Object.entries({
+    stay: 5,
+    cwage: 3000,
+    cterm: 2,
+    tenure: 2,
+    inc1: 2600,
+    inc2: 2600,
+    age: 31,
+  }))
+    await form.locator('[name=' + name + ']').fill(String(value));
+  await form.locator('[name=korean]').selectOption('2');
+  await expect(letter).not.toBeChecked();
+  await submit(page, 'k-form');
+  await expect(score).toHaveText('160');
+  await expect(page.locator('#k-result')).toContainText('기업 대표의 추천서가 필요합니다');
+  await letter.check();
+  await expect(score).toHaveCount(0);
+  await submit(page, 'k-form');
+  await expect(score).toHaveText('210');
+  await expect(page.locator('#k-result')).toContainText('고용기업 추천 +50');
+  await page.selectOption('#language', 'vi');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await expect(letter).toBeChecked();
+  await expect(score).toHaveText('210');
+  await letter.uncheck();
+  await submit(page, 'k-form');
+  await expect(score).toHaveText('160');
+  await form.locator('[value=tenure5]').check();
+  await submit(page, 'k-form');
+  await expect(score).toHaveText('160');
+  await expect(page.locator('#k-result')).toContainText('근속 가점은 합산하지 않았습니다.');
+  await form.locator('[name=tenure]').fill('3');
+  await form.locator('[value=tenure3]').check();
+  await expect(form.locator('[value=tenure5]')).not.toBeChecked();
+  await submit(page, 'k-form');
+  await expect(score).toHaveText('180');
+});
+
+test('H-2 or prior conversion is not a declaration of current E-9 or E-10 employment for a minimum', async ({
+  page,
+}) => {
+  await open(page, 'e74');
+  await page.locator('[data-group=e74][data-v=c]').click();
+  const form = page.locator('#kc-form');
+  const result = page.locator('#kc-result');
+  await form.locator('[name=tax]').check();
+  await form.locator('[name=employment][value=other]').check();
+  await form.locator('[name=nat]').fill('0');
+  await submit(page, 'kc-form');
+  await expect(result).toContainText('고용허용 인원 최대 0명');
+  await expect(result.locator('.verdict')).not.toHaveClass(/\bok\b/);
+  await form.locator('[name=employment][value=current]').check();
+  await submit(page, 'kc-form');
+  await expect(result).toContainText('고용허용 인원 최대 1명');
+  await form.locator('[name=shrink]').check();
+  await submit(page, 'kc-form');
+  await expect(result).toContainText('고용허용 인원 최대 2명');
+  await form.locator('[name=employment][value=other]').check();
+  await submit(page, 'kc-form');
+  await expect(result).toContainText('고용허용 인원 최대 0명');
+  await form.locator('[name=nat]').fill('8');
+  await submit(page, 'kc-form');
+  await expect(result).toContainText('고용허용 인원 최대 4명');
+  await expect(result.locator('.verdict')).toHaveClass(/\bok\b/);
+});

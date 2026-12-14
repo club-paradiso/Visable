@@ -25,7 +25,9 @@
     'F2 GNI-percentage wage floors compare against the exact amount (e.g. 80% of 4,995.5 = 3,996.4만원) instead of a value rounded to 3,996만원, which let 3,996만원 pass.',
     'F3 Time-limited special rules (한국어 요건 한시 유예 ~2026-12-31, 아시아 QS 시범 ~2027-10, 육성형 해외전문기술인력 시범 ~2028-06) stop being counted after their end date stated in the source text.',
     'F4 Locally saved threshold overrides are ignored when the bundled data changes (the source restored a saved copy over newer defaults, including the year).',
-    'F5 People counts are whole numbers; decimal inputs are truncated and flagged instead of silently producing fractional ratios.'
+    'F5 People counts are whole numbers; decimal inputs are truncated and flagged instead of silently producing fractional ratios.',
+    'F6 The one E74.bonus employer recommendation is the same condition as E74.basic. Do not pre-award it or award a tenure bonus with fewer years than the selected threshold.',
+    'F7 The E74.company e9 test includes H-2 or prior conversion, but the ratio minimum specifies employment of E-9 or E-10. Keep these inputs distinct.'
   ]);
 
   /* Dates stated in the source text (not invented): see FIXES F3. */
@@ -331,8 +333,17 @@
     const age = isNum(x.age) ? x.age : null; let ageS = 0; if (age !== null) E74.age.forEach(([a, b, s]) => { if (age >= a && age <= b) ageS = s; });
     const bsel = x.bonus || []; let bonus = 0; const bl = [];
     if (bsel.includes('central') || bsel.includes('local')) { bonus += 30; bl.push((bsel.includes('central') ? '중앙부처' : '광역지자체') + ' 추천 +30' + (bsel.includes('central') && bsel.includes('local') ? '(중복은 하나만 인정)' : '')); }
-    if (bsel.includes('company')) { bonus += 50; bl.push('고용기업 추천 +50'); }
-    if (bsel.includes('tenure5')) { bonus += 30; bl.push('현 근무처 5년 이상 근속 +30'); } else if (bsel.includes('tenure3')) { bonus += 20; bl.push('현 근무처 3년 이상 근속 +20'); }
+    // E74.bonus.company explicitly treats one recommendation as both
+    // a requirement and a bonus. Never trust a second checkbox for it.
+    if (x.companyRec === true) { bonus += 50; bl.push('고용기업 추천 +50'); }
+    // The entered years may include earlier service. Never infer continuous
+    // employment from that value or silently downgrade the selected bracket.
+    const tenure5 = bsel.includes('tenure5'), tenure3 = bsel.includes('tenure3');
+    if ((tenure5 && tenure3) || (tenure5 && ten < 5) || (tenure3 && ten < 3)) {
+      out.push(item('warn', '근무기간과 선택한 근속 구간을 확인하세요. 근속 가점은 합산하지 않았습니다.'));
+      warn++;
+    } else if (tenure5) { bonus += 30; bl.push('현 근무처 5년 이상 근속 +30'); }
+    else if (tenure3) { bonus += 20; bl.push('현 근무처 3년 이상 근속 +20'); }
     if (bsel.includes('region')) { bonus += 20; bl.push('인구감소·읍면지역 3년 근무 +20'); }
     if (bsel.includes('cert')) { bonus += 20; bl.push('국내 자격증·학위 +20'); }
     if (bsel.includes('license')) { bonus += 10; bl.push('국내 운전면허 +10'); }
@@ -365,9 +376,13 @@
   function diagnoseE74Company(x, ctx) {
     const E74 = ctx.data.E74; const out = []; let bad = 0;
     const ind = x.ind || 'manu', cur = toCount(x.cur) || 0, nw = toCount(x.nw) || 1;
-    out.push(x.e9 ? item('ok', 'E-9·E-10·H-2 고용 사업장(기존 숙련기능 점수제 적용 사업장)') : item('bad', 'E-9·E-10·H-2 외국인을 고용 중인 사업장만 신청할 수 있습니다.')); if (!x.e9) bad++;
+    const current = x.e9 === true;
+    const employment = current || x.otherEmployment === true;
+    const employerRule = E74.company.find(rule => rule.k === 'e9');
+    out.push(item(employment ? 'ok' : 'bad', employerRule.t));
+    if (!employment) bad++;
     out.push(x.tax ? item('ok', '세금 체납·제한 사유 없음') : item('bad', '세금 체납이 있거나 제한 사유가 있으면 허가가 제한됩니다.')); if (!x.tax) bad++;
-    const r = e74Allow(ind, x.nat, x.shrink, x.constAmt, x.e9); const remain = r.allow - cur;
+    const r = e74Allow(ind, x.nat, x.shrink, x.constAmt, current); const remain = r.allow - cur;
     out.push(item(remain >= nw ? 'ok' : 'bad', `고용허용 인원 최대 ${r.allow}명 (${r.basis}) / 현재 E-7-4·E-7-4R ${cur}명 → 추가 가능 ${Math.max(0, remain)}명, 신청 ${nw}명 ${remain >= nw ? '가능' : '초과'}`)); if (remain < nw) bad++;
     out.push(item('na', '외국인 고용인원은 E-7-4·E-7-4R만 계산합니다(E-7·E-9·E-10·H-2·F-2·F-4·F-5·F-6 제외). E-7-4R을 함께 고용하는 기업은 지역특화형 기준과 비교해 유리한 기준을 적용합니다.'));
     out.push(item('na', '기업 추천은 현재 1년 이상 근무 중인 외국인에 대해 대표자가 고용허용 인원 범위에서 합니다. 임금체불·폭행 등 인권침해나 불법고용이 있으면 추천권이 박탈되고 5년간 추천할 수 없습니다.'));

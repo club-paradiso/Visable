@@ -158,6 +158,41 @@ ok(core.staleYear(base, '2027-01-02') === 2027 && core.staleYear(base, '2026-12-
 // F5: people counts are integers
 ok(core.allowCalc(plain, { nat: 12.9 }).allow === core.allowCalc(plain, { nat: 12 }).allow, 'F5 nat truncated');
 
+// F6: a recommendation is one declaration. Do not use a stale bonus
+// checkbox for a missing letter or infer continuous service from tenure.
+const letter = data.E74.bonus.find((b) => b.k === 'company');
+ok(letter?.s === 50 && letter.t.includes('필수 요건이면서 가점'), 'F6 recommendation source');
+const skilled = (patch) => core.diagnoseE74({ ...e74in, bonus: [], ...patch }, ctxDefault);
+ok(skilled({companyRec:false,bonus:['company']}).score.bonus===0,'F6 stale recommendation must not add points');
+ok(skilled({companyRec:true}).score.bonus===letter.s,'F6 a single confirmed recommendation');
+ok(skilled({companyRec:true,bonus:['company']}).score.bonus===letter.s,'F6 no double credit');
+for (const [tenure, bonus, expected] of [
+  [2.9,['tenure3'],0],[3,['tenure3'],20],[4.9,['tenure5'],0],
+  [5,['tenure5'],30],[5,[],0],[5,['tenure3','tenure5'],0]
+]) {
+  ok(skilled({companyRec:false,tenure,bonus}).score.bonus===expected,`F6 service duration ${tenure} ${bonus}`);
+}
+// F7: eligibility also lists H-2 and prior conversion. The minimum in
+// E74.company.ratio is specifically for current E-9/E-10 employment.
+const employmentRule = data.E74.company.find((entry) => entry.k === 'e9').t;
+const minimumRule = data.E74.company.find((entry) => entry.k === 'ratio').t;
+ok(employmentRule.includes('H-2')&&employmentRule.includes('바뀌어'), 'F7 employer source');
+ok(minimumRule.includes('E-9·E-10 고용 기업')&&!minimumRule.includes('H-2'), 'F7 minimum source');
+for(const ind of ['manu','root','agri','sea','ship','const']){
+  for(const nat of [0,1,2,10,45]){
+    for(const shrink of [false,true]){
+      for (const [current,other] of [[false,false],[true,false],[false,true]]){
+        const result = core.diagnoseE74Company({ind,nat,e9:current,otherEmployment:other,shrink,tax:true,cur:0,nw:1,constAmt:20},ctxDefault);
+        const expected = core.e74Allow(ind,nat,shrink,20,current);
+        const label=`F7 ${ind} nat=${nat} shrink=${shrink} current=${current} other=${other}`;
+        ok(result.allow.allow===expected.allow, label+' count');
+        ok(result.items[0].status===(current||other?'ok':'bad'),label+' employer rule');
+        ok((result.cls==='ok')===(expected.allow>0&&(current||other)),label+' overall check');
+      }
+    }
+  }
+}
+
 /* ---------- 3. verdict sanity ---------- */
 const dev = data.ALL_OCC.find((o) => o.code === '2223') || asia;
 const good = core.diagnoseForeigner(dev, { deg: 'bach', where: 'kr', rel: 'no', exp: 0, wage: 3500, status: 'd2' }, ctxDefault);
