@@ -100,7 +100,7 @@
   // The engine deliberately accepts missing operands for backwards
   // compatibility. On screen, distinguish a blank count from a reported zero.
   const wholeNumbers=new Set([
-    'nat','forn','cur','nw','all','qnat','qfor','r_nat','d_nat','m_cnt','x_all','age','minWageHour'
+    'nat','forn','cur','nw','all','qnat','qfor','qsnat','qsfor','q4nat','q4for','r_nat','d_nat','m_cnt','x_all','age','minWageHour'
   ]);
   const thresholdKeys=['gniPrev','wageE71','wageE72','wageE74','wageE74Agri','minWageHour'];
   function needsNumber(el){
@@ -707,29 +707,94 @@
   }
 
   /* ---------------- 계산기 ---------------- */
+  function staffHint(){
+    return t('countedStaff')+' E-1 – E-7-1·2·3 · '+t('omittedStaff')+' E-7-4, E-7-Y, E-8, E-9, E-10, H-2, F-2, F-4, F-5, F-6';
+  }
+  // The pilot’s ratio rows describe three different staff populations.
+  // Do not subtract an E-1 … E-7-3 total from the shipbuilding or E-7-4 cap.
+  const ratioGroups=[
+    {key:'q', heading:'basicCap', staff:'qnat', current:'qfor', rows:[
+      [0,'basicRule'],[1,'zoneRule'],[2,'highRule'],[3,'languageRule']
+    ]},
+    {key:'qs',heading:'shipCap',staff:'qsnat',current:'qsfor',rows:[[4,'shipRule']]},
+    {key:'q4',heading:'skillCap',staff:'q4nat',current:'q4for',rows:[[5,'general74'],[6,'exception74']]}
+  ];
+  const withCodes=value=>esc(value).replace(/[A-Z]-\d+(?:-(?:\d+[A-Z]?|[A-Z]))?/g,
+    code=>`<bdi dir="ltr" class="fixed-code">${code}</bdi>`);
+  function ratioForm(group){
+    const isBasic=group.key==='q', skilled=group.key==='q4';
+    const title=withCodes(t(group.heading));
+    const source=skilled?DATA.E74.company.filter(o=>['count','ratio'].includes(o.k)).map(o=>o.t):
+      isBasic?[DATA.COMMON.ratioExclude]:Core.R.gni80Codes.map(code=>{
+        const job=occBy(code);
+        return job.name+' · '+code+' — '+job.prot.limit;
+      });
+    const original=Core.quickRatios(0,0).rows;
+    const basis=group.rows.map(([i])=>`<li>${esc(original[i].label)} · ${original[i].pct}%</li>`).join('');
+    const inner=`<p class="fine">${esc(t('staffScope'))}</p>
+      <div class="grid2">
+        ${num(group.staff,t('koreanStaff'),{hint:t(skilled?'national74':'koreanStaffHint')})}
+        ${num(group.current,t(skilled?'current74':isBasic?'foreignStaff':'currentShip'),{
+          value:isBasic?0:null,hint:isBasic?staffHint():skilled?null:t('shipRule')
+        })}
+      </div>
+      <div id="${group.key}-result" aria-live="polite"></div>
+      <details class="ratio-source">
+        <summary>${esc(t('staffOriginal'))}</summary>
+        <div lang="ko" dir="ltr"><ul class="list">${basis}</ul>${source.map(s=>`<p>${withCodes(s)}</p>`).join('')}</div>
+      </details>`;
+    return isBasic?`<section class="ratio-group"><h3>${title}</h3>${inner}</section>`:
+      `<details class="ratio-group"><summary>${title}</summary>${inner}</details>`;
+  }
   function renderCalc() {
-    const q = `<div class="grid2">${num('qnat', '국민고용인원', { ph: '예: 23', hint: '고용보험 3개월 이상 등재 + 최저임금 이상 국민 근로자 수' })}${num('qfor', '현재 고용 중인 외국인 수', { value: 0, hint: 'E-1~E-7-1·2·3 (E-7-4·E-9·E-10·H-2·F계열 제외)' })}</div><div id="q-result" aria-live="polite"></div>
-      <p class="fine">※ 비율 계산값은 소수점 첫째 자리가 4 이하면 버리고 5 이상이면 올립니다(E-7-1·2·3). E-7-4는 소수점을 올림합니다. 직종별로 인원 상한이나 별도 산식이 있으면 ‘직종별 계산’을 이용하세요.</p>`;
+    const q=`<div class="quick-calculator">${ratioGroups.map(ratioForm).join('')}
+      <p class="fine">${withCodes(t('ratioHint'))}</p>
+    </div>`;
     const o = `${picker('calc')}<form id="calc-o-form" class="noprint" hidden novalidate><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 12' })}${num('forn', '현재 고용 중인 E-7 등 외국인 수', { value: 0 })}${num('all', '상시근로자 수(내·외국인 전체)', { ph: '예: 25' })}${num('nw', '이번에 고용하려는 인원', { value: 1, min: 1 })}</div>${select('sp', '특례(해당 시)', SP_OPTS)}<div id="calc-o-extra"></div><button type="submit" class="btn">계산하기</button></form><div id="calc-o-result" class="result"></div>`;
     const k = `<form id="calc-k-form" class="noprint" novalidate>${radios('ind', '업종', E74_IND, 'manu')}${check('shrink', '사업장이 인구감소지역(행정안전부 고시 89개 지역)에 있습니다')}${check('e9', '현재 E-9·E-10 외국인을 고용하고 있습니다(국민고용이 없어도 최소 1명, 특례 업종 2명)')}<input type="hidden" name="tax" value="1"><div class="grid2">${num('nat', '국민고용인원', { ph: '예: 20', hint: '4대보험 명부상 고용보험 3개월 이상 등재 국민' })}${num('cur', '현재 E-7-4 + E-7-4R 인원', { value: 0 })}${num('constAmt', '건설업: 시공능력평가액 또는 연평균 공사금액(억원)', { step: 0.1, ph: '건설업만 입력' })}${num('nw', '이번에 전환하려는 인원', { value: 1, min: 1 })}</div><button type="submit" class="btn">계산하기</button></form><div id="calc-k-result" class="result"></div>
       <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table>${DATA.E74.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div><p class="small muted">E-7-4와 E-7-4R을 함께 고용하는 기업은 지역특화형 기준을 적용하되, 인구감소지역·뿌리·농축어업에서 내국인 71명 초과 또는 인구감소관심지역 내국인 135명 이상 등 본 기준이 더 유리하면 본 기준을 적용합니다.</p></details>`;
-    $('#p-calc').innerHTML = `<div class="card"><h2 id="h-calc">${esc(t('calcTitle'))}</h2><p class="lead small">회사가 고용할 수 있는 외국인 인원을 직종별 기준으로 계산합니다. 결과는 참고용이며, 실제 허용 인원은 제출 서류를 기준으로 확인됩니다.</p>
+    $('#p-calc').innerHTML = `<div class="card"><h2 id="h-calc">${esc(t('calcTitle'))}</h2><p class="lead small">${esc(t('calcLead'))}</p>
       ${seg('calc', STATE.calc, [['q', t('calcQ')], ['o', t('calcO')], ['k', t('calcK')]])}
       <div data-seg-calc="q"${STATE.calc === 'q' ? '' : ' hidden'}>${q}</div><div data-seg-calc="o"${STATE.calc === 'o' ? '' : ' hidden'}>${o}</div><div data-seg-calc="k"${STATE.calc === 'k' ? '' : ' hidden'}>${k}</div></div>`;
     ON_PICK.calc = (oc) => { $('#calc-o-form').hidden = !oc; $('#calc-o-result').innerHTML = ''; if (oc) $('#calc-o-extra').innerHTML = occExtras(oc); };
     if (PICK.calc) ON_PICK.calc(PICK.calc);
   }
-  function quickCalc() {
-    const staff=$('[name="qnat"]'), other=$('[name="qfor"]');
-    const staffIssue=staff.value===''&&!staff.validity.badInput?'':numberIssue(staff);
-    const otherIssue=numberIssue(other);
-    indicateIssue(staff,staffIssue);
-    indicateIssue(other,otherIssue);
-    if(staffIssue||otherIssue){$('#q-result').replaceChildren();return;}
-    const nat=staff.valueAsNumber, forn=other.valueAsNumber;
-    const r = Core.quickRatios(Number.isFinite(nat) ? nat : null, Number.isFinite(forn) ? forn : 0); const box = $('#q-result');
-    if (!r) { box.innerHTML = ''; return; }
-    box.innerHTML = `<div class="tbl-wrap"><table><tr><th scope="col">기준</th><th scope="col" class="n">비율</th><th scope="col" class="n">허용</th><th scope="col" class="n">추가 가능</th></tr>${r.rows.map((x) => `<tr><td>${esc(x.label)}</td><td class="n">${x.pct}%${x.mode === 'ceil' ? ' 올림' : ''}</td><td class="n"><b>${x.allow}명</b></td><td class="n">${x.remain}명</td></tr>`).join('')}</table></div>${r.lowNat ? '<div class="verdict warn"><b>국민 근로자가 5명 미만입니다.</b><span class="small">국민고용 보호 직종은 내수 위주 업체인 경우 원칙적으로 초청이 제한됩니다(외투·벤처·창업 초기 등 특례 제외).</span></div>' : ''}`;
+  function quickCalc(changed) {
+    for (const group of ratioGroups) {
+      if(changed && changed!==group.staff && changed!==group.current)continue;
+      const fields=[group.staff,group.current].map(name=>$('[name="'+name+'"]'));
+      const box=$('#'+group.key+'-result');
+      let ready=true;
+      for(const field of fields){
+        const blank=field.value===''&&!field.validity.badInput;
+        const issue=blank&&field.name!=='qfor'?'':numberIssue(field);
+        indicateIssue(field,issue);
+        if(issue||blank)ready=false;
+      }
+      if(!ready){box.replaceChildren();continue;}
+      const [nat,forn]=fields.map(f=>f.valueAsNumber);
+      const totals=Core.quickRatios(nat,forn);
+      if(!totals){box.replaceChildren();continue;}
+      const count=n=>esc(n)+(LANG==='ko'?'명':'');
+      const rows=group.rows.map(([i,name])=>{
+        const x=totals.rows[i];
+        return `<tr>
+          <th scope="row"><bdi>${x.pct}%</bdi>${x.mode==='ceil'?' · '+esc(t('ceiling')):''}
+            <span>${withCodes(t(name))}</span>
+          </th>
+          <td>${count(x.allow)}</td><td>${count(x.remain)}</td>
+        </tr>`;
+      }).join('');
+      const warning=group.key==='q'&&totals.lowNat;
+      box.innerHTML=`<table class="ratio-table">
+        <caption class="sr">${esc(t(group.heading))}</caption>
+        <thead><tr><th scope="col">${esc(t('ratioBasis'))}</th>
+          <th scope="col">${esc(t('hireLimit'))}</th><th scope="col">${esc(t('moreStaff'))}</th>
+        </tr></thead><tbody>${rows}</tbody>
+      </table>
+      ${warning?`<div class="verdict warn"><b>${esc(t('lowStaff'))}</b><span class="small">${esc(t('lowWarning'))}</span></div>`:''}
+      <p class="fine">${esc(t('verifyIndustry'))}</p>`;
+    }
   }
   function runCalcO() {
     const o = PICK.calc; if (!o) return; const x = collect($('#calc-o-form'));
@@ -1129,7 +1194,7 @@
     if(id==='f-form' && ['status','special'].includes(el.name))syncWorkerFields();
     if(el.type==='number' && el.hasAttribute('aria-invalid'))indicateIssue(el,numberIssue(el));
     if (el.dataset.q) filterList(el.dataset.q, el.value);
-    else if (el.name === 'qnat' || el.name === 'qfor') quickCalc();
+    else if(el.closest('.quick-calculator'))quickCalc(el.name);
     else if (el.dataset.faq != null) faqList();
   });
   document.addEventListener('change', (e) => { if (e.target.closest('#cl-form') && e.target.type === 'radio') buildCL(); });

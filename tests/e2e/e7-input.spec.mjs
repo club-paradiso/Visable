@@ -299,3 +299,71 @@ test('the wage unit is explained and converted locally without changing the amou
   await wage.fill('');
   await expect(money).toBeHidden();
 });
+
+test('quick ratios use each staff population, with no calculation for untouched group counts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'calc');
+  const counts = async (id) =>
+    page
+      .locator('#' + id + '-result tbody tr')
+      .evaluateAll((rows) =>
+        rows.map((r) => [...r.cells].slice(1).map((cell) => parseInt(cell.textContent, 10))),
+      );
+  const fill = (name, n) => page.locator(`.quick-calculator [name="${name}"]`).fill(String(n));
+  await fill('qnat', 45);
+  await fill('qfor', 8);
+  expect(await counts('q')).toEqual([
+    [9, 1],
+    [14, 6],
+    [23, 15],
+    [32, 24],
+  ]);
+  expect(await counts('qs')).toEqual([]);
+  expect(await counts('q4')).toEqual([]);
+  const ship = page.locator('details.ratio-group').first();
+  await ship.locator(':scope > summary').click();
+  await fill('qsnat', 45);
+  expect(await counts('qs')).toEqual([]);
+  await fill('qsfor', 3);
+  expect(await counts('qs')).toEqual([[14, 11]]);
+  await ship.locator('.ratio-source summary').click();
+  for (const code of ['7406', '76212', '78369'])
+    await expect(ship.locator('.ratio-source')).toContainText(code);
+  const skilled = page.locator('details.ratio-group').last();
+  await skilled.locator(':scope > summary').click();
+  await fill('q4nat', 49);
+  await fill('q4for', 2);
+  expect(await counts('q4')).toEqual([
+    [15, 13],
+    [25, 23],
+  ]);
+  await fill('qfor', 11);
+  expect(await counts('q')).toEqual([
+    [9, 0],
+    [14, 3],
+    [23, 12],
+    [32, 21],
+  ]);
+  expect(await counts('qs')).toEqual([[14, 11]]);
+  expect(await counts('q4')).toEqual([
+    [15, 13],
+    [25, 23],
+  ]);
+  await page.selectOption('#language', 'de');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(ship).toHaveJSProperty('open', true);
+  await expect(skilled).toHaveJSProperty('open', true);
+  await expect(ship.locator('.ratio-source')).toHaveJSProperty('open', true);
+  expect(await counts('q4')).toEqual([
+    [15, 13],
+    [25, 23],
+  ]);
+  await fill('q4for', '');
+  expect(await counts('q4')).toEqual([]);
+  await fill('qsfor', -1);
+  await expect(ship.locator('[name=qsfor]')).toHaveAttribute('aria-invalid', 'true');
+  expect(await counts('qs')).toEqual([]);
+  expect(await counts('q')).toHaveLength(4);
+});

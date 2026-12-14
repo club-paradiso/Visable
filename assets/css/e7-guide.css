@@ -301,3 +301,18 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   .occupation-actions .btn{flex:1 1 auto}
   .occupation-record .job-heading h2 {font-size:1.2rem}
 }
+
+/* Ratio estimates use separate denominators and currently employed counts. */
+.e7-body .fixed-code{white-space:nowrap}
+.ratio-group{border-block-end:1px solid var(--cs-line);padding-block:8px}
+.ratio-group summary{cursor:pointer;min-height:46px;padding-block:11px;line-height:1.5;font-weight:650}
+.ratio-group .ratio-source{font-size:.94rem;color:var(--vs-ink2)}
+.ratio-group .ratio-source summary{color:var(--e7-accent-text);font-weight:540}
+.ratio-group>h3{margin-top:2px}
+.e7-body table.ratio-table{table-layout:fixed;width:100%;font-size:1rem;line-height:1.48}
+.ratio-table tr>:first-child{width:48%}
+.e7-body .ratio-table th,.e7-body .ratio-table td{padding:10px 6px;overflow-wrap:anywhere}
+.e7-body .ratio-table th[scope=row]{width:48%;background:none;font-weight:650}
+.ratio-table th span{display:block;font-size:.92rem;font-weight:440;margin-top:2px}
+.ratio-table tr>:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.ratio-table td:last-child{font-weight:700}

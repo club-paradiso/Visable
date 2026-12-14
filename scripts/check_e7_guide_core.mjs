@@ -122,6 +122,18 @@ const plain = plainOcc();
 ok(core.allowCalc(plain, { nat: 45, sp: 'lang' }).allow === 32, 'F1 45×70% must be 32');
 ok(SRC.allowCalc(JSON.parse(JSON.stringify(plain)), G({ nat: 45, sp: 'lang' })).allow === 31, 'F1 source reproduces 31 (bug evidence)');
 ok(core.quickRatios(45, 0).rows.find((r) => r.pct === 70).allow === 32, 'F1 quick table 45×70% = 32');
+// These rows go to different forms because the current-worker counts have
+// different definitions. Review the mapping when the pilot edition changes.
+const ratios = core.quickRatios(45, 8).rows;
+assert.deepEqual(ratios.map(r => [r.pct,r.mode]),[
+  [20,'round'], [30,'round'], [50,'round'], [70,'round'], [30,'round'], [30,'ceil'], [50,'ceil']
+]);
+assert.match(ratios[4].label,/조선업 E-7-3/);
+for(const row of ratios.slice(5))assert.match(row.label,/^E-7-4 /);
+for(const code of core.R.gni80Codes)assert.match(data.ALL_OCC.find(o=>o.code===code).prot.limit,/조선업 E-7-3 합산/);
+assert.match(data.E74.company.find(o=>o.k==='count').t,/E-7-4·E-7-4R만 계산/);
+assert.match(data.COMMON.ratioExclude,/E-7-4, E-7-Y, E-8, E-9, E-10, H-2, F-2, F-4, F-5, F-6/);
+
 // F2: 80% of 4,995.5 = 3,996.4 → 3,996 fails, 3,997 passes
 const ship = data.ALL_OCC.find((o) => o.code === '6301');
 const ctxDefault = { data, base, today: '2026-12-02' };
