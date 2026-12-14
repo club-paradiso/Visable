@@ -85,6 +85,33 @@ check('E-7-1 → the exact subcode, under its parent', () => {
 check('e 7 1 / e71 / Ｅ－７－１ normalise to E-7-1 (a code that exists)', () => {
   for (const q of ['e 7 1', 'e71', 'E7-1', 'Ｅ－７－１', ' E-7-1 ']) { const t = top(q); assert(t && t.code === 'E-7-1' && t.kind === 'substatus', `${q}: ${show(run(q))}`); }
 });
+for (const [parent, row] of Object.entries(index.codes)) {
+  const active = Object.keys(index.codes).filter((k) =>
+    index.codes[k].parent === parent && index.codes[k].lifecycle === 'active'
+  ).sort(S.compareCodes);
+  if (!active.length || row.lifecycle !== 'active') continue;
+  check(parent + ' with a trailing separator offers active subcodes before tasks', () => {
+    for (const lang of ['ko', 'en']) {
+      for (const q of [parent + '-', parent.replace('-', '') + '-', parent.replace('-', ' ') + '-', parent.replace('-', '–') + '–']) {
+        const r = S.suggest(q, index, { lang, limit: 6 });
+        const last = r.items.at(-1);
+        assert(!r.notes.length, q + ': no warning for a valid prefix');
+        assert(r.items.length === Math.min(6, active.length + 1), q + ': ' + show(r));
+        assert(last.code === parent && last.match === 'parent' && last.query === parent, q + ': ' + show(r));
+        for (const [i, opt] of r.items.slice(0, -1).entries()) {
+          assert(opt.kind === 'substatus' && opt.match === 'prefix' && opt.query === active[i] && !opt.procedure, q + ': ' + show(r));
+          assert(SG.interpret(opt.query, bundle).codes[0].code === active[i], q + ': catalogue mismatch');
+        }
+        assert(SG.interpret(q, bundle).codes[0]?.code === parent, q + ': no automatic subtype assignment');
+      }
+      assert(top(parent,lang).code === parent && top(parent,lang).match === 'exact', parent);
+    }
+  });
+}
+check('a trailing separator after a complete parent is not a different family', () => {
+  assert(!run('D-1-').items.some((i) => i.code === 'D-10'), show(run('D-1-')));
+  assert(top('D-10').code === 'D-10' && top('E-7-4R').code === 'E-7-4R', 'completed code still exact');
+});
 check('e 7 99 never becomes a code: unknown-code note + parent only', () => {
   const r = run('e 7 99');
   assert(r.notes.some((n) => (n.key === 'unknownCode' || n.key === 'notACode') && n.vars.code === 'E-7-99'), JSON.stringify(r.notes));

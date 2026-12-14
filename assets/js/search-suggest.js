@@ -446,12 +446,22 @@
     }
 
     var primary = I.codes && I.codes[0] ? I.codes[0] : null;
-    var codeOnly = q.match(CODE_ONLY);
+    var trailingDash = q.match(/^([A-H])\s*-?\s*(\d{1,2})\s*-$/i);
+    var codeOnly = trailingDash || q.match(CODE_ONLY);
     var procedure = I.procedure || null;
+    // A separator after a complete family is a request to keep typing.
+    // Rank the active children first, reserving a way to see the full
+    // family. Submitting the raw text still goes through the interpreter.
+    var browsing = trailingDash && primary && !primary.fromUnknown && !procedure &&
+      primary.code === trailingDash[1].toUpperCase() + '-' + trailingDash[2] &&
+      index.codes[primary.code]?.lifecycle === 'active' &&
+      H.children[primary.code]?.some(function (code) { return index.codes[code].lifecycle === 'active'; });
 
     // 1. the code(s) the interpreter recognised
     if (I.route && I.route.needsRoleConfirmation && I.route.statusCodes.length > 1) {
       I.route.statusCodes.forEach(function (code) { statusRow(code, 700, 'code'); });
+    } else if (browsing) {
+      statusRow(primary.code, 700, 'parent');
     } else if (primary && !primary.fromUnknown) {
       var whole = !!codeOnly && !procedure;
       var isSub = index.codes[primary.code] && index.codes[primary.code].kind === 'substatus';
@@ -488,9 +498,12 @@
           (H.children[parent] || []).filter(function (code) {
             var c = index.codes[code];
             return c.lifecycle === 'active' && (!tail || code.slice(parent.length + 1).toUpperCase().indexOf(tail) === 0);
-          }).forEach(function (code, i) { statusRow(code, 500 - i, 'prefix'); });
+          }).forEach(function (code, i) {
+            var showFirst = browsing && i < Math.max(1, limit - 1);
+            statusRow(code, (showFirst ? 800 : 500) - i, 'prefix');
+          });
         }
-        if (!tail) H.parents.filter(function (code) { return code !== parent && code.indexOf(parent) === 0 && index.codes[code].lifecycle === 'active'; }).forEach(function (code, i) { statusRow(code, 480 - i, 'prefix'); });
+        if (!tail && !trailingDash) H.parents.filter(function (code) { return code !== parent && code.indexOf(parent) === 0 && index.codes[code].lifecycle === 'active'; }).forEach(function (code, i) { statusRow(code, 480 - i, 'prefix'); });
       }
     }
 

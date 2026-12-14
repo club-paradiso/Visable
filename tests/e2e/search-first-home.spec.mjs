@@ -674,3 +674,44 @@ test.describe('all-tools directory discovery', () => {
     expect(await visible(page)).toEqual(['주소 도우미']);
   });
 });
+
+test.describe('partial and unknown status codes', () => {
+  test('a trailing separator offers subtypes but Enter alone searches the parent', async ({ page }) => {
+    await bootHome(page);
+    await typeQuery(page, 'D-2-');
+    await expect(options(page).first()).toHaveAttribute('data-match', 'prefix');
+    await expect(options(page).first()).toContainText('D-2-1');
+    await expect(options(page).nth(1)).toContainText('D-2-2');
+    await expect(options(page).last()).toHaveAttribute('data-match', 'parent');
+    await expect(page.locator('#civicQuery')).not.toHaveAttribute('aria-activedescendant');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.sg-interp-code')).toHaveText('D-2');
+    await expect(page.locator('#sb-tab-guide')).toBeVisible();
+  });
+
+  test('a subcode is chosen only by explicit keyboard selection', async ({ page }) => {
+    await bootHome(page);
+    await typeQuery(page, 'D2-');
+    await expect(options(page).nth(1)).toContainText('D-2-2');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.sg-interp-code')).toHaveText('D-2-2');
+  });
+
+  test('unknown subcode warning is announced together with the parent suggestion', async ({ page }) => {
+    await bootHome(page);
+    await typeQuery(page, 'F-6-99');
+    const warning = page.locator('#civicSuggestNote');
+    await expect(warning).toContainText('F-6-99');
+    await expect(options(page)).toHaveCount(1);
+    await expect(options(page).first()).toHaveAccessibleDescription(await warning.innerText());
+    const live = page.locator('[data-cs-suggest-status]');
+    await expect(live).toContainText(/F-6-99.*제안 1개/);
+    await page.locator('#civicQuery').fill('F-6-1');
+    await expect(warning).toBeHidden();
+    await expect(options(page).first()).not.toHaveAttribute('aria-describedby');
+    await expect(live).not.toContainText('F-6-99');
+  });
+});

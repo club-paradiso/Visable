@@ -757,7 +757,7 @@
       '<input id="civicQuery" type="search" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="civicSuggest" aria-describedby="civicSearchSub" placeholder="' + esc(T('placeholder')) + '">' +
       '<button type="button" class="cs-clear" data-cs-clear aria-label="' + esc(T('clear')) + '" hidden>' + icon('x') + '</button><button type="submit" class="cs-submit"><span class="cs-submit-label">' + esc(T('submit')) + '</span>' + icon('search') + '</button></div>' +
       '<button type="button" class="cs-sheet-close" data-cs-sheet-close>' + esc(T('close')) + '</button>' +
-      '<div class="cs-suggest" hidden><p class="cs-suggest-note" hidden></p><ul id="civicSuggest" class="cs-suggest-list" role="listbox" aria-label="' + esc(T('suggestLabel')) + '"></ul><p class="cs-suggest-foot"></p></div>' +
+      '<div class="cs-suggest" hidden><p id="civicSuggestNote" class="cs-suggest-note" hidden></p><ul id="civicSuggest" class="cs-suggest-list" role="listbox" aria-label="' + esc(T('suggestLabel')) + '"></ul><p class="cs-suggest-foot"></p></div>' +
       '<p class="cs-sr" role="status" aria-live="polite" data-cs-suggest-status></p></form>' +
       '<div class="cs-boot-failed" role="alert"><span>' + esc(T('bootFailed')) + '</span> <button type="button" class="cs-boot-reload" onclick="location.reload()">' + esc(T('reload')) + '</button><span class="cs-boot-links">' + esc(T('bootLinks')) + ' ' + sourceLinksHtml + ' · <a href="form-helper.html">' + esc(T('paperwork')) + '</a> · <a href="ai.html">Waymaker</a> · <a href="new-home.html">New Home</a></span></div>' +
       '<noscript><p class="cs-noscript">' + esc(T('noscript')) + ' ' + sourceLinksHtml + '</p></noscript>' +
@@ -1075,6 +1075,7 @@
     var noteText = result.notes.map(function (n) { return fmt(t(n.key), n.vars); }).join(' ');
     note.hidden = !noteText; note.textContent = noteText;
     list.innerHTML = result.items.map(function (item, i) { return optionHtml(item, i, result.query); }).join('');
+    if (noteText) list.querySelector('[data-match="parent"]')?.setAttribute('aria-describedby', note.id);
     list.hidden = !result.items.length;
     // Locales without their own procedure names see the official Korean/English terms, and are told so.
     var limited = uiLang() !== 'ko' && uiLang() !== 'en' ? '<span>' + esc(t('suggestLimited')) + '</span> ' : '';
@@ -1085,7 +1086,10 @@
     box.hidden = false;
     input.setAttribute('aria-expanded', result.items.length ? 'true' : 'false');
     input.removeAttribute('aria-activedescendant');
-    announce(result.items.length ? fmt(t('suggestCount'), { n: result.items.length }) : (noteText || t('suggestEmpty')));
+    // A parent suggestion for an unknown subcode is only a navigation
+    // option. Announce the same warning that appears above the list.
+    var count = result.items.length ? fmt(t('suggestCount'), { n: result.items.length }) : '';
+    announce([noteText, count].filter(Boolean).join(' ') || t('suggestEmpty'));
     sugg.renderMs = ((window.performance && performance.now) ? performance.now() : Date.now()) - started;
     sugg.lastRender = Date.now();
   }
