@@ -22,6 +22,7 @@ let ui = window.VisableManualCopy[lang];
 let common = window.VisableJourneyText(lang);
 function updateControls(){
   document.querySelector('.mr-name').textContent = ui.name;
+  document.querySelector('.mr-skip').textContent = lang==='ko'?'본문 바로가기':ui.fullText;
   document.querySelector('.mr-contents').textContent = ui.contents;
   const stay = document.querySelector('.mr-access > a');
   stay.textContent = lang==='ko' ? '내 준비' : common.myStay;
@@ -48,6 +49,13 @@ function updateControls(){
 updateControls();
 const IMG_BASE = 'assets/manual-reader/img/';
 const app = document.getElementById('mr-app');
+// A fragment is a route in the reader. The native skip-link hash would
+// inadvertently close an open chapter or clear the current search.
+document.querySelector('.mr-skip').addEventListener('click',event=>{
+  event.preventDefault();
+  app.focus({preventScroll:true});
+  app.scrollIntoView({block:'start'});
+});
 let CAT = null, ED = null, MU_DATA = null;            // catalog (sections only) + editorial layer
 let GROUPS, VISAS, EXTRA_CHAPTERS, SEC, TASKS, QUICK, GLOSSARY;
 const CH = {};                         // chapter cache: CH['F-6/s'] = {blocks}
@@ -70,7 +78,7 @@ function srcLinks(tab){
   if (!s) return '';
   const kind = tab === 'v' ? ui.visa : ui.stay;
   const out = [];
-  if (s.official_kind === 'pdf' && s.official_file) out.push(`<a href="${esc(s.official_file)}" target="_blank" rel="noopener">${kind} 매뉴얼 PDF (${esc(koDate(s.date))})</a>`);
+  if (s.official_kind === 'pdf' && s.official_file) out.push(`<a href="${esc(s.official_file)}" target="_blank" rel="noopener">${esc(kind)} PDF (${esc(lang==='ko'?koDate(s.date):s.date)})</a>`);
   if (s.previous && s.previous.pdf) out.push(`<a href="${esc(s.previous.pdf)}" target="_blank" rel="noopener">${esc(ui.old)} · ${esc(kind)} PDF (${esc(s.previous.date)})</a>`);
   return out.join('');
 }
@@ -106,7 +114,7 @@ function renderEditionBanner(){
     + `<p>이 화면은 ${esc(koDate(v.date))}자 사증 안내매뉴얼과 ${esc(koDate(st.date))}자 체류 안내매뉴얼을 변환해 보여 줍니다. 변환된 본문을 사람이 한 줄씩 대조한 것은 아니며, 표·문단의 순서가 원문과 다를 수 있습니다.`
     + (hwpOnly ? ' 이 판본은 PDF 없이 HWP 원본에서 가져왔기 때문에 쪽 번호가 없고, 쪽 단위 근거(검색·AI 답변)는 아직 이전 판 PDF를 따릅니다.' : '')
     + ' 확인이 필요하면 HiKorea 공지의 공식 파일을 열어 주세요.</p></div>'
-    + `<div class="mr-pending-source__links"><a href="${esc(v.official_url)}" target="_blank" rel="noopener">HiKorea 공지</a>${srcLinks('v')}${srcLinks('s')}</div>`;
+    + `<div class="mr-pending-source__links"><a href="${esc(v.official_url)}" target="_blank" rel="noopener">HiKorea · ${esc(ui.reader.readOriginal)}</a>${srcLinks('v')}${srcLinks('s')}</div>`;
   box.setAttribute('aria-label',ui.changed);
   box.innerHTML = `<details><summary>${esc(ui.changed)}<span>${esc(ui.visa)} <bdi>${esc(v.date)}</bdi> · ${esc(ui.stay)} <bdi>${esc(st.date)}</bdi></span></summary>
     ${lang === 'ko' ? '' : `<p>${esc(ui.korean)} ${esc(ui.note)}</p>`}${detail}
@@ -207,6 +215,71 @@ function chapterInfo(key){
   if (EXTRA_CHAPTERS[key]) return Object.assign({ key, code: key === 'common' ? '공통' : '부록' }, EXTRA_CHAPTERS[key]);
   return { key, code: key, name: key, en: '', d: '' };
 }
+// Interface labels are for navigation. Never replace the Korean source title
+// or reuse it as evidence of eligibility or a procedure in another volume.
+function readingName(info,locale=lang){
+  if(locale==='ko')return info.name;
+  const words=window.VisableManualCopy[locale];
+  const code=info.code;
+  if(VisableFamily.has(code)){
+    return window.VisableManualFamilies?.[locale]?.names?.[code] ||
+      window.VisableStatusLabels?.get(code,locale) || info.en || info.name;
+  }
+  if(info.key==='common')return words.reader.preparation;
+  if(info.key==='D-3-rule')return words.reader.training;
+  return words.groups[info.key] || info.en || info.name;
+}
+const VisableFamily=new Set(window.VisableStatusLabels?.codes || []);
+function exampleText(info){
+  const pack=window.VisableManualFamilies?.[lang];
+  const example=pack?.examples[info.code];
+  return example ? esc(pack.example)+' · '+esc(example) : '';
+}
+function sectionLabel(key,locale=lang){
+  const words=window.VisableManualCopy[locale];
+  if(!words || !key)return '';
+  return words.sections[key] || (['extra','work','grant','reentry'].includes(key) ? words[key] : '');
+}
+const topicKeys = new Map(Object.entries(window.VisableManualCopy.ko.topics)
+  .map(([key,original])=>[original,key]));
+function taskForTopic(key){
+  return ({parttime:'parttime',online:'evisa',confirmation:'cert',outside:'extra'})[key] || 'topic.'+key;
+}
+function sectionKey(block){
+  const topic=block?.k==='other' && topicKeys.get(block.l);
+  return topic ? taskForTopic(topic) : block?.k;
+}
+function topicLabel(block){
+  if(lang==='ko')return '';
+  if(block.k==='other')return ui.topics[topicKeys.get(block.l)] || '';
+  return sectionLabel(block.k);
+}
+function taskSection(secs,task){
+  return task && secs ? secs.findIndex(b=>b.t==='sec'&&sectionKey(b)===task) : -1;
+}
+function returnArrow(){
+  return lang==='ar'?'→':'←';
+}
+function labelPair(name,translation){
+  if(lang==='ko')return `<span lang="ko">${esc(name)}</span> <small lang="en">${esc(translation)}</small>`;
+  return `<span>${esc(translation)}</span> <small lang="ko" dir="ltr">${esc(name)}</small>`;
+}
+function homeEntry(v){
+  const local=exampleText(v);
+  const summary=local || `<span lang="ko" dir="ltr">${esc(v.d)}</span>`;
+  return `<span><span class="nm">${esc(readingName(v))}</span><br>
+    <span class="en" lang="${lang==='ko'?'en':'ko'}" dir="ltr">${esc(lang==='ko'?v.en:v.name)}</span></span>
+    <p>${summary}</p>`;
+}
+function chapterHeading(info,links){
+  const local=exampleText(info);
+  const source=info.d ? `<p class="lead" lang="ko" dir="ltr">${esc(info.d)}<span class="ed">Visable 편집 설명</span></p>` : '';
+  return `<div><h1>${esc(readingName(info))}</h1>
+    <div class="en" lang="${lang==='ko'?'en':'ko'}" dir="ltr">${esc(lang==='ko'?info.en||'':info.name)}
+      ${links.length ? ' · '+links.map(esc).join(', ')+(lang==='ko'?' 포함':'') : ''}</div></div>
+    ${lang==='ko' ? source : `${local?`<p class="lead">${local}</p>`:''}
+      ${source?`<details class="mr-original"><summary>${esc(ui.reader.edited)} · 한국어</summary>${source}</details>`:''}`}`;
+}
 function stripTags(h){
   return h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 }
@@ -227,7 +300,7 @@ function sectionIndex(secs, want){
     const i = secs.findIndex(b => b.t === 'sec' && /시간제\s*취업/.test(b.l || ''));
     return i >= 0 ? i : secs.findIndex(b => b.t === 'sec' && b.k === 'extra');
   }
-  return secs.findIndex(b => b.t === 'sec' && b.k === want);
+  return taskSection(secs,want);
 }
 function toast(msg){
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role','status');
@@ -289,8 +362,7 @@ function route(){
 // ---------- home
 function taskName(row) {
   if (lang==='ko') return row.t;
-  const id = {extend:'extension',change:'change',reg:'registration'}[row.id];
-  return (id ? I.getProcedureName(id,lang) : row.id==='visa' ? ui.visa : ui[row.id]) || row.t;
+  return (row.id==='visa' ? ui.visa : sectionLabel(row.id)) || row.t;
 }
 // Surface real chapter codes so readers can find e.g. D-2 before
 // opening a group. Compact only consecutive runs with the same prefix.
@@ -325,7 +397,7 @@ function renderHome(){
     <h1>${esc(statusTitle)}</h1>
     <p>${lang==='ko'?'':esc(ui.korean)+' '}${esc(ui.note)}</p>
     <details class="mr-how"><summary>${esc(common.source)}</summary>
-      <p class="srcline"><span class="state" lang="ko">공식 원문 발췌</span>${srcLinks('v')}${srcLinks('s')}<a href="${esc(CAT.sources.v.official_url)}" target="_blank" rel="noopener noreferrer">HiKorea</a></p>
+      <p class="srcline"><span class="state">${esc(ui.reader.excerpt)}</span>${srcLinks('v')}${srcLinks('s')}<a href="${esc(CAT.sources.v.official_url)}" target="_blank" rel="noopener noreferrer">HiKorea</a></p>
       <ol lang="ko" dir="ltr" aria-label="이용 방법">
         <li>하려는 일을 고르세요. (선택)</li>
         <li>체류자격(비자 종류)을 고르세요.</li>
@@ -339,36 +411,37 @@ function renderHome(){
     ${TASKS.map(x => `<button class="task" type="button" data-task="${esc(x.id)}" aria-pressed="${x.id===task}">
       <b>${esc(taskName(x))}</b></button>`).join('')}
   </div>
-  <div class="taskbar" aria-live="polite">${t ? `<b>${esc(taskName(t))}</b> · ${esc(ui.chapters)} <button type="button" id="clr">${esc(common.all)}</button><br>
-    <span lang="ko" dir="ltr">${esc(t.s)} · ${esc(t.t)} · ${esc(t.d)}</span>` : ''}</div>
-  <details class="mr-quick" lang="ko" dir="ltr"><summary>많이 찾는 안내</summary>
-    <div class="quick">${QUICK.map(x => { const h = quickHref(x); return h ? `<a href="${esc(h)}">${esc(x.t)}</a>` : ''; }).join('')}</div>
+  <div class="taskbar" aria-live="polite">${t ? `<b>${esc(taskName(t))}</b> · ${esc(ui.chapters)} <button type="button" id="clr">${esc(ui.reader.clear)}</button><br>
+    ${lang==='ko' ? `<span lang="ko" dir="ltr">${esc(t.s)} · ${esc(t.t)} · ${esc(t.d)}</span>` :
+      `<span>${esc(t.src==='v'?ui.reader.before:ui.reader.inKorea)} · ${esc(ui.reader.choose)}</span>`}` : ''}</div>
+  <details class="mr-quick"><summary>${esc(ui.reader.frequent)}</summary>
+    <div class="quick" lang="ko" dir="ltr">${QUICK.map(x => { const h = quickHref(x); return h ? `<a href="${esc(h)}">${esc(x.t)}</a>` : ''; }).join('')}</div>
   </details>
   <div class="block-h"><h2>${esc(ui.chapters)}</h2>${lang==='ko'?'<span>코드는 외국인등록증·비자에 적혀 있어요</span>':''}</div>`;
   for (const g of GROUPS){
     const items = VISAS.filter(v => v.g === g.id);
     const codes = chapterCodes(items);
-    html += `<details class="group" data-group="${esc(g.id)}" ${openGroups.has(g.id)?'open':''}><summary><span lang="ko">${esc(g.name)}</span> <small lang="en">${esc(g.en)}</small> <bdi>${items.length}</bdi>${codes?`<span class="mr-codes" dir="ltr">${esc(codes)}</span>`:''}</summary><div class="cards">`;
+    html += `<details class="group" data-group="${esc(g.id)}" ${openGroups.has(g.id)?'open':''}><summary>${labelPair(g.name,lang==='ko'?g.en:ui.groups[g.id])} <bdi>${items.length}</bdi>${codes?`<span class="mr-codes" dir="ltr">${esc(codes)}</span>`:''}</summary><div class="cards">`;
     for (const v of items){
       let href = '#c-' + v.key, miss = '', dim = false, goTxt = '';
       if (t){
         const src = t.src;
         const secs = catSections(v.key, src);
-        const sec = secs ? secs.findIndex(b => b.t === 'sec' && t.keys.includes(b.k)) : -1;
-        if (sec >= 0){ href = `#c-${v.key}.${src}.${sec}`; goTxt = esc(taskName(t))+' →'; }
-        else if (secs){ href = `#c-${v.key}.${src}`; miss = '이 자격에는 해당 항목이 따로 없어요. 전체 안내를 확인하세요.'; dim = true; }
+        const sec = secs ? secs.findIndex(b => b.t === 'sec' && t.keys.includes(sectionKey(b))) : -1;
+        if (sec >= 0){ href = `#c-${v.key}.${src}.${sec}`; goTxt = esc(taskName(t))+(lang==='ar'?' ←':' →'); }
+        else if (secs){ href = `#c-${v.key}.${src}`; miss = esc(ui.reader.missingTopic); dim = true; }
         else { href = `#c-${v.key}.${src}`; miss = esc(ui.unavailable); dim = true; }
       }
-      html += `<a class="card${dim ? ' dim' : ''}" href="${esc(href)}"><span class="stamp${v.code.length > 5 || /[가-힣]/.test(v.code) ? ' k' : ''}">${esc(v.code)}</span><span><span class="nm">${esc(v.name)}</span><br><span class="en">${esc(v.en)}</span></span><p>${esc(v.d)}</p>${goTxt ? `<span class="go">${goTxt}</span>` : ''}${miss ? `<span class="miss">${miss}</span>` : ''}</a>`;
+      html += `<a class="card${dim ? ' dim' : ''}" href="${esc(href)}"><span class="stamp${v.code.length > 5 || /[가-힣]/.test(v.code) ? ' k' : ''}">${esc(v.code)}</span>${homeEntry(v)}${goTxt ? `<span class="go">${goTxt}</span>` : ''}${miss ? `<span class="miss">${miss}</span>` : ''}</a>`;
     }
     html += `</div></details>`;
   }
   html += `
-  <div class="block-h"><h2>모두에게 해당하는 안내</h2></div>
+  <div class="block-h"><h2>${esc(ui.reader.principle)}</h2></div>
   <div class="commons">
-    <a href="#c-common"><b>신청 전에 꼭 읽어 주세요</b><span>서류 유효기간, 번역·아포스티유, 수수료, 결핵진단서, 여권 유효기간</span></a>
-    <a href="#glossary"><b>어려운 용어 풀이</b><span>사증발급인정서, 체류자격외 활동, 신원보증서 같은 말을 쉽게</span></a>
-    <a href="#c-D-3-rule"><b>기술연수생 훈령 (부록)</b><span>해외투자기업 기술연수생 관련 훈령과 서식</span></a>
+    <a href="#c-common"><b>${esc(ui.reader.preparation)}</b><span lang="ko" dir="ltr">서류 유효기간, 번역·아포스티유, 수수료, 결핵진단서, 여권 유효기간</span></a>
+    <a href="#glossary"><b>${esc(ui.reader.glossary)}</b><span lang="ko" dir="ltr">사증발급인정서, 체류자격외 활동, 신원보증서 같은 말을 쉽게</span></a>
+    <a href="#c-D-3-rule"><b>${esc(ui.reader.training)} (${esc(ui.reader.appendix)})</b><span lang="ko" dir="ltr">해외투자기업 기술연수생 관련 훈령과 서식</span></a>
   </div>
   ${footer()}`;
   app.innerHTML = html;
@@ -386,20 +459,20 @@ function quickHref(x){
   return `#c-${x.key}.${x.src}` + (i >= 0 ? '.' + i : '');
 }
 function footer(){
-  return `<footer class="foot">
+  return `<footer class="foot" lang="ko" dir="ltr">
     <p><b>법무부 출입국·외국인정책본부 「사증발급 안내매뉴얼」(${esc(koDate(CAT.sources.v.date))})·「외국인체류 안내매뉴얼」(${esc(koDate(CAT.sources.s.date))}) 원문을 Visable이 읽기 쉽게 나눠 보여 주는 화면입니다.</b> 원문 문장은 고치지 않았고, 쪽 넘김 때문에 반복된 항목명과 표지 그림만 뺐습니다. 쉬운 말 제목·자격 소개·용어 풀이·서류 체크는 Visable 편집 안내이며 법적 요건이 아닙니다. 원문 내용 검토는 아직 진행 중이므로, 표·그림과 적용 조건은 HiKorea 공지의 해당 판 원본에서 확인하세요. 허가 여부는 심사로 결정되며, 출입국·외국인관서는 필요하면 제출서류를 더하거나 줄일 수 있습니다.</p>
-    <p>문의: 외국인종합안내센터 <span class="sel">1345</span> · 하이코리아 <a href="https://www.hikorea.go.kr" target="_blank" rel="noopener">www.hikorea.go.kr</a> · <a href="index.html">Visable로 돌아가기</a></p>
+    <p>문의: 외국인종합안내센터 <span class="sel">1345</span> · 하이코리아 <a href="https://www.hikorea.go.kr" target="_blank" rel="noopener">www.hikorea.go.kr</a> · <a href="index.html" lang="${lang}">${esc(ui.reader.revert)}</a></p>
     <p lang="en">This reader shows the Korean original text. Use your browser's translate feature to read it in another language.</p>
   </footer>`;
 }
 
 // ---------- glossary
 function renderGlossary(){
-  document.title = '용어 풀이 | 매뉴얼 원문 읽기 | VISABLE';
-  app.innerHTML = `<div class="crumb"><a href="#home">← 처음으로</a></div>
-    <h1 style="margin:0 0 6px">어려운 용어 풀이<span class="ed">Visable 편집</span></h1>
-    <p style="color:var(--ink2);margin:0 0 16px">본문에서 점선 밑줄이 있는 말을 누르면 같은 설명이 나와요.</p>
-    <dl class="gloss">${GLOSSARY.map(([t,d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>${footer()}`;
+  document.title = ui.reader.glossary+' | '+ui.name+' | VISABLE';
+  app.innerHTML = `<div class="crumb"><a href="#home">${returnArrow()} ${esc(ui.home)}</a></div>
+    <h1 style="margin:0 0 6px">${esc(ui.reader.glossary)}<span class="ed">${esc(ui.reader.edited)}</span></h1>
+    <p lang="ko" dir="ltr" style="color:var(--ink2);margin:0 0 16px">본문에서 점선 밑줄이 있는 말을 누르면 같은 설명이 나와요.</p>
+    <dl class="gloss" lang="ko" dir="ltr">${GLOSSARY.map(([t,d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>${footer()}`;
   window.scrollTo(0,0);
 }
 
@@ -443,7 +516,7 @@ function renderChapter(key, tab, secIdx, opts){
   }
   if (!['v','s'].includes(tab)) tab = entry.v ? 'v' : 's';
   const seq = ++renderSeq;
-  if (!app.querySelector('#secs') || !current || current.key !== key || current.tab !== tab) app.innerHTML = '<p class="mr-loading" role="status">원문을 불러오는 중입니다.</p>';
+  if (!app.querySelector('#secs') || !current || current.key !== key || current.tab !== tab) app.innerHTML = `<p class="mr-loading" role="status">${esc(ui.reader.loading)}</p>`;
   // The catalog already tells us which tabs exist. Fetch only the
   // selected source and never borrow quick facts from the other manual.
   chapterData(key, tab).then(data => {
@@ -469,14 +542,12 @@ function renderChapter(key, tab, secIdx, opts){
     }
   }).catch(err => {
     if (seq !== renderSeq) return;
-    app.innerHTML = `<div class="mr-err" role="alert">원문을 불러오지 못했어요. <button type="button" id="mr-retry">다시 시도</button> 또는 <a href="${esc(CAT.sources[tab].official_url)}" target="_blank" rel="noopener noreferrer">HiKorea 공지</a>에서 공식 파일을 여세요.</div>`;
+    app.innerHTML = `<div class="mr-err" role="alert">
+      ${esc(lang==='ko'?'원문을 불러오지 못했어요.':common.failed)}
+      <button type="button" id="mr-retry">${esc(common.retry)}</button>
+      <a href="${esc(CAT.sources[tab].official_url)}" target="_blank" rel="noopener noreferrer">HiKorea · ${esc(ui.reader.readOriginal)}</a></div>`;
     $('#mr-retry').onclick = () => renderChapter(key, tab, secIdx, opts);
     delete CH[key+'/'+tab];
-    if (lang!=='ko') {
-      const error = $('.mr-err', app);
-      error.firstChild.textContent = common.failed + ' ';
-      $('#mr-retry').textContent = common.retry;
-    }
   });
 }
 const narrowReader = matchMedia('(max-width:900px)');
@@ -575,15 +646,20 @@ function drawChapter(key, tab, ch, secIdx, opts){
   opts = opts || {};
   const info = chapterInfo(key);
   const blocks = ch[tab].blocks;
-  document.title = `${info.name}${/[A-Z]-/.test(info.code) ? ' (' + info.code + ')' : ''} | 매뉴얼 원문 읽기 | VISABLE`;
+  document.title = `${readingName(info)}${/[A-Z]-/.test(info.code) ? ' (' + info.code + ')' : ''} | ${ui.name} | VISABLE`;
 
   // quick facts from the selected manual only
   const facts = [];
   const pick = (src, k) => { const c = ch[src]; if (!c) return null; const i = c.blocks.findIndex(b => b.t === 'sec' && b.k === k); return i < 0 ? null : { i, b: c.blocks[i], src }; };
   const per = pick('s','period') || pick('v','period');
   const scope = pick('v','scope') || pick('s','scope') || pick('v','who');
-  if (scope) facts.push(`<div class="fact"><small>할 수 있는 일 (원문 앞부분)</small><div>${esc(firstSentence(scope.b.h, 110))}</div><a href="#c-${key}.${scope.src}.${scope.i}">원문 보기</a></div>`);
-  if (per) facts.push(`<div class="fact"><small>한 번에 받을 수 있는 최대 체류기간</small><div>${esc(firstSentence(per.b.h, 110))}</div><a href="#c-${key}.${per.src}.${per.i}">원문 보기</a></div>`);
+  for (const fact of [scope,per]){
+    if(!fact)continue;
+    const label=sectionLabel(fact.b.k);
+    facts.push(`<div class="fact"><small>${esc(label)} · ${esc(ui.reader.excerpt)}</small>
+      <div lang="ko" dir="ltr">${esc(firstSentence(fact.b.h,110))}</div>
+      <a href="#c-${key}.${fact.src}.${fact.i}" aria-label="${esc(ui.reader.readOriginal+' · '+label)}">${esc(ui.reader.readOriginal)}</a></div>`);
+  }
 
   const tabBtn = s => {
     const has = !!catSections(key, s);
@@ -594,8 +670,9 @@ function drawChapter(key, tab, ch, secIdx, opts){
   let toc = `<b>${esc(ui.contents)}</b>`;
   blocks.forEach((b, i) => {
     if (b.t === 'sec'){
-      const orig = SEC[b.k] ? SEC[b.k].s : '';
-      toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(secTitle(b))}${orig ? `<small>${esc(orig)}</small>` : ''}</a>`;
+      const label=topicLabel(b);
+      const orig=label ? b.l : SEC[b.k]?.s;
+      toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(label||secTitle(b))}${orig ? `<small lang="ko" dir="ltr">${esc(orig)}</small>` : ''}</a>`;
     } else {
       toc += `<a href="#c-${key}.${tab}.${i}" data-i="${i}">${esc(blocks.length===1 ? ui.fullText : ui.text)}</a>`;
     }
@@ -603,14 +680,13 @@ function drawChapter(key, tab, ch, secIdx, opts){
 
   const links = VISAS.filter(v => v.link && v.key === key).map(v => v.code);
   app.innerHTML = `
-    <div class="crumb"><a href="#home">← ${esc(ui.chapters)}</a></div>
+    <div class="crumb"><a href="#home">${returnArrow()} ${esc(ui.chapters)}</a></div>
     <div class="chead">
       <span class="stamp lg${/[가-힣]/.test(info.code) || info.code.length > 5 ? ' k' : ''}">${esc(info.code)}</span>
-      <div><h1>${esc(info.name)}</h1><div class="en">${esc(info.en || '')}${links.length ? ' · ' + links.join(', ') + ' 포함' : ''}</div></div>
-      ${info.d ? `<p class="lead">${esc(info.d)}<span class="ed">Visable 편집 설명</span></p>` : ''}
+      ${chapterHeading(info,links)}
     </div>
     ${facts.length ? `<div class="facts">${facts.join('')}</div>` : ''}
-    <div class="tabs" role="group" aria-label="매뉴얼 선택">${tabBtn('v')}${tabBtn('s')}</div>
+    <div class="tabs" role="group" aria-label="${esc(ui.reader.chosenBook)}">${tabBtn('v')}${tabBtn('s')}</div>
     <div class="layout">
       <nav id="mr-toc" class="toc" aria-label="${esc(ui.contents)}"><details class="tocd" ${narrowReader.matches ? '' : 'open'}><summary>${esc(ui.contents)}</summary>${toc}</details></nav>
       <div class="doc">
@@ -641,8 +717,10 @@ function drawChapter(key, tab, ch, secIdx, opts){
     const s = document.createElement('section');
     s.className = 'sec' + (b.t === 'html' ? ' free-sec' : '');
     s.id = `s${i}`;
-    const orig = b.t === 'sec' && SEC[b.k] ? `<span class="orig">${esc(b.l)}</span>` : '';
-    const title = b.t === 'sec' ? `<header><h2>${esc(secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length===1 ? esc(info.name)+(lang==='ko'?' 안내 본문':' · '+esc(ui.fullText)) : esc(ui.text)}</h2></header>`;
+    const label=topicLabel(b);
+    const orig=b.t==='sec' && b.l && (label||SEC[b.k]) ?
+      `<span class="orig" lang="ko" dir="ltr">${esc(b.l)}</span>` : '';
+    const title = b.t === 'sec' ? `<header><h2>${esc(label||secTitle(b))}</h2>${orig}</header>` : `<header><h2>${blocks.length===1 ? esc(readingName(info))+(lang==='ko'?' 안내 본문':' · '+esc(ui.fullText)) : esc(ui.text)}</h2></header>`;
     const kind = tab === 's' ? ui.stay : ui.visa;
     const procedure = b.k === 'extend' ? 'extension' : 'registration';
     const action = lang === 'ko' ? (b.k === 'extend' ? '연장' : '등록') + ' 준비 열기' : I.getProcedureName(procedure,lang) + ' · ' + common.myStay;
@@ -966,7 +1044,7 @@ function loadIndex(){
       const b = secs[i] || { t: 'html' };
       const info = chapterInfo(key);
       const head = norm(`${info.code} ${info.name} ${secTitle(b)} ${b.l || ''}`);
-      return { key, src, i, section:b.k, title: secTitle(b), head, body: text.toLowerCase(), info, text };
+      return { key, src, i, block:b, section:sectionKey(b), title:secTitle(b), head, body:text.toLowerCase(), info, text };
     });
     return INDEX;
   }).catch(e => { indexPromise = null; throw e; });
@@ -1011,7 +1089,7 @@ function renderSearch(q, restore){
     if (location.hash !== '#results') history.pushState(null, '', '#results');
   }
   if (!INDEX){
-    app.innerHTML = '<p class="mr-loading" role="status">검색 색인을 불러오는 중입니다.</p>';
+    app.innerHTML = `<p class="mr-loading" role="status">${esc(ui.reader.indexing)}</p>`;
     loadIndex().then(() => {
       if (seq === renderSeq && $('#mr-q').value.trim() === q) renderSearch(q, restore);
     }).catch(() => {
@@ -1024,6 +1102,40 @@ function renderSearch(q, restore){
   }
   showMatches(q, restore || {}, findSections(q));
 }
+// Match a complete navigation label, optionally followed or preceded by a
+// known task. Do not split arbitrary sentences or "guess" a substatus.
+let familyPhrases;
+function manualWord(text){
+  return norm(String(text).normalize('NFKC').replace(/[‐‑‒–—−]/g,'-'));
+}
+function matchChapterTitle(query,tasks){
+  if(!familyPhrases){
+    familyPhrases=new Map();
+    for (const v of VISAS){
+      if(!VisableFamily.has(v.code))continue;
+      for(const locale of I.getAvailableLocales()){
+        const title=manualWord(readingName(v,locale.code));
+        if(!title)continue;
+        if(familyPhrases.has(title) && familyPhrases.get(title)!==v.code)familyPhrases.set(title,null);
+        else familyPhrases.set(title,v.code);
+      }
+    }
+  }
+  if(familyPhrases.get(query))return [familyPhrases.get(query),''];
+  let result;
+  for(const [label,code] of familyPhrases){
+    if(!code)continue;
+    const rest=query.startsWith(label+' ')?query.slice(label.length+1):
+      query.endsWith(' '+label)?query.slice(0,-label.length-1):'';
+    if(!rest || !Object.values(tasks).some(terms=>terms.includes(rest)))continue;
+    if(result && result[0]!==code)return;
+    result=[code,rest];
+  }
+  return result;
+}
+function taskVolume(task) {
+  return !task || task.startsWith('topic.')?'': ['consul','cert','evisa'].includes(task)?'v':'s';
+}
 function searchPlan(value) {
   const taskTerms = {
     extend:['연장','extension','extend','visa extension','비자 연장','체류기간 연장','延长','延期','延長',
@@ -1031,9 +1143,10 @@ function searchPlan(value) {
     change:['변경','체류자격 변경','change of status','change status','status change','变更','変更'],
     reg:['등록','외국인등록','외국인 등록','registration','foreigner registration','外国人登録','外国人登记'],
     reentry:['재입국','re-entry','reentry'], work:['근무처','workplace change'], grant:['부여','grant of status'],
-    extra:['시간제','아르바이트','자격외','시간제취업','part-time work','part time work'],
+    extra:['자격외','자격외활동','체류자격외 활동'],
+    parttime:['시간제','아르바이트','시간제취업','시간제 취업','part-time work','part time work','part time job','part-time job','アルバイト','làm thêm','兼职','兼職','Teilzeitarbeit','подработка','travail à temps partiel','kerja paruh waktu','trabajo a tiempo parcial','yarı zamanlı çalışma','підробіток','عمل بدوام جزئي','part-time na trabaho'].map(manualWord),
     consul:['비자','사증','비자 발급','사증발급','visa issuance','consular application'],
-    cert:['사증발급인정서','confirmation of visa issuance']
+    cert:['사증발급인정서','confirmation of visa issuance'], evisa:['전자비자','e-visa']
   };
   const raw = norm(value.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-'))
     .replace(/\b([a-h])\s*-?\s*(\d{1,2})(?:\s*-\s*([a-z0-9]{1,4}))?(?![0-9a-z])/g,
@@ -1041,7 +1154,20 @@ function searchPlan(value) {
   const codePattern=/^[a-h]-\d{1,2}(?:-[a-z0-9]{1,4})?$/;
   const words = raw.split(/\s+/).filter(Boolean);
   const codes = words.filter(w=>codePattern.test(w));
-  const query = words.filter(w=>!codePattern.test(w)).join(' ');
+  let query = words.filter(w=>!codePattern.test(w)).join(' ');
+  for(const words of Object.values(window.VisableManualCopy)){
+    for(const id of Object.keys(taskTerms)){
+      const name=words.sections[id] || words[id];
+      if(name)taskTerms[id].push(manualWord(name));
+    }
+    taskTerms.consul.push(manualWord(words.visa));
+    for(const [topic,label] of Object.entries(words.topics)){
+      if(topic==='other')continue;
+      const id=taskForTopic(topic);
+      if(!taskTerms[id])taskTerms[id]=[window.VisableManualCopy.ko.topics[topic]];
+      taskTerms[id].push(manualWord(label));
+    }
+  }
   for(const [id,proc] of [['extend','extension'],['reg','registration'],['change','change']]){
     for(const l of I.getAvailableLocales()){
       const phrase=I.getProcedureName(proc,l.code);
@@ -1050,6 +1176,13 @@ function searchPlan(value) {
         // A reader can search either part of the two registration tasks.
         if (id==='reg') taskTerms[id].push(...phrase.split(/\s*(?:·|・|\/|거나|\bor\b|\bou\b|\bo\b|\boder\b|\batau\b|\bveya\b|\bhoặc\b|или|або| أو |及)\s*/iu).filter(Boolean).map(norm));
       }
+    }
+  }
+  if(!codes.length && query){
+    const pair=matchChapterTitle(query,taskTerms);
+    if(pair){
+      codes.push(norm(pair[0]));
+      query=pair[1];
     }
   }
   const task = Object.keys(taskTerms).find(id=>taskTerms[id].includes(query));
@@ -1064,7 +1197,7 @@ function findSections(q) {
   const {codes,chapter,terms,task,exact}=plan;
   const visaHits = VISAS.filter(v => {
     if (exact) return v.key===chapter && (!v.link || codes.includes(norm(v.code)));
-    const hay=norm(`${v.code} ${v.name} ${v.en} ${v.alias || ''} ${v.d}`);
+    const hay=manualWord(`${v.code} ${v.name} ${v.en} ${readingName(v)} ${v.alias || ''} ${v.d}`);
     return terms.length && terms.every(t=>hay.includes(t));
   });
   const codePatterns = new Map(codes.map(c=>[c,highlightPattern([c])]));
@@ -1072,8 +1205,8 @@ function findSections(q) {
   for (const e of INDEX){
     let score = 0;
     let ok = true;
-    const source = task && ['consul','cert'].includes(task) ? 'v' : 's';
-    const section = task && e.src===source && e.section===task;
+    const source = taskVolume(task);
+    const section = task && (!source || e.src===source) && e.section===task;
     for (const code of codes) {
       const inChapter = e.key===ROUTE().chapterFor(code);
       const inText = codePatterns.get(code).test(e.body);
@@ -1107,27 +1240,30 @@ function showMatches(q, state, matches) {
     const kind = e.src==='v' ? ui.visa : ui.stay;
     return `<a class="res" href="#c-${e.key}.${e.src}.${e.i}" data-key="${e.key}" data-src="${e.src}" data-i="${e.i}">
       <span class="where"><bdi>${esc(e.info.code)}</bdi> ${esc(kind)} · <bdi>${esc(CAT.sources[e.src].date)}</bdi></span>
+      ${topicLabel(e.block)?`<span class="mr-translation">${esc(topicLabel(e.block))}</span>`:''}
       <b lang="ko" dir="ltr">${esc(e.title)}</b><p lang="ko" dir="ltr">${snippet(e.text,plan.terms.concat(plan.codes))}</p></a>`;
   }).join('');
-  const tab = domain || (plan.task ? (['consul','cert'].includes(plan.task) ? 'v' : 's') : '');
+  const tab = domain || taskVolume(plan.task);
   const titles = visaHits.filter(v=>!tab||catSections(v.key,tab)).map(v=>{
-    return `<a class="card" href="#c-${esc(v.key)}${tab ? '.'+tab : ''}" data-key="${esc(v.key)}" data-src="${tab}">
-      <bdi>${esc(v.code)}</bdi> ${esc((lang!=='ko'&&v.en) || v.name)}</a>`;
+    const i=tab ? taskSection(catSections(v.key,tab),plan.task) : -1;
+    const sub=i>=0?'.'+i:'';
+    return `<a class="card" href="#c-${esc(v.key)}${tab ? '.'+tab : ''}${sub}" data-key="${esc(v.key)}" data-src="${tab}"${i>=0?` data-i="${i}"`:''}>
+      <bdi>${esc(v.code)}</bdi> ${esc(readingName(v))}</a>`;
   }).join('');
   const groups=[['',common.all],['v',ui.visa],['s',ui.stay]];
   app.innerHTML = `<div class="results">
-    <div class="crumb"><a href="#home">← ${esc(ui.home)}</a></div>
-    <h1>${esc(ui.results)} · ${filtered.length}</h1>
+    <div class="crumb"><a href="#home">${returnArrow()} ${esc(ui.home)}</a></div>
+    <h1>${esc(ui.results)}${filtered.length||!titles?` · ${filtered.length}`:''}</h1>
     <div class="mr-filters" role="group" aria-label="${esc(common.source)}">
       ${groups.map(([id,label])=>`<button type="button" data-mr-filter="${id}" aria-pressed="${domain===id}">${esc(label)}</button>`).join('')}
     </div>
     ${titles ? `<div class="mr-status-hits">${titles}</div>` : ''}
     ${plan.sub ? `<p>${esc(ui.limit)}</p>` : ''}
-    ${hits || `<p class="empty">${esc(ui.empty)}</p><a href="#home">${esc(ui.chapters)}</a>`}
+    ${hits || (titles?'':`<p class="empty">${esc(ui.empty)}</p><a href="#home">${esc(ui.chapters)}</a>`)}
     ${filtered.length>limit ? `<button type="button" id="mr-more">${esc(common.more)} (${top.length}/${filtered.length})</button>` : ''}
   </div>`;
   document.title = ui.results+' | VISABLE';
-  $('.mr-live').textContent = ui.results+' · '+filtered.length;
+  $('.mr-live').textContent = ui.results+' · '+(filtered.length||$$('.mr-status-hits a').length);
   const links = $$('.results a.res, .results a.card');
   links.forEach((a, index) => a.addEventListener('click', ev => {
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;

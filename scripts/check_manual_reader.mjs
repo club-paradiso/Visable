@@ -16,6 +16,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -31,6 +32,42 @@ const cat = json(BASE + 'catalog.json');
 const ed = json(BASE + 'editorial.json');
 const route = require(join(ROOT, 'assets/js/manual-reader-route.js'));
 const SECTION_KEYS = new Set(['scope', 'who', 'period', 'consul', 'cert', 'evisa', 'note', 'extra', 'work', 'grant', 'change', 'extend', 'reentry', 'reg', 'other']);
+
+// Only bilingual UI text is projected. The generated names and examples
+// do not change chapter selection, evidence or the original Korean text.
+const manualScope={window:{}};
+for(const name of ['journey-copy','manual-reader-copy','manual-reader-families']) {
+  runInNewContext(read('assets/js/'+name+'.js'),manualScope);
+}
+const {VisableManualCopy:labels,VisableManualFamilies:familyNotes,VisableStatusLabels:familyLabels}=manualScope.window;
+const locales=[...json('data/i18n/manifest.json').supportedLocales,'zh-TW'];
+const sections=cat.chapters.flatMap(c=>['v','s'].flatMap(src=>c[src]?.sections||[]));
+const originals=new Set(sections.filter(b=>b.k==='other').map(b=>b.l));
+const knownTitles=new Set(Object.values(labels.ko.topics));
+for(const title of originals) ok(knownTitles.has(title), 'translate new heading '+title);
+ok(knownTitles.size===originals.size,'only current supplemental titles');
+function flatWords(row){
+  return Object.values(row).flatMap(value=>value && typeof value==='object'?flatWords(value):[value]);
+}
+const lookup=new Map();
+for(const lang of locales){
+  const words=labels[lang];
+  const phrases=flatWords(words);
+  ok(words && phrases.length===flatWords(labels.ko).length &&
+    phrases.every(t=>typeof t==='string' && t.trim()), lang+' complete reader labels');
+  for(const g of ed.groups)ok(words.groups[g.id], lang+' group '+g.id);
+  for(const s of new Set(sections.filter(b=>b.t==='sec' && b.k!=='other').map(b=>b.k)))
+    ok(words.sections[s]||words[s],lang+' localized section '+s);
+  if(lang==='ko')continue;
+  const pack=familyNotes[lang];
+  for(const code of familyLabels.codes){
+    const name=pack.names[code]||familyLabels.get(code,lang);
+    ok(name && pack.example && pack.examples[code] && !/[가-힣]/.test(name),lang+' '+code+' shared text');
+    const term=name.trim().normalize('NFKC').toLowerCase();
+    ok(!lookup.has(term)||lookup.get(term)===code, 'unambiguous label '+term);
+    lookup.set(term,code);
+  }
+}
 
 // 1. sources + files
 for (const [tag, s] of Object.entries(cat.sources)) {

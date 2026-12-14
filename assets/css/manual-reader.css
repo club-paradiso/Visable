@@ -113,6 +113,19 @@ footer.foot p{margin:0;max-width:52rem}
 .crumb a{text-decoration:none}
 .chead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;margin-bottom:16px}
 .chead h1{margin:0;font-size:clamp(1.45rem,3vw,2rem)}
+.mr-original{grid-column:1/-1;font-size:1rem}
+.mr-original summary,.fact a,.mr-err a,.crumb a{display:inline-flex;align-items:center;min-height:44px;line-height:1.45;cursor:pointer;color:var(--accent-ink)}
+.mr-original summary::before{content:"▸";margin-inline-end:.45rem}
+.mr-original[open] summary::before{content:"▾"}
+.mr-original .lead{margin:0 0 .5rem}
+.mr-err a{margin-inline-start:.5rem}
+#mr-app :is(.group,.chead,.tab,.card,.fact,.res,.toc,.sec>header,.task,.crumb,.mr-err){overflow-wrap:anywhere}
+#mr-app :is(.res,.toc) :is(small,b)[lang=ko]{text-align:start}
+#mr-app .group .card .en{font-size:max(.88rem,14px)}
+#mr-app .group .card p{font-size:max(.94rem,15px);line-height:1.5}
+#mr-app .res .mr-translation{display:block;color:var(--ink);font-weight:600;margin-block:4px 2px;line-height:1.42}
+#mr-app .res .mr-translation+b{color:var(--ink2);font-size:.94rem;font-weight:500}
+#mr-app .res p{font-size:max(.94rem,15px)}
 .chead .en{color:var(--muted);font-size:.85rem}
 .chead .lead{grid-column:1/-1;margin:4px 0 0;color:var(--ink2);max-width:46rem}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0 18px}
@@ -268,7 +281,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .mr-brand{display:flex;align-items:center;flex:none;min-height:44px}
 .mr-brand img{display:block;height:24px;width:auto}
 .mr-name{color:var(--hdr-ink);text-decoration:none;font-weight:700;font-size:1rem;margin-right:auto;white-space:nowrap;padding-left:12px;border-left:1px solid rgba(255,255,255,.3)}
-.mr-skip{position:absolute;left:12px;top:-100px;background:var(--accent-ink);color:#fff;padding:10px 14px;border-radius:8px;z-index:100;font-weight:700}
+.mr-skip{position:absolute;left:12px;top:-100px;background:var(--accent-ink);color:var(--surface);padding:10px 14px;border-radius:8px;z-index:100;font-weight:700}
 .mr-skip:focus{top:12px}
 .mr-loading{color:var(--muted)}
 .ed{display:inline-block;font-size: .75rem;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:0 .5em;margin-left:.4em;vertical-align:middle;letter-spacing:0}

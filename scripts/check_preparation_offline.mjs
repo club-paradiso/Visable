@@ -159,6 +159,7 @@ try {
   });
   if (process.env.DEBUG_PACK) console.log(await page.evaluate(async () => Promise.all((await caches.keys()).map(async k => [k,(await (await caches.open(k)).keys()).length]))));
   assert.ok(links.length > 100);
+  assert.equal(links.filter(url=>url.endsWith('/assets/js/manual-reader-families.js')).length,1);
   assert.equal(links.filter(url=>url.includes('/data/document_terms/')).length,15*(includePrepare?2:1));
   assert.equal(links.filter(url=>url.endsWith('/doc_master.json')).length,includePrepare?2:1);
   assert.equal(links.filter(url=>/\/assets\/forms\/|form_schemas|\/api\//.test(url)).length,0);
@@ -184,6 +185,18 @@ try {
   assert.equal(await page.evaluate(async()=>fetch('doc_master.json?x=1').then(r=>r.ok,()=>false)),false);
   await page.keyboard.press('Escape');
   await page.locator('#documentLibrary').waitFor({state:'hidden'});
+  await page.selectOption('#mr-lang','vi');
+  await page.locator('.mr-status-hits a').filter({hasText:'Du học'}).waitFor();
+  await input.fill('Du học Gia hạn lưu trú');
+  await input.press('Enter');
+  const first=page.locator('a.res').first();
+  await first.waitFor();
+  assert.equal(await first.getAttribute('href'),'#c-D-2.s.8');
+  await first.click();
+  await page.locator('.chead h1').filter({hasText:'Du học'}).waitFor();
+  await page.locator('#s8 h2').filter({hasText:'Gia hạn lưu trú'}).waitFor();
+  await page.selectOption('#mr-lang','ko');
+  await page.locator('#s8 h2').filter({hasText:'체류기간 늘리기'}).waitFor();
   if (includePrepare) {
     await page.goto(origin + '/prepare.html?procedure=extension&current=D-2-1');
     await page.waitForSelector('#review');
