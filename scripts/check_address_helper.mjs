@@ -83,7 +83,11 @@ w.fetch = async (url, options) => {
   assert.equal(body.keyword, '제주시 중앙로 1');
   return { ok: true, status: 200, json: async () => ({ code: 'OK', totalCount: 1, results: [{ roadAddr: '제주특별자치도 제주시 중앙로 1', roadAddrPart2: '', engAddr: '1, Jungang-ro, Jeju-si, Jeju-do, Republic of Korea', jibunAddr: '제주특별자치도 제주시 이도일동 1', zipNo: '63264', buildingName: '' }] }) };
 };
-w.eval(read('assets/js/address-ocr-core.js'));
+for (const module of ['identifier-guard','address-query','address-ocr-core']) {
+  const src = 'assets/js/' + module + '.js';
+  assert(scripts.includes(src) && scripts.indexOf(src) < scripts.indexOf('assets/js/address-helper.js'));
+  w.eval(read(src));
+}
 w.eval(read('assets/js/address-copy.js'));
 w.eval(appSrc);
 const doc = w.document;

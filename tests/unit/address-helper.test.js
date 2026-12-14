@@ -282,3 +282,59 @@ test("unit details, Unicode identity numbers and spaced phone numbers do not rea
     assert.deepEqual(sent,[]);
   });
 });
+
+test("unit numbers and identifiers are refused before the official lookup even when combined with a road name",async()=>{
+  const submitted=[];
+  await inKeyContext("dev-example-key", async(_,options)=>{
+    submitted.push(new URLSearchParams(options.body).get("keyword"));
+    return fakeResponse();
+  },async()=>{
+    const cases=[
+      "가상대로 1, 501동", "가상대로 1 101 동, 202 호", "가상대로 1 (제207호)",
+      "가상대로 1, ６０１호실.", "가상대로 1 #２２２Ｂ", "가상대로 1 suite: B201",
+      "가상대로 1 Apt. No. 307", "가상대로 1 101-2002", "가상대로 1 1203호(가상동)",
+      "가상대로 1 test @ example.com", "가상대로 1 AB0000000", "가상대로 1 Ｍ０００Ａ００００",
+      "가상대로 1 999999 – 9999999", "가상대로 1 999999 \u200b- 9999999",
+      "가상대로 1 010 (0000) 0000", "가상대로 1 ٠١٠-٠٠٠٠-٠٠٠٠", "가상대로 1 010\u206000000000"
+    ];
+    const escaped=[];
+    for(const keyword of cases){
+      const x=harness("POST",{keyword});
+      await handler(x.req,x.res);
+      if(x.output().status!==400||x.output().response.code!=="SENSITIVE_QUERY")escaped.push(cases.indexOf(keyword));
+    }
+    assert.deepEqual(escaped,[]);
+    assert.equal(submitted.length,0);
+    const plain=["동작구 상도1동 2", "제주시 노형동 925", "부산 해운대구 구남로 3번길 5", "을지로1가 5-7", "동탄대로 101-2200", "상계8동", "제주 중앙로 1 호텔", "해솔로 2호점"];
+    for(const keyword of plain){
+      const x=harness("POST",{keyword});
+      await handler(x.req,x.res);
+      assert.equal(x.output().status,200);
+    }
+    assert.deepEqual(submitted,plain);
+  });
+});
+
+test("malformed or incomplete official records never become verified-looking addresses",async()=>{
+  const key="synthetic-fixture-token";
+  const record={roadAddr:"서울특별시 중구 세종대로 110"};
+  for (const invalid of [
+    {},{roadAddr:"\t"},{roadAddrPart1:{value:"invalid"}},{roadAddr:"a".repeat(301)},
+    {...record, zipNo:123}, {...record,zipNo:"abcde"}, {...record,bdNm:"<input>"}, {...record,engAddr:key}
+  ]){
+    await inKeyContext(key,async(_,options)=>{
+      assert.equal(options.redirect,"error");
+      return fakeResponse("0",[record,invalid],2);
+    },async()=>{
+      const x=harness();await handler(x.req,x.res);
+      assert.equal(x.output().status,502);
+      assert.deepEqual(x.output().response,{code:"UPSTREAM_BAD_RESPONSE"});
+    });
+  }
+  for (const [data,total,expected] of [[null,0,200],[null,1,502],[{},0,502],[[],3,502]]){
+    await inKeyContext(key,async()=>fakeResponse("0",data,total),async()=>{
+      const x=harness();await handler(x.req,x.res);
+      assert.equal(x.output().status,expected);
+    });
+  }
+});

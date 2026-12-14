@@ -4,7 +4,7 @@ const { createHash } = require("node:crypto");
 
 /**
  * Visable Address Helper — official MOIS JUSO road-name address search proxy.
- * Ported unchanged in behaviour from club-paradiso/jusoyuno (api/address.js)
+ * Originally ported from club-paradiso/jusoyuno (api/address.js)
  * when JUSOYUNO was folded into Visable as a tool; the route moved from
  * /api/address to /api/address/search to follow Visable's api/<domain>/<action>
  * layout.
@@ -12,10 +12,7 @@ const { createHash } = require("node:crypto");
  * JUSO approval key: JUSO_API_KEY (Vercel server environment only).
  */
 const UPSTREAM = "https://business.juso.go.kr/addrlink/addrLinkApi.do";
-const RESTRICTED = /(?:\d{6}[-\s]?\d{7}|01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i;
-const PRIVATE_UNIT = /(?:\d{1,5}\s*동\s*\d{1,5}\s*호|(?:^|[\s,])\d{1,5}\s*호(?:실)?(?:$|\s)|\b(?:unit|apt\.?|apartment|suite)\s*#?\s*\d+)/i;
-const BAD_CHARS = /[\r\n<>%=[\]{};]/;
-
+const addressIssue = require("../../assets/js/address-query");
 /*
  * Best-effort abuse control. Serverless instances are ephemeral and do not
  * share memory, so this per-instance limiter only blunts bursts from one
@@ -44,8 +41,22 @@ function rateLimited(req, now = Date.now()) {
 }
 
 function invalidKeyword(keyword) {
-  return keyword.length < 2 || keyword.length > 80 ||
-    !/[^\d\s\-.,]/u.test(keyword) || BAD_CHARS.test(keyword);
+  return Boolean(addressIssue(keyword));
+}
+// A partial provider response must not look like an official address or
+// silently truncate a building number. Keep optional fields optional.
+function addressRecord(item, key) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const limits = {roadAddr: 300, roadAddrPart1: 300, roadAddrPart2: 120, engAddr: 300, jibunAddr: 300, zipNo: 8, bdNm: 120};
+  for (const [name, max] of Object.entries(limits)) {
+    const value = item[name];
+    if (value == null) continue;
+    if (typeof value !== "string" || value.length > max || /[<>\p{Cc}\p{Cf}]/u.test(value) || value.includes(key)) return null;
+  }
+  const roadAddr = item.roadAddr?.trim() || item.roadAddrPart1?.trim();
+  if (!roadAddr || (item.zipNo && !/^\d+$/.test(item.zipNo))) return null;
+  return {roadAddr, roadAddrPart2: item.roadAddrPart2 || "", engAddr: item.engAddr || "",
+    jibunAddr: item.jibunAddr || "", zipNo: item.zipNo || "", buildingName: item.bdNm || ""};
 }
 function send(res, http, code, extra) {
   return res.status(http).json({ code, ...(extra || {}) });
@@ -75,8 +86,9 @@ async function handler(req, res) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
      typeof payload.keyword !== "string") return send(res, 400, "INVALID_QUERY");
   const keyword = payload.keyword.trim().replace(/\s+/gu, " ");
-  if (RESTRICTED.test(keyword.normalize("NFKC")) || PRIVATE_UNIT.test(keyword.normalize("NFKC"))) return send(res, 400, "SENSITIVE_QUERY");
-  if (invalidKeyword(keyword)) return send(res, 400, "INVALID_QUERY");
+  const issue = addressIssue(keyword);
+  if (issue === "sensitive" || issue === "unitOnly") return send(res, 400, "SENSITIVE_QUERY");
+  if (issue) return send(res, 400, "INVALID_QUERY");
 
   const key = String(process.env.JUSO_API_KEY || "").trim();
   if (!key) return send(res, 503, "NOT_CONFIGURED");
@@ -93,6 +105,7 @@ async function handler(req, res) {
       headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "Accept": "application/json" },
       body: params.toString(),
       signal: AbortSignal.timeout(7500),
+      redirect: "error",
       cache: "no-store"
     });
     if (!upstream.ok) return send(res, 502, "UPSTREAM_UNAVAILABLE");
@@ -110,18 +123,12 @@ async function handler(req, res) {
         return send(res, 422, "JUSO_QUERY_REJECTED");
       return send(res, 502, "UPSTREAM_UNAVAILABLE");
     }
-    const raw = Array.isArray(json.results.juso) ? json.results.juso : [];
-    const results = raw.slice(0, 8).filter(item => item && typeof item === "object").map(item => ({
-      // Prefer the official full road address (roadAddr, which includes the
-      // reference item) and fall back to roadAddrPart1 when it is absent.
-      roadAddr: String(item.roadAddr || item.roadAddrPart1 || "").slice(0, 300),
-      roadAddrPart2: String(item.roadAddrPart2 || "").slice(0, 120),
-      engAddr: String(item.engAddr || "").slice(0, 300),
-      jibunAddr: String(item.jibunAddr || "").slice(0, 300),
-      zipNo: String(item.zipNo || "").slice(0, 8),
-      buildingName: String(item.bdNm || "").slice(0, 120)
-    })).filter(item => item.roadAddr);
     const totalCount = Number.parseInt(String(common.totalCount ?? ""), 10);
+    const raw = json.results.juso ?? (totalCount === 0 ? [] : null);
+    if (!Array.isArray(raw) || (totalCount > 0 && raw.length === 0))
+      return send(res, 502, "UPSTREAM_BAD_RESPONSE");
+    const results = raw.slice(0, 8).map(item => addressRecord(item, key));
+    if (results.some(item => !item)) return send(res, 502, "UPSTREAM_BAD_RESPONSE");
     return res.status(200).json({
       code: "OK",
       results,

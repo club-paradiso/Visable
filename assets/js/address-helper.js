@@ -157,6 +157,7 @@
     pendingLookup = null;
   function invalidateLookup() {
     lookupVersion++;
+    $('keyword').removeAttribute('aria-invalid');
     pendingLookup?.abort();
     pendingLookup = null;
     $('search').disabled = false;
@@ -649,16 +650,42 @@
   });
   $('unit').addEventListener('input', resetCopy);
 
-  const restricted =
-    /(?:\d{6}[-\s]?\d{7}|01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/i;
-  const privateUnit =
-    /(?:\d{1,5}\s*동\s*\d{1,5}\s*호|(?:^|[\s,])\d{1,5}\s*호(?:실)?(?:$|\s)|\b(?:unit|apt\.?|apartment|suite)\s*#?\s*\d+)/i;
+  function issue(keyword) {
+    return typeof window.VisableAddressIssue === 'function'
+      ? window.VisableAddressIssue(keyword)
+      : 'unavailable';
+  }
+  function validMatch(row) {
+    if (!row || typeof row.roadAddr !== 'string' || !row.roadAddr.trim()) return false;
+    return ['roadAddr', 'engAddr', 'buildingName', 'jibunAddr', 'zipNo'].every((key) => {
+      const value = row[key];
+      return (
+        value == null ||
+        (typeof value === 'string' && value.length <= 300 && !/[<>\p{Cc}\p{Cf}]/u.test(value))
+      );
+    });
+  }
   // Tries each query in turn until JUSO returns something; photo lookups pass several OCR-tolerant queries.
   async function lookupOfficial(queries, fromPhoto) {
     invalidateLookup();
     const version = lookupVersion;
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    pendingLookup = controller;
+    // The server's upstream timeout does not cover a stalled trip to this
+    // device or a response body that never finishes downloading.
+    const timer = setTimeout(
+      () => {
+        if (version !== lookupVersion) return;
+        invalidateLookup();
+        status('searchStatus', 'timeout', 'error');
+      },
+      queries.length > 1 ? 24000 : 12000,
+    );
+    pendingLookup = {
+      abort() {
+        clearTimeout(timer);
+        controller?.abort();
+      },
+    };
     $('search').setAttribute('aria-busy', 'true');
     const btn = $('search');
     btn.disabled = true;
@@ -667,12 +694,9 @@
       for (let i = 0; i < queries.length; i++) {
         const keyword = queries[i],
           last = i === queries.length - 1;
-        if (restricted.test(keyword.normalize('NFKC')) || privateUnit.test(keyword.normalize('NFKC'))) {
-          status(
-            'searchStatus',
-            restricted.test(keyword.normalize('NFKC')) ? 'sensitive' : 'unitOnly',
-            'error',
-          );
+        const reason = issue(keyword);
+        if (reason) {
+          status('searchStatus', reason, 'error');
           return;
         }
         const res = await fetch('/api/address/search', {
@@ -681,10 +705,17 @@
           body: JSON.stringify({ keyword }),
           cache: 'no-store',
           credentials: 'omit',
+          mode: 'same-origin',
+          referrerPolicy: 'no-referrer',
+          redirect: 'error',
           signal: controller?.signal,
         });
         const data = await res.json();
         if (version !== lookupVersion) return;
+        if (!data || typeof data !== 'object') {
+          status('searchStatus', 'providerError', 'error');
+          return;
+        }
         if (data.code === 'NOT_CONFIGURED') {
           status('searchStatus', 'unavailable', 'error');
           $('manualHelp').hidden = false;
@@ -699,7 +730,7 @@
           return;
         }
         if (!last && (data.code === 'INVALID_QUERY' || data.code === 'JUSO_QUERY_REJECTED')) continue;
-        if (data.code === 'JUSO_QUERY_REJECTED') {
+        if (data.code === 'JUSO_QUERY_REJECTED' || data.code === 'INVALID_QUERY') {
           status('searchStatus', 'queryRejected', 'error');
           return;
         }
@@ -711,13 +742,17 @@
           status('searchStatus', 'timeout', 'error');
           return;
         }
-        if (!res.ok) {
+        if (
+          !res.ok ||
+          data.code !== 'OK' ||
+          !Array.isArray(data.results) ||
+          data.results.length > 8 ||
+          !data.results.every(validMatch)
+        ) {
           status('searchStatus', 'providerError', 'error');
           return;
         }
-        const results = Array.isArray(data.results)
-          ? data.results.filter((r) => r && typeof r.roadAddr === 'string' && r.roadAddr.trim())
-          : [];
+        const results = data.results;
         if (!results.length) {
           if (last) status('searchStatus', 'none');
           continue;
@@ -757,6 +792,7 @@
       status('searchStatus', 'network', 'error');
       $('manualHelp').hidden = false;
     } finally {
+      clearTimeout(timer);
       if (version === lookupVersion) {
         pendingLookup = null;
         btn.disabled = false;
@@ -767,18 +803,22 @@
   $('search').addEventListener('click', () => {
     cancelReading();
     const keyword = $('keyword').value.trim();
-    if (keyword.length < 2) {
-      clear();
-      status('searchStatus', 'enter', 'error');
+    // Check the whole review before generating any narrower OCR lookup.
+    const reason = issue(keyword);
+    if (reason) {
+      invalidateLookup();
+      status('searchStatus', reason, 'error');
+      $('keyword').setAttribute('aria-invalid', 'true');
       return;
     }
     const reviewed = scanResults.some((item) => item.text === keyword);
-    if (restricted.test(keyword.normalize('NFKC')) || privateUnit.test(keyword.normalize('NFKC'))) {
+    const queries = reviewed ? window.JusoOCRCore.addressQueries(keyword) : [keyword];
+    if (!queries.length) {
       invalidateLookup();
-      status('searchStatus', restricted.test(keyword.normalize('NFKC')) ? 'sensitive' : 'unitOnly', 'error');
+      status('searchStatus', 'queryRejected', 'error');
       return;
     }
-    void lookupOfficial(reviewed ? window.JusoOCRCore.addressQueries(keyword) : [keyword], reviewed);
+    void lookupOfficial(queries, reviewed);
   });
   $('keyword').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {

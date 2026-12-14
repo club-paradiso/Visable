@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
 <link rel="stylesheet" href="assets/css/visable-theme-skins.css?v=20261026-original">
 <link rel="stylesheet" href="assets/css/address-helper.css?v=20261214">
+<script src="assets/js/identifier-guard.js" defer></script>
+<script src="assets/js/address-query.js" defer></script>
 <script src="assets/js/address-ocr-core.js" defer></script>
 <script src="assets/js/address-copy.js" defer></script>
 <script src="assets/js/address-helper.js" defer></script>
@@ -74,7 +76,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18l12-12"/></svg>
         </button>
       </div>
-      <input id="keyword" dir="auto" maxlength="80" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="제주시 중앙로 1" aria-describedby="searchScope" />
+      <input id="keyword" dir="auto" maxlength="80" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="제주시 중앙로 1" aria-describedby="searchScope searchStatus" />
       <p class="hint" id="searchScope" data-i18n="scope">검색어만 공식 주소 서비스로 보냅니다. 동·호수는 검색 후 입력하세요.</p>
       <button class="btn primary" type="button" id="search" data-i18n="searchBtn">공식 주소 검색</button>
       <div id="searchStatus" class="status" role="status" hidden></div>

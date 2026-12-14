@@ -249,3 +249,158 @@ test('a slow optional translation cannot replace the language the user chose whi
     'prepare.html?lang=en',
   );
 });
+
+test('reviewed unit numbers and identifiers are stopped locally, including an OCR draft before narrowing', async ({
+  page,
+}) => {
+  const requests = [];
+  await page.route('**/api/address/search', (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { code: 'OK', results: [] } });
+  });
+  await page.route('**/worker.min.js', (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: `
+    onmessage=({data:{workerId,jobId,action}})=>{
+      const data=action==='recognize'?{text:'가상시 중앙로 1 501동',confidence:92}:{};
+      postMessage({workerId,jobId,action,data,status:'resolve'});
+    }
+  `,
+    }),
+  );
+  await page.goto('/address-helper.html?lang=ko');
+  const keyword = page.locator('#keyword');
+  await page.click('.read-photo > summary');
+  const image = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 500;
+    c.height = 320;
+    return c.toDataURL().split(',')[1];
+  });
+  await page.setInputFiles('#photo', {
+    name: 'blank.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(image, 'base64'),
+  });
+  await page.click('#runOcr');
+  await expect(keyword).toHaveValue(/501동/);
+  await page.click('#search');
+  await expect(keyword).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#searchStatus')).toContainText('동·호수');
+  for (const value of [
+    '가상대로 1, ５０１호실.',
+    '가상대로 1 010 (0000) 0000',
+    '가상대로 1 M000A0000',
+    '가상대로 1, #B203',
+    '가상대로 1 101-4004',
+    '가상대로 1 ９９９９９９ – ９９９９９９９',
+  ]) {
+    await keyword.fill(value);
+    await expect(keyword).not.toHaveAttribute('aria-invalid', 'true');
+    await keyword.press('Enter');
+    await expect(keyword).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#searchStatus.error')).toBeVisible();
+  }
+  expect(requests).toEqual([]);
+  await keyword.fill('상계8동');
+  await keyword.press('Enter');
+  await expect(page.locator('#searchStatus')).toHaveText(
+    await page.evaluate(() => VisableAddressCopy.present('ko').none),
+  );
+  expect(requests).toEqual([{ keyword: '상계8동' }]);
+});
+
+test('the keyword is not sent when a local privacy check is unavailable', async ({ page }) => {
+  let lookups = 0;
+  await page.route('**/identifier-guard.js', (route) => route.abort());
+  await page.route('**/api/address/search', (route) => {
+    lookups++;
+    return route.abort();
+  });
+  await page.goto('/address-helper.html?lang=en');
+  await page.fill('#keyword', '가상대로 1');
+  await page.click('#search');
+  await expect(page.locator('#manualHelp a')).toHaveAttribute('href', 'https://www.juso.go.kr/');
+  await expect(page.locator('#manualHelp')).toBeVisible();
+  expect(lookups).toBe(0);
+});
+
+test('address lookup handles an interrupted or malformed response without a stale match and allows a retry', async ({
+  page,
+}) => {
+  const replies = [
+    null,
+    { code: 'JUSO_AUTH_FAILED' },
+    { code: 'UPSTREAM_TIMEOUT' },
+    { code: 'RATE_LIMITED' },
+    { code: 'unknown', results: [RESULT] },
+    { code: 'OK', results: [{ roadAddr: '<script>bad</script>' }] },
+    { code: 'OK', results: [{ roadAddr: '가상대로', engAddr: {} }] },
+    { code: 'OK', results: [RESULT] },
+  ];
+  let n = 0;
+  await page.route('**/api/address/search', (route) => {
+    const reply = replies[n++];
+    return reply ? route.fulfill({ json: reply }) : route.abort();
+  });
+  await page.goto('/address-helper.html?lang=en');
+  await page.fill('#keyword', '제주시 중앙로 1');
+  for (const key of [
+    'network',
+    'authProblem',
+    'timeout',
+    'rateLimited',
+    'providerError',
+    'providerError',
+    'providerError',
+  ]) {
+    await page.click('#search');
+    await expect(page.locator('#searchStatus.error')).toHaveText(
+      await page.evaluate((k) => VisableAddressCopy.present('en')[k], key),
+    );
+    await expect(page.locator('#candidates')).toBeHidden();
+    await expect(page.locator('#manualHelp')).toBeVisible();
+    await expect(page.locator('#search')).toBeEnabled();
+  }
+  await page.click('#search');
+  await page.locator('#candidates button').click();
+  await expect(page.locator('#krResult')).toHaveText(RESULT.roadAddr);
+  await expect(page.locator('#manualHelp')).toBeHidden();
+  expect(n).toBe(replies.length);
+});
+
+test('a stalled address request times out even when abort is ignored and a late match cannot take over', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const direct = window.fetch.bind(window);
+    window.fetch = (url, init) => {
+      if (url !== '/api/address/search') return direct(url, init);
+      if (window.finishLate) return Promise.resolve(Response.json({ code: 'OK', results: [] }));
+      return new Promise((resolve) => {
+        window.finishLate = () => resolve(Response.json({ code: 'OK', results: [{ roadAddr: 'STALE' }] }));
+      });
+    };
+  });
+  await page.goto('/address-helper.html?lang=en');
+  await page.fill('#keyword', '가상대로 1');
+  await page.click('#search');
+  await expect(page.locator('#search')).toBeDisabled();
+  await page.clock.fastForward(13000);
+  await expect(page.locator('#search')).toBeEnabled();
+  await expect(page.locator('#manualHelp')).toBeVisible();
+  await expect(page.locator('#searchStatus.error')).toHaveText(
+    await page.evaluate(() => VisableAddressCopy.present('en').timeout),
+  );
+  await page.fill('#keyword', '가상대로 2');
+  await page.click('#search');
+  await expect(page.locator('#searchStatus')).toHaveText(
+    await page.evaluate(() => VisableAddressCopy.present('en').none),
+  );
+  await page.evaluate(() => window.finishLate());
+  await page.clock.fastForward(1000);
+  await expect(page.locator('#candidates button')).toHaveCount(0);
+  await expect(page.locator('#keyword')).toHaveValue('가상대로 2');
+});
