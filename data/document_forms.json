@@ -111,7 +111,15 @@
         "ko": "체류 신청 서류와 함께 관할 출입국·외국인관서에 제출해요.",
         "en": "Submitted with your stay application to the immigration office."
       },
-      "editions": []
+      "editions": [
+        {
+          "id": "F06",
+          "label": {
+            "ko": "숙소제공확인서",
+            "en": "Accommodation confirmation"
+          }
+        }
+      ]
     },
     {
       "ref": "doc_guarantee",

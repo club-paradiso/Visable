@@ -123,7 +123,7 @@ dialog.vs-library :focus-visible {outline:3px solid var(--sheet-accent);outline-
 .vs-sheets:focus-visible { outline:3px solid var(--sheet-accent,#4354b1); }
 dialog.vs-library .dl-condition { font-weight:700; border-inline-start:3px solid var(--sheet-accent); padding-inline-start:10px; }
 dialog.vs-library article > div > details { border-top:1px solid var(--sheet-line); }
-dialog.vs-library summary {
+:is(dialog.vs-library, .fh-original, .vs-blank) summary {
   display:flex;
   align-items:baseline;
   gap:12px;
@@ -135,8 +135,8 @@ dialog.vs-library summary {
   min-height:44px;
   cursor:pointer;
 }
-dialog.vs-library summary::-webkit-details-marker {display:none}
-dialog.vs-library summary::before {
+:is(dialog.vs-library, .fh-original, .vs-blank) summary::-webkit-details-marker {display:none}
+:is(dialog.vs-library, .fh-original, .vs-blank) summary::before {
   content:'';
   flex:none;
   inline-size:8px;
@@ -145,9 +145,9 @@ dialog.vs-library summary::before {
   border-inline-end:2px solid currentColor;
   transform:translateY(-.11em) rotate(-45deg);
 }
-[dir=rtl] dialog.vs-library summary::before {transform:translateY(-.11em) rotate(45deg)}
-dialog.vs-library details[open] > summary::before {transform:translateY(-.25em) rotate(45deg)}
-[dir=rtl] dialog.vs-library details[open] > summary::before {transform:translateY(-.25em) rotate(-45deg)}
+[dir=rtl] :is(dialog.vs-library, .fh-original, .vs-blank) summary::before {transform:translateY(-.11em) rotate(45deg)}
+:is(dialog.vs-library details,.fh-original,.vs-blank)[open] > summary::before {transform:translateY(-.25em) rotate(45deg)}
+[dir=rtl] :is(dialog.vs-library details,.fh-original,.vs-blank)[open] > summary::before {transform:translateY(-.25em) rotate(-45deg)}
 dialog.vs-library .document-help-section,dialog.vs-library .document-help-step { background:none; color:inherit; padding:0 0 8px; margin:0; border:0; }
 dialog.vs-library .document-help-section h3 { font-size:17px; }
 dialog.vs-library .document-help-warning { font-size:16px; color:inherit; background:none; border:0; border-inline-start:3px solid var(--sheet-accent); padding:0 12px; margin-block:8px 16px; }

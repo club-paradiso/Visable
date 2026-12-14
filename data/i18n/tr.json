@@ -1597,6 +1597,7 @@
     "changeForm": "Başka form seç",
     "sourceLine": "Şablon: {basis} · {edition}",
     "verificationPending": "henüz en son sürümle karşılaştırılmadı",
+    "verificationHiKorea": "HiKorea tarafından yayımlanan PDF ile aynı ({date} tarihinde kontrol edildi)",
     "verificationMatches": "yürürlükteki resmî formla karşılaştırıldı ({date})",
     "waymakerFrom": "Waymaker rehberinden devam ediliyor",
     "backToWaymaker": "Rehbere dön",

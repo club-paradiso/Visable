@@ -1597,6 +1597,7 @@
     "changeForm": "Pilih formulir lain",
     "sourceLine": "Templat: {basis} · {edition}",
     "verificationPending": "belum dicocokkan dengan edisi terbaru",
+    "verificationHiKorea": "Sesuai dengan PDF dari HiKorea (diperiksa pada {date})",
     "verificationMatches": "sudah dicocokkan dengan formulir resmi yang berlaku ({date})",
     "waymakerFrom": "Melanjutkan dari panduan Waymaker",
     "backToWaymaker": "Kembali ke panduan",

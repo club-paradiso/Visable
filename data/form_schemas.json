@@ -3999,10 +3999,10 @@
           "maxWidth": 129.5
         },
         "start_y": {
-          "x": 192,
+          "x": 186,
           "y": 459,
           "size": 8,
-          "maxWidth": 20
+          "maxWidth": 26
         },
         "start_m": {
           "x": 270,
@@ -4017,10 +4017,10 @@
           "maxWidth": 20
         },
         "conf_y": {
-          "x": 190,
+          "x": 184,
           "y": 522,
           "size": 8,
-          "maxWidth": 19.5
+          "maxWidth": 25.5
         },
         "conf_m": {
           "x": 255,
@@ -4048,16 +4048,16 @@
         }
       },
       "template": {
-        "source": "repo template (HiKorea 민원서식); edition unverified offline",
-        "edition": "HiKorea 민원서식 (개정 2024. 5.) — 최신판 대조 미완료 (hikorea.go.kr은 빌드 환경에서 접속 불가)",
+        "source": "HiKorea 민원서식 · 거주숙소제공사실확인서(영문병기)",
+        "edition": "HiKorea 민원서식 (개정 2024. 5.) · 배포 PDF 대조 2026-12-14",
         "revisionOnForm": "개정 2024. 5.",
         "sha256": "b49a3d6b4aad93974069d0e4fdbbb74d80149d9e31e34caad3383b3a615aed75",
         "bytes": 70911,
         "pages": 1,
         "pageWidth": 595,
         "pageHeight": 841,
-        "verification": "PENDING_HIKOREA",
-        "fieldMapVersion": "2026-06.1",
+        "verification": "VERIFIED_CURRENT",
+        "fieldMapVersion": "2026-12.1",
         "anchors": [
           {
             "page": 0,
@@ -4071,16 +4071,28 @@
             "width": 595,
             "height": 841
           }
-        ]
+        ],
+        "verifiedAgainst": {
+          "distribution": "HiKorea",
+          "source": "https://www.hikorea.go.kr/board/BoardApplicationListR.pt",
+          "fileId": "down-1-37-2.pdf",
+          "filename": "거주숙소제공사실확인서(영문병기).pdf",
+          "sha256": "b49a3d6b4aad93974069d0e4fdbbb74d80149d9e31e34caad3383b3a615aed75",
+          "bytes": 70911,
+          "previewSHA256": "f2578e486594c943da015ffda75798e8e817f13f78ed790964da5b1dd0a45fd6",
+          "headerOnCurrentText": "[개정 2024. 5.]",
+          "checkedOn": "2026-12-14",
+          "method": "Byte-for-byte match to the public Korean/English confirmation PDF. The printed revision states a month only. No statutory annex or publication day is inferred."
+        }
       },
       "support": {
-        "status": "PARTIAL",
-        "reason": "mapped onto the official HiKorea PDF (canvas replica retired) + export verified; PARTIAL because the HiKorea edition could not be compared with the current download (hikorea.go.kr unreachable from the build sandbox)",
+        "status": "SUPPORTED",
+        "reason": "Mapped and export verified. The public HiKorea bilingual PDF matched the template byte for byte on 2026-12-14.",
         "qa": "PASS",
         "annex": "거주숙소제공확인서",
         "law": "hikorea",
-        "qaDate": "2026-09-23",
-        "qaMethod": "node export (pdf-lib + fontkit) verified with PyMuPDF against engine ops; static geometry audit of every overlay against the template cells; browser E2E on F08/F01"
+        "qaDate": "2026-12-14",
+        "qaMethod": "PyMuPDF export verification, all 30 overlay positions, PDF-to-preview pixel comparison and mobile browser test"
       }
     },
     "F07": {

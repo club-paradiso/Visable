@@ -384,10 +384,17 @@
     var tone = (status === 'FILLABLE' || status === 'SUPPORTED') ? 'ok' : status === 'PARTIAL' ? 'mid' : status === 'EXCLUDED' ? 'no' : 'off';
     return h('span', { 'class': 'fh-chip fh-chip-' + tone, text: t(key) });
   }
+  function currentEdition(id, schema) {
+    // Older or unavailable library code cannot verify the HiKorea distribution.
+    if (id === 'F06' || window.VisableDocuments?.verifiedForm) {
+      return !!window.VisableDocuments?.verifiedForm?.(id, schema);
+    }
+    return schema.template?.verification === 'VERIFIED_CURRENT';
+  }
   function supportStatus(fid) {
     var f = data.defs.forms[fid]; var s = data.schemas.forms[f.schema];
     var stt = (s.support && s.support.status) || 'PARTIAL';
-    return stt === 'SUPPORTED' ? 'FILLABLE' : 'PARTIAL';
+    return stt === 'SUPPORTED' && currentEdition(f.schema, s) ? 'FILLABLE' : 'PARTIAL';
   }
   function formCard(fid) {
     var f = data.defs.forms[fid];
@@ -428,19 +435,34 @@
   function openForm(fid) { ensureValues(fid); go('explain', { formId: fid, stepIndex: 0 }); }
 
   /* ── EXPLAIN ──────────────────────────────────────────────────────────── */
+  // Keep the printed Korean citation and ISO month/day in reading order
+  // inside a right-to-left sentence. Text nodes also survive copy and zoom.
+  function datedLine(copy, basis) {
+    if (st.lang !== 'ar') return [copy];
+    var parts = [];
+    (basis ? copy.split(basis) : [copy]).forEach(function (piece, i) {
+      if (i) parts.push(h('bdi', { lang: 'ko', dir: 'ltr', text: basis }));
+      piece.split(/(\d{4}-\d{2}(?:-\d{2})?)/).forEach(function (part, j) {
+        parts.push(j % 2 ? h('time', { dir: 'ltr', datetime: part, text: part }) : part);
+      });
+    });
+    return parts;
+  }
   function sourceInfo(schema) {
     var tpl = schema.template || {};
-    var current = tpl.verification === 'VERIFIED_CURRENT';
+    var current = currentEdition(edition(), schema);
+    var hiKorea = st.formId === 'F06';
     var revision = tpl.revisionOnForm || schema.revisionDate;
     var basis = schema.legalBasis;
     if (revision && !basis.includes(revision)) basis += ' · ' + revision;
-    var verification = current ? t('verificationMatches', { date: (tpl.verifiedAgainst && tpl.verifiedAgainst.checkedOn) || '' }) : t('verificationPending');
+    var verification = current ? t(hiKorea ? 'verificationHiKorea' : 'verificationMatches', { date: (tpl.verifiedAgainst && tpl.verifiedAgainst.checkedOn) || '' }) : t('verificationPending');
     // F06 already names the issuing site and revision in the translated header.
-    var shown = !current && st.formId === 'F06' && st.screen === 'explain';
-    var p = h('p', { 'class': current ? 'fh-source' : 'fh-source fh-unconfirmed',
-      text: shown ? verification : t('sourceLine', { basis: basis, edition: verification }) });
-    if (!current) {
-      // Keep the original, explicitly unconfirmed template. Send no draft or field values.
+    var shown = hiKorea && st.screen === 'explain';
+    var note = shown ? verification : t('sourceLine', { basis: basis, edition: verification });
+    var tone = !current ? ' fh-unconfirmed' : hiKorea ? ' fh-hikorea' : '';
+    var p = h('p', { 'class': 'fh-source' + tone }, datedLine(note, basis));
+    if (hiKorea || !current) {
+      // Check for later distributions without sending a draft or any field values.
       p.appendChild(h('span', {}, [
         h('a', { href: 'https://www.hikorea.go.kr/board/BoardApplicationListR.pt', target: '_blank', rel: 'noopener noreferrer', text: t('hikorea') + ' ↗' }),
         h('a', { href: 'tel:1345', text: t('call1345') }),
@@ -456,7 +478,7 @@
       statusChip(supportStatus(st.formId)),
       h('h1', { 'class': 'fh-h1', text: L(f.name) }),
       st.lang !== 'ko' ? h('p', { 'class': 'fh-official', lang: 'ko', dir: 'ltr', text: f.name.ko }) : null,
-      h('p', { 'class': 'fh-muted', text: L(f.number) })
+      h('p', { 'class': 'fh-muted' }, datedLine(L(f.number)))
     ]));
     function facts(name, describe) {
       var dl = h('dl', { 'class': 'fh-facts' });
@@ -485,14 +507,14 @@
     var edition = E.editionOf(f, values());
     var schema = data.schemas.forms[edition];
     var source = sourceInfo(schema);
-    if (schema.template?.verification === 'VERIFIED_CURRENT') {
+    if (currentEdition(edition, schema)) {
       root.appendChild(source);
       window.VisableDocuments?.preview(root,edition,schema);
     } else root.querySelector('.fh-form-head').after(source);
     if (window.VisableDocuments && window.VisableJourneyText) {
       var guide=h('button', { type:'button', 'class':'vs-doc-open', 'aria-haspopup':'dialog', text:window.VisableJourneyText().docs });
       window.VisableDocuments.bind(guide,window.VisableDocuments.familyId(st.formId),{
-        edition:edition, task:f.short.ko, item:schema?.nameKo || f.name.ko, language:'ko'
+        edition:edition, pendingEdition:!currentEdition(edition,schema), task:f.short.ko, item:schema?.nameKo || f.name.ko, language:'ko'
       });
       root.appendChild(guide);
     }
@@ -912,9 +934,9 @@
     var errs = st.validation.filter(function (i) { return i.level === 'error'; }).length;
     var schema = spec();
     var source = sourceInfo(schema);
-    var pending = schema.template?.verification !== 'VERIFIED_CURRENT';
+    var showBeforeExport = st.formId === 'F06' || !currentEdition(edition(),schema);
     root.appendChild(h('div', { 'class': 'fh-export' }, [
-      pending && source,
+      showBeforeExport && source,
       st.issues.length ? h('p', { 'class': 'fh-warn', text: t('exportConfirmBody', { n: st.issues.length }) }) : null,
       errs ? h('p', { 'class': 'fh-warn', text: t('errors') + ': ' + errs }) : null,
       h('div', { 'class': 'fh-actions' }, [
@@ -925,7 +947,7 @@
       ]),
       status,
       h('p', { 'class': 'fh-muted fh-small', text: t('signNote') }),
-      !pending && source,
+      !showBeforeExport && source,
     ]));
     drawAllPreviews();
   }

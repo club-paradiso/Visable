@@ -1597,6 +1597,7 @@
     "changeForm": "选择其他表格",
     "sourceLine": "表格依据：{basis} · {edition}",
     "verificationPending": "尚未与最新版核对",
+    "verificationHiKorea": "与 HiKorea 发布的 PDF 一致（核对日期：{date}）",
     "verificationMatches": "已与现行法令表格核对（{date}）",
     "waymakerFrom": "从 Waymaker 程序指南继续填写",
     "backToWaymaker": "返回程序指南",

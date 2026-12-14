@@ -1597,6 +1597,7 @@
     "changeForm": "Выбрать другую форму",
     "sourceLine": "Бланк: {basis} · {edition}",
     "verificationPending": "ещё не сверено с последней редакцией",
+    "verificationHiKorea": "Совпадает с PDF на сайте HiKorea (проверено {date})",
     "verificationMatches": "сверено с действующим официальным бланком ({date})",
     "waymakerFrom": "Продолжение из руководства Waymaker",
     "backToWaymaker": "Вернуться к руководству",

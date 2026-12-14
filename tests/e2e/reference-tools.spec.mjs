@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import { pendingF06 } from './helpers/hikorea.mjs';
 
 test.beforeEach(async({page})=>{
   await page.route('https://**',r=>r.abort());
@@ -20,6 +21,7 @@ test('blank source and two-page zoom work without form fields, an unreviewed edi
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.locator('#fhExplain [data-library]')).toBeFocused();
+  await pendingF06(page);
   await page.goto('/form-helper.html?form=F06');
   await expect(page.locator('#fhExplain .fh-source')).toBeVisible();
   await expect(page.locator('#fhExplain .vs-blank')).toHaveCount(0);

@@ -1597,6 +1597,7 @@
     "changeForm": "اختيار نموذج آخر",
     "sourceLine": "النموذج: {basis} · {edition}",
     "verificationPending": "لم تتم مطابقته بعد مع أحدث إصدار",
+    "verificationHiKorea": "يطابق ملف PDF المنشور على HiKorea (تاريخ التحقق {date})",
     "verificationMatches": "تمت مطابقته مع النموذج الرسمي الساري ({date})",
     "waymakerFrom": "متابعة من دليل Waymaker",
     "backToWaymaker": "العودة إلى الدليل",

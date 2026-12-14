@@ -1,5 +1,5 @@
 {
- "generated": "2026-09-23",
+ "generated": "2026-12-14",
  "generator": "scripts/forms/build_forms_inventory.py",
  "sources": {
   "immigration_rule_1106": {
@@ -21,7 +21,9 @@
    "held_locally": [
     "거주/숙소제공확인서"
    ],
-   "counted_links_2026_06_12": 421
+   "counted_links_2026_06_12": 421,
+   "counted_links_2026_12_14": 421,
+   "accommodation_comparison": "docs/forms_official/HIKOREA_F06_20261214.json"
   }
  },
  "exclusions": {
@@ -43,11 +45,10 @@
  },
  "counts_by_status": {
   "BLOCKED": 31,
-  "SUPPORTED": 14,
+  "SUPPORTED": 15,
   "NOT_APPLICABLE": 233,
   "EXCLUDED": 11,
-  "UNKNOWN": 2,
-  "PARTIAL": 1
+  "UNKNOWN": 2
  },
  "counts_by_class": {
   "applicant_facing": 46,
@@ -178,12 +179,12 @@
    "pdf": "assets/forms/pdf/F06.pdf",
    "pages": 1,
    "field_count": 30,
-   "field_map_version": "2026-06.1",
-   "template_edition": "HiKorea 민원서식 (개정 2024. 5.) — 최신판 대조 미완료 (hikorea.go.kr은 빌드 환경에서 접속 불가)",
+   "field_map_version": "2026-12.1",
+   "template_edition": "HiKorea 민원서식 (개정 2024. 5.) · 배포 PDF 대조 2026-12-14",
    "template_sha256": "b49a3d6b4aad93974069d0e4fdbbb74d80149d9e31e34caad3383b3a615aed75",
-   "edition_verification": "PENDING_HIKOREA",
-   "status": "PARTIAL",
-   "status_reason": "mapped onto the official HiKorea PDF (canvas replica retired) + export verified; PARTIAL because the HiKorea edition could not be compared with the current download (hikorea.go.kr unreachable from the build sandbox)",
+   "edition_verification": "VERIFIED_CURRENT",
+   "status": "SUPPORTED",
+   "status_reason": "Mapped and export verified. The public HiKorea bilingual PDF matched the template byte for byte on 2026-12-14.",
    "qa": "PASS",
    "is_variant": false,
    "base_form": null,
@@ -404,6 +405,7 @@
   "F03",
   "F04",
   "F05",
+  "F06",
   "F07",
   "F08",
   "F09",
@@ -414,9 +416,7 @@
   "F14",
   "F15"
  ],
- "partial_now": [
-  "F06"
- ],
+ "partial_now": [],
  "newly_supported": [
   "F02",
   "F08",
@@ -4790,8 +4790,8 @@
    "visable_forms": [
     "F06"
    ],
-   "status": "PARTIAL",
-   "status_reason": "F06: mapped onto the official HiKorea PDF (canvas replica retired) + export verified; PARTIAL because the HiKorea edition could not be compared with the current download (hikorea.go.kr unreachable from the build sandbox)"
+   "status": "SUPPORTED",
+   "status_reason": "F06: Mapped and export verified. The public HiKorea bilingual PDF matched the template byte for byte on 2026-12-14."
   },
   {
    "source": "refugee_act_rule",
@@ -4813,7 +4813,7 @@
    "domain": "mixed",
    "visable_forms": [],
    "status": "UNKNOWN",
-   "status_reason": "hikorea.go.kr unreachable from the build sandbox; only the accommodation confirmation is held locally"
+   "status_reason": "only the accommodation confirmation was compared to the current HiKorea PDFs"
   }
  ]
 }

@@ -1597,6 +1597,7 @@
     "changeForm": "Chọn mẫu khác",
     "sourceLine": "Căn cứ mẫu: {basis} · {edition}",
     "verificationPending": "chưa đối chiếu với bản mới nhất",
+    "verificationHiKorea": "Khớp với bản PDF do HiKorea phát hành (đối chiếu ngày {date})",
     "verificationMatches": "đã đối chiếu với mẫu hiện hành ({date})",
     "waymakerFrom": "Tiếp tục từ hướng dẫn thủ tục Waymaker",
     "backToWaymaker": "Về hướng dẫn thủ tục",

@@ -1597,6 +1597,7 @@
     "changeForm": "Choose another form",
     "sourceLine": "Template: {basis} · {edition}",
     "verificationPending": "not yet compared with the latest edition",
+    "verificationHiKorea": "Matches the PDF from HiKorea (checked {date})",
     "verificationMatches": "checked against the current official form ({date})",
     "waymakerFrom": "Continuing from the Waymaker guidance",
     "backToWaymaker": "Back to the guidance",

@@ -1597,6 +1597,7 @@
     "changeForm": "Anderes Formular wählen",
     "sourceLine": "Vorlage: {basis} · {edition}",
     "verificationPending": "noch nicht mit der neuesten Fassung abgeglichen",
+    "verificationHiKorea": "Entspricht der PDF-Datei von HiKorea (geprüft am {date})",
     "verificationMatches": "mit dem geltenden amtlichen Formular abgeglichen ({date})",
     "waymakerFrom": "Fortsetzung aus der Waymaker-Anleitung",
     "backToWaymaker": "Zurück zur Anleitung",

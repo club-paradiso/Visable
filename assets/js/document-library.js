@@ -216,7 +216,7 @@
         if (ids.has(form.id) || form.ref!==familyId(form.id) || ![form.name,form.short,form.number,form.summary,form.where].every(named) ||
           !Array.isArray(form.editions)) throw Error('edition');
         ids.add(form.id);
-        const valid = {F01:['F01','F02','F03'],F04:['F04','F05'],F06:[]}[form.id] || [form.id];
+        const valid = {F01:['F01','F02','F03'],F04:['F04','F05'],F06:form.editions.length?['F06']:[]}[form.id] || [form.id];
         if (valid.length!==form.editions.length || new Set(form.editions.map(e=>e.id)).size!==valid.length ||
             !form.editions.every(e=>valid.includes(e.id)&&named(e.label))) throw Error('source');
       }
@@ -530,6 +530,35 @@
     });
   }
 
+  const hiKoreaBoard='https://www.hikorea.go.kr/board/BoardApplicationListR.pt';
+  // A stale schema and a recent catalogue can meet during a deployment or
+  // offline. Neither a family ID nor a supported flag proves the PDF edition.
+  function verifiedForm(id,schema) {
+    const meta=schema?.template, checked=meta?.verifiedAgainst;
+    if (!/^F(?:0[1-9]|1[0-5])$/.test(id) || meta?.verification!=='VERIFIED_CURRENT' ||
+      !/^\d{4}-\d\d-\d\d$/.test(checked?.checkedOn||'') ||
+      !Number.isInteger(meta.pages) || meta.pages<1 || meta.pages>5 || schema.pages!==meta.pages ||
+      schema.pdf!=='assets/forms/pdf/'+id+'.pdf') return false;
+    if (id==='F06') {
+      return schema.support?.law==='hikorea' && schema.support.annex==='거주숙소제공확인서' &&
+        schema.support.status==='SUPPORTED' && schema.support.qa==='PASS' &&
+        !checked.law && !checked.annex && !checked.mst && checked.distribution==='HiKorea' &&
+        checked.source===hiKoreaBoard && checked.fileId==='down-1-37-2.pdf' &&
+        checked.filename==='거주숙소제공사실확인서(영문병기).pdf' &&
+        checked.checkedOn==='2026-12-14' && checked.headerOnCurrentText==='[개정 2024. 5.]' &&
+        meta.revisionOnForm==='개정 2024. 5.' && meta.pages===1 &&
+        meta.bytes===70911 && checked.bytes===meta.bytes && checked.sha256===meta.sha256 &&
+        meta.sha256==='b49a3d6b4aad93974069d0e4fdbbb74d80149d9e31e34caad3383b3a615aed75' &&
+        checked.previewSHA256==='f2578e486594c943da015ffda75798e8e817f13f78ed790964da5b1dd0a45fd6';
+    }
+    const printed=String(meta.revisionOnForm||'').replace(/\D/g,'');
+    return !!(checked.law && checked.annex && checked.mst && printed &&
+      String(checked.headerOnCurrentText||'').replace(/\D/g,'')===printed);
+  }
+  async function blankSchema(id) {
+    if (!schemas) schemas=records('data/form_schemas.json').catch(e=>{schemas=null;throw e;});
+    return (await schemas).forms[id];
+  }
   // Only use the versioned, blank source pages used by the PDF renderer.
   // No user fields, draft canvas or uploaded document are read here.
   function preview(parent,id,schema) {
@@ -550,19 +579,14 @@
       content.replaceChildren();
       content.setAttribute('aria-busy','true');
       try {
-        if (!schema) {
-          if (!schemas) schemas=records('data/form_schemas.json').catch(e=>{schemas=null;throw e;});
-          schema=(await schemas).forms[id];
-        }
+        if (!schema) schema=await blankSchema(id);
         if (!details.isConnected) return;
-        const meta=schema?.template;
-        if (!meta || meta.verification!=='VERIFIED_CURRENT' || !meta.verifiedAgainst ||
-            !Number.isInteger(meta.pages) || meta.pages<1 || meta.pages>5 ||
-            schema.pdf!=='assets/forms/pdf/'+id+'.pdf') throw Error('edition');
+        if (!verifiedForm(id,schema)) throw Error('edition');
+        const meta=schema.template;
         const name=ko()?schema.nameKo:schema.nameEn || schema.nameKo;
         node(content,'p',name);
         const checked=meta.verifiedAgainst;
-        const info=node(content,'p',[checked.law,checked.annex,meta.revisionOnForm,checked.checkedOn].filter(Boolean).join(' · '));
+        const info=node(content,'p',[checked.distribution||checked.law,checked.filename||checked.annex,meta.revisionOnForm,checked.checkedOn].filter(Boolean).join(' · '));
         info.lang='ko';info.dir='ltr';
         const bar=node(content,'div','','dl-links');
         const pdf=link(bar,'PDF ↗',schema.pdf);
@@ -925,18 +949,58 @@
         node(modal,'p',doc.family.where[primary]).lang=primary;
       }
     }
-    const form=editions(modal,doc,t,context);
+    const isAccommodation=doc.family?.id==='F06';
+    const form=isAccommodation?'':editions(modal,doc,t,context);
     const links=node(modal,'div','','dl-links');
-    if (form && !location.pathname.endsWith('/form-helper.html')) {
-      const fill=link(links,t.fill,formUrl(form,context));
+    function allowFill(id) {
+      if (!id || location.pathname.endsWith('/form-helper.html')) return;
+      const fill=link(links,t.fill,formUrl(id,context));
+      links.prepend(fill);
       fill.dataset.dlForm='';
       if ((context?.source||context?.linkSource)?.kind==='e7-pilot') {
         fill.target='_blank';fill.rel='noopener noreferrer';
       }
     }
+    allowFill(form);
     manualLink(links,context);
-    if (doc.family?.id==='F06' && !doc.family.editions.length) {
-      link(links,'HiKorea ↗','https://www.hikorea.go.kr/board/BoardApplicationListR.pt');
+    if (isAccommodation) {
+      if (doc.family.editions.length) {
+        const slot=document.createElement('div');
+        slot.className='dl-check-edition';
+        links.before(slot);
+        const check=async()=>{
+          if (slot.hasAttribute('aria-busy')) return;
+          slot.setAttribute('aria-busy','true');
+          const retry=slot.querySelector('button');
+          if (retry) retry.setAttribute('aria-disabled','true');
+          const progress=retry||node(slot,'p');
+          progress.textContent=t.blank+' …';
+          try {
+            const schema=await blankSchema('F06');
+            if (!slot.isConnected || !modal.open) return;
+            const restoreFocus=retry && retry===document.activeElement;
+            slot.replaceChildren();
+            if (context?.pendingEdition || !verifiedForm('F06',schema)) {
+              node(slot,'p',words.pending||t.verify,'dl-condition').setAttribute('role','status');
+              if (restoreFocus) links.querySelector('a[href="'+hiKoreaBoard+'"]')?.focus();
+              return;
+            }
+            preview(slot,'F06',schema);
+            allowFill('F06');
+            if (restoreFocus) slot.querySelector('summary').focus();
+          } catch {
+            if (!slot.isConnected || !modal.open) return;
+            if (!retry) progress.remove();
+            const control=retry||button(slot,'',check);
+            control.removeAttribute('aria-disabled');
+            control.textContent=t.failed+' '+t.retry;
+          } finally {
+            slot.removeAttribute('aria-busy');
+          }
+        };
+        check();
+      }
+      link(links,'HiKorea ↗',hiKoreaBoard);
       link(links,'1345','tel:1345').removeAttribute('target');
     } else {
       link(links,'HiKorea','https://www.hikorea.go.kr/');
@@ -1067,5 +1131,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,labels,vocabulary,readingKey,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
+  window.VisableDocuments = Object.freeze({load,labels,vocabulary,readingKey,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,verifiedForm,preview,reference,id,bind,familyId,related});
 })();

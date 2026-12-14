@@ -1597,6 +1597,7 @@
     "changeForm": "Elegir otro formulario",
     "sourceLine": "Plantilla: {basis} · {edition}",
     "verificationPending": "aún no cotejado con la última edición",
+    "verificationHiKorea": "Coincide con el PDF de HiKorea (verificado el {date})",
     "verificationMatches": "cotejado con el formulario oficial vigente ({date})",
     "waymakerFrom": "Continuando desde la guía de Waymaker",
     "backToWaymaker": "Volver a la guía",

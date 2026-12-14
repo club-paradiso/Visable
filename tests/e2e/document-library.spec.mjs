@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pendingF06, interceptF06 } from './helpers/hikorea.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
@@ -18,7 +19,7 @@ async function directory(page) {
   return dialog;
 }
 
-test('all verified sheets and their PDFs use the selected edition, pending forms carry no blank', async ({
+test('all 15 verified sheets and their PDFs use the selected edition', async ({
   page,
 }) => {
   const dialog = await directory(page);
@@ -34,58 +35,84 @@ test('all verified sheets and their PDFs use the selected edition, pending forms
     await find.fill(group.name.ko);
     const first = dialog.locator('.dl-list button').first();
     await first.click();
-    if (group.id === 'F06') {
-      await expect(dialog.locator('.dl-condition')).toBeVisible();
-      await expect(dialog.locator('.vs-blank,[data-dl-form]')).toHaveCount(0);
-      await expect(dialog.locator('.dl-links a[href="https://www.hikorea.go.kr/board/BoardApplicationListR.pt"]')).toBeVisible();
-      await expect(dialog.locator('a[href="tel:1345"]')).toBeVisible();
-    } else {
-      await expect(dialog.locator('a[data-dl-form]')).toBeVisible();
-      for (const { id } of group.editions) {
-        const schema = schemas[id];
-        if (group.editions.length > 1) await dialog.locator('select').selectOption(id);
-        const blank = dialog.locator('.vs-blank');
-        if (!(await blank.evaluate((d) => d.open))) await blank.locator('summary').click();
-        await expect(dialog.locator('a[data-dl-form]')).toHaveAttribute(
-          'href',
-          new RegExp('[?&]form=' + id + '(?:&|$)'),
-        );
-        await expect(blank.locator('a')).toHaveAttribute('href', schema.pdf);
-        const file = await page.request.get('/' + schema.pdf);
-        expect(file.ok()).toBe(true);
-        expect(
-          createHash('sha256')
-            .update(await file.body())
-            .digest('hex'),
-        ).toBe(schema.template.sha256);
-        await file.dispose();
-        const imgs = blank.locator('img');
-        await expect(imgs).toHaveCount(schema.pages);
-        await expect
-          .poll(() =>
-            imgs.evaluateAll(
-              (list, i) =>
-                list.every(
-                  (img, n) => img.naturalWidth > 0 && img.src.endsWith('/' + i + '-' + (n + 1) + '.png'),
-                ),
-              id,
-            ),
-          )
-          .toBe(true);
-        expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
-        seen.push(id);
-      }
+    await expect(dialog.locator('a[data-dl-form]')).toBeVisible();
+    for (const { id } of group.editions) {
+      const schema = schemas[id];
+      if (group.editions.length > 1) await dialog.locator('select').selectOption(id);
+      const blank = dialog.locator('.vs-blank');
+      if (!(await blank.evaluate((d) => d.open))) await blank.locator('summary').click();
+      await expect(dialog.locator('a[data-dl-form]')).toHaveAttribute(
+        'href',
+        new RegExp('[?&]form=' + id + '(?:&|$)'),
+      );
+      await expect(blank.locator('a')).toHaveAttribute('href', schema.pdf);
+      const file = await page.request.get('/' + schema.pdf);
+      expect(file.ok()).toBe(true);
+      expect(
+        createHash('sha256')
+          .update(await file.body())
+          .digest('hex'),
+      ).toBe(schema.template.sha256);
+      await file.dispose();
+      const imgs = blank.locator('img');
+      await expect(imgs).toHaveCount(schema.pages);
+      await expect
+        .poll(() =>
+          imgs.evaluateAll(
+            (list, i) =>
+              list.every(
+                (img, n) => img.naturalWidth > 0 && img.src.endsWith('/' + i + '-' + (n + 1) + '.png'),
+              ),
+            id,
+          ),
+        )
+        .toBe(true);
+      expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
+      seen.push(id);
     }
     await dialog.getByRole('button', { name: '뒤로' }).click();
     await expect(find).toHaveValue(group.name.ko);
     await expect(first).toBeFocused();
   }
-  expect(seen.sort()).toEqual(
-    Object.keys(schemas)
-      .filter((id) => id !== 'F06')
-      .sort(),
-  );
+  expect(seen.sort()).toEqual(Object.keys(schemas).sort());
 });
+
+for (const state of ['pending catalogue', 'pending schema', 'different file', 'statute claim', 'missing date']) {
+  test('F06 retains official handoff without a blank or fill link for a ' + state, async ({page}) => {
+    if (state === 'pending catalogue') {
+      await page.route('**/data/document_forms.json*', async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.forms.find(f=>f.id==='F06').editions = [];
+        await route.fulfill({response,json});
+      });
+    } else if (state === 'pending schema') {
+      await pendingF06(page);
+    } else {
+      await interceptF06(page, form => {
+        const checked = form.template.verifiedAgainst;
+        if (state === 'different file') checked.sha256 = '0'.repeat(64);
+        if (state === 'statute claim') checked.law = 'example';
+        if (state === 'missing date') delete checked.checkedOn;
+      });
+    }
+    const requests = [];
+    page.on('request', req => {
+      if (/F06.*\.(?:pdf|png)|hikorea\.go\.kr/i.test(req.url())) requests.push(req.url());
+    });
+    const dialog = await directory(page);
+    const name = catalogue.find(f=>f.id==='F06').name.ko;
+    await dialog.getByRole('searchbox').fill(name);
+    await dialog.locator('.dl-list button').first().click();
+    await expect(dialog.locator('.dl-condition')).toBeVisible();
+    await expect(dialog.locator('.vs-blank,[data-dl-form]')).toHaveCount(0);
+    await expect(dialog.locator('.dl-links a[href="https://www.hikorea.go.kr/board/BoardApplicationListR.pt"]')).toBeVisible();
+    await expect(dialog.locator('a[href="tel:1345"]')).toBeVisible();
+    expect(requests).toEqual([]);
+    await dialog.getByRole('button', { name: '뒤로' }).click();
+    await expect(dialog.getByRole('searchbox')).toHaveValue(name);
+  });
+}
 
 for (const id of ['F03', 'F05']) {
   test(

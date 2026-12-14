@@ -1597,6 +1597,7 @@
     "changeForm": "다른 서식 고르기",
     "sourceLine": "서식 기준: {basis} · {edition}",
     "verificationPending": "최신판과 아직 대조하지 못했어요",
+    "verificationHiKorea": "하이코리아 배포 PDF와 일치 ({date} 대조)",
     "verificationMatches": "현행 법령 서식과 대조 확인({date})",
     "waymakerFrom": "Waymaker 절차 안내에서 이어서 작성해요",
     "backToWaymaker": "절차 안내로 돌아가기",

@@ -22,6 +22,7 @@
  *  --record-qa  writes support.qa = PASS/FAIL (+ qaDate) into data/form_schemas.json.
  */
 import fs from 'node:fs';
+import { verifyAccommodationForm } from './forms/hikorea-proof.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
@@ -79,7 +80,12 @@ function info(msg) { console.log('  INFO ' + msg); }
     if (spec.template.verification === 'VERIFIED_CURRENT') {
       const va = spec.template.verifiedAgainst || {};
       const printed = String(spec.template.revisionOnForm || '').replace(/[^0-9]/g, '');
-      ok(va.law && va.mst && va.annex && va.checkedOn && va.headerOnCurrentText, `${fid} verification record is complete`);
+      if (fid === 'F06') {
+        try { verifyAccommodationForm(spec); ok(true, 'F06 HiKorea comparison'); }
+        catch (e) { ok(false, 'F06 distribution evidence: ' + e.message); }
+      } else {
+        ok(va.law && va.mst && va.annex && va.checkedOn && va.headerOnCurrentText, `${fid} verification record is complete`);
+      }
       ok(printed && String(va.headerOnCurrentText).replace(/[^0-9]/g, '') === printed, `${fid} the current annex header (${va.headerOnCurrentText}) carries the revision printed on the template (${spec.template.revisionOnForm})`);
     } else ok(spec.support.status !== 'SUPPORTED', `${fid} an unverified edition is never SUPPORTED`);
     ok(['SUPPORTED', 'PARTIAL', 'BLOCKED'].includes(spec.support.status), `${fid} status is a known value`);

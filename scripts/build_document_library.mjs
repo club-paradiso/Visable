@@ -2,6 +2,7 @@
  * No status, requirement, legal dates or new eligibility rules live here.
  * Each thumbnail still uses the helper's own PDF, verification and page order. */
 import assert from 'node:assert/strict';
+import { verifyAccommodationForm } from './forms/hikorea-proof.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -32,9 +33,11 @@ for (const [id, form] of Object.entries(metadata.forms)) {
     seen.add(key);
     const { template } = source;
     if (template.verification !== 'VERIFIED_CURRENT') {
+      assert.equal(key, 'F06');
       assert.equal(template.verification, 'PENDING_HIKOREA');
       continue;
     }
+    if (key === 'F06') verifyAccommodationForm(source);
     assert.ok(template.verifiedAgainst?.checkedOn);
     assert.equal(source.pdf, 'assets/forms/pdf/' + key + '.pdf');
     const original = read(source.pdf);

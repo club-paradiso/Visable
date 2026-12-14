@@ -8,6 +8,7 @@
 // Waymaker deep link, language switching (EN + Arabic RTL) and the privacy contract
 // (no request leaves the origin apart from the font CDN).
 import { test, expect } from '@playwright/test';
+import { pendingF06 } from './helpers/hikorea.mjs';
 
 const ORIGIN_ONLY = (url, base) => url.startsWith(base) || /cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard/.test(url);
 
@@ -344,6 +345,7 @@ test('pending HiKorea editions have an actionable warning before writing and bef
   await page.setViewportSize({ width: 320, height: 568 });
   const external = [];
   page.on('request', r => { if (r.url().includes('hikorea.go.kr')) external.push(r.url()); });
+  await pendingF06(page);
   await boot(page, '?form=F06');
   const source = page.locator('.fh-unconfirmed:visible');
   const check = async (before) => {
