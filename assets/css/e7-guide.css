@@ -102,6 +102,15 @@ fieldset{border:0;margin:0 0 20px;padding:0;min-width:0}
 legend,.lbl{display:block;font-weight:750;font-size:15px;margin:0 0 9px;padding:0}
 .hint{display:block;font-weight:450;color:var(--cs-muted);font-size:.9rem;margin-top:2px}
 .field{min-width:0;margin:0 0 20px}
+.e7-won{display:block;margin-top:6px;color:var(--e7-accent-text);font-variant-numeric:tabular-nums;font-weight:650}
+#status-explanation{margin-block:-12px 20px}
+.e7-special{margin-block:16px 22px;border-block:1px solid var(--cs-line)}
+.e7-special summary{padding-block:13px;min-height:48px;font-weight:650;cursor:pointer}
+.e7-special summary span:not(:empty){display:block;color:var(--e7-accent-text);padding-top:4px;font-weight:550}
+.e7-special .check{border:0;border-radius:0;border-block-start:1px solid var(--cs-line);padding:15px 3px;font-size:1rem}
+.e7-original{display:block;margin-block-start:6px;font-size:.95rem;line-height:1.64}
+.expired{display:block;color:var(--e7-bad)}
+.e7-body select.in{max-width:100%;text-overflow:ellipsis}
 .field .field-error,#st-msg[data-message="saveFailed"]{color:var(--e7-bad);font-size:1rem;margin:6px 0;line-height:1.55}
 .e7-body .field input[aria-invalid="true"]{border-color:var(--e7-bad)}
 .field:has(.field-error){scroll-margin:12px}

@@ -236,3 +236,66 @@ test('status restrictions take precedence over a positive assessment of the educ
       .evaluateAll((links) => links.map((x) => x.getAttribute('href'))),
   ).toEqual(['manual.html?lang=en#c-E-7.v', 'manual.html?lang=en#c-E-7.s', 'tel:1345']);
 });
+
+test('job changes only use the applicable branch and do not copy a personal claim to another job', async ({
+  page,
+}) => {
+  await open(page, 'foreigner?code=2223');
+  const choose = async (code) => {
+    await page.locator('[data-act=unpick][data-key=foreigner]').click();
+    await page.fill('[data-q=foreigner]', code);
+    await page.locator(`[data-list=foreigner] [data-code="${code}"]`).click();
+  };
+  const general = page.locator('#f-general');
+  const own = page.locator('#f-own');
+  await expect(general).toBeVisible();
+  await expect(own).toBeHidden();
+  await page.locator('.e7-special summary').click();
+  const condition = page.locator('[name=special][value=f500]');
+  await condition.check();
+  await expect(page.locator('#special-count')).toContainText('1');
+  await page.fill('#f-form [name=exp]', '-2');
+  await choose('451');
+  await expect(general).toBeHidden();
+  await expect(own).toBeVisible();
+  await expect(page.locator('#f-occ-note .e7-original')).toContainText('조리');
+  await own.locator('[value=yes]').check({ force: true });
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-result')).toContainText('별도 요건 충족');
+  await expect(page.locator('#f-result')).not.toContainText('포춘');
+  await choose('S110');
+  await expect(own).toBeHidden();
+  await expect(general).toBeHidden();
+  await expect(page.locator('#f-occ-note')).toContainText('이력서 제출');
+  await choose('451');
+  await expect(own.locator('[value=yes]')).not.toBeChecked();
+  await choose('2223');
+  await expect(condition).toBeChecked();
+  await expect(page.locator('#f-form [name=exp]')).toHaveValue('-2');
+  await submit(page, 'f-form');
+  await expect(page.locator('#f-form [name=exp]')).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('the wage unit is explained and converted locally without changing the amount or selected exceptions', async ({
+  page,
+}) => {
+  await open(page, 'foreigner?code=2223');
+  await page.locator('.e7-special summary').click();
+  await page.check('[name=special][value=f500]');
+  const wage = page.locator('#f-form [name=wage]');
+  const money = page.locator('#f-form output.e7-won');
+  await wage.fill('3300');
+  await expect(money).toContainText('33,000,000');
+  await page.selectOption('#language', 'fr');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('#f-general legend').first()).toContainText('études');
+  await expect(page.locator('[name=special][value=f500]')).toBeChecked();
+  await expect(page.locator('#special-count')).toContainText('1');
+  await expect(page.locator('.e7-special')).toHaveJSProperty('open', true);
+  await expect(money).toContainText(/33\s000\s000/);
+  await expect(wage).toHaveValue('3300');
+  await wage.fill('3421.25');
+  await expect(money).toContainText(/34\s212\s500/);
+  await wage.fill('');
+  await expect(money).toBeHidden();
+});

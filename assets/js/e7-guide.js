@@ -56,11 +56,29 @@
   function radios(name, label, opts, val, hint) {
     return `<fieldset><legend>${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</legend><div class="choices">${opts.map(([v, l]) => `<label class="choice"><input type="radio" name="${name}" value="${esc(v)}"${v === val ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;
   }
+  // The source expresses different amounts in units of 10,000 and
+  // 100,000,000 KRW. Echo an exact conversion without changing the input.
+  const tenThousands=new Set(['wage','cwage','inc1','inc2','r_vat','d_sales','gniPrev','wageE71','wageE72','wageE74','wageE74Agri']);
+  const hundredMillions=new Set(['s_sales','h_sales','x_sales','constAmt']);
+  const unitFor=name=>tenThousands.has(name)?10000:hundredMillions.has(name)?100000000:0;
+  function displayWon(input){
+    const output=input.closest('.field')?.querySelector('.e7-won');
+    if(!output)return;
+    const scaled=input.valueAsNumber*unitFor(input.name), whole=Math.round(scaled);
+    output.hidden=!!numberIssue(input)||!Number.isSafeInteger(whole)||Math.abs(scaled-whole)>1e-5;
+    if(output.hidden){output.textContent='';return;}
+    const formatter=new Intl.NumberFormat(document.documentElement.lang,{
+      style:'currency',currency:'KRW',currencyDisplay:'code',maximumFractionDigits:0
+    });
+    output.textContent=formatter.format(whole);
+  }
   function num(name, label, opts) {
     const id = nid(name); opts = opts || {};
-    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${esc(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}></div>`;
+    return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${opts.hint ? `<span class="hint">${esc(opts.hint)}</span>` : ''}</label><input type="number" inputmode="${wholeNumbers.has(name)?'numeric':'decimal'}" autocomplete="off" id="${id}" name="${name}" min="${opts.min ?? 0}" step="${wholeNumbers.has(name)?1:'any'}"${opts.value != null ? ` value="${opts.value}"` : ''}${opts.ph ? ` placeholder="${esc(opts.ph)}"` : ''}>
+      ${unitFor(name)?`<output class="e7-won" for="${id}" dir="auto" hidden></output>`:''}
+    </div>`;
   }
-  const check = (name, label, opts) => { opts = opts || {}; return `<label class="check"><input type="checkbox" name="${name}"${opts.value ? ` value="${esc(opts.value)}"` : ''}${opts.checked ? ' checked' : ''}${opts.disabled ? ' disabled' : ''}><span>${label}</span></label>`; };
+  const check = (name, label, opts) => { opts = opts || {}; return `<label class="check"><input${opts.multiple?' data-multi':''} type="checkbox" name="${name}"${opts.value ? ` value="${esc(opts.value)}"` : ''}${opts.checked ? ' checked' : ''}${opts.disabled ? ' disabled' : ''}><span>${label}</span></label>`; };
   function select(name, label, opts, hint) {
     const id = nid(name);
     return `<div class="field"><label class="lbl" for="${id}">${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</label><select class="in" id="${id}" name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></div>`;
@@ -69,7 +87,7 @@
   function collect(form) {
     const x = {};
     $$('input,select', form).forEach((el) => {
-      const n = el.name; if (!n) return;
+      const n = el.name; if (!n || el.disabled || el.closest('#f-general[hidden]')) return;
       if (el.type === 'radio') { if (el.checked) x[n] = el.value; else if (!(n in x)) x[n] = null; }
       else if (el.type === 'checkbox') {
         if (el.dataset.multi != null) { x[n] = x[n] || []; if (el.checked) x[n].push(el.value); }
@@ -157,6 +175,7 @@
   function validNumbers(form){
     let first=null;
     for(const el of $$('input[type="number"]',form)){
+      if(el.closest('#f-general[hidden]'))continue;
       const key=numberIssue(el);
       indicateIssue(el,key);
       if(key && !first)first=el;
@@ -371,9 +390,14 @@
   }
 
   /* ---------------- 직종 찾기 ---------------- */
+  // Keep the original wording, including its circled numbering. A new line
+  // is a reading aid, not a decision about whether the clauses are alternatives.
+  function readClauses(text){
+    return esc(text).replace(/\s+(?=[①-⑳])/gu,' <br>');
+  }
   function qualText(o) {
     if (o.qual.type === 'none') return esc(o.qual.text);
-    if (o.qual.type === 'special') return '<b>별도 요건</b> — ' + esc(o.qual.text);
+    if (o.qual.type === 'special') return '<b>별도 요건</b> — ' + readClauses(o.qual.text);
     return '<b>일반 요건</b>(다음 중 하나): ' + DATA.COMMON.generalQual.map(esc).join(' / ') + (o.qual.text ? '<br><span class="small">' + esc(o.qual.text) + '</span>' : '') + '<br><span class="small muted">국내 대학 졸업자, 세계 우수대학 졸업자, 고소득자 등은 특별요건으로 완화됩니다(자가진단 참고).</span>';
   }
   function occDetail(o) {
@@ -473,33 +497,77 @@
   }
 
   /* ---------------- 외국인 자가진단 ---------------- */
+  function syncWorkerFields(){
+    const form=$('#f-form');
+    if(!form)return;
+    const selected=$$('input[name="special"]:checked:not(:disabled)',form).length;
+    $('#special-count').textContent=selected?t('specialCount')+' '+selected:'';
+    const status=form.elements.status;
+    const full=$('#status-explanation');
+    full.hidden=status.value==='unknown';
+    full.textContent=full.hidden?'':status.selectedOptions[0]?.textContent || '';
+  }
   function renderForeigner() {
-    const today0 = today();
-    const sp = DATA.COMMON.specialQual.map((s) => {
-      const active = Core.isActive('special_' + s.k, today0);
-      return check('special', `${esc(s.t)} <span class="muted">→ ${esc(s.e)}</span>${active ? '' : ' <b>(기한 지남 — 계산 제외)</b>'}`, { value: s.k, disabled: !active }).replace('<input', '<input data-multi');
+    const sp = DATA.COMMON.specialQual.map(s => {
+      const active = Core.isActive('special_' + s.k, today());
+      // A translated topic is not sufficient to claim an exemption.
+      const entry=`<b>${esc(t('sp_'+s.k))}</b>
+        <span class="e7-original" lang="ko" dir="ltr">${esc(s.t)}
+        <span class="muted">→ ${esc(s.e)}</span></span>
+        ${active?'':`<b class="expired">${esc(t('expired'))}</b>`}`;
+      return check('special',entry,{value:s.k,disabled:!active,multiple:true});
     }).join('');
-    $('#p-foreigner').innerHTML = `<div class="card"><h2 id="h-foreigner">${esc(t('fTitle'))}</h2><p class="lead small">${esc(t('fLead'))}</p>${picker('foreigner')}
+    $('#p-foreigner').innerHTML = `<div class="card"><h2 id="h-foreigner">${esc(t('fTitle'))}</h2>
+      <p class="lead small">${esc(t('fLead'))}</p>${picker('foreigner')}
       <form id="f-form" class="noprint" hidden novalidate>
         <div id="f-occ-note"></div>
-        ${radios('deg', '최종 학력', [['none', '고졸 이하'], ['assoc', '전문학사'], ['bach', '학사'], ['master', '석사 이상']])}
-        ${radios('where', '학위를 받은 곳', [['kr', '국내 대학(졸업예정 포함)'], ['abroad', '외국 대학'], ['na', '해당 없음']], null, '국내 대학은 「고등교육법」상 대학·산업대학·교육대학·전문대학만 해당(원격대학·사이버대 제외)')}
-        ${radios('rel', '전공이 하려는 일과 관련 있나요?', [['yes', '관련 있음'], ['no', '관련 없음'], ['na', '학위 없음']])}
-        ${num('exp', '하려는 일과 관련된 경력(년)', { step: 0.5, ph: '예: 2', hint: '학위(자격증) 취득 이후 경력만 계산' })}
-        <fieldset><legend>해당되는 특별요건이 있으면 모두 선택하세요</legend>${sp}</fieldset>
+        ${select('status',t('currentVisa'),[
+          ['unknown',t('unsure')],['abroad',t('outsideKorea')],['d2',t('studentOrSeeker')],
+          ['e7',t('specialActivity')],['short',t('shortTerm')],['e9',t('restrictedStatus')]
+        ],t('inKorea'))}
+        <p id="status-explanation" class="fine" hidden></p>
         <div id="f-own" hidden></div>
-        ${num('wage', '제시받은 연봉(세전, 만원)', { ph: '예: 3300', hint: '기본급·수당 등 총액' })}
-        ${select('status', '현재 체류자격', [['unknown',t('unsure')],['abroad', '해외 체류 중(사증 발급 신청)'], ['d2', '유학(D-2)·구직(D-10) 등 변경 가능 자격'], ['e7', '특정활동(E-7)'], ['short', '단기(B·C계열)'], ['e9', '기술연수(D-3)·계절근로(E-8)·비전문취업(E-9)·선원취업(E-10)·기타(G-1)']], '국내 체류 중인 경우')}
+        <div id="f-general">
+          ${radios('deg',t('degree'),[
+            ['none',t('secondary')],['assoc',t('associate')],['bach',t('bachelor')],['master',t('masters')]
+          ])}
+          ${radios('where',t('degreePlace'),[
+            ['kr',t('krUni')],['abroad',t('overseasUni')],['na',t('doesNotApply')]
+          ],null,t('krUniHint'))}
+          ${radios('rel',t('relatedMajor'),[
+            ['yes',t('fieldRelated')],['no',t('fieldUnrelated')],['na',t('noDegree')]
+          ])}
+          ${num('exp',t('workYears'),{ph:'2',hint:t('countAfter')})}
+          <details class="e7-special">
+            <summary>${esc(t('specialChoices'))}<span id="special-count" role="status"></span></summary>
+            <fieldset>
+              <legend class="hint">${esc(t('checkOriginal'))}</legend>${sp}
+            </fieldset>
+          </details>
+        </div>
+        ${num('wage',t('annualOffer'),{ph:'3300',hint:t('annualHint')})}
         <button type="submit" class="btn">${esc(t('run'))}</button>
       </form><div id="f-result" class="result"></div></div>`;
-    ON_PICK.foreigner = (o) => {
-      const form = $('#f-form'); form.hidden = !o; $('#f-result').innerHTML = '';
-      if (!o) return;
-      const own = $('#f-own'), note = $('#f-occ-note');
-            if (o.qual.type === 'special') { own.hidden = false; own.innerHTML = `<div class="box small"><b>이 직종은 일반 학력·경력 요건 대신 별도 요건이 적용됩니다:</b> ${esc(o.qual.text)}</div>${radios('own', '이 직종의 별도 요건을 충족하나요?', [['yes', '예, 충족합니다'], ['no', '아니요'], ['unsure', '잘 모르겠습니다']])}`; note.innerHTML = codeNotice(o); }
-      else { own.hidden = true; own.innerHTML = ''; note.innerHTML = codeNotice(o) + (o.qual.text ? `<div class="box small">${o.qual.type === 'none' ? '이 직종은 ' : ''}${esc(o.qual.text)}</div>` : ''); }
+    const form=$('#f-form');
+    form.elements.status.setAttribute('aria-describedby','status-explanation');
+    ON_PICK.foreigner = o => {
+      form.hidden=!o;
+      $('#f-result').replaceChildren();
+      if(!o)return;
+      const own=$('#f-own'), note=$('#f-occ-note');
+      const special=o.qual.type==='special';
+      $('#f-general').hidden=o.qual.type!=='general';
+      own.hidden=!special;
+      own.innerHTML=special?radios('own',t('requirementMet'),[
+        ['yes',t('yesAnswer')],['no',t('noAnswer')],['unsure',t('unsure')]
+      ]):'';
+      const intro=special?t('hasSpecial'):o.qual.type==='none'?t('noSeparate'):'';
+      note.innerHTML=codeNotice(o)+(intro||o.qual.text?`<div class="box">
+        ${intro?`<b>${esc(intro)}</b>`:''}
+        <span class="e7-original" lang="ko" dir="ltr">${readClauses(o.qual.text)}</span></div>`:'');
+      syncWorkerFields();
     };
-    if (PICK.foreigner) ON_PICK.foreigner(PICK.foreigner);
+    if(PICK.foreigner)ON_PICK.foreigner(PICK.foreigner);
   }
   function runForeigner() {
     const o = PICK.foreigner; if (!o) return;
@@ -707,7 +775,7 @@
       if (who !== 'c') {
         h += '<h3>A. 외국인 요건</h3>';
         if (o.qual.type === 'none') h += ci('학력·경력 요건 없음(이력서 등 전문성 확인 자료 준비)');
-        else if (o.qual.type === 'special') h += ci('별도 요건 충족', esc(o.qual.text));
+        else if (o.qual.type === 'special') h += ci('별도 요건 충족', readClauses(o.qual.text));
         else { h += ci('일반 요건 중 하나 충족', C.generalQual.map(esc).join(' / ') + (o.qual.text ? ' / ' + esc(o.qual.text) : '')); h += ci('(해당 시) 특별요건 — 국내 대학 졸업, 세계 우수대학, 세계 500대 기업 경력, GNI 1.5배·3배 소득 등'); }
         h += ci('제시 연봉이 임금요건 이상', esc(p.wage || w.text));
         h += ci('입국금지·사증발급 규제 대상이 아니며, 범칙금 1회 500만원·3년 내 700만원 이상 납부 이력 없음');
@@ -890,6 +958,7 @@
         if(field.invalid)invalid.push(el);
       }
       for(const el of invalid)indicateIssue(el,numberIssue(el));
+      for(const input of $$('input[type=number]',root))displayWon(input);
     };
   }
   // Snapshot only in memory for this synchronous re-render. Identical field
@@ -919,6 +988,7 @@
       });
       $('.cl',page)?.dispatchEvent(new Event('change'));
     }
+    if(tab==='foreigner')syncWorkerFields();
     if(tab==='calc')quickCalc();
     if(tab==='help' && faq){$('[data-faq]',page).value=faq;faqList();}
     for(const [id,submitted,message] of results){
@@ -1055,6 +1125,8 @@
       for(const field of $$('input[type=number][aria-invalid]',el.form))indicateIssue(field,numberIssue(field));
     }
     if(id==='st-form')settingsMessage('');
+    if(el.type==='number')displayWon(el);
+    if(id==='f-form' && ['status','special'].includes(el.name))syncWorkerFields();
     if(el.type==='number' && el.hasAttribute('aria-invalid'))indicateIssue(el,numberIssue(el));
     if (el.dataset.q) filterList(el.dataset.q, el.value);
     else if (el.name === 'qnat' || el.name === 'qfor') quickCalc();

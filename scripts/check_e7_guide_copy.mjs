@@ -7,7 +7,8 @@ import { runInNewContext } from 'node:vm';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const html = read('e7-guide.html');
 const view = read('assets/js/e7-guide.js');
-const jobs = JSON.parse(read('data/e7-guide/moj_e7guide.json')).ALL_OCC;
+const data = JSON.parse(read('data/e7-guide/moj_e7guide.json'));
+const jobs = data.ALL_OCC;
 const codes = jobs.map((x) => x.code).sort();
 const options = [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
 const locales = ['ko', 'en', 'zh', 'zh-TW', 'vi', 'id', 'ja', 'tl', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
@@ -47,6 +48,16 @@ for (const code of locales) {
     );
   }
   const { searchPh, developer, cook } = pack.labels;
+  const { annualHint, restrictedStatus, studentOrSeeker } = pack.labels;
+  assert.match(annualHint, /(?:^|[^\d])3300(?!\d)/);
+  assert.match(annualHint.replace(/\D/g, ''), /33000000/);
+  assert.deepEqual(restrictedStatus.match(/[DEG]-\d+/g), ['D-3', 'E-8', 'E-9', 'E-10', 'G-1']);
+  assert.deepEqual(studentOrSeeker.match(/D-\d+/g), ['D-2', 'D-10']);
+  assert.deepEqual(
+    keys.filter((k) => k.startsWith('sp_')),
+    data.COMMON.specialQual.map((row) => 'sp_' + row.k).sort(),
+  );
+  assert.ok(pack.labels.sp_d46.includes('D-4-6') && pack.labels.sp_d103.includes('D-10-3'));
   for (const term of [developer, cook, '2223']) assert.ok(searchPh.includes(term), code + ' ' + term);
   const distinct = new Set(
     Object.values(pack.jobs).map((name) => name.normalize('NFKC').toLowerCase().replace(/[\s-]/g, '')),
