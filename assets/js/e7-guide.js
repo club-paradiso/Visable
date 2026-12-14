@@ -24,6 +24,13 @@
   const I18N = {
     ko: {},
     en: {
+      pilot: 'Pilot guide',
+      handbook: 'Manual',
+      oldCode: 'Former code',
+      collision: 'This number can refer to different jobs. Compare the source and the duties.',
+      differentCode: 'Check the occupation code',
+      differentName: 'Check the job title',
+      checkWithOffice: 'Confirm the title and code for your application with the immigration office or 1345.',
       loadError: 'The guide could not load. Check the source or call 1345.', retry: 'Retry', manual: 'Visa issuance manual',
       skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
       heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
@@ -47,6 +54,13 @@
       saved: 'Saved.', save: 'Save', reset: 'Back to defaults', overridden: 'Your own threshold amounts are in use on this device.', staleYear: 'Amounts are the {y} figures. Check the new year\'s official amounts before relying on results.'
     },
     zh: {
+      pilot: '试行指南',
+      handbook: '手册',
+      oldCode: '旧代码',
+      collision: '同一编号可能对应不同职业。请核对资料来源和实际工作。',
+      differentCode: '请核对职业代码',
+      differentName: '请核对职业名称',
+      checkWithOffice: '申请时请向管辖的出入境部门或 1345 确认职业名称和代码。',
       loadError: '无法加载指南。请查阅原文或拨打 1345。', retry: '重试', manual: '签证签发手册',
       skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
       heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
@@ -71,6 +85,13 @@
     }
   };
   const KO = {
+    pilot: '시범 길잡이',
+    handbook: '매뉴얼',
+    oldCode: '옛 코드',
+    collision: '같은 번호가 다른 직종에도 쓰여요. 출처와 실제 업무를 함께 확인하세요.',
+    differentCode: '직종코드 확인 필요',
+    differentName: '직종명 확인 필요',
+    checkWithOffice: '신청서에 적을 직종명과 번호는 관할 출입국 사무소나 1345에 확인하세요.',
     loadError: '자료를 불러오지 못했어요. 원문을 확인하거나 1345로 문의하세요.', retry: '다시 불러오기', manual: '사증발급 안내매뉴얼',
     occTitle: '직종 찾기', occLead: '직종명·코드·하는 일로 검색하세요. 숙련기능인력(E-7-4)은 별도 메뉴에서 안내합니다.',
     searchPh: '예: 개발자, 조리사, 2223', byGroup: '분류별 보기', results: '개', noResults: '검색 결과가 없습니다. 비슷한 직종이 있으면 그 직종의 요건을 기준으로 판단할 수 있으니 ☎1345로 문의하세요.', pickFirst: '직종을 먼저 고르세요.', change: '바꾸기',
@@ -155,7 +176,26 @@
       </div>
     </div>`;
   }
-  const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
+  const sourceLink = () => `manual.html?lang=${document.documentElement.lang}#c-E-7.v`;
+  function codeLabels(o, includeFormer=false) {
+    const row=CODES?.codes[o.code];
+    const guide=`${esc(t('pilot'))} <bdi dir="ltr">${esc(o.code)}</bdi>`;
+    if(!row)return guide;
+    const manual=`${esc(t('handbook'))} <bdi dir="ltr">${row.manual_codes.map(esc).join(' / ')}</bdi>`;
+    const old=includeFormer && row.manual_old_code
+      ? ` · ${esc(t('oldCode'))} <bdi dir="ltr">${esc(row.manual_old_code)}</bdi>` : '';
+    return guide+' · '+manual+old;
+  }
+  function compareCode(o,q){
+    if(!q)return '';
+    if(compact(o.code)===q)return 'guide';
+    const r=CODES?.codes[o.code];
+    if(r?.manual_codes.some(code=>compact(code)===q))return 'manual';
+    if(r?.manual_old_code && compact(r.manual_old_code)===q)return 'former';
+    return '';
+  }
+  const differs = row => row?.status==='code differs'||row?.manual_codes.length>1;
+  const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted"><span lang="ko">${esc(o.sub)}</span> · ${codeLabels(o,true)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
   // These are discovery terms, never evidence of an occupation. Every displayed
   // candidate comes from ALL_OCC and must be selected before self-assessment.
   const occupationTerms = [
@@ -190,13 +230,20 @@
     for(const o of DATA.ALL_OCC){
       if (selected && o.group!==selected) continue;
       const name=compact(o.name),code=compact(o.code);
-      const rank=code===text?8:name===text?7:code.startsWith(text)?6:name.includes(text)?5:
+      const row=CODES?.codes[o.code];
+      const manualName=compact(row?.manual_name);
+      const match=compareCode(o,text);
+      // A guide identifier is never enough to decide which rule applies.
+      const rank=match==='guide'?10:match==='manual'?9:match==='former'?8:
+        name===text||manualName===text?7:code.startsWith(text)?6:
+        name.includes(text)||manualName.includes(text)?5:
         alias?.some(w=>name.includes(w))?4:compact(o.examples).includes(text)?3:compact(o.desc).includes(text)?2:0;
-      if(rank)ranked.push({o,rank});
+      if(rank)ranked.push({o,rank,match});
     }
     const found=ranked.sort((a,b)=>b.rank-a.rank).map(x=>x.o);
     const title=`${found.length}${LANG==='ko'?'개':' '+t('results')}`;
-    list.innerHTML = `<p class="count">${esc(title)}${alias?' · '+esc(lookups[LANG][0]):''}</p>`;
+    const multiple=ranked.filter(r=>r.match).length>1;
+    list.innerHTML = `<p class="count">${esc(title)}${multiple?' · '+esc(t('collision')):alias?' · '+esc(lookups[LANG][0]):''}</p>`;
     if (!found.length) {
       list.insertAdjacentHTML('beforeend',`<p class="muted small">${esc(t('noResults'))}</p>
         <a class="btn sec sm" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a>`);
@@ -205,7 +252,12 @@
     let offset=0;
     function next(focus) {
       const batch=found.slice(offset,offset+10);
-      list.insertAdjacentHTML('beforeend',batch.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}">${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span></button>`).join(''));
+      list.insertAdjacentHTML('beforeend',batch.map(o=>{
+        const match=compareCode(o,text);
+        const code=match?codeLabels(o, true):`<bdi>${esc(o.code)}</bdi> · <span lang="ko">${esc(o.sub)}</span>`;
+        return `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}" data-code-match="${match}">
+          ${tag(o.group)}<b lang="ko">${esc(o.name)}</b><span class="muted">${code}</span></button>`;
+      }).join(''));
       if(focus)$$('[data-act="pick"]',list)[offset]?.focus();
       offset+=batch.length;
       if(offset>=found.length)return;
@@ -232,11 +284,16 @@
 
   /** Notice when the visa manual lists this occupation under another code (scripts/audit_e7_guide_manual.py). */
   function codeNotice(o, compact) {
-    const c = CODES && CODES.codes[o.code];
-    if (!c || c.status !== 'code differs') return '';
-    const m = `${esc(c.manual_name)}(${c.manual_codes.map(esc).join(' · ')}${c.manual_old_code ? ' 舊' + esc(c.manual_old_code) : ''})`;
-    const txt = `직종코드 확인 필요: 법무부 길잡이는 <b>${esc(o.code)}</b>, 「${esc(CODES.manual.title)}」(${esc(CODES.manual.date)})는 <b>${m}</b>로 적고 있어요. 신청서에 적을 코드는 관할 출입국·외국인관서나 ☎1345에 확인하세요.`;
-    return compact ? txt : `<div class="verdict warn" role="note"><span class="small">${txt}</span></div>`;
+    const row=CODES?.codes[o.code];
+    if(!row)return compact?esc(lookups[LANG][3]):'';
+    const different=differs(row);
+    if(!different && row.status!=='name differs')return '';
+    const name=`<bdi lang="ko">${esc(row.manual_name)}</bdi>`;
+    const source=`${esc(t('manual'))} · <bdi>${esc(CODES.manual.date)}</bdi>`;
+    const label=compact?source:`<a href="${sourceLink()}">${source}</a>`;
+    const text=`<b>${esc(t(different?'differentCode':'differentName'))}</b><br>
+      ${codeLabels(o, true)}<br>${label} · ${name}<br>${esc(t('checkWithOffice'))}`;
+    return compact?text:`<div class="verdict warn" role="note"><span class="small">${text}</span></div>`;
   }
 
   /* ---------------- 직종 찾기 ---------------- */
@@ -504,7 +561,7 @@
       if (!o) { $('#cl-out').innerHTML = `<p class="box small">${esc(t('pickFirst'))}</p>`; return; }
       const w = Core.wageReq(o, BASE), p = o.prot || {}, permit = o.wc === 'permit';
       h += `<div class="cl"><h2>취업비자(E-7) 요건·서류 체크리스트</h2><p class="fine" style="text-align:center">Visable 안내용 서식 · 원 자료: 법무부 출입국·외국인정책본부 E-7 길잡이(${esc(DATA._provenance.retrieved_at)} 확인)</p>
-        <div class="meta"><div><b>직종</b> ${esc(o.name)} (${esc(o.code)})${CODES && CODES.codes[o.code] && CODES.codes[o.code].status === 'code differs' ? ' ※ 코드 확인 필요' : ''}</div><div><b>구분</b> ${esc(o.group)} ${esc(o.sub)}</div><div><b>신청 유형</b> ${applyName}</div><div><b>작성일</b> ${esc(dt)}</div><div><b>외국인 성명</b> ______________</div><div><b>기업명</b> ______________</div></div>`;
+        <div class="meta"><div><b>직종</b> ${esc(o.name)} (${esc(o.code)})${differs(CODES?.codes[o.code]) ? ' ※ 코드 확인 필요' : ''}</div><div><b>구분</b> ${esc(o.group)} ${esc(o.sub)}</div><div><b>신청 유형</b> ${applyName}</div><div><b>작성일</b> ${esc(dt)}</div><div><b>외국인 성명</b> ______________</div><div><b>기업명</b> ______________</div></div>`;
       if (who !== 'c') {
         h += '<h3>A. 외국인 요건</h3>';
         if (o.qual.type === 'none') h += ci('학력·경력 요건 없음(이력서 등 전문성 확인 자료 준비)');
@@ -607,7 +664,7 @@
   function renderBanners() {
     const b = [];
     if (!CODES) b.push(`<div class="banner">${esc(lookups[LANG][3])}
-      <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.v">${esc(t('manual'))} · E-7</a></div>`);
+      <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a></div>`);
     const y = Core.staleYear(BASE, today());
     if (y) b.push(`<div class="banner">${esc(t('staleYear', { y: BASE.year }))}</div>`);
     if (OVERRIDDEN) b.push(`<div class="banner">${esc(t('overridden'))} <button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div>`);

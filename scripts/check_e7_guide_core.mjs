@@ -163,4 +163,27 @@ ok(data.ALL_OCC.length === 91 && data.ALL_OCC.filter((o) => o.group === 'E-7-1')
 ok(data.E74.jobs.length === 3, 'E-7-4 jobs = 3');
 
 console.log(`e7-guide core: ${checks} checks, ${failures} failed, F1 cases found in random sample: ${f1}`);
-process.exit(failures ? 1 : 0);
+process.exitCode = failures ? 1 : 0;
+
+// Presence in this exact E-7 chapter matters. Never infer synonyms from a
+// number found elsewhere in the handbook, or reinterpret former codes.
+const chapter = JSON.parse(readFileSync(new URL('../data/manual-reader/chapters/v/E-7.json', import.meta.url), 'utf8'));
+const codes = JSON.parse(readFileSync(new URL('../data/e7-guide/manual_code_check.json', import.meta.url), 'utf8'));
+assert.equal(codes.guide_sha256, data._provenance.snapshot_sha256);
+const norm = s => s.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
+const content = norm(chapter.blocks.map(b=>b.h).join(' ').replace(/<[^>]*>/g,' '));
+let names=0, former=0;
+for(const item of data.ALL_OCC){
+  const row = codes.codes[item.code];
+  const name = norm(row.manual_name);
+  assert.ok(name && row.manual_codes.length);
+  for (const code of row.manual_codes) {
+    assert.ok(content.includes(name+code), 'Unconfirmed visa chapter pair ' + row.manual_name + ' ' + code);
+    names++;
+  }
+  if (row.manual_old_code){
+    assert.ok(content.includes(name+row.manual_code+'舊'+row.manual_old_code), 'Unconfirmed old code ' + item.code);
+    former++;
+  }
+}
+console.log(`Visa E-7 chapter includes ${names} occupation/code pairs and ${former} former codes.`);
