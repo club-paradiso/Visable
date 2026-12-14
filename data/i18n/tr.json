@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "Kişisel nedenler veya düşük notlar yüzünden eğitime ara vermek uzatmayı sınırlar. Hastalık ve kaza gibi istisnaları, akşam ve hafta sonu derslerine ilişkin kısıtlamaları kontrol edin.",
   "studyCompare": "Programa göre kalış süresi",
   "studyAllDetails": "Tüm programların kalış sürelerini karşılaştır",
-  "studyPeriodSource": "Kalış kılavuzu, s. 42–43"
+  "studyPeriodSource": "Kalış kılavuzu, s. 42–43",
+  "readerPrevious": "Önceki sayfa",
+  "readerNext": "Sonraki sayfa",
+  "readerPrefix": "Bu sayfanın başı"
 }

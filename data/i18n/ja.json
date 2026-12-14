@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "個人的な事情や成績不振で休学すると延長が制限されます。病気や事故などの例外と、夜間・週末授業の制限も確認してください。",
   "studyCompare": "課程別の滞在期間",
   "studyAllDetails": "全課程の在留期間を比較",
-  "studyPeriodSource": "滞在マニュアル 42～43ページ"
+  "studyPeriodSource": "滞在マニュアル 42～43ページ",
+  "readerPrevious": "前のページ",
+  "readerNext": "次のページ",
+  "readerPrefix": "このページの前半"
 }

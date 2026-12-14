@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "因个人原因或成绩不达标休学时，延期受到限制。请查看疾病、事故等例外情形以及夜间和周末课程的限制。",
   "studyCompare": "各类课程的停留期限",
   "studyAllDetails": "比较所有课程的居留期限",
-  "studyPeriodSource": "停留指南第42–43页"
+  "studyPeriodSource": "停留指南第42–43页",
+  "readerPrevious": "上一页",
+  "readerNext": "下一页",
+  "readerPrefix": "本页前面的内容"
 }

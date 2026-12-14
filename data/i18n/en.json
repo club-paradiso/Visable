@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "Leave for personal reasons or low grades restricts extensions. Check the exceptions for illness or accidents and the limits on evening and weekend classes.",
   "studyCompare": "Stay by course",
   "studyAllDetails": "Compare periods for all courses",
-  "studyPeriodSource": "Stay manual, pp. 42–43"
+  "studyPeriodSource": "Stay manual, pp. 42–43",
+  "readerPrevious": "Previous page",
+  "readerNext": "Next page",
+  "readerPrefix": "Earlier text on this page"
 }

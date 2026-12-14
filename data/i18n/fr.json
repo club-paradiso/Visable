@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "Une interruption pour raisons personnelles ou résultats insuffisants limite la prolongation. Vérifiez les exceptions pour maladie ou accident et les restrictions liées aux cours du soir ou du week-end.",
   "studyCompare": "Durée selon le cursus",
   "studyAllDetails": "Comparer les durées de séjour par cursus",
-  "studyPeriodSource": "Guide du séjour, p. 42–43"
+  "studyPeriodSource": "Guide du séjour, p. 42–43",
+  "readerPrevious": "Page précédente",
+  "readerNext": "Page suivante",
+  "readerPrefix": "Début de cette page"
 }

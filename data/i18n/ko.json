@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "개인 사정이나 학점 미달로 휴학하면 연장이 제한돼요. 질병·사고 등 예외와 야간·주말 수업 제한도 확인하세요.",
   "studyCompare": "과정별 체류기간",
   "studyAllDetails": "전체 과정의 체류기간 비교",
-  "studyPeriodSource": "체류 매뉴얼 42~43쪽"
+  "studyPeriodSource": "체류 매뉴얼 42~43쪽",
+  "readerPrevious": "이전 쪽",
+  "readerNext": "다음 쪽",
+  "readerPrefix": "이 쪽의 앞부분"
 }

@@ -1701,27 +1701,124 @@
       panel.innerHTML = '<div class="cs-empty" role="status"><p>' + esc(t('error')) + '</p><button type="button" data-cs-retry>' + esc(t('retry')) + '</button><p>' + sourceLinks() + '</p></div>';
     });
   }
-  function showHit(hit, origin) {
-    dialogReturn = origin;
-    dialog.innerHTML = '<div class="cs-dialog-head"><div><p>' + esc(hit.source.title) + ' · ' + esc(hit.source.date) + ' · ' + hit.page.page + ' ' + esc(t('page')) + '</p><h2 id="civicPageTitle">' + esc(hit.page.heading) + '</h2></div><button type="button" data-cs-close aria-label="' + esc(t('close')) + '">' + icon('x') + '</button></div><p class="cs-caveat">' + esc(t('review')) + '. ' + esc(t('caveat')) + '</p><pre>' + esc(hit.page.text) + '</pre><a class="cs-pdf-link" href="' + esc(hit.source.file) + '#page=' + hit.page.page + '" target="_blank" rel="noopener">' + esc(t('original')) + ' · ' + hit.page.page + ' ' + esc(t('page')) + icon('external-link') + '</a>';
-    dialog.showModal();
+  // Read adjacent pages from the exact edition opened by the citation. Only
+  // explicit, literal passage anchors may fold earlier text on the cited page.
+  var reading = null;
+  function readerLabel(key, ko, en) {
+    var label = typeof window.tx === 'function' && window.tx(key);
+    return esc(label && label !== key ? label : (lang() === 'ko' ? ko : en));
   }
-  function showPage(index, origin) { var hit = hits[index]; if (hit) showHit(hit, origin); }
-  // Page-level evidence bridge for other modules (status guidance): open a manual page by source id + page number.
-  function sourcePage(sourceId, pageNo) {
+  function pageWords(number) {
+    return esc(lang() === 'ko' ? number + t('page') : t('page') + ' ' + number);
+  }
+  function readerArrow(shift, label, disabled) {
+    return '<button type="button" data-cs-shift="' + shift + '" title="' + label + '" aria-label="' + label + '"' +
+      (disabled ? ' disabled' : '') + '>' + icon('chevron-right') + '<span>' + label + '</span></button>';
+  }
+  function pagePdf(source, number) {
+    return '<a class="cs-pdf-link" href="' + esc(source.file) + '#page=' + number + '" target="_blank" rel="noopener noreferrer" aria-label="PDF · ' +
+      esc(t('original')) + ' · ' + pageWords(number) + '">PDF' + icon('external-link') + '</a>';
+  }
+  function displayPage(number, shift) {
+    var page = reading.pages[number - 1], source = reading.source;
+    if (!page) return;
+    reading.current = number;
+    var anchor = number === reading.start && reading.passage;
+    var offset = anchor ? page.text.indexOf(anchor) : -1;
+    var prev = readerLabel('readerPrevious', '이전 쪽', 'Previous page');
+    var next = readerLabel('readerNext', '다음 쪽', 'Next page');
+    dialog.querySelector('.cs-page-nav').innerHTML = readerArrow(-1, prev, number <= 1) +
+      '<bdi dir="ltr">' + number + ' / ' + source.pages + '</bdi>' +
+      readerArrow(1, next, number >= source.pages) + pagePdf(source, number);
+    var prefix = offset > 0 ? '<button type="button" aria-expanded="false" aria-controls="csPagePrefix">' +
+      readerLabel('readerPrefix', '이 쪽의 앞부분', 'Earlier text on this page') + '</button>' : '';
+    // For almost every page the extracted heading is the opening line. Give
+    // that exact line a heading role instead of repeating it above the text.
+    var heading = offset >= 0 ? anchor : page.heading;
+    var pos = offset >= 0 ? offset : (page.text.startsWith(heading) ? 0 : -1);
+    var headingTag = offset >= 0 ? 'mark' : 'strong';
+    var text = pos < 0 ? esc(page.text) :
+      (prefix ? '<span id="csPagePrefix" hidden>' + esc(page.text.slice(0, pos)) + '</span>' : '') +
+      '<' + headingTag + ' role="heading" aria-level="2" id="civicPageTitle">' + esc(heading) + '</' + headingTag + '>' +
+      esc(page.text.slice(pos + heading.length));
+    var view = dialog.querySelector('.cs-page-body');
+    view.removeAttribute('aria-busy');
+    view.innerHTML = '<div class="cs-dialog-head"><p id="csPageSource"><bdi lang="ko" dir="ltr">' + esc(source.title) +
+      '</bdi><bdi dir="ltr">' + esc(source.date) + '</bdi><span class="cs-sr">' + pageWords(number) + '</span></p>' +
+      (pos < 0 ? '<h2 lang="ko" dir="ltr" id="civicPageTitle">' + esc(heading) + '</h2>' : '') +
+      '</div><p class="cs-caveat">' + esc(t('review')) + '. ' + esc(t('caveat')) + '</p>' +
+      prefix + '<pre lang="ko" dir="ltr">' + text + '</pre>';
+    dialog.setAttribute('aria-labelledby', 'csPageSource civicPageTitle');
+    view.scrollTop = 0;
+    // Preserve the keyboard position on a page turn, including the two ends.
+    if (shift) {
+      var button = dialog.querySelector('[data-cs-shift="' + shift + '"]:enabled') ||
+        dialog.querySelector('[data-cs-shift]:enabled');
+      (button || dialog.querySelector('[data-cs-close]')).focus({ preventScroll: true });
+    }
+    dialog.querySelector('[role="status"]').textContent = pageWords(number) + ' · ' + heading;
+  }
+  function showPage(index, origin) {
+    var hit = hits[index];
+    if (hit) openPage(hit.source.id, hit.page.page, origin);
+  }
+  function readerAction(event) {
+    var button = event.target.closest('button');
+    if (!reading || !button) return;
+    if (button.hasAttribute('data-cs-shift') && reading.pages) {
+      var shift = Number(button.dataset.csShift);
+      if (shift === -1 || shift === 1) displayPage(reading.current + shift, shift);
+    } else if (button.getAttribute('aria-controls') === 'csPagePrefix') {
+      var prefix = dialog.querySelector('#csPagePrefix');
+      prefix.hidden = !prefix.hidden;
+      button.setAttribute('aria-expanded', String(!prefix.hidden));
+    } else if (button.hasAttribute('data-cs-read-again')) {
+      openPage(reading.id, reading.start, dialogReturn);
+    }
+  }
+  // Page-level evidence bridge for other modules (status guidance).
+  function sourcePage(sourceId, pageNo, reader) {
     var n = Number(pageNo);
     return loadCatalog().then(function (sources) {
       var source = sources.find(function (s) { return s.id === sourceId; });
       if (!source || !Number.isInteger(n) || n < 1 || n > source.pages) return null;
-      return pagesFor(source).then(function (pages) { return { source: source, page: pages[n - 1] }; });
+      if (reader) reader.source = source;
+      return pagesFor(source).then(function (pages) {
+        if (reader) reader.pages = pages;
+        return { source: source, page: pages[n - 1] };
+      });
     });
   }
-  var opening = 0;
   function openPage(sourceId, pageNo, origin) {
-    var id = ++opening;
-    return sourcePage(sourceId, pageNo).then(function (hit) {
-      if (hit && id === opening && (!origin || origin.isConnected)) showHit(hit, origin);
-    }).catch(function () { /* the PDF link beside the button remains available */ });
+    var n = Number(pageNo);
+    if (!dialog || !Number.isInteger(n) || n < 1 || !/^[a-z0-9_]+$/.test(sourceId) ||
+        (origin && !origin.isConnected)) return Promise.resolve();
+    var request = { id: sourceId, start: n };
+    if (origin?.dataset?.sgSource === sourceId && Number(origin.dataset.sgPage) === n) {
+      request.passage = origin.dataset.sgPassage;
+    }
+    reading = request;
+    dialogReturn = origin;
+    dialog.setAttribute('aria-labelledby', 'civicPageTitle');
+    dialog.innerHTML = '<div class="cs-page-bar"><div class="cs-page-nav"></div><button type="button" autofocus data-cs-close aria-label="' +
+      esc(t('close')) + '">' + icon('x') + '</button></div><span role="status" class="cs-sr"></span>' +
+      '<div class="cs-page-body" role="region" aria-labelledby="civicPageTitle" tabindex="0" aria-busy="true"><h2 id="civicPageTitle">' +
+      esc(t('loading')) + '</h2></div>';
+    if (!dialog.open) dialog.showModal();
+    else dialog.querySelector('[data-cs-close]').focus({ preventScroll: true });
+    function failed() {
+      if (reading !== request || !dialog.open) return;
+      var view = dialog.querySelector('.cs-page-body');
+      view.removeAttribute('aria-busy');
+      view.innerHTML = '<h2 id="civicPageTitle" role="alert">' + esc(t('error')) + '</h2><div class="cs-page-retry">' +
+        '<button type="button" data-cs-read-again>' + esc(t('retry')) + '</button>' +
+        (request.source ? pagePdf(request.source, n) : sourceLinks()) + '</div>';
+    }
+    return sourcePage(sourceId, n, request).then(function (hit) {
+      if (reading !== request || !dialog.open) return;
+      if (hit) displayPage(n);
+      else failed();
+    }, failed);
   }
   // Inline previews fetch only the cited edition, without normalizing a search index.
   function pageRow(sourceId, pageNo) {
@@ -1790,7 +1887,10 @@
     raw.append(panel); rawSummary(null);
     placeRaw();
     dialog = document.createElement('dialog'); dialog.id = 'civicPageDialog'; dialog.setAttribute('aria-labelledby', 'civicPageTitle'); document.body.append(dialog);
+    dialog.addEventListener('click', readerAction);
     dialog.addEventListener('close', function () {
+      if (dialog.open) return;
+      reading = null;
       if (dialogReturn && dialogReturn.isConnected) dialogReturn.focus({ preventScroll: true });
       dialogReturn = null;
     });

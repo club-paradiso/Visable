@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "Cuti karena alasan pribadi atau nilai rendah membatasi perpanjangan. Periksa pengecualian untuk sakit atau kecelakaan serta batasan kelas malam dan akhir pekan.",
   "studyCompare": "Masa tinggal menurut program",
   "studyAllDetails": "Bandingkan masa tinggal semua program",
-  "studyPeriodSource": "Panduan izin tinggal, hlm. 42–43"
+  "studyPeriodSource": "Panduan izin tinggal, hlm. 42–43",
+  "readerPrevious": "Halaman sebelumnya",
+  "readerNext": "Halaman berikutnya",
+  "readerPrefix": "Bagian awal halaman ini"
 }

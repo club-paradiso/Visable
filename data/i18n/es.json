@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "Interrumpir los estudios por motivos personales o notas insuficientes limita la prórroga. Consulta las excepciones por enfermedad o accidente y las restricciones a las clases nocturnas y de fin de semana.",
   "studyCompare": "Duración según el programa",
   "studyAllDetails": "Comparar los plazos de estancia por programa",
-  "studyPeriodSource": "Manual de estancia, págs. 42–43"
+  "studyPeriodSource": "Manual de estancia, págs. 42–43",
+  "readerPrevious": "Página anterior",
+  "readerNext": "Página siguiente",
+  "readerPrefix": "Inicio de esta página"
 }

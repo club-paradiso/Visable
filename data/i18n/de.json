@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "Ein Urlaubssemester aus persönlichen Gründen oder wegen schwacher Leistungen schränkt die Verlängerung ein. Prüfen Sie Ausnahmen bei Krankheit und Unfall sowie die Regeln für Abend- und Wochenendkurse.",
   "studyCompare": "Dauer je Studienart",
   "studyAllDetails": "Aufenthaltsdauer aller Studienarten vergleichen",
-  "studyPeriodSource": "Aufenthaltshandbuch, S. 42–43"
+  "studyPeriodSource": "Aufenthaltshandbuch, S. 42–43",
+  "readerPrevious": "Vorherige Seite",
+  "readerNext": "Nächste Seite",
+  "readerPrefix": "Anfang dieser Seite"
 }

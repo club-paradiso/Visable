@@ -2064,5 +2064,8 @@
   "studyLeaveLimits": "May limitasyon sa pagpapalawig kapag nag-leave dahil sa personal na dahilan o mababang marka. Tingnan ang mga eksepsiyon sa sakit o aksidente at ang mga limitasyon sa klase sa gabi o weekend.",
   "studyCompare": "Tagal ng pananatili ayon sa kurso",
   "studyAllDetails": "Ihambing ang tagal ng pananatili para sa lahat ng kurso",
-  "studyPeriodSource": "Gabay sa pananatili, p. 42–43"
+  "studyPeriodSource": "Gabay sa pananatili, p. 42–43",
+  "readerPrevious": "Nakaraang pahina",
+  "readerNext": "Susunod na pahina",
+  "readerPrefix": "Unang bahagi ng pahinang ito"
 }
