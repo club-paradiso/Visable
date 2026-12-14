@@ -708,7 +708,9 @@ function officeCallout(entry) {
 function getProcedureTitle(proc, optLang) {
   var lang = optLang || state.lang || (window.VisableI18n ? window.VisableI18n.getLocale() : 'ko');
   var c=window.VisableChecklistText?.(lang);
+  // Keep everyday choices in the picker and formal procedure names in the full index.
   if (lang==='en' && proc==='extension') return 'Extension of Stay';
+  if (lang==='en' && proc==='change') return 'Change of Status';
   if (c) return proc==='registration'?c.registration+' / '+c.f4:c[proc];
   if (window.VisableI18n && window.VisableI18n.getProcedureName) {
     return window.VisableI18n.getProcedureName(proc, lang);

@@ -59,23 +59,23 @@
     },
   );
   add('footer quotaText composerHint', {
-    ko: '공개 법령과 매뉴얼을 바탕으로 한 참고 안내입니다. 법률 상담이나 신청 대행은 제공하지 않습니다. 최종 확인은 관할 출입국기관, HiKorea 또는 자격을 갖춘 전문가에게 문의하세요.|오늘 {n}회 남음|Enter 전송 · Shift+Enter 줄바꿈',
-    en: 'Waymaker offers information based on public laws and manuals. It does not give legal advice or file applications. Confirm details with the immigration office, HiKorea or a qualified professional.|{n} left today|Enter to send · Shift+Enter for a new line',
+    ko: '이 서비스는 공개 법령·매뉴얼을 바탕으로 한 참고용 정보 제공 도구이며, 법적 상담이나 민원 대행이 아닙니다. 답변은 법적 효력이 없으며, 최종 판단은 HiKorea·1345·관할 출입국기관에서 확인하세요. 개별 상담은 자격을 갖춘 전문가에게 문의하세요.|오늘 {n}회 남음|Enter 전송 · Shift+Enter 줄바꿈',
+    en: 'Waymaker offers information based on public laws and manuals. It does not give legal advice or file applications. Confirm details with the immigration office, HiKorea, 1345 or a qualified professional.|{n} left today|Enter to send · Shift+Enter for a new line',
     'zh-CN':
-      '指南依据公开法令和手册，仅供参考，不提供法律咨询或代办服务。请向管辖出入境机关、HiKorea 或合资格的专业人士核实。|今日剩余 {n} 次|Enter 发送 · Shift+Enter 换行',
+      '指南依据公开法令和手册，仅供参考，不提供法律咨询或代办服务。请向管辖出入境机关、HiKorea、1345 或合资格的专业人士核实。|今日剩余 {n} 次|Enter 发送 · Shift+Enter 换行',
     'zh-TW':
-      '指南依據公開法令和手冊，僅供參考，不提供法律諮詢或代辦服務。請向管轄出入境機關、HiKorea 或合資格的專業人士核實。|今日剩餘 {n} 次|Enter 傳送 · Shift+Enter 換行',
-    ja: '公開法令とマニュアルに基づく参考情報です。法律相談や申請代行は行いません。管轄の出入国機関、HiKorea または有資格の専門家に確認してください。|本日あと {n} 回|Enter で送信 · Shift+Enter で改行',
-    vi: 'Thông tin tham khảo dựa trên luật và sổ tay công khai. Waymaker không tư vấn pháp lý hoặc nộp hồ sơ thay bạn. Hãy xác nhận với cơ quan xuất nhập cảnh, HiKorea hoặc chuyên gia có chuyên môn.|Hôm nay còn {n} lượt|Enter để gửi · Shift+Enter để xuống dòng',
-    id: 'Informasi ini merujuk pada peraturan dan panduan publik. Waymaker tidak memberikan nasihat hukum atau mengajukan permohonan. Konfirmasikan ke kantor imigrasi, HiKorea, atau tenaga ahli yang berwenang.|Sisa {n} hari ini|Enter untuk kirim · Shift+Enter untuk baris baru',
-    tl: 'Batay sa mga pampublikong batas at manwal ang impormasyon. Walang serbisyong legal o paghahain ng aplikasyon dito. Tiyakin sa tanggapan ng imigrasyon, HiKorea o isang kwalipikadong propesyonal.|{n} pa ngayong araw|Enter para ipadala · Shift+Enter para sa bagong linya',
-    ru: 'Справочная информация по открытым законам и руководствам. Waymaker не оказывает юридические услуги и не подаёт заявления. Уточняйте детали в миграционной службе, HiKorea или у квалифицированного специалиста.|Сегодня осталось {n}|Enter — отправить · Shift+Enter — новая строка',
-    fr: 'Indications fondées sur des lois et manuels publics. Waymaker ne donne pas de conseil juridique et ne dépose pas de dossier. Vérifiez auprès du service d’immigration, de HiKorea ou d’un professionnel qualifié.|Encore {n} aujourd’hui|Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne',
-    es: 'Información basada en leyes y manuales públicos. Waymaker no presta asesoría jurídica ni presenta solicitudes. Confirma los detalles con la oficina de inmigración, HiKorea o un profesional cualificado.|Quedan {n} hoy|Intro para enviar · Mayús+Intro para otra línea',
-    ar: 'معلومات إرشادية من القوانين والأدلة العامة. لا يقدم Waymaker استشارات قانونية ولا يقدّم الطلبات نيابةً عنك. تحقق من مكتب الهجرة المختص أو HiKorea أو خبير مؤهل.|المتبقي اليوم {n}|Enter للإرسال · Shift+Enter لسطر جديد',
-    de: 'Hinweise nach öffentlichen Gesetzen und Handbüchern. Waymaker bietet weder Rechtsberatung noch Antragsvertretung. Fragen Sie bei der Ausländerbehörde, bei HiKorea oder einer qualifizierten Fachkraft nach.|Heute noch {n}|Enter zum Senden · Umschalt+Enter für eine neue Zeile',
-    tr: 'Bilgiler halka açık yasa ve kılavuzlara dayanır. Waymaker hukuki danışmanlık vermez veya adınıza başvuru yapmaz. Göçmenlik ofisi, HiKorea ya da yetkili bir uzmanla teyit edin.|Bugün {n} kaldı|Göndermek için Enter · Yeni satır için Shift+Enter',
-    uk: 'Довідкова інформація за відкритими законами й посібниками. Waymaker не надає юридичних консультацій і не подає заяв. Уточніть відомості в міграційній службі, HiKorea або у кваліфікованого фахівця.|Сьогодні залишилося {n}|Enter — надіслати · Shift+Enter — новий рядок',
+      '指南依據公開法令和手冊，僅供參考，不提供法律諮詢或代辦服務。請向管轄出入境機關、HiKorea、1345 或合資格的專業人士核實。|今日剩餘 {n} 次|Enter 傳送 · Shift+Enter 換行',
+    ja: '公開法令とマニュアルに基づく参考情報です。法律相談や申請代行は行いません。管轄の出入国機関、HiKorea、1345 または有資格の専門家に確認してください。|本日あと {n} 回|Enter で送信 · Shift+Enter で改行',
+    vi: 'Thông tin tham khảo dựa trên luật và sổ tay công khai. Waymaker không tư vấn pháp lý hoặc nộp hồ sơ thay bạn. Hãy xác nhận với cơ quan xuất nhập cảnh, HiKorea, 1345 hoặc chuyên gia có chuyên môn.|Hôm nay còn {n} lượt|Enter để gửi · Shift+Enter để xuống dòng',
+    id: 'Informasi ini merujuk pada peraturan dan panduan publik. Waymaker tidak memberikan nasihat hukum atau mengajukan permohonan. Konfirmasikan ke kantor imigrasi, HiKorea, 1345, atau tenaga ahli yang berwenang.|Sisa {n} hari ini|Enter untuk kirim · Shift+Enter untuk baris baru',
+    tl: 'Batay sa mga pampublikong batas at manwal ang impormasyon. Walang serbisyong legal o paghahain ng aplikasyon dito. Tiyakin sa tanggapan ng imigrasyon, HiKorea, 1345 o isang kwalipikadong propesyonal.|{n} pa ngayong araw|Enter para ipadala · Shift+Enter para sa bagong linya',
+    ru: 'Справочная информация по открытым законам и руководствам. Waymaker не оказывает юридические услуги и не подаёт заявления. Уточняйте детали в миграционной службе, HiKorea, 1345 или у квалифицированного специалиста.|Сегодня осталось {n}|Enter — отправить · Shift+Enter — новая строка',
+    fr: 'Indications fondées sur des lois et manuels publics. Waymaker ne donne pas de conseil juridique et ne dépose pas de dossier. Vérifiez auprès du service d’immigration, de HiKorea, du 1345 ou d’un professionnel qualifié.|Encore {n} aujourd’hui|Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne',
+    es: 'Información basada en leyes y manuales públicos. Waymaker no presta asesoría jurídica ni presenta solicitudes. Confirma los detalles con la oficina de inmigración, HiKorea, 1345 o un profesional cualificado.|Quedan {n} hoy|Intro para enviar · Mayús+Intro para otra línea',
+    ar: 'معلومات إرشادية من القوانين والأدلة العامة. لا يقدم Waymaker استشارات قانونية ولا يقدّم الطلبات نيابةً عنك. تحقق من مكتب الهجرة المختص أو HiKorea أو 1345 أو خبير مؤهل.|المتبقي اليوم {n}|Enter للإرسال · Shift+Enter لسطر جديد',
+    de: 'Hinweise nach öffentlichen Gesetzen und Handbüchern. Waymaker bietet weder Rechtsberatung noch Antragsvertretung. Fragen Sie bei der Ausländerbehörde, bei HiKorea, unter 1345 oder einer qualifizierten Fachkraft nach.|Heute noch {n}|Enter zum Senden · Umschalt+Enter für eine neue Zeile',
+    tr: 'Bilgiler halka açık yasa ve kılavuzlara dayanır. Waymaker hukuki danışmanlık vermez veya adınıza başvuru yapmaz. Göçmenlik ofisi, HiKorea, 1345 ya da yetkili bir uzmanla teyit edin.|Bugün {n} kaldı|Göndermek için Enter · Yeni satır için Shift+Enter',
+    uk: 'Довідкова інформація за відкритими законами й посібниками. Waymaker не надає юридичних консультацій і не подає заяв. Уточніть відомості в міграційній службі, HiKorea, 1345 або у кваліфікованого фахівця.|Сьогодні залишилося {n}|Enter — надіслати · Shift+Enter — новий рядок',
   });
   add('shorten dailyLimit', {
     ko:'질문을 {n}자 이내로 줄여 주세요.|오늘 보낼 수 있는 질문 수에 도달했어요.',

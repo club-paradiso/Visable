@@ -130,6 +130,10 @@ test('locales keep input and language chooser inside viewport', async ({page}) =
   const requests = await setup(page);
   for (const lang of languages) {
     await page.goto('/ai.html?lang=' + lang, {waitUntil:'domcontentloaded'});
+    const channel = page.locator('#referenceDisclaimer a[href="tel:1345"]');
+    await expect(channel, lang).toBeVisible();
+    await expect(channel, lang).toHaveText('1345');
+    await expect(page.locator('#referenceDisclaimer'), lang).toContainText('HiKorea');
     await page.fill('#aiQ','D-10-T vs E-7-91FTA, 체류지 변경');
     await expect(page.locator('#wmAnswerLanguage')).toHaveValue(lang);
     await expect(page.locator('#wmContextStatus')).toHaveText('D-10-T · E-7-91FTA');

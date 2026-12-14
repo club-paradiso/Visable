@@ -405,7 +405,7 @@ function renderJobcodeCard(row, query, terms, opts = {}) {
     const koName = jcName(row);
     const koLine = name !== koName ? `<div class="jc2-card-name-ko" lang="ko">${escapeHtml(koName)}</div>` : '';
     return `<div class="jc2-card${isLeaf ? ' jc2-card--leaf' : ''}" role="group" aria-label="${escapeHtml(code)} · ${escapeHtml(name)}" data-type="${type}" data-code="${escapeHtml(code)}">
-        <div class="jc2-card-top"><span class="jc2-code" dir="ltr">${opts.exact ? (type === 'occupation' ? 'KSCO8 · ' : 'KSIC11 · ') : ''}${escapeHtml(code)}</span>${badge}${confChip}</div>
+        <div class="jc2-card-top"><span class="jc2-code" dir="ltr">${opts.exact ? (type === 'occupation' ? 'KSCO8 · ' : 'KSIC11 · ') : ''}<bdi>${escapeHtml(code)}</bdi></span>${badge}${confChip}</div>
         <div class="jc2-card-name" id="${escapeHtml(labelId)}">${hl(name, terms || [])}</div>${koLine}
         ${why}${details}
         <button type="button" class="jc2-select${isSel ? ' is-sel' : ''}" data-action="select-jobcode" aria-describedby="${escapeHtml(labelId)}" data-type="${type}" data-code="${escapeHtml(code)}" aria-pressed="${isSel}">${jcSelectLabel(isSel)}</button>

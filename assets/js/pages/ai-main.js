@@ -870,7 +870,7 @@
         // Single source of truth for the footer/disclaimer text in four languages
         // (Part E i18n fix). Official Korean institution names stay in Korean.
         const SHELL_FOOTER_DISCLAIMER = {
-            ko: '이 서비스는 공개 법령·매뉴얼을 바탕으로 한 참고용 정보 제공 도구이며, 법적 상담이나 민원 대행이 아닙니다. 최종 판단은 출입국·외국인청, 하이코리아, 또는 자격 있는 전문가에게 확인하세요.',
+            ko: document.getElementById('referenceDisclaimer')?.textContent || '',
             en: 'Waymaker provides public law/manual-based reference information and is not legal advice or a filing service. Confirm final decisions with the competent immigration office, HiKorea, 1345, or a qualified professional.',
             zh: 'Waymaker 提供基于公开法令与手册的参考信息，并非法律咨询或代办服务。最终决定请向管辖出入境·外国人机构、HiKorea、1345 或有资质的专业人士确认。',
             zhHant: 'Waymaker 提供基於公開法令與手冊的參考資訊，並非法律諮詢或代辦服務。最終決定請向管轄出入境·外國人機構、HiKorea、1345 或具資格的專業人士確認。'
@@ -968,7 +968,18 @@
         function applyShellLanguage(lang) {
             const set = (id, key, html) => { const el = document.getElementById(id); if (!el) return; const v = tt(lang, SHELL_CHROME[key]); if (html) el.innerHTML = v; else el.textContent = v; };
             const footer = document.getElementById('referenceDisclaimer');
-            if (footer) footer.textContent = tt(lang, SHELL_FOOTER_DISCLAIMER);
+            if (footer) {
+                const text = tt(lang, SHELL_FOOTER_DISCLAIMER);
+                const number = text.indexOf('1345');
+                if (number < 0) footer.textContent = text;
+                else {
+                    const phone = document.createElement('a');
+                    phone.href = 'tel:1345';
+                    phone.dir = 'ltr';
+                    phone.textContent = '1345';
+                    footer.replaceChildren(text.slice(0, number), phone, text.slice(number + 4));
+                }
+            }
             set('systemStatus', 'systemStatus');
             const sub = document.querySelector('.ai-title-sub'); if (sub) sub.textContent = tt(lang, SHELL_CHROME.titleSub);
             const refChip = document.querySelector('.ai-ref-chip'); if (refChip) refChip.textContent = tt(lang, SHELL_CHROME.refChip);
