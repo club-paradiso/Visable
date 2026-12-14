@@ -4,11 +4,11 @@
   // ── State ──────────────────────────────────────────────────────────────
   var LANG_KEY = 'paradiso:language';
   var BRIGHT_KEY = 'paradiso:brightness';
-  var SUPPORTED = ['ko', 'en', 'zh-CN', 'zh-TW'];
-  // Full canonical site locale cycle, in index.html LANGUAGE_OPTIONS order. The
-  // toggle must advance through EVERY site locale so a click from a globally
-  // stored ja/vi/etc. lands on the genuine next locale instead of overwriting
-  // the shared paradiso:language key with a coerced ko/en/zh value.
+  // Keep the site-wide order and selection even when the local guide is offline.
+  var translations = window.VisableNationalityGuide;
+  var translated = null;
+  var languageVersion = 0;
+  var releaseInitialLanguage = null;
   var LANG_ORDER = ['ko', 'en', 'zh-CN', 'zh-TW', 'ja', 'vi', 'tl', 'id', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
   var LANG_SHORT = {
     ko: 'KO', en: 'EN', 'zh-CN': '简', 'zh-TW': '繁', ja: '日', vi: 'VI',
@@ -19,18 +19,14 @@
     vi: 'Tiếng Việt', tl: 'Tagalog', id: 'Bahasa Indonesia', ru: 'Русский', fr: 'Français',
     es: 'Español', ar: 'العربية', de: 'Deutsch', tr: 'Türkçe', uk: 'Українська'
   };
-  // Locales this page renders natively (content JSON carries ko/en/zh-CN; zh-TW is
-  // a display layer over zh-CN). A selected locale outside this set stays selected
-  // but renders via the ko fallback in pick(), flagged by the note — never coerced.
-  var LANG_TRANSLATED = { ko: true, en: true, 'zh-CN': true, 'zh-TW': true };
-  // Content locale that actually drives pick(): untranslated selections render ko.
+  // Existing source editions stay intact. Only whole Korean display strings
+  // can be looked up. Procedure values and route keys never pass through pick().
   function contentLocaleFor(sel) {
     if (sel === 'zh-TW' || sel === 'zh-CN') return 'zh-CN';
     if (sel === 'en') return 'en';
     return 'ko';
   }
-  // Traditional Chinese is a display layer over zh-CN content (zh-traditional.js).
-  // `lang` is the content locale; `tradTW` activates the converter.
+  // Legacy Traditional Chinese conversion is retained for unavailable packs.
   var selectedLocale = initialSelection();
   var tradTW = (selectedLocale === 'zh-TW');
   var lang = contentLocaleFor(selectedLocale);
@@ -69,6 +65,10 @@
     if (node == null) return '';
     if (typeof node === 'string') return node;
     if (typeof node === 'object') {
+      if (translated && node.ko != null) {
+        var label = translated(node.ko);
+        if (label) return label;
+      }
       if (node[lang] != null) return node[lang];
       if (node.ko != null) return node.ko;
       if (node.en != null) return node.en;
@@ -102,17 +102,17 @@
   }
 
   // ── Static text binding: elements carry a dotted content path attribute ──
-  function applyStatic() {
-    document.documentElement.lang = selectedLocale;
-    // Keep the language of the evidence explicit even when the service menu
-    // can offer more locales than the editorial text.
-    var edition = tradTW ? 'zh-TW' : lang;
-    document.querySelectorAll('main,footer,.nh-modal-overlay').forEach(function (node) { node.lang=edition; });
+  function sourceEdition() {
+    return translated || tradTW ? selectedLocale : lang;
+  }
+  // The title, navigation and task links do not depend on the large guide.
+  // Only activate the questionnaires once the original data is available.
+  function renderEntry() {
     document.querySelectorAll('[data-nh]').forEach(function (node) {
       node.textContent=copy()[node.dataset.nh] || window.VisableJourneyText(selectedLocale)[node.dataset.nh];
       node.lang=selectedLocale;
       node.dir='auto';
-      if (node.tagName==='BUTTON') node.disabled=false;
+      if (node.tagName==='BUTTON') node.disabled=!content;
     });
     document.title=copy().title + ' | New Home · Visable';
     var taskLink=document.getElementById('nhPrepare');
@@ -122,14 +122,35 @@
       taskLink.lang=selectedLocale;
       window.VisablePreparationTransfer?.bind(taskLink);
     }
-    applyTradLayer(tradTW);
+  }
+  function applyStatic() {
+    document.documentElement.lang = selectedLocale;
+    // Keep the language of the evidence explicit even when the service menu
+    // can offer more locales than the editorial text.
+    var edition = sourceEdition();
+    document.documentElement.dir = selectedLocale === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('main,footer,.nh-modal-overlay').forEach(function (node) {
+      node.lang = edition;
+      node.dir = edition === 'ar' ? 'rtl' : 'ltr';
+    });
+    document.querySelector('.skip-link').textContent = pick({ko:'본문 바로가기',en:'Skip to content','zh-CN':'跳至正文'});
+    document.getElementById('journeySteps').setAttribute('aria-label',
+      pick({ko:'정착 여정 단계',en:'Steps to settling in','zh-CN':'定居历程'}));
+    renderEntry();
+    applyTradLayer(tradTW && !translated);
     document.querySelectorAll('[data-c]').forEach(function (node) {
       var val = resolve(content, node.getAttribute('data-c'));
       if (val != null) node.textContent = pick(val);
     });
     var jump = document.getElementById('nhJump');
     jump.setAttribute('aria-label',copy().sections);
-    jump.replaceChildren(new Option(copy().sections,''));
+    // A non-selectable caption lets someone choose the same section
+    // again to return to its start after a long checklist.
+    var here = document.querySelector('.nh-section-nav a[aria-current="true"]');
+    var caption = new Option(here?.textContent || copy().sections, '', true, true);
+    caption.hidden = true;
+    caption.disabled = true;
+    jump.replaceChildren(caption);
     document.querySelectorAll('.nh-section-nav a').forEach(function (link) {
       jump.add(new Option(link.textContent,link.hash.slice(1)));
     });
@@ -141,8 +162,10 @@
         if (location.hash==='#'+jump.value) scrollTo(jump.value);
         else location.hash=jump.value;
       }
-      jump.value='';
+      jump.selectedIndex=0;
     };
+    var languageLabel = pick({ ko: '언어 선택', en: 'Choose language', 'zh-CN': '选择语言' });
+    document.getElementById('nhLangMenu').setAttribute('aria-label', languageLabel);
     var langBtn = document.getElementById('langBtn');
     // Show the CURRENT selected locale, not the fallback content locale.
     if (langBtn) {
@@ -150,17 +173,14 @@
       langBtn.innerHTML = '<span class="nh-lang-code" aria-hidden="true">' + esc(LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + '</span> ' +
         '<span class="nh-lang-name">' + esc(LANG_LABEL[selectedLocale] || selectedLocale) + '</span>';
       langBtn.setAttribute('data-s2t', 'off');
-      langBtn.setAttribute('aria-label', pick({ ko: '언어 선택', en: 'Choose language', 'zh-CN': '选择语言' }) + ' · ' + (LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + ' ' + (LANG_LABEL[selectedLocale] || selectedLocale));
+      langBtn.setAttribute('aria-label', languageLabel + ' · ' + (LANG_SHORT[selectedLocale] || LANG_SHORT.ko) + ' ' + (LANG_LABEL[selectedLocale] || selectedLocale));
     }
-    renderLangMenu();
+    if (document.getElementById('nhLangMenu').classList.contains('open')) renderLangMenu();
     updateLangNote(selectedLocale);
     // Locale-aware accessibility labels. These are attributes, so applyStatic's
     // [data-c] textContent pass does not reach them — they must be swapped here so
     // English-mode screen-reader users do not hear Korean labels.
-    var a11y = {
-      brightBtn: { ko: '밝기 전환', en: 'Toggle brightness' },
-      close: { ko: '닫기', en: 'Close' }
-    };
+    var a11y = { brightBtn: content.ui.brightnessToggle, close: content.ui.modalClose };
     var brightBtnEl = document.getElementById('brightBtn');
     if (brightBtnEl) brightBtnEl.setAttribute('aria-label', pick(a11y.brightBtn));
     document.querySelectorAll('[data-action="close-modal"]').forEach(function (n) {
@@ -261,6 +281,12 @@
     return Array.isArray(a) ? a : [];
   }
   function srcTitle(s) { return (lang === 'en' && s.titleEn) ? s.titleEn : s.title; }
+  function registryTitle(s) {
+    return ' lang="' + (lang === 'en' && s.titleEn ? 'en' : 'ko') + '" dir="ltr"';
+  }
+  function registryText(value) {
+    return '<bdi dir="ltr" lang="' + (lang === 'en' ? 'en' : 'ko') + '">' + esc(value) + '</bdi>';
+  }
   function sourceById(id) { return srcMap[id]; }
   function sourceClassLabel(s) {
     var labels = content && content.ui && content.ui.sourceClassLabels;
@@ -271,11 +297,14 @@
     var chips = ids.map(function (id) {
       var s = srcMap[id];
       if (!s) return '';
-      return '<a class="nh-src-chip" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(srcTitle(s)) + '</a>';
+      return '<a class="nh-src-chip"' + registryTitle(s) + ' href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(srcTitle(s)) + '</a>';
     }).join('');
     return '<div class="nh-src-chips">' + chips + '</div>';
   }
 
+  function lawNote(key) {
+    return translations?.reference(key, pick, pick(content.ui.sourceEffectiveLabel), sourceEdition());
+  }
   function richPathCardHtml(p) {
     var li = function (s) { return '<li>' + esc(s) + '</li>'; };
     var kc = fldArr(p, 'keyChecks').map(li).join('');
@@ -310,12 +339,53 @@
       '</div></div>' +
       '</div>';
   }
-  function wirePathCards(container) {
+  // Let readers compare exactly the same path in Korean without losing
+  // their place, changing language or creating a second set of checkboxes.
+  function compareGuide(host, build) {
+    if (!host || sourceEdition() === 'ko') return;
+    var details = el('details', 'nh-original');
+    var label = pick({ko:'한국어 안내 보기',en:'Read the Korean guide','zh-CN':'查看韩文说明'});
+    details.appendChild(el('summary', null, esc(label)));
+    details.addEventListener('toggle', function () {
+      if (!details.open || details.childElementCount > 1) return;
+      var original = el('div');
+      original.lang = 'ko';
+      original.dir = 'ltr';
+      original.setAttribute('data-s2t', 'off');
+      build(original);
+      details.appendChild(original);
+    });
+    host.after(details);
+  }
+
+  function originalPath(original, path) {
+    function section(title, rows) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      var list = el('ul');
+      rows.forEach(function (line) { list.appendChild(el('li', null, esc(line))); });
+      original.append(el('h5', null, esc(title)), list);
+    }
+    original.append(el('strong', null, esc(path.titleKo)), el('p', null, esc(path.summaryKo)));
+    section(content.ui.whoLabel.ko, [path.whoKo]);
+    section(content.ui.keyChecksLabel.ko, path.keyChecks?.ko);
+    section('이럴 때는 관할기관에 확인하세요', path.riskFlags?.ko);
+    section(content.ui.evidenceLabel.ko, path.requiredEvidenceGroups?.ko);
+    section(content.ui.nextStepsLabel.ko, path.nextSteps?.ko);
+    original.appendChild(el('p', null, esc(path.cautionKo)));
+  }
+
+  function wirePathCards(container, coveredPath) {
     container.querySelectorAll('.nh-path-head').forEach(function (head) {
       var card = head.closest('.nh-path-card');
       var group = card.querySelector('.nh-evidence');
       var path=pathById(card.dataset.path);
       if (group && path) {
+        if ((container.id !== 'detailBody' || path.id==='family') && path.id !== coveredPath) {
+          var note = lawNote(path.id);
+          if (note) card.querySelector('.nh-path-detail').prepend(note);
+        }
+        if (fld(path,'summary') !== path.summaryKo)
+          compareGuide(card.querySelector('.nh-path-caution'), function (original) { originalPath(original, path); });
         fldArr(path,'requiredEvidenceGroups').forEach(function(label,index){
           group.append(reviewItem('evidence.'+path.id+'.'+index,label));
         });
@@ -343,8 +413,8 @@
     html += '</div>';
     var helps = (pick(k.helps) || []).map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('');
     var nots = (pick(k.notClaims) || []).map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('');
-    var helpsTitle = lang === 'zh-CN' ? 'New Home 能帮的' : lang === 'en' ? 'What New Home helps with' : 'New Home이 돕는 것';
-    var notsTitle = lang === 'zh-CN' ? 'New Home 不会断定的' : lang === 'en' ? "What New Home won't claim" : 'New Home이 단정하지 않는 것';
+    var helpsTitle = pick({ko:'New Home이 돕는 것',en:'What New Home helps with','zh-CN':'New Home 能帮的'});
+    var notsTitle = pick({ko:'New Home이 단정하지 않는 것',en:"What New Home won't claim",'zh-CN':'New Home 不会断定的'});
     html += '<div class="nh-cols">' +
       '<div class="nh-pill-card"><h4>' + esc(helpsTitle) + '</h4><ul class="nh-pill-list yes">' + helps + '</ul></div>' +
       '<div class="nh-pill-card"><h4>' + esc(notsTitle) + '</h4><ul class="nh-pill-list no">' + nots + '</ul></div>' +
@@ -405,6 +475,10 @@
       row.append(reviewItem('after.'+g.id,pick(g.label)),el('div','nh-check-body',
         '<span>' + esc(pick(g.explain)) + ' · ' + esc(pick(g.prepare)) + caution + '</span>' +
         srcChipsHtml(g.sourceIds)));
+      if (g.id === 'gazette' || g.id === 'foreign-nat') {
+        var note = lawNote(g.id);
+        if (note) row.querySelector('.nh-check-body').append(note);
+      }
       list.append(row);
     });
     trackReview(document.getElementById('nhAfterProgress'),list);
@@ -414,18 +488,18 @@
     var grid = document.getElementById('hubGrid');
     grid.innerHTML = '';
     grid.className = '';
-    var order = [];
-    var byGroup = {};
+    // Group by stable source key, even if two captions look the same.
+    var byGroup = new Map();
     content.hub.items.forEach(function (it) {
-      var g = lang === 'en' ? (it.groupEn || 'Other') : (it.groupKo || '기타');
-      if (!byGroup[g]) { byGroup[g] = []; order.push(g); }
-      byGroup[g].push(it);
+      var key = it.groupKo || '기타';
+      if (!byGroup.has(key)) byGroup.set(key, []);
+      byGroup.get(key).push(it);
     });
-    order.forEach(function (g) {
+    byGroup.forEach(function (items, key) {
       var section = el('div', 'nh-hub-group');
-      section.appendChild(el('p', 'nh-hub-group-title', esc(g)));
+      section.appendChild(el('p', 'nh-hub-group-title', esc(fld(items[0],'group') || key)));
       var cards = el('div', 'nh-hub-grid');
-      byGroup[g].forEach(function (it) {
+      items.forEach(function (it) {
         var b = el('button', 'nh-hub-item');
         b.type = 'button';
         b.setAttribute('data-action', 'open-hub');
@@ -464,20 +538,20 @@
         var scope = (lang === 'en' ? s.scopeEn : s.scopeKo) || '';
         var jurisdiction = (lang === 'en' ? s.jurisdictionEn : s.jurisdictionKo) || '';
         var meta = [];
-        if (s.publisher) meta.push(esc(s.publisher));
-        if (jurisdiction) meta.push(esc(jurisdiction));
+        if (s.publisher) meta.push('<bdi dir="auto">' + esc(s.publisher) + '</bdi>');
+        if (jurisdiction) meta.push(registryText(jurisdiction));
         if (s.sourceDate) meta.push(esc(pick(content.ui.sourceDateLabel)) + ' ' + esc(s.sourceDate));
         if (s.lastUpdated) meta.push(esc(pick(content.ui.sourceUpdatedLabel)) + ' ' + esc(s.lastUpdated));
         if (s.effectiveDate) meta.push(esc(pick(content.ui.sourceEffectiveLabel)) + ' ' + esc(s.effectiveDate));
         if (s.accessedAt) meta.push(esc(pick(content.ui.sourceAccessedLabel)) + ' ' + esc(s.accessedAt));
         wrap.appendChild(el('div', 'nh-source-card',
           '<div class="nh-source-card-top">' +
-          '<a class="nh-source-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(historical ? srcTitle(s).split(' - ')[0] : srcTitle(s)) + '</a>' +
+          '<a class="nh-source-link"' + registryTitle(s) + ' href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(historical ? srcTitle(s).split(' - ')[0] : srcTitle(s)) + '</a>' +
           '<span class="nh-source-type">' + esc(sourceClassLabel(s)) + '</span>' + flag + '</div>' +
           (historical && recordedBadge ? '<p class="nh-recorded"><span lang="'+esc(selectedLocale)+'" dir="auto">'+esc(copy().recorded)+'</span> ('+esc(s.accessedAt)+') · <q>'+esc(recordedBadge)+'</q></p>' : '') +
-          (historical ? '<details class="nh-archive"><summary lang="'+esc(selectedLocale)+'" dir="auto">'+esc(copy().recorded)+' · '+esc(s.accessedAt)+'</summary><p>'+esc(srcTitle(s))+'</p>' : '') +
-          (scope ? '<p class="nh-source-scope"><strong>' + esc(pick(content.ui.sourceScopeLabel)) + ':</strong> ' + esc(scope) + '</p>' : '') +
-          (nav ? '<div class="nh-source-nav">' + esc(pick(content.ui.navLabel)) + ': ' + esc(nav) + '</div>' : '') +
+          (historical ? '<details class="nh-archive"><summary lang="'+esc(selectedLocale)+'" dir="auto">'+esc(copy().recorded)+' · '+esc(s.accessedAt)+'</summary><p'+registryTitle(s)+'>'+esc(srcTitle(s))+'</p>' : '') +
+          (scope ? '<p class="nh-source-scope"><strong>' + esc(pick(content.ui.sourceScopeLabel)) + ':</strong> ' + registryText(scope) + '</p>' : '') +
+          (nav ? '<div class="nh-source-nav">' + esc(pick(content.ui.navLabel)) + ': ' + registryText(nav) + '</div>' : '') +
           (meta.length ? '<div class="nh-source-meta">' + meta.map(function (item) { return '<span>' + item + '</span>'; }).join('') + '</div>' : '') +
           (historical ? '</details>' : '')));
       });
@@ -498,13 +572,41 @@
     renderAfter();
     renderHub();
     renderSources();
-    if (activeOverlay && activeRebuild) activeRebuild();
+    // A language file may arrive after opening a sheet. Restore the
+    // launcher that was rebuilt above, not a detached button.
+    if (lastFocus && !lastFocus.isConnected) {
+      var source = lastFocus.dataset;
+      lastFocus = Array.from(document.querySelectorAll('.nh-hub-item,.nh-card')).find(function (button) {
+        return button.dataset.action === source.action && button.dataset.id === source.id &&
+          button.dataset.variant === source.variant;
+      });
+    }
+    if (activeOverlay && activeRebuild) {
+      var expanded = Array.from(activeOverlay.querySelectorAll('.nh-path-card.open')).map(function (card) {
+        return card.dataset.path;
+      });
+      var focus = document.activeElement;
+      activeRebuild();
+      activeOverlay.querySelectorAll('.nh-path-card').forEach(function (card) {
+        if (expanded.includes(card.dataset.path)) {
+          card.classList.add('open');
+          card.querySelector('.nh-path-head').setAttribute('aria-expanded', 'true');
+        }
+      });
+      if (focus?.matches('input[type=radio],input[data-read]')) {
+        var same = Array.from(activeOverlay.querySelectorAll('input')).find(function (input) {
+          return input.name === focus.name && input.value === focus.value &&
+            input.dataset.read === focus.dataset.read;
+        });
+        if (same) same.focus();
+      }
+    }
   }
 
   // ── Modal plumbing ───────────────────────────────────────────────────────
   function focusables(container) {
     return Array.prototype.slice.call(container.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      'button, [href], input, select, textarea, details > summary, [tabindex]:not([tabindex="-1"])'
     )).filter(function (n) { return !n.disabled && n.offsetParent !== null; });
   }
 
@@ -522,6 +624,7 @@
   // the selected path nor any answers belong in history, URLs or storage.
   var background=[];
   var launcher=null;
+  var returningTo=null;
   function openOverlay(id, rebuild) {
     var ov = document.getElementById(id);
     if (!ov) return;
@@ -553,7 +656,8 @@
     document.removeEventListener('keydown',trap);
     background.forEach(function(node){node.inert=false;});
     background=[];
-    if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
+    var trigger = lastFocus;
+    if (trigger?.isConnected) trigger.focus({preventScroll:true});
     lastFocus=null;
     sheet.classList.remove('active');
     sheet.setAttribute('aria-hidden','true');
@@ -561,9 +665,26 @@
     sheet.querySelector('.nh-modal-foot').replaceChildren();
     readinessAnswers={};
     pfAnswers={};
-    if (!keepEntry && history.state?.nhSheet) history.back();
+    if (!keepEntry && history.state?.nhSheet) {
+      returningTo = trigger;
+      history.back();
+    }
   }
-  window.addEventListener('popstate',function(){ if (activeOverlay) closeOverlay(true); });
+  window.addEventListener('popstate',function(){
+    var trigger = activeOverlay ? lastFocus : returningTo;
+    returningTo = null;
+    if (activeOverlay) closeOverlay(true);
+    if (trigger && languageVersion) syncLocaleParam();
+    // Restoring a #section history entry can clear focus again on either
+    // side of popstate. Respect any new interaction while the browser settles.
+    if (trigger && location.hash) requestAnimationFrame(function () {
+      var anchor = document.getElementById(location.hash.slice(1));
+      if (!activeOverlay && trigger.isConnected &&
+          (document.activeElement === document.body || document.activeElement === anchor)) {
+        trigger.focus({preventScroll:true});
+      }
+    });
+  });
 
   function editAnswers(foot,rebuild) {
     var back=el('button','nh-btn-sm',esc(pick(content.ui.back)));
@@ -664,7 +785,11 @@
     var hasF5 = a.r_status === 'f5';
 
     if (a.r_spouse === 'intact' || a.r_spouse === 'changed') addP('marriage');
-    if (a.r_family === 'parent') addP('family');
+    if (a.r_family === 'parent') {
+      // One answer covers current and former parental nationality. It
+      // cannot identify which provision, if any, applies.
+      addP('determination'); addP('family'); addP('special');
+    }
     if (a.r_family === 'selfPast') { addP('restoration'); addP('determination'); }
     if (a.r_family === 'overseas') { addP('family'); addP('restoration'); addP('determination'); addN('firstcheck', 'overseasInfo'); }
     if (hasF5 || a.r_residence === 'ge5') addP('general');
@@ -692,6 +817,73 @@
     return cats;
   }
 
+  // Use only the selected public topic to choose exits. These links don't
+  // carry answers, imply admission or claim to have booked an appointment.
+  function nextAction(topic, message, naturalization) {
+    var target = {
+      req: ['hikorea-nationality', 'law-nationality-act'],
+      docs: ['minwon-moj'],
+      booking: ['hikorea-visit'],
+      exam: ['socinet', 'kiiptest'],
+      progress: ['moj-status-inquiry'],
+      after: ['gwanbo']
+    }[topic];
+    if (!message || !target) return null;
+    var ui = window.VisableJourneyText(selectedLocale);
+    var note = el('section','nh-action');
+    var title=el('h3',null,esc(pick(flows.pathFinder.nextActionLabel)));
+    title.tabIndex=-1;
+    note.append(title,el('p',null,esc(pick(message))));
+    var actions = el('div','nh-action-links');
+    function internal(text, url) {
+      var action = el(url ? 'a' : 'button','nh-btn-sm',esc(text));
+      if (url) action.href=url;
+      else action.type='button';
+      actions.append(action);
+      return action;
+    }
+    if (topic==='booking') {
+      internal(pick({ko:'방문예약 방법 보기',en:'How to book a visit','zh-CN':'查看访问预约方法'}),
+        'index.html?lang='+encodeURIComponent(selectedLocale)+'#prepare-visit');
+    } else if (topic==='docs') {
+      var docs = internal(ui.docs);
+      docs.lang=selectedLocale;
+      docs.dataset.library='';
+      docs.setAttribute('aria-haspopup','dialog');
+      if (naturalization) {
+        var plan=internal(copy().prepare,'prepare.html?procedure=naturalization&lang='+encodeURIComponent(selectedLocale));
+        plan.lang=selectedLocale;
+        window.VisablePreparationTransfer?.bind(plan);
+      }
+    } else if (topic==='exam') {
+      var practice=internal(ui.interview,'nationality-interview-hub.html#interview');
+      practice.lang=selectedLocale;
+    } else if (topic==='after') {
+      var link=internal(pick(content.nav.after),'#after');
+      link.addEventListener('click',function(e){
+        if(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
+        e.preventDefault();
+        closeOverlay(true);
+        // Replace the anonymous sheet entry so Back reaches the launcher.
+        history.replaceState(null,'','#after');
+        var section=document.getElementById('after');
+        section.tabIndex=-1;
+        section.focus({preventScroll:true});
+        scrollTo('after');
+      });
+    }
+    if (actions.children.length) note.append(actions);
+    var entry=sourceById(target[0]);
+    if (entry && ['req','docs','booking','progress'].includes(topic)) {
+      // Several registry URLs are front doors. Show the actual menu to
+      // choose there, in its recorded language, beside the official link.
+      var nav=lang==='en' ? entry.navHintEn : entry.navHintKo;
+      if (nav) note.append(el('div','nh-entry-route',esc(pick(content.ui.navLabel))+' · '+registryText(nav)));
+    }
+    note.insertAdjacentHTML('beforeend',srcChipsHtml(target));
+    return note;
+  }
+
   function showReadinessResult() {
     var r = flows.readiness;
     var body = document.getElementById('readinessBody');
@@ -706,6 +898,14 @@
     head.appendChild(el('p', 'nh-section-intro', esc(pick(r.resultIntro))));
     body.appendChild(head);
 
+    var need = readinessAnswers.r_need;
+    var selected = { docs: 'materialsDocs', kiip: 'kiipPrep', progress: 'progressInfo', after: 'afterInfo' }[need];
+    var action = nextAction(need==='kiip' ? 'exam' : need, r.messages[selected], true);
+    if (action) {
+      head.prepend(action);
+      resultHeading = action.querySelector('h3');
+      cats.materials=cats.materials.filter(function (id) { return id!==selected; });
+    }
     var order = ['review', 'firstcheck', 'materials', 'official', 'risk'];
     order.forEach(function (catId) {
       var entries = cats[catId];
@@ -723,12 +923,25 @@
       } else {
         entries.forEach(function (mid) {
           var msg = r.messages[mid];
-          if (msg) block.appendChild(el('div', 'nh-result-note', esc(pick(msg))));
+          if (!msg) return;
+          var note=el('div','nh-result-note',esc(pick(msg)));
+          if (mid==='limited') {
+            var links=el('div','nh-action-links');
+            var contact=el('a','nh-btn-sm','1345');
+            contact.href='tel:1345';
+            var waymaker=el('a','nh-btn-sm',esc(pick(content.ui.openWaymaker)));
+            waymaker.href='ai.html?domain=nationality';
+            links.append(contact,waymaker);
+            note.append(links);
+          }
+          block.appendChild(note);
         });
       }
       body.appendChild(block);
     });
-    wirePathCards(body);
+    var family = readinessAnswers.r_family==='parent' && lawNote('family');
+    if (family) head.append(family);
+    wirePathCards(body, family ? 'family' : null);
     body.appendChild(el('p', 'nh-inline-note', esc(pick(r.disclaimer))));
 
     foot.innerHTML = '';
@@ -840,6 +1053,7 @@
     var pf = flows.pathFinder;
     var opt = (pf.step1.options || []).filter(function (o) { return o.value === a.pf_start; })[0];
     var routes = opt ? (opt.routesTo || []).slice() : [];
+    if (a.pf_start === 'family' && a.pf_situation === 'parentKorean') routes = ['determination','family','special','restoration'];
     if (a.pf_start === 'overseas' && a.pf_situation === 'restoreVsNat') routes = ['restoration', 'determination', 'general'];
     if (a.pf_start === 'restore' && a.pf_situation === 'lostByForeign') routes = ['restoration'];
     // Filing and receiving an approval notice are different events.
@@ -847,6 +1061,28 @@
     if (a.pf_start === 'dual') routes = ['dual'];
     if (!routes.length) routes = ['general', 'marriage', 'family', 'restoration'];
     return routes;
+  }
+
+  // Only show a fact-specific notice for an explicit selection. In
+  // particular, dual citizenship at birth does not imply a post-oath duty.
+  function contextualReference(body, situation) {
+    var key = {
+      afterNaturalization: 'pledge', choicePeriod: 'choice', lostByForeign: 'loss',
+      renounced: 'renunciation', afterApproval: 'gazette'
+    }[situation];
+    if (!key) return;
+    var item = content.hub.items.find(function (entry) { return entry.id === key; });
+    if (!item) return;
+    var note = lawNote(key);
+    var section = el('section','nh-issue');
+    section.dataset.topic=key;
+    section.appendChild(el('h4',null,esc(pick(item.label))));
+    if (item.firstCheck) section.appendChild(el('p',null,esc(pick(item.firstCheck))));
+    if (item.caution) section.appendChild(el('p','nh-path-caution',esc(pick(item.caution))));
+    if (note) section.appendChild(note);
+    body.appendChild(section);
+    if (key==='gazette') return 'after';
+    if (key==='choice') return 'dual';
   }
 
   function showPathfinderResult() {
@@ -861,6 +1097,12 @@
     head.appendChild(resultHeading);
     head.appendChild(el('p', 'nh-section-intro', esc(pick(pf.resultIntro))));
     body.appendChild(head);
+    var goal=pfAnswers.pf_blocker;
+    var action=nextAction(goal,pf.blockerNotes[goal],['become','spouse'].includes(pfAnswers.pf_start));
+    if (action) {
+      head.prepend(action);
+      resultHeading = action.querySelector('h3');
+    }
     if (pfAnswers.pf_start==='applied' && pfAnswers.pf_situation!=='afterApproval') {
       var topic=pfAnswers.pf_situation==='waiting' ? 'progress-inquiry' : 'eligibility-review';
       body.insertAdjacentHTML('beforeend',hubRows(content.hub.items.find(function(item){ return item.id===topic; })));
@@ -870,18 +1112,21 @@
         body.appendChild(el('p','nh-result-note',esc(pick(flows.readiness.messages.officialAlways))));
       }
     }
-    if (pfAnswers.pf_situation==='examNotice' || pfAnswers.pf_blocker==='exam') {
+    if (pfAnswers.pf_situation==='examNotice' && goal!=='exam') {
       var practice=el('a','nh-btn-sm',esc(window.VisableJourneyText(selectedLocale).interview));
       practice.href='nationality-interview-hub.html#interview';
       body.appendChild(practice);
+    }
+    var covered = contextualReference(body, pfAnswers.pf_situation);
+    if (pfAnswers.pf_situation==='parentKorean') {
+      var family=lawNote('family');
+      if (family) { head.append(family); covered='family'; }
     }
     pfRoutes(pfAnswers).forEach(function (id) {
       var p = pathById(id);
       if (p) body.insertAdjacentHTML('beforeend', richPathCardHtml(p));
     });
-    wirePathCards(body);
-    var bn = pf.blockerNotes[pfAnswers.pf_blocker];
-    if (bn) body.appendChild(el('div', 'nh-result-note', '<strong>' + esc(pick(pf.nextActionLabel)) + ':</strong> ' + esc(pick(bn))));
+    wirePathCards(body, covered);
     body.appendChild(el('p', 'nh-inline-note', esc(pick(pf.disclaimer))));
 
     foot.innerHTML = '';
@@ -923,17 +1168,27 @@
     var body = document.getElementById('detailBody');
     var foot = document.getElementById('detailFoot');
     var rows=hubRows(item);
-    var associated = {
-      'naturalization-general':['general'], 'naturalization-simplified':['marriage','family'],
-      'naturalization-special':['special'],talent:['special'],restoration:['restoration'],determination:['determination'],
-      dual:['dual'],pledge:['dual'],loss:['loss'],renunciation:['renunciation'],gazette:['after']
+    // Use the registry's primary path, including the nationality choice
+    // entry. Add the related paths that don't have a primary link there.
+    var related = {
+      'naturalization-simplified': 'family', loss: 'loss', renunciation: 'renunciation', gazette: 'after'
     };
-    (associated[id] || []).forEach(function(key) {
+    new Set([item.pathId, related[id]].filter(Boolean)).forEach(function(key) {
       var path=pathById(key);
       if (path) rows+=richPathCardHtml(path);
     });
     rows += '<p class="nh-inline-note">' + esc(pick(content.hub.expansionNote)) + '</p>';
     body.innerHTML = rows;
+    var note = lawNote(item.id);
+    if (note) body.querySelector('.nh-detail-row').appendChild(note);
+    if (pick(item.desc) !== item.desc.ko) {
+      compareGuide(body.querySelector('.nh-detail-row'), function (original) {
+        original.appendChild(el('strong', null, esc(item.label.ko)));
+        [item.desc, item.who, item.firstCheck, item.caution].forEach(function (text) {
+          if (text?.ko) original.appendChild(el('p', null, esc(text.ko)));
+        });
+      });
+    }
     wirePathCards(body);
     foot.innerHTML = '';
     body.appendChild(el('p','nh-inline-note',esc(pick(content.notice))));
@@ -956,16 +1211,14 @@
     try { localStorage.setItem(BRIGHT_KEY, dark ? 'light' : 'dark'); } catch (e) {}
     syncMeta();
   }
-  // Show an unobtrusive note near the control when the selected locale is not
-  // fully translated on this page (rendered via the ko fallback).
+  // Keep the source language and the limits of translations visible.
   function updateLangNote(sel) {
     // A full-width strip under the bar: a floating tooltip here covered the
     // hero on phones.
     var bar = document.querySelector('.nh-topbar');
     if (!bar) return;
     var note = document.getElementById('nhLangNote');
-    var untranslated = sel !== 'ko' && !LANG_TRANSLATED[sel];
-    if (untranslated) {
+    if (sel !== 'ko') {
       if (!note) {
         note = document.createElement('p');
         note.id = 'nhLangNote';
@@ -976,7 +1229,20 @@
       }
       note.lang=sel;
       note.dir='auto';
-      note.textContent=copy().fallback;
+      note.textContent = translated || sel === 'en' ? pick({
+        ko:'번역은 이해를 돕기 위한 안내입니다. 공식 자료는 한국어 원문으로 확인하세요.',
+        en:'Translations are for guidance. Check official information in the Korean original.',
+        'zh-CN':'译文仅供参考，请核对韩文官方原文。'
+      }) : copy().fallback;
+      if (!translated && sel !== 'en' && translations) {
+        var retry=el('button',null,esc(window.VisableJourneyText(sel).retry));
+        retry.type='button';
+        retry.onclick=function () {
+          retry.disabled=true;
+          setLanguage(sel);
+        };
+        note.appendChild(retry);
+      }
     } else if (note) {
       note.remove();
     }
@@ -986,12 +1252,10 @@
     if (!menu) return;
     menu.innerHTML = LANG_ORDER.map(function (code) {
       var selected = code === selectedLocale;
-      var translated = !!LANG_TRANSLATED[code];
-      var note = translated ? '' : '<span class="nh-lang-option-note" lang="'+esc(code)+'" dir="auto">'+esc(window.VisableNationalityText(code).fallback)+'</span>';
       return '<button type="button" class="nh-lang-option" role="option" aria-selected="' + (selected ? 'true' : 'false') +
         '" data-action="select-language" data-lang="' + esc(code) + '">' +
         '<span class="nh-lang-option-code">' + esc(LANG_SHORT[code] || code.toUpperCase()) + '</span>' +
-        '<span class="nh-lang-option-name">' + esc(LANG_LABEL[code] || code) + note + '</span>' +
+        '<span class="nh-lang-option-name" lang="' + esc(code) + '" dir="auto">' + esc(LANG_LABEL[code] || code) + '</span>' +
         '<span class="nh-lang-option-state" aria-hidden="true">' + (selected ? '✓' : '') + '</span></button>';
     }).join('');
   }
@@ -1007,22 +1271,39 @@
       menu.querySelector('[aria-selected=true]')?.focus();
     }
   }
-  function setLanguage(code) {
+  async function setLanguage(code) {
     if (LANG_ORDER.indexOf(code) < 0) return;
+    var request = ++languageVersion;
+    var trigger = document.getElementById('langBtn');
+    toggleLangMenu(false);
+    trigger.focus({preventScroll:true});
+    trigger.setAttribute('aria-busy', 'true');
+    var pack = await translations?.prepare(code);
+    if (request !== languageVersion) return;
+    trigger.removeAttribute('aria-busy');
+    translated = pack;
     selectedLocale = code;
-    tradTW = (selectedLocale === 'zh-TW');
-    lang = contentLocaleFor(selectedLocale);
-    // Preserve the shared global language choice across Visable surfaces.
-    try { localStorage.setItem(LANG_KEY, selectedLocale); } catch (e) {}
-    applyTradLayer(tradTW);
-    var url=new URL(location.href);
-    if (url.searchParams.has('lang')) {
-      url.searchParams.set('lang',code);
+    tradTW = code === 'zh-TW';
+    lang = contentLocaleFor(code);
+    try { localStorage.setItem(LANG_KEY, code); } catch (e) {}
+    syncLocaleParam();
+    // A completed choice supersedes the original request, even during boot.
+    if (releaseInitialLanguage) {
+      releaseInitialLanguage();
+      releaseInitialLanguage = null;
+    }
+    if (!content && document.getElementById('nhRetry')) showLoadError();
+    else if (!content) renderEntry();
+    else renderAll();
+  }
+  // Only update links that had an explicit locale. Popstate may restore an
+  // older locale when a choice finishes loading after the sheet was opened.
+  function syncLocaleParam() {
+    var url = new URL(location.href);
+    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== selectedLocale) {
+      url.searchParams.set('lang',selectedLocale);
       history.replaceState(history.state,'',url);
     }
-    toggleLangMenu(false);
-    renderAll();
-    document.getElementById('langBtn').focus({preventScroll:true});
   }
   function syncMeta() {
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -1112,7 +1393,9 @@
         if (a.getAttribute('href').slice(1) === current) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
       });
-    }, { rootMargin: '-45% 0px -50% 0px' });
+      var caption = document.getElementById('nhJump').options[0];
+      if (caption) caption.text = current ? byId[current].textContent : copy().sections;
+    }, { rootMargin: '-52px 0px 0px 0px' });
     Object.keys(byId).forEach(function (id) { var n = document.getElementById(id); if (n) io.observe(n); });
   }
 
@@ -1133,11 +1416,16 @@
   }
 
   function boot() {
+    renderEntry();
+    var main=document.getElementById('nhMain');
+    main.setAttribute('aria-busy','true');
+    var changed = new Promise(function (resolve) { releaseInitialLanguage = resolve; });
     Promise.all([
       getJson('data/nationality_content.json', 'content'),
       getJson('data/nationality_paths.json', 'paths'),
       getJson('data/nationality_flows.json', 'flows'),
-      getJson('data/nationality_sources.json', 'sources')
+      getJson('data/nationality_sources.json', 'sources'),
+      Promise.race([translations?.prepare(selectedLocale), changed])
     ]).then(function (res) {
       var sourceHosts=['www.immigration.go.kr','mojminwon.moj.go.kr','www.hikorea.go.kr','www.socinet.go.kr',
         'www.kiiptest.org','www.moj.go.kr','www.law.go.kr','gwanbo.go.kr','easylaw.go.kr'];
@@ -1155,7 +1443,7 @@
       (flows.statusChips || []).forEach(function (c) { chipMap[c.id] = c; });
       (flows.resultCategories || []).forEach(function (c) { catMap[c.id] = c; });
       (sources.sources || []).forEach(function (s) { srcMap[s.sourceId] = s; });
-      if (SUPPORTED.indexOf(lang) < 0) lang = 'ko';
+      if (releaseInitialLanguage) translated = res[4];
       try {
         var savedBrightness = localStorage.getItem(BRIGHT_KEY);
         var useDark = savedBrightness === 'dark' ||
@@ -1169,7 +1457,10 @@
       var anchor=location.hash.slice(1);
       if (['dashboard','kiip','after','hub','waymaker','interviewBridge','sources'].includes(anchor))
         document.getElementById(anchor).scrollIntoView({block:'start'});
-    }).catch(function () { content=null; showLoadError(); });
+    }).catch(function () { content=null; showLoadError(); }).finally(function () {
+      main.removeAttribute('aria-busy');
+      releaseInitialLanguage = null;
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

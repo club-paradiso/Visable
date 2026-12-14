@@ -455,6 +455,7 @@ echo "[9g/14] Validating 국적민원·귀화면접 준비 data (source registry
 # claims, YouTube no-transcript guarantee, permission_status enum).
 if command -v node >/dev/null 2>&1; then
   node scripts/check_nationality_services_data.mjs
+  node scripts/check_nationality_guides.mjs
   node scripts/check_naturalization_interview_data.mjs
 else
   echo "INFO: Node.js not found; skipping nationality-services data validation."

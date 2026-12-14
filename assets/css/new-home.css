@@ -13,7 +13,9 @@
  */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }
+/* Only the 48px section picker and its divider stay above a deep link.
+   Do not add a second top offset on individual sections. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 50px; }
 body.product-new-home {
   --nh-max: 1120px;
   --nh-pad: clamp(20px, 4vw, 48px);
@@ -88,6 +90,20 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
   font-size: 13px; line-height: 1.5; text-align: center;
 }
 
+.nh-lang-note button {
+  min-height: 44px;
+  min-width: 44px;
+  margin-inline-start: 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ── In-page navigation (sticky; the bar above scrolls away) ─────────── */
 .nh-section-nav {
   position: sticky; top: 0; z-index: 40;
@@ -111,7 +127,6 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
 .nh-section-nav a:hover { color: var(--vp-ink); }
 .nh-section-nav a[aria-current="true"] { color: var(--vp-ink); border-bottom-color: var(--vp-green); }
 .nh-section-nav a:focus-visible { outline-offset: -3px; }
-:is(#dashboard, #kiip, #after, #hub, #waymaker, #interviewBridge, #sources) { scroll-margin-top: 64px; }
 
 /* ── Arrival ──────────────────────────────────────────────────────────── */
 #nhJump { display:none; }
@@ -179,9 +194,10 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
    scripts/check_official_external_sources.mjs). */
 .nh-official-badge {
   display: inline-flex; align-items: center;
-  min-height: 26px; padding: 0 10px;
-  border: 1px solid var(--vp-line-strong); border-radius: 999px;
-  color: var(--vp-ink-2); font-size: 12.5px; font-weight: 650; white-space: nowrap;
+  min-height: 26px; max-width: 100%; padding: 3px 10px;
+  border: 1px solid var(--vp-line-strong); border-radius: 12px;
+  color: var(--vp-ink-2); font-size: 13px; font-weight: 650;
+  overflow-wrap: anywhere; text-wrap: balance;
 }
 .nh-section-intro { margin: 12px 0 0; max-width: 62ch; color: var(--vp-ink-2); font-size: 17px; line-height: 1.7; }
 
@@ -295,7 +311,15 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--vp-green) 35%, transparent); text-underline-offset: 3px;
 }
 .nh-src-chip:hover { text-decoration-color: currentColor; }
-.nh-src-chip::after { content: "↗"; font-size: 12px; text-decoration: none; }
+.nh-src-chip::after {
+  content: "";
+  flex: 0 0 8px;
+  height: 8px;
+  margin-inline: 3px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  background: linear-gradient(-45deg, transparent 43%, currentColor 44% 56%, transparent 57%);
+}
 
 /* Notes and caution: a quiet amber outline on the caution tint, never a full-bleed alarm box.
    (2026-12: the 3px side stripe became a full hairline so the note reads as one bounded block.) */
@@ -319,7 +343,7 @@ body.product-new-home :is(h1, h2, h3, h4, p, li, a, span, strong) { overflow-wra
 #nhAfterProgress { max-width:62ch; margin:18px 0 0; }
 .nh-checklist { margin-top:10px; }
 .nh-checklist strong { font-size:17px; line-height:1.5; }
-.nh-check-body > span { display: block; margin-top: 4px; color: var(--vp-ink-2); font-size: 15px; line-height: 1.6; }
+.nh-check-body > span { display: block; margin-top: 4px; color: var(--vp-ink-2); font-size: 16px; line-height: 1.55; }
 .nh-check-caution { color: var(--vp-coral); font-weight: 700; }
 
 /* ── Nationality center ──────────────────────────────────────────────── */
@@ -404,7 +428,8 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
 .nh-footer p { max-width: 72ch; color: var(--vp-ink-2); font-size: 13px; line-height: 1.65; }
 .nh-footer a[data-c] {
   display: inline-flex; align-items: center; min-height: 44px;
-  color: var(--vp-green); font-size: 15px; font-weight: 700; white-space: nowrap;
+  color: var(--vp-green); font-size: 15px; font-weight: 700;
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance;
   text-decoration: underline; text-underline-offset: 4px;
 }
 
@@ -568,6 +593,7 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
   .nh-lang-btn { padding: 0 8px; min-width: 44px; justify-content: center; }
   .nh-lang-menu { position: fixed; top: 60px; inset-inline-end: 16px; }
   .nh-hero { padding:24px 0 10px; }
+  .nh-dashboard, .nh-block, .nh-caution, .nh-sources { padding-block:28px; }
   .nh-lead { font-size: 16.5px; }
   .nh-cta-row { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 20px; }
   .nh-cta-row .nh-btn-primary { width: 100%; min-height: 54px; }
@@ -580,7 +606,7 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
   .nh-modal-header { padding: 14px 14px 12px 18px; }
   .nh-modal-body { padding: 16px 18px 18px; }
   .nh-modal-foot { padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px)); }
-  .nh-modal-foot .nh-btn-sm { flex: 1 1 8rem; }
+  .nh-modal-foot .nh-btn-sm { flex: 1 1 8rem; padding-inline: 10px; text-wrap: balance; }
   .nh-modal-disclaimer { flex-basis: 100%; }
   .nh-path-head { grid-template-columns: 32px minmax(0, 1fr) auto; }
   .nh-path-head .nh-chip { grid-column: 2; grid-row: 2; justify-self: start; }
@@ -612,4 +638,93 @@ body[data-theme="dark"] .nh-footer-mark { filter: invert(1); }
   .nh-modal-overlay { padding:0; }
   .nh-modal { display:block; max-height:100vh; max-height:100dvh; overflow:auto; }
   .nh-modal-body { overflow:visible; }
+}
+
+.nh-original { margin-block: 6px; min-width: 0; }
+.nh-original summary {
+  display: list-item;
+  min-height: 46px;
+  padding-block: 11px;
+  line-height: 1.5;
+  color: var(--vp-green);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.nh-original > div {
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid var(--vp-line);
+  text-align: start;
+  font-size: 16px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.nh-original p, .nh-original h5 { margin-block: 8px 4px; }
+
+/* A dated citation describes a rule. It is outside the reading checklist. */
+.nh-act {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0 12px;
+  margin-block:12px 4px;
+  border-inline-start:3px solid var(--vp-green);
+  padding-inline-start:12px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.nh-act p { flex:1 0 100%; min-width:0; margin:0; color:var(--vp-ink); font-size:16px; line-height:1.6; }
+.nh-act > a, .nh-act > button {
+  display:inline-flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:2px 5px;
+  min-height:44px;
+  min-width:44px;
+  font-size:15px;
+  font-weight:650;
+  line-height:1.5;
+  color:var(--vp-green);
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.nh-act a:first-of-type { flex-basis:100%; min-width:0; }
+.nh-act time { font-variant-numeric:tabular-nums; }
+
+/* The task chosen in the interview stays above the separate path list. */
+.nh-action {
+  margin-block-end: 18px;
+  padding-block-end: 6px;
+  border-block-end: 1px solid var(--vp-line);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+[data-nh-result] .nh-action h3 { margin: 0; color: var(--vp-green); }
+.nh-action p { margin: 4px 0 0; font-size: 16px; }
+.nh-action-links { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.nh-action-links .nh-btn-sm { min-height: 44px; max-width: 100%; white-space: normal; }
+.nh-entry-route { margin-block-start: 10px; font-size: 14px; color: var(--vp-ink-2); }
+.nh-action .nh-src-chips { margin-block-start: 0; }
+.nh-issue { margin-block: 14px; font-size: 16px; line-height: 1.55; }
+.nh-issue h4 { font-size: inherit; margin: 0; }
+.nh-issue p { margin-block: 4px; }
+.nh-act > button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.nh-act > button[aria-expanded="true"] { text-decoration-thickness: 3px; color: var(--vp-ink); }
+.nh-law-text { min-width: 0; flex-basis: 100%; }
+.nh-law-text .nh-btn-sm { display: flex; margin-block: 10px; }
+.nh-law-help { font-size: 14px; color: var(--vp-ink-2); line-height: 1.55; }
+.nh-provision {
+  white-space: pre-wrap;
+  margin-block: 12px;
+  text-align: start;
+  line-height: 1.75;
+  font-size: 16px;
+  word-break: keep-all;
+  color: var(--vp-ink);
 }
