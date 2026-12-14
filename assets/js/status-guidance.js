@@ -2109,8 +2109,13 @@
       node.dir = direction;
       if (text) node.textContent = text;
     }
-    // Isolate direction without a second layout box in the clipped heading.
-    local(host.querySelector('#sgHeading'), root.tx('statusSearchTitle') + ' · \u2068' + state.query + '\u2069');
+    // Keep the native Korean/English guidance landmark. Other locales
+    // cannot use the bilingual evidence fallback as their page heading.
+    // Directional isolation must not create a second box in the clipped h1.
+    var nativeTitle = language === state.lang;
+    var heading = nativeTitle ? tr(state.lang, 'answerTitle') : root.tx('statusSearchTitle');
+    var isolate = !nativeTitle || /[\u0590-\u08ff\u200f\u202a-\u202e\u2066-\u2069\ufb1d-\ufdff\ufe70-\ufeff]/.test(state.query);
+    local(host.querySelector('#sgHeading'), heading + ' · ' + (isolate ? '\u2068' + state.query + '\u2069' : state.query));
     local(host.querySelector('.sg-interp-text > .sg-sr'), root.tx('statusSearchLabel') + ' · ');
     local(host.querySelector('.sg-interp [data-sg-action="edit"][aria-expanded="false"]'), root.tx('reminderEditBtn'));
     if (!['ko','en'].includes(language) && root.VisableJourneyText) {

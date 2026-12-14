@@ -169,3 +169,19 @@ test('F-4-41 describes former nationality without editing the upstream labels or
     '원문 개정 후 명칭',
   );
 });
+
+for (const [lang, query, name] of [
+  ['ko', 'D-2', '안내 · D-2'],
+  ['en', 'visa extension', 'Guidance · visa extension'],
+  ['en', 'تأشيرة', 'Guidance · \u2068تأشيرة\u2069'],
+]) {
+  test(`the guidance landmark identifies the exact query in ${lang} (${query})`, async ({ page }) => {
+    await page.goto('/index.html?lang=' + lang);
+    await page.fill('#civicQuery', query);
+    await page.press('#civicQuery', 'Enter');
+    const region = page.locator('#statusGuidance');
+    await expect(region.locator('#sgHeading')).toHaveText(name);
+    await expect(region).toHaveAccessibleName(name);
+    await expectFit(page);
+  });
+}
