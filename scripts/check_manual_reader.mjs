@@ -32,6 +32,20 @@ const ed = json(BASE + 'editorial.json');
 const route = require(join(ROOT, 'assets/js/manual-reader-route.js'));
 const SECTION_KEYS = new Set(['scope', 'who', 'period', 'consul', 'cert', 'evisa', 'note', 'extra', 'work', 'grant', 'change', 'extend', 'reentry', 'reg', 'other']);
 
+// A reader edition label must be derived from its actual sources, not a stale constant.
+const expectedMonth = [cat.sources.v.version, cat.sources.s.version].sort().at(-1);
+ok(cat.edition === `${expectedMonth} (visa ${cat.sources.v.date} / stay ${cat.sources.s.date})`, 'catalog edition label matches both source dates');
+// The intake baseline tracks the already-ingested HWP, without conferring approval.
+const sync = json('data/sources/hikorea_manual_sync.json');
+const sourceManifest = json('docs/source-manuals/source_manifest.json');
+for (const [tag, id] of [['v', 'visa_manual'], ['s', 'stay_manual']]) {
+  const source = cat.sources[tag];
+  const pinned = sourceManifest.pending_review_editions.find(e => e.file === source.official_file);
+  const baseline = sync.manuals.find(e => e.id === id);
+  ok(!!pinned && pinned.status === 'pending_review', `${tag}: reader HWP is pinned as pending review`);
+  ok(!!pinned && !!baseline && baseline.hwp_path === pinned.file && baseline.txt_path === pinned.extracted_text_file && baseline.baseline_sha256 === pinned.file_sha256, `${tag}: intake baseline matches latest pinned reader HWP`);
+}
+
 // 1. sources + files
 for (const [tag, s] of Object.entries(cat.sources)) {
   ok(['v', 's'].includes(tag), `source tag ${tag} is v or s`);

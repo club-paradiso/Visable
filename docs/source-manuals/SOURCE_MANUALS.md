@@ -2,14 +2,20 @@
 
 The Ministry of Justice immigration manuals in this directory are Paradiso's official source artifacts for extraction and grounding work. `source_manifest.json` is the canonical current/archived pointer.
 
-Current manuals (see `source_manifest.json` `current` for the authoritative pointer). Both 2026.10 editions (file date 2026-10-19; the cover reads "2026. 10.") were made current by the owner's edition decision of 2026-10-23 (`audits/manual-edition-2026-10-promotion/README.md`). The owner supplied the HWPs and the HWP→Markdown conversions; the PDFs were printed from those HWPs with Hancom Office HWP Viewer 12.31 (the same procedure reproduces the committed 2026-09-01 visa PDF, identical text on all 519 pages).
+## Current approved evidence and latest reader editions
 
-- `2026-10-19/visa_manual_261019.pdf` - 사증발급 안내매뉴얼, 2026.10 / file date 2026-10-19, 519 pages. Page-anchored primary: `data/manual-corpus/visa_manual_2026_10_19_pdf.json`, text at `2026-10-19/extracted/visa_manual_2026_10_19_pdf.txt`.
-  - Same edition, other container: `2026-10-19/visa_manual_261019.hwp` (배포용 HWP; ViewText extraction at `2026-10-19/extracted/full_text/visa_manual_261019.txt`; paragraph-anchored, not indexed).
-- `2026-10-19/stay_manual_261019.pdf` - 외국인체류 안내매뉴얼, 2026.10 / file date 2026-10-19, 812 pages. Page-anchored primary: `data/manual-corpus/stay_manual_2026_10_19_pdf.json`, text at `2026-10-19/extracted/stay_manual_2026_10_19_pdf.txt`.
-  - Same edition, other container: `2026-10-19/stay_manual_261019.hwp` (배포용 HWP; ViewText extraction at `2026-10-19/extracted/full_text/stay_manual_261019.txt`; paragraph-anchored, not indexed).
+`source_manifest.json` → `current` is authoritative for approved, page-anchored evidence. As of 2026-12-14:
 
-The file date is the filename date. The legal effective date of the 2026.10 changes is not verified.
+| Role | Approved PDF (search / AI grounding) | Latest ingested HWP (reader; pending review) |
+| --- | --- | --- |
+| Visa | 2026-10-19 | 2026-11-06 |
+| Stay | 2026-11-02 | 2026-12-04 |
+
+- `2026-10-19/visa_manual_261019.pdf` — 519 pages; approved 2026-10-23. Corpus: `data/manual-corpus/visa_manual_2026_10_19_pdf.json`. Same-edition HWP: `2026-10-19/visa_manual_261019.hwp`.
+- `2026-11-02/stay_manual_261102.pdf` — 813 pages; approved 2026-11-03. Corpus: `data/manual-corpus/stay_manual_2026_11_02_pdf.json`. Same-edition HWP: `2026-11-02/stay_manual_261102.hwp`.
+- The 2026-10-19 stay PDF is an archived previous edition, not the current stay source.
+
+The [official HiKorea notice](https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1) was checked on 2026-12-14: the listed visa/stay filenames match the reader editions, and the revision history attachment is dated 2026-12-04. See [the source check](../../audits/manual-refresh-20261214/README.md). Attachment bytes and legal effective dates have not been independently verified; newer HWP readers do not replace the approved PDF grounding.
 
 The 2026.9 PDF/HWP pairs (`2026-09/`, `2026-09-01/`) are recorded as each role's `archived_previous_current`; they stay approved-then-superseded in the registry and in the search index (as `superseded`, never direct evidence) for point-in-time questions. The `2026-10-19/extracted/*.txt` files named `visa_manual_261019.txt` / `stay_manual_261019.txt` (not in `full_text/`) are the earlier review-only connector extractions; they remain `needs_review`.
 
@@ -22,7 +28,7 @@ The owner supplied newer HWPs on 2026-11-09 (cover "2026. 11." on both). They ar
 - `2026-11-06/visa_manual_261106.hwp` (+ `extracted/full_text/`, `markdown/`)
 - `2026-11-09/stay_manual_261109.hwp` (+ `extracted/full_text/`, `markdown/`)
 - Change review: `audits/manual-refresh-20261109/README.md` (visa 2 hunks, stay 4 hunks; D-2 part-time violation item, D-4-3 institution list, G-1-3 paternity-suit item).
-- The manual reader (`manual.html`) is built from these Markdown files; its notices for the changed passages come from `data/manual-updates/`. See `docs/MANUAL_READER.md`.
+- At that time the manual reader (`manual.html`) was built from these Markdown files. The stay reader now uses the 2026-12-04 edition; notices come from `data/manual-updates/`. See `docs/MANUAL_READER.md`.
 
 ### Pending review: 2026-11-16 stay (HWP only)
 
