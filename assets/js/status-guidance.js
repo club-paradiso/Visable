@@ -2226,7 +2226,10 @@
       else link.href='immigration-checklists.html?lang='+encodeURIComponent(document.documentElement.lang);
     });
     if (out.list) {
+      document.querySelector('#rlist .sr-card-return')?.remove();
+      document.body.removeAttribute('data-legacy-card');
       choices.mount(h, out.model, step, {
+        statusLabel: tr(state.lang, 'nextLegacy'),
         form:formPath(out.model, step.kind === 'source-only'), ai:aiHref(out.model),
         portal:isVisaProcedure(out.model.procedure) ? portalName(out.model.lang) : null
       }, function (key) {
@@ -2267,6 +2270,10 @@
       if (step.kind === 'procedure' && !state.status) track('procedure_only_result', { procedure: step.procedure });
       if (out.model.quick) track(out.model.quick.mode === 'clarify' ? 'waymaker_clarification_shown' : 'waymaker_quick_answer_shown', { procedure: step.procedure || null, kind: step.kind });
       if (step.kind === 'source-only' || step.kind === 'unresolved') track('structured_fallback_used', { kind: step.kind });
+    }
+    if (state.openPart === 'status') {
+      state.openPart = null;
+      if (choices?.hasStatusCard(out.model, step)) openStatusCard(out.model.status);
     }
     lastKind = out.list ? 'matches' : step.kind;
     if (!out.list) fillSourcePreview(h, state.lang);
@@ -2367,6 +2374,58 @@
     if (typeof executeSearch === 'function' && q) { executeSearch({ focusResult:true }); }
     else if (input) { input.value = value; var form = input.closest('form'); if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
   }
+  // The original keyword index can have no rows for a translated
+  // procedure. Only its explicit code lookup opens a new catalogue search.
+  function searchStatusCard(code) {
+    submitSearch(code);
+    // A submitted result query renders its record headers synchronously.
+    // Do not follow a later search or reveal a different family's record.
+    var record = document.querySelector('#rlist article.vc');
+    if (record && (record.dataset.code === code || record.dataset.code === parentOf(code))) {
+      requestAnimationFrame(function () {
+        if (record.isConnected && lastQuery === code && document.body.classList.contains('searched'))
+          openStatusCard(code);
+      });
+    }
+  }
+  function statusReturn(target) {
+    var back = host.querySelector('.sr-return');
+    if (!back || !target) return null;
+    document.querySelector('#rlist .sr-card-return')?.remove();
+    var jump = back.cloneNode(true);
+    jump.classList.remove('sr-return');
+    jump.classList.add('sr-card-return');
+    jump.onclick = back.onclick;
+    target.before(jump);
+    return jump;
+  }
+  function openStatusCard(status) {
+    var cards = Array.from(document.querySelectorAll('#rlist article.vc'));
+    var card = cards.find(function(c){ return c.dataset.code === status; }) ||
+      cards.find(function(c){ return c.dataset.code === parentOf(status); });
+    if (!cards.length) {
+      document.body.setAttribute('data-legacy-card', 'open');
+      var empty = document.querySelector('#rlist .es');
+      if (empty && status && !empty.querySelector('[data-sg-lookup]')) {
+        var open = document.createElement('button');
+        open.type = 'button'; open.className = 'sg-btn'; open.dataset.sgLookup = '';
+        open.textContent = tr(lang(), 'searchCode') + ' · ' + status;
+        open.onclick = function () { searchStatusCard(status); };
+        empty.prepend(open);
+        statusReturn(empty);
+        open.focus();
+      }
+      return;
+    }
+    if (!card) { if (status) searchStatusCard(status); return; }
+    document.body.setAttribute('data-legacy-card', 'open');
+    if (root.Visable?.search?.ensureCardBody) root.Visable.search.ensureCardBody(card);
+    card.classList.add('open');
+    var heading = card.querySelector('.vc-h');
+    if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({preventScroll:true}); }
+    var lead = statusReturn(card) || card;
+    lead.scrollIntoView({ block:'start', behavior:'instant' });
+  }
   function currentModel() { if (!state || !bundle) return null; var step = nextStep(state, bundle); return { step: step, model: compose(step, state, bundle) }; }
   document.addEventListener('click', function (event) {
     var btn = event.target.closest('[data-sg-action]');
@@ -2445,29 +2504,10 @@
     if (action === 'jump-docs') { event.preventDefault(); var dt = host.querySelector('#sgDocsTitle'); if (dt) { dt.scrollIntoView({ block: 'start', behavior: 'smooth' }); try { dt.focus({ preventScroll: true }); } catch (e) { dt.focus(); } } return; }
     // The legacy per-status card is not part of the normal result; it opens only on this explicit request.
     if (action === 'legacy-card') {
-      var status = currentModel().model.status;
-      var cards = Array.from(document.querySelectorAll('#rlist article.vc'));
-      var card = cards.find(function(c){ return c.dataset.code === status; }) ||
-        cards.find(function(c){ return c.dataset.code === parentOf(status); });
-      if (!cards.length) {
-        document.body.setAttribute('data-legacy-card', 'open');
-        var empty = document.querySelector('#rlist .es');
-        if (empty && status && !empty.querySelector('[data-sg-lookup]')) {
-          var open = document.createElement('button');
-          open.type = 'button'; open.className = 'sg-btn'; open.dataset.sgLookup = '';
-          open.textContent = tr(lang(), 'searchCode') + ' · ' + status;
-          open.onclick = function () { submitSearch(status); };
-          empty.prepend(open); open.focus();
-        }
-        return;
-      }
-      if (!card) { if (status) submitSearch(status); return; }
-      document.body.setAttribute('data-legacy-card', 'open');
-      if (root.Visable?.search?.ensureCardBody) root.Visable.search.ensureCardBody(card);
-      card.classList.add('open');
-      card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      var hd = card.querySelector('.vc-h');
-      if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus(); }
+      if (btn.closest('#sgMatches') && root.VisableSearchChoices) {
+        root.VisableSearchChoices.open(state, 'status');
+        render(false);
+      } else openStatusCard(currentModel().model.status);
       return;
     }
     if (action === 'toggle-full') { state.fullOpen = !state.fullOpen; render(false); track('quick_answer_full_detail', { open: state.fullOpen }); var full = host.querySelector('#sgFull'); if (state.fullOpen && full) { var ft = full.querySelector('#sgAnswerTitle, #sgQuestionTitle'); if (ft) { try { ft.focus({ preventScroll: false }); } catch (e) { ft.focus(); } } } return; }
@@ -2540,6 +2580,9 @@
     document.body.removeAttribute('data-legacy-card');
     var q = event.detail?.query;
     if (state && bundle && String(q || '').trim() === state.query && lastQuery === state.query) {
+      // Applying a new display language rebuilds the legacy record headers.
+      // Restore only a card the user opened from this same result list.
+      if ((state.readingPart || history.state?.sgRead) === 'status') state.openPart = 'status';
       render(false);
       return;
     }

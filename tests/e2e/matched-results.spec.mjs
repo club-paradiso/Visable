@@ -238,3 +238,46 @@ test('rotating from two columns to one keeps keyboard focus inside the selected 
   await expect(target).toBeFocused();
   await inView(target);
 });
+
+test('direct status card preserves the type filter and focus across Back and Forward', async ({ page }) => {
+  const hits = await search(page, 'D-2 체류기간 연장');
+  const select = hits.locator('select');
+  const status = hits.locator('[data-result=status]');
+  await select.selectOption('status');
+  await expect(hits.locator('.sr-row:visible')).toHaveCount(1);
+  await expect(status).toContainText('D-2');
+  await expect(page.locator('#rlist')).toBeHidden();
+  await status.click();
+  const card = page.locator('#rlist .vc[data-code="D-2"]');
+  await expect(card).toBeVisible();
+  const back = page.locator('.sr-card-return');
+  await expect(back).toBeInViewport();
+  await expect(card.locator('.vc-h').first()).toBeInViewport();
+  await page.evaluate(() => window.applyLanguage('de'));
+  await expect(back).toHaveText('Suchergebnisse');
+  await expect(card).toBeVisible();
+  await back.click();
+  await expect(card).toBeHidden();
+  await expect(status).toBeFocused();
+  await expect(select).toHaveValue('status');
+  await page.goForward();
+  await expect(card).toBeVisible();
+  await page.reload();
+  await expect(card).toBeVisible();
+  await page.goBack();
+  await expect(status).toBeFocused();
+  await expect(page.locator('#rlist')).toBeHidden();
+  await expect(select).toHaveValue('status');
+});
+test('a translated keyword with no legacy matches can open the exact record by code', async ({ page }) => {
+  const hits = await search(page, 'D-2 extension', 'en');
+  await hits.locator('[data-result=status]').click();
+  await expect(page.locator('#rlist .es-t')).toBeVisible();
+  await page.locator('[data-sg-lookup]').click();
+  await expect(page.locator('#rlist .vc[data-code="D-2"] .vc-h').first()).toBeInViewport();
+  await expect(page.locator('#q')).toHaveValue('D-2');
+});
+test('a procedure alone does not imply a specific status card', async ({ page }) => {
+  const hits = await search(page, '외국인등록증 재발급');
+  await expect(hits.locator('[data-result=status],option[value=status]')).toHaveCount(0);
+});

@@ -8,6 +8,7 @@
     ['docs', '#sgDocsTitle'],
     ['fee', '#sgFeeTitle'],
     ['source', '#sgEvidence > summary'],
+    ['status', '#rlist'],
   ]);
   // Values in history are local navigation, never part of a question or a form.
   const persist = (patch) => {
@@ -74,6 +75,12 @@
     const labels = tx('procedureLabels');
     return (Array.isArray(labels) && labels[procedureIndex[model.procedure]]) || model.procedureLabel;
   }
+  // A suggested subtype or inferred code is not a confirmed match.
+  function hasStatusCard(model, step) {
+    return !!model.status && model.state === 'SUPPORTED' && !model.referenceOnly &&
+      !model.statusInferred && !model.subtypeSuggested && !step.unknown &&
+      step.kind !== 'source-only' && step.kind !== 'unresolved';
+  }
   function mount(host, model, step, links, open) {
     const t = window.VisableJourneyText();
     const civic = window.VisableCivicSearch.label;
@@ -91,6 +98,7 @@
     const names = {
       all: t.all,
       guide: t.guide,
+      status: t.status,
       docs: tx('nextActionDocsKicker'),
       tool: t.tool,
       source: t.source,
@@ -104,7 +112,8 @@
       if (url) a.href = url;
       else {
         a.type = 'button';
-        if (sections.has(key)) a.onclick = () => open(key);
+        if (key === 'status') a.dataset.sgAction = 'legacy-card';
+        else if (sections.has(key)) a.onclick = () => open(key);
       }
       const body = node(a, 'span', 'sr-text');
       node(body, 'strong', '', name);
@@ -150,6 +159,10 @@
       visit.dataset.action = 'open-hikorea-guide';
       if (model.status && !model.statusInferred) visit.dataset.vcode = model.status;
     }
+    if (hasStatusCard(model, step)) {
+      const label = ['ko', 'en'].includes(root.lang) ? links.statusLabel : t.detail;
+      row('status', 'status', model.status + ' · ' + label);
+    }
     const follow = row('tool', 'waymaker', 'Waymaker', null, links.ai);
     follow.dataset.sgAction = 'followup';
     const filters = Object.keys(names).filter((k) => k === 'all' || rows.some((r) => r.group === k));
@@ -176,7 +189,11 @@
     if (prior)
       requestAnimationFrame(() => {
         if (!prior.a.isConnected || (history.state?.sgKey && history.state.sgKey !== prev.sgKey)) return;
-        if (document.activeElement !== document.body || document.querySelector('dialog[open]')) return;
+        // After Forward/Reload, the hidden card header can keep focus
+        // through this frame. Never take it away from a visible control.
+        const active = document.activeElement;
+        const hiddenCard = active?.closest('#rlist') && !active.getClientRects().length;
+        if ((active !== document.body && !hiddenCard) || document.querySelector('dialog[open]')) return;
         prior.a.focus({ preventScroll: true });
         if (Number.isInteger(prev.sgResultY))
           window.scrollTo({ top: Math.max(0, prev.sgResultY), behavior: 'instant' });
@@ -212,6 +229,7 @@
       }
     };
     host.querySelector('.sg-interp')?.prepend(back);
+    if (part === 'status') return;
     const target = host.querySelector(sections.get(part)) || host.querySelector('#sgAnswerTitle');
     if (!target) return;
     const section = target.closest('section') || target;
@@ -255,5 +273,5 @@
       else section.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   }
-  window.VisableSearchChoices = Object.freeze({ canList, mount, open, reader, title });
+  window.VisableSearchChoices = Object.freeze({ canList, hasStatusCard, mount, open, reader, title });
 })();

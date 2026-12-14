@@ -603,6 +603,12 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg .sg-interp:has(.sr-return) {flex-wrap:wrap}
 .sg .sg-interp .sr-return {min-height:44px}
 .sg .sr-return + .sg-interp-text {flex-basis:65%}
+#rlist .sr-card-return {
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;justify-self:start;
+  font-size:16px;scroll-margin-top:var(--search-header-height, 64px);
+}
+#rlist .sr-card-return::before {content:"←"}
+html[dir="rtl"] #rlist .sr-card-return::before {content:"→"}
 .sg :is(#sgMatchesTitle,#sgDocsTitle,#sgFeeTitle,#sgEvidence summary){scroll-margin-top:24px}
 @media(max-width:500px) {
   .sr-list .sr-row {gap:10px;min-height:56px}
