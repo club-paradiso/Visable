@@ -2057,5 +2057,12 @@
   "statusPickTask": "Elegir trámite",
   "statusEditCode": "Código de estatus de estancia (opcional)",
   "statusEditApply": "Ver guía",
-  "statusEditMissing": "Elija un trámite o introduzca un código que conozca."
+  "statusEditMissing": "Elija un trámite o introduzca un código que conozca.",
+  "studyDegreePeriod": "En programas de titulación y afines, la estancia puede ser de hasta 2 años, hasta el último día de marzo o septiembre.",
+  "studyResearchPeriod": "Para investigación, el límite es de 1 año por autorización y 2 años en total.",
+  "studyVisitPeriod": "En programas de intercambio o para estudiantes visitantes, la fecha se ajusta a finales de enero o julio dentro del mes siguiente al fin del curso.",
+  "studyLeaveLimits": "Interrumpir los estudios por motivos personales o notas insuficientes limita la prórroga. Consulta las excepciones por enfermedad o accidente y las restricciones a las clases nocturnas y de fin de semana.",
+  "studyCompare": "Duración según el programa",
+  "studyAllDetails": "Comparar los plazos de estancia por programa",
+  "studyPeriodSource": "Manual de estancia, págs. 42–43"
 }

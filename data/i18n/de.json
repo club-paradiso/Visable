@@ -2057,5 +2057,12 @@
   "statusPickTask": "Anliegen auswählen",
   "statusEditCode": "Code des Aufenthaltsstatus (optional)",
   "statusEditApply": "Anleitung ansehen",
-  "statusEditMissing": "Wählen Sie ein Anliegen aus oder geben Sie einen bekannten Code ein."
+  "statusEditMissing": "Wählen Sie ein Anliegen aus oder geben Sie einen bekannten Code ein.",
+  "studyDegreePeriod": "Für Studiengänge mit Abschluss und vergleichbare Programme sind bis zu 2 Jahre möglich, jeweils bis Ende März oder Ende September.",
+  "studyResearchPeriod": "Für Forschungsaufenthalte gilt höchstens 1 Jahr je Genehmigung und insgesamt höchstens 2 Jahre.",
+  "studyVisitPeriod": "Bei Austausch- und Gaststudierenden wird das Ende auf Ende Januar oder Juli gelegt, innerhalb eines Monats ab Kursende.",
+  "studyLeaveLimits": "Ein Urlaubssemester aus persönlichen Gründen oder wegen schwacher Leistungen schränkt die Verlängerung ein. Prüfen Sie Ausnahmen bei Krankheit und Unfall sowie die Regeln für Abend- und Wochenendkurse.",
+  "studyCompare": "Dauer je Studienart",
+  "studyAllDetails": "Aufenthaltsdauer aller Studienarten vergleichen",
+  "studyPeriodSource": "Aufenthaltshandbuch, S. 42–43"
 }

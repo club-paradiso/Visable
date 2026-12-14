@@ -2057,5 +2057,12 @@
   "statusPickTask": "Choose a task",
   "statusEditCode": "Status code (optional)",
   "statusEditApply": "Show guide",
-  "statusEditMissing": "Choose a task or enter a code you know."
+  "statusEditMissing": "Choose a task or enter a code you know.",
+  "studyDegreePeriod": "For degree study and related courses, the maximum is two years, ending on the last day of March or September.",
+  "studyResearchPeriod": "For research, the limit is one year at a time and two years in total.",
+  "studyVisitPeriod": "For exchange and visiting students, the end date is adjusted to the end of January or July, within one month of the course end date.",
+  "studyLeaveLimits": "Leave for personal reasons or low grades restricts extensions. Check the exceptions for illness or accidents and the limits on evening and weekend classes.",
+  "studyCompare": "Stay by course",
+  "studyAllDetails": "Compare periods for all courses",
+  "studyPeriodSource": "Stay manual, pp. 42–43"
 }

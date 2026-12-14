@@ -2057,5 +2057,12 @@
   "statusPickTask": "업무 선택",
   "statusEditCode": "체류자격 코드 (선택)",
   "statusEditApply": "안내 보기",
-  "statusEditMissing": "업무를 선택하거나 아는 코드를 입력해 주세요."
+  "statusEditMissing": "업무를 선택하거나 아는 코드를 입력해 주세요.",
+  "studyDegreePeriod": "학위과정 등은 2년 이내에서 3월 말이나 9월 말까지 허가할 수 있어요.",
+  "studyResearchPeriod": "연구유학은 한 번에 최대 1년, 총 2년까지 체류할 수 있어요.",
+  "studyVisitPeriod": "교환·방문학생은 과정 종료일부터 1개월 범위 안에서 1월 말 또는 7월 말로 조정해요.",
+  "studyLeaveLimits": "개인 사정이나 학점 미달로 휴학하면 연장이 제한돼요. 질병·사고 등 예외와 야간·주말 수업 제한도 확인하세요.",
+  "studyCompare": "과정별 체류기간",
+  "studyAllDetails": "전체 과정의 체류기간 비교",
+  "studyPeriodSource": "체류 매뉴얼 42~43쪽"
 }

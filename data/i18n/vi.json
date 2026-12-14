@@ -2057,5 +2057,12 @@
   "statusPickTask": "Chọn thủ tục",
   "statusEditCode": "Mã tư cách lưu trú (không bắt buộc)",
   "statusEditApply": "Xem hướng dẫn",
-  "statusEditMissing": "Chọn thủ tục hoặc nhập mã mà bạn biết."
+  "statusEditMissing": "Chọn thủ tục hoặc nhập mã mà bạn biết.",
+  "studyDegreePeriod": "Với chương trình cấp bằng và các khóa liên quan, thời hạn tối đa là 2 năm, đến cuối tháng 3 hoặc tháng 9.",
+  "studyResearchPeriod": "Du học nghiên cứu được phép lưu trú tối đa 1 năm mỗi lần, tổng cộng không quá 2 năm.",
+  "studyVisitPeriod": "Với sinh viên trao đổi và sinh viên diện thăm học, ngày hết hạn được điều chỉnh đến cuối tháng 1 hoặc tháng 7, trong vòng 1 tháng kể từ ngày kết thúc khóa học.",
+  "studyLeaveLimits": "Việc tạm nghỉ học vì lý do cá nhân hoặc điểm thấp làm hạn chế khả năng gia hạn. Hãy xem các ngoại lệ khi bị bệnh, tai nạn và các hạn chế đối với lớp tối, lớp cuối tuần.",
+  "studyCompare": "Thời hạn theo chương trình",
+  "studyAllDetails": "So sánh thời hạn lưu trú giữa các chương trình",
+  "studyPeriodSource": "Sổ tay lưu trú, trang 42–43"
 }

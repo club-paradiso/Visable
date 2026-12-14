@@ -2057,5 +2057,12 @@
   "statusPickTask": "手続きを選択",
   "statusEditCode": "在留資格コード（任意）",
   "statusEditApply": "案内を見る",
-  "statusEditMissing": "手続きを選ぶか、わかるコードを入力してください。"
+  "statusEditMissing": "手続きを選ぶか、わかるコードを入力してください。",
+  "studyDegreePeriod": "学位課程などは、2年以内で3月末または9月末まで許可されることがあります。",
+  "studyResearchPeriod": "研究留学は1回につき最長1年、通算で最長2年です。",
+  "studyVisitPeriod": "交換留学生と訪問学生は、課程終了日から1か月以内で1月末または7月末に調整されます。",
+  "studyLeaveLimits": "個人的な事情や成績不振で休学すると延長が制限されます。病気や事故などの例外と、夜間・週末授業の制限も確認してください。",
+  "studyCompare": "課程別の滞在期間",
+  "studyAllDetails": "全課程の在留期間を比較",
+  "studyPeriodSource": "滞在マニュアル 42～43ページ"
 }

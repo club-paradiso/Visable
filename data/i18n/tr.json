@@ -2057,5 +2057,12 @@
   "statusPickTask": "İşlem seçin",
   "statusEditCode": "İkamet statüsü kodu (isteğe bağlı)",
   "statusEditApply": "Rehberi göster",
-  "statusEditMissing": "Bir işlem seçin veya bildiğiniz bir kodu girin."
+  "statusEditMissing": "Bir işlem seçin veya bildiğiniz bir kodu girin.",
+  "studyDegreePeriod": "Diploma programları ve benzeri eğitimler için mart veya eylül sonuna kadar en fazla 2 yıl izin verilebilir.",
+  "studyResearchPeriod": "Araştırma için süre her defasında en fazla 1 yıl, toplamda en fazla 2 yıldır.",
+  "studyVisitPeriod": "Değişim öğrencileri ve misafir öğrenciler için bitiş tarihi, programın sona erdiği tarihten itibaren 1 ay içinde ocak veya temmuz sonuna ayarlanır.",
+  "studyLeaveLimits": "Kişisel nedenler veya düşük notlar yüzünden eğitime ara vermek uzatmayı sınırlar. Hastalık ve kaza gibi istisnaları, akşam ve hafta sonu derslerine ilişkin kısıtlamaları kontrol edin.",
+  "studyCompare": "Programa göre kalış süresi",
+  "studyAllDetails": "Tüm programların kalış sürelerini karşılaştır",
+  "studyPeriodSource": "Kalış kılavuzu, s. 42–43"
 }

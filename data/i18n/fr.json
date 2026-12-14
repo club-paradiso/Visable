@@ -2057,5 +2057,12 @@
   "statusPickTask": "Choisir une démarche",
   "statusEditCode": "Code du statut de séjour (facultatif)",
   "statusEditApply": "Voir le guide",
-  "statusEditMissing": "Choisissez une démarche ou saisissez un code que vous connaissez."
+  "statusEditMissing": "Choisissez une démarche ou saisissez un code que vous connaissez.",
+  "studyDegreePeriod": "Pour les cursus diplômants et assimilés, le séjour peut aller jusqu’à 2 ans et se terminer le dernier jour de mars ou de septembre.",
+  "studyResearchPeriod": "Pour la recherche, la limite est de 1 an à la fois et de 2 ans au total.",
+  "studyVisitPeriod": "Pour les étudiants en échange ou invités, la date de fin est ajustée à la fin janvier ou à la fin juillet, dans le mois qui suit la fin du cursus.",
+  "studyLeaveLimits": "Une interruption pour raisons personnelles ou résultats insuffisants limite la prolongation. Vérifiez les exceptions pour maladie ou accident et les restrictions liées aux cours du soir ou du week-end.",
+  "studyCompare": "Durée selon le cursus",
+  "studyAllDetails": "Comparer les durées de séjour par cursus",
+  "studyPeriodSource": "Guide du séjour, p. 42–43"
 }

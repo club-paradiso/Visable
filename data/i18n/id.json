@@ -2057,5 +2057,12 @@
   "statusPickTask": "Pilih keperluan",
   "statusEditCode": "Kode status tinggal (opsional)",
   "statusEditApply": "Lihat panduan",
-  "statusEditMissing": "Pilih keperluan atau masukkan kode yang Anda ketahui."
+  "statusEditMissing": "Pilih keperluan atau masukkan kode yang Anda ketahui.",
+  "studyDegreePeriod": "Untuk program gelar dan program terkait, masa tinggal paling lama 2 tahun hingga akhir Maret atau September.",
+  "studyResearchPeriod": "Untuk studi penelitian, batasnya 1 tahun setiap kali izin diberikan dan 2 tahun secara keseluruhan.",
+  "studyVisitPeriod": "Untuk mahasiswa pertukaran dan mahasiswa tamu, tanggal akhir disesuaikan ke akhir Januari atau Juli dalam waktu 1 bulan sejak program berakhir.",
+  "studyLeaveLimits": "Cuti karena alasan pribadi atau nilai rendah membatasi perpanjangan. Periksa pengecualian untuk sakit atau kecelakaan serta batasan kelas malam dan akhir pekan.",
+  "studyCompare": "Masa tinggal menurut program",
+  "studyAllDetails": "Bandingkan masa tinggal semua program",
+  "studyPeriodSource": "Panduan izin tinggal, hlm. 42–43"
 }

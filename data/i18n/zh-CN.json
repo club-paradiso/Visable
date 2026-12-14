@@ -2057,5 +2057,12 @@
   "statusPickTask": "选择业务",
   "statusEditCode": "居留资格代码（可选）",
   "statusEditApply": "查看指南",
-  "statusEditMissing": "请选择业务或输入已知的代码。"
+  "statusEditMissing": "请选择业务或输入已知的代码。",
+  "studyDegreePeriod": "学位课程等最长可获准停留2年，截止到3月底或9月底。",
+  "studyResearchPeriod": "研究留学每次最长1年，合计不超过2年。",
+  "studyVisitPeriod": "交换生和访问学生的截止日期在课程结束之日起1个月内调整至1月底或7月底。",
+  "studyLeaveLimits": "因个人原因或成绩不达标休学时，延期受到限制。请查看疾病、事故等例外情形以及夜间和周末课程的限制。",
+  "studyCompare": "各类课程的停留期限",
+  "studyAllDetails": "比较所有课程的居留期限",
+  "studyPeriodSource": "停留指南第42–43页"
 }

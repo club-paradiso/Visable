@@ -1552,7 +1552,7 @@
     var formHref = formPath(model, sourceOnly);
     var path = '';
     if (isVisaProcedure(model.procedure)) {
-      path = row('<a class="sg-action" target="_blank" rel="noopener noreferrer" href="https://www.visa.go.kr/"><span class="sg-action-label">' + esc(portalName(lang)) + ' ↗</span></a>');
+      path = row('<a class="sg-action" target="_blank" rel="noopener noreferrer" href="https://www.visa.go.kr/"><span class="sg-action-label sg-external">' + esc(portalName(lang)) + '</span></a>');
     } else if (!restricted(model)) {
       path = row('<button type="button" class="sg-action" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + label('nextReserve', 'nextReserveSub') + '</button>', sourceOnly ? '' : 'sg-action-primary') +
       row('<a class="sg-action" href="' + esc(formHref) + '">' + (formHref.includes('procedure=residence_report') ? label('moveForm', 'moveFormSub') : label('nextForms', 'nextFormsSub')) + '</a>');
@@ -1667,6 +1667,48 @@
     return '<div class="sg-answer-actions">' + docs + action + '</div>';
   }
 
+  // The November stay manual separates three extension periods on pp.42–43
+  // and lists the documents on p.44. Present the common rule by course only
+  // for that dated passage. Do not pick a course from an inferred status
+  // or collapse other facts if the record, review status or source changes.
+  function studyExtension(model, step, bundle, code, definite) {
+    var e = model.entry;
+    if (!e || e.target !== 'D-2' || e.procedure !== 'extension' || model.procedure !== 'extension' ||
+        model.state !== 'SUPPORTED' || model.subtypeSuggested || model.statusInferred || model.referenceOnly ||
+        code !== model.status || !/^D-2(?:-[1-8])?$/.test(code) ||
+        (code !== 'D-2' && (!definite || !step.inherited))) return '';
+    var citation = e.source;
+    var source = bundle.sources?.stay_manual_2026_11_02;
+    if (!source || !citation || citation.manual !== source.id || citation.chapter !== 'D-2' ||
+        citation.file !== source.pdf || citation.review_state !== 'needs_review' ||
+        e.timing_ko || e.channel_ko || e.filer || !e.period_ko ||
+        citation.date !== '2026-11-02' || source.date !== citation.date || citation.pdf_page !== 44 ||
+        source.pdf !== 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf' ||
+        source.corpus_source_id !== 'stay_manual_2026_11_02_pdf' || typeof root.tx !== 'function') return '';
+    var lang = root.document?.documentElement?.lang;
+    var keys = ['studyDegreePeriod','studyResearchPeriod','studyVisitPeriod','studyLeaveLimits',
+      'studyCompare','studyAllDetails','studyPeriodSource','manualNeedsReview'];
+    var labels = keys.map(function (key) { return root.tx(key); });
+    if (!lang || labels.some(function (label, i) { return !label || label === keys[i] || typeof label !== 'string'; })) return '';
+    var copy = labels.map(esc);
+    var attr = ' lang="' + esc(lang) + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"';
+    var selected = code === 'D-2' ? -1 : code === 'D-2-5' ? 1 : /^D-2-[68]$/.test(code) ? 2 : 0;
+    var courses = ['D-2-1 ~ D-2-4, D-2-7','D-2-5','D-2-6, D-2-8'];
+    var periods = '<dl class="sg-course-list">' + courses.map(function (group, i) {
+      return '<div><dt><bdi dir="ltr">' + group + '</bdi></dt><dd>' + copy[i] + '</dd></div>';
+    }).join('') + '</dl>';
+    var focus = selected < 0 ? '<strong>' + copy[4] + '</strong>' + periods : '<strong>' + copy[selected] + '</strong>';
+    var review = '<span>' + copy[7] + '</span>';
+    var full = '<details class="sg-course-all"><summary' + attr + '>' + copy[5] + '</summary>' +
+      '<p>' + esc(L(model.lang, e, 'summary')) + '</p>' + renderFacts(model) + '</details>';
+    return '<div class="sg-summary sg-study"' + attr + '>' + focus +
+      '<p>' + copy[3] + '</p><div class="sg-course-source">' + review +
+      '<button type="button" data-sg-action="open-page" data-sg-source="' + source.corpus_source_id +
+      '" data-sg-page="42" data-sg-passage="학사일정을 고려한 체류기간 부여">' + copy[6] + '</button><a class="sg-external" href="' + source.pdf +
+      '#page=42" target="_blank" rel="noopener noreferrer" aria-label="PDF · ' + copy[6] +
+      '">PDF</a></div></div>' + full;
+  }
+
   function renderAnswer(model, step, bundle, state) {
     var lang = model.lang; var e = model.entry;
     var targetCode = step.displayCode || (e ? e.target.split('~')[0] : model.status);
@@ -1688,8 +1730,13 @@
       var key = model.state === 'NOT_APPLICABLE' ? 'notApplicable' : model.state === 'GENERALLY_NOT_PERMITTED' ? 'notPermitted' : model.state === 'EXCEPTION_ONLY' ? 'exceptionOnly' : model.state === 'CONDITIONAL' ? 'conditional' : null;
       if (key) html += '<p class="sg-warn">' + stateBadge(lang, model.state) + ' ' + esc(tr(lang, key, { status: targetCode })) + '</p>';
     }
-    if (e) html += '<p class="sg-summary">' + esc(canonicalStaySummary(L(lang, e, 'summary'), model)) + '</p>';
-    html += renderFacts(model) + answerActions(model);
+    var byCourse = studyExtension(model, step, bundle, targetCode, definitive);
+    if (byCourse) html += byCourse;
+    else {
+      if (e) html += '<p class="sg-summary">' + esc(canonicalStaySummary(L(lang, e, 'summary'), model)) + '</p>';
+      html += renderFacts(model);
+    }
+    html += answerActions(model);
     html += '</section>' + detailSections(model, step, bundle, state);
     return html;
   }
@@ -1838,7 +1885,7 @@
     if (state.interp && state.interp.userProgram === 'gks' && state.interp.facet === 'fee' && bundle) html += '<p class="sg-warn">' + esc(gksFeeNote(bundle, lang)) + '</p>';
     html += '<p class="sg-editor-label">' + esc(tr(lang, 'noStatusTry')) + '</p><div class="sg-chips">' + COMMON_TASKS.map(function (t) { return '<button type="button" class="sg-chip" data-sg-action="search" data-sg-value="' + esc(t[0]) + '">' + esc(lang === 'en' ? t[1] : t[0]) + '</button>'; }).join('') + '</div>';
     html += '<form class="sg-code-form" data-sg-form="code"><label class="sg-sr" for="sgCodeInput">' + esc(tr(lang, 'searchCode')) + '</label><input id="sgCodeInput" type="text" inputmode="text" autocomplete="off" placeholder="F-6-1" maxlength="12"><button type="submit" class="sg-btn">' + esc(tr(lang, 'searchCode')) + '</button></form>';
-    html += '<div class="sg-recovery"><a class="sg-link" href="https://www.hikorea.go.kr/" rel="noopener noreferrer" target="_blank">HiKorea ↗</a><a class="sg-link" href="tel:1345">1345</a></div></section>';
+    html += '<div class="sg-recovery"><a class="sg-link sg-external" href="https://www.hikorea.go.kr/" rel="noopener noreferrer" target="_blank">HiKorea</a><a class="sg-link" href="tel:1345">1345</a></div></section>';
     html += renderWaymaker({ lang: lang, status: null, procedure: null }, step);
     return html;
   }

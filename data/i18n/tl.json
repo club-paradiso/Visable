@@ -2057,5 +2057,12 @@
   "statusPickTask": "Pumili ng gawain",
   "statusEditCode": "Code ng katayuan sa pananatili (opsyonal)",
   "statusEditApply": "Tingnan ang gabay",
-  "statusEditMissing": "Pumili ng gawain o maglagay ng code na alam mo."
+  "statusEditMissing": "Pumili ng gawain o maglagay ng code na alam mo.",
+  "studyDegreePeriod": "Para sa mga kursong may digri at mga kaugnay na programa, hanggang 2 taon ang maaaring payagan, na magtatapos sa dulo ng Marso o Setyembre.",
+  "studyResearchPeriod": "Para sa pananaliksik, hanggang 1 taon sa bawat pahintulot at 2 taon sa kabuuan.",
+  "studyVisitPeriod": "Para sa mga exchange at visiting student, itinatakda ang huling araw sa katapusan ng Enero o Hulyo, sa loob ng 1 buwan mula sa pagtatapos ng kurso.",
+  "studyLeaveLimits": "May limitasyon sa pagpapalawig kapag nag-leave dahil sa personal na dahilan o mababang marka. Tingnan ang mga eksepsiyon sa sakit o aksidente at ang mga limitasyon sa klase sa gabi o weekend.",
+  "studyCompare": "Tagal ng pananatili ayon sa kurso",
+  "studyAllDetails": "Ihambing ang tagal ng pananatili para sa lahat ng kurso",
+  "studyPeriodSource": "Gabay sa pananatili, p. 42–43"
 }

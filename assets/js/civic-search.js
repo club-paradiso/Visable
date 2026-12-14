@@ -724,7 +724,7 @@
     button.textContent = t('speak');
     button.addEventListener('click', function () {
       if (utterance) { stopAudio(); return; }
-      var speech = new SpeechSynthesisUtterance(text.textContent);
+      var speech = new SpeechSynthesisUtterance(text.innerText || text.textContent);
       speech.voice = voice;
       speech.lang = voice.lang;
       utterance = speech;
