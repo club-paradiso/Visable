@@ -1,6 +1,6 @@
 /* Visable E-7 guide — page UI. Decisions come from E7GuideCore (assets/js/e7-guide-core.js);
  * legal content from data/e7-guide/moj_e7guide.json. Every string from data is escaped.
- * UI chrome is translated (ko/en/zh); requirement texts stay in the official Korean wording. */
+ * UI labels and discovery names are translated; requirement texts stay in the official Korean wording. */
 (function () {
   'use strict';
   const Core = window.E7GuideCore;
@@ -20,147 +20,21 @@
   const ctx = () => ({ data: DATA, base: BASE, today: today() });
   const storage = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } } };
 
-  /* ---------------- i18n (UI chrome only) ---------------- */
-  const I18N = {
-    ko: {},
-    en: {
-      koreanRules: 'Rules and estimates in Korean · 1345',
-      switchTask: 'Other tasks',
-      occupationQuestion: 'What work will you do?',
-      occupationLead: 'Enter a job title, task or code.',
-      occupation: 'Occupation',
-      jobGroup1: 'Managers and professionals',
-      jobGroup2: 'Office and service roles',
-      jobGroup3: 'Skilled trades',
-      jobGroup4: 'Skilled workers',
-      comparePay: 'Pay thresholds and exceptions',
-      process: 'Application process',
-      sources: 'Sources and tools',
-      stayManual: 'Stay manual',
-      darkMode: 'Dark mode',
-      guideMenu: 'E-7 tasks',
-      pilot: 'Pilot guide',
-      handbook: 'Manual',
-      oldCode: 'Former code',
-      collision: 'This number can refer to different jobs. Compare the source and the duties.',
-      differentCode: 'Check the occupation code',
-      differentName: 'Check the job title',
-      checkWithOffice: 'Confirm the title and code for your application with the immigration office or 1345.',
-      loadError: 'The guide could not load. Check the source or call 1345.', retry: 'Retry', manual: 'Visa issuance manual',
-      skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
-      heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
-      trust1: '91 occupations + E-7-4', trust2: 'Answers stay on this device and are not saved.', trust3: 'No account',
-      tabOcc: 'Find occupation', tabForeigner: 'Worker check', tabCompany: 'Employer check', tabE74: 'Skilled worker E-7-4', tabCalc: 'Hiring cap', tabCheck: 'Checklist', tabHelp: 'FAQ & info',
-      loading: 'Loading…', footerTitle: 'E-7 employment visa guide', footerDisclaimer: 'Results are for reference only. The immigration office decides every application. Help: Immigration Contact Center ☎1345.',
-      settingsTitle: 'Edit threshold amounts (advanced)',
-      koOnly: 'See the manual for the official Korean wording. Rules and estimates appear in Korean. Multilingual help at 1345.',
-      occTitle: 'Find your occupation', occLead: 'Search by job title, code or what you will do. E-7-4 skilled workers have their own tab.',
-      searchPh: 'e.g. developer, cook, 2223', byGroup: 'Browse by group', results: 'results', noResults: 'No match. If a similar occupation exists, its rules may apply — ask ☎1345.', pickFirst: 'Pick an occupation first.', change: 'Change',
-      whatJob: 'What is the job?', examples: 'Example jobs', workerReq: 'Worker requirements', recommendation: 'Employment recommendation', employerReq: 'Employer requirements', visaStay: 'Visa & stay', extraDocs: 'Occupation-specific documents', cautions: 'Cautions',
-      toForeigner: 'Worker check with this occupation', toCompany: 'Employer check', toChecklist: 'Print checklist',
-      fTitle: 'Worker self-check (E-7-1·2·3)', fLead: 'Pick the occupation, then enter your education, experience and salary offer.',
-      cTitle: 'Employer self-check (E-7-1·2·3)', cLead: 'Checks ① common requirements ② hiring cap ③ occupation-specific requirements ④ wage.',
-      run: 'Show result', docsWorker: 'Documents for the worker', docsEmployer: 'Documents for the employer', refOnly: 'Reference result based only on your answers.',
-      e74Title: 'Skilled worker (E-7-4)', e74Lead: 'For people who have worked on E-9, E-10 or H-2 visas. All four are required: ① stay period ② employment contract ③ employer recommendation ④ 200 points.',
-      e74F: 'Worker score', e74C: 'Employer check', e74I: 'Rules & contacts',
-      calcTitle: 'Hiring cap calculator', calcQ: 'Quick ratio', calcO: 'By occupation', calcK: 'E-7-4',
-      checkTitle: 'Requirements & documents checklist', checkLead: 'Same layout for every occupation. Tick the boxes, then print or save as PDF.', print: 'Print / save PDF',
-      helpTitle: 'FAQ & useful information', faqPh: 'Search questions (e.g. experience, recommendation)', all: 'All',
-      saved: 'Saved.', save: 'Save', reset: 'Back to defaults', overridden: 'Your own threshold amounts are in use on this device.', staleYear: 'Amounts are the {y} figures. Check the new year\'s official amounts before relying on results.'
-    },
-    zh: {
-      koreanRules: '条件及估算结果为韩文 · 1345',
-      switchTask: '其他业务',
-      occupationQuestion: '您准备从事什么工作？',
-      occupationLead: '输入职业名称、工作内容或代码。',
-      occupation: '职业',
-      jobGroup1: '管理人员及专业人员',
-      jobGroup2: '事务及服务人员',
-      jobGroup3: '一般技能人员',
-      jobGroup4: '熟练技能人员',
-      comparePay: '各类工资标准及例外',
-      process: '申请流程',
-      sources: '官方资料和工具',
-      stayManual: '居留手册',
-      darkMode: '深色模式',
-      guideMenu: 'E-7 业务',
-      pilot: '试行指南',
-      handbook: '手册',
-      oldCode: '旧代码',
-      collision: '同一编号可能对应不同职业。请核对资料来源和实际工作。',
-      differentCode: '请核对职业代码',
-      differentName: '请核对职业名称',
-      checkWithOffice: '申请时请向管辖的出入境部门或 1345 确认职业名称和代码。',
-      loadError: '无法加载指南。请查阅原文或拨打 1345。', retry: '重试', manual: '签证签发手册',
-      skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
-      heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
-      trust1: '91个职业 + E-7-4', trust2: '输入内容只在本浏览器中计算，不会发送或保存。', trust3: '无需登录',
-      tabOcc: '查找职业', tabForeigner: '外国人自查', tabCompany: '企业自查', tabE74: '熟练技能人员 E-7-4', tabCalc: '可雇用人数', tabCheck: '清单', tabHelp: '常见问题·信息',
-      loading: '正在加载…', footerTitle: 'E-7 就业签证指南', footerDisclaimer: '结果仅供参考，最终是否许可由出入境·外国人机关审查决定。咨询：外国人综合服务中心 ☎1345。',
-      settingsTitle: '修改基准金额（高级）',
-      koOnly: '要求内容和判定结果以官方韩文原文显示，尚无经审核的翻译。如有疑问，请拨打 ☎1345（多语种）。',
-      occTitle: '查找职业', occLead: '可按职业名称、代码或工作内容搜索。E-7-4 请使用单独的菜单。',
-      searchPh: '例：开发者、厨师、2223', byGroup: '按类别查看', results: '条结果', noResults: '没有结果。如有类似职业，可能适用其要求，请咨询 ☎1345。', pickFirst: '请先选择职业。', change: '更改',
-      whatJob: '做什么工作？', examples: '可引进的职业示例', workerReq: '外国人要求', recommendation: '雇用推荐', employerReq: '企业要求', visaStay: '签证·滞留', extraDocs: '职业附加材料', cautions: '注意事项',
-      toForeigner: '用此职业进行外国人自查', toCompany: '企业自查', toChecklist: '打印清单',
-      fTitle: '外国人自查（E-7-1·2·3）', fLead: '选择职业后，输入学历、经历和薪资。',
-      cTitle: '企业自查（E-7-1·2·3）', cLead: '分别确认 ① 共同要求 ② 可雇用人数 ③ 职业要求 ④ 薪资要求。',
-      run: '查看结果', docsWorker: '外国人需准备的材料', docsEmployer: '企业需准备的材料', refOnly: '仅根据输入内容计算的参考结果。',
-      e74Title: '熟练技能人员（E-7-4）', e74Lead: '适用于以 E-9、E-10、H-2 身份工作的人。须同时满足：① 滞留期间 ② 雇用合同 ③ 企业推荐 ④ 200分。',
-      e74F: '外国人评分', e74C: '企业自查', e74I: '制度·联系方式',
-      calcTitle: '可雇用人数计算器', calcQ: '快速比例', calcO: '按职业', calcK: 'E-7-4',
-      checkTitle: '要求·材料清单', checkLead: '所有职业使用相同格式。勾选后可打印或保存为 PDF。', print: '打印 / 保存 PDF',
-      helpTitle: '常见问题·实用信息', faqPh: '搜索问题（例：经历、推荐）', all: '全部',
-      saved: '已保存。', save: '保存', reset: '恢复默认', overridden: '本设备正在使用您修改的基准金额。', staleYear: '金额为 {y} 年标准。请先确认新年度官方金额。'
-    }
+  const dictionary = window.VisableE7Copy;
+  const t = (key, vars) => {
+    if (!dictionary) return {
+      loadError:'자료를 불러오지 못했어요. 원문을 확인하거나 1345로 문의하세요.',
+      retry:'다시 불러오기',footerTitle:'E-7 취업비자 길잡이'
+    }[key] || '';
+    let value = dictionary.present(LANG).labels[key] || '';
+    for (const [name, text] of Object.entries(vars || {})) value=value.replace(`{${name}}`,text);
+    return value;
   };
-  const KO = {
-    koreanRules: '한국어 요건과 계산 결과 · 1345',
-    switchTask: '다른 업무',
-    occupationQuestion: '어떤 일을 하시나요?',
-    occupationLead: '직종명이나 하는 일, 코드로 찾아보세요.',
-    occupation: '직종',
-    jobGroup1: '관리자·전문가',
-    jobGroup2: '사무·서비스',
-    jobGroup3: '일반기능인력',
-    jobGroup4: '숙련기능인력',
-    comparePay: '유형별 임금 기준과 예외',
-    process: '신청 절차',
-    sources: '공식 자료와 도구',
-    stayManual: '체류 매뉴얼',
-    darkMode: '어두운 화면',
-    guideMenu: 'E-7 업무 선택',
-    pilot: '시범 길잡이',
-    handbook: '매뉴얼',
-    oldCode: '옛 코드',
-    collision: '같은 번호가 다른 직종에도 쓰여요. 출처와 실제 업무를 함께 확인하세요.',
-    differentCode: '직종코드 확인 필요',
-    differentName: '직종명 확인 필요',
-    checkWithOffice: '신청서에 적을 직종명과 번호는 관할 출입국 사무소나 1345에 확인하세요.',
-    loadError: '자료를 불러오지 못했어요. 원문을 확인하거나 1345로 문의하세요.', retry: '다시 불러오기', manual: '사증발급 안내매뉴얼',
-    occTitle: '직종 찾기', occLead: '직종명·코드·하는 일로 검색하세요. 숙련기능인력(E-7-4)은 별도 메뉴에서 안내합니다.',
-    searchPh: '예: 개발자, 조리사, 2223', byGroup: '분류별 보기', results: '개', noResults: '검색 결과가 없습니다. 비슷한 직종이 있으면 그 직종의 요건을 기준으로 판단할 수 있으니 ☎1345로 문의하세요.', pickFirst: '직종을 먼저 고르세요.', change: '바꾸기',
-    whatJob: '어떤 일을 하나요?', examples: '도입 가능 직업 예시', workerReq: '외국인 요건', recommendation: '고용추천', employerReq: '기업 요건', visaStay: '비자·체류', extraDocs: '직종별 추가 서류', cautions: '유의사항',
-    toForeigner: '이 직종으로 외국인 자가진단', toCompany: '기업 자가진단', toChecklist: '체크리스트 출력',
-    fTitle: '외국인 자가진단 (E-7-1·2·3)', fLead: '직종을 고른 뒤 학력·경력·연봉을 입력하면 요건 충족 여부와 준비할 서류를 안내합니다. E-9·E-10·H-2 체류자의 숙련기능인력 전환은 E-7-4 메뉴를 이용하세요.',
-    cTitle: '기업 자가진단 (E-7-1·2·3)', cLead: '고용하려는 직종을 고르고 회사 현황을 입력하면 ① 공통 요건 ② 고용허용 인원 ③ 직종별 업체요건 ④ 임금요건을 나누어 확인합니다.',
-    run: '결과 보기', docsWorker: '외국인이 준비할 서류', docsEmployer: '기업이 준비할 서류', refOnly: '입력한 내용만으로 계산한 참고 결과입니다.',
-    e74Title: '숙련기능인력(E-7-4)', e74Lead: 'E-9(비전문취업)·E-10(선원취업)·H-2(방문취업)로 일해 온 분이 국내에서 체류자격을 바꾸는 제도입니다(신규 비자 발급 없음). ① 체류기간 + ② 고용계약 + ③ 기업 추천 + ④ 점수 200점을 모두 갖추어야 합니다.',
-    e74F: '외국인 자가진단·점수', e74C: '기업(사업장) 자가진단', e74I: '제도 안내·연락처',
-    calcTitle: '고용허용 인원 계산기', calcQ: '빠른 계산(비율)', calcO: '직종별 계산', calcK: '숙련기능인력(E-7-4)',
-    checkTitle: '요건·서류 체크리스트', checkLead: '모든 직종에 같은 서식으로 출력됩니다. 체크한 뒤 인쇄하거나 PDF로 저장하세요.', print: '인쇄 / PDF 저장',
-    helpTitle: '자주 묻는 질문·유용한 정보', faqPh: '궁금한 내용을 검색하세요 (예: 경력, 고용추천, 근무처)', all: '전체',
-    saved: '저장했어요.', save: '저장', reset: '기본값으로', overridden: '이 기기에서 직접 수정한 기준금액으로 계산하고 있어요.', staleYear: '기준금액이 {y}년 값이에요. 새해 공고 금액을 먼저 확인하세요.'
-  };
-  const t = (k, vars) => { let s = (I18N[LANG] && I18N[LANG][k]) || KO[k] || ''; if (!s) { const el = document.querySelector(`[data-i18n="${k}"]`); s = el ? el.dataset.koText || '' : ''; } if (vars) Object.keys(vars).forEach((v) => { s = s.replace(`{${v}}`, vars[v]); }); return s; };
 
   function applyStaticI18n() {
     document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
-    $$('[data-i18n]').forEach((el) => {
-      if (el.dataset.koText == null) el.dataset.koText = el.innerHTML;
-      const v = I18N[LANG] && I18N[LANG][el.dataset.i18n];
-      el.innerHTML = LANG === 'ko' || !v ? el.dataset.koText : v; // values are our own constants
-    });
+    document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     $('#tabs').setAttribute('aria-label', t('guideMenu'));
     $('#e7Theme').setAttribute('aria-label', t('darkMode'));
     $('.e7-brand').href='index.html?lang='+document.documentElement.lang;
@@ -169,12 +43,11 @@
 
   /* ---------------- small builders ---------------- */
   const GROUP_TAG = { 'E-7-1': 'g1', 'E-7-2': 'g2', 'E-7-3': 'g3', 'E-7-4': 'g4' };
-  const tag = (g) => `<span class="tag ${GROUP_TAG[g] || ''}">${esc(g)}</span>`;
-  const IC = { ok: '충족', bad: '미충족', warn: '확인', na: '참고' };
-  const IC_EN = { ok: 'OK', bad: 'NO', warn: 'CHECK', na: 'NOTE' };
-  const icon = (s) => `<span class="ic ${s}" aria-hidden="true">${(LANG === 'ko' ? IC : IC_EN)[s]}</span><span class="sr">${IC[s]}: </span>`;
-  const items = (arr) => `<ul class="items">${arr.map((i) => `<li>${icon(i.status)}<span>${esc(i.text)}</span></li>`).join('')}</ul>`;
-  const docList = (arr) => `<ul class="items">${arr.map((d) => `<li>${icon('na')}<span>${esc(d)}</span></li>`).join('')}</ul>`;
+  const tag = (g) => `<span dir="ltr" class="tag ${GROUP_TAG[g] || ''}">${esc(g)}</span>`;
+  const statusKeys = { ok:'met', bad:'unmet', warn:'check', na:'note' };
+  const icon = status => `<span class="ic ${status}">${esc(t(statusKeys[status]))}</span>`;
+  const items = (arr) => `<ul class="items">${arr.map((i) => `<li>${icon(i.status)}<span lang="ko" dir="ltr">${esc(i.text)}</span></li>`).join('')}</ul>`;
+  const docList = (arr) => `<ul class="items">${arr.map((d) => `<li>${icon('na')}<span lang="ko" dir="ltr">${esc(d)}</span></li>`).join('')}</ul>`;
   let uid = 0; const nid = (p) => `${p}-${++uid}`;
   function radios(name, label, opts, val, hint) {
     return `<fieldset><legend>${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</legend><div class="choices">${opts.map(([v, l]) => `<label class="choice"><input type="radio" name="${name}" value="${esc(v)}"${v === val ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;
@@ -218,7 +91,10 @@
       <label class="${key==='occ'?'sr':'lbl'}" for="${id}">${esc(t('occupation'))}</label>
       <div class="chosen"${chosen ? '' : ' hidden'} data-chosen>${chosen ? chosenHtml(chosen) : ''}</div>
       <div data-search${chosen ? ' hidden' : ''}>
-        <input type="search" dir="auto" id="${id}" data-q="${key}" autocomplete="off" placeholder="${esc(t('searchPh'))}" aria-controls="${id}-list">
+        <input type="search" dir="auto" id="${id}" data-q="${key}" autocomplete="off" placeholder="${key==='occ'?esc(t('occupation')):''}" aria-controls="${id}-list">
+        <div class="job-examples" role="group" aria-label="${esc(t('searchPh'))}">
+          ${[t('developer'),t('cook'),'2223'].map(word=>`<button type="button" data-act="example" data-key="${key}" data-word="${esc(word)}"><bdi>${esc(word)}</bdi></button>`).join('')}
+        </div>
         <div class="job-groups" role="group" aria-label="${esc(t('byGroup'))}">
           <span class="fine">${esc(t('byGroup'))}</span>
           ${['E-7-1','E-7-2','E-7-3'].map((g,i)=>`<button type="button" aria-pressed="false" data-act="group" data-key="${key}" data-g="${g}">
@@ -248,13 +124,20 @@
     return '';
   }
   const differs = row => row?.status==='code differs'||row?.manual_codes.length>1;
-  const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted"><span lang="ko">${esc(o.sub)}</span> · ${codeLabels(o,true)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
+  function jobName(o) {
+    const translation = dictionary.present(LANG).jobs[o.code];
+    const official = `<bdi lang="ko">${esc(o.name)}</bdi>`;
+    return translation ? `<bdi>${esc(translation)}</bdi> <span class="ko-name">${official}</span>` : official;
+  }
+  const chosenHtml = (o) => `${tag(o.group)}<b>${jobName(o)}</b><span class="muted"><span lang="ko">${esc(o.sub)}</span> · ${codeLabels(o,true)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
   // These are discovery terms, never evidence of an occupation. Every displayed
   // candidate comes from ALL_OCC and must be selected before self-assessment.
+  const software = '소프트웨어개발자|웹개발자|네트워크시스템개발자';
+  const cooking = '주방장및조리사';
   const occupationTerms = [
     [/^(webdev(eloper)?|웹개발|网站开发|网页开发)$/, '웹개발자'],
-    [/^(developer|programmer|coder|개발자|프로그래머|程序员|软件开发)$/, '소프트웨어개발자|웹개발자|네트워크시스템개발자'],
-    [/^(chef|cook|요리사|주방|厨师|餐厅厨师)$/, '주방장및조리사'],
+    [/^(developer|programmer|coder|개발자|프로그래머|程序员|开发者|開發者|程式設計師|软件开发)$/, software],
+    [/^(chef|cook|요리사|주방|厨师|餐厅厨师)$/, cooking],
     [/^(welder|용접|焊工)$/, '용접공'],
     [/^(hotelreception(ist)?|호텔프론트|酒店前台)$/, '호텔접수사무원'],
     [/^(designer|设计师)$/, '디자이너'],
@@ -264,12 +147,30 @@
     [/^(marketing|마케팅|市场营销)$/, '광고및홍보전문가'],
     [/^(datascientist|데이터분석|数据分析)$/, '데이터전문가']
   ];
-  const compact=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s‐‑–—-]/g,'');
-  const lookups={
-    ko:['관련 직종 후보입니다. 실제 업무와 자격요건을 대조하세요.','직업·산업분류 코드 찾기','변경한 내용을 다시 확인하세요.','매뉴얼 직종코드 대조표를 불러오지 못했어요. 공식 원문에서 코드를 확인하세요.'],
-    en:['Possible matches only. Compare the actual duties and requirements.','Occupation and industry codes','Check the edited information again.','The code comparison could not load. Verify codes in the official manual.'],
-    zh:['以下仅为可能相关的职业，请核对实际工作和资格条件。','职业和行业分类代码','请重新核对修改后的内容。','无法加载职业代码对照表。请核对官方手册。']
-  };
+  // Remove Latin accent marks only. Do not strip marks from Korean or Japanese.
+  const compact = text => String(text || '').normalize('NFKC').toLowerCase()
+    .replace(/[٠-٩۰-۹]/g, digit => digit.charCodeAt(0) & 15)
+    .normalize('NFD').replace(/([a-z])[\u0300-\u036f]+/g, '$1').normalize('NFC')
+    .replace(/đ/g,'d').replace(/ı/g,'i').replace(/ł/g,'l')
+    .replace(/[\s‐‑–—-]/g,'');
+  // Keep matching the query a user has already typed when they switch UI
+  // languages. Cache only public labels, never user text or questionnaire values.
+  const discoveryNames=new Map(), exampleTerms=new Map(), indexed=new Set();
+  function indexLanguage(lang){
+    if(indexed.has(lang))return;
+    const {labels,jobs}=dictionary.present(lang);
+    for(const [code,name] of Object.entries(jobs)){
+      if(!discoveryNames.has(code))discoveryNames.set(code,new Set());
+      discoveryNames.get(code).add(compact(name));
+    }
+    exampleTerms.set(compact(labels.developer),software);
+    exampleTerms.set(compact(labels.cook),cooking);
+    indexed.add(lang);
+  }
+  function discoveryTerms(text){
+    const words=exampleTerms.get(text) || occupationTerms.find(([pattern])=>pattern.test(text))?.[1];
+    return words?.split('|');
+  }
   function filterList(key, q, group) {
     const list = $(`[data-list="${key}"]`); if (!list) return;
     const scope=list.closest('[data-picker]');
@@ -279,28 +180,29 @@
     const text=compact(q);
     scope.classList.toggle("has-query",Boolean(text||selected));
     if (!text && !selected) { list.replaceChildren(); return; }
-    const alias=occupationTerms.find(([pattern])=>pattern.test(text))?.[1].split('|');
+    const alias=discoveryTerms(text);
     const ranked=[];
     for(const o of DATA.ALL_OCC){
       if (selected && o.group!==selected) continue;
       const name=compact(o.name),code=compact(o.code);
       const row=CODES?.codes[o.code];
       const manualName=compact(row?.manual_name);
+      const translated=discoveryNames.get(o.code);
       const match=compareCode(o,text);
       // A guide identifier is never enough to decide which rule applies.
       const rank=match==='guide'?10:match==='manual'?9:match==='former'?8:
-        name===text||manualName===text?7:code.startsWith(text)?6:
-        name.includes(text)||manualName.includes(text)?5:
+        name===text||manualName===text||translated?.has(text)?7:code.startsWith(text)?6:
+        name.includes(text)||manualName.includes(text)||(!alias && translated && [...translated].some(value=>value.includes(text)))?5:
         alias?.some(w=>name.includes(w))?4:compact(o.examples).includes(text)?3:compact(o.desc).includes(text)?2:0;
       if(rank)ranked.push({o,rank,match});
     }
     const found=ranked.sort((a,b)=>b.rank-a.rank).map(x=>x.o);
     const title=`${found.length}${LANG==='ko'?'개':' '+t('results')}`;
     const multiple=ranked.filter(r=>r.match).length>1;
-    list.innerHTML = `<p class="count">${esc(title)}${multiple?' · '+esc(t('collision')):alias?' · '+esc(lookups[LANG][0]):''}</p>`;
+    list.innerHTML = `<p class="count">${esc(title)}${multiple?' · '+esc(t('collision')):alias?' · '+esc(t('related')):''}</p>`;
     if (!found.length) {
       list.insertAdjacentHTML('beforeend',`<p class="muted small">${esc(t('noResults'))}</p>
-        <a class="btn sec sm" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a>`);
+        <a class="btn sec sm" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(t('classifier'))}</a>`);
       return;
     }
     let offset=0;
@@ -308,9 +210,9 @@
       const batch=found.slice(offset,offset+10);
       list.insertAdjacentHTML('beforeend',batch.map(o=>{
         const match=compareCode(o,text);
-        const code=match?codeLabels(o, true):`<bdi>${esc(o.code)}</bdi> · <span lang="ko">${esc(o.sub)}</span>`;
+        const code=match?codeLabels(o, true):`<bdi dir="ltr">${esc(o.code)}</bdi> · <span lang="ko">${esc(o.sub)}</span>`;
         return `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}" data-code-match="${match}">
-          ${tag(o.group)}<b lang="ko">${esc(o.name)}</b><span class="muted">${code}</span></button>`;
+          ${tag(o.group)}<b>${jobName(o)}</b><span class="muted">${code}</span></button>`;
       }).join(''));
       if(focus)$$('[data-act="pick"]',list)[offset]?.focus();
       offset+=batch.length;
@@ -339,7 +241,7 @@
   /** Notice when the visa manual lists this occupation under another code (scripts/audit_e7_guide_manual.py). */
   function codeNotice(o, compact) {
     const row=CODES?.codes[o.code];
-    if(!row)return compact?esc(lookups[LANG][3]):'';
+    if(!row)return compact?esc(t('comparisonMissing')):'';
     const different=differs(row);
     if(!different && row.status!=='name differs')return '';
     const name=`<bdi lang="ko">${esc(row.manual_name)}</bdi>`;
@@ -368,7 +270,7 @@
     const guarantee = DATA.COMMON.guaranteeCodes.includes(o.code);
     return `<article class="card occupation-record">
       <div class="job-heading">
-        <h2 class="occ-title" tabindex="-1" id="occ-detail-title"><bdi lang="ko">${esc(o.name)}</bdi> <bdi class="muted small">${esc(o.code)}</bdi></h2>
+        <h2 class="occ-title" tabindex="-1" id="occ-detail-title">${jobName(o)} <bdi dir="ltr" class="muted small">${esc(o.code)}</bdi></h2>
         <button type="button" class="btn sm sec" data-act="unpick" data-key="occ">${esc(t('change'))}</button>
       </div>
       <div class="row" lang="ko" dir="ltr">${tag(o.group)}<span>${esc(o.sub)}</span>${req}</div>
@@ -387,7 +289,7 @@
       <div class="job-references">
         <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a>
         <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('stayManual'))} · E-7</a>
-        <a class="btn sm sec" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a>
+        <a class="btn sm sec" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(t('classifier'))}</a>
       </div>
     </article>`;
   }
@@ -448,7 +350,7 @@
       <details><summary>${esc(t('process'))}</summary><div lang="ko" dir="ltr">${DATA.INFO.procedure.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join('')}</div></details>
       <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a>
       <a href="manual.html?lang=${locale}#c-E-7.s">${esc(t('stayManual'))} · E-7</a>
-      <a href="index.html?lang=${locale}#job-codes">${esc(lookups[LANG][1])}</a>
+      <a href="index.html?lang=${locale}#job-codes">${esc(t('classifier'))}</a>
     </div>`;
   }
 
@@ -774,7 +676,7 @@
   }
   function renderBanners() {
     const b = [];
-    if (!CODES) b.push(`<div class="banner">${esc(lookups[LANG][3])}
+    if (!CODES) b.push(`<div class="banner">${esc(t('comparisonMissing'))}
       <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a></div>`);
     const y = Core.staleYear(BASE, today());
     if (y) b.push(`<div class="banner">${esc(t('staleYear', { y: BASE.year }))}</div>`);
@@ -783,6 +685,8 @@
       <div>${esc(t('koOnly'))} <a href="tel:1345">1345</a></div></details>`);
     $('#banners').innerHTML = b.join('');
     const P = DATA._provenance;
+    $('#sourceLine').lang='ko';
+    $('#sourceLine').dir='ltr';
     $('#sourceLine').innerHTML = `원 자료: ${esc(P.authority)} 「${esc(P.title)}」(<a href="${esc(P.url)}" target="_blank" rel="noopener noreferrer">원문</a>, ${esc(P.retrieved_at)} 확인). 원문 기준: ${esc(P.stated_basis.replace(/^이 길잡이는 /, ''))}. Visable은 원문의 계산 오류 등을 고쳐 반영했어요(<a href="data/e7-guide/README.md">수정 내역</a>).`;
   }
 
@@ -883,6 +787,14 @@
       if(el.dataset.key === 'occ') changeOccupation();
       else setPick(el.dataset.key, null);
     }
+    else if (act === 'example') {
+      const picker=el.closest('[data-picker]');
+      $('[data-q]',picker).value=el.dataset.word;
+      filterList(el.dataset.key,el.dataset.word,'');
+      const first=$('[data-act="pick"]',picker) || $('[data-q]',picker);
+      first.focus({preventScroll:true});
+      first.scrollIntoView({block:'nearest'});
+    }
     else if (act === 'group') {
       const root=el.closest('[data-picker]');
       filterList(el.dataset.key, $('[data-q]',root).value, root.dataset.groupFilter===el.dataset.g?'':el.dataset.g);
@@ -915,7 +827,7 @@
     const el = e.target;
     const resultId = {'f-form':'f-result','c-form':'c-result','k-form':'k-result','kc-form':'kc-result','calc-k-form':'calc-k-result','calc-o-form':'calc-o-result'}[el.form?.id];
     const old = resultId && document.getElementById(resultId);
-    if (old?.querySelector('.verdict,.tbl-wrap,.box')) old.textContent=lookups[LANG][2];
+    if (old?.querySelector('.verdict,.tbl-wrap,.box')) old.textContent=t('edited');
     if (el.dataset.q) filterList(el.dataset.q, el.value);
     else if (el.name === 'qnat' || el.name === 'qfor') quickCalc();
     else if (el.dataset.faq != null) faqList();
@@ -986,18 +898,62 @@
     TABS.forEach(tab=>{ $('#p-'+tab).hidden = true; });
     $('#retryGuide').addEventListener('click', () => location.reload());
   }
+  let languageVersion = 0;
+  function preferredLanguage() {
+    const requested = new URLSearchParams(location.search).get('lang');
+    for (const choice of [requested,storage.get('paradiso:language'),storage.get(LS_LANG),navigator.language]){
+      if(!choice)continue;
+      if(/^zh-(?:tw|hant|hk|mo)/i.test(choice))return 'zh-TW';
+      const code=choice.split('-')[0].toLowerCase();
+      if(dictionary.supports(code))return code;
+    }
+    return 'ko';
+  }
+  async function useLanguage(code,explicit){
+    if (!dictionary.supports(code)) return;
+    const language=$('#language'),note=$('#languageNote');
+    const version=++languageVersion;
+    language.value=code;
+    note.hidden=true;
+    note.replaceChildren();
+    if (!dictionary.present(code)) {
+      language.setAttribute('aria-busy','true');
+      await dictionary.load(code);
+    }
+    if(version!==languageVersion)return;
+    language.removeAttribute('aria-busy');
+    if(!dictionary.present(code)){
+      const [message,again]=dictionary.fallback(code);
+      note.lang=code;
+      note.dir='auto';
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.className='btn sm sec';
+      retry.textContent=again;
+      retry.onclick=()=>{language.focus();useLanguage(code,explicit);};
+      note.append(message,' ',retry);
+      note.hidden=false;
+      language.value=LANG;
+      return;
+    }
+    LANG=code;
+    indexLanguage(LANG);
+    applyStaticI18n();
+    if (explicit) {
+      storage.set(LS_LANG,LANG);
+      storage.set('paradiso:language',document.documentElement.lang);
+      const url=new URL(location.href);
+      url.searchParams.set('lang',document.documentElement.lang);
+      try {history.replaceState(history.state,'',url);} catch { /* local-file preview */ }
+    }
+    if (DATA && BASE) changeLanguage();
+    else if ($('#retryGuide')) showLoadFailure();
+  }
   async function boot() {
-    const saved = storage.get(LS_LANG); const nav = (navigator.language || 'ko').slice(0, 2);
-    const explicit = new URLSearchParams(location.search).get('lang')?.split('-')[0];
-    LANG = [explicit,saved,nav].find(code=>['ko','en','zh'].includes(code)) || 'ko';
-    $('#language').value = LANG;
-    $('#language').addEventListener('change', e => {
-      LANG=e.target.value;
-      storage.set(LS_LANG, LANG);
-      applyStaticI18n();
-      if (DATA && BASE) changeLanguage();
-      else if ($('#retryGuide')) showLoadFailure();
-    });
+    if (!dictionary) { $('#language').disabled = true; showLoadFailure(); return; }
+    indexLanguage('en');
+    const languageReady=useLanguage(preferredLanguage(), false);
+    $('#language').addEventListener('change', event=>useLanguage(event.target.value,true));
     const themeBtn = $('#e7Theme');
     if (themeBtn) {
       const sync = () => {
@@ -1012,11 +968,11 @@
         storage.set('paradiso:brightness', dark ? 'dark' : 'light'); sync();
       });
     }
-    applyStaticI18n();
     if (!Core) throw new Error('core missing');
     const [guide, comparison] = await Promise.all([
       readEdition(DATA_URL, guideIntegrity, 20000),
-      readEdition(CODE_URL, codeIntegrity, 8000).catch(() => null)
+      readEdition(CODE_URL, codeIntegrity, 8000).catch(() => null),
+      languageReady
     ]);
     if (!validGuide(guide)) throw new Error();
     CODES = validComparison(guide, comparison) ? comparison : null;

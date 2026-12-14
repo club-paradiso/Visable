@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Navigation strings and discovery names are not inputs to the E-7 rule engine.
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
+
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const html = read('e7-guide.html');
+const view = read('assets/js/e7-guide.js');
+const jobs = JSON.parse(read('data/e7-guide/moj_e7guide.json')).ALL_OCC;
+const codes = jobs.map((x) => x.code).sort();
+const options = [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+const locales = ['ko', 'en', 'zh', 'zh-TW', 'vi', 'id', 'ja', 'tl', 'ru', 'fr', 'es', 'ar', 'de', 'tr', 'uk'];
+assert.deepEqual(options.sort(), locales.slice().sort());
+const script = read('assets/js/e7-copy.js');
+const requests = [];
+const window = {};
+runInNewContext(script, {
+  window,
+  setTimeout,
+  clearTimeout,
+  fetch: async (url, settings) => {
+    assert.equal(settings.credentials, 'omit');
+    assert.equal(settings.referrerPolicy, 'no-referrer');
+    assert.equal(settings.mode, 'same-origin');
+    requests.push(url);
+    return { ok: true, json: () => JSON.parse(read(url)) };
+  },
+});
+const copy = window.VisableE7Copy;
+const keys = Object.keys(copy.present('ko').labels).sort();
+const uiKeys = [
+  ...[...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]),
+  ...[...view.matchAll(/\bt\('([a-zA-Z0-9]+)'[),]/g)].map((m) => m[1]),
+];
+for (const key of uiKeys) assert.ok(keys.includes(key), 'Missing E-7 label ' + key);
+for (const code of locales) {
+  const pack = await copy.load(code);
+  assert.ok(pack, code + ' missing or rejected by the production loader');
+  assert.equal(pack.language, code);
+  assert.deepEqual(Object.keys(pack.labels).sort(), keys, code);
+  assert.deepEqual(Object.keys(pack.jobs).sort(), code === 'ko' ? [] : codes, code);
+  for (const [name, text] of Object.entries({ ...pack.labels, ...pack.jobs })) {
+    assert.ok(
+      text && text.trim() === text && !/[<>\p{Cc}\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(text),
+      code + ' ' + name,
+    );
+  }
+  const { searchPh, developer, cook } = pack.labels;
+  for (const term of [developer, cook, '2223']) assert.ok(searchPh.includes(term), code + ' ' + term);
+  const distinct = new Set(
+    Object.values(pack.jobs).map((name) => name.normalize('NFKC').toLowerCase().replace(/[\s-]/g, '')),
+  );
+  assert.equal(distinct.size, code === 'ko' ? 0 : jobs.length, code + ' duplicate search name');
+}
+assert.equal(copy.present('zh-CN'), copy.present('zh'));
+for (const bad of ['__proto__', 'constructor', '../../other', 'de?token=123', 'unknown']) {
+  assert.ok(!copy.supports(bad));
+  assert.ok(!(await copy.load(bad)));
+}
+assert.deepEqual(
+  requests,
+  locales.slice(3).map((code) => 'data/i18n/e7-guide/' + code + '.json'),
+);
+console.log(
+  `E-7 guide · ${locales.length} languages, ${keys.length} labels, ${codes.length} original jobs and ${codes.length * (locales.length - 1)} translated discovery names.`,
+);

@@ -119,7 +119,11 @@ legend,.lbl{display:block;font-weight:750;font-size:15px;margin:0 0 9px;padding:
 /* ---------- occupation picker: rows like the tool directory ---------- */
 .picker{position:relative;margin-bottom:20px}
 .picker:last-child{margin-bottom:0}
-.job-groups{margin-top:16px}
+.job-examples{display:flex;flex-wrap:wrap;column-gap:10px;align-items:start}
+.job-examples button{color:var(--e7-accent-text);padding:4px;min-height:44px;min-width:44px;background:none;border:none;font-size:.95rem;text-decoration:underline;text-decoration-color:var(--vs-line2);text-underline-offset:4px}
+.job-examples button:hover{text-decoration-color:currentColor}
+.has-query .job-examples{display:none}
+.job-groups{margin-top:10px}
 .job-groups>.fine{display:block;margin-bottom:5px}
 .job-groups button,.job-groups a{display:flex;align-items:center;gap:14px;min-height:49px;padding:10px 3px;text-decoration:none;color:var(--cs-ink);width:100%;border:0;border-block-start:1px solid var(--cs-line);background:none;text-align:start;line-height:1.45}
 .job-groups bdi{direction:ltr;color:var(--e7-accent-text);font-weight:750;flex:none}
@@ -129,6 +133,10 @@ legend,.lbl{display:block;font-weight:750;font-size:15px;margin:0 0 9px;padding:
 .has-query .job-groups button,.has-query .job-groups a{width:auto;padding:6px 7px;min-width:48px;border:1px solid var(--vs-line2);border-radius:6px;font-size:.88rem;gap:0}
 .has-query .job-groups :is(button,a) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .has-query .job-groups button[aria-pressed=true]{border-color:var(--vs-ac);background:var(--vs-ac-soft);text-decoration:underline;text-underline-offset:3px}
+.ko-name::before{display:block;content:""}
+.ko-name{font-size:.94rem;color:var(--vs-ink2);font-weight:500;line-height:1.5}
+#languageNote{padding:16px 0;line-height:1.6}
+#languageNote button{margin-inline-start:8px}
 .olist{margin-top:16px;padding:0}
 .olist:empty{display:none}
 .olist button{position:relative;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;text-align:start;width:100%;padding:15px 4px;padding-inline-end:28px;border:0;border-block-start:1px solid var(--cs-line);background:none;min-height:52px}
@@ -182,7 +190,7 @@ ul.list{margin:6px 0;padding-inline-start:20px}ul.list li{margin:4px 0}
 .items{list-style:none;margin:0;padding:0;border:1px solid var(--cs-line);border-radius:10px;overflow:hidden;background:var(--cs-bg)}
 .items li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--cs-line);font-size:14.5px}
 .items li:last-child{border-bottom:0}
-.ic{flex:0 0 auto;display:inline-grid;place-items:center;min-width:48px;height:24px;padding:0 8px;border-radius:8px;font-size:11.5px;font-weight:800}
+.ic{flex:0 0 auto;display:inline-grid;place-items:center;min-width:48px;max-width:34%;min-height:26px;line-height:1.4;text-align:center;padding:3px 6px;border-radius:6px;font-size:.875rem;font-weight:650}
 .ic.ok{background:var(--e7-okbg);color:var(--e7-ok)}.ic.bad{background:var(--e7-badbg);color:var(--e7-bad)}
 .ic.warn{background:var(--e7-warnbg);color:var(--e7-warn)}.ic.na{background:var(--cs-row);color:var(--cs-muted)}
 .result h3{font-size:16px;margin:22px 0 8px}

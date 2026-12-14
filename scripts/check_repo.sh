@@ -204,6 +204,7 @@ node scripts/check_landing_shell.mjs
 node scripts/check_search_tools_reliability.mjs
 node scripts/check_address_helper.mjs
 node scripts/check_e7_guide_core.mjs
+node scripts/check_e7_guide_copy.mjs
 
 echo "[8c/14] Checking index.html for dead design-token declarations..."
 # Offline, stdlib Python. A token declared earlier in an identical unconditional
