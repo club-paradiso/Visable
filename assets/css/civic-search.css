@@ -117,9 +117,20 @@ body.civic-refresh::before, body.civic-refresh::after { display: none !important
 .cs-searchbar > .cs-icon { width: 24px; height: 24px; }
 .cs-searchbar input { border: 0; outline: none; background: transparent; min-width: 0; flex: 1; font-size: 19px !important; color: var(--cs-ink); padding: 10px 0; }
 .cs-searchbar input::placeholder { color: var(--cs-muted); opacity: 1; }
-/* the whole bar carries the focus ring; the product-wide input ring (var(--vp-focus)) would draw a second box inside it */
-#civicQuery { --vp-focus: 0 0 0 0 transparent; }
-#civicQuery:focus-visible { outline: none; }
+/* These two fields draw one ring on the composite bar. Keep the mobile
+   focus rule on every other control, including each action inside a bar. */
+#civicQuery:focus-visible, .civic-refresh.searched #q:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.cs-searchbar:has(#civicQuery:focus-visible),
+.civic-refresh.searched .sbar:has(#q:focus-visible) {
+  outline: 2px solid var(--ac);
+  outline-offset: 1px;
+}
+/* The sticky results header scrolls independently on short screens and
+   clips the outside of the bar. Draw all four sides inside its bounds. */
+.civic-refresh.searched .sbar:has(#q:focus-visible) {outline-offset:-2px}
 .cs-searchbar input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .cs-clear { flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; }
 .cs-clear[hidden] { display: none; }
@@ -497,14 +508,15 @@ html[dir="rtl"] .cs-tool strong .cs-icon { transform: scaleX(-1); }
 .cs-reader-link { margin: -6px 0 16px; font-size: 14px; }
 .cs-reader-link a { color: var(--cs-green); font-weight: 600; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 
-/* ---- results header search: one bar, one clear button ----
-   The bar draws the focus ring; the input's own product-wide ring and the browser's built-in
-   search clear button would add a box and a second × inside it. */
-.civic-refresh.searched #q { --vp-focus: 0 0 0 0 transparent; }
-.civic-refresh.searched #q:focus-visible { outline: none; }
+/* The result bar already has a labelled clear button. */
 .civic-refresh.searched #q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display:none; }
 .civic-refresh.searched .sbar :is(.sbar-go,.xb) {
   flex:0 0 44px;min-width:44px;min-height:44px;padding:0;justify-content:center;align-items:center;
+}
+/* The two trailing actions share the same clipping boundary as the bar. */
+.civic-refresh.searched .sbar :is(.sbar-go,.xb):focus-visible {
+  --vs-focus-offset:-3px;
+  outline-offset:var(--vs-focus-offset);
 }
 .civic-refresh.searched .sbar .xb.v { display:flex; }
 html[dir="rtl"] .civic-refresh.searched .sbar-icon { left:auto;right:1rem; }

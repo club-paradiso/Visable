@@ -94,11 +94,11 @@
     overscroll-behavior: contain;
   }
 
-  /* Keyboard users and switch-control users need a persistent visible focus cue.
-     currentColor avoids fighting the app's light/dark theme palette. */
-  :where(button, a, input, textarea, select, [role="button"], [tabindex]):focus-visible {
-    outline: 2px solid currentColor !important;
-    outline-offset: 2px !important;
+  /* Contrast against the surrounding surface, even on filled buttons
+     with white labels. The two search fields use the bar's focus ring. */
+  :where(button, a, input, textarea, select, [role="button"], [tabindex]):not(:where(#civicQuery, .civic-refresh.searched #q)):focus-visible {
+    outline: 2px solid var(--vs-ac, var(--ac, currentColor)) !important;
+    outline-offset: var(--vs-focus-offset, 2px) !important;
   }
 }
 

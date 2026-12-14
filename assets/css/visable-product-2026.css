@@ -28,7 +28,6 @@
   --vp-r-md: 10px;
   --vp-r-lg: 14px;
   --vp-shadow: 0 1px 2px rgba(11, 33, 27, 0.035);
-  --vp-focus: 0 0 0 3px rgba(11, 122, 97, 0.22);
   --vp-max: 1280px;
   /* Pretendard 를 앞에 둔다. Inter 는 이 사이트가 로드하지 않는 폰트라
      설치된 기기에서만 잡혔고, 그 결과 같은 화면이 기기마다 다른 서체로
@@ -81,27 +80,12 @@ body.product-nationality-hub[data-theme="dark"] {
   --vp-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
-body.product-visable :where(button,
-a,
-input,
-select,
-textarea):focus-visible,
-body.product-form-helper :where(button,
-a,
-input,
-select,
-textarea):focus-visible,
-body.product-nationality-hub :where(button,
-a,
-input,
-select,
-textarea):focus-visible {
-  /* Flagged on purpose: visable-mobile-qa-hardening-20260905.css draws a flagged 2px
-     currentcolor outline on every focused control under 820px; this product-wide ring
-     (and the civic search bar's `--vp-focus: 0 0 0 0 transparent` override) must still
-     win there. Stripped by the 2026-11-09 pass, caught by tests/e2e/search-first-home. */
-  outline: 0 !important;
-  box-shadow: var(--vp-focus) !important;
+/* Native selects in WebKit can suppress box shadows. Preserve a real
+   focus outline on controls, including in Windows high-contrast mode. */
+:where(body.product-visable,body.product-form-helper,body.product-nationality-hub)
+:where(button,a,input,select,textarea):focus-visible {
+  outline: 3px solid var(--vs-ac, var(--ac, #177366));
+  outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
