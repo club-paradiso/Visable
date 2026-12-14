@@ -899,7 +899,7 @@
    * request leaves the browser while typing, and nothing typed is stored. */
   var SUGGEST_INDEX_URL = 'data/search-suggest-index.json';
   var suggestIndex = null, suggestLoading = null, suggestFailed = false;
-  var sugg = { items: [], indexed: false, active: -1, frame: 0, announce: 0, composing: false, composingAt: 0, lastRender: 0, renderMs: 0, renderedKey: '' };
+  var sugg = { items: [], indexed: false, active: -1, frame: 0, announce: 0, lastRender: 0, renderMs: 0, renderedKey: '' };
   function loadSuggestIndex() {
     if (suggestIndex) return Promise.resolve(suggestIndex);
     if (suggestLoading) return suggestLoading;
@@ -1124,19 +1124,43 @@
     closeSuggest(); syncTyping();
     searchFromHome(item.query);
   }
-  /* "Composing" is only trusted while the IME has recently shown activity. Some browsers never send
-   * compositionend (value set programmatically, a cancelled composition), which used to leave the flag
-   * stuck on and silently swallow every later Enter. A stale flag is treated as not composing. */
+  // A bare compositionstart can be orphaned when a browser cancels input.
+  // Once there is actual composing text, a long pause between candidates is
+  // legitimate. Do not expire it during a language or dictionary load.
+  var composition = null;
   function composingNow() {
-    if (!sugg.composing) return false;
-    if (Date.now() - sugg.composingAt < 1500) return true;
-    sugg.composing = false;
+    if (!composition) return false;
+    if (composition.field.isConnected &&
+        (composition.phase !== 'start' || Date.now() - composition.start < 1500)) return true;
+    composition = null;
     return false;
   }
+  function beginComposition(field, phase) {
+    composition = { field: field, phase: phase, start: Date.now() };
+  }
+  function commitComposition(field) {
+    // WebKit may deliver compositionend before the Enter that confirmed it.
+    // Keep the native submit guarded for this event turn, but never clear a
+    // subsequent syllable or move the user's suggestion selection.
+    beginComposition(field, 'commit');
+    var current = composition;
+    setTimeout(function () {
+      if (composition !== current) return;
+      composition = null;
+      if (field.isConnected && field === document.activeElement) scheduleSuggest();
+    }, 0);
+  }
   function onQueryKeydown(event) {
-    // Korean (and every other IME) composition: arrows move the candidate window and
-    // Enter commits the syllable — never a suggestion selection or a search.
-    if (event.isComposing || event.keyCode === 229 || composingNow()) return;
+    if (event.isComposing || event.keyCode === 229) {
+      if (!composingNow() && event.key === 'Enter') commitComposition(event.target);
+      return;
+    }
+    if (composingNow()) {
+      // A plain Enter may be the only indication that the OS completed a
+      // candidate. Let it commit natively and consume only this submission.
+      if (event.key === 'Enter' && composition.phase === 'editing') commitComposition(event.target);
+      return;
+    }
     if (event.key === 'ArrowDown' || event.key === 'Down' || event.key === 'ArrowUp' || event.key === 'Up' || event.key === 'Enter' || event.key === 'Escape' || event.key === 'Esc' || event.key === 'Tab') {
       cancelAnimationFrame(sugg.frame);
     }
@@ -1182,7 +1206,12 @@
     input.addEventListener('input', function (event) {
       sugg.dismissed=false;
       if (recognition) stopAudio();
-      if (event.isComposing) sugg.composingAt = Date.now();
+      if (event.isComposing) beginComposition(input,'editing');
+      else if (composition && composition.phase !== 'commit') {
+        if (event.inputType === 'insertFromComposition') commitComposition(input);
+        else if (/^(?:insert|delete)CompositionText$/.test(event.inputType)) beginComposition(input,'editing');
+        else composition = null; // regular edit after a missing compositionend
+      }
       // An input event for the text the list was already built from (WebKit sends one after an
       // arrow key commits the last Korean syllable) must not drop the option picked with the
       // arrow keys; only a changed text starts a new selection.
@@ -1204,7 +1233,7 @@
     }
     input.addEventListener('focus', function () {
       sugg.dismissed=false;
-      sugg.composing=false;
+      composition=null;
       openSheet();
       loadSuggestIndex().catch(function () {});
       warmDictionary();
@@ -1214,11 +1243,11 @@
     if (document.activeElement===input) warmDictionary();
     var sheetClose = el('[data-cs-sheet-close]');
     if (sheetClose) sheetClose.addEventListener('click', closeSheet);
-    input.addEventListener('blur', function () { sugg.composing = false; });
+    input.addEventListener('blur', function () { composition = null; });
     input.addEventListener('keydown', onQueryKeydown);
-    input.addEventListener('compositionstart', function () { sugg.composing = true; sugg.composingAt = Date.now(); });
-    // compositionend can precede the committing Enter's keydown (Safari): stay "composing" for that one task.
-    input.addEventListener('compositionend', function () { setTimeout(function () { sugg.composing = false; scheduleSuggest(); }, 0); });
+    input.addEventListener('compositionstart', function () { beginComposition(input, 'start'); });
+    input.addEventListener('compositionupdate', function () { beginComposition(input, 'editing'); });
+    input.addEventListener('compositionend', function () { commitComposition(input); });
     // Leaving the field and the panel closes the panel; clicks inside it keep focus (mousedown below).
     form.addEventListener('focusout', function (event) { if (!form.contains(event.relatedTarget)) closeSuggest(); });
     list.addEventListener('mousedown', function (event) { event.preventDefault(); });
@@ -1227,7 +1256,7 @@
       chooseSuggestion(Number(option.getAttribute('data-cs-sug')));
     });
     var clear = el('[data-cs-clear]');
-    if (clear) clear.addEventListener('click', function () { input.value = ''; closeSuggest(); syncTyping(); input.focus(); });
+    if (clear) clear.addEventListener('click', function () { composition = null; input.value = ''; closeSuggest(); syncTyping(); input.focus(); });
     syncTyping();
   }
 
