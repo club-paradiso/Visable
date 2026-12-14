@@ -83,15 +83,15 @@ h1,h2,h3{text-wrap:balance;letter-spacing:-.015em;line-height:1.35}
 .group h3{font-size:1rem;margin:0 0 10px;display:flex;gap:8px;align-items:baseline}
 .group h3 small{font-weight:500;color:var(--muted);font-size:.8rem}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
-.card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;box-shadow:var(--shadow);transition:border-color .15s}
+.card:hover{border-color:var(--accent)}
 .card .nm{font-weight:700;font-size:1.02rem;line-height:1.3}
 .card .en{font-size: .75rem;color:var(--muted);letter-spacing:.02em}
 .card p{grid-column:1/-1;margin:2px 0 0;font-size:.86rem;color:var(--ink2);line-height:1.55}
 .card .miss{grid-column:1/-1;font-size:.78rem;color:var(--muted)}
 .card.dim{opacity:.5}
 .card .go{grid-column:1/-1;font-size:.8rem;color:var(--accent-ink);font-weight:600}
-@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
 
 /* passport stamp code badge */
 .stamp{font-family:var(--f-code);font-weight:600;color:var(--accent-ink);border:2px solid currentColor;border-radius:8px;padding:.18em .45em;font-size:.9rem;line-height:1.1;white-space:nowrap;box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 3px currentColor;align-self:start;text-align:center;min-width:2.6em}

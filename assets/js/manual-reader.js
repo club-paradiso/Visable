@@ -112,6 +112,7 @@ function homeNotices(){
 function renderEditionBanner(){
   const box = document.querySelector('.mr-pending-source');
   if (!box || !CAT || !CAT.sources) return;
+  const opened=!!box.querySelector("details[open]");
   const v = CAT.sources.v, st = CAT.sources.s;
   const hwpOnly = [v, st].some(x => x.official_kind !== 'pdf');
   const detail = `<div class="mr-pending-source__info" lang="ko" dir="ltr"><strong>사증 ${esc(koDate(v.date))}자 · 체류 ${esc(koDate(st.date))}자 매뉴얼 (수록 판본)</strong>`
@@ -123,6 +124,7 @@ function renderEditionBanner(){
   box.innerHTML = `<details><summary>${esc(ui.changed)}<span>${esc(ui.visa)} <bdi>${esc(v.date)}</bdi> · ${esc(ui.stay)} <bdi>${esc(st.date)}</bdi></span></summary>
     ${lang === 'ko' ? '' : `<p>${esc(ui.korean)} ${esc(ui.note)}</p>`}${detail}
     <button type="button" id="mr-clear-checks">${esc(ui.erase)}</button></details>`;
+  box.querySelector('details').open=opened;
   $('#mr-clear-checks').onclick = () => {
     if (!confirm(ui.erase+'?')) return;
     const ok = marks.clearChecks();
@@ -405,10 +407,95 @@ function chapterCodes(items){
   }
   return out.join(' · ');
 }
+// This state is confined to the open document. No query or reading path is
+// added to URLs, history.state, persistent storage or the offline cache.
+let lastHome = null;
+function homeState(link){
+  if(!$('.intro',app))return null;
+  return {
+    groups:$$('details.group[open]',app).map(el=>el.dataset.group),
+    quick:$('.mr-quick',app).open,
+    guide:!!$('.mr-how[open]',app),
+    register:!!$('.mu-register[open]',app),
+    lines:$$('.mu-lines',app).map(el=>el.open),
+    anchor:link ? {index:homeLinks().indexOf(link),hash:link.hash,top:link.getBoundingClientRect().top} : null,
+  };
+}
+function homeLinks(){
+  return $$('a[href^="#c-"], a[href="#glossary"]',app);
+}
+app.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey||event.button!==0)return;
+  const link=event.target.closest('a[href^="#c-"], a[href="#glossary"]');
+  if(link && $('.intro',app))lastHome=homeState(link);
+});
+function restoreHome(state){
+  if(!state){ window.scrollTo(0,0); return; }
+  $('.mr-quick',app).open=state.quick;
+  const guide=$('.mr-how',app);
+  if(guide)guide.open=state.guide;
+  const list=$('.mu-register',app);
+  if(list)list.open=state.register;
+  $$('.mu-lines',app).forEach((el,i)=>{el.open=!!state.lines[i];});
+  const anchor=state.anchor;
+  if(!anchor)return;
+  const link=homeLinks()[anchor.index];
+  if(!link||link.hash!==anchor.hash||!link.getClientRects().length)return;
+  // Keep the same visible position. Recompute the offset when the user
+  // switched language or rotated the phone while reading the chapter.
+  const header=$('.mr-top');
+  const top=getComputedStyle(header).position==='sticky'?header.offsetHeight+12:12;
+  const y=Math.max(top,Math.min(anchor.top,innerHeight-Math.min(100,link.offsetHeight)-12));
+  link.focus({preventScroll:true});
+  window.scrollBy(0,link.getBoundingClientRect().top-y);
+}
+function taskGuidance(t){
+  if(!t)return '';
+  return `<b>${esc(taskName(t))}</b> · ${esc(ui.chapters)} <button type="button" id="clr">${esc(ui.reader.clear)}</button><br>
+    ${lang==='ko' ? `<span lang="ko" dir="ltr">${esc(t.s)} · ${esc(t.t)} · ${esc(t.d)}</span>` :
+      `<span>${esc(t.src==='v'?ui.reader.before:ui.reader.inKorea)} · ${esc(ui.reader.choose)}</span>`}`;
+}
+function chapterCards(items,t){
+  let html = '';
+  for (const v of items){
+    let href = '#c-' + v.key, miss = '', dim = false, goTxt = '';
+    if (t){
+      const src = t.src;
+      const secs = catSections(v.key, src);
+      const sec = secs ? secs.findIndex(b => b.t === 'sec' && t.keys.includes(sectionKey(b))) : -1;
+      if (sec >= 0){
+        href = `#c-${v.key}.${src}.${sec}`;
+        const note=sectionNotice(v.key,src,secs[sec]);
+        if(note)miss=noticeText(note);
+        else goTxt=esc(taskName(t))+(lang==='ar'?' ←':' →');
+      }
+      else if (secs){ href = `#c-${v.key}.${src}`; miss = esc(ui.reader.missingTopic); dim = true; }
+      else { href = `#c-${v.key}.${src}`; miss = esc(ui.unavailable); dim = true; }
+    }
+    html += `<a class="card${dim ? ' dim' : ''}" href="${esc(href)}"><span class="stamp${v.code.length > 5 || /[가-힣]/.test(v.code) ? ' k' : ''}">${esc(v.code)}</span>${homeEntry(v)}${goTxt ? `<span class="go">${goTxt}</span>` : ''}${miss ? `<span class="miss">${miss}</span>` : ''}</a>`;
+  }
+  return html;
+}
+function selectTask(id){
+  const previous=$('.task[aria-pressed="true"]',app);
+  task = id===task ? null : id;
+  marks.choose(task);
+  const t=TASKS.find(x=>x.id===task);
+  $$('.task',app).forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.task===task)));
+  $('.taskbar',app).innerHTML=taskGuidance(t);
+  $$('details.group',app).forEach(group=>{
+    const items=VISAS.filter(v=>v.g===group.dataset.group);
+    $('.cards',group).innerHTML=chapterCards(items,t);
+  });
+  // A clear button disappears on use. Return keyboard users to their choice.
+  if(!id && previous)previous.focus();
+}
 function renderHome(){
+  const state=homeState() || lastHome;
+  lastHome=null;
   document.title = ui.name+' | VISABLE';
   const t = TASKS.find(x => x.id === task);
-  const openGroups = new Set($$('details.group[open]').map(node=>node.dataset.group));
+  const openGroups = new Set(state?.groups);
   const statusTitle = lang==='ko' ? '매뉴얼 원문을 찾아보세요' : ui.name;
   let html = `
   <section class="intro">
@@ -429,9 +516,7 @@ function renderHome(){
     ${TASKS.map(x => `<button class="task" type="button" data-task="${esc(x.id)}" aria-pressed="${x.id===task}">
       <b>${esc(taskName(x))}</b></button>`).join('')}
   </div>
-  <div class="taskbar" aria-live="polite">${t ? `<b>${esc(taskName(t))}</b> · ${esc(ui.chapters)} <button type="button" id="clr">${esc(ui.reader.clear)}</button><br>
-    ${lang==='ko' ? `<span lang="ko" dir="ltr">${esc(t.s)} · ${esc(t.t)} · ${esc(t.d)}</span>` :
-      `<span>${esc(t.src==='v'?ui.reader.before:ui.reader.inKorea)} · ${esc(ui.reader.choose)}</span>`}` : ''}</div>
+  <div class="taskbar" aria-live="polite">${taskGuidance(t)}</div>
   <details class="mr-quick"><summary>${esc(ui.reader.frequent)}</summary>
     <div class="quick" lang="ko" dir="ltr">${QUICK.map(x => { const h = quickHref(x); return h ? `<a href="${esc(h)}">${esc(x.t)}</a>` : ''; }).join('')}</div>
   </details>
@@ -440,23 +525,7 @@ function renderHome(){
     const items = VISAS.filter(v => v.g === g.id);
     const codes = chapterCodes(items);
     html += `<details class="group" data-group="${esc(g.id)}" ${openGroups.has(g.id)?'open':''}><summary>${labelPair(g.name,lang==='ko'?g.en:ui.groups[g.id])} <bdi>${items.length}</bdi>${codes?`<span class="mr-codes" dir="ltr">${esc(codes)}</span>`:''}</summary><div class="cards">`;
-    for (const v of items){
-      let href = '#c-' + v.key, miss = '', dim = false, goTxt = '';
-      if (t){
-        const src = t.src;
-        const secs = catSections(v.key, src);
-        const sec = secs ? secs.findIndex(b => b.t === 'sec' && t.keys.includes(sectionKey(b))) : -1;
-        if (sec >= 0){
-          href = `#c-${v.key}.${src}.${sec}`;
-          const note=sectionNotice(v.key,src,secs[sec]);
-          if(note)miss=noticeText(note);
-          else goTxt=esc(taskName(t))+(lang==='ar'?' ←':' →');
-        }
-        else if (secs){ href = `#c-${v.key}.${src}`; miss = esc(ui.reader.missingTopic); dim = true; }
-        else { href = `#c-${v.key}.${src}`; miss = esc(ui.unavailable); dim = true; }
-      }
-      html += `<a class="card${dim ? ' dim' : ''}" href="${esc(href)}"><span class="stamp${v.code.length > 5 || /[가-힣]/.test(v.code) ? ' k' : ''}">${esc(v.code)}</span>${homeEntry(v)}${goTxt ? `<span class="go">${goTxt}</span>` : ''}${miss ? `<span class="miss">${miss}</span>` : ''}</a>`;
-    }
+    html += chapterCards(items,t);
     html += `</div></details>`;
   }
   html += `
@@ -468,9 +537,11 @@ function renderHome(){
   </div>
   ${footer()}`;
   app.innerHTML = html;
-  $$('.task').forEach(b => b.onclick = () => { task = task === b.dataset.task ? null : b.dataset.task; marks.choose(task); renderHome(); $(`.task[data-task="${b.dataset.task}"]`)?.focus(); });
-  const clr = $('#clr'); if (clr) clr.onclick = () => { task = null; marks.choose(null); renderHome(); };
-  window.scrollTo(0, 0);
+  $$('.task',app).forEach(b=>{b.onclick=()=>selectTask(b.dataset.task);});
+  $('.taskbar',app).onclick=event=>{
+    if(event.target.closest('#clr'))selectTask(null);
+  };
+  restoreHome(state);
 }
 
 function quickHref(x){
@@ -1112,6 +1183,7 @@ function renderSearch(q, restore){
   resetView(false);
   const seq = renderSeq;
   if (!restore) {
+    if($('.intro',app))lastHome=homeState();
     lastSearch = {q};
     if (location.hash !== '#results') history.pushState(null, '', '#results');
   }
