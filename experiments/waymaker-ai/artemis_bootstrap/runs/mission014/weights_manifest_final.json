@@ -1,0 +1,71 @@
+{
+ "schema_version": "waymaker-artemis-weights-manifest/1.0",
+ "run_id": "smoke-m014-gemma4-20",
+ "model_key": "gemma4_e4b",
+ "finished": true,
+ "steps": 20,
+ "checkpoint": "step-15",
+ "adapter_sha256": "a8bfe63888833fd4ef4ae2cae4fe1b4ab751d1ed79f863a19ac8169d8c6c3404",
+ "adapter_sha256_matches_run_record": true,
+ "tar": {
+  "name": "smoke-m014-gemma4-20.tar",
+  "size": 145633280,
+  "sha256": "5d1c8ed2293c7e2d5e0c58dfb6ad6e0b62f77647abb02d0dec7506455c8482c4"
+ },
+ "files": [
+  {
+   "path": "MODEL_CARD.md",
+   "size": 1538,
+   "sha256": "bdb1843f64204333ab3f211f81c5cadca20d7d966a03d9008b8db6552325757d"
+  },
+  {
+   "path": "adapter/README.md",
+   "size": 5196,
+   "sha256": "567bf35ec4f291bcefa04debd9a7a16d092fff9306f68f4c5a5d982bdfef08d7"
+  },
+  {
+   "path": "adapter/adapter_config.json",
+   "size": 8316,
+   "sha256": "3e92985c7f9beccae6fd82b0960625dbf8fd18456562fb0dfc909276e27760d3"
+  },
+  {
+   "path": "adapter/adapter_model.safetensors",
+   "size": 36346288,
+   "sha256": "9ee4b29974450df2ca895a1ef84f4fbe82b559c2b15869b3b4023af35ae42ad3"
+  },
+  {
+   "path": "adapter_reload.json",
+   "size": 697,
+   "sha256": "97535f3432988f8fe8d6ddceb6dfd94a95b5feafac4162e6acdc2a4a6b08edba"
+  },
+  {
+   "path": "checkpoints/step-15/adapter_state.pt",
+   "size": 36406723,
+   "sha256": "a31d3d31e36892d84a35aa572ee346b54397594636a80b9f0015ac605dc4db4e"
+  },
+  {
+   "path": "checkpoints/step-15/trainer_state.pt",
+   "size": 72848843,
+   "sha256": "be873cf35af1de2fd90d069352df144e8af194e8235225c933f1977a9c0beafd"
+  },
+  {
+   "path": "run_record.json",
+   "size": 4622,
+   "sha256": "e22ee7a167261095a707c9f89801752719b89a3a5588643a9129f84e0ee7f33f"
+  },
+  {
+   "path": "train_log.jsonl",
+   "size": 712,
+   "sha256": "23d060a2ba2e2370296160ca3d306f88044aa9cedfaa8175acb8e6654a1b9d2e"
+  }
+ ],
+ "base_model_included": false,
+ "stored_at": "~/dev/artemis-weights/gemma4_e4b/smoke-m014-gemma4-20 (outside git, read-only)",
+ "session": "train2: new Colab free T4 runtime, code commit 98266a3c07ff4e104eabe768b644b40506980ffe, restored the step-10 bundle (sha256 51f09b7c…2b5b) and resumed to step 20",
+ "transfer_bundle": {
+  "name": "bundle_train2_adapter.tar",
+  "size": 145643520,
+  "sha256": "d63df693fae6449abc48a8f379a7ee943e3aa33d7a8bcaf92a390df39b4e62f6",
+  "received_sha256_matches_runtime_print": true
+ }
+}
