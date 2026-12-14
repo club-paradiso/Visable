@@ -1361,6 +1361,7 @@
   "gwSupportGo": "찾아보기 →",
   "footerNotice": "Visable은 공식 정부 서비스가 아닙니다. 제공 정보는 참고용이며 법적 효력이 없습니다. 최종 판단은 HiKorea·1345·관할 출입국·외국인관서에서 확인하세요. © 2026 Club Paradiso.",
   "civic": {
+    "pausedSearch": "개인정보 확인 기능을 불러오지 못해 자동 검색을 멈췄어요. 페이지를 다시 불러오거나 체류자격 코드를 입력하세요.",
     "officialResources": "공식 자료 확인",
     "waymakerPrompt": "어떤 절차부터 해야 할지 모르겠나요? 상황을 설명해 주세요.",
     "search": "비자·체류 검색",

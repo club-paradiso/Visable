@@ -127,6 +127,9 @@ body.civic-refresh::before, body.civic-refresh::after { display: none !important
 .cs-clear:hover { background: var(--cs-row); }
 .cs-searchbar > .cs-submit { flex: 0 0 auto; border: 0; border-radius: 10px; background: var(--cs-green); color: var(--cs-bg); font-weight: 700 !important; font-size: 17px !important; padding: 0 30px; min-height: 54px; }
 .cs-searchbar > .cs-submit:hover { opacity: .92; }
+#civicSearchForm[aria-busy] .cs-submit { position: relative; cursor: progress; }
+#civicSearchForm[aria-busy] .cs-submit > * { opacity: 0; }
+#civicSearchForm[aria-busy] .cs-submit::after { content: "…"; position: absolute; inset: 0; display: grid; place-items: center; }
 /* suggestion panel: in the flow under the field (never over the on-screen keyboard) */
 .cs-suggest { margin-top: 8px; border: 1px solid var(--cs-line); border-radius: 14px; background: var(--cs-bg); box-shadow: 0 12px 32px rgba(14, 31, 26, .10), 0 2px 6px rgba(14, 31, 26, .05); overflow: hidden; }
 .cs-suggest[hidden], .cs-suggest-list[hidden], .cs-suggest-note[hidden], .cs-suggest-foot[hidden] { display: none; }

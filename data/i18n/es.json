@@ -1361,6 +1361,7 @@
   "gwSupportGo": "Browse →",
   "footerNotice": "Visable is not an official government service. The information provided is for reference only and has no legal effect. Confirm the final answer with HiKorea, 1345, or your competent immigration office. © 2026 Club Paradiso.",
   "civic": {
+    "pausedSearch": "No se pudo cargar la verificación de privacidad. Se ha pausado la búsqueda. Recargue la página o escriba un código de visa.",
     "officialResources": "Consultar fuentes oficiales",
     "waymakerPrompt": "¿No sabes por dónde empezar? Describe tu situación.",
     "search": "Buscar visa · estancia",

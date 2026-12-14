@@ -1361,6 +1361,7 @@
   "gwSupportGo": "Browse →",
   "footerNotice": "Visable is not an official government service. The information provided is for reference only and has no legal effect. Confirm the final answer with HiKorea, 1345, or your competent immigration office. © 2026 Club Paradiso.",
   "civic": {
+    "pausedSearch": "個人情報の確認機能を読み込めず、検索を一時停止しました。再読み込みするか、在留資格コードを入力してください。",
     "officialResources": "公式資料を確認",
     "waymakerPrompt": "何から始めればよいか迷ったら、状況を教えてください。",
     "search": "ビザ・在留検索",

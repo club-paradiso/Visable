@@ -1361,6 +1361,7 @@
   "gwSupportGo": "Browse →",
   "footerNotice": "Visable is not an official government service. The information provided is for reference only and has no legal effect. Confirm the final answer with HiKorea, 1345, or your competent immigration office. © 2026 Club Paradiso.",
   "civic": {
+    "pausedSearch": "تعذر تحميل فحص الخصوصية فتوقف البحث مؤقتًا. أعد تحميل الصفحة أو أدخل رمز التأشيرة.",
     "officialResources": "الاطلاع على المصادر الرسمية",
     "waymakerPrompt": "لا تعرف من أين تبدأ؟ صف وضعك.",
     "search": "البحث عن التأشيرة والإقامة",

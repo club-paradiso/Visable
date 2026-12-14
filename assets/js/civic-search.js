@@ -11,6 +11,7 @@
    * scripts/check_landing_shell.mjs asserts ko/en here == ko/en packs. */
   var copy = {
     ko: {
+      pausedSearch: "개인정보 확인 기능을 불러오지 못해 자동 검색을 멈췄어요. 페이지를 다시 불러오거나 체류자격 코드를 입력하세요.",
       checklists: "내게 필요한 서류", checklistsSub: '상황별 질문에 답하고 필요한 체류 서류를 확인해요.',
       directoryIntro: "필요한 일을 고르면, 바로 시작할 수 있어요.", toolSearch: "도구 이름이나 필요한 일을 검색하세요", groupPrepare: "신청·서류", groupStay: "체류·생활", groupHelp: "상담·기관", toolEmpty: "맞는 도구가 없어요. 다른 단어로 검색하거나 전체를 선택해 보세요.", toolClear: "검색 지우기", toolAskWaymaker: "Waymaker에게 물어보기", browseSub: "체류자격과 업무를 골라 필요한 안내를 찾아요.", shortSub: "단기 방문의 목적에 맞는 입국 경로를 살펴봐요.", agenciesSub: "가까운 등록 민원대행기관을 찾아요.", hospitalsSub: "법무부 지정 의료기관과 위치를 확인해요.", jobsSub: "실제 하는 일을 입력하고 직업·산업분류 코드 후보를 확인해요.", pathwaysSub: "한국 생활에서 필요한 절차를 상황별로 살펴봐요.", remindersSub: "체류 관련 날짜를 계산하고 알림을 준비해요.", enforcementSub: "사실을 확인한 뒤 법령 기준과 AI 예상을 구분해 살펴봐요.",
       search: '비자·체류 검색', forms: '서류 작성', about: '이용 안내', submit: '검색', preparing: '검색을 준비하고 있습니다.', unavailable: '안내 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.',
@@ -62,6 +63,7 @@
       noscript: 'JavaScript가 꺼져 있으면 검색과 안내를 사용할 수 없어요. 공식 원문 PDF는 아래 링크에서 바로 열 수 있어요.'
     },
     en: {
+      pausedSearch: "The privacy check could not load. Your search was paused. Reload the page or enter a visa code.",
       checklists: "Documents for my situation", checklistsSub: 'Answer a few questions to find the residence documents for your situation.',
       directoryIntro: "Choose what you need to do. Start here.", toolSearch: "Search services or tasks", groupPrepare: "Applications & forms", groupStay: "Stay & daily life", groupHelp: "Advice & offices", toolEmpty: "No services match. Try another name or choose All results.", toolClear: "Clear search", toolAskWaymaker: "Ask Waymaker", browseSub: "Choose a status and procedure to find the relevant guide.", shortSub: "Explore entry routes for a short visit.", agenciesSub: "Find a registered immigration agency near you.", hospitalsSub: "Find Ministry of Justice designated medical institutions.", jobsSub: "Describe your work to find occupation and industry code candidates.", pathwaysSub: "Explore procedures for common situations in Korea.", remindersSub: "Calculate dates and prepare reminders for your stay.", enforcementSub: "Confirm the facts, then review legal criteria and AI estimates separately.",
       search: 'Visa & stay search', forms: 'Forms', about: 'About', submit: 'Search', preparing: 'Preparing your search…', unavailable: 'Could not load the guides. Please reload the page.',
@@ -694,12 +696,12 @@
             input.focus();
             input.dispatchEvent(new Event('input', { bubbles: true }));
           };
-          rec.onerror = function () { if (recognition === rec) { stopAudio(); homeStatus(t('dictationError')); } };
+          rec.onerror = function () { if (recognition === rec) { stopAudio(); homeStatus('dictationError'); } };
           rec.onend = function () { if (recognition === rec) stopAudio(); };
           rec.start();
           mic.textContent = t('stopSpeech');
           mic.setAttribute('aria-pressed', 'true');
-        } catch (e) { stopAudio(); homeStatus(t('dictationError')); }
+        } catch (e) { stopAudio(); homeStatus('dictationError'); }
       });
 
       el('#civicSearchForm').after(mic);
@@ -1297,7 +1299,10 @@
   }
   function translateWhileTyping(html) {
     var field=root.querySelector('#civicQuery');
-    if (!field || document.activeElement!==field || document.body.classList.contains('searched')) return false;
+    if (!field || document.body.classList.contains('searched')) return false;
+    // A pointer submission can move focus to the search button before a
+    // translation arrives. Keep the same field for unsubmitted edits too.
+    if (document.activeElement !== field && !field.value) return false;
     var template=document.createElement('template');
     template.innerHTML=html;
     var form=field.closest('#civicSearchForm'), fresh=template.content.querySelector('#civicSearchForm');
@@ -1345,8 +1350,14 @@
     root.setAttribute('data-cs-shell', homeLanguage);
     root.setAttribute('data-cs-hydrated', reuse ? 'reused' : 'rendered');
     bindHome();
+    // Keep safety feedback and the editable text in the same form when
+    // translations arrive. Only message keys survive a language change.
+    var feedback = root.querySelector('#csHomeFeedback');
+    if (feedback) homeStatus(feedback.dataset.notice);
+    var warning = root.querySelector('#civicSearchForm .identifier-warning');
+    if (warning && window.VisableIdentifierHint) warning.textContent = window.VisableIdentifierHint();
     if (window.ParadisoUnifiedSearch?.blockedBookmark) {
-      homeStatus(window.VisableIdentifierHint?.() || t('unavailable'));
+      homeStatus('blockedBookmark');
     }
     document.dispatchEvent(new CustomEvent('visable:home-mounted'));
     var state = opts.keepJourney ? journey.state : 'CLOSED';
@@ -1356,18 +1367,21 @@
       window.Visable?.boot?.showVisaRecommendations(chosen.selectedPurpose, false, Number(chosen.limit) || 5);
     }
   }
-  function homeStatus(message) {
+  function homeStatus(key) {
+    sugg.dismissed = true;
+    closeSuggest();
     var status = root.querySelector('#csHomeFeedback');
     if (!status) {
       status = document.createElement('p'); status.id = 'csHomeFeedback';
       status.className = 'cs-home-status'; status.setAttribute('role', 'status');
-      root.querySelector('#civicSearchForm').after(status);
+      root.querySelector('#civicSearchForm').append(status);
       root.querySelector('#civicQuery').addEventListener('input', function () {
         if (window.ParadisoUnifiedSearch) window.ParadisoUnifiedSearch.blockedBookmark = false;
         status.remove();
       }, { once:true });
     }
-    status.textContent = message;
+    status.dataset.notice = key;
+    status.textContent = key === 'blockedBookmark' ? window.VisableIdentifierHint?.() || t('unavailable') : t(key);
   }
   var guide;
   function handoffQuestion(value, reason, answers) {
@@ -1382,7 +1396,7 @@
   }
   function startGuide(goal, value) {
     if (value && window.VisableBlockPrivateEntry?.(document.querySelector('#civicQuery:focus, #q:focus') || root.querySelector('#civicQuery'), value)) return;
-    if (!guide) { homeStatus(t('unavailable')); return; }
+    if (!guide) { homeStatus('unavailable'); return; }
     closeSheet();
     closeSuggest();
     stopAudio();
@@ -1736,6 +1750,10 @@
     document.body.classList.add('civic-refresh');
     if (!existing) document.body.insertBefore(root, document.getElementById('hero'));
     home({ reuse: Boolean(existing) });
+    var firstInput = el('#civicQuery');
+    var early = firstInput?.form?.takeEarlySearch?.();
+    if (early?.phase === 'commit') commitComposition(firstInput);
+    else if (early?.phase) composition = { field: firstInput, phase: early.phase, start: early.started };
     if (window.VisableEasyStart && window.VisableEasyText) {
       guide = window.VisableEasyStart({ root: root, lang: currentLangCode, t: t, esc: esc, icon: icon, handoff: handoffQuestion });
       guide.restore();
@@ -1915,6 +1933,15 @@
     }
     window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(syncHeader); } }, { passive: true });
     if (header) header.addEventListener('focusin', function () { document.body.classList.remove('cs-hdr-away'); });
+    // A pre-boot submission follows the same private-entry checks and
+    // catalogue queue as an ordinary search, exactly once. Route restores
+    // and explicit tool visits always take priority.
+    if (early?.submit && firstInput.isConnected && !location.hash &&
+        !document.body.classList.contains('searched') && !composingNow()) {
+      if (window.VisableBlockPrivateEntry || validCode(firstInput.value.trim().toUpperCase())) {
+        searchFromHome(firstInput.value);
+      } else homeStatus('pausedSearch');
+    }
     // The suggestion index is small (derived, ~12 KB gzipped): fetch it when the page is idle so the
     // first keystroke never waits. A failure only disables suggestions; the search itself still works.
     var warm = function () { loadSuggestIndex().catch(function () {}); };
