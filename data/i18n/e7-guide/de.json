@@ -112,7 +112,13 @@
     "unsure": "Ich weiß es nicht",
     "statusNotChecked": "Kein aktueller Aufenthaltsstatus ausgewählt. Einschränkungen für einen Statuswechsel in Korea wurden nicht geprüft.",
     "seeBasis": "Prüfen Sie die Vorgaben zur Beschäftigtenzahl und die Ausnahmen.",
-    "incompleteScore": "Einige Felder sind leer. Punktzahl und Ergebnis können sich ändern."
+    "incompleteScore": "Einige Felder sind leer. Punktzahl und Ergebnis können sich ändern.",
+    "reviewLimits": "Prüfen Sie zuerst Einschränkungen und nicht erfüllte Voraussetzungen.",
+    "verifyResult": "Einige Punkte müssen noch geprüft werden.",
+    "matchedResult": "Nach Ihren Angaben könnten die geprüften Bedingungen erfüllt sein.",
+    "workerNote": "Einschätzung anhand Ihrer Angaben. Prüfen Sie die Beschäftigungsgrenze und die betrieblichen Voraussetzungen gesondert im Arbeitgeberbereich.",
+    "companyNote": "Einschätzung anhand Ihrer Angaben. Bei der Prüfung zählen auch der tatsächliche Geschäftsbetrieb und der Personalbedarf.",
+    "pointsNote": "Vorläufige Punktzahl. Entscheidend sind die eingereichten Unterlagen. Bei ausgeschöpftem Kontingent kann die Antragsannahme enden."
   },
   "jobs": {
     "S110": "Führungskraft eines Wirtschaftsverbands",

@@ -112,7 +112,13 @@
     "unsure": "Saya tidak yakin",
     "statusNotChecked": "Status izin tinggal saat ini belum dipilih. Batasan perubahan status di Korea belum diperiksa.",
     "seeBasis": "Periksa aturan jumlah pekerja dan pengecualian.",
-    "incompleteScore": "Beberapa isian kosong. Skor dan hasil dapat berubah."
+    "incompleteScore": "Beberapa isian kosong. Skor dan hasil dapat berubah.",
+    "reviewLimits": "Periksa dahulu batasan dan syarat yang belum dipenuhi.",
+    "verifyResult": "Beberapa hal perlu diperiksa lagi.",
+    "matchedResult": "Menurut jawaban Anda, syarat yang diperiksa mungkin terpenuhi.",
+    "workerNote": "Perkiraan ini berdasarkan jawaban Anda. Periksa batas jumlah pekerja dan syarat perusahaan secara terpisah di bagian pemberi kerja.",
+    "companyNote": "Perkiraan ini berdasarkan jawaban Anda. Penilaian juga mempertimbangkan kegiatan usaha yang sebenarnya dan kebutuhan tenaga kerja.",
+    "pointsNote": "Skor perkiraan. Skor sebenarnya berdasarkan dokumen yang diserahkan. Penerimaan bisa ditutup jika kuota penuh."
   },
   "jobs": {
     "S110": "Eksekutif senior organisasi kepentingan ekonomi",

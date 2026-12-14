@@ -112,7 +112,13 @@
     "unsure": "Emin değilim",
     "statusNotChecked": "Mevcut ikamet statüsü seçilmedi. Kore’deki statü değişikliği kısıtlamaları kontrol edilmedi.",
     "seeBasis": "Çalışan sayısıyla ilgili kuralları ve istisnaları kontrol edin.",
-    "incompleteScore": "Bazı alanlar boş. Puan ve sonuç değişebilir."
+    "incompleteScore": "Bazı alanlar boş. Puan ve sonuç değişebilir.",
+    "reviewLimits": "Önce kısıtlamaları ve karşılanmayan koşulları kontrol edin.",
+    "verifyResult": "Bazı hususlar ayrıca kontrol edilmeli.",
+    "matchedResult": "Yanıtlarınıza göre incelenen koşullar karşılanabilir.",
+    "workerNote": "Bu tahmin yanıtlarınıza dayanır. İşe alım sınırını ve şirket koşullarını işveren bölümünde ayrıca kontrol edin.",
+    "companyNote": "Bu tahmin yanıtlarınıza dayanır. İncelemede şirketin fiili faaliyetleri ve işe alım ihtiyacı da değerlendirilir.",
+    "pointsNote": "Puan tahminidir. Gerçek puan sunulan belgelere göre belirlenir. Kontenjan dolunca başvurular kapanabilir."
   },
   "jobs": {
     "S110": "Ekonomik çıkar kuruluşu üst düzey yöneticisi",

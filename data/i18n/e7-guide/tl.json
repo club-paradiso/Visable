@@ -112,7 +112,13 @@
     "unsure": "Hindi ako sigurado",
     "statusNotChecked": "Walang napiling kasalukuyang katayuan. Hindi nasuri ang mga limitasyon sa pagpalit ng katayuan sa Korea.",
     "seeBasis": "Suriin ang mga tuntunin sa bilang ng manggagawa at mga eksepsiyon.",
-    "incompleteScore": "May mga puwang pa. Maaaring magbago ang puntos at resulta."
+    "incompleteScore": "May mga puwang pa. Maaaring magbago ang puntos at resulta.",
+    "reviewLimits": "Unahin ang mga limitasyon at hindi natugunang kondisyon.",
+    "verifyResult": "May mga bagay pang dapat suriin.",
+    "matchedResult": "Maaaring tugma ang mga sagot mo sa sinuring kondisyon.",
+    "workerNote": "Batay ito sa mga sagot mo. Hiwalay na suriin ang limitasyon sa bilang ng manggagawa at mga kondisyon ng kompanya sa pagsusuri para sa employer.",
+    "companyNote": "Batay ito sa mga sagot mo. Isinasaalang-alang din ang aktuwal na operasyon ng negosyo at ang pangangailangan sa manggagawa.",
+    "pointsNote": "Tantiya ang puntos. Ang isinumiteng dokumento ang batayan ng tunay na puntos. Maaaring magsara ang aplikasyon kapag puno na ang kota."
   },
   "jobs": {
     "S110": "Mataas na opisyal ng samahang pang-ekonomiya",

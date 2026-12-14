@@ -112,7 +112,13 @@
     "unsure": "No lo sé",
     "statusNotChecked": "No se ha elegido el estatus actual. No se comprobaron las restricciones al cambio de estatus en Corea.",
     "seeBasis": "Comprueba las reglas sobre el número de trabajadores y las excepciones.",
-    "incompleteScore": "Hay campos vacíos. La puntuación y el resultado pueden cambiar."
+    "incompleteScore": "Hay campos vacíos. La puntuación y el resultado pueden cambiar.",
+    "reviewLimits": "Revisa primero las restricciones y los requisitos sin cumplir.",
+    "verifyResult": "Hay puntos que aún se deben comprobar.",
+    "matchedResult": "Según tus respuestas, podrías cumplir las condiciones evaluadas.",
+    "workerNote": "Estimación según tus respuestas. Comprueba por separado el límite de contratación y los requisitos de la empresa en el apartado para empleadores.",
+    "companyNote": "Estimación según tus respuestas. La revisión también considera la actividad real de la empresa y la necesidad de contratar.",
+    "pointsNote": "Puntuación orientativa. La puntuación real depende de los documentos presentados. La admisión puede cerrarse al agotarse el cupo."
   },
   "jobs": {
     "S110": "Alto directivo de una organización empresarial",

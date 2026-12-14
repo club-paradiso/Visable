@@ -188,6 +188,8 @@ ul.list{margin:6px 0;padding-inline-start:20px}ul.list li{margin:4px 0}
 .verdict{border-radius:10px;padding:16px 18px;margin-bottom:12px;border:1px solid}
 .verdict>b{display:block;font-size:17px;margin-bottom:3px;letter-spacing:-.02em}
 .verdict[role=note] b{font-weight:800}
+.verdict .review-notice{display:block;margin:6px 0;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.verdict:has(.review-notice){color:var(--e7-warn);background:var(--e7-warnbg);border-color:var(--e7-warnline)}
 .verdict.ok{background:var(--e7-okbg);border-color:var(--e7-okline);color:var(--e7-ok)}
 .verdict.warn{background:var(--e7-warnbg);border-color:var(--e7-warnline);color:var(--e7-warn)}
 .verdict.bad{background:var(--e7-badbg);border-color:var(--e7-badline);color:var(--e7-bad)}

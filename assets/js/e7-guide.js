@@ -171,12 +171,34 @@
 
   function showResult(box, html) {
     delete box.dataset.message;
-    box.innerHTML = html;
+    box.innerHTML = html + `<div class="job-references noprint">
+      <a href="${sourceLink()}">${esc(t('manual'))} · <bdi>E-7</bdi></a>
+      <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('stayManual'))} · <bdi>E-7</bdi></a>
+      <a href="tel:1345"><bdi>1345</bdi></a>
+    </div>`;
     if(refreshing)return;
     const h = $('[role="note"],.verdict', box); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
-  const verdictBox = (r, extra) => `<div class="verdict ${r.cls}" role="status"><b>${esc(r.title)}</b><span class="small">${esc(extra || t('refOnly'))}</span></div>`;
+  // The source may mark an occupational qualification as satisfied
+  // independently of a restriction on changing status. Never headline a
+  // positive assessment when its own item list contains a restriction.
+  function verdictBox(result,note,original=''){
+    const blocked=result.items.some(row=>row.status==='bad');
+    const caution=result.items.some(row=>row.status==='warn');
+    const kind=blocked && result.cls==='ok'?'warn':result.cls;
+    const title=blocked||kind==='bad'?'reviewLimits':kind==='warn'?'verifyResult':'matchedResult';
+    const summary=LANG==='ko' && !blocked && !caution ? result.title : t(title);
+    return `<div class="verdict ${kind}" role="status"><b>${esc(summary)}</b>
+      ${kind==='ok'&&caution?`<span class="review-notice">${esc(t('verifyResult'))}</span>`:''}
+      <span class="small">${esc(note||t('refOnly'))}</span>
+      ${original?`<p class="small" lang="ko" dir="ltr">${esc(original)}</p>`:''}
+    </div>`;
+  }
+  function assessmentItems(rows){
+    const priority={bad:0,warn:1,ok:2,na:3};
+    return items([...rows].sort((a,b)=>priority[a.status]-priority[b.status]));
+  }
 
   /* ---------------- occupation picker ---------------- */
   const occBy = (code) => DATA.ALL_OCC.find((o) => o.code === code);
@@ -484,7 +506,7 @@
     const input=collect($('#f-form'));
     const r = Core.diagnoseForeigner(o, input, ctx());
     const note=input.status==='unknown'?`<p class="banner" role="note">${esc(t('statusNotChecked'))}</p>`:'';
-    showResult($('#f-result'), `${note}${verdictBox(r, '판정은 입력한 내용만으로 계산한 참고 결과입니다. 기업 요건(고용허용 인원·업체요건)은 기업 자가진단에서 따로 확인하세요.')}${items(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine">${r.docsNote.map(esc).join(' ')}</p>
+    showResult($('#f-result'), `${note}${verdictBox(r,t('workerNote'))}${assessmentItems(r.items)}<h3>${esc(t('docsWorker'))}</h3>${docList(r.docs)}<p class="fine" lang="ko" dir="ltr">${r.docsNote.map(esc).join(' ')}</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a></div>`);
   }
 
@@ -527,7 +549,7 @@
   function runCompany() {
     const o = PICK.company; if (!o) return;
     const r = Core.diagnoseCompany(o, collect($('#c-form')), ctx());
-    showResult($('#c-result'), `${verdictBox(r, '입력 내용을 바탕으로 한 참고 결과입니다. 업체 운영 실태, 고용 필요성 등은 심사 과정에서 종합적으로 확인됩니다.')}${items(r.items)}
+    showResult($('#c-result'), `${verdictBox(r,t('companyNote'))}${assessmentItems(r.items)}
       ${r.ratioSpecial ? `<details class="qa"><summary>고용비율 특례 보기</summary><ul class="list small">${r.ratioSpecial.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
       <h3>${esc(t('docsEmployer'))}</h3>${docList(r.docs)}<p class="fine">준법·사회공헌 기업(모범납세자 표창, 일자리 으뜸기업 등)은 설립 관련 서류와 고용 필요성 입증서류가 간소화됩니다.</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a></div>`);
@@ -578,9 +600,9 @@
     const r = Core.diagnoseE74(x, ctx()); const s = r.score;
     const partial=['inc1','inc2','age','cwage','cterm'].some(key=>x[key]==null);
     const note=partial?`<p class="banner" role="note">${esc(t('incompleteScore'))}</p>`:'';
-    showResult($('#k-result'), `${note}${verdictBox(r, '참고용 계산 결과입니다. 실제 점수는 제출 서류를 기준으로 확인되며, 쿼터 소진 시 마감될 수 있습니다.')}
+    showResult($('#k-result'), `${note}${verdictBox(r,t('pointsNote'))}
       <div class="score"><div><b>${s.income}</b><span>평균소득(최대 120)</span></div><div><b>${s.korean}</b><span>한국어(최대 120)</span></div><div><b>${s.age}</b><span>나이(최대 60)</span></div><div><b>+${s.bonus}</b><span>가점</span></div><div><b>−${s.penalty}</b><span>감점</span></div><div class="total"><b>${s.total}</b><span>총점 / 기준 ${s.need}</span></div></div>
-      ${items(r.items)}<h3>제출 서류(기본)</h3>${docList(DATA.E74.docsBasic)}<h3>추가 서류(해당자)</h3>${docList(DATA.E74.docsExtra)}
+      ${assessmentItems(r.items)}<h3>제출 서류(기본)</h3>${docList(DATA.E74.docsBasic)}<h3>추가 서류(해당자)</h3>${docList(DATA.E74.docsExtra)}
       <p class="fine">수수료: 체류자격 변경 10만원(전자민원 감면 가능), 체류기간 연장 6만원. 신청은 하이코리아 전자민원(평일 07~22시)으로 하며, 출생연도 끝자리에 따른 요일(${DATA.E74.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' · ')})에 신청합니다. 허가 시 체류기간은 고용계약기간 + 1개월(최대 2년 1개월)입니다.</p>
       <div class="row noprint"><a class="btn sm sec" href="#check" data-act="cl-e74">${esc(t('toChecklist'))}</a></div>`);
   }
@@ -591,7 +613,7 @@
       showResult($(boxSel), `<div class="verdict ${remain >= nw ? 'ok' : 'bad'}" role="status"><b>허용 인원 최대 ${a.allow}명 → 추가 가능 ${Math.max(0, remain)}명 (신청 ${nw}명 ${remain >= nw ? '가능' : '초과'})</b><span class="small">산식: ${esc(a.basis)}</span></div>${items(r.items.slice(3))}`);
       return;
     }
-    showResult($(boxSel), `${verdictBox(r, `직종 코드: ${r.job.code} ${r.job.name} · 업종 확인 서류: ${r.job.check}`)}${items(r.items)}
+    showResult($(boxSel), `${verdictBox(r,t('refOnly'), `직종 코드: ${r.job.code} ${r.job.name} · 업종 확인 서류: ${r.job.check}`)}${assessmentItems(r.items)}
       <h3>${esc(t('docsEmployer'))}</h3>${docList(['사업자등록증 사본 또는 농업경영체등록', '납세증명서, 지방세납세증명서', '4대보험 사업장 가입자명부(고용보험) / 건설업은 공사금액 입증서류(시공능력순위확인서 등)', '신원보증서(고용주 작성, 보증기간 2년 이상 권장)', '고용기업 추천서 + 추천자 신분증 사본', '고용(예정)계약서(E-7-4용, 2년 이상·연봉 2,600만원 이상 명시)', '(뿌리기업) 뿌리기업 확인서 / (조선업) 원청확인서 또는 기자재업체확인서 / (내항운송) 면허증·등록증'])}
       <h3>체류기간 연장 시 기업 서류</h3>${docList(DATA.E74.docsExtend.filter((d) => d.startsWith('(기업)')))}
       <p class="fine">${esc(DATA.E74.extendNote)} 고용허용비율과 최소임금요건을 유지하지 못한 업체는 확인서 제출 후 6개월만 연장됩니다.</p>`);

@@ -112,7 +112,13 @@
     "unsure": "Je ne sais pas",
     "statusNotChecked": "Statut actuel non précisé. Les restrictions relatives au changement de statut en Corée n’ont pas été vérifiées.",
     "seeBasis": "Vérifiez les règles sur les effectifs et les exceptions.",
-    "incompleteScore": "Certains champs sont vides. Le score et le résultat peuvent changer."
+    "incompleteScore": "Certains champs sont vides. Le score et le résultat peuvent changer.",
+    "reviewLimits": "Vérifiez d’abord les restrictions et les critères non remplis.",
+    "verifyResult": "Certains points restent à vérifier.",
+    "matchedResult": "Vos réponses pourraient satisfaire aux critères examinés.",
+    "workerNote": "Estimation d’après vos réponses. Vérifiez séparément le plafond d’embauche et les conditions applicables à l’entreprise dans la rubrique employeur.",
+    "companyNote": "Estimation d’après vos réponses. L’examen tient aussi compte de l’activité réelle de l’entreprise et du besoin de recruter.",
+    "pointsNote": "Score indicatif. Le score réel dépend des pièces fournies. Le dépôt peut être clos dès que le quota est atteint."
   },
   "jobs": {
     "S110": "Cadre dirigeant d’une organisation économique",

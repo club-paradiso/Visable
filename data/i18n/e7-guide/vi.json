@@ -112,7 +112,13 @@
     "unsure": "Tôi không chắc",
     "statusNotChecked": "Chưa chọn tư cách lưu trú hiện tại nên chưa kiểm tra hạn chế khi đổi tư cách tại Hàn Quốc.",
     "seeBasis": "Kiểm tra quy định về số người được tuyển và các ngoại lệ.",
-    "incompleteScore": "Một số mục còn trống. Điểm và kết quả có thể thay đổi."
+    "incompleteScore": "Một số mục còn trống. Điểm và kết quả có thể thay đổi.",
+    "reviewLimits": "Kiểm tra các hạn chế và điều kiện chưa đạt trước.",
+    "verifyResult": "Một số mục cần kiểm tra thêm.",
+    "matchedResult": "Theo câu trả lời, bạn có thể đáp ứng các mục đã kiểm tra.",
+    "workerNote": "Kết quả tham khảo từ câu trả lời của bạn. Kiểm tra riêng hạn mức tuyển dụng và các điều kiện của doanh nghiệp trong mục dành cho doanh nghiệp.",
+    "companyNote": "Kết quả tham khảo từ câu trả lời của bạn. Việc thẩm định còn xét hoạt động thực tế và nhu cầu tuyển dụng.",
+    "pointsNote": "Điểm tham khảo. Điểm thực tế dựa trên hồ sơ nộp. Có thể ngừng nhận khi hết chỉ tiêu."
   },
   "jobs": {
     "S110": "Lãnh đạo cấp cao của hiệp hội kinh tế",

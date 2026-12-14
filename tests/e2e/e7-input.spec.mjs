@@ -200,3 +200,39 @@ test('a ten-year period and an incomplete points estimate give different guidanc
   await expect(page.locator('#k-result [role=note]')).toContainText('비워 둔 항목');
   await expect(page.locator('#k-result .score')).toBeVisible();
 });
+
+test('status restrictions take precedence over a positive assessment of the education and pay requirements', async ({
+  page,
+}) => {
+  await open(page, 'foreigner?code=2223');
+  const form = page.locator('#f-form');
+  const result = page.locator('#f-result');
+  for (const [name, value] of [
+    ['deg', 'bach'],
+    ['where', 'kr'],
+    ['rel', 'no'],
+  ]) {
+    await form.locator(`[name=${name}][value=${value}]`).check({ force: true });
+  }
+  const status = form.locator('[name=status]');
+  await status.selectOption('abroad');
+  await form.locator('[name=wage]').fill('3401');
+  await submit(page, 'f-form');
+  await expect(result.locator('.verdict.ok')).toBeVisible();
+  await expect(result.locator('.review-notice')).toBeVisible();
+  await status.selectOption('e9');
+  await submit(page, 'f-form');
+  await expect(result.locator('.verdict.warn')).toContainText('제한 사항');
+  await expect(result.locator('.verdict.ok')).toHaveCount(0);
+  await expect(result.locator('.items li').first()).toContainText('체류자격 변경이 제한');
+  await expect(result.locator('.items li .ic.ok').first()).toBeVisible();
+  await expect(result.locator('.items li .ic.warn').first()).toBeVisible();
+  await page.selectOption('#language', 'en');
+  await expect(result.locator('.verdict.warn')).toContainText('Check restrictions');
+  await expect(result.locator('.items li').first()).toContainText('체류자격 변경이 제한');
+  expect(
+    await result
+      .locator('.job-references a')
+      .evaluateAll((links) => links.map((x) => x.getAttribute('href'))),
+  ).toEqual(['manual.html?lang=en#c-E-7.v', 'manual.html?lang=en#c-E-7.s', 'tel:1345']);
+});

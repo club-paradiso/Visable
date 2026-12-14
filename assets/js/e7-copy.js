@@ -124,6 +124,15 @@
         statusNotChecked: '체류자격을 선택하지 않아 국내에서 자격을 바꿀 때의 제한은 확인하지 않았어요.',
         seeBasis: '인원 기준과 예외를 확인하세요.',
         incompleteScore: '비워 둔 항목이 있어 점수와 결과가 달라질 수 있습니다.',
+        reviewLimits: '제한 사항이나 충족하지 못한 요건을 먼저 확인하세요.',
+        verifyResult: '더 확인할 항목이 있습니다.',
+        matchedResult: '입력한 항목은 요건에 맞을 수 있습니다.',
+        workerNote:
+          '입력한 답변에 따른 참고 결과입니다. 고용허용 인원과 업체 요건은 기업 자가진단에서 따로 확인하세요.',
+        companyNote:
+          '입력한 답변에 따른 참고 결과입니다. 심사 시 실제 운영 상황과 채용 필요성 등을 함께 확인합니다.',
+        pointsNote:
+          '참고용 점수입니다. 실제 점수는 제출서류로 확인하며, 배정 인원이 차면 접수가 끝날 수 있습니다.',
       },
       jobs: {},
     },
@@ -248,6 +257,15 @@
           'No current status was selected. Restrictions on changing status in Korea were not checked.',
         seeBasis: 'Check the hiring rules and exceptions.',
         incompleteScore: 'Some entries are blank. Your score and result may change.',
+        reviewLimits: 'Check restrictions and unmet requirements first.',
+        verifyResult: 'Some points need further checks.',
+        matchedResult: 'Your answers may meet the conditions assessed.',
+        workerNote:
+          'This estimate uses your answers. Check the hiring cap and company requirements separately in the employer check.',
+        companyNote:
+          'This estimate uses your answers. The review also considers actual business operations and the need to hire.',
+        pointsNote:
+          'Estimated score. The submitted documents determine the actual score. Applications may close when the quota fills.',
       },
       jobs: {
         271: 'Legal professional',
@@ -460,6 +478,12 @@
         statusNotChecked: '未选择当前居留资格，尚未核对在韩国变更资格的限制。',
         seeBasis: '请核对雇用人数标准和例外情况。',
         incompleteScore: '有未填写的项目，分数和结果可能有变化。',
+        reviewLimits: '请先核对限制和未满足的条件。',
+        verifyResult: '有些项目需要进一步核实。',
+        matchedResult: '按您的回答，已核对的项目可能符合条件。',
+        workerNote: '结果仅供参考。请另做企业自查，核对雇用人数上限和企业条件。',
+        companyNote: '结果仅供参考。审查还会综合考虑实际经营情况和雇用必要性等。',
+        pointsNote: '分数仅供参考，实际分数以提交材料为准。名额用完时可能停止受理。',
       },
       jobs: {
         271: '法律专业人员',
