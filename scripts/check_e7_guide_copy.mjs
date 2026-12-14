@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Navigation strings and discovery names are not inputs to the E-7 rule engine.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
@@ -29,6 +30,12 @@ runInNewContext(script, {
   },
 });
 const copy = window.VisableE7Copy;
+// FAQ topics refer to the question by its slot in the integrity-checked
+// edition. If a question or its order changes, review the discovery titles.
+assert.equal(
+  createHash('sha256').update(JSON.stringify(data.FAQ.map((f) => [f.cat, f.q]))).digest('hex'),
+  '4585f4ecd08c5532f7fca99bc335438591eddd1dbe613337b95282c5922179b2',
+);
 const keys = Object.keys(copy.present('ko').labels).sort();
 const uiKeys = [
   ...[...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]),
@@ -47,6 +54,10 @@ for (const code of locales) {
       code + ' ' + name,
     );
   }
+  const questions = data.FAQ.map((_, i) => pack.labels['faq' + i]);
+  assert.equal(questions.length, 36);
+  assert.ok(questions.every(Boolean));
+  assert.equal(new Set(questions).size, questions.length, code + ' duplicate FAQ topic');
   const { searchPh, developer, cook } = pack.labels;
   const { annualHint, restrictedStatus, studentOrSeeker } = pack.labels;
   assert.match(annualHint, /(?:^|[^\d])3300(?!\d)/);

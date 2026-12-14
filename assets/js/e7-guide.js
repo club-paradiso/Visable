@@ -1284,39 +1284,117 @@
   }
 
   /* ---------------- FAQ·정보 ---------------- */
+  // Search topics are aids for finding questions in the pinned pilot edition.
+  // They are never used as answers or inputs to the eligibility calculator.
+  const faqName = category => category==='기업'?t('listCompany'):category==='E-7 공통'?t('faqGeneral'):category;
   function renderHelp() {
     const I = DATA.INFO, C = DATA.COMMON;
     const cats = [...new Set(DATA.FAQ.map((f) => f.cat))];
-    const names = (codes) => codes.map((c) => { const o = occBy(c); return o ? `${esc(o.name)}(${esc(c)})` : ''; }).filter(Boolean).join(', ');
+    const names = codes => codes.map(c => {
+      const o=occBy(c);
+      const job=o || DATA.E74.jobs.find(row=>row.code===c);
+      const title=c==='2842'?'해외 영업원 중 해외 온라인상품 판매원':job?.name;
+      const href=o?'#occ?code='+encodeURIComponent(c):'#e74';
+      return title?`<li><a href="${href}">${esc(title)} (${esc(c)})</a></li>`:'';
+    }).join('');
+    const always=C.recRequiredCodes.filter(code=>occBy(code)?.rec.required===true);
+    const conditional=DATA.ALL_OCC.filter(row=>row.rec.required==='partial');
+    const salesScope=`<p lang="ko" dir="ltr">해외 영업원 중 해외 온라인상품 판매원은 근무처 변경·추가 사전 허가 대상입니다.
+      <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s.work">체류 매뉴얼 · 근무처의 변경·추가</a></p>`;
     const fid = nid('faq');
-    $('#p-help').innerHTML = `<div class="card"><h2 id="h-help">${esc(t('helpTitle'))}</h2>
-      <label class="sr" for="${fid}">${esc(t('faqPh'))}</label><input type="search" id="${fid}" data-faq placeholder="${esc(t('faqPh'))}">
-      <div class="row" style="margin:10px 0">${['', ...cats].map((c) => `<button type="button" class="btn sm ${c === STATE.faqCat ? '' : 'sec'}" data-act="faqcat" data-c="${esc(c)}" aria-pressed="${c === STATE.faqCat}">${esc(c || t('all'))}</button>`).join('')}</div>
-      <div id="faq-list" aria-live="polite"></div></div>
-      <div class="grid2">
-      <div class="card"><h2>기준 금액(${BASE.year}년)</h2><div class="tbl-wrap"><table>${I.amounts.map((a) => `<tr><th scope="row">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table></div><p class="fine">GNI는 한국은행 발표 금액이며 적용 시점에 따라 달라질 수 있습니다. 화면 아래 ‘기준금액 직접 수정’에서 바꾸면 이 기기의 계산에 반영됩니다.</p></div>
-      <div class="card"><h2>수수료 안내</h2><div class="tbl-wrap"><table>${I.fees.map((a) => `<tr><th scope="row">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table></div><ul class="list fine">${I.feeNotes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>
-      <div class="card"><h2>용어 풀이</h2>${I.terms.map((x) => `<details class="qa"><summary>${esc(x[0])}</summary><p class="small">${esc(x[1])}</p></details>`).join('')}</div>
-      <div class="card"><h2>자주 하는 실수</h2><ul class="list small">${I.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
-      <div class="card"><h2>근무처 변경 — 신고와 허가</h2><p class="small">아래 직종은 근무처를 바꾸거나 추가하기 전에 <b>사전 허가</b>가 필요합니다. 그 밖의 E-7 직종은 바꾼 날부터 15일 이내 <b>신고</b>하면 됩니다.</p><p class="small">${names(C.wcPermitCodes)}, 숙련기능인력(E-7-4)</p></div>
-      <div class="card"><h2>고용추천 필수 직종</h2><p class="small">${names(C.recRequiredCodes)}<br><span class="muted">그 밖에 국내복귀기업 전문인력, 선박관리전문가, 여행업체·관광레저사업체 관리자, 금융전문가(학위 없는 경력 5년), 공연기획자, 국제중·외고 등 교사 등은 해당 경우에 필수</span></p></div>
-      <div class="card"><h2>문의·관련 사이트</h2><div class="tbl-wrap"><table>${I.links.map((l) => `<tr><th scope="row">${esc(l[0])}</th><td>${esc(l[1])}</td></tr>`).join('')}</table></div></div>
-      <div class="card"><h2>신청 절차</h2>${I.procedure.map((s, i) => `<div class="step"><div class="n">${i + 1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join('')}</div>
-      </div>`;
+    const table=items=>`<div class="tbl-wrap"><table>${items.map(a=>`<tr><th scope="row">${esc(a[0])}</th><td>${esc(a[1])}</td></tr>`).join('')}</table></div>`;
+    const topic=(name,content,extra='')=>`<details class="faq-reference" data-section="${name}">
+      <summary>${esc(t(name))}${extra}</summary><div lang="ko" dir="ltr">${content}</div>
+    </details>`;
+    const P=DATA._provenance;
+    $('#p-help').innerHTML = `<div class="faq-columns">
+    <section class="faq-main" aria-labelledby="h-help">
+      <h2 id="h-help">${esc(t('helpTitle'))}</h2>
+      <label class="sr" for="${fid}">${esc(t('faqPh'))}</label>
+      <input type="search" dir="auto" id="${fid}" data-faq maxlength="160" autocomplete="off"
+        aria-controls="faq-list" placeholder="${esc(t('faqPh'))}">
+      <div class="row faq-tabs">${['', ...cats].map(c=>`<button type="button" class="btn sm ${c === STATE.faqCat ? '' : 'sec'}"
+        data-act="faqcat" data-c="${esc(c)}" aria-pressed="${c===STATE.faqCat}">${withCodes(c?faqName(c):t('all'))}</button>`).join('')}</div>
+      ${LANG==='ko'?'':`<p class="fine faq-origin">${esc(t('faqKorean'))}</p>`}
+      <div class="faq-count" role="status" aria-atomic="true"></div>
+      <div id="faq-list">${DATA.FAQ.map((f,i)=>`<details class="qa" data-question="${i}">
+        <summary><span>${LANG==='ko'?esc(f.q):withCodes(t('faq'+i))}</span></summary>
+        <div lang="ko" dir="ltr">
+          ${LANG==='ko'?'':`<h4>${esc(f.q)}</h4>`}<p>${esc(f.a)}</p>
+        </div>
+        ${i===14?salesScope:''}
+        <div class="faq-meta"><span>${withCodes(faqName(f.cat))}</span>
+          <a href="${esc(P.url)}" target="_blank" rel="noopener noreferrer">${esc(t('pilot'))} · <bdi>${esc(P.retrieved_at)}</bdi></a>
+        </div>
+      </details>`).join('')}</div>
+      <button type="button" class="btn sec" data-act="faqmore" aria-controls="faq-list" hidden>${esc(t('faqMore'))}</button>
+      <button type="button" class="btn sec" data-act="faqclear" hidden>${esc(t('faqClear'))}</button>
+    </section>
+    <section class="faq-topics" aria-labelledby="faq-reading">
+      <h2 id="faq-reading">${esc(t('faqTopics'))}</h2>
+      ${topic('process',I.procedure.map((s,i)=>`<div class="step"><div class="n">${i+1}</div><div><b>${esc(s.t)}</b><span>${esc(s.d)}</span></div></div>`).join(''))}
+      ${topic('faqRates',table(I.amounts)+`<p class="fine" lang="${document.documentElement.lang}" dir="auto">${esc(t('rateReference'))}</p>
+        <p class="fine">GNI는 한국은행 발표 금액이며 적용 시점에 따라 달라질 수 있습니다. 화면 아래 ‘기준금액 직접 수정’에서 바꾸면 이 기기의 계산에 반영됩니다.</p>`,' · '+esc(BASE.year))}
+      ${topic('faqFees',table(I.fees)+`<ul class="list">${I.feeNotes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`)}
+      ${topic('faqNames',`<dl>${I.terms.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`)}
+      ${topic('faqMistakes',`<ul class="list">${I.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`)}
+      ${topic('faqWork',`<p>시범 길잡이의 사전 허가 대상 직종입니다. 숙련기능인력(E-7-4)도 포함됩니다.
+        신고 대상인 경우 시범 길잡이는 변경한 날부터 15일 이내 신고로 안내합니다.</p>
+        ${salesScope}<ul class="faq-jobs">${names(C.wcPermitCodes)}</ul>`)}
+      ${topic('faqRec',`<h3>고용추천 필수 직종</h3><ul class="faq-jobs">${names(always)}</ul>
+        <h3>해당 조건일 때 확인할 직종</h3><p><span class="muted">그 밖에 국내복귀기업 전문인력, 선박관리전문가, 여행업체·관광레저사업체 관리자, 금융전문가(학위 없는 경력 5년), 공연기획자, 국제중·외고 등 교사 등은 해당 경우에 필수</span></p>
+        <ul class="faq-jobs">${conditional.map(o=>`<li><a href="#occ?code=${encodeURIComponent(o.code)}">${esc(o.name)} (${esc(o.code)})</a><br>${esc(o.rec.org)}</li>`).join('')}</ul>`)}
+      ${topic('faqLinks',`<dl>${I.links.map(([name,value])=>`<dt>${esc(name)}</dt><dd>${contact(value)}</dd>`).join('')}</dl>`)}
+      <div class="faq-reading-links">
+        <a href="${sourceLink()}">${esc(t('manual'))} · <bdi>E-7</bdi></a>
+        <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('stayManual'))} · <bdi>E-7</bdi></a>
+        <a href="tel:1345">1345</a>
+      </div>
+    </section></div>`;
     faqList();
   }
-  function faqList() {
-    const q = (($('[data-faq]') || {}).value || '').trim().toLowerCase();
-    const list = DATA.FAQ.filter((f) => (!STATE.faqCat || f.cat === STATE.faqCat) && (!q || f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q)));
-    $('#faq-list').innerHTML = list.map((f) => `<details class="qa"><summary><span class="tag">${esc(f.cat)}</span> ${esc(f.q)}</summary><p class="small">${esc(f.a)}</p></details>`).join('') || `<p class="muted">${esc(t('noResults'))}</p>`;
+  function contact(value) {
+    if(value.startsWith('☎ 1345'))return `<a href="tel:1345">${esc(value)}</a>`;
+    const sites=['www.hikorea.go.kr','www.visa.go.kr','www.socinet.go.kr','www.kiiptest.org','www.topik.go.kr','www.isi.go.kr','www.kuksiwon.or.kr'];
+    return sites.includes(value)?`<a href="https://${value}/" target="_blank" rel="noopener noreferrer">${esc(value)}</a>`:esc(value);
+  }
+  let shownQuestions=6;
+  function faqList(more=false) {
+    const q=compact($('[data-faq]').value);
+    const result=$('.faq-count');
+    // Local and previously loaded topic labels remain searchable. Do not
+    // rebuild the details elements: toggles, keyboard focus and answers
+    // belong to the source question, not its rank in this filtered view.
+    const entries=$$('#faq-list [data-question]');
+    const pool=entries.filter(el=>{
+      const i=Number(el.dataset.question), f=DATA.FAQ[i];
+      if(STATE.faqCat && STATE.faqCat!==f.cat)return false;
+      if(!q || [f.q,f.a,f.cat,faqName(f.cat)].some(v=>compact(v).includes(q)))return true;
+      for(const lang of indexed){
+        if(compact(dictionary.present(lang).labels['faq'+i]).includes(q))return true;
+      }
+      return false;
+    });
+    const open=pool.reduce((limit,el,i)=>el.open?Math.max(i+1,limit):limit,0);
+    if(more)shownQuestions=Math.max(shownQuestions,open)+6;
+    const visible=new Set(pool.slice(0,Math.max(shownQuestions,open)));
+    const firstNew=more?pool.find(el=>el.hidden):null;
+    for(const el of entries)el.hidden=!visible.has(el);
+    $('[data-act=faqmore]').hidden=visible.size===pool.length;
+    $('[data-act=faqclear]').hidden=pool.length!==0;
+    result.textContent=pool.length?`${visible.size} / ${pool.length}`:t('faqNone');
+    result.dir=pool.length?'ltr':'auto';
+    result.classList.toggle('faq-none',!pool.length);
+    firstNew?.querySelector('summary')?.focus();
   }
 
   /* ---------------- settings & banners ---------------- */
   function renderSettings() {
     const B = BASE;
-    $('#settingsBody').innerHTML = `<p class="fine">법무부 공고·한국은행 발표에 따라 바뀌는 금액이에요. 바꾼 값은 이 기기에만 저장되고, 자료가 새로 나오면 자동으로 무시돼요.</p><form id="st-form" novalidate><div class="grid2">
-      ${num('gniPrev', '전전년도 1인당 GNI(만원)', { step: 0.1, value: B.gniPrev })}${num('wageE71', '전문인력(E-7-1) 임금요건(만원)', { value: B.wageE71 })}${num('wageE72', '준전문·일반기능(E-7-2·3) 임금요건(만원)', { value: B.wageE72 })}${num('wageE74', '숙련기능인력(E-7-4) 임금요건(만원)', { value: B.wageE74 })}${num('wageE74Agri', 'E-7-4 농축산·어업·내항상선 임금요건(만원)', { value: B.wageE74Agri })}${num('minWageHour', '최저임금 시급(원)', { value: B.minWageHour })}
+    $('#settingsBody').innerHTML = `<p class="fine">${esc(t('rateStored'))}</p><form id="st-form" novalidate><div class="grid2">
+      ${num('gniPrev', t('rateGni'), { step: 0.1, value: B.gniPrev })}${num('wageE71', 'E-7-1 · '+t('rateWage'), { value: B.wageE71 })}${num('wageE72', 'E-7-2 · E-7-3 · '+t('rateWage'), { value: B.wageE72 })}${num('wageE74', 'E-7-4 · '+t('rateWage'), { value: B.wageE74 })}${num('wageE74Agri', 'E-7-4 · '+t('rateAgri'), { value: B.wageE74Agri })}${num('minWageHour', t('rateHourly'), { value: B.minWageHour })}
       </div><div class="row" style="margin-top:8px"><button type="submit" class="btn sm">${esc(t('save'))}</button><button type="button" class="btn sm sec" data-act="reset-base">${esc(t('reset'))}</button></div><p id="st-msg" class="fine" role="status"></p></form>`;
+    for(const field of $$('#st-form input[type=number]'))displayWon(field);
   }
   function renderBanners() {
     renderedDay=today();
@@ -1480,12 +1558,13 @@
     if(tab==='calc')quickCalc();
     if(tab==='calc'||tab==='e74')syncSkilledPage(page);
     if(tab==='calc'||tab==='company')syncOccupationFields($(tab==='calc'?'#calc-o-form':'#c-form'));
-    if(tab==='help' && faq){$('[data-faq]',page).value=faq;faqList();}
+
     for(const [id,submitted,message] of results){
       if(submitted && !ratesChanged)calculate[id]();
       else if(submitted||message)invalidate(resultFor(id),ratesChanged?'changedRates':message);
     }
     $$('details',page).forEach((el,i)=>{if(i<open.length)el.open=open[i];});
+    if(tab==='help'){$('[data-faq]',page).value=faq||'';faqList();}
   }
   function refreshGuide(ratesChanged=false) {
     refreshing=true;
@@ -1591,7 +1670,21 @@
       e.preventDefault();openSkilledList=true;
       if(location.hash==='#check')route(true);else location.hash='check';
     }
-    else if (act === 'faqcat') { STATE.faqCat = el.dataset.c; $$('[data-act="faqcat"]').forEach((b) => { const on = b.dataset.c === STATE.faqCat; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('sec', !on); }); faqList(); }
+    else if(act==='faqmore')faqList(true);
+    else if(act==='faqcat' || act==='faqclear'){
+      shownQuestions=6;
+      STATE.faqCat=el.dataset.c || '';
+      if(act==='faqclear'){
+        const input=$('[data-faq]');
+        input.value='';input.focus();
+      }
+      for(const b of $$('[data-act="faqcat"]')){
+        const on=b.dataset.c===STATE.faqCat;
+        b.setAttribute('aria-pressed',String(on));
+        b.classList.toggle('sec',!on);
+      }
+      faqList();
+    }
     else if (act === 'reset-base') updateThresholds(true,el);
   });
   document.addEventListener('submit',e=>{
@@ -1632,7 +1725,7 @@
     if(el.type==='number' && el.hasAttribute('aria-invalid'))indicateIssue(el,numberIssue(el));
     if (el.dataset.q) filterList(el.dataset.q, el.value);
     else if(el.closest('.quick-calculator'))quickCalc(el.name);
-    else if (el.dataset.faq != null) faqList();
+    else if (el.dataset.faq != null) { shownQuestions=6;faqList(); }
   });
   document.addEventListener('change',event=>{
     const target=event.target, form=target.closest('#cl-form');
