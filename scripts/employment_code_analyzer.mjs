@@ -22,7 +22,7 @@ export { inferEmploymentRelation } from './employment_work_relations.mjs';
  * The module is environment-neutral: it is a pure ES module that takes its data
  * as injected dependencies, so the SAME code runs in Node (CLI + regression
  * tests) and in the browser (bridged onto window.EmploymentCodeAnalyzer by
- * index.html). It performs no file or network I/O itself.
+ * src/features/jobcode.js). It performs no file or network I/O itself.
  * ----------------------------------------------------------------------------
  */
 
@@ -296,6 +296,7 @@ function surfaceHits(surface, normalizedText, tokenSet) {
 function matchConcepts(normalizedText, tokenSet, concepts) {
   const matched = [];
   for (const concept of concepts) {
+    /** @type {string | null} */
     let hit = null;
     for (const s of conceptSurfaces(concept)) {
       if (s && (!hit || s.length > hit.length) && surfaceHits(s, normalizedText, tokenSet)) hit = s;
@@ -450,6 +451,7 @@ export function extractEntities(input, lex) {
   // per-track candidate caveats carried by the matched concepts.
   const caps = uniq(matches.map((m) => m.concept.confidence_cap));
   const confidenceCap = caps.includes('low') ? 'low' : (caps.includes('medium') ? 'medium' : null);
+  /** @type {{ occupation: string[], industry: string[] }} */
   const candidateCaveats = { occupation: [], industry: [] };
   matches.forEach((m) => {
     const cav = m.concept.candidate_caveat;
@@ -571,10 +573,14 @@ export function extractFieldSignals(text, fieldLex) {
   const matched = [];
   for (const sig of signals) {
     const surfaces = Array.isArray(sig.surface) ? sig.surface : [];
+    /** @type {string | null} */
     let hit = null;
     for (const sf of surfaces) { if (surfaceHits(sf, normalizedText, tokenSet)) { hit = normalize(sf); break; } }
     if (hit) matched.push({ ...sig, matchedSurface: hit });
   }
+  /** @type {Record<'places'|'objects'|'actions'|'tools', Array<{
+   *   id: string, label: string, sector?: string, surface: string
+   * }>>} */
   const byKind = { places: [], objects: [], actions: [], tools: [] };
   const kindKey = { place: 'places', object: 'objects', action: 'actions', tool: 'tools' };
   const occupationTerms = new Set();

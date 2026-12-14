@@ -2048,5 +2048,6 @@
     "F-2.investor": "Großinvestitionen, Tourismus- und Freizeitanlagen oder gemeinnützige Projekte",
     "F-3.regional": "Mitreisende Angehörige in Regionalprogrammen",
     "F-3.top_tier": "Angehörige von Top-Tier-Kandidaten und Nachwuchstalenten"
-  }
+  },
+  "jobCodeTextUnavailable": "Die Suche nach Namen ist nicht verfügbar. Versuchen Sie es erneut oder geben Sie einen Klassifikationscode ein."
 }

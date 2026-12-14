@@ -280,3 +280,87 @@ test('two independent searches share only a choice explicitly kept in this open 
   expect(await page.evaluate(() => JSON.stringify([location.href, localStorage, sessionStorage])))
     .not.toMatch(/56221|커피 전문점|I make drinks|웹 개발자/);
 });
+
+// Works with direct ES modules and with Vite's hashed lazy chunks.
+const analyzer = /\/employment_code_analyzer(?:-[a-zA-Z0-9_-]+)?\.m?js(?:\?.*)?$/;
+const checklist = /\/employment_checklist(?:-[a-zA-Z0-9_-]+)?\.m?js(?:\?.*)?$/;
+
+test('the directory does not download the job modules and early input waits for a single local title check', async ({
+  page,
+}) => {
+  const requests = [];
+  const calls = [];
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  page.on('request', (r) => {
+    if (analyzer.test(r.url()) || checklist.test(r.url()) || r.url().endsWith('/jobcode_master.json')) {
+      requests.push(r.url());
+    }
+  });
+  await page.route(api, (r) => {
+    calls.push(r.request().url());
+    return r.abort();
+  });
+  await page.route(analyzer, async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto('/index.html?lang=ko#tools');
+    const jobsTool = page.locator('#csTools [data-tool-id="jobs"]:visible').first();
+    await expect(jobsTool).toBeVisible();
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => !!(window.EmploymentCodeAnalyzer || window.EmploymentChecklist))).toBe(false);
+    await jobsTool.click();
+    const input = page.locator('#jcSearchInput');
+    await input.fill('간호사');
+    await input.press('Enter');
+    const results = page.locator('#jcResults');
+    await expect(results).toHaveAttribute('aria-busy', 'true');
+    await expect.poll(() => requests.length).toEqual(3);
+    await input.fill('웹 개발자');
+    await input.press('Enter');
+    await expect(results).toHaveAttribute('aria-busy', 'true');
+    await expect(results.locator('.jc2-card')).toHaveCount(0);
+    expect(calls).toEqual([]);
+  } finally {
+    release();
+  }
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2224');
+  await expect(page.locator('#jcSearchInput')).toHaveValue('웹 개발자');
+  await expect(page.locator('#jcChecklist li')).toHaveCount(4);
+  expect(requests.filter((url) => analyzer.test(url))).toHaveLength(1);
+  expect(requests.filter((url) => checklist.test(url))).toHaveLength(1);
+  expect(requests.filter((url) => url.endsWith('/jobcode_master.json'))).toHaveLength(1);
+  expect(calls).toEqual([]);
+});
+
+test('a missing analyzer keeps literal codes usable and retries a title without an API request', async ({
+  page,
+}) => {
+  const calls = [];
+  await page.route(api, (r) => {
+    calls.push(r.request().url());
+    return r.abort();
+  });
+  const fail = (r) => r.fulfill({ status: 503, body: 'internal module failure' });
+  await page.route(analyzer, fail);
+  const find = await open(page);
+  const retry = page.locator('#jcRetry');
+  await expect(retry).toBeVisible();
+  await expect(page.locator('#jcSearchStatus')).toContainText('분류 코드');
+  await find('KSCO 2224');
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2224');
+  await expect(retry).toBeHidden();
+  await find('간호사');
+  await expect(retry).toBeVisible();
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveCount(0);
+  await expect(page.locator('#jobCodeModalOverlay')).not.toContainText(/HTTP|internal module failure|\.mjs/);
+  await page.unroute(analyzer, fail);
+  await retry.click();
+  await expect(page.locator(jobs + ' .jc2-card')).toHaveAttribute('data-code', '2440');
+  await expect(page.locator('#jcSearchInput')).toHaveValue('간호사');
+  await expect(page.locator('#jcChecklist li')).toHaveCount(4);
+  await expect(retry).toBeHidden();
+  expect(calls).toEqual([]);
+});

@@ -26,6 +26,9 @@ const urlRe = /["'=](\.\/)?((?:assets|data|docs|scripts|agency-directory)\/[A-Za
 const urls = new Set(pages.map((p) => '/' + p));
 urls.add('/');
 const required = new Set(urls);
+// Dynamic imports used to recover a tool after a network error need the
+// original modules even when Vite has emitted hashed chunks for normal use.
+for (const script of RUNTIME_SCRIPTS) required.add('/' + script);
 const source = htmlPaths(root, pages);
 
 const fragments = new Set();

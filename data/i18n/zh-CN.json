@@ -2048,5 +2048,6 @@
     "F-2.investor": "大额投资、旅游休闲设施或公益项目投资",
     "F-3.regional": "地区专项随行家属",
     "F-3.top_tier": "预备或潜力 Top-Tier 人才随行家属"
-  }
+  },
+  "jobCodeTextUnavailable": "暂时无法按名称搜索。请重试或输入分类代码。"
 }

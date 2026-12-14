@@ -2575,14 +2575,6 @@ document.addEventListener("DOMContentLoaded", () => window.Visable?.shims.instal
      detail (ParadisoRoute) for the actual documents. Reuses the F-4 UX pattern
      without touching the F-4 reference module. (window.ParadisoStatusGuide) -->
 <script defer src="assets/js/complex-status-guide.js"></script>
-<!-- HiKorea 취업정보 신고용 직종·업종 자연어 분석기. Module sets window.EmploymentCodeAnalyzer;
-     the job-code modal degrades gracefully if it fails to load. Single source of
-     truth shared with the Node CLI/tests (scripts/check_employment_code_analyzer.mjs). -->
-<script type="module" src="scripts/employment_code_analyzer.mjs"></script>
-<!-- Guided-checklist state model (직종/업종/연간소득/하이코리아 최종 확인). Module sets
-     window.EmploymentChecklist; shared with scripts/check_employment_checklist.mjs. -->
-<script type="module" src="scripts/employment_checklist.mjs"></script>
-
 <script defer src="assets/js/manual-corpus-search.js"></script>
 <!-- Home search suggestions: pure, local ranking over data/search-suggest-index.json
      (derived from the guidance bundle by scripts/build_search_suggest_index.mjs). -->

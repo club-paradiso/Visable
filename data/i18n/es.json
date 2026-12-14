@@ -2048,5 +2048,6 @@
     "F-2.investor": "Inversiones de gran cuantía, instalaciones turísticas y de ocio o proyectos de interés público",
     "F-3.regional": "Familiares acompañantes de programas regionales",
     "F-3.top_tier": "Familia de aspirantes y profesionales prometedores Top-Tier"
-  }
+  },
+  "jobCodeTextUnavailable": "La búsqueda por nombre no está disponible. Vuelve a intentarlo o introduce un código de clasificación."
 }

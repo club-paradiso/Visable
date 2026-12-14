@@ -4,7 +4,7 @@
  * Builds the guided checklist state for the 취업정보 신고용 직종·업종 찾기 feature
  * from a (PR #442) analyzer result + the user's current selections. Pure ES
  * module: runs in Node (tests) and in the browser (bridged onto
- * window.EmploymentChecklist by index.html). It performs NO I/O.
+ * window.EmploymentChecklist by src/features/jobcode.js). It performs NO I/O.
  *
  * Why this exists: the old UI showed a STATIC 3-item legend that never reflected
  * the analyzer result, selections, clarifications, or the "공식 코드 확인 필요"

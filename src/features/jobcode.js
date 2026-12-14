@@ -90,6 +90,44 @@ const JOBCODE_QUERY_EXPANSIONS = [
     { needles: ['건설','건축','시공','현장','인테리어','construction','builder'], terms: ['건설','건축','시공','인테리어','토목','건설공사','현장'] },
     { needles: ['디자이너','디자인','그래픽','designer','graphic','ux','ui'], terms: ['디자이너','디자인','그래픽','시각','영상','콘텐츠'] }
 ];
+// Keep the analyzer and the reporting checklist off the landing path. Opening
+// the tool, pasting a title immediately and retrying all share the same load.
+// Do not submit prose for interpretation until the local title check is ready.
+let _jcModules = null, _jcRetries = 0;
+function loadJobcodeModules() {
+    if (_jcModules) return _jcModules;
+    // A failed module URL can stay rejected for the life of a document. The
+    // unbundled copies are also shipped with dist, so a manual retry can use a
+    // fresh URL without reloading the user's work or putting input in the URL.
+    const retry = name => {
+        const url = new URL(`scripts/${name}.mjs`, document.baseURI);
+        url.searchParams.set('retry', String(_jcRetries));
+        return import(/* @vite-ignore */ url.href);
+    };
+    const pending = [];
+    if (!window.EmploymentCodeAnalyzer?.lookupEmploymentTitle) {
+        pending.push(_jcRetries ? retry('employment_code_analyzer') : import('../../scripts/employment_code_analyzer.mjs'));
+    }
+    if (!window.EmploymentChecklist?.buildEmploymentChecklistState) {
+        pending.push(_jcRetries ? retry('employment_checklist') : import('../../scripts/employment_checklist.mjs'));
+    }
+    let timeout;
+    const limit = new Promise((resolve) => { timeout = setTimeout(() => resolve(false), 20000); });
+    _jcModules = Promise.race([Promise.all(pending).then(() => true, () => false), limit])
+        .then((loaded) => {
+            clearTimeout(timeout);
+            if (loaded && window.EmploymentCodeAnalyzer?.lookupEmploymentTitle &&
+                window.EmploymentChecklist?.buildEmploymentChecklistState) return true;
+            _jcRetries++;
+            _jcModules = null;
+            return false;
+        });
+    return _jcModules;
+}
+async function prepareJobcodeSearch() {
+    const [, available] = await Promise.all([loadJobcodeData(), loadJobcodeModules()]);
+    return available;
+}
 async function loadJobcodeData() {
     if (_jobcodeData) return _jobcodeData;
     if (_jobcodeLoadPromise) return _jobcodeLoadPromise;
@@ -100,7 +138,7 @@ async function loadJobcodeData() {
             try {
                 // Data layer (src/data/fetch-json.js): a non-2xx status throws `HTTP <status>`,
                 // which the catch below records exactly as before.
-                const json = await Visable.data.fetchJson(path, { cache: 'default' });
+                const json = await Visable.data.fetchJsonWithTimeout(path, 30000, { cache: 'default' });
                 if (!json.data || !Array.isArray(json.data)) { errors.push(`${path}: 데이터 형식 오류`); continue; }
                 _jobcodeData = json; return json;
             } catch (err) { errors.push(`${path}: ${err.message}`); }
@@ -598,8 +636,9 @@ async function openJobCodeModal() {
     if (jobBox) jobBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoading'))}</div>`;
     if (indBox) indBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoading'))}</div>`;
     try {
-        await loadJobcodeData();
+        const available = await prepareJobcodeSearch();
         if (opening !== _jcOpening) return;
+        renderEmploymentChecklist();
         const coverageEl = document.getElementById('jcCoverageNote');
         if (coverageEl && _jobcodeData) {
             const en = jcEnLike();
@@ -618,7 +657,10 @@ async function openJobCodeModal() {
                 ? `Based on KSCO8·KSIC11 · ${occNote} ${occ} · industry ${ind} · always confirm the final code with HiKorea/1345`
                 : `기준 KSCO8·KSIC11 · ${occNote} ${occ}건 · 업종 ${ind}건 · 최종 코드는 HiKorea/1345 확인 필수`;
         }
-        if (root?.dataset.jcStep === 'ask') renderJobcodeResults(input?.value || '');
+        if (root?.dataset.jcStep === 'ask') {
+            if (available) renderJobcodeResults(input?.value || '');
+            else jcLoadProblem('jobCodeTextUnavailable');
+        }
     } catch (_) {
         if (opening === _jcOpening) jcLoadProblem();
     }
@@ -786,8 +828,8 @@ function jcExactResults(lookup, submitted, analysis = null) {
     jcApplyFlow();
     jcRevealAnswer();
 }
-function jcLoadProblem() {
-    const msg = tx('jobCodeUnavailable');
+function jcLoadProblem(key = 'jobCodeUnavailable') {
+    const msg = tx(key);
     jcSetSearchStatus(msg);
     for (const id of ['jcJobResults', 'jcIndResults']) {
         const box = document.getElementById(id);
@@ -1548,12 +1590,16 @@ async function searchJobcodeWithAI() {
     if (jobBox) jobBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoadingNatural'))}</div>`;
     if (indBox) indBox.innerHTML = `<div class="jc2-loading">${escapeHtml(tx('jobCodeLoadingNatural'))}</div>`;
     try {
-        try { await loadJobcodeData(); } catch (_) {
+        let available;
+        try { available = await prepareJobcodeSearch(); } catch (_) {
             if (isCurrentRequest()) jcLoadProblem();
             return;
         }
         if (!isCurrentRequest()) return;
+        // Literal classification numbers can still be read from the official
+        // table when the optional modules could not be fetched.
         if (lookup) return jcExactResults(lookup, true);
+        if (!available) return jcLoadProblem('jobCodeTextUnavailable');
         const title = jcTitleLookup(input);
         // Deterministic analyzer: entity extraction → interpretation, ambiguity
         // chips, tips, AND entity-aware terms fed into the existing scorer.
@@ -1708,8 +1754,10 @@ function wireJobcodeInputs() {
             jcSetSearchStatus(tx('jobCodeLoading'));
             const opening = _jcOpening;
             try {
-                await loadJobcodeData();
+                const available = await prepareJobcodeSearch();
                 if (opening === _jcOpening && !jcSearchInput.value.trim()) {
+                    if (!available) return jcLoadProblem('jobCodeTextUnavailable');
+                    renderEmploymentChecklist();
                     jcSetSearchStatus('');
                     renderJobcodeResults('');
                     jcSearchInput.focus();

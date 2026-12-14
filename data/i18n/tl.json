@@ -2048,5 +2048,6 @@
     "F-2.investor": "Malaking puhunan, pasilidad sa turismo at libangan o proyektong pampubliko",
     "F-3.regional": "Kasamang pamilya sa programang panrehiyon",
     "F-3.top_tier": "Kasamang pamilya ng mga kandidato sa Top-Tier"
-  }
+  },
+  "jobCodeTextUnavailable": "Hindi makapaghanap gamit ang pangalan. Subukang muli o ilagay ang code ng klasipikasyon."
 }

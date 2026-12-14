@@ -2048,5 +2048,6 @@
     "F-2.investor": "Investissement important, équipements touristiques et de loisirs ou projets d’intérêt public",
     "F-3.regional": "Famille accompagnante, programmes régionaux",
     "F-3.top_tier": "Famille de candidats et talents prometteurs Top-Tier"
-  }
+  },
+  "jobCodeTextUnavailable": "La recherche par nom est indisponible. Réessayez ou saisissez un code de classification."
 }

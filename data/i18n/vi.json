@@ -2048,5 +2048,6 @@
     "F-2.investor": "Đầu tư lớn, cơ sở du lịch nghỉ dưỡng hoặc dự án công ích",
     "F-3.regional": "Gia đình đi cùng diện đặc thù khu vực",
     "F-3.top_tier": "Gia đình đi cùng nhân tài dự bị hoặc triển vọng Top-Tier"
-  }
+  },
+  "jobCodeTextUnavailable": "Chưa thể tìm theo tên. Hãy thử lại hoặc nhập mã phân loại."
 }

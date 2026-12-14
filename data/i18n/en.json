@@ -2048,5 +2048,6 @@
     "F-2.investor": "Large investments, tourism and recreation facilities or public projects",
     "F-3.regional": "Family under regional programmes",
     "F-3.top_tier": "Family of prospective or emerging Top-Tier talent"
-  }
+  },
+  "jobCodeTextUnavailable": "Search by name is unavailable. Try again or enter a classification code."
 }
