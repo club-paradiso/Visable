@@ -307,6 +307,9 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
 .picker .olist button b { font-size:16px; line-height:1.45; }
 .e7-cl-progress { padding-block:14px; }
 .e7-cl-progress progress { accent-color:var(--ac,#3546a5); width:min(200px,50%); }
+.e7-cl-progress .reviewed { flex-basis:100%;font-weight:600 }
+.job-jump{margin-block:14px}
+.job-record:focus{outline:2px solid var(--e7-accent);outline-offset:3px}
 .e7-cl-progress output { font-variant-numeric:tabular-nums; }
 
 /* The choice and the record share a place in the reading order. */
@@ -336,3 +339,9 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
 .ratio-table th span{display:block;font-size:.92rem;font-weight:440;margin-top:2px}
 .ratio-table tr>:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
 .ratio-table td:last-child{font-weight:700}
+.job-record{border-block-start:1px solid var(--cs-line);padding-block:14px 20px}
+.job-record:empty{display:none}
+.job-record h3{font-size:1rem;margin:0 0 6px}
+.job-record p{margin-block:6px 12px}
+.job-record [role=status]{color:var(--e7-accent-text);font-size:1rem}
+.job-record .btn:disabled{opacity:.55;cursor:default}

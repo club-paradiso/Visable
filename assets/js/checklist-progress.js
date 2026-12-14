@@ -6,7 +6,21 @@
   const oldKey = 'visable.checklists.checked.v1';
   const procedures = { e: 'extension', r: 'registration', c: 'change' };
   const idPattern = /^[erc]-\d{4}$/;
-  const validId = (id) => typeof id === 'string' && idPattern.test(id);
+  // E-7 pilot document rows are not scenarios in the stay manual. The
+  // separate ID space keeps identical labels in different applications
+  // from sharing a check. The guide validates the code against its edition.
+  function guide(id) {
+    if (typeof id !== 'string' || id.length > 30) return null;
+    const parsed = /^job-(S?[0-9]{3,5}|skilled)-(cert|extend|change|wc)-(both|f|c)$/.exec(id);
+    if (!parsed || (parsed[1] === 'skilled' && parsed[2] === 'cert')) return null;
+    return { occupation: parsed[1], apply: parsed[2], who: parsed[3] };
+  }
+  const validId = (id) => typeof id === 'string' && (idPattern.test(id) || !!guide(id));
+  function matchesGuide(id, code) {
+    const choice=guide(id);
+    if (!choice) return true;
+    return choice.occupation === 'skilled' ? code === 'E-7-4' : /^E-7-[123]$/.test(code);
+  }
   const validCode = (code) =>
     typeof code === 'string' &&
     code.length <= 40 &&
@@ -43,6 +57,7 @@
     record?.v === 2 &&
     validId(record.id) &&
     validCode(record.code) &&
+    matchesGuide(record.id, record.code) &&
     Number.isInteger(record.total) &&
     record.total >= 1 &&
     record.total <= 256 &&
@@ -69,7 +84,7 @@
     try {
       tab = root.sessionStorage.getItem(prefix + id);
       device = root.localStorage.getItem(prefix + id);
-      old = root.localStorage.getItem(oldKey);
+      if (idPattern.test(id)) old = root.localStorage.getItem(oldKey);
     } catch {
       return { id, error: 'blocked', legacy: [] };
     }
@@ -191,12 +206,13 @@
       .filter((s) => s.record && !s.error)
       .map(({ id, record, persistent }) => ({
         id,
-        procedure: procedures[id[0]],
+        procedure: procedures[id[0]] || 'e7-guide',
+        ...(guide(id) ? { guide: guide(id) } : {}),
         code: record.code,
         done: record.marks.length,
         total: record.total,
         persistent,
       }));
   }
-  root.VisableChecklistProgress = Object.freeze({ read, markSet, has, save, erase, list, prefix, fingerprint });
+  root.VisableChecklistProgress = Object.freeze({ read, markSet, has, save, erase, list, prefix, fingerprint, guide });
 })(window);

@@ -11,6 +11,7 @@
       ['extension', 'registration', 'address', 'card_reissue', 'status_change', 'naturalization'],
     ],
     ['immigration-checklists.html', ['extension', 'registration', 'change']],
+    ['e7-guide.html', ['e7-guide']],
   ]);
   const focus = new Set(['#schedule', '#checklist', '#conditions', '#documents', '#sources']);
   const language = (value) =>
@@ -31,6 +32,11 @@
     const procedure = params.get('procedure');
     if (!routes.get(to)?.includes(procedure)) return null;
     const values = { procedure };
+    if (to === 'e7-guide.html') {
+      const reference=params.get('reference');
+      if (typeof reference !== 'string' || !/^[a-f0-9]{16}$/.test(reference)) return null;
+      return { procedure, reference };
+    }
     if (to === 'prepare.html') {
       if (params.get('from') === 'search') values.from = 'search';
       if (procedure === 'card_reissue' || procedure === 'naturalization') return values;
@@ -50,7 +56,8 @@
     const dest = new URL(route(url), location.href);
     const lang = language(url.searchParams.get('lang')) || language(document.documentElement.lang);
     if (lang) dest.searchParams.set('lang', lang);
-    if (focus.has(url.hash)) dest.hash = url.hash;
+    if (route(url) === 'e7-guide.html') dest.hash = '#check';
+    else if (focus.has(url.hash)) dest.hash = url.hash;
     return dest;
   }
   // Personalized links never carry these choices in their href, even
@@ -65,6 +72,16 @@
     fields.set(link, { to, values });
     return link;
   }
+  // No saved list identifier is placed in the link, including before
+  // activation. A lookup token can only locate an existing local list.
+  function bindGuide(link, id) {
+    const progress = window.VisableChecklistProgress;
+    const to = route(new URL(link.href, location.href));
+    if (to === 'e7-guide.html' && progress?.guide?.(id)) {
+      fields.set(link,{to, values:{procedure:'e7-guide',reference:progress.fingerprint(id)}});
+    }
+    return link;
+  }
   function activate(event) {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const link = event.target.closest('a[href]');
@@ -75,6 +92,7 @@
     const bound = fields.get(link);
     // Keep the public search result's scenario catalogue address shareable.
     // The private My Stay, pathway and guide links are bound explicitly.
+    if (!bound && to === 'e7-guide.html') return;
     if (!bound && to === 'immigration-checklists.html' && !link.closest('#easyStart')) return;
     const values = bound?.to === to ? bound.values : extract(to, url.searchParams);
     if (!values) return;
@@ -161,5 +179,5 @@
   }
   window.addEventListener('click', activate);
   window.addEventListener('auxclick', activate);
-  window.VisablePreparationTransfer = Object.freeze({ bind, take });
+  window.VisablePreparationTransfer = Object.freeze({ bind, bindGuide, take });
 })();

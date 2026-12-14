@@ -126,27 +126,38 @@ function drawSavedLists(side){
   group.id='my-checklists';group.tabIndex=-1;
   group.open=lists.length<=3||location.hash==='#my-checklists';
   el(group,'p',copy.notice,'sub');
-  for(const {id,procedure,code,done,total,persistent} of lists){
+  for(const {id,procedure,code,done,total,persistent,guide} of lists){
     const row=el(group,'div','','saved-list');
-    const a=link(row,procedure==='change'?t.status_change:t[procedure],
-      'immigration-checklists.html?'+new URLSearchParams({procedure,scenario:id,lang}));
-    VisablePreparationTransfer.bind(a);
+    let a, summary, identifier;
+    if(guide){
+      const purpose={cert:copy.jobCert,change:copy.change,extend:copy.extension,wc:copy.jobWork}[guide.apply];
+      const audience={both:copy.jobBoth,f:copy.jobWorker,c:copy.jobCompany}[guide.who];
+      identifier=guide.occupation==='skilled'?code:code+' · '+guide.occupation;
+      summary=[identifier,purpose,audience].join(' · ');
+      a=link(row,purpose+' · '+audience,'e7-guide.html?lang='+encodeURIComponent(lang)+'#check');
+      VisablePreparationTransfer.bindGuide?.(a,id);
+    }else{
+      identifier=summary=code+' · '+id;
+      a=link(row,procedure==='change'?t.status_change:t[procedure],
+        'immigration-checklists.html?'+new URLSearchParams({procedure,scenario:id,lang}));
+      VisablePreparationTransfer.bind(a);
+    }
     const description=el(a,'small');
-    el(description,'bdi',code+' · '+id).dir='ltr';
-    el(description,'span',copy.label+' '+done+' / '+total+' · '+(persistent?copy.device:copy.tab));
+    el(description,'bdi',identifier).dir='ltr';
+    el(description,'span',(guide?copy.jobDocs:copy.label)+' '+done+' / '+total+' · '+(persistent?copy.device:copy.tab));
     const clear=btn(row,copy.remove,()=>{
       const before=progress.read(id);
       if(!before.record||before.persistent!==persistent||before.record.marks.length!==done||
           before.record.total!==total||before.record.code!==code){
         $('notice').textContent=copy.changed;return;
       }
-      if(!confirm(copy.clear+' '+code+' · '+id))return;
+      if(!confirm(copy.clear+' '+summary))return;
       const next=progress.erase(before);
       if(next.error){$('notice').textContent=copy.changed;return;}
       sidebar();$('notice').textContent='';
       go($('my-checklists')?'my-checklists':'work',true);
     },'quiet');
-    clear.setAttribute('aria-label',copy.remove+' · '+code+' · '+id);
+    clear.setAttribute('aria-label',copy.remove+' · '+summary);
   }
   return true;
 }

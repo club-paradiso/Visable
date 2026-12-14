@@ -355,6 +355,7 @@
     next(false);
   }
   function setPick(key, code) {
+    if(key==='check'&&!code)window.VisableJobList?.forget();
     const o = code ? occBy(code) : null;
     PICK[key] = o ? Object.assign({}, o, { __key: key }) : null;
     const root = $(`[data-picker="${key}"]`);
@@ -1059,19 +1060,25 @@
       <div id="cl-occ">${picker('check')}</div>
       ${radios('apply', '신청 유형', [['cert', '사증발급인정서(신규 초청)'], ['change', '체류자격 변경'], ['extend', '체류기간 연장'], ['wc', '근무처 변경·추가']], 'cert')}
       ${radios('who', '출력 대상', [['both', '외국인 + 기업'], ['f', '외국인용'], ['c', '기업용']], 'both')}</form>
-      <div class="row" style="margin-top:6px"><button type="button" class="btn" data-act="print">🖨 ${esc(t('print'))}</button></div></div><div id="cl-out"></div>`;
+      <div class="row" style="margin-top:6px"><button type="button" class="btn" data-act="print">${esc(t('print'))}</button></div></div><div id="cl-out"></div>`;
     ON_PICK.check = () => buildCL();
     buildCL();
   }
   const ci = (text, sub) => `<label class="ci"><input type="checkbox"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  const documentRow=text=>`<label class="ci" data-document><input type="checkbox"><span>${text}</span></label>`;
   function feeOf(apply, permit) { return { cert: '사증발급인정서 무료, 재외공관 사증 발급 단수 미화 40불·복수 90불 내외(국가별 상이), 입국 후 외국인등록증 발급 3만 5천원', change: '체류자격 변경허가 10만원(전자민원 감면 가능)', extend: '체류기간 연장허가 6만원(전자민원 감면 가능)', wc: permit ? '근무처 변경·추가 허가 12만원' : '근무처 변경·추가 신고 무료' }[apply] + ' — 접수 후에는 반환되지 않습니다.'; }
   function buildCL() {
     const form = $('#cl-form'); if (!form) return;
-    const x = collect(form); const type = x.type || 'e7', apply = x.apply || 'cert', who = x.who || 'both';
+    const type=form.elements.type.value, skilled=type==='e74';
+    const cert=$('[name=apply][value=cert]',form);
+    cert.closest('label').hidden=cert.disabled=skilled;
+    if(skilled&&cert.checked)form.elements.apply.value='change';
+    const apply=form.elements.apply.value, who=form.elements.who.value;
+    $('[data-act=print]').disabled=!skilled&&!PICK.check;
     $('#cl-occ').hidden = type !== 'e7';
     const C = DATA.COMMON, E = DATA.E74;
     const applyName = { cert: '사증발급인정서 발급(신규 초청)', change: '체류자격 변경허가', extend: '체류기간 연장허가', wc: '근무처 변경·추가' }[apply];
-    const dt = new Date().toLocaleDateString('ko-KR');
+    const dt = today()+' (KST)';
     let h = '';
     if (type === 'e7') {
       const o = PICK.check;
@@ -1102,9 +1109,9 @@
       h += '<h3>C. 제출 서류</h3>';
       const fdocs = apply === 'cert' || apply === 'change' ? C.docsForeigner : (apply === 'extend' ? C.docsExtend.slice(0, 4) : (permit ? C.docsWcPermit : C.docsWcReport));
       const cdocs = apply === 'cert' || apply === 'change' ? C.docsCompany : (apply === 'extend' ? C.docsExtend.slice(4) : ['새 근무처 사업자등록증 등 설립 서류', '새 근무처 납세증명서, 지방세 납세증명서', '(허가 직종) 업체요건·허용인원 확인 서류']);
-      if (who !== 'c') { h += '<h4>C-1. 외국인 준비 서류</h4>'; if (apply === 'cert') h += ci('사증발급인정신청서(별지 제21호) — 기업이 작성'); else h += ci('통합신청서(별지 제34호), 여권·외국인등록증, 사진(변경 시), 수수료'); fdocs.forEach((d) => { h += ci(esc(d)); }); }
-      if (who !== 'f') { h += '<h4>C-2. 기업 준비 서류</h4>'; cdocs.forEach((d) => { h += ci(esc(d)); }); if (C.guaranteeCodes.includes(o.code) && ['cert', 'change', 'extend'].includes(apply)) h += ci('신원보증서(이 직종은 제출 대상, 보증기간 최대 4년)'); }
-      if (o.docs && o.docs.length) { h += '<h4>C-3. 직종별 추가 서류</h4>'; o.docs.forEach((d) => { h += ci(esc(d)); }); }
+      if (who !== 'c') { h += '<h4>C-1. 외국인 준비 서류</h4>'; if (apply === 'cert') h += documentRow('사증발급인정신청서(별지 제21호) — 기업이 작성'); else h += documentRow('통합신청서(별지 제34호), 여권·외국인등록증, 사진(변경 시), 수수료'); fdocs.forEach((d) => { h += documentRow(esc(d)); }); }
+      if (who !== 'f') { h += '<h4>C-2. 기업 준비 서류</h4>'; cdocs.forEach((d) => { h += documentRow(esc(d)); }); if (C.guaranteeCodes.includes(o.code) && ['cert', 'change', 'extend'].includes(apply)) h += documentRow('신원보증서(이 직종은 제출 대상, 보증기간 최대 4년)'); }
+      if (o.docs && o.docs.length) { h += '<h4>C-3. 직종별 추가 서류</h4>'; o.docs.forEach((d) => { h += documentRow(esc(d)); }); }
       const cn = codeNotice(o, true);
       h += `<h3>D. 유의사항</h3><ul class="list small">${cn ? `<li>${cn}</li>` : ''}${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
     } else {
@@ -1113,8 +1120,8 @@
       if (who !== 'c') { h += '<h3>A. 외국인 요건</h3>'; E.basic.forEach((b) => { h += ci(esc(b.t)); }); h += ci('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음') + ci('점수 자체 계산: 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점 (200점 이상)'); }
       if (who !== 'f') { h += '<h3>B. 기업(사업장) 요건</h3><h4>B-1. 공통</h4>' + ci(esc(E.company[0].t)) + ci(esc(E.company[1].t)) + (apply === 'extend' ? ci('연장 시에는 기업의 세금 체납 이력을 확인하지 않습니다(납세증명서 불필요)') : ci(esc(E.company[2].t))) + '<h4>B-2. 고용허용 인원</h4>' + ci(esc(E.company[3].t)) + ci(esc(E.company[4].t)) + '<h4>B-3. 임금·계약</h4>' + ci('E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시') + ci('고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'); }
       h += '<h3>C. 제출 서류</h3>';
-      if (apply === 'extend') E.docsExtend.forEach((d) => { h += ci(esc(d)); });
-      else { h += '<h4>C-1. 기본 서류(모든 신청자)</h4>'; E.docsBasic.forEach((d) => { h += ci(esc(d)); }); h += '<h4>C-2. 추가 서류(해당자)</h4>'; E.docsExtra.forEach((d) => { h += ci(esc(d)); }); }
+      if (apply === 'extend') E.docsExtend.forEach((d) => { h += documentRow(esc(d)); });
+      else { h += '<h4>C-1. 기본 서류(모든 신청자)</h4>'; E.docsBasic.forEach((d) => { h += documentRow(esc(d)); }); h += '<h4>C-2. 추가 서류(해당자)</h4>'; E.docsExtra.forEach((d) => { h += documentRow(esc(d)); }); }
       h += `<h3>D. 유의사항</h3><ul class="list small"><li>하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' / ')}).</li><li>허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.</li><li>전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.</li><li>체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.</li>${apply === 'extend' ? `<li>${esc(E.extendNote)}</li>` : ''}<li>수수료: ${apply === 'extend' ? '체류기간 연장 6만원' : (apply === 'wc' ? '근무처 변경 허가 12만원' : '체류자격 변경 10만원')}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.</li></ul>`;
     }
     h += '<div class="sign"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
@@ -1140,6 +1147,11 @@
       checklist.before(bar);
       checklist.addEventListener('change',sync);
       sync();
+      window.VisableJobList?.mount({
+        list:checklist,bar,occupation:skilled?'skilled':PICK.check.code,
+        code:skilled?'E-7-4':PICK.check.group,apply,who,edition:DATA._provenance.snapshot_sha256,sync,
+        retry:t('retry'),failed:t('loadError')
+      });
     }
   }
 
@@ -1230,11 +1242,50 @@
     expandTasks(false);
     if (focus) { const h = tab==='occ'&&PICK.occ?$('#occ-detail-title'):$('#h-' + tab); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }); }
   }
+  let openSkilledList=false;
+  const applies={e7:'cert',e74:'change'};
+  function resumeList(guide){
+    const form=$('#cl-form');
+    const skilled=guide.occupation==='skilled';
+    if(guide.missing||(!skilled&&occBy(guide.occupation)?.group!==guide.code)){
+      const message=document.createElement('p');
+      message.className='banner';message.setAttribute('role','alert');
+      const lang=document.documentElement.lang;
+      message.textContent=t('pickFirst');
+      $('#cl-out').prepend(message);
+      window.VisableJobList?.forget();
+      window.VisableJobList?.captions(lang).then(copy=>{
+        if(!message.isConnected)return;
+        message.textContent=copy.changed+' ';
+        const link=document.createElement('a');
+        link.textContent=copy.stay;link.href='prepare.html?lang='+encodeURIComponent(lang)+'#my-checklists';
+        message.append(link);
+      }).catch(()=>{});
+      return;
+    }
+    const type=skilled?'e74':'e7';
+    form.elements.type.value=type;
+    form.elements.apply.value=applies[type]=guide.apply;
+    form.elements.who.value=guide.who;
+    if(skilled)buildCL();else setPick('check',guide.occupation);
+  }
   function route(focus) {
     const [tab, qs] = (location.hash.slice(1) || 'occ').split('?');
     show(tab, focus);
     const code = new URLSearchParams(qs || '').get('code') ||
       (tab==='occ'?history.state?.e7Occupation:null);
+    if(tab==='check'){
+      const guide=openSkilledList?{occupation:'skilled',apply:'change',who:'both'}:window.VisableJobList?.resume();
+      openSkilledList=false;
+      if(guide){resumeList(guide);return;}
+      if(code&&occBy(code)){
+        const form=$('#cl-form');
+        if(form.elements.type.value!=='e7'){
+          form.elements.type.value='e7';form.elements.apply.value=applies.e7;
+          if(PICK.check?.code===code)buildCL();
+        }
+      }
+    }
     if(tab==='occ' && PICK.occ && !occBy(code))setPick('occ',null);
     const key = { occ: 'occ', foreigner: 'foreigner', company: 'company', check: 'check', calc: 'calc' }[tab];
     if (code && key && occBy(code) && (!PICK[key] || PICK[key].code !== code)) setPick(key, code);
@@ -1403,7 +1454,10 @@
     else if (act === 'use') { e.preventDefault(); const to = el.dataset.to; location.hash = `${to}?code=${encodeURIComponent(el.dataset.code)}`; }
     else if (act === 'seg') { const g = el.dataset.group, v = el.dataset.v; STATE[g] = v; $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
     else if (act === 'print') { if (!$('#cl-out .cl')) return; window.print(); }
-    else if (act === 'cl-e74') { e.preventDefault(); location.hash = 'check'; setTimeout(() => { const r = $('#cl-form [name="type"][value="e74"]'); if (r) { r.checked = true; buildCL(); } }, 0); }
+    else if(act==='cl-e74'){
+      e.preventDefault();openSkilledList=true;
+      if(location.hash==='#check')route(true);else location.hash='check';
+    }
     else if (act === 'faqcat') { STATE.faqCat = el.dataset.c; $$('[data-act="faqcat"]').forEach((b) => { const on = b.dataset.c === STATE.faqCat; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('sec', !on); }); faqList(); }
     else if (act === 'reset-base') updateThresholds(true,el);
   });
@@ -1447,7 +1501,15 @@
     else if(el.closest('.quick-calculator'))quickCalc(el.name);
     else if (el.dataset.faq != null) faqList();
   });
-  document.addEventListener('change', (e) => { if (e.target.closest('#cl-form') && e.target.type === 'radio') buildCL(); });
+  document.addEventListener('change',event=>{
+    const target=event.target, form=target.closest('#cl-form');
+    if(!form||target.type!=='radio')return;
+    const type=form.elements.type.value;
+    if(target.name==='type')form.elements.apply.value=applies[type];
+    if(target.name==='apply')applies[type]=target.value;
+    window.VisableJobList?.forget();
+    buildCL();
+  });
   // Embedded task links may change the route while the two files are in flight.
   window.addEventListener('hashchange', () => { if (DATA && BASE) route(true); });
   window.addEventListener('popstate',e=>{
