@@ -235,9 +235,28 @@ sup{line-height:0}
 .callout{background:var(--tint);border-radius:10px;padding:.7em .9em;margin:.8em 0}
 
 .tw{overflow-x:auto;margin:.7em 0;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
-table.grid,.free table{border-collapse:collapse;width:100%;font-size:.88em;line-height:1.55}
+table.grid,.free table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.6}
+.mr-sequence{margin:.85em 0 .35em}
+.mr-sequence .mr-sequence-toggle{
+  min-height:44px;padding:.4rem .7rem;border:1px solid var(--line);border-radius:6px;
+  background:var(--surface);color:var(--accent-ink);font-weight:600;cursor:pointer;overflow-wrap:anywhere
+}
+.sec-body .mr-steps{margin:.5rem 0 1rem;padding-inline-start:1.6rem;list-style:decimal outside;line-height:1.65;color:var(--ink);font-size:1rem}
+.mr-steps>li{margin:0;padding:.7rem 0;border-bottom:1px solid var(--line)}
+.mr-steps>li::marker{color:var(--accent-ink);font-weight:650}
+.sec-body .mr-steps p{margin:.2rem 0 0;color:var(--ink2)}
+.mr-table-scroll{display:flex;align-items:center;gap:8px;margin:.5rem 0 0;color:var(--ink2);font-size:.96rem}
+.mr-table-scroll>span{text-align:center;flex:1;overflow-wrap:anywhere;line-height:1.35}
+.mr-table-scroll button{
+  display:grid;place-items:center;min-width:44px;min-height:44px;padding:.1rem;
+  font-size:1.25rem;color:var(--accent-ink);border:1px solid var(--line);border-radius:6px;
+  background:var(--surface);cursor:pointer
+}
+.mr-table-scroll button[aria-disabled=true]{cursor:default;color:var(--muted);background:var(--tint)}
+.mr-table-scroll+.tw{margin-top:.35rem}
+@media print{.mr-table-scroll,.mr-sequence-toggle{display:none}}
 .tw table{border:0}
-table.grid td,table.grid th,.free table td,.free table th{border:1px solid var(--line);padding:.45em .6em;vertical-align:top;text-align:left;min-width:4.5em}
+table.grid td,table.grid th,.free table td,.free table th{border:1px solid var(--line);padding:.45em .6em;vertical-align:top;text-align:left;min-width:5.5em;overflow-wrap:anywhere}
 .tw table tr:first-child>*{border-top:0}
 .tw table tr>*:first-child{border-left:0}
 .tw table tr>*:last-child{border-right:0}
@@ -263,7 +282,7 @@ li.doc.on .dt{color:var(--muted)}
 /* glossary term */
 button.gl{all:unset;display:inline;text-indent:0;cursor:help;border-bottom:1.5px dotted var(--accent)}
 button.gl:focus-visible{outline:2px solid var(--accent)}
-.pop{position:fixed;z-index:50;max-width:min(22rem,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:10px;padding:.6rem .8rem;font-size:.88rem;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.pop{position:fixed;z-index:50;max-width:min(22rem,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:10px;padding:.6rem .8rem;font-size:1rem;line-height:1.55;max-height:calc(100vh - 32px);overflow:auto;overflow-wrap:anywhere;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .pop b{display:block;margin-bottom:2px}
 
 mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}

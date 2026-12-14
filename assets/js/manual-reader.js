@@ -348,21 +348,15 @@ window.addEventListener('hashchange', route);
 // live in this document's memory, never in history.state, URLs or storage.
 let lastSearch = null;
 let observer = null;
-// Focus the scroll container only while the original table needs horizontal
-// scrolling. The tab order follows changes in font size and rotation too.
-function tableFocus(table) {
-  if (table.scrollWidth > table.clientWidth) table.tabIndex=0;
-  else table.removeAttribute('tabindex');
-}
-const tableObserver = typeof ResizeObserver==='function'
-  ? new ResizeObserver(entries => entries.forEach(e=>tableFocus(e.target))) : null;
+let tableView=null;
 function resetView(back){
   delete app.dataset.chapter;
   clearTimeout(st);
   renderSeq++;
   closePop();
   observer?.disconnect();
-  tableObserver?.disconnect();
+  tableView?.disconnect();
+  tableView=null;
   const link = $('.mr-return');
   link.hidden = !back && !fromPrep;
   link.href = back ? '#results' : stayPath();
@@ -603,6 +597,7 @@ function readingState(){
   const active=$('a[aria-current]',list);
   return {
     keepY:window.scrollY,
+    tables:tableView?.snapshot(),
     relativeTop:$('#secs').getBoundingClientRect().top<0 ?
       headingFor(active)?.getBoundingClientRect().top : undefined,
     openBodies:new Set($$('#secs .sec').filter(s=>!$('.mr-long:not([open])',s)).map(s=>s.id)),
@@ -863,10 +858,10 @@ function drawChapter(key, tab, ch, secIdx, opts){
     frag.appendChild(s);
   });
   wrap.appendChild(frag);
-  for (const table of wrap.querySelectorAll('.tw')) {
-    if (tableObserver) tableObserver.observe(table);
-    else table.tabIndex=0;
-  }
+  tableView=window.VisableManualTables?.mount(wrap,{
+    key,tab,date:CAT.sources[tab].date,words:ui.table,lang,saved:opts.tables
+  });
+  if(!tableView)for(const box of wrap.querySelectorAll('.tw'))box.tabIndex=0;
 
   $$('.tab').forEach(bt => bt.onclick = () => { if (!bt.disabled) go(`c-${key}.${bt.dataset.tab}`); });
   linkHeadings(wrap,key,tab,opts);
@@ -1102,23 +1097,55 @@ function fallbackCopy(bar, txt){
 }
 
 // glossary popover
-let pop = null;
-function closePop(){ if (pop){ pop.remove(); pop = null; } }
+let pop = null, popTrigger = null, stopTracking = null, popObserver = null;
+function closePop(){
+  stopTracking?.();
+  popObserver?.disconnect();
+  stopTracking=popObserver=null;
+  pop?.remove();
+  popTrigger?.removeAttribute('aria-describedby');
+  popTrigger=pop=null;
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('button.gl');
   if (!b){ if (!e.target.closest('.pop')) closePop(); return; }
-  e.stopPropagation();
+  const same = b === popTrigger;
   closePop();
-  const [t, d] = GLOSSARY[+b.dataset.g];
-  pop = document.createElement('div'); pop.className = 'pop'; pop.setAttribute('role', 'tooltip');
+  const entry=GLOSSARY?.[+b.dataset.g];
+  if(same || !entry)return;
+  const [t, d] = entry;
+  popTrigger=b;
+  pop = document.createElement('div');
+  pop.className='pop';
+  pop.lang='ko';
+  pop.dir='ltr';
+  pop.id='mr-definition';
+  pop.setAttribute('role','tooltip');
   pop.innerHTML = `<b>${esc(t)}</b>${esc(d)}`;
   document.body.appendChild(pop);
-  const r = b.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-  let x = Math.min(Math.max(16, r.left), window.innerWidth - pw - 16);
-  let y = r.bottom + 8; if (y + ph > window.innerHeight - 16) y = r.top - ph - 8;
-  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  b.setAttribute('aria-describedby',pop.id);
+  // A keyboard activation can bring a term into view in two scroll
+  // containers. Track it through both movements instead of closing on the
+  // pending scroll event from focus().
+  if(window.VisableOverlay?.track){
+    stopTracking=window.VisableOverlay.track(pop,b,{margin:16});
+    if(typeof IntersectionObserver==='function'){
+      popObserver=new IntersectionObserver(entries=>{
+        if(popTrigger===b && !entries[entries.length-1].isIntersecting)closePop();
+      });
+      popObserver.observe(b);
+    }
+  }else{
+    const r=b.getBoundingClientRect();
+    pop.style.left=Math.max(16,Math.min(r.left,innerWidth-pop.offsetWidth-16))+'px';
+    pop.style.top=Math.max(16,Math.min(r.bottom+8,innerHeight-pop.offsetHeight-16))+'px';
+  }
 });
-window.addEventListener('scroll', closePop, { passive: true });
+document.addEventListener('scroll',event=>{
+  if(pop && !stopTracking && event.target!==pop)closePop();
+},{passive:true,capture:true});
+document.addEventListener('focusin',e=>{if(pop && e.target!==popTrigger)closePop();});
+window.addEventListener('resize',()=>{if(!stopTracking)closePop();});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
 
 function markTerm(root, term){
@@ -1438,8 +1465,9 @@ $('#mr-lang').onchange = async event => {
   const chapter = location.hash.startsWith('#c-');
   const draft = $('#mr-q').value;
   if (chapter && current && app.dataset.chapter) {
+    const saved=readingState();
     resetView(!!lastSearch);
-    renderChapter(current.key,current.tab,null,readingState());
+    renderChapter(current.key,current.tab,null,saved);
   } else route();
   $('#mr-q').value = draft;
 };

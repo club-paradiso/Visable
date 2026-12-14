@@ -180,6 +180,23 @@
     "tr": "Nasıl kullanılır|Sadeleştirilmiş başlıkları Visable ekledi. Özgün başlıklar Korecedir.|Bir işlem seçin veya doğrudan statünüze gidin. Özgün metindeki listede hazırladığınız belgeleri işaretleyin.|Öğrenciler için yarı zamanlı çalışma izni|Öğrenci olarak kalış süresini uzatma|Mezuniyet sonrası iş arama statüsüne geçiş|Kore vatandaşının eşi için vize belgeleri|Evlilik nedeniyle kalış süresini uzatma|Çalışma İzni Sistemi kapsamında iş yeri değişikliği|Daimî ikamet statüsüne geçiş|İkamet izni harçları ve tüberküloz raporu|Vizesiz giriş kapsamındaki ülkeler|Çalışma amaçlı ziyaretler ve yurt dışındaki Koreliler",
     "ar": "طريقة الاستخدام|أضافت Visable عناوين مبسطة. العناوين الأصلية باللغة الكورية.|اختر إجراءً أو انتقل مباشرة إلى وضع إقامتك. ضع علامة بجانب الوثائق التي جهزتها في قائمة النص الأصلي.|تصريح العمل بدوام جزئي للطلاب|تمديد الإقامة للدراسة|الانتقال إلى وضع البحث عن عمل بعد التخرج|وثائق تأشيرة الزوج أو الزوجة لمواطن كوري أو مواطنة كورية|تمديد الإقامة على أساس الزواج|تغيير مكان العمل بموجب نظام تصاريح العمل|الانتقال إلى الإقامة الدائمة|رسوم تصريح الإقامة وشهادة فحص السل|الدول المشمولة بالدخول دون تأشيرة|الزيارة للعمل والكوريون في الخارج"
   };
+  const tables = {
+    "ko": "단계별 보기|원문 표 보기|표를 좌우로 밀어 보세요|왼쪽 열 보기|오른쪽 열 보기",
+    "en": "Read as steps|View original table|Scroll across the table|Show columns to the left|Show columns to the right",
+    "zh-CN": "按步骤阅读|查看原表|左右滑动查看表格|查看左侧列|查看右侧列",
+    "zh-TW": "依步驟閱讀|檢視原表|左右滑動查看表格|檢視左側欄位|檢視右側欄位",
+    "ja": "手順で読む|原文の表を表示|表を左右にスクロール|左の列を表示|右の列を表示",
+    "vi": "Đọc theo từng bước|Xem bảng gốc|Cuộn ngang để xem bảng|Xem các cột bên trái|Xem các cột bên phải",
+    "id": "Baca per langkah|Lihat tabel asli|Gulir tabel ke samping|Tampilkan kolom di kiri|Tampilkan kolom di kanan",
+    "tl": "Basahin kada hakbang|Orihinal na talahanayan|I-scroll patagilid ang talahanayan|Ipakita ang mga kolum sa kaliwa|Ipakita ang mga kolum sa kanan",
+    "ru": "Читать по шагам|Показать исходную таблицу|Прокрутите таблицу по горизонтали|Показать столбцы слева|Показать столбцы справа",
+    "uk": "Читати за кроками|Показати вихідну таблицю|Прокрутіть таблицю по горизонталі|Показати стовпці ліворуч|Показати стовпці праворуч",
+    "fr": "Lire par étapes|Voir le tableau d’origine|Faites défiler le tableau horizontalement|Afficher les colonnes à gauche|Afficher les colonnes à droite",
+    "es": "Leer por pasos|Ver tabla original|Desplaza la tabla lateralmente|Mostrar columnas de la izquierda|Mostrar columnas de la derecha",
+    "de": "Schrittweise lesen|Originaltabelle anzeigen|Tabelle seitlich verschieben|Spalten links anzeigen|Spalten rechts anzeigen",
+    "tr": "Adımlarla oku|Özgün tabloyu göster|Tabloyu yana kaydırın|Soldaki sütunları göster|Sağdaki sütunları göster",
+    "ar": "القراءة بالخطوات|عرض الجدول الأصلي|مرّر الجدول جانبياً|عرض الأعمدة على اليسار|عرض الأعمدة على اليمين"
+  };
   const unavailableChanges = {
     "ko": "매뉴얼 변경 사항을 불러오지 못했습니다. 신청 전에 해당 판 원문을 확인하세요.",
     "en": "Manual changes could not be loaded. Check the original edition before applying.",
@@ -206,6 +223,7 @@
     return [lang,Object.freeze({
       ...labels,
       quick:row(shortcutKeys,shortcuts[lang]),
+      table:row(['steps','table','scroll','left','right'],tables[lang]),
       unavailableChanges:unavailableChanges[lang],
       scope:row(['none','noConfirmation','restriction'],scope[lang]),
       groups:row(groupsKeys,groups[lang]),

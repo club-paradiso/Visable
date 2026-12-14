@@ -160,6 +160,7 @@ try {
   if (process.env.DEBUG_PACK) console.log(await page.evaluate(async () => Promise.all((await caches.keys()).map(async k => [k,(await (await caches.open(k)).keys()).length]))));
   assert.ok(links.length > 100);
   assert.equal(links.filter(url=>url.endsWith('/assets/js/manual-reader-families.js')).length,1);
+  assert.equal(links.filter(url=>url.endsWith('/assets/js/manual-reader-tables.js')).length,1);
   assert.equal(links.filter(url=>url.includes('/data/document_terms/')).length,15*(includePrepare?2:1));
   assert.equal(links.filter(url=>url.endsWith('/doc_master.json')).length,includePrepare?2:1);
   assert.equal(links.filter(url=>/\/assets\/forms\/|form_schemas|\/api\//.test(url)).length,0);
@@ -174,6 +175,11 @@ try {
   await page.goto(origin + '/manual.html#c-F-6.s.extend');
   await page.waitForSelector('.sec-body');
   assert.ok(await page.evaluate(() => document.querySelector('.mr-brand img').naturalWidth > 0));
+  await page.goto(origin + '/manual.html#c-D-2.s.parttime');
+  await page.locator('#s4 .mr-steps li').last().waitFor();
+  assert.equal(await page.locator('#s4 .mr-steps li').count(),4);
+  await page.locator('#s4 .mr-sequence-toggle').click();
+  await page.locator('#s4 .tw').first().waitFor();
   await search();
   await page.locator('.prep-offline summary').click();
   if (engine === chromium) assert.ok((await page.locator('.prep-offline summary').textContent()).includes('최신'));
