@@ -82,6 +82,18 @@ function srcLinks(tab){
   if (s.previous && s.previous.pdf) out.push(`<a href="${esc(s.previous.pdf)}" target="_blank" rel="noopener">${esc(ui.old)} · ${esc(kind)} PDF (${esc(s.previous.date)})</a>`);
   return out.join('');
 }
+function chapterIntro(tab){
+  if(lang==='ko')return `<p class="disc" lang="ko" dir="ltr"><span class="state">공식 원문 발췌</span> 아래는 「${SRC_NAME[tab]}」(${esc(CAT.sources[tab].date.replace(/-/g, '. ').replace(/^(\d+)\. 0?(\d+)\. 0?(\d+)$/, '$1. $2. $3.'))}) 원문이에요. 굵은 제목은 Visable이 붙인 쉬운 말이고, 회색 꼬리표가 원문 항목명이에요. ${chapterSourceNote(tab)}</p>`;
+  const s=CAT.sources[tab];
+  const kind=tab==='v'?ui.visa:ui.stay;
+  const pdf=s.official_kind==='pdf'&&s.official_file;
+  const previous=s.previous?.pdf?
+    `<a href="${esc(s.previous.pdf)}" target="_blank" rel="noopener noreferrer">${esc(ui.old)} · PDF <bdi>${esc(s.previous.date)}</bdi></a>`:'';
+  const label=pdf?'PDF':s.official_kind==='hwp'?'HiKorea · HWP':'HiKorea';
+  return `<div class="disc">
+    <span class="state">${esc(ui.reader.excerpt)}</span> ${esc(ui.quick.plainTitles)} ${esc(ui.reader.checkOriginal)}
+    <div class="srcline"><a href="${esc(pdf||s.official_url)}" target="_blank" rel="noopener noreferrer">${esc(kind)} · <bdi>${esc(s.date)}</bdi> (${label})</a>${previous}</div></div>`;
+}
 function chapterSourceNote(tab){
   const s = CAT.sources[tab];
   const isPdf = s.official_kind === 'pdf' && !!s.official_file;
@@ -501,24 +513,19 @@ function renderHome(){
   <section class="intro">
     <h1>${esc(statusTitle)}</h1>
     <p>${lang==='ko'?'':esc(ui.korean)+' '}${esc(ui.note)}</p>
-    <details class="mr-how"><summary>${esc(common.source)}</summary>
-      <p class="srcline"><span class="state">${esc(ui.reader.excerpt)}</span>${srcLinks('v')}${srcLinks('s')}<a href="${esc(CAT.sources.v.official_url)}" target="_blank" rel="noopener noreferrer">HiKorea</a></p>
-      <ol lang="ko" dir="ltr" aria-label="이용 방법">
-        <li>하려는 일을 고르세요. (선택)</li>
-        <li>체류자격(비자 종류)을 고르세요.</li>
-        <li>서류 목록을 눌러 하나씩 체크하세요.</li>
-      </ol>
-    </details>
   </section>
   ${homeNotices()}
-  <div class="block-h"><h2 id="taskh">${esc(ui.topic)}</h2></div>
+  <div class="block-h mr-task-title">
+    <h2 id="taskh">${esc(ui.topic)}</h2>
+    <details class="mr-how"><summary>${esc(ui.quick.instructions)}</summary><p>${esc(ui.quick.chooseTask)}</p></details>
+  </div>
   <div class="tasks" role="group" aria-labelledby="taskh">
     ${TASKS.map(x => `<button class="task" type="button" data-task="${esc(x.id)}" aria-pressed="${x.id===task}">
       <b>${esc(taskName(x))}</b></button>`).join('')}
   </div>
   <div class="taskbar" aria-live="polite">${taskGuidance(t)}</div>
   <details class="mr-quick"><summary>${esc(ui.reader.frequent)}</summary>
-    <div class="quick" lang="ko" dir="ltr">${QUICK.map(x => { const h = quickHref(x); return h ? `<a href="${esc(h)}">${esc(x.t)}</a>` : ''; }).join('')}</div>
+    <div class="quick">${QUICK.map(quickLink).join('')}</div>
   </details>
   <div class="block-h"><h2>${esc(ui.chapters)}</h2>${lang==='ko'?'<span>코드는 외국인등록증·비자에 적혀 있어요</span>':''}</div>`;
   for (const g of GROUPS){
@@ -544,6 +551,17 @@ function renderHome(){
   restoreHome(state);
 }
 
+function quickLink(x){
+  const href=quickHref(x);
+  if(!href)return '';
+  const title=ui.quick[[x.key,x.src,x.sec||x.lab||''].join('.')];
+  // Keep the original Korean link usable even when an editorial change
+  // reaches a cached copy of this script before translations are available.
+  const text=title && lang!=='ko' ? esc(title) : `<span lang="ko" dir="ltr">${esc(x.t)}</span>`;
+  const code=/^[A-H]-[0-9]+$/.test(x.key)?x.key:x.key==='dongpo'?'H-2 · F-4':'';
+  const label=code && (lang!=='ko'||!x.t.includes(code)) ? `<bdi dir="ltr">${esc(code)}</bdi>` : '';
+  return `<a href="${esc(href)}"><span>${text}</span>${label}</a>`;
+}
 function quickHref(x){
   const secs = catSections(x.key, x.src);
   if (!secs) return null;
@@ -786,7 +804,7 @@ function drawChapter(key, tab, ch, secIdx, opts){
     <div class="layout">
       <nav id="mr-toc" class="toc" aria-label="${esc(ui.contents)}"><details class="tocd" ${narrowReader.matches ? '' : 'open'}><summary>${esc(ui.contents)}</summary>${toc}</details></nav>
       <div class="doc">
-        <p class="disc" lang="ko" dir="ltr"><span class="state">공식 원문 발췌</span> 아래는 「${SRC_NAME[tab]}」(${esc(CAT.sources[tab].date.replace(/-/g, '. ').replace(/^(\d+)\. 0?(\d+)\. 0?(\d+)$/, '$1. $2. $3.'))}) 원문이에요. 굵은 제목은 Visable이 붙인 쉬운 말이고, 회색 꼬리표가 원문 항목명이에요. ${chapterSourceNote(tab)}</p>
+        ${chapterIntro(tab)}
         ${chapterNotices(key, tab)}
         <div id="secs"></div>
       </div>

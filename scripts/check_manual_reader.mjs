@@ -55,6 +55,10 @@ for(const lang of locales){
   const phrases=flatWords(words);
   ok(words && phrases.length===flatWords(labels.ko).length &&
     phrases.every(t=>typeof t==='string' && t.trim()), lang+' complete reader labels');
+  for(const q of ed.quick) {
+    const id=[q.key,q.src,q.sec||q.lab||''].join('.');
+    ok(words.quick[id]&&(lang==='ko'?words.quick[id]===q.t:words.quick[id]!==q.t),lang+' label keyed to '+id);
+  }
   for(const g of ed.groups)ok(words.groups[g.id], lang+' group '+g.id);
   for(const s of new Set(sections.filter(b=>b.t==='sec' && b.k!=='other').map(b=>b.k)))
     ok(words.sections[s]||words[s],lang+' localized section '+s);
