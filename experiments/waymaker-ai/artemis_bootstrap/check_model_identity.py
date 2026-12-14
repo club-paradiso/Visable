@@ -48,6 +48,7 @@ EXCEPTIONS = {
     "artemis_bootstrap/runs/mission014/rescore_v28_qwen35_4b_2026-12-10-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
     "artemis_bootstrap/runs/mission014/rescore_v29_qwen35_2b_2026-12-11-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
     "artemis_bootstrap/runs/mission014/rescore_v29_qwen35_4b_2026-12-10-colab-t4-before.json": "Mission 014 offline re-score of a 013-B candidate record under the stated gate (names the candidate; selects nothing)",
+    "artemis_bootstrap/runs/mission014/rescore_v31_vs_v30_acceptance.json": "Mission 014 offline v30/v31 re-score comparison over recorded runs, 013-B candidate records included (names them; selects nothing)",
     "artemis_bootstrap/PR-726-REVIEW-COVERAGE.json": "Post-audit review inventory of the exact 78 baseline PR paths",
 }
 
