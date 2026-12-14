@@ -65,7 +65,7 @@
         refOnly: '입력한 내용만으로 계산한 참고 결과입니다.',
         e74Title: '숙련기능인력(E-7-4)',
         e74Lead:
-          'E-9(비전문취업)·E-10(선원취업)·H-2(방문취업)로 일해 온 분이 국내에서 체류자격을 바꾸는 제도입니다(신규 비자 발급 없음). ① 체류기간 + ② 고용계약 + ③ 기업 추천 + ④ 점수 200점을 모두 갖추어야 합니다.',
+          'E-9·E-10·H-2로 일하다 국내에서 E-7-4로 바꾸려는 분을 위한 안내입니다. 체류기간, 고용계약, 기업 추천과 점수 조건을 확인하세요. 일반 기준은 200점 이상입니다.',
         e74F: '외국인 자가진단·점수',
         e74C: '기업(사업장) 자가진단',
         e74I: '제도 안내·연락처',
@@ -437,6 +437,20 @@
         workPermit: '근무처 변경·추가 사전 허가',
         salesScope:
           '해외 온라인상품 판매에는 별도 조건이 있습니다. 직종코드만으로 신고와 사전 허가를 구분할 수 없어요. 업무를 선택하거나 변경 전에 1345 또는 관할 관서에 확인하세요.',
+        siPoints: '점수',
+        siWhole: '점수표와 산정 조건',
+        siConditions: '항목별 조건은 원문에서 확인하세요. 점수만으로 체류자격이 결정되지는 않습니다.',
+        siAdjustment: '한국어 요건 한시 유예',
+        siAfter: '전환 후 유의사항',
+        siDay: '신청 요일과 출생연도 끝자리',
+        siMinistry: '추천 소관 부서 연락처',
+        siLocal: '광역지자체 연락처',
+        siPlaces: '인구감소지역 목록',
+        siNegative: '고소득자·첨단산업 종사자',
+        siData: '이름·지역·전화번호로 찾기',
+        siClear: '검색어 지우기',
+        siWaiverPoints:
+          '평균소득 50점 이상, 총점 150점 이상과 나머지 요건을 갖춰야 합니다. 최초 연장 시까지 한국어 요건을 갖춰야 하며, 유예 중에는 가족을 초청할 수 없습니다.',
       },
       jobs: {},
     },
@@ -499,7 +513,7 @@
         refOnly: 'Reference result based only on your answers.',
         e74Title: 'Skilled worker (E-7-4)',
         e74Lead:
-          'For people who have worked on E-9, E-10 or H-2 visas. All four are required: ① stay period ② employment contract ③ employer recommendation ④ 200 points.',
+          'Switching to E-7-4 in Korea after working on E-9, E-10 or H-2? Check your stay, contract, employer recommendation and points. The standard threshold is 200 points.',
         e74F: 'Worker score',
         e74C: 'Employer check',
         e74I: 'Rules & contacts',
@@ -893,6 +907,21 @@
         workPermit: 'Prior permission to change or add a workplace',
         salesScope:
           'Online sales of goods abroad have special conditions. The code alone does not tell you whether to report or ask first. Choose your work or check with 1345 or your office before a change.',
+        siPoints: 'Points',
+        siWhole: 'Score tables and conditions',
+        siConditions:
+          'Read the original conditions for each item. Points alone do not determine eligibility.',
+        siAdjustment: 'Temporary Korean language deferral',
+        siAfter: 'What to check after switching',
+        siDay: 'Application days by last digit of birth year',
+        siMinistry: 'Ministry recommendation contacts',
+        siLocal: 'Regional government contacts',
+        siPlaces: 'Population decline areas',
+        siNegative: 'High earners and high-tech workers',
+        siData: 'Find a name, region or phone number',
+        siClear: 'Clear search',
+        siWaiverPoints:
+          'At least 50 income points, 150 points in total and all other requirements apply. Meet the Korean requirement by the first extension. You cannot invite family during the deferral.',
       },
       jobs: {
         271: 'Legal professional',
@@ -1046,7 +1075,7 @@
         refOnly: '仅根据输入内容计算的参考结果。',
         e74Title: '熟练技能人员（E-7-4）',
         e74Lead:
-          '适用于以 E-9、E-10、H-2 身份工作的人。须同时满足：① 滞留期间 ② 雇用合同 ③ 企业推荐 ④ 200分。',
+          '持 E-9、E-10 或 H-2 工作后，在韩国境内转为 E-7-4。请核对停留期、雇用合同、企业推荐和积分条件。 一般要求为至少200分。',
         e74F: '外国人评分',
         e74C: '企业自查',
         e74I: '制度·联系方式',
@@ -1411,6 +1440,20 @@
         workPermit: '事先申请变更或增加工作单位许可',
         salesScope:
           '海外网售商品有特别条件。仅凭职业代码无法区分申报和事先许可。请选择实际工作，或在变更前咨询 1345 或主管机关。',
+        siPoints: '分数',
+        siWhole: '积分表和计分条件',
+        siConditions: '请核对各项原文条件。仅凭得分不能判定申请资格。',
+        siAdjustment: '韩语条件临时缓期',
+        siAfter: '转换后注意事项',
+        siDay: '按出生年份末位数确定申请日',
+        siMinistry: '推荐主管部门联系方式',
+        siLocal: '地方政府联系方式',
+        siPlaces: '人口减少地区名单',
+        siNegative: '高收入者与尖端产业从业者',
+        siData: '查找名称、地区或电话号码',
+        siClear: '清除搜索',
+        siWaiverPoints:
+          '平均收入至少50分、总分至少150分，并须符合其他条件。首次延期前须达到韩语要求，缓期内不得邀请家属。',
       },
       jobs: {
         271: '法律专业人员',
@@ -1566,6 +1609,7 @@
       labels.tabE74.includes('E-7-4') &&
       [labels.developer, labels.cook, '2223'].every((x) => labels.searchPh.includes(x)) &&
       ['E-9', 'E-10', 'H-2', '200'].every((x) => labels.e74Lead.includes(x)) &&
+      labels.siWaiverPoints.match(/\d+/g)?.join(',') === '50,150' &&
       ['koreanRules', 'checkWithOffice', 'loadError', 'footerDisclaimer', 'noResults', 'koOnly'].every((k) =>
         labels[k].includes('1345'),
       )

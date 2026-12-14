@@ -238,6 +238,11 @@ console.log(`Visa E-7 chapter includes ${names} occupation/code pairs and ${form
 // The general report flag is not the full workplace rule for 2842.
 // If the named subgroup or the crosswalk moves, review each procedure.
 const stay = JSON.parse(readFileSync(new URL('../data/manual-reader/chapters/s/E-7.json', import.meta.url), 'utf8'));
+// Both the conversion table and its self-check state the temporary exception.
+const deferral = norm(stay.blocks.find(b=>b.h?.includes('150점')).h.replace(/<[^>]*>/g,' '));
+assert.ok(deferral.includes('한국어외점수요건을충족총점150점이상할경우최초연장2년시까지한국어능력보완할것을조건으로한시적유예261231'));
+assert.match(deferral,/한국어능력한시적유예대상자.{1,55}소득50점이상인사람으로서총점기본항목가점항목이150점이상/);
+assert.equal(core.TIME_LIMITS.e74KoreanWaiver.until,'2026-12-31');
 const online = '해외영업원2742중해외온라인상품판매원';
 assert.equal(codes.codes['2842'].manual_old_code, '2742');
 assert.deepEqual(

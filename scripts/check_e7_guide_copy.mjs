@@ -54,6 +54,8 @@ for (const code of locales) {
       code + ' ' + name,
     );
   }
+  assert.deepEqual(pack.labels.siWaiverPoints.match(/\d+/g), ['50', '150'], code + ' deferral points');
+  assert.ok(pack.labels.e74Lead.includes('200'), code + ' regular threshold');
   const questions = data.FAQ.map((_, i) => pack.labels['faq' + i]);
   assert.equal(questions.length, 36);
   assert.ok(questions.every(Boolean));

@@ -882,11 +882,12 @@
   function syncSkilledPage(page){
     for(const form of $$('.skilled-form',page))syncSkilled(form);
   }
+  let openedRules=false;
   function renderE74() {
     const f=skilledWorkerForm(), c=skilledCompanyForm(true);
-    $('#p-e74').innerHTML = `<div class="card"><h2 id="h-e74">${esc(t('e74Title'))}</h2><p class="lead small">${esc(t('e74Lead'))}</p>
+    $('#p-e74').innerHTML = `<div class="card"><h2 id="h-e74">${esc(t('e74Title'))}</h2><p class="lead small">${withCodes(t('e74Lead'))}</p>
       ${seg('e74', STATE.e74, [['f', t('e74F')], ['c', t('e74C')], ['i', t('e74I')]])}
-      <div data-seg-e74="f"${STATE.e74 === 'f' ? '' : ' hidden'}>${f}</div><div data-seg-e74="c"${STATE.e74 === 'c' ? '' : ' hidden'}>${c}</div><div data-seg-e74="i"${STATE.e74 === 'i' ? '' : ' hidden'}>${e74Info()}</div></div>`;
+      <div data-seg-e74="f"${STATE.e74 === 'f' ? '' : ' hidden'}>${f}</div><div data-seg-e74="c"${STATE.e74 === 'c' ? '' : ' hidden'}>${c}</div><div data-seg-e74="i"${STATE.e74 === 'i' ? '' : ' hidden'}>${openedRules?e74Info():''}</div></div>`;
     syncSkilledPage($('#p-e74'));
   }
   function pointsSummary(s){
@@ -930,24 +931,106 @@
       <h3>${esc(t('kExtension'))}</h3>${docList(DATA.E74.docsExtend.filter((d) => d.startsWith('(기업)')))}
       <p class="fine" lang="ko" dir="ltr">${esc(DATA.E74.extendNote)} 고용허용비율과 최소임금요건을 유지하지 못한 업체는 확인서 제출 후 6개월만 연장됩니다.</p>`);
   }
+  function deferralNotice() {
+    const active=Core.isActive('e74KoreanWaiver',today());
+    const {until}=Core.TIME_LIMITS.e74KoreanWaiver;
+    return `<div class="skill-deferral"><strong>${esc(t(active?'siAdjustment':'kWaiveEnd'))} · <bdi>${esc(until)} KST</bdi></strong>
+      ${active?`<p>${esc(t('siWaiverPoints'))}</p>`:''}</div>`;
+  }
   function e74Info() {
-    const E = DATA.E74, S = DATA.E7S;
-    return `<h3>기본 요건(모두 충족)</h3>${docList(E.basic.map((b) => b.t))}
-      <h3>점수표(300점 만점, 가점 포함 200점 이상)</h3>
-      <div class="tbl-wrap"><table><tr><th scope="row">평균소득(최근 2년)</th>${E.income.map(([b, s]) => `<td>${Core.fmt(b)}만↑<br><b>${s}</b></td>`).join('')}</tr></table></div>
-      <div class="tbl-wrap"><table><tr><th scope="row">한국어</th>${E.korean.filter((k) => k.s).map((k) => `<td>${esc(k.t)} <b>${k.s}</b></td>`).join('')}</tr>
-      <tr><th scope="row">나이(만)</th>${E.age.map(([a, b, s]) => `<td>${a}${b >= 200 ? '세 이상' : `~${b}세`} <b>${s}</b></td>`).join('')}</tr></table></div>
-      <div class="tbl-wrap"><table><tr><th scope="row">가점</th><td>${E.bonus.map((b) => `${esc(b.t.split('(')[0])} +${b.s}`).join(' / ')}<br><span class="small muted">중앙부처·광역지자체 추천이 겹치면 하나만 인정</span></td></tr>
-      <tr><th scope="row">감점(최대 50)</th><td>${E.penalty.map((p) => `${esc(p.t.split('(')[0])} ${p.s.join('/')}점(1/2/3회)`).join(' / ')}</td></tr></table></div>
-      <h3>제외 대상</h3><ul class="list small">${E.exclude.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
-      <h3>사업장 요건</h3>${docList(E.company.map((c) => c.t))}
-      <h3>전환 후 유의사항</h3><ul class="list small"><li>전환 후 최초 2년(비수도권 특례 전환자 3년)은 직종·업종 변경이 제한되며, 광역지자체 추천자는 그 기간 동안 해당 지역에 주소를 두어야 합니다.</li><li>근무처 변경은 사전 허가 사항으로 계약 정상 만료 또는 본인 책임 없는 퇴직(휴·폐업, 임금체불, 폭언·폭행 등)인 경우에만 가능하고, 새 사업장의 허용인원 등을 다시 확인합니다.</li><li>체류기간 연장 시 고용계약·기업추천·소득요건·제외대상 여부와 사업장의 고용허용비율·최소임금요건을 다시 확인하며(기업의 세금 체납 이력은 확인하지 않음), 최대 2년 범위에서 계약기간 + 1개월을 부여합니다.</li><li>한국어 유예자는 최초 연장(2년) 시 한국어 요건을 갖춰야 하고, 못 갖추면 6개월만 부여되며(이수 노력자는 1년), 그 안에도 못 갖추면 추가 연장이 안 되고 체류허가가 취소됩니다.</li><li>가족 초청은 동반(F-3) 기준을 따릅니다.</li></ul>
-      <h3>신청 요일(출생연도 끝자리)</h3><div class="tbl-wrap"><table><tr>${E.weekday.map((w) => `<th scope="col">${esc(w[0])}</th>`).join('')}</tr><tr>${E.weekday.map((w) => `<td>${esc(w[1])}</td>`).join('')}</tr></table></div>
-      <h3>추천 소관 부서 연락처</h3><div class="tbl-wrap"><table><tr><th scope="col">부처</th><th scope="col">추천 영역</th><th scope="col">연락처</th></tr>${E.contacts.central.map((c) => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join('')}</table></div>
-      <details class="qa"><summary>광역지자체 연락처</summary><div class="tbl-wrap"><table>${E.contacts.local.map((c) => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td></tr>`).join('')}</table></div></details>
-      <details class="qa"><summary>인구감소지역(89개) 목록</summary><div class="tbl-wrap"><table>${Object.entries(E.shrink).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table></div></details>
-      <details class="qa"><summary>참고: 지역특화형 숙련기능인력(E-7-4R) 고용가능 인원</summary><div class="tbl-wrap"><table><tr><th scope="col">내국인 고용인원</th><th scope="col">최대 고용 가능(E-7-4R)</th></tr>${E.e74r.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div></details>
-      <details class="qa"><summary>참고: 고소득자·첨단산업 종사자 네거티브 비자(E-7-S)</summary><p class="small">${esc(S.s1)}</p><p class="small">${esc(S.s2)}</p><div class="tbl-wrap"><table>${S.table.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table></div></details>`;
+    const E=DATA.E74, S=DATA.E7S, P=DATA._provenance;
+    const panel=(key,body,open=false,title='')=>`<details class="skill-panel" data-skill="${key}"${open?' open':''}>
+      <summary><span>${withCodes(title||t(key))}</span></summary>${body}
+    </details>`;
+    const source=text=>`<span lang="ko" dir="ltr">${esc(text)}</span>`;
+    const list=lines=>`<ul class="skill-lines" lang="ko" dir="ltr">${lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>`;
+    const pointTable=(name,rows)=>`<table class="skill-points">
+      <thead><tr><th scope="col">${esc(t(name))}</th><th scope="col">${esc(t('siPoints'))}</th></tr></thead>
+      <tbody>${rows.map(([label,score])=>`<tr><th scope="row">${label}</th><td dir="ltr">${esc(score)}</td></tr>`).join('')}</tbody>
+    </table>`;
+    const label=(key,text)=>LANG==='ko'?source(text):`<span>${esc(t(key))}</span> ${source(text)}`;
+    const numbers=new Intl.NumberFormat(document.documentElement.lang);
+    const fmtWon=n=>`<bdi dir="ltr">₩${numbers.format(n*10000)}</bdi>`;
+    const incomeNote=DATA.INFO.amounts.find(([name])=>name==='E-7-4 평균소득 최소')?.[1];
+    const points=`<div class="reference-score">
+      <p class="fine">${esc(t('pointsNote'))}</p>
+      <p lang="ko" dir="ltr">점수표(기본항목 300점 만점, 가점 포함 200점 이상) · 평균소득과 한국어능력은 각각 50점 이상</p>
+      ${deferralNotice()}
+      ${pointTable('kIncome',E.income.map(([amount,score])=>[
+        LANG==='ko'?source(Core.fmt(amount)+'만원 이상'):`≥ ${fmtWon(amount)}`,score]))}
+      ${incomeNote?`<p class="fine" lang="ko" dir="ltr">${esc(incomeNote)}</p>`:''}
+      ${LANG==='ko'?'':`<p class="fine">${esc(t('wAgri'))} · ${fmtWon(E.incomeMinAgri)}</p>`}
+      ${pointTable('kKorean',E.korean.filter(k=>k.s).map(k=>[source(k.t),k.s]))}
+      ${pointTable('kAge',E.age.map(([a,b,score])=>[`<bdi>${a}${b>=200?'+':'–'+b}</bdi>`,score]))}
+      ${pointTable('kExtra',E.bonus.map(b=>[label(b.k==='company'?'recommendation':'b_'+b.k,b.t),'+'+b.s]))}
+      <p class="fine" lang="ko" dir="ltr">중앙부처·광역지자체 추천이 겹치면 하나만 인정합니다. 현 근무처 근속기간 가점도 해당 기간 하나만 적용합니다.</p>
+      <p>${esc(t('kOccurrences'))}</p>
+      ${pointTable('kDeductions',E.penalty.map(p=>[label('p_'+p.k,p.t),p.s.map(n=>'−'+n).join(' / ')]))}
+      <p class="fine" lang="ko" dir="ltr">1회 / 2회 / 3회 기준 · 감점 최대 50점</p>
+    </div>`;
+    const dayName=new Intl.DateTimeFormat(document.documentElement.lang,{weekday:'long',timeZone:'UTC'});
+    const days=`<dl class="skill-schedule">${E.weekday.map(([name,numbers])=>{
+      // A fixed week translates weekday names only, never a filing date.
+      const i=['월','화','수','목','금'].indexOf(name);
+      const translated=LANG!=='ko'&&i>=0?esc(dayName.format(Date.UTC(2024,0,1+i)))+' ':'';
+      return `<div><dt>${translated}${source(name)}</dt><dd dir="ltr">${esc(numbers)}</dd></div>`;
+    }).join('')}</dl>`;
+    const mainItems=E.contacts.central.map(([office,scope,phone])=>[office+' · '+scope,phone]);
+    const contact=(entry)=>{
+      const pair=/^(.+) (0\d{1,2}-\d{3,4}-\d{4})$/.exec(entry);
+      if(!pair)return esc(entry);
+      const [,office,phone]=pair;
+      return `${esc(office)} <a href="tel:${phone.replace(/-/g,'')}" aria-label="${esc(office)} ${phone}"><bdi>${phone}</bdi></a>`;
+    };
+    function directory(key,rows,places=false) {
+      const id=nid('contacts');
+      const prompt=places?(window.VisableJourneyText?.().search || t('siPlaces')):t('siData');
+      return panel(key,`<label class="sr" for="${id}">${esc(t(key))} · ${esc(prompt)}</label>
+        <input type="search" id="${id}" data-skill-find name="${key}" autocomplete="off" maxlength="70"
+          placeholder="${esc(prompt)}" dir="auto" aria-controls="${id}-rows">
+        <div class="skill-found">
+          <p class="fine" role="status" aria-live="polite" dir="ltr">${rows.length} / ${rows.length}</p>
+          <button data-act="skill-clear" type="button" hidden>${esc(t('siClear'))}</button>
+        </div>
+        <dl lang="ko" dir="ltr" id="${id}-rows" class="skill-directory">
+          ${rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${places?esc(b):contact(b)}</dd></div>`).join('')}
+        </dl>`,false,t(key)+(places?' · '+rows.length:''));
+    }
+    const areas=Object.entries(E.shrink).flatMap(([region,places])=>places.split(',').map(place=>[region,place.trim()]));
+    const limits=(key,title,rows,note='')=>panel(key,`<div lang="ko" dir="ltr">
+        ${note}<dl class="skill-lines">${rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+      </div>`,false,title);
+    return `<div class="skilled-reading">
+      <p class="fine">${esc(t('siConditions'))}</p>
+      <div class="job-references">
+        <a href="${esc(P.url)}" target="_blank" rel="noopener noreferrer">${esc(t('pilot'))} · <bdi>${esc(P.retrieved_at)}</bdi></a>
+        <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('stayManual'))} · <bdi>E-7</bdi></a>
+        <a href="tel:1345">1345</a>
+      </div>
+      ${panel('basicChecks',list(E.basic.map(row=>row.t))+deferralNotice(),true)}
+      ${panel('kExclusions',list(E.exclude))}
+      ${panel('siWhole',points)}
+      ${panel('employerReq',list(E.company.map(row=>row.t)))}
+      ${panel('siAfter',`<div lang="ko" dir="ltr"><ul class="list small"><li>전환 후 최초 2년(비수도권 특례 전환자 3년)은 직종·업종 변경이 제한되며, 광역지자체 추천자는 그 기간 동안 해당 지역에 주소를 두어야 합니다.</li><li>근무처 변경은 사전 허가 사항으로 계약 정상 만료 또는 본인 책임 없는 퇴직(휴·폐업, 임금체불, 폭언·폭행 등)인 경우에만 가능하고, 새 사업장의 허용인원 등을 다시 확인합니다.</li><li>체류기간 연장 시 고용계약·기업추천·소득요건·제외대상 여부와 사업장의 고용허용비율·최소임금요건을 다시 확인하며(기업의 세금 체납 이력은 확인하지 않음), 최대 2년 범위에서 계약기간 + 1개월을 부여합니다.</li><li>한국어 유예자는 최초 연장(2년) 시 한국어 요건을 갖춰야 하고, 못 갖추면 6개월만 부여되며(이수 노력자는 1년), 그 안에도 못 갖추면 추가 연장이 안 되고 체류허가가 취소됩니다.</li><li>가족 초청은 동반(F-3) 기준을 따릅니다.</li></ul></div>`)}
+      ${panel('siDay',days)}
+      ${directory('siMinistry',mainItems)}
+      ${directory('siLocal',E.contacts.local)}
+      ${directory('siPlaces',areas,true)}
+      ${limits('kLocalCap',t('kLocalCap'),E.e74r,'<p>내국인 고용인원 · 최대 고용 가능(E-7-4R)</p>')}
+      ${limits('siNegative','E-7-S · '+t('siNegative'),S.table,`<p>${esc(S.s1)}</p><p>${esc(S.s2)}</p>`)}
+    </div>`;
+  }
+  function skillFind(input){
+    const section=input.closest('.skill-panel');
+    const rows=$$('.skill-directory > div',section);
+    const query=compact(input.value);
+    let count=0;
+    for(const row of rows){
+      row.hidden=!!query && !compact(row.textContent).includes(query);
+      if(!row.hidden)count++;
+    }
+    $('[data-act="skill-clear"]',section).hidden=!input.value;
+    $('[role=status]',section).textContent=count+' / '+rows.length;
   }
 
   /* ---------------- 계산기 ---------------- */
@@ -1608,6 +1691,7 @@
     }
     $$('details',page).forEach((el,i)=>{if(i<open.length)el.open=open[i];});
     if(tab==='help'){$('[data-faq]',page).value=faq||'';faqList();}
+    if(tab==='e74')for(const input of $$('[data-skill-find]',page))skillFind(input);
   }
   function refreshGuide(ratesChanged=false) {
     refreshing=true;
@@ -1703,7 +1787,21 @@
       filterList(el.dataset.key, $('[data-q]',root).value, root.dataset.groupFilter===el.dataset.g?'':el.dataset.g);
     }
     else if (act === 'use') { e.preventDefault(); const to = el.dataset.to; location.hash = `${to}?code=${encodeURIComponent(el.dataset.code)}`; }
-    else if (act === 'seg') { const g = el.dataset.group, v = el.dataset.v; STATE[g] = v; $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+    else if (act === 'skill-clear') {
+      const input=$('[data-skill-find]',el.closest('.skill-panel'));
+      input.value='';
+      skillFind(input);
+      input.focus();
+    }
+    else if (act === 'seg') {
+      const g=el.dataset.group, v=el.dataset.v;
+      if(g==='e74'&&v==='i'&&!openedRules){
+        $('[data-seg-e74="i"]').innerHTML=e74Info();
+        openedRules=true;
+      }
+      STATE[g] = v;
+      $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    }
     else if (act === 'list-section') {
       const anchor=document.getElementById(el.dataset.target);
       if(anchor) {anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'});}
@@ -1766,7 +1864,8 @@
     if(el.type==='number')displayWon(el);
     if(id==='f-form' && ['status','special'].includes(el.name))syncWorkerFields();
     if(el.type==='number' && el.hasAttribute('aria-invalid'))indicateIssue(el,numberIssue(el));
-    if (el.dataset.q) filterList(el.dataset.q, el.value);
+    if(el.dataset.skillFind!=null)skillFind(el);
+    else if (el.dataset.q) filterList(el.dataset.q, el.value);
     else if(el.closest('.quick-calculator'))quickCalc(el.name);
     else if (el.dataset.faq != null) { shownQuestions=6;faqList(); }
   });

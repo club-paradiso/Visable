@@ -233,6 +233,44 @@ ul.list{margin:6px 0;padding-inline-start:20px}ul.list li{margin:4px 0}
 .score .total dd{white-space:normal}
 .score .total b{font-size:1.625rem}
 
+/* The first column may wrap. A number, phone or score stays together. */
+.skilled-reading{max-width:760px;margin-inline:auto}
+.skilled-reading .job-references{border:0;padding:0;display:flex;gap:0 18px;align-items:center;margin-block:4px 10px}
+.skill-deferral{border-inline-start:3px solid var(--e7-accent);padding-inline-start:12px;margin-block:12px 20px;font-size:1rem}
+.skill-deferral p{margin:5px 0}
+.skill-panel{border-block-start:1px solid var(--cs-line)}
+.skill-panel summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:700;padding:12px 0}
+.skill-panel summary::-webkit-details-marker{display:none}
+.skill-panel summary::after{content:"+";color:var(--e7-accent-text);font-size:1.3rem;line-height:1}
+.skill-panel[open] summary::after{content:"−"}
+.skill-panel[open] summary{color:var(--e7-accent-text)}
+.skill-panel .skill-lines{padding:0;list-style:none;margin:0 0 20px}
+.skill-panel .skill-lines li{margin-bottom:10px;word-break:keep-all}
+.skill-panel ul:not(.skill-lines){padding-inline-start:18px}
+.skill-panel .skill-lines dt,.skill-panel .skill-directory dt{font-weight:650;margin-block:8px 0}
+.skill-panel .skill-lines dd,.skill-panel .skill-directory dd{margin:0}
+.skill-panel .skill-directory dd a{display:inline-flex;align-items:center;min-height:46px;color:var(--e7-accent-text);text-underline-offset:4px}
+.skill-panel .skill-directory dd bdi{white-space:nowrap}
+.skill-panel .skill-directory > div{border-block-start:1px solid var(--cs-line);padding-block-end:9px}
+.skill-panel[data-skill=siPlaces] .skill-directory > div:not([hidden]),.skill-schedule > div{display:flex;gap:18px;align-items:baseline;padding:9px 0}
+.skill-panel[data-skill=siPlaces] .skill-directory dt,.skill-schedule dt{margin:0}
+.skill-found{display:flex;align-items:center;gap:4px 12px;justify-content:space-between;flex-wrap:wrap}
+.skill-found button{min-height:44px;color:var(--e7-accent-text);text-decoration:underline;text-underline-offset:3px}
+.skill-schedule{margin:0 0 18px}
+.skill-schedule > div{justify-content:space-between;border-block-start:1px solid var(--cs-line)}
+.skill-schedule dd{margin:0;font-weight:650}
+.reference-score{padding-block-end:16px}
+.reference-score .skill-points{width:100%;table-layout:auto;margin-block:16px;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:1rem}
+.skill-points th{font-weight:650}
+.skill-points th,.skill-points td{padding:10px 6px;text-align:start;border-inline:0}
+.skill-points tbody th{font-weight:400;background:none}
+.skill-points tbody th span[lang=ko]{display:block;word-break:keep-all}
+.skill-points tbody th span+span{font-size:.9375rem;color:var(--vs-ink2)}
+.skill-points thead th:last-child{width:25%;text-align:end}
+.skill-points td{white-space:nowrap;background:none;text-align:right;font-weight:700;overflow-wrap:normal}
+[dir=rtl] .skill-points td{text-align:left}
+.skill-points bdi{white-space:nowrap}
+
 /* ---------- FAQ / info ---------- */
 details.qa{border:1px solid var(--cs-line);border-radius:9px;padding:0 16px;margin:8px 0;background:var(--cs-bg)}
 details.qa summary{cursor:pointer;padding:14px 0;font-weight:700}
