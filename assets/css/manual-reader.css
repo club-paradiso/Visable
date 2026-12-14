@@ -303,7 +303,6 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 details > summary { padding-block: 12px; }
 
 /* Keep the edition next to the excerpt even on direct chapter entry. */
-.mr-access{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:1.5rem;margin-top:1rem}
 .mr-access>a,.mr-return,.mr-source-line a{display:inline-flex;min-height:44px;align-items:center;font-weight:650}
 .mr-return{color:inherit;text-underline-offset:.24em}
 .mr-source-line{font-size:max(14px,.875rem);line-height:1.5;display:flex;align-items:center;gap:0 1rem;flex-wrap:wrap;justify-content:space-between;color:var(--muted);border-block-end:1px solid var(--line);padding:.25rem 1rem;margin-bottom:.75rem;font-variant-numeric:tabular-nums}
@@ -319,9 +318,8 @@ details > summary { padding-block: 12px; }
 #mr-app .res b{font-size:1.125rem;margin:.4rem 0}
 .mr-search input:focus-visible{outline:3px solid var(--hdr-ink);outline-offset:2px}
 @media (max-width:900px){#mr-app .tocd summary{display:block;min-height:44px}}
-@media (max-width:640px){.mr-access{grid-template-columns:auto;gap:0}.mr-source-line{padding-block:.5rem}}
+@media (max-width:640px){.mr-source-line{padding-block:.5rem}}
 @media (max-height:420px){.mr-top{position:static}#mr-app,#mr-app :focus-visible,.sec{scroll-margin-block-start:12px}}
-@media print{.mr-access,.mr-source-line a{display:none}}
 /* Excerpts keep the Korean reading direction even with right-to-left controls. */
 .mr-contents,.mr-filters button,#mr-more,#mr-clear-checks,.mr-dictionary button,#mr-retry{
   min-height:44px;border:0;background:none;cursor:pointer;padding:.5rem .7rem;
@@ -334,6 +332,7 @@ details > summary { padding-block: 12px; }
 .mr-top .mr-top-row{row-gap:6px}
 .mr-top :is(a,button):focus-visible{outline-color:var(--hdr-ink)}
 .mr-top .mr-brand{margin-right:0}
+.vs-service-nav[data-mounted="true"]+.mr-access>a{display:none}
 .mr-access{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 18px;margin-block:8px}
 #mr-lang{min-width:0;max-width:12rem;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit}
 #mr-offline{flex:1 1 230px;min-width:0}
@@ -389,13 +388,14 @@ details > summary { padding-block: 12px; }
   .mr-top .mr-search{order:3;flex:1 1 53%;max-width:none}
   .mr-top .mr-contents{order:4;max-width:37%;padding-inline:.35rem;text-align:center}
   .mr-top .mr-tools button{font-size:16px}
-  .mr-access{align-items:center}
-  #mr-lang{order:2;max-width:62%;font-size:16px}
-  #mr-offline{order:3;flex:1 1 100%}
+  .mr-access{align-items:flex-start;column-gap:12px}
+  #mr-lang{min-width:104px;max-width:42%;font-size:16px}
+  #mr-offline{flex:1 1 132px}
+  #mr-offline:has(details[open]){flex-basis:100%}
   #mr-app{padding-top:14px}
   #mr-app .tasks{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:360px){
   .mr-top .mr-brand img{width:60px}
 }
-@media print{.mr-terms,.mr-contents,.dtools button,.dscope,.mr-how{display:none}}
+@media print{.mr-access,.mr-source-line a,.mr-terms,.mr-contents,.dtools button,.dscope,.mr-how{display:none}}

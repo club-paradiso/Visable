@@ -1,16 +1,33 @@
-/* "새 매뉴얼 개정 후보" notice — shared by the search result page (status-guidance) and manual.html. */
-.mu-notice{box-sizing:border-box;margin:18px 0 0;padding:14px 16px;border:1.5px solid color-mix(in srgb,var(--cs-accent,var(--accent,#0b5d4f)) 55%,var(--cs-line,var(--line,#d3dad7)));border-radius:12px;background:color-mix(in srgb,var(--cs-accent,var(--accent,#0b5d4f)) 7%,var(--cs-surface,var(--surface,#f7f9f8)));color:var(--cs-ink,var(--ink,#173f39));font-size:14px;line-height:1.6}
-.mu-title{margin:0;font-weight:700;font-size:14.5px}
-.mu-tag{display:inline-block;margin-right:6px;padding:1px 8px;border:1px solid currentColor;border-radius:999px;font-size:12px;font-weight:700;vertical-align:1px;white-space:nowrap}
-.mu-body{margin:6px 0 0;font-size:13px;color:var(--cs-muted,var(--muted,#516963))}
-.mu-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-.mu-item{margin:0;padding:10px 12px;border-radius:10px;background:var(--cs-bg,#fff);border:1px solid var(--cs-line,var(--line,#e2e8e5))}
-.mu-item-title{margin:0;font-weight:650;font-size:13.5px}
-.mu-item-sum{margin:4px 0 0;font-size:13px}
-.mu-lines{margin:8px 0 0;font-size:12.5px}
-.mu-lines summary{cursor:pointer;font-weight:650}
-.mu-lines ul{margin:6px 0 0;padding-left:18px}
-.mu-lines li{margin:3px 0}
-.mu-item-src{margin:8px 0 0;font-size:12.5px;color:var(--cs-muted,var(--muted,#516963))}
-.mu-item-src a{color:inherit;font-weight:650}
-@media (max-width:480px){.mu-notice{padding:12px}.mu-item{padding:9px 10px}}
+/* Revision notices in the status guidance and manual reader. */
+.mu-notice{
+  --mu-ink:var(--cs-ink,var(--ink,#173f39));
+  --mu-accent:var(--cs-accent,var(--accent-ink,#0b5d4f));
+  --mu-line:var(--cs-line,var(--line,#d3dad7));
+  box-sizing:border-box;margin:1rem 0;padding:.75rem 1rem;
+  background:var(--cs-surface,var(--surface,#f7f9f8));
+  border-inline-start:3px solid var(--mu-accent);
+  color:var(--mu-ink);font-size:1rem;line-height:1.55;overflow-wrap:anywhere;
+}
+.mu-title,.mu-item-title{margin:0;font-weight:650}
+.mu-tag,.mu-body strong{color:var(--mu-accent);margin-inline-end:.3em}
+.mu-body,.mu-item-sum{margin:.25rem 0 0}
+.mu-list{list-style:none;margin:.5rem 0 0;padding:0}
+.mu-item{margin:0;padding:1rem 0;border-top:1px solid var(--mu-line)}
+.mu-item:last-child{padding-bottom:0}
+.mu-lines,.mu-item-src{margin:.2rem 0 0}
+.mu-notice summary,.mu-item-src a{
+  color:var(--mu-accent);cursor:pointer;font-weight:600;
+  box-sizing:border-box;min-height:44px;padding-block:.6rem;line-height:1.45;
+}
+.mu-lines ul{margin:.25rem 0;padding-inline-start:1.25rem}
+.mu-lines li{margin:.3rem 0}
+.mu-item-src a{display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.2em}
+.mu-overview{margin:.6rem 0 0;padding:.65rem .9rem .15rem}
+.mu-overview .mu-body{margin:0}
+.mu-overview summary:focus-visible,.mu-lines summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.mu-notice .mu-register>summary{font-size:1rem}
+@media (max-width:480px){
+  .mu-notice{padding-inline:.7rem}
+  .mu-notice p{font-size:1rem}
+  .mu-notice .mu-item-src{font-size:max(.93rem,15px)}
+}

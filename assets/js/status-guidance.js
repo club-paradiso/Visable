@@ -1973,8 +1973,10 @@
     ]).then(function (data) {
       rawBundle = data[0];
       if (data[1]) rawBundle.local_practice = data[1];
-      if (data[2]) rawBundle.manual_updates = data[2];
-      rawBundle.missingAnnotations = !data[1] || !data[2];
+      var hasNotices = root.VisableManualUpdates && root.VisableManualUpdates.validPending &&
+        root.VisableManualUpdates.validPending(data[2]);
+      if (hasNotices) rawBundle.manual_updates = data[2];
+      rawBundle.missingAnnotations = !data[1] || !hasNotices;
       bundle = displayBundle(rawBundle, Date.now());
       watchSchedules();
       return bundle;

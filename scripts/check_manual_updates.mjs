@@ -88,6 +88,27 @@ if (d43v && d2) {
   ok(MU.forStatus(data, 'stay', ['G-1-3#x'], 'status_change').filter((x) => x.codes.includes('G-1-3')).length === 2, 'G-1-3 notices show on the status_change procedure (where the manual text sits); a "#scenario" suffix is ignored');
   ok(MU.forStatus(data, 'stay', ['G-1-3'], 'extension').length === 0, 'G-1-3 change-of-status notices stay off the extension procedure');
 }
+ok(MU.validPending(data, cat.sources) && MU.validPending(data), 'reader and guidance accept pending register');
+for (const damaged of [null,{}, {...data,state:'approved'},
+    {...data, revisions:[null]}, {...data,revisions:[{...data.revisions[0],manual_lines:null}]},
+    {...data,revisions:[{...data.revisions[0],role:'visa',reader_hash:'c-D-2.s.parttime'}]}]) {
+  ok(!MU.validPending(damaged, cat.sources), 'unavailable notices cannot be mistaken for a current register');
+}
+for(const book of ['v','s']){
+  const stale={...cat.sources,[book]:{...cat.sources[book],date:'1900-01-01'}};
+  ok(!MU.validPending(data, stale),'different edition cannot be described as present in the excerpt');
+}
+for (const lang of [...json('data/i18n/manifest.json').supportedLocales,'zh-TW']){
+  const all=MU.noticeHtml(data,data.revisions,lang,{variant:'all',base:''});
+  const scoped=MU.noticeHtml(data,data.revisions,lang,{variant:'reader',base:''});
+  const guidance=MU.noticeHtml(data,data.revisions.slice(0,1),lang);
+  ok(MU.STR[lang] && !/undefined/.test(all+scoped+guidance),lang+' controls');
+  ok(all.indexOf('class="mu-body"') < all.indexOf('class="mu-register"') &&
+    (all.match(/class="mu-item"/g)||[]).length===data.revisions.length &&
+    data.revisions.every(r=>all.includes('href="#'+r.reader_hash+'"')),lang+' all revisions discoverable');
+  ok(!/mu-register/.test(scoped+guidance),lang+' scoped notices displayed directly');
+  ok(guidance.includes('href="manual.html'+(lang==='ko'?'':'?lang='+lang)+'#'+data.revisions[0].reader_hash+'"'),lang+' guidance retains language');
+}
 const html = MU.noticeHtml(data, data.revisions.slice(0, 1), 'ko', { base: '' });
 ok(/role="note"/.test(html) && /검토 전/.test(html) && /이전 판을 따릅니다/.test(html) && /href="#c-/.test(html), 'notice html is a labelled note, says 검토 전 / 이전 판, and deep-links the reader');
 ok(MU.noticeHtml(data, [], 'ko') === '', 'no items → no markup');

@@ -161,6 +161,23 @@
     "tr":"Kılavuzda bu madde için geçerli olmadığı belirtiliyor|Bu bölüm vize verilmesine ilişkin onayı kapsam dışında tutuyor|Kılavuzda bir kısıtlama var. Koşulları kontrol edin.",
     "ar":"هذا البند غير منطبق وفق الدليل|يستثني هذا القسم تأكيد إصدار التأشيرة|يذكر الدليل قيدًا. تحقق من الشروط.",
   };
+  const unavailableChanges = {
+    "ko": "매뉴얼 변경 사항을 불러오지 못했습니다. 신청 전에 해당 판 원문을 확인하세요.",
+    "en": "Manual changes could not be loaded. Check the original edition before applying.",
+    "zh-CN": "无法加载手册的修订内容。请在申请前查看该版原文。",
+    "zh-TW": "無法載入手冊的修訂內容。請在申請前查看該版原文。",
+    "ja": "マニュアルの変更点を読み込めませんでした。申請前に該当する版の原文をご確認ください。",
+    "vi": "Không tải được các thay đổi trong sổ tay. Hãy xem bản gốc của ấn bản này trước khi nộp hồ sơ.",
+    "id": "Perubahan panduan gagal dimuat. Periksa naskah asli edisi ini sebelum mengajukan permohonan.",
+    "tl": "Hindi na-load ang mga pagbabago sa manwal. Suriin ang orihinal na edisyon bago mag-apply.",
+    "ru": "Не удалось загрузить изменения в справочнике. Перед подачей заявления сверьтесь с оригиналом этого издания.",
+    "uk": "Не вдалося завантажити зміни в довіднику. Перед поданням заяви звіртеся з оригіналом цього видання.",
+    "fr": "Impossible de charger les modifications du manuel. Consultez le texte original de cette édition avant de déposer votre demande.",
+    "es": "No se han podido cargar los cambios del manual. Consulta la edición original antes de presentar tu solicitud.",
+    "de": "Die Änderungen im Handbuch konnten nicht geladen werden. Bitte vor dem Antrag die Originalausgabe prüfen.",
+    "tr": "Kılavuzdaki değişiklikler yüklenemedi. Başvurmadan önce bu baskının özgün metnini kontrol edin.",
+    "ar": "تعذّر تحميل تغييرات الدليل. راجع النص الأصلي لهذه الطبعة قبل تقديم طلبك."
+  };
   function row(keys,line) {
     const values=line.split('|');
     return Object.freeze(Object.fromEntries(keys.map((key,i)=>[key,values[i]])));
@@ -169,6 +186,7 @@
     const labels=row(keys,line+'|'+taskNames[lang]+'|'+titles[lang]);
     return [lang,Object.freeze({
       ...labels,
+      unavailableChanges:unavailableChanges[lang],
       scope:row(['none','noConfirmation','restriction'],scope[lang]),
       groups:row(groupsKeys,groups[lang]),
       sections:row(sectionsKeys,sections[lang]),

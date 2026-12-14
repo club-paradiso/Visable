@@ -60,8 +60,8 @@ let CAT = null, ED = null, MU_DATA = null;            // catalog (sections only)
 let GROUPS, VISAS, EXTRA_CHAPTERS, SEC, TASKS, QUICK, GLOSSARY;
 const CH = {};                         // chapter cache: CH['F-6/s'] = {blocks}
 const ROUTE = () => window.VisableManualReaderRoute;
-async function fetchJson(url){
-  const r = await fetch(url);
+async function fetchJson(url,signal){
+  const r = await fetch(url, {signal});
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const edition = r.headers.get('X-Visable-Edition');
   if (edition && CAT && edition !== [CAT.sources.v.date, CAT.sources.s.date].join('/')) {
@@ -92,9 +92,13 @@ function chapterSourceNote(tab){
     : '';
   return `표·그림과 적용 조건은 <a href="${esc(currentUrl)}" target="_blank" rel="noopener">${currentLabel}</a>에서 확인하세요.${previous}`;
 }
+function missingNotices(tab = "v"){
+  return `<aside class="mu-notice" role="note"><p class="mu-body">${esc(ui.unavailableChanges)}</p>
+    <a href="${esc(CAT.sources[tab].official_url)}" target="_blank" rel="noopener noreferrer">HiKorea · ${esc(ui.reader.readOriginal)}</a></aside>`;
+}
 function chapterNotices(key, tab){
   const MU = window.VisableManualUpdates;
-  if (!MU || !MU_DATA) return '';
+  if (!MU || !MU_DATA) return missingNotices(tab);
   const role = tab === 'v' ? 'visa' : 'stay';
   const esc2 = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp('^c-' + esc2 + '\\.' + tab + '(\\.|$)');
@@ -102,7 +106,7 @@ function chapterNotices(key, tab){
 }
 function homeNotices(){
   const MU = window.VisableManualUpdates;
-  if (!MU || !MU_DATA || !MU_DATA.revisions.length) return '';
+  if (!MU || !MU_DATA) return missingNotices();
   return MU.noticeHtml(MU_DATA, MU_DATA.revisions, lang, { base: '', idSuffix: '-home', variant: 'all' });
 }
 function renderEditionBanner(){
@@ -1355,12 +1359,19 @@ function validSource(s){
     /^https:\/\/(?:www\.)?hikorea\.go\.kr\//.test(s.official_url) &&
     (!s.previous || pdf(s.previous.pdf)) && (s.official_kind!=='pdf' || pdf(s.official_file));
 }
+async function readNotices(){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),4500);
+  try { return await fetchJson('data/manual-updates/pending_revisions.json',ctrl.signal); }
+  catch { return null; }
+  finally { clearTimeout(timer); }
+}
 async function loadManual(){
   try {
     const [cat,ed,mu] = await Promise.all([
       fetchJson(BASE + 'catalog.json'),
       fetchJson(BASE + 'editorial.json'),
-      fetchJson('data/manual-updates/pending_revisions.json').catch(()=>null)
+      readNotices()
     ]);
     if (!validSource(cat?.sources?.s) || !validSource(cat.sources.v) ||
         !Array.isArray(cat.chapters) || !cat.chapters.length || !cat.chapters.every(c=>
@@ -1369,7 +1380,7 @@ async function loadManual(){
       throw new Error('Invalid manual');
     CAT=cat;
     ED=ed;
-    MU_DATA=Array.isArray(mu?.revisions) ? mu : null;
+    MU_DATA=window.VisableManualUpdates?.validPending?.(mu,cat.sources) ? mu : null;
     GROUPS=ed.groups; VISAS=ed.statuses; EXTRA_CHAPTERS=ed.extra_chapters; SEC=ed.section_titles;
     TASKS=ed.tasks; QUICK=ed.quick; GLOSSARY=ed.glossary.map(g=>[g.term,g.text]);
     GL_SKIP_IDX=GLOSSARY.map((g,i)=>['사증','체류자격','근무처','약호','TOPIK'].includes(g[0]) ? i : -1).filter(i=>i>=0);
