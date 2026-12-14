@@ -2049,5 +2049,7 @@
     "F-3.regional": "Family under regional programmes",
     "F-3.top_tier": "Family of prospective or emerging Top-Tier talent"
   },
-  "jobCodeTextUnavailable": "Search by name is unavailable. Try again or enter a classification code."
+  "jobCodeTextUnavailable": "Search by name is unavailable. Try again or enter a classification code.",
+  "statusLoading": "Loading guidance…",
+  "statusLoadError": "Guidance could not be loaded. The source search below still works."
 }

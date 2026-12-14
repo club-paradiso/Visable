@@ -2049,5 +2049,7 @@
     "F-3.regional": "Familiares acompañantes de programas regionales",
     "F-3.top_tier": "Familia de aspirantes y profesionales prometedores Top-Tier"
   },
-  "jobCodeTextUnavailable": "La búsqueda por nombre no está disponible. Vuelve a intentarlo o introduce un código de clasificación."
+  "jobCodeTextUnavailable": "La búsqueda por nombre no está disponible. Vuelve a intentarlo o introduce un código de clasificación.",
+  "statusLoading": "Cargando la guía…",
+  "statusLoadError": "No se pudo cargar la guía. Puedes buscar en los documentos originales más abajo."
 }

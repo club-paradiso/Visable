@@ -390,6 +390,8 @@ python3 scripts/status_guidance/author_rules.py --check
 python3 scripts/build_status_coverage_manifest.py --check
 if command -v node >/dev/null 2>&1; then
   node scripts/check_status_coverage_manifest.mjs
+  node scripts/build_status_picker.mjs --check
+  node --test tests/unit/status-picker.test.mjs
   node scripts/check_document_guidance.mjs
   node scripts/check_status_resolver.mjs
   node scripts/check_search_router.mjs

@@ -2049,5 +2049,7 @@
     "F-3.regional": "地域特化型の同伴家族",
     "F-3.top_tier": "予備・有望トップティア人材の同伴家族"
   },
-  "jobCodeTextUnavailable": "名称で検索できません。もう一度試すか、分類コードを入力してください。"
+  "jobCodeTextUnavailable": "名称で検索できません。もう一度試すか、分類コードを入力してください。",
+  "statusLoading": "案内を読み込んでいます…",
+  "statusLoadError": "案内を読み込めませんでした。下の原文検索は引き続き利用できます。"
 }

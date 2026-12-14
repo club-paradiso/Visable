@@ -180,7 +180,7 @@ function executeSearch(options) {
         window.VisableCivicSearch?.guideRequest?.(query)) return;
     // Begin the shared resolver read before legacy scoring/card creation.
     // No typed content is part of this static request.
-    if (document.body.classList.contains('civic-refresh')) window.VisableStatusGuidance?.prepare?.();
+    if (document.body.classList.contains('civic-refresh')) window.VisableStatusGuidance?.prepare?.(query);
     closeSearchBlockingSurfaces();
     if(/scn/i.test(query)) showToast(tx('scenarioToastWarning'), "warning");
 

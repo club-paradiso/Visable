@@ -1,5 +1,7 @@
 // Paired, fresh-context measurements against local production builds.
 // node scripts/measure_simplicity.mjs mobile 5 before=../base/dist after=dist > timings.jsonl
+// Each round records home (init), the first D-2 menu (end) and the next
+// question after choosing extension (task). A menu is not a procedure answer.
 // MEASURE_RESOURCES=1 adds first-party path, timing, size and blocking status for each completed request.
 // No external fonts, API calls, real queries, credentials or persistent browser profile.
 import { chromium } from '@playwright/test';
@@ -88,7 +90,12 @@ async function serve(build) {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  return { server, baseURL: 'http://127.0.0.1:' + server.address().port, name: build.name };
+  return {
+    server,
+    baseURL: 'http://127.0.0.1:' + server.address().port,
+    name: build.name,
+    picker: existsSync(resolve(build.root, 'data/status-picker-202609.json')),
+  };
 }
 
 // This function runs in the test page. Measure LCP up to the first user input,
@@ -143,7 +150,22 @@ function observe() {
     },
     true,
   );
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.target.closest('#statusGuidance [data-sg-dim="__procedure"][data-sg-value="extension"]')) {
+        out.choose = performance.now();
+      }
+    },
+    true,
+  );
   document.addEventListener('visable:guidance-rendered', () => {
+    if (out.choose && !out.extension) {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => (out.extension = performance.now() - out.choose)),
+      );
+      return;
+    }
     if (!out.enter || out.handled) return;
     out.handled = performance.now() - out.enter;
     requestAnimationFrame(() => requestAnimationFrame(() => (out.search = performance.now() - out.enter)));
@@ -167,6 +189,7 @@ async function sample(page, cdp) {
       'visa_issuance_records.json',
       'visa_data.json',
       'search-suggest-index.json',
+      'status-picker-202609.json',
       'status-guidance-202609.json',
     ];
     const phases = Object.fromEntries(
@@ -262,11 +285,19 @@ async function run(browser, build, n) {
     await page.locator('#sgQuestionTitle').waitFor();
     await page.waitForTimeout(500);
     const end = await sample(page, cdp);
-    if (errors.length || !end.phases['status-guidance-202609.json'])
-      throw new Error('Incomplete interaction ' + errors.join(' '));
+    const entry = build.picker ? 'status-picker-202609.json' : 'status-guidance-202609.json';
+    if (errors.length || !end.phases[entry]) throw new Error('Incomplete menu ' + errors.join(' '));
+    await page
+      .locator('#statusGuidance button[data-sg-dim="__procedure"][data-sg-value="extension"]')
+      .click();
+    await page.waitForFunction(() => window.measurement.extension);
+    await page.waitForTimeout(500);
+    const task = await sample(page, cdp);
+    if (errors.length || !task.phases['status-guidance-202609.json'])
+      throw new Error('Incomplete procedure interaction ' + errors.join(' '));
     console.log(
       JSON.stringify(
-        { name: build.name, n, mode, profile, chromium: browser.version(), init, end },
+        { name: build.name, n, mode, profile, chromium: browser.version(), init, end, task },
         (_, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v),
       ),
     );
@@ -294,14 +325,17 @@ try {
         );
         await page.goto(b.baseURL);
         await page.waitForFunction(() => typeof dataReady !== 'undefined' && dataReady);
-        await page.evaluate(() =>
-          Promise.all(
-            [
-              'status-guidance-202609.json',
-              'local-practice-202609.json',
-              'manual-updates/pending_revisions.json',
-            ].map((k) => fetch('/data/' + k).then((r) => r.arrayBuffer())),
-          ),
+        await page.evaluate(
+          (hasPicker) =>
+            Promise.all(
+              [
+                ...(hasPicker ? ['status-picker-202609.json'] : []),
+                'status-guidance-202609.json',
+                'local-practice-202609.json',
+                'manual-updates/pending_revisions.json',
+              ].map((k) => fetch('/data/' + k).then((r) => r.arrayBuffer())),
+            ),
+          b.picker,
         );
       } finally {
         await page.close();

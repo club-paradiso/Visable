@@ -113,6 +113,13 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-candidates li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--cs-line); }
 .sg-candidate { flex: 1; min-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 0; background: none; padding: 12px 0; min-height: 48px; color: var(--cs-green); font-size: 16px; }
 .sg-candidate small { color: var(--cs-muted); font-size: 13px; }
+.sg-request { text-align: start; overflow-wrap: anywhere; }
+.sg-request .sg-return { min-height: 44px; min-width: 44px; align-items: center; }
+.sg[dir="rtl"] .sg-request .sg-return::before { content: "→"; }
+.sg-request .sg-task-name {
+  margin: 12px 0 0;
+  color: var(--cs-ink); font: inherit; font-size: 1.125rem; font-weight: 700;
+}
 .sg-load, .sg-failed { padding: 20px 0; color: var(--cs-muted); }
 /* Keep lower disclosures and the footer below the first view while the
    reader resolves. Only the contents of the answer slot are replaced. */

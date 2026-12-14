@@ -2049,5 +2049,7 @@
     "F-3.regional": "Mitreisende Angehörige in Regionalprogrammen",
     "F-3.top_tier": "Angehörige von Top-Tier-Kandidaten und Nachwuchstalenten"
   },
-  "jobCodeTextUnavailable": "Die Suche nach Namen ist nicht verfügbar. Versuchen Sie es erneut oder geben Sie einen Klassifikationscode ein."
+  "jobCodeTextUnavailable": "Die Suche nach Namen ist nicht verfügbar. Versuchen Sie es erneut oder geben Sie einen Klassifikationscode ein.",
+  "statusLoading": "Hinweise werden geladen…",
+  "statusLoadError": "Die Hinweise konnten nicht geladen werden. Sie können unten weiter in den Originaltexten suchen."
 }

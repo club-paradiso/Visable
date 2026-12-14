@@ -1492,7 +1492,7 @@
     if (typeof dataReady !== 'undefined' && !dataReady) {
       queuedQuery = value;
       showCatalogueState();
-      if (!catalogueFailed) window.VisableStatusGuidance?.prepare?.();
+      if (!catalogueFailed) window.VisableStatusGuidance?.prepare?.(value);
       window.ParadisoUnifiedSearch?.rememberSearch?.(value);
       return;
     }
@@ -1741,7 +1741,7 @@
       return window.VisableSearchSuggest.suggest(value,suggestIndex,{lang:lang(),limit:4,translate:t})
         .items.find(item=>item.match==='spelling');
     },
-    suggestions: { state: function () { return { ready: !!suggestIndex, failed: suggestFailed, count: sugg.items.length, active: sugg.active, renderMs: sugg.renderMs, items: sugg.items.map(function (i) { return { kind: i.kind, match: i.match, label: i.label || i.labelKey, query: i.query || null, href: i.href || null, action: i.action || null }; }) }; } }
+    suggestions: { sourceHash: function () { return suggestIndex?.source_sha256; }, state: function () { return { ready: !!suggestIndex, failed: suggestFailed, count: sugg.items.length, active: sugg.active, renderMs: sugg.renderMs, items: sugg.items.map(function (i) { return { kind: i.kind, match: i.match, label: i.label || i.labelKey, query: i.query || null, href: i.href || null, action: i.action || null }; }) }; } }
   };
   // Pages (and the Node parity check) that have no landing DOM stop here: the API above is still published.
   if (!document.getElementById('mainContent')) return;

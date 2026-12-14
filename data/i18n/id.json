@@ -2049,5 +2049,7 @@
     "F-3.regional": "Keluarga pendamping program daerah",
     "F-3.top_tier": "Keluarga pendamping calon talenta dan talenta potensial Top-Tier"
   },
-  "jobCodeTextUnavailable": "Pencarian berdasarkan nama belum tersedia. Coba lagi atau masukkan kode klasifikasi."
+  "jobCodeTextUnavailable": "Pencarian berdasarkan nama belum tersedia. Coba lagi atau masukkan kode klasifikasi.",
+  "statusLoading": "Memuat panduan…",
+  "statusLoadError": "Panduan tidak dapat dimuat. Anda tetap dapat mencari teks asli di bawah."
 }

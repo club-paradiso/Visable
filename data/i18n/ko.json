@@ -2049,5 +2049,7 @@
     "F-3.regional": "지역특화형 동반가족",
     "F-3.top_tier": "예비·유망 톱티어 동반"
   },
-  "jobCodeTextUnavailable": "명칭 검색을 열지 못했어요. 다시 시도하거나 분류 코드를 입력하세요."
+  "jobCodeTextUnavailable": "명칭 검색을 열지 못했어요. 다시 시도하거나 분류 코드를 입력하세요.",
+  "statusLoading": "안내를 불러오는 중이에요.",
+  "statusLoadError": "안내를 불러오지 못했어요. 아래 원문 검색은 그대로 사용할 수 있어요."
 }

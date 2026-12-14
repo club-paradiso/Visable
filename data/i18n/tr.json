@@ -2049,5 +2049,7 @@
     "F-3.regional": "Bölgesel program kapsamında refakatçi aile",
     "F-3.top_tier": "Top-Tier adaylarına veya gelecek vadeden yeteneklere refakat eden aile"
   },
-  "jobCodeTextUnavailable": "Ada göre arama yapılamıyor. Tekrar deneyin veya bir sınıflandırma kodu girin."
+  "jobCodeTextUnavailable": "Ada göre arama yapılamıyor. Tekrar deneyin veya bir sınıflandırma kodu girin.",
+  "statusLoading": "Rehber yükleniyor…",
+  "statusLoadError": "Rehber yüklenemedi. Aşağıda kaynak metinlerde arama yapabilirsiniz."
 }

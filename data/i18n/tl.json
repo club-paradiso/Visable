@@ -2049,5 +2049,7 @@
     "F-3.regional": "Kasamang pamilya sa programang panrehiyon",
     "F-3.top_tier": "Kasamang pamilya ng mga kandidato sa Top-Tier"
   },
-  "jobCodeTextUnavailable": "Hindi makapaghanap gamit ang pangalan. Subukang muli o ilagay ang code ng klasipikasyon."
+  "jobCodeTextUnavailable": "Hindi makapaghanap gamit ang pangalan. Subukang muli o ilagay ang code ng klasipikasyon.",
+  "statusLoading": "Nilo-load ang gabay…",
+  "statusLoadError": "Hindi ma-load ang gabay. Maaari ka pa ring maghanap sa mga orihinal na dokumento sa ibaba."
 }

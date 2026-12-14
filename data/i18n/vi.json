@@ -2049,5 +2049,7 @@
     "F-3.regional": "Gia đình đi cùng diện đặc thù khu vực",
     "F-3.top_tier": "Gia đình đi cùng nhân tài dự bị hoặc triển vọng Top-Tier"
   },
-  "jobCodeTextUnavailable": "Chưa thể tìm theo tên. Hãy thử lại hoặc nhập mã phân loại."
+  "jobCodeTextUnavailable": "Chưa thể tìm theo tên. Hãy thử lại hoặc nhập mã phân loại.",
+  "statusLoading": "Đang tải hướng dẫn…",
+  "statusLoadError": "Không thể tải hướng dẫn. Bạn vẫn có thể tìm văn bản gốc ở bên dưới."
 }

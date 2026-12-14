@@ -431,6 +431,7 @@
    * shows no 원문 확인 badge; a SUPPORTED cell the resolver cannot answer shows it. When the pick
    * leads to a further question, the cell state stands. */
   function chipState(state, bundle, status, pid, raw) {
+    if (bundle.picker_version === 1) return bundle.menu_states[status][pid];
     if (!raw) return raw;
     var probe;
     try { probe = nextStep({ interp: state.interp, answers: {}, procedure: pid, status: status, history: [], lang: state.lang }, bundle); } catch (e) { return raw; }
@@ -1914,13 +1915,54 @@
   }
 
   var api = { STR: STR, positiveQuery: positiveQuery, normalizeCode: normalizeCode, interpret: interpret, nextStep: nextStep, compose: compose, renderModel: renderModel, groupDocuments: groupDocuments, applicableOverlays: applicableOverlays, candidateEntries: candidateEntries, feesFor: feesFor, electronicServiceEligibility: electronicServiceEligibility, onlineReductionApplies: onlineReductionApplies, exemptionApplies: exemptionApplies, evidenceFor: evidenceFor, localPracticeFor: localPracticeFor, registryFor: registryFor, commonEntry: commonEntry, formLabel: formLabel, preparation: preparation, preparationLabel: preparationLabel, feeSummary: feeSummary, uniqueNotes: uniqueNotes, sameNote: sameNote, tierOverlays: tierOverlays, manualTitle: manualTitle, PROCEDURE_ORDER: PROCEDURE_ORDER, esc: esc, parentOf: parentOf, tr: tr, won: won };
+  // Read-only selection index. Reuse the full bundle if a deploy is stale,
+  // a table is incomplete or a required field is missing.
+  function readPicker(input, expectedHash) {
+    if (input?.picker_version !== 1 || !/^[a-f0-9]{64}$/.test(input.source_sha256) ||
+        (expectedHash && input.source_sha256 !== expectedHash) || input.guidance ||
+        !input.sources || !input.chapters || !input.families || !input.menu_states ||
+        !Array.isArray(input.procedures) || !Array.isArray(input.procedure_registry) ||
+        !Array.isArray(input.aliases) || !Array.isArray(input.programs) ||
+        !Array.isArray(input.procedure_sets) || !input.codes) return null;
+    var codes = Object.create(null);
+    var menuCount = 0;
+    for (var pair of Object.entries(input.codes)) {
+      var key = pair[0], row = pair[1];
+      if (!row || !Number.isInteger(row.procedures) || !row.temporal || !row.name_ko ||
+          !['status','substatus','scenario','program'].includes(row.kind) ||
+          !['active','legacy_holders_only','unverified','abolished'].includes(row.lifecycle)) return null;
+      var table = input.procedure_sets[row.procedures];
+      if (!table || typeof table !== 'object' || Array.isArray(table)) return null;
+      if (row.kind === 'status' || row.kind === 'substatus') {
+        if (!/^[A-H]-\d{1,2}(?:-[A-Z0-9]{1,6})?$/.test(key) ||
+            (row.kind === 'substatus' && input.codes[row.parent]?.kind !== 'status')) return null;
+        var states = input.menu_states[key];
+        if (!states || !Object.keys(states).length ||
+            !Object.entries(states).every(function (entry) {
+              return PROCEDURE_ORDER.includes(entry[0]) && Object.hasOwn(STR.ko.stateLabel, entry[1]);
+            })) return null;
+        menuCount++;
+        for (var pid of PROCEDURE_ORDER) {
+          var hint = table[pid];
+          if (hint && hint.s !== 'UNVERIFIED' && hint.s !== 'NOT_APPLICABLE' &&
+              typeof states[pid] !== 'string') return null;
+        }
+      }
+      codes[key] = Object.assign({}, row, {procedures:table});
+    }
+    if (!menuCount || menuCount !== Object.keys(input.menu_states).length) return null;
+    return Object.assign({}, input, {codes:codes});
+  }
+  api.readPicker = readPicker;
   api.applySchedules = applySchedules; api.nextScheduleAt = nextScheduleAt;
   root.VisableStatusGuidance = api;
 
   /* ------------------------------------------------------------------ DOM -- */
   if (typeof document === 'undefined') return;
 
-  var bundle = null, rawBundle = null, loadPromise = null, host = null, state = null, lastQuery = '';
+  var bundle = null, rawBundle = null, fullBundle = null, loadPromise = null;
+  var pickerPromise = null, notesPromise = null, revision = 0;
+  var host = null, state = null, lastQuery = '';
   // A page left open across a scheduled instant switches too: when the next instant is
   // less than 36 hours away, re-apply the schedule one second after it. Further-off
   // instants need no timer (the next page load applies them).
@@ -1928,7 +1970,9 @@
     var next = rawBundle ? nextScheduleAt(rawBundle, Date.now()) : null;
     if (next === null || next - Date.now() > 36 * 3600 * 1000) return;
     setTimeout(function () {
-      var lp = bundle && bundle.local_practice; bundle = displayBundle(rawBundle, Date.now()); if (lp) bundle.local_practice = lp;
+      var previous = fullBundle;
+      fullBundle = displayBundle(rawBundle, Date.now());
+      if (bundle === previous) bundle = fullBundle;
       watchSchedules();
     }, Math.max(next - Date.now(), 0) + 1000);
   }
@@ -1963,25 +2007,59 @@
     });
     return view;
   }
-  function load() {
-    if (bundle) return Promise.resolve(bundle);
-    if (loadPromise) return loadPromise;
-    loadPromise = Promise.all([
-      requestData('data/status-guidance-202609.json',false),
+  // Both views wait for local and edition annotations. Only reuse a complete
+  // response, so a temporary outage can recover on the next deliberate read.
+  function loadNotes() {
+    if (notesPromise) return notesPromise;
+    notesPromise = Promise.all([
       requestData('data/local-practice-202609.json',true),
       requestData('data/manual-updates/pending_revisions.json',true)
     ]).then(function (data) {
-      rawBundle = data[0];
-      if (data[1]) rawBundle.local_practice = data[1];
-      var hasNotices = root.VisableManualUpdates && root.VisableManualUpdates.validPending &&
-        root.VisableManualUpdates.validPending(data[2]);
-      if (hasNotices) rawBundle.manual_updates = data[2];
-      rawBundle.missingAnnotations = !data[1] || !hasNotices;
-      bundle = displayBundle(rawBundle, Date.now());
+      var notes = {};
+      if (data[0]) notes.local_practice = data[0];
+      if (root.VisableManualUpdates?.validPending?.(data[1])) notes.manual_updates = data[1];
+      notes.missingAnnotations = !notes.local_practice || !notes.manual_updates;
+      if (notes.missingAnnotations) notesPromise = null;
+      return notes;
+    });
+    return notesPromise;
+  }
+  function load() {
+    if (fullBundle) return Promise.resolve(fullBundle);
+    if (loadPromise) return loadPromise;
+    loadPromise = Promise.all([
+      requestData('data/status-guidance-202609.json',false),
+      loadNotes()
+    ]).then(function (data) {
+      if (!Array.isArray(data[0]?.guidance) || !data[0].guidance.length || data[0].picker_version)
+        throw new Error('Incomplete guidance');
+      rawBundle = Object.assign(data[0], data[1]);
+      fullBundle = displayBundle(rawBundle, Date.now());
       watchSchedules();
-      return bundle;
+      return fullBundle;
     }).catch(function (e) { loadPromise = null; throw e; });
     return loadPromise;
+  }
+  function loadPicker() {
+    if (!pickerPromise) {
+      pickerPromise = requestData('data/status-picker-202609.json',true).then(function (input) {
+        return readPicker(input, root.VisableCivicSearch?.suggestions?.sourceHash?.());
+      }).catch(function () { return null; });
+    }
+    return pickerPromise;
+  }
+  function loadFor(query) {
+    // All codes share a static URL. No code, query or answer is sent with it.
+    // Prose, a named task, or history pointing at a task always use full rules.
+    var input = String(query || '').trim().normalize('NFKC');
+    if (fullBundle || history.state?.sgDetail ||
+        !/^[A-H][0-9A-Z\s‐‑‒–—−－-]{1,12}$/i.test(input) || !/\d/.test(input)) return load();
+    return Promise.all([loadPicker(),loadNotes()]).then(function (data) {
+      var picker = data[0];
+      var code = picker && normalizeCode(input,picker.codes);
+      if (typeof code !== 'string' || !picker.menu_states[code]) return load();
+      return fullBundle || displayBundle(Object.assign({},picker,data[1]),Date.now());
+    });
   }
   // A picker can present public labels without reading the manual bundle
   // a second time or trying to decide which changes are permitted.
@@ -2000,7 +2078,7 @@
       });
     });
   };
-  api.prepare = function () { load().catch(function () { /* show the existing failure view on demand */ }); };
+  api.prepare = function (query) { loadFor(query).catch(function () { /* show the existing failure view on demand */ }); };
   function ensureHost() {
     if (host && host.isConnected) return host;
     host = document.getElementById('statusGuidance');
@@ -2193,11 +2271,46 @@
     });
   }
 
+  function needsRules() {
+    if (bundle?.picker_version !== 1) return false;
+    var code = effectiveStatus(state);
+    return !!effectiveProcedure(state) || !code || !bundle.menu_states[code] ||
+      !!state.interp.isQuestion || !!state.quick;
+  }
+  // Preserve the user's selection for retry and same-query Back/Forward.
+  // A newer query, history move or landing reset owns the screen immediately.
+  function openRules(h, focusTarget) {
+    if (state.waiting) {
+      if (h.lang !== document.documentElement.lang) showRequest(h,false);
+      return;
+    }
+    if (state.failed) { showRequest(h,true); return; }
+    var request = ++revision;
+    state.waiting = true;
+    saveState();
+    showRequest(h,false);
+    load().then(function (current) {
+      if (request !== revision) return;
+      bundle = current;
+      state.waiting = false;
+      state.interp = interpret(state.query,bundle);
+      render(focusTarget && document.activeElement === document.body ? focusTarget : false);
+    }).catch(function () {
+      if (request !== revision) return;
+      state.waiting = false;
+      state.failed = true;
+      showRequest(h,true);
+    });
+  }
   function render(focusTarget) {
     var h = ensureHost();
     if (!state) { h.innerHTML = ''; return; }
     state.lang = lang();
+    if (needsRules()) { openRules(h,focusTarget); return; }
     var step = nextStep(state, bundle);
+    if (bundle.picker_version === 1 && step.dimension !== '__procedure') {
+      openRules(h,focusTarget); return;
+    }
     var choices = root.VisableSearchChoices;
     var out = renderModel(step, state, bundle, step.kind === 'no-status' && root.VisableCivicSearch?.hasToolTitle?.(state.query), choices);
     // The result page's document heading: the legacy hero h1 is hidden once a search runs,
@@ -2336,18 +2449,59 @@
     var proc = model.procedure ? procedureMeta(bundle, model.procedure) : null;
     return { status: model.status || null, procedure: model.procedure || null, chapters: chapters, anchors: anchors, domain: proc ? (proc.domain === 'visa' ? 'visa_issuance' : 'stay') : null };
   }
+  function showRequest(h, failed) {
+    var locale = document.documentElement.lang || lang();
+    var rtl = document.documentElement.dir === 'rtl';
+    var activeBack = h.querySelector('[data-sg-action="back"]:focus');
+    function label(key, fallback) {
+      var value = root.tx?.(key);
+      return value && value !== key ? value : tr(lang(), fallback);
+    }
+    // Show only a selected public code and task, never echo a draft query.
+    var status = state && effectiveStatus(state);
+    var procedure = state && effectiveProcedure(state);
+    var task = status && procedure && procedureMeta(bundle,procedure);
+    var heading = label('statusSearchTitle','answerTitle');
+    var back = '';
+    if (task) {
+      var name = root.VisableSearchChoices?.title({status:status,procedure:procedure}) || LL(lang(),task);
+      if (state.history.length) {
+        back = '<button type="button" class="sg-link sg-return" data-sg-action="back">' +
+          esc(root.VisableJourneyText?.().back || tr(lang(),'back')) + '</button>';
+      }
+    }
+    h.lang = locale;
+    h.dir = rtl ? 'rtl' : 'ltr';
+    h.removeAttribute('data-sg-kind');
+    h.removeAttribute('data-sg-quick');
+    var retry = failed ? '<button type="button" class="sg-btn" data-sg-action="retry">' +
+      esc(label('retryButton','retry')) + '</button>' : '';
+    h.innerHTML = '<div class="sg-request">' + back +
+      '<h1 id="sgHeading" class="' + (task ? 'sg-task-name' : 'sg-sr') + '">' +
+      (task ? '<bdi dir="ltr">' + esc(status) + '</bdi> · ' + esc(name) : esc(heading)) +
+      '</h1><div class="' + (failed ? 'sg-failed' : 'sg-load') + '"><p role="status">' +
+      esc(failed ? label('statusLoadError','failed') : label('statusLoading','loading')) + '</p>' +
+      retry + '</div></div>';
+    h.setAttribute('aria-busy', String(!failed));
+    document.body.setAttribute('data-sg-state', failed ? 'failed' : 'loading');
+    if (activeBack) h.querySelector('[data-sg-action="back"]')?.focus({preventScroll:true});
+    // Lower choices can be a screen or more down the page. Restore their
+    // position on Back, not while reading the loading or failure message.
+    if (task && !failed && document.activeElement === document.body && h.getBoundingClientRect().top < 0)
+      window.scrollTo({top:0,behavior:'instant'});
+    if (failed) document.dispatchEvent(new CustomEvent('visable:guidance-unavailable'));
+  }
   function start(query, focusResult) {
+    var request = ++revision;
+    state = null;
     query = String(query || '').trim();
-    if (!query) { lastQuery = ''; state = null; if (host) host.innerHTML = ''; return; }
+    if (!query) { lastQuery = ''; if (host) host.innerHTML = ''; return; }
     var h = ensureHost();
     lastQuery = query;
-    h.innerHTML = '<p class="sg-load" role="status">' + esc(tr(lang(), 'loading')) + '</p>';
-    // UX-10: the result region reports busy only while the answer is loading,
-    // and clears it on failure too (a stuck aria-busy keeps a screen reader waiting).
-    h.setAttribute('aria-busy', 'true');
-    document.body.setAttribute('data-sg-state', 'loading');
-    load().then(function () {
-      if (lastQuery !== query) return;
+    showRequest(h,false);
+    loadFor(query).then(function (current) {
+      if (request !== revision) return;
+      bundle = current;
       var interp = interpret(query, bundle);
       var saved = restoreState(query);
       state = { query: query, interp: interp, answers: saved ? saved.answers : {}, procedure: saved ? saved.procedure : null, status: saved ? saved.status : null, history: saved ? (saved.history || []) : [], variant: saved ? saved.variant : null, office: saved ? saved.office : null, fullOpen: saved ? !!saved.fullOpen : false, askStatus: saved ? !!saved.askStatus : false, editing: false, lang: lang() };
@@ -2359,12 +2513,7 @@
       // Do not steal focus from a newer edit while the bundle was loading.
       render(focusResult && document.activeElement === document.body ? 'entry' : false);
     }).catch(function () {
-      if (lastQuery !== query) return;
-      h.innerHTML = '<div class="sg-failed" role="status"><p>' + esc(tr(lang(), 'failed')) + '</p><button type="button" class="sg-btn" data-sg-action="retry">' + esc(tr(lang(), 'retry')) + '</button></div>';
-      // Only when the structured layer cannot load does the legacy list come back as the fallback.
-      h.setAttribute('aria-busy', 'false');
-      document.body.setAttribute('data-sg-state', 'failed');
-      document.dispatchEvent(new CustomEvent('visable:guidance-unavailable'));
+      if (request === revision) showRequest(h,true);
     });
   }
   function submitSearch(value) {
@@ -2426,12 +2575,16 @@
     var lead = statusReturn(card) || card;
     lead.scrollIntoView({ block:'start', behavior:'instant' });
   }
-  function currentModel() { if (!state || !bundle) return null; var step = nextStep(state, bundle); return { step: step, model: compose(step, state, bundle) }; }
+  function currentModel() { if (!state || !bundle || needsRules()) return null; var step = nextStep(state, bundle); return { step: step, model: compose(step, state, bundle) }; }
   document.addEventListener('click', function (event) {
     var btn = event.target.closest('[data-sg-action]');
     if (!btn || !host || !host.contains(btn)) return;
     var action = btn.getAttribute('data-sg-action');
-    if (action === 'retry') { start(lastQuery); return; }
+    if (action === 'retry') {
+      if (state?.failed) { state.failed = false; openRules(host,true); }
+      else start(lastQuery);
+      return;
+    }
     if (!state) return;
     if (action === 'answer') {
       var dim = btn.getAttribute('data-sg-dim'); var val = btn.getAttribute('data-sg-value');
@@ -2452,6 +2605,11 @@
       else if (dim === '__status2') { if (val !== 'unsure') state.status = val; else state.answers.__status = 'unsure'; }
       else { delete state.answers['__suggest_' + dim]; state.answers[dim] = val; if (dim === 'current_status') delete state.answers.__ask_current_status; }
       render(true); return;
+    }
+    if (action === 'back' && (state.waiting || state.failed)) {
+      ++revision;
+      state.waiting = false;
+      state.failed = false;
     }
     if (action === 'back' && history.state?.sgDetail && state.history.length === 1) { history.back(); return; }
     if (action === 'back') { var prev = state.history.pop(); if (prev) { state.answers = prev.answers; state.procedure = prev.procedure; state.status = prev.status; state.variant = prev.variant || null; state.askStatus = !!prev.askStatus; } render(true); return; }
@@ -2588,7 +2746,7 @@
     }
     start(q, event.detail?.focusResult === true);
   });
-  document.addEventListener('paradiso:landing-reset', function () { state = null; lastQuery = ''; if (host) host.innerHTML = ''; document.body.removeAttribute('data-sg-kind'); document.body.removeAttribute('data-sg-legacy'); document.body.removeAttribute('data-sg-state'); document.body.removeAttribute('data-legacy-card'); });
+  document.addEventListener('paradiso:landing-reset', function () { ++revision; state = null; lastQuery = ''; if (host) host.innerHTML = ''; document.body.removeAttribute('data-sg-kind'); document.body.removeAttribute('data-sg-legacy'); document.body.removeAttribute('data-sg-state'); document.body.removeAttribute('data-legacy-card'); });
   window.addEventListener('popstate', function (event) {
     if (event.visablePanelOnly) return;
     // The shared router owns a changed query. It does not re-render the
@@ -2603,7 +2761,7 @@
       // The static bookmark shell already contains the query. Fetch in
       // parallel, then let initUI publish the canonical query and evidence
       // together. It may fail and wait for a manual retry.
-      if (typeof dataReady !== 'undefined' && !dataReady) api.prepare();
+      if (typeof dataReady !== 'undefined' && !dataReady) api.prepare(q0.value);
       else start(q0.value);
     }
   }

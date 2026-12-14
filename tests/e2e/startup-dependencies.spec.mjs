@@ -183,6 +183,8 @@ test('Back cancels the visible loading state and a late answer cannot reopen the
 test('loading the guide reserves the result slot and keeps lower links from shifting into a tap', async ({
   page,
 }) => {
+  // Exercise the full fallback even when an exact-code picker is available.
+  await page.route('**/data/status-picker-202609.json', (r) => r.abort());
   const release = await hold(page, '**/data/status-guidance-202609.json');
   try {
     await page.goto('/index.html?lang=ko');

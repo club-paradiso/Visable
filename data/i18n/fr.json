@@ -2049,5 +2049,7 @@
     "F-3.regional": "Famille accompagnante, programmes régionaux",
     "F-3.top_tier": "Famille de candidats et talents prometteurs Top-Tier"
   },
-  "jobCodeTextUnavailable": "La recherche par nom est indisponible. Réessayez ou saisissez un code de classification."
+  "jobCodeTextUnavailable": "La recherche par nom est indisponible. Réessayez ou saisissez un code de classification.",
+  "statusLoading": "Chargement du guide…",
+  "statusLoadError": "Le guide n’a pas pu être chargé. Vous pouvez toujours rechercher les textes originaux ci-dessous."
 }
