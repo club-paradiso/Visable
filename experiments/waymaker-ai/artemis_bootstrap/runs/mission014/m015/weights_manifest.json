@@ -1,0 +1,66 @@
+{
+ "schema_version": "waymaker-artemis-weights-manifest/1.0",
+ "run_id": "smoke-m015-gemma4-20",
+ "model_key": "gemma4_e4b",
+ "finished": true,
+ "steps": 20,
+ "checkpoint": "step-15",
+ "adapter_sha256": "92fb061b0fc02d606e729009dddf20f84abe9fa775d41a6df24654515091b700",
+ "adapter_sha256_matches_run_record": true,
+ "tar": {
+  "name": "smoke-m015-gemma4-20.tar",
+  "size": 145633280,
+  "sha256": "49a1fc9ade3b30cf229d33ed4ede6e674ad3c7beb4ac71b723d84a1b646f51c5"
+ },
+ "files": [
+  {
+   "path": "MODEL_CARD.md",
+   "size": 1538,
+   "sha256": "d6faec3357e0271cbd7735084cbdc98087d78354bfbed40ac4bdd968ebaa3493"
+  },
+  {
+   "path": "adapter/README.md",
+   "size": 5196,
+   "sha256": "567bf35ec4f291bcefa04debd9a7a16d092fff9306f68f4c5a5d982bdfef08d7"
+  },
+  {
+   "path": "adapter/adapter_config.json",
+   "size": 8316,
+   "sha256": "640fb910b78118dfb00f06a6781a8ceae4d9b58c37700abd17ce8780d2ea69a7"
+  },
+  {
+   "path": "adapter/adapter_model.safetensors",
+   "size": 36346288,
+   "sha256": "2bfcf4fd23390f6d2a7dc382395cfa4dcadf09dfb5bb5b27e01e150087def9b7"
+  },
+  {
+   "path": "checkpoints/step-15/adapter_state.pt",
+   "size": 36406723,
+   "sha256": "8afdb0a78764c61ebbb5b1bd6f33552c205fab02ebe3e0b0e58c5b81b9d23edd"
+  },
+  {
+   "path": "checkpoints/step-15/trainer_state.pt",
+   "size": 72848907,
+   "sha256": "cc7b80a6ff9c87028fd3b263f39e1951e5b51f38022b36d291d2403f5a51b46e"
+  },
+  {
+   "path": "run_record.json",
+   "size": 4412,
+   "sha256": "0cbecf9035b0ecc66ebc962bd39a78222f58a4d53a2c2e488405c4bca5aa907e"
+  },
+  {
+   "path": "train_log.jsonl",
+   "size": 426,
+   "sha256": "ad99ea05e67142f4347f6eb8673399ae74533ee754e82c30567c14f73b1e9bfd"
+  }
+ ],
+ "base_model_included": false,
+ "stored_at": "~/dev/artemis-weights/gemma4_e4b/smoke-m015-gemma4-20 (outside git, read-only)",
+ "session": "single Colab free T4 session, code commit 636b6ae40d12511e7826624feedc8127f89e79c2, dataset contract_v18_m015",
+ "transfer_bundle": {
+  "name": "bundle_adapter.tar",
+  "size": 145643520,
+  "sha256": "dd694374d6909443ea96ca436cf8b8baf876d6c0bea24a1c575ad19424592efa",
+  "received_sha256_matches_runtime_print": true
+ }
+}
