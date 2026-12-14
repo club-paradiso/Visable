@@ -22,6 +22,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import procedureNames from '../src/search/procedure-names.mjs';
+
+globalThis.VisableProcedureNames = procedureNames;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bundle = JSON.parse(readFileSync(join(ROOT, 'data/status-guidance-202609.json'), 'utf8'));
 bundle.local_practice = JSON.parse(readFileSync(join(ROOT, 'data/local-practice-202609.json'), 'utf8'));

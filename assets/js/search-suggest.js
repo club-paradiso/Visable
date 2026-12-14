@@ -24,7 +24,7 @@
  *   1010 a whole localized tool title (including the E-7 guide title)
  *    860+ a tool named outright (no status/procedure in the query; +strength of the match)
  *    760+ a tool next to a procedure typed without a code ("체류기간 만료 알림")
- *    800/750 a procedure on its own (status-independent / status needed)
+ *    800/750 a named or status-independent procedure / a status still needed
  *    650 a status reached through an alias         600 code × likely procedure
  *    500 subcodes / codes continuing the typed prefix
  *    450 alias candidates       400 name matches       300+ tools alongside a code
@@ -466,7 +466,15 @@
       var whole = !!codeOnly && !procedure;
       var isSub = index.codes[primary.code] && index.codes[primary.code].kind === 'substatus';
       var score = primary.fromAlias ? 650 : (whole ? (isSub ? 990 : 1000) : 950);
-      if (procedure) comboRow(primary.code, procedure, 900, 'strong');
+      if (procedure) {
+        comboRow(primary.code, procedure, 900, 'strong');
+        // Never fabricate a code × procedure pair when the index has no
+        // state for it. Keep a clearly labelled general route available.
+        if (!index.codes[primary.code]?.procedures?.[procedure] && !primary.fromAlias) {
+          var independent = ['STATUS_INDEPENDENT','STATUS_OPTIONAL'].includes(H.registry[procedure]);
+          procedureRow(procedure, independent ? 800 : 650, 'general');
+        }
+      }
       statusRow(primary.code, procedure ? 700 : score, primary.fromAlias ? 'alias' : (whole ? 'exact' : 'code'));
       if (I.transitionFrom) statusRow(I.transitionFrom, 690, 'code');
       if (!procedure && !(I.unknownCodes || []).length) likelyProcedures(primary.code, 3).forEach(function (pid, i) { comboRow(primary.code, pid, 600 - i, 'likely'); });
@@ -511,7 +519,7 @@
     if (!primary) {
       if (procedure) {
         var reg = H.registry[procedure];
-        procedureRow(procedure, reg === 'STATUS_INDEPENDENT' || reg === 'STATUS_OPTIONAL' ? 800 : 750, 'procedure');
+        procedureRow(procedure, I.route?.namedProcedure || reg === 'STATUS_INDEPENDENT' || reg === 'STATUS_OPTIONAL' ? 800 : 750, 'procedure');
       }
       (I.procedureCandidates || []).forEach(function (pid, i) { if (pid !== procedure) procedureRow(pid, 700 - i, 'procedure_candidate'); });
       // alias groups (유학 → D-2 / D-4): each candidate, and with the procedure when one is typed
@@ -557,7 +565,12 @@
     var bandTool = primary ? 300 : ((procedure || (I.aliasCandidates || []).length) ? 760 : 860);
     var question = I.isQuestion || q.length >= 24;
     matchTools(q, index).forEach(function (hit) {
-      var item = toolRow(hit, hit.exactTitle ? 1010 : bandTool + hit.strength);
+      // "Aufenthalt" and "lưu trú" also mean simply "stay". Inside a
+      // procedure they are not a request to launch the personal workspace.
+      var genericStay = procedure && hit.tool.id === 'prepare' &&
+        hit.words.every(function (word) { return /^(aufenthalt|luu tru|izin tinggal)$/.test(fold(word)); });
+      var score = (genericStay && !primary ? 600 : bandTool) + hit.strength;
+      var item = toolRow(hit, hit.exactTitle ? 1010 : score);
       if (item.tool === 'waymaker' && question && !hit.exactTitle) item.ask = true;
       add(item);
     });

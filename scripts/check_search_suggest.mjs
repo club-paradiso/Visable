@@ -21,10 +21,13 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { buildIndex, serialize, OUT } from './build_search_suggest_index.mjs';
+import { buildIndex, buildNames, NAMES, serialize, OUT } from './build_search_suggest_index.mjs';
 import { JSDOM } from 'jsdom';
 import { loadCivic } from './build_landing_shell.mjs';
 
+import procedureNames from '../src/search/procedure-names.mjs';
+
+globalThis.VisableProcedureNames = procedureNames;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bundle = JSON.parse(readFileSync(join(ROOT, 'data/status-guidance-202609.json'), 'utf8'));
 const indexText = readFileSync(join(ROOT, OUT), 'utf8');
@@ -43,6 +46,7 @@ const top = (q, lang) => run(q, lang).items[0] || null;
 const show = (r) => r.items.map((i) => `${i.kind}:${i.label || i.labelKey}`).join(' | ');
 
 /* 1. derived index ------------------------------------------------------- */
+check('localized procedure names are current', () => assert(readFileSync(join(ROOT, NAMES), 'utf8') === buildNames(), 'run: node scripts/build_search_suggest_index.mjs'));
 check('index is current with the guidance bundle', () => assert(indexText === serialize(buildIndex()), `run: node scripts/build_search_suggest_index.mjs`));
 check('index carries no UNVERIFIED procedure state', () => {
   for (const [code, c] of Object.entries(index.codes)) for (const [pid, st] of Object.entries(c.procedures)) assert(st.s !== 'UNVERIFIED', `${code}/${pid}`);

@@ -11,7 +11,9 @@
  *   4. typing without tones/accents (vi, fr, es, de, tr) and Arabic without
  *      hamza reads the same as the full spelling;
  *   5. Traditional Chinese (zh-TW) reads like Simplified (via ParadisoZhT);
- *   6. folding never changes a Korean or English query.
+ *   6. folding never changes a Korean or English query;
+ *   7. an exact displayed procedure or example retains its intended task
+ *      and does not assign an unrequested immigration status.
  *
  *   node scripts/check_search_multilingual.mjs
  * ----------------------------------------------------------------------------
@@ -20,6 +22,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import procedureNames from '../src/search/procedure-names.mjs';
+
+globalThis.VisableProcedureNames = procedureNames;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 new Function('window', read('assets/js/zh-traditional.js'))(globalThis);
@@ -113,6 +118,117 @@ for (const locale of locales) {
     });
   }
 }
+
+// Editors can change a translation without touching routing. A name read
+// back into the search field must keep its procedure and any explicit code.
+const tasks = [
+  ['exF6Extension', 'extension', 'F-6'], ['exRegistration', 'registration'],
+  ['exAddress', 'residence_report'], ['exE7Workplace', 'workplace_change', 'E-7'],
+  ['prepExtension', 'extension'], ['lostCard', 'card_reissue'],
+  ['changePassport', 'registration_info_report'], ['partTime', 'part_time_work', 'D-2'],
+  ['changeStatus', 'status_change', 'D-2'], ['changeStatus', 'status_change', 'D-10'],
+  ['exRegistration', 'registration', 'F-6'],
+  ...['D-2','D-4','D-10','F-2','F-4','E-7'].map((code) => ['prepExtension', 'extension', code])
+];
+for (const locale of locales) {
+  const pack = JSON.parse(read('data/i18n/' + (locale === 'zh-TW' ? 'zh-CN' : locale) + '.json')).civic;
+  for (const [key, task, code] of tasks) {
+    const label = locale === 'zh-TW' ? globalThis.ParadisoZhT.convert(pack[key]) : pack[key];
+    const q = code && !label.includes(code) ? code + ' · ' + label : label;
+    check(locale + ' ' + q + ' → ' + task, () => {
+      const interpreted = SG.interpret(q, bundle);
+      assert(interpreted.procedure === task, 'read as ' + interpreted.procedure);
+      assert(interpreted.codes.map(c => c.code).join() === (code || ''), 'different code');
+      const first = run(q).items[0];
+      assert(first?.procedure === task && first.code === code, 'suggested ' + show(run(q)));
+      if (!code && task === 'extension') assert(interpreted.route.needs.includes('status'), 'ask for status');
+    });
+  }
+}
+check('a partial phrase, a different document or two roles cannot be collapsed to a single explicit task', () => {
+  for (const q of ['外国人登录证', '外国人登録証', '登録', 'Rehistro', 'Yabancı', 'registrasi orang asing?', 'Заміна паспорта']) {
+    if (q === 'registrasi orang asing?') assert(procOf(q) === 'registration', 'full name with punctuation');
+    else assert(procOf(q) !== 'registration', q);
+  }
+  for (const q of ['D-2 vs D-10 · Teilzeitarbeit', 'E-7-999 · Arbeitsplatzwechsel', 'pas de changement d’employeur',
+    'không đăng ký người nước ngoài', 'visa expiration', 'report passport loss']) {
+    assert(R.route(q, bundle).procedureWhy !== 'explicit_procedure_name', q);
+  }
+  assert(R.route('Заміна загубленої картки іноземця', bundle).conditions.reissue_reason === 'lost', 'loss reason');
+  assert(procOf('Заміна паспорта') !== 'card_reissue', 'passport is not a registration card');
+  for (const q of ['Lưu trú', 'Aufenthalt']) assert(run(q).items[0]?.tool === 'prepare', q);
+});
+
+for (const [id, titles] of Object.entries(procedureNames)) {
+  for (const title of titles) {
+    check(id + ' exact name ' + title, () => {
+      const parsed = SG.interpret(title, bundle);
+      assert(parsed.procedure === id && parsed.codes.length === 0, 'unexpected intent or assumed code');
+      const first = run(title).items[0];
+      assert(first?.procedure === id && !first.code, 'suggested ' + show(run(title)));
+    });
+  }
+}
+
+// Cross-check the display order independently of the production mapper.
+const ordered = ['visa_issuance','visa_issuance_confirmation','status_change','extension','status_grant',
+  'registration','activities_outside_status','workplace_change','reentry','part_time_work'];
+const other = {matchAddress:'residence_report',matchCard:'card_reissue',matchChanges:'registration_info_report',
+  matchWork:'workplace_report',matchDigital:'electronic_visa',matchProgram:'program_condition_change'};
+for (const locale of locales) {
+  const pack = JSON.parse(read('data/i18n/' + (locale === 'zh-TW' ? 'zh-CN' : locale) + '.json'));
+  const pairs = ordered.map((id,i) => [id, pack.procedureLabels[i]])
+    .concat(Object.entries(other).map(([key,id]) => [id, pack[key]]));
+  for (const [id,label] of pairs) {
+    const name = locale === 'zh-TW' ? globalThis.ParadisoZhT.convert(label) : label;
+    check(locale + ' procedure name ' + name, () => {
+      const code = id === 'workplace_report' ? 'E-6' : 'D-2';
+      assert(index.codes[code].procedures[id], 'missing test pair in the index');
+      for (const query of [name, code + ' ' + name]) {
+        const read = SG.interpret(query, bundle);
+        const result = run(query);
+        const first = result.items[0];
+        const expected = query === name ? undefined : code;
+        assert(read.procedure === id && read.codes[0]?.code === expected, 'mapped to ' + read.procedure);
+        assert(first?.procedure === id && first.code === expected, 'suggested ' + show(result));
+        const state = expected && index.codes[code].procedures[id];
+        if (state?.s === 'NOT_APPLICABLE')
+          assert(first.sub.some(t => t.key === 'stateNotApplicable'), 'lost restriction');
+      }
+      const q = 'F-6 ' + name;
+      const full = SG.interpret(q,bundle);
+      assert(full.procedure === id && full.codes[0]?.code === 'F-6', 'lost typed status');
+      if (!index.codes['F-6'].procedures[id]) {
+        const rows = run(q).items;
+        assert(!rows.some(r => r.kind === 'status_procedure'), 'unsupported combination offered');
+        assert(rows.some(r => r.kind === 'status' && r.code === 'F-6'), 'missing typed code');
+        assert(rows.some(r => r.kind === 'procedure' && r.procedure === id && !r.code), 'missing general procedure');
+      }
+    });
+  }
+}
+check('recognizing names does not transfer the passport change condition or conflate employer procedures', () => {
+  for (const locale of locales) {
+    const pack = JSON.parse(read('data/i18n/' + (locale === 'zh-TW' ? 'zh-CN' : locale) + '.json'));
+    const change = R.route(pack.matchChanges,bundle);
+    assert(!change.conditions.change_kind, locale + ' generic registration details assumed a change kind');
+    assert(R.route(pack.civic.changePassport,bundle).conditions.change_kind === 'passport', locale + ' passport');
+  }
+  assert(procOf('근무처 변경 신고') === 'workplace_change', 'workplace change');
+  assert(procOf('근무처 신고') === 'workplace_report', 'workplace reporting');
+  assert(procOf('Report a change of workplace') === 'workplace_change', 'a change');
+});
+
+check('accented words are not permanent resident or employment permit abbreviations', () => {
+  for (const query of ['Prórroga', 'PRÓRROGA', 'Prüfung', 'préparer mes documents', 'après', 'prêt', 'PR\u0301', 'PR2', 'próximo', 'EPSą', 'éEPS', 'EPS12']) {
+    const read = SG.interpret(query, bundle);
+    assert(!read.codes.length, query + ' assigned ' + read.codes[0]?.code);
+    assert(!run(query).items.some(i => i.match === 'alias' && (i.code === 'F-5' || i.code === 'E-9')), query);
+  }
+  for (const [q,code] of [['PR','F-5'],['PR 신청','F-5'],['PR을','F-5'],['EPS','E-9'],['EPS연장','E-9'],['EPS-TOPIK','E-9']]) {
+    assert(SG.interpret(q,bundle).codes[0]?.code === code, 'lost ' + q);
+  }
+});
 
 /* folding is invisible for Korean and English */
 check('fold leaves Korean and plain English unchanged', () => {

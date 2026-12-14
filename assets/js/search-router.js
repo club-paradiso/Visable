@@ -34,7 +34,7 @@
     card: ['외국인등록증', '등록증', '거소증', '영주증', 'arc', 'residence card', 'registration card', 'alien card', 'alien registration', 'foreigner card', 'id card', '外国人登录证', '登录证', '居留卡', '外国人居留证', 'thẻ cư trú', 'thẻ người nước ngoài', 'thẻ arc', 'kartu tinggal', 'kartu registrasi orang asing', 'kartu arc', 'بطاقة الإقامة', 'بطاقة تسجيل الأجانب', 'بطاقة أجنبي', 'بطاقة الهوية', 'بطاقة arc', '外国人登録証', '登録証', '在留カード'],
     registration_info: ['외국인등록사항', '등록사항', 'registration information', 'registered information', 'registration details', '登录事项', '外国人登录事项', 'thông tin đăng ký người nước ngoài', 'informasi registrasi', 'بيانات تسجيل الأجانب', 'معلومات التسجيل', 'تفاصيل التسجيل', '登録事項', '外国人登録事項'],
     passport: ['여권', 'passport', '护照', '護照', 'hộ chiếu', 'paspor', 'جواز السفر', 'جواز سفر', 'パスポート', '旅券'],
-    address: ['주소', '체류지', '거주지', '이사', '전입', 'address', 'moved', 'moving', 'new place', 'relocat', '地址', '居住地', '搬家', '迁入', 'địa chỉ', 'chuyển nhà', 'nơi cư trú', 'alamat', 'tempat tinggal', 'pindah rumah', 'عنوان', 'مكان الإقامة', 'تغيير السكن', 'نقل سكن', '住所', '居住地', '引越し', '引っ越し'],
+    address: ['주소', '체류지', '거주지', '이사', '전입', 'address', 'moved', 'moving', 'new place', 'relocat', '地址', '住址', '居住地', '搬家', '迁入', 'địa chỉ', 'chuyển nhà', 'nơi cư trú', 'alamat', 'tempat tinggal', 'pindah rumah', 'عنوان', 'مكان الإقامة', 'تغيير السكن', 'نقل سكن', '住所', '居住地', '引越し', '引っ越し'],
     school: ['학교', '전학', '소속기관', '소속 기관', 'school', 'university', 'institution', '学校', '大学', '机构', 'trường học', 'đại học', 'cơ quan', 'sekolah', 'universitas', 'lembaga', 'جامعة', 'مدرسة', 'مؤسسة تعليمية'],
     name: ['이름', '성명', '개명', '국적 변경', '국적이 바뀌', '생년월일', 'my name', 'nationality change', 'date of birth', '姓名', '改名', '国籍变更', 'họ tên', 'đổi tên', 'thay đổi quốc tịch', 'nama', 'ganti nama', 'perubahan kewarganegaraan', 'اسم', 'تغيير الاسم', 'تغيير الجنسية', 'تاريخ الميلاد', '氏名', '改名', '国籍変更'],
     residence_proof: ['체류지입증', '체류지 입증', '체류지 증명', '체류지서류', '체류지 서류', '거주 증명', '주거 증명', '임대차', '숙소제공', 'proof of residence', 'lease', 'housing proof', 'proof of address', '滞留地证明', '居住证明', '租房合同', '租赁合同', 'chứng minh nơi cư trú', 'hợp đồng thuê nhà', 'bukti tempat tinggal', 'surat sewa rumah', 'إثبات الإقامة', 'عقد إيجار', 'عقد سكن', 'إثبات السكن', '滞在地立証書類', '賃貸借契約書', '居住証明'],
@@ -113,7 +113,7 @@
   // ru · fr · es · de · tr · uk · tl. Search vocabulary only (how people name a card, a move, an
   // extension); the procedures, documents and sources stay those of the bundle.
   var MORE_OBJECTS = {
-    card: ['вид на жительство', 'карта иностранца', 'карточка иностранца', 'регистрационная карта', 'посвідка на проживання', 'картка іноземця', 'реєстраційна картка', 'carte de séjour', 'titre de séjour', "carte d'étranger", "carte d'enregistrement", 'tarjeta de residencia', 'tarjeta de extranjero', 'tarjeta de registro', 'aufenthaltskarte', 'aufenthaltstitel', 'ausländerausweis', 'registrierungskarte', 'ikamet kartı', 'oturma kartı', 'yabancı kartı', 'kayıt kartı', 'kard ng paninirahan', 'arc card'],
+    card: ['вид на жительство', 'карта иностранца', 'карточка иностранца', 'регистрационная карта', 'посвідка на проживання', 'картка іноземця', 'картки іноземця', 'реєстраційна картка', 'carte de séjour', 'titre de séjour', "carte d'étranger", "carte d'enregistrement", 'tarjeta de residencia', 'tarjeta de extranjero', 'tarjeta de registro', 'aufenthaltskarte', 'aufenthaltstitel', 'ausländerausweis', 'registrierungskarte', 'ikamet kartı', 'oturma kartı', 'yabancı kartı', 'kayıt kartı', 'kard ng paninirahan', 'arc card'],
     registration_info: ['регистрационные данные', 'данные регистрации', 'реєстраційні дані', "informations d'enregistrement", "données d'enregistrement", 'datos de registro', 'registrierungsdaten', 'meldedaten', 'kayıt bilgileri', 'impormasyon sa rehistro'],
     passport: ['паспорт', 'passeport', 'pasaporte', 'reisepass', 'pasaport'],
     address: ['адрес', 'место жительства', 'адреса', 'місце проживання', 'adresse', 'dirección', 'domicilio', 'wohnort', 'wohnsitz', 'adres', 'tirahan'],
@@ -122,10 +122,10 @@
     residence_proof: ['договор аренды', 'подтверждение места жительства', 'договір оренди', 'підтвердження місця проживання', 'contrat de location', 'justificatif de domicile', "attestation d'hébergement", 'contrato de alquiler', 'contrato de arrendamiento', 'comprobante de domicilio', 'mietvertrag', 'wohnungsgeberbestätigung', 'wohnsitznachweis', 'kira sözleşmesi', 'ikamet belgesi', 'kontrata ng upa', 'patunay ng tirahan']
   };
   var MORE_ACTIONS = {
-    reissue: ['перевыпуск', 'повторная выдача', 'потерял', 'потеряла', 'утерян', 'утеря', 'повреждён', 'поврежден', 'восстановить карт', 'повторна видача', 'перевипуск', 'загубив', 'загубила', 'втрачен', 'пошкоджен', 'perdu', 'perdue', 'perte', 'duplicata', 'remplacement', 'endommagé', 'endommagée', 'volé', 'volée', 'perdí', 'pérdida', 'extravío', 'reposición', 'duplicado', 'dañada', 'dañado', 'robada', 'robado', 'verloren', 'verlust', 'neuausstellung', 'ersatzkarte', 'beschädigt', 'gestohlen', 'kaybettim', 'kayboldu', 'kayıp', 'hasarlı', 'çalındı', 'nawala', 'nawawala', 'nasira', 'napinsala', 'kapalit'],
+    reissue: ['перевыпуск', 'повторная выдача', 'потерял', 'потеряла', 'утерян', 'утеря', 'повреждён', 'поврежден', 'восстановить карт', 'повторна видача', 'перевипуск', 'загубив', 'загубила', 'загубленої', 'втрачен', 'пошкоджен', 'perdu', 'perdue', 'perte', 'duplicata', 'remplacement', 'endommagé', 'endommagée', 'volé', 'volée', 'perdí', 'pérdida', 'extravío', 'reposición', 'duplicado', 'dañada', 'dañado', 'robada', 'robado', 'verloren', 'verlust', 'neuausstellung', 'ersatzkarte', 'beschädigt', 'gestohlen', 'kaybettim', 'kayboldu', 'kayıp', 'hasarlı', 'çalındı', 'nawala', 'nawawala', 'nasira', 'napinsala', 'kapalit'],
     register: ['регистрация иностранца', 'зарегистрироваться', 'первичная регистрация', 'получить карту', 'реєстрація іноземця', 'зареєструватися', 'отримати картку', 'enregistrement des étrangers', "s'enregistrer", 'première carte', 'obtenir une carte', 'registro de extranjeros', 'registrarme', 'registrarse', 'primera tarjeta', 'obtener la tarjeta', 'ausländerregistrierung', 'registrieren', 'erste karte', 'yabancı kaydı', 'kayıt olmak', 'kayıt yaptırmak', 'ilk kart', 'magparehistro', 'pagpaparehistro', 'unang card'],
     change: ['изменение', 'изменить', 'смена', 'сменить', 'поменять', 'зміна', 'змінити', 'поміняти', 'changement', 'changer', 'modifier', 'modification', 'déclarer', 'cambio', 'cambiar', 'modificar', 'notificar', 'änderung', 'ändern', 'wechsel', 'wechseln', 'melden', 'değişiklik', 'değiştirmek', 'değiştirme', 'değiştirdim', 'bildirim', 'palitan', 'pagbabago', 'baguhin', 'iulat'],
-    extend: ['продление', 'продлить', 'продлевать', 'продовження', 'продовжити', 'prolongation', 'prolonger', 'renouvellement', 'renouveler', 'prórroga', 'prorrogar', 'renovación', 'renovar', 'extensión', 'verlängerung', 'verlängern', 'uzatma', 'uzatmak', 'süre uzatımı', 'pagpapalawig', 'palawigin'],
+    extend: ['продление', 'продлить', 'продлевать', 'продовження', 'продовжити', 'prolongation', 'prolonger', 'renouvellement', 'renouveler', 'prórroga', 'prorrogar', 'renovación', 'renovar', 'extensión', 'verlängerung', 'verlängern', 'uzatma', 'uzatmak', 'süre uzatımı', 'kalış süresini uzat', 'pagpapalawig', 'palawigin'],
     move: ['переезд', 'переехал', 'переехала', 'переїзд', 'переїхав', 'переїхала', 'déménagement', 'déménagé', 'déménager', 'mudanza', 'me mudé', 'mudarme', 'umzug', 'umgezogen', 'umziehen', 'taşındım', 'taşınma', 'taşınmak', 'lumipat ng bahay', 'lumipat ako']
   };
   Object.keys(MORE_OBJECTS).forEach(function (k) { OBJECTS[k] = OBJECTS[k].concat(MORE_OBJECTS[k]); });
@@ -225,7 +225,7 @@
     status_change: ['자격 변경 후', '자격변경 후', 'after status change', '变更加签后', 'sau khi đổi visa', 'setelah ganti visa', 'بعد تغيير الإقامة'],
     info_change: ['이름 바뀌', '개명', '국적 변경', '국적이 바뀌', 'name change', '改名', 'đổi tên', 'ganti nama', 'تغيير الاسم']
   };
-  [['lost', ['потерял', 'потеряла', 'утерян', 'утеря', 'загубив', 'загубила', 'втрачен', 'perdu', 'perdue', 'perte', 'perdí', 'pérdida', 'extravío', 'verloren', 'verlust', 'kaybettim', 'kayboldu', 'kayıp', 'nawala', 'nawawala', 'volé', 'robada', 'robado', 'gestohlen', 'çalındı', 'украден', 'вкраден']],
+  [['lost', ['потерял', 'потеряла', 'утерян', 'утеря', 'загубив', 'загубила', 'загубленої', 'втрачен', 'perdu', 'perdue', 'perte', 'perdí', 'pérdida', 'extravío', 'verloren', 'verlust', 'kaybettim', 'kayboldu', 'kayıp', 'nawala', 'nawawala', 'volé', 'robada', 'robado', 'gestohlen', 'çalındı', 'украден', 'вкраден']],
    ['damaged', ['повреждён', 'поврежден', 'пошкоджен', 'endommagé', 'endommagée', 'dañada', 'dañado', 'beschädigt', 'hasarlı', 'nasira', 'napinsala']]].forEach(function (x) {
     REISSUE_REASON_FALLBACK[x[0]] = REISSUE_REASON_FALLBACK[x[0]].concat(x[1]);
   });
@@ -297,6 +297,31 @@
     return null;
   }
 
+  // Match a complete procedure name, with at most one known code. A
+  // "registration card" alone must not resolve to a registration procedure.
+  var taskNames;
+  function taskKey(s) {
+    return topicKey(s).replace(/['’·:]/g, '');
+  }
+  function namedProcedure(interp) {
+    if (!root.VisableProcedureNames || !interp.query || interp.query.length > 100 ||
+        interp.unknownCodes.length || interp.codes.length > 1) return null;
+    var token = interp.codes[0];
+    if (token && (token.fromAlias || token.fromUnknown)) return null;
+    var label = interp.query;
+    if (token) label = label.slice(0, token.at) + label.slice(token.end);
+    if (!taskNames) {
+      taskNames = new Map();
+      Object.keys(root.VisableProcedureNames).forEach(function (id) {
+        root.VisableProcedureNames[id].forEach(function (term) {
+          var k = taskKey(term);
+          taskNames.set(k, taskNames.has(k) && taskNames.get(k) !== id ? null : id);
+        });
+      });
+    }
+    return taskNames.get(taskKey(label));
+  }
+
   function registryFor(bundle, procedure) {
     var reg = (bundle && bundle.procedure_registry) || [];
     for (var i = 0; i < reg.length; i++) if (reg[i].procedure === procedure) return reg[i];
@@ -357,7 +382,7 @@
     var SG = root.VisableStatusGuidance;
     var q = String(query || '').trim();
     var text = matchText(lower(SG && SG.positiveQuery ? SG.positiveQuery(q) : q));
-    var interp = SG && typeof SG.interpret === 'function' ? SG.interpret(q, bundle, { noRouter: true }) : { codes: [], aliasCandidates: [], aliasQuestion: null, procedure: null, program: null, preAnswers: {}, keywords: [], confidence: 'LOW', unknownCodes: [] };
+    var interp = SG && typeof SG.interpret === 'function' ? SG.interpret(q, bundle, { noRouter: true }) : { query: q, codes: [], aliasCandidates: [], aliasQuestion: null, procedure: null, program: null, preAnswers: {}, keywords: [], confidence: 'LOW', unknownCodes: [] };
     var objects = extractObjects(text);
     // Actions are matched on the text with the object words removed, so "외국인등록증" never yields the
     // action "외국인등록" and "registration card" never yields "registration".
@@ -370,8 +395,16 @@
       else if (/갱신/.test(text) && !/신고|변경|바뀌|바꿨|바꿔|등록사항|report/i.test(text)) delete actions.change;
     }
     if (!objects.passport && /^(?:(?:한국에?서?\s*)?(?:좀\s*)?더\s*(?:오래\s*)?(?:있|머물|살)고\s*싶(?:어|어요|습니다)?|(?:비자|체류\s*기간)(?:가|이)?\s*(?:곧|이제)\s*(?:끝나|끝나요|만료돼요)|(?:i want to )?stay longer(?: in korea)?|my visa (?:is expiring|expires) soon)[.!?。 ]*$/i.test(text.trim())) actions.extend = ["extension"];
+    var named = namedProcedure(interp);
+    // An exact reissue label contains more than a card name. Only that
+    // complete label can supply this action when a verb is unfamiliar.
+    if (named === 'card_reissue' && objects.card && !actions.reissue) actions.reissue = 'card_reissue';
     var topic=passportTopic(q);
     var composed = topic ? {procedure:null, candidates:[], hint:topic, why:'passport_standalone'} : composeProcedure(text, objects, actions);
+    if (named && !composed?.ambiguous && !composed?.hint && named !== composed?.procedure) {
+      composed = { procedure: named, candidates: [named], why: 'explicit_procedure_name' };
+      if (named === 'registration_info_report' && objects.passport) composed.changeKind = 'passport';
+    }
     var procedure = composed && composed.procedure ? composed.procedure : ((composed && (composed.ambiguous || composed.hint)) ? null : interp.procedure);
     var candidates = composed && composed.candidates && composed.candidates.length ? composed.candidates : (procedure ? [procedure] : []);
     // Two explicitly requested procedures need a choice, not whichever object's
@@ -453,6 +486,7 @@
       statusCodes: roles.statusCodes, needsRoleConfirmation: roles.needsRoleConfirmation,
       status: status, statusExact: statusExact, statusCandidates: statusCandidates, aliasQuestion: aliasQuestion,
       substatus: statusExact ? status : null,
+      namedProcedure: !!named && named === procedure,
       procedure: procedure, procedureCandidates: candidates, procedureAmbiguous: !!(composed && composed.ambiguous),
       procedureWhy: composed ? composed.why : (interp.procedure ? 'keyword' : null), hint: hint, hintObject: hint === 'form_varies' ? (objects.passport ? 'passport' : (objects.residence_proof ? 'residence_proof' : 'card')) : null,
       object: Object.keys(objects)[0] || null, objects: objects, actions: actions,

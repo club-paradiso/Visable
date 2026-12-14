@@ -297,8 +297,11 @@
       bundle.aliases.forEach(function (a) {
         a.terms.forEach(function (t) {
           var tl = t.toLowerCase();
-          if (tl === 'pr' && !/(^|[^a-z])pr($|[^a-z])/.test(lower)) return;
-          if (tl === 'eps' && !/(^|[^a-z])eps($|[^a-z])/.test(lower)) return;
+          // "Prórroga" starts with two ASCII letters too. An accented
+          // letter, combining mark or digit is still part of the same token.
+          // Keep adjacent Korean particles and CJK task names valid.
+          if (tl === 'pr' && !/(^|[^\p{Script=Latin}\p{M}\p{N}])pr($|[^\p{Script=Latin}\p{M}\p{N}])/u.test(lower)) return;
+          if (tl === 'eps' && !/(^|[^\p{Script=Latin}\p{M}\p{N}])eps($|[^\p{Script=Latin}\p{M}\p{N}])/u.test(lower)) return;
           if (lower.indexOf(tl) >= 0 && (!best || tl.length > best.term.length)) best = { term: tl, alias: a };
         });
       });

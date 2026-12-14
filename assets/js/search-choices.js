@@ -66,14 +66,17 @@
     electronic_visa: 'matchDigital',
     program_condition_change: 'matchProgram',
   };
+  function labelFor(procedure, lookup) {
+    if (Object.hasOwn(special, procedure)) return lookup(special[procedure]);
+    const labels = lookup('procedureLabels');
+    return Array.isArray(labels) && labels[procedureIndex[procedure]];
+  }
   function title(model) {
     if (model.procedure === 'registration' && /^F-4(?:-|$)/.test(model.status || '')) {
       const label = window.VisableChecklistText?.(document.documentElement.lang)?.f4;
       if (label) return label;
     }
-    if (Object.hasOwn(special, model.procedure)) return tx(special[model.procedure]);
-    const labels = tx('procedureLabels');
-    return (Array.isArray(labels) && labels[procedureIndex[model.procedure]]) || model.procedureLabel;
+    return labelFor(model.procedure, tx) || model.procedureLabel;
   }
   // A suggested subtype or inferred code is not a confirmed match.
   function hasStatusCard(model, step) {
@@ -273,5 +276,5 @@
       else section.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   }
-  window.VisableSearchChoices = Object.freeze({ canList, hasStatusCard, mount, open, reader, title });
+  window.VisableSearchChoices = Object.freeze({ canList, hasStatusCard, mount, open, reader, title, labelFor });
 })();

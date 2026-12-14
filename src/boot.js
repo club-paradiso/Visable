@@ -16,6 +16,9 @@
  */
 import {installGuideLoaders} from './features/guide-loader.js';
 import {bindToolNavigation} from './features/tool-navigation.js';
+import procedureNames from './search/procedure-names.mjs';
+
+window.VisableProcedureNames = procedureNames;
 
 function toggleTheme(){
     const newTheme = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
