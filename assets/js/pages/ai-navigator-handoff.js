@@ -42,14 +42,15 @@
         async function getRecords() {
             // Try the small generated selector list first. Recover on older
             // static deployments or API failures without blocking indefinitely.
-            for (const url of ['./data/navigator-catalog.json', apiBase + '/api/visas', './visa_data.json']) {
+            const catalog = './data/navigator-catalog.json';
+            for (const url of [catalog, apiBase + '/api/visas', './visa_data.json']) {
                 const request = new AbortController();
                 const timeout = setTimeout(function () { request.abort(); }, 6500);
                 try {
                     const response = await fetch(url, {signal:request.signal, credentials:'omit', referrerPolicy:'no-referrer'});
                     if (!response.ok) continue;
                     const data = await response.json();
-                    if (url.endsWith('navigator-catalog.json') && data.schema !== 1) continue;
+                    if (url === catalog && data?.schema !== 1) continue;
                     const rows = Array.isArray(data) ? data : data.visas || data.data;
                     if (Array.isArray(rows) && rows.length && rows.every(function (record) {
                         return record && typeof record.code === 'string' && record.code && typeof record.name === 'string';

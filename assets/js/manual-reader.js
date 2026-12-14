@@ -1017,8 +1017,11 @@ function validSource(s){
 }
 async function loadManual(){
   try {
-    const [cat,ed,mu] = await Promise.all([fetchJson(BASE+'catalog.json'),fetchJson(BASE+'editorial.json'),
-      fetchJson('data/manual-updates/pending_revisions.json').catch(()=>null)]);
+    const [cat,ed,mu] = await Promise.all([
+      fetchJson(BASE + 'catalog.json'),
+      fetchJson(BASE + 'editorial.json'),
+      fetchJson('data/manual-updates/pending_revisions.json').catch(()=>null)
+    ]);
     if (!validSource(cat?.sources?.s) || !validSource(cat.sources.v) ||
         !Array.isArray(cat.chapters) || !cat.chapters.length || !cat.chapters.every(c=>
           c && /^[\w-]+$/.test(c.key) && (c.v||c.s) && ['v','s'].every(src=>!c[src]||Array.isArray(c[src].sections))) ||

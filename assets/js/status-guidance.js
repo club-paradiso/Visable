@@ -1942,7 +1942,7 @@
   function requestData(path, optional) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, optional ? 4500 : 25000);
-    return fetch('data/'+path, { signal:controller.signal })
+    return fetch(path, { signal:controller.signal })
       .then(function (r) { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
       .catch(function (e) { if (optional) return null; throw e; })
       .finally(function () { clearTimeout(timer); });
@@ -1967,9 +1967,9 @@
     if (bundle) return Promise.resolve(bundle);
     if (loadPromise) return loadPromise;
     loadPromise = Promise.all([
-      requestData('status-guidance-202609.json',false),
-      requestData('local-practice-202609.json',true),
-      requestData('manual-updates/pending_revisions.json',true)
+      requestData('data/status-guidance-202609.json',false),
+      requestData('data/local-practice-202609.json',true),
+      requestData('data/manual-updates/pending_revisions.json',true)
     ]).then(function (data) {
       rawBundle = data[0];
       if (data[1]) rawBundle.local_practice = data[1];
