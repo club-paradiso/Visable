@@ -554,10 +554,25 @@
     ['여권원본·사본','passport'],['학위증','degree'],['해외범죄경력증명서','crim'],
     ['개인소득금액증명','income_tax'],['재직증명','emp_certificate'],['근로계약서사본','emp_contract']
   ]);
-  function related(label,status) {
+  function related(label,status,source) {
     const terms=new Set();
     // Do not extract possible alternatives from an omission or exemption.
     if (!label || /면제|생략|불요|제외|불필요|않(?:음|은)|불가/.test(label)) return [];
+    if (source?.kind==='e7-pilot') {
+      // Only the printed names in this edition. A term is for reading.
+      // Never infer form 34 from a bare 'application' or an invitation.
+      const row=label.replace(/^\((외국인|기업)\)\s*/, '');
+      if (!source.invitation && /^통합신청서\(별지 제34호\),/.test(row)) terms.add('doc_app_form');
+      if (/여권 및 외국인등록증/.test(row)) {
+        terms.add('doc_passport');
+        terms.add('doc_id');
+      }
+      if (/^(새 근무처와의 고용계약서|표준근로계약서)$/.test(row)) terms.add('doc_emp_contract');
+      if (/^세무서 발행 직전 1년간 소득금액증명\(/.test(row)) terms.add('doc_income_tax');
+      if (/^새 근무처 사업자등록증($| 등)/.test(row)) terms.add('doc_biz_reg');
+      if (/^(고용업체 설립 관련 서류|사업자등록증 등 설립 관련 서류)\(/.test(row)) terms.add('doc_biz_reg');
+      label=row;
+    }
     if (referenceKey(label)==='여권·사본') return ['doc_passport','doc_passport_copy'];
     for (const part of label.split(/(?:\s+(?:또는|혹은)\s+|[·,()/])/u)) {
       const key=normalize(part);
@@ -604,10 +619,17 @@
   }
   function manualLink(parent,context) {
     const lang=encodeURIComponent(locale());
-    const source=context?.source;
+    const source=context?.source||context?.linkSource;
     const route=window.VisableManualReaderRoute;
     const code=source?.status;
     const base='manual.html?lang='+lang;
+    if (source?.kind==='e7-pilot') {
+      const chapter=source.invitation?'v':'s';
+      link(parent,source.location,'https://www.immigration.go.kr/sites/immigration/file/e7guide.html');
+      const a=link(parent,source.manual,base+'#c-E-7.'+chapter);
+      a.target='_blank';a.rel='noopener noreferrer';
+      return;
+    }
     const url=code && route?.href(code,context.procedure,{base,domain:'stay'});
     const chapter=url && route.chapterFor(code);
     const label=window.VisableSourceText?.(locale()).sourceManual;
@@ -627,7 +649,7 @@
     modal.replaceChildren();
     modal.scrollTop=0;
     const header=node(modal,'header');
-    const terms=related(context.item,context.source.status);
+    const terms=related(context.item,context.source.status,context.source);
     node(header,'h2',terms.length?copy.readTerms:copy.sourceText).id='libraryTitle';
     button(header,t.close,()=>modal.close());
     const heading=node(modal,'h3',context.item,'dl-title');
@@ -659,7 +681,14 @@
         node(slot,'strong',copy.relatedTerms);
         const controls=matches.map((doc,i)=>{
           const row=button(slot,title(doc),()=>{
-            render(doc.id,'',true,null,{back:()=>readChecklist(context,active,i)});
+            // Preserve the invitation/stay chapter, not the submission
+            // rule. Only an explicit form 34 gets the task's form preset.
+            let destination=null;
+            if (context.source.kind==='e7-pilot') {
+              destination={linkSource:context.source};
+              if (doc.id==='doc_app_form' && !context.source.invitation) destination.procedure=context.procedure;
+            }
+            render(doc.id,'',true,destination,{back:()=>readChecklist(context,active,i)});
           });
           row.lang=docLang(doc);row.dir='auto';
           if (!ko() && title(doc)!==doc.ko) node(row,'small',doc.ko).lang='ko';
@@ -797,7 +826,11 @@
     const form=editions(modal,doc,t,context);
     const links=node(modal,'div','','dl-links');
     if (form && !location.pathname.endsWith('/form-helper.html')) {
-      link(links,t.fill,formUrl(form,context)).dataset.dlForm='';
+      const fill=link(links,t.fill,formUrl(form,context));
+      fill.dataset.dlForm='';
+      if ((context?.source||context?.linkSource)?.kind==='e7-pilot') {
+        fill.target='_blank';fill.rel='noopener noreferrer';
+      }
     }
     manualLink(links,context);
     if (doc.family?.id==='F06' && !doc.family.editions.length) {

@@ -64,7 +64,7 @@
     const boxes = [...list.querySelectorAll('.ci[data-document] input[type=checkbox]')];
     if (!boxes.length) return;
     const labels = boxes.map(
-      (box, i) => i + '|' + box.closest('.ci').querySelector('span').textContent.trim(),
+      (box, i) => i + '|' + box.closest('.ci').querySelector('[data-source-label]').textContent.trim(),
     );
     const item = { id, status_code: code, source_section: edition, required_text: labels };
     let before = store.read(id);
@@ -154,13 +154,15 @@
         panel.focus({ preventScroll: true });
         panel.scrollIntoView({ block: 'start' });
       };
-      boxes[boxes.length - 1].closest('.ci').after(jump);
+      const last = boxes[boxes.length - 1];
+      (last.closest('.job-doc') || last.closest('.ci')).after(jump);
       function update(message) {
         const modified = dirty();
-        heading.textContent = copy.jobRecord + ' · ' + selection().length + ' / ' + boxes.length;
-        jump.textContent = modified
-          ? heading.textContent
-          : copy.jobDocs + ' · ' + selection().length + ' / ' + boxes.length;
+        const count = document.createElement('bdi');
+        count.dir = 'ltr';
+        count.textContent = selection().length + ' / ' + boxes.length;
+        heading.replaceChildren(copy.jobRecord + ' · ', count);
+        jump.replaceChildren((modified ? copy.jobRecord : copy.jobDocs) + ' · ', count.cloneNode(true));
         note.textContent = copy.jobScope + ' ' + copy.notice;
         saveTab.disabled = !!blocked() || (!modified && !!before.record && !before.persistent);
         saveDevice.disabled = !!blocked() || (!modified && before.persistent);

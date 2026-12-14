@@ -217,7 +217,7 @@
     const id = nid('q');
     const chosen = key==='occ'?null:PICK[key];
     return `<div class="picker" data-picker="${key}">
-      <label class="${key==='occ'?'sr':'lbl'}" for="${id}">${esc(t('occupation'))}</label>
+      <label class="${key==='occ'?'sr':'lbl'}" for="${id}">${esc(t(key==='check'?'listJob':'occupation'))}</label>
       <div class="chosen"${chosen ? '' : ' hidden'} data-chosen>${chosen ? chosenHtml(chosen) : ''}</div>
       <div data-search${chosen ? ' hidden' : ''}>
         <input type="search" dir="auto" id="${id}" data-q="${key}" autocomplete="off" placeholder="${key==='occ'?esc(t('occupation')):''}" aria-controls="${id}-list">
@@ -1056,16 +1056,136 @@
   /* ---------------- 체크리스트 ---------------- */
   function renderCheck() {
     $('#p-check').innerHTML = `<div class="card noprint"><h2 id="h-check">${esc(t('checkTitle'))}</h2><p class="lead small">${esc(t('checkLead'))}</p>
-      <form id="cl-form" novalidate>${radios('type', '구분', [['e7', 'E-7-1·2·3 (직종 선택)'], ['e74', 'E-7-4 숙련기능인력']], 'e7')}
+      <form id="cl-form" novalidate>${radios('type', t('listCategory'), [['e7', 'E-7-1 · E-7-2 · E-7-3'], ['e74', 'E-7-4 '+t('jobGroup4')]], 'e7')}
       <div id="cl-occ">${picker('check')}</div>
-      ${radios('apply', '신청 유형', [['cert', '사증발급인정서(신규 초청)'], ['change', '체류자격 변경'], ['extend', '체류기간 연장'], ['wc', '근무처 변경·추가']], 'cert')}
-      ${radios('who', '출력 대상', [['both', '외국인 + 기업'], ['f', '외국인용'], ['c', '기업용']], 'both')}</form>
+      ${radios('apply',t('listPurpose'),[['cert',t('listCert')],['change',t('listChange')],['extend',t('listExtend')],['wc',t('listWork')]],'cert')}
+      ${radios('who',t('listAudience'),[['both',t('listBoth')],['f',t('listStaff')],['c',t('listCompany')]],'both')}</form>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" data-act="print">${esc(t('print'))}</button></div></div><div id="cl-out"></div>`;
     ON_PICK.check = () => buildCL();
     buildCL();
   }
-  const ci = (text, sub) => `<label class="ci"><input type="checkbox"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
-  const documentRow=text=>`<label class="ci" data-document><input type="checkbox"><span>${text}</span></label>`;
+  const ci = (text, sub) => `<label class="ci" lang="ko" dir="ltr"><input type="checkbox"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  // Keep one mark for each source row, including grouped alternatives. The
+  // pilot's generic header overlaps the purpose-specific form/fee information.
+  // Extra conditions for the same document stay with its checkbox.
+  function checklistDocuments({skilled, apply, who, occupation}) {
+    const C=DATA.COMMON, E=DATA.E74;
+    const worker=who!=='c', employer=who!=='f';
+    let h=`<h3 id="list-documents" tabindex="-1">C. ${esc(t('listDocuments'))}</h3>
+      <p class="small list-scope">${esc(t('listDetails'))}</p>`;
+    const section = (number, title) => { h+=`<h4>C-${number}. ${esc(title)}</h4>`; };
+    const note = text => { h+=`<p class="fine list-cross" lang="ko" dir="ltr">${esc(text)}</p>`; };
+    function doc(text,extra='') {
+      h+=`<div class="job-doc"><label class="ci" data-document>
+        <input type="checkbox"><span><span data-source-label lang="ko" dir="ltr">${esc(text)}${extra?`<small>${esc(extra)}</small>`:''}</span></span>
+      </label></div>`;
+    }
+    const rows = list => list.forEach(value=>doc(value));
+    if (skilled) {
+      if (apply==='extend') {
+        // Only this E-7-4 list explicitly attributes each item to one side.
+        if (worker) { section(1,t('docsWorker'));rows(E.docsExtend.filter(x=>x.startsWith('(외국인)'))); }
+        if (employer) { section(2,t('docsEmployer'));rows(E.docsExtend.filter(x=>x.startsWith('(기업)'))); }
+      } else {
+        section(1,t('listCore'));
+        rows(E.docsBasic);
+        section(2,t('listConditional'));
+        rows(E.docsExtra);
+      }
+      return h;
+    }
+    const o=occupation, permit=o.wc==='permit', wc=apply==='wc';
+    const company=apply==='extend'?C.docsExtend.slice(4,-1):C.docsCompany;
+    const special=o.docs || [];
+    if (worker) {
+      section(1,t('docsWorker'));
+      if (apply==='cert') {
+        doc('사증발급인정신청서(별지 제21호) — 기업이 작성');
+        rows(C.docsForeigner);
+      } else if (apply==='change') {
+        doc(C.docsChange[0],C.docsForeigner[0]);
+        rows(C.docsForeigner.slice(1));
+        note(C.docsChange[C.docsChange.length-1]);
+      } else if (apply==='extend') rows(C.docsExtend.slice(0,4));
+      else rows(permit?C.docsWcPermit:C.docsWcReport);
+    }
+    if (employer) {
+      section(2,t('docsEmployer'));
+      if (wc) {
+        const business='새 근무처 사업자등록증 등 설립 서류';
+        if (worker && !permit) note('위 목록 참조 · '+business);
+        else doc(business);
+        doc('새 근무처 납세증명서, 지방세 납세증명서');
+        doc('(허가 직종) 업체요건·허용인원 확인 서류');
+      } else {
+        for (const text of company) {
+          if (!text.startsWith('신원보증서(')) { doc(text); continue; }
+          const guarantee=C.guaranteeCodes.includes(o.code);
+          const extra=guarantee?'신원보증서(이 직종은 제출 대상, 보증기간 최대 4년)':'';
+          doc(text,[extra,special.includes('신원보증서')?'직종별 추가 서류 · 신원보증서':''].filter(Boolean).join(' · '));
+        }
+      }
+    }
+    if (special.length) {
+      section(3,t('listMore'));
+      for (const row of special) {
+        if (row==='신원보증서' && employer && !wc) note('신원보증서 · C-2 참조');
+        else doc(row);
+      }
+    }
+    if (apply==='extend') {
+      section(4,t('listJoint'));
+      doc(C.docsExtend[C.docsExtend.length-1]);
+    }
+    return h;
+  }
+
+  function checklistLinks(checklist, status, apply, task) {
+    const lib=window.VisableDocuments;
+    if (!lib || !window.VisableSourceText) return;
+    const invitation=apply==='cert';
+    const purpose={cert:'visa_issuance_confirmation',change:'status_change',extend:'extension',wc:'workplace_change'};
+    const source={
+      kind:'e7-pilot', status, invitation, location:'E-7 · '+t('pilot')+' · '+DATA._provenance.retrieved_at,
+      manual:t(invitation?'manual':'stayManual')
+    };
+    const lang=document.documentElement.lang, headings=[];
+    for(const row of $$('.job-doc',checklist)) {
+      const span=$('[data-source-label]',row);
+      const item=span.firstChild.data;
+      const condition=$('small',span)?.textContent;
+      const ref=lib.reference(item,status);
+      const terms=ref?[ref]:lib.related(item,status,source);
+      const label=ref?window.VisableJourneyText?.().detail:terms.length?t('listTerms'):t('listSources');
+      const more=document.createElement('button');
+      more.type='button';
+      more.className='job-doc-link noprint';
+      more.textContent=label || t('listSources');
+      more.setAttribute('aria-label',more.textContent+' · '+item);
+      more.setAttribute('aria-haspopup','dialog');
+      lib.bind(more,ref,{
+        item,condition,language:'ko',status,task,procedure:purpose[apply],
+        source:{...source,text:item,note:condition}
+      });
+      row.append(more);
+      if (terms.length) headings.push({span,item,terms,more});
+    }
+    // A translated keyword helps locate the original. It does not describe
+    // a complete requirement or turn grouped alternatives into separate tasks.
+    if(lang==='ko' || !headings.length)return;
+    lib.labels(lang).then(names=>{
+      if (!names || !checklist.isConnected || document.documentElement.lang!==lang) return;
+      for (const {span,item,terms,more} of headings) {
+        const labels=terms.map(id=>names[id]).filter(Boolean);
+        if (!labels.length)continue;
+        const caption=document.createElement('b');
+        caption.lang=lang;caption.dir='auto';caption.className='job-word noprint';
+        caption.textContent=labels.join(' · ');
+        span.before(caption);
+        more.setAttribute('aria-label',[more.textContent,...labels,item].join(' · '));
+      }
+    }).catch(()=>{}); // Keep the original and the per-row source if the optional pack fails.
+  }
   function feeOf(apply, permit) { return { cert: '사증발급인정서 무료, 재외공관 사증 발급 단수 미화 40불·복수 90불 내외(국가별 상이), 입국 후 외국인등록증 발급 3만 5천원', change: '체류자격 변경허가 10만원(전자민원 감면 가능)', extend: '체류기간 연장허가 6만원(전자민원 감면 가능)', wc: permit ? '근무처 변경·추가 허가 12만원' : '근무처 변경·추가 신고 무료' }[apply] + ' — 접수 후에는 반환되지 않습니다.'; }
   function buildCL() {
     const form = $('#cl-form'); if (!form) return;
@@ -1077,17 +1197,34 @@
     $('[data-act=print]').disabled=!skilled&&!PICK.check;
     $('#cl-occ').hidden = type !== 'e7';
     const C = DATA.COMMON, E = DATA.E74;
-    const applyName = { cert: '사증발급인정서 발급(신규 초청)', change: '체류자격 변경허가', extend: '체류기간 연장허가', wc: '근무처 변경·추가' }[apply];
-    const dt = today()+' (KST)';
-    let h = '';
-    if (type === 'e7') {
-      const o = PICK.check;
-      if (!o) { $('#cl-out').innerHTML = `<p class="box small">${esc(t('pickFirst'))}</p>`; return; }
-      const w = Core.wageReq(o, BASE), p = o.prot || {}, permit = o.wc === 'permit';
-      h += `<div class="cl"><h2>취업비자(E-7) 요건·서류 체크리스트</h2><p class="fine" style="text-align:center">Visable 안내용 서식 · 원 자료: 법무부 출입국·외국인정책본부 E-7 길잡이(${esc(DATA._provenance.retrieved_at)} 확인)</p>
-        <div class="meta"><div><b>직종</b> ${esc(o.name)} (${esc(o.code)})${differs(CODES?.codes[o.code]) ? ' ※ 코드 확인 필요' : ''}</div><div><b>구분</b> ${esc(o.group)} ${esc(o.sub)}</div><div><b>신청 유형</b> ${applyName}</div><div><b>작성일</b> ${esc(dt)}</div><div><b>외국인 성명</b> ______________</div><div><b>기업명</b> ______________</div></div>`;
+    const titleKey={cert:'listCert', change:'listChange', extend:'listExtend', wc:'listWork'}[apply];
+    const which={f:'listStaff', c:'listCompany', both:'listBoth'}[who];
+    if(!skilled && !PICK.check) {
+      $('#cl-out').innerHTML = `<p class="box small">${esc(t('pickFirst'))}</p>`;
+      return;
+    }
+    const occupation=skilled?null:PICK.check;
+    const status=skilled?'E-7-4':occupation.group;
+    const task=t(titleKey)+' · '+status+(occupation?' · '+occupation.code:'');
+    const job=skilled?esc(t('jobGroup4'))+' ('+E.jobs.map(j=>esc(j.code)).join(' / ')+')'
+      :jobName(occupation)+' <bdi>('+esc(occupation.code)+')</bdi>';
+    const warning=skilled?'':codeNotice(occupation,true);
+    const rateNote=OVERRIDDEN?`<p class="banner">${esc(t('overridden'))}</p>`:'';
+    const jump=(key,id)=>`<button type="button" class="list-go" data-act="list-section" data-target="${id}">${esc(t(key))}</button>`;
+    let h=`<div class="cl"><h2><bdi>${esc(status)}</bdi> · ${esc(t('checkTitle'))}</h2>
+      <div class="meta"><div>${job}</div><div>${esc(t(titleKey))} · ${esc(t(which))}</div>
+      <div class="fine" lang="ko" dir="ltr">Visable · 법무부 출입국·외국인정책본부 E-7 길잡이
+      (${esc(DATA._provenance.retrieved_at)} 확인${skilled?', E-7-4 기준 2026.11.2. 시행':''})</div>
+      <div class="paper" lang="ko" dir="ltr"><b>작성일</b> ${esc(today())} (KST)</div>
+      <div class="paper" lang="ko" dir="ltr"><b>외국인 성명</b> ______________</div><div class="paper" lang="ko" dir="ltr"><b>기업명</b> ______________</div></div>
+      <p class="small">${esc(t('listGuide'))}</p>${rateNote}
+      ${warning?`<p class="banner" role="note">${warning}</p>`:''}
+      ${skilled&&apply==='wc'?`<p class="banner" role="note">${esc(t('listShort'))}</p>`:''}
+      <div class="row noprint list-jumps">${jump('listNeed','list-documents')}${jump('listOther','list-cautions')}</div>`;
+    if (!skilled) {
+      const o=occupation, w=Core.wageReq(o,BASE), p=o.prot||{}, permit=o.wc==='permit';
       if (who !== 'c') {
-        h += '<h3>A. 외국인 요건</h3>';
+        h += `<h3>A. ${esc(t('workerReq'))}</h3>`;
         if (o.qual.type === 'none') h += ci('학력·경력 요건 없음(이력서 등 전문성 확인 자료 준비)');
         else if (o.qual.type === 'special') h += ci('별도 요건 충족', readClauses(o.qual.text));
         else { h += ci('일반 요건 중 하나 충족', C.generalQual.map(esc).join(' / ') + (o.qual.text ? ' / ' + esc(o.qual.text) : '')); h += ci('(해당 시) 특별요건 — 국내 대학 졸업, 세계 우수대학, 세계 500대 기업 경력, GNI 1.5배·3배 소득 등'); }
@@ -1098,38 +1235,29 @@
         if (apply === 'wc') h += ci(permit ? '사전 허가 대상 직종: 휴·폐업·경영악화·계약 만료 등 허가 사유 확인' : '15일 이내 신고(계약기간 중 이직은 원 근무처 동의서)');
       }
       if (who !== 'f') {
-        h += '<h3>B. 기업 요건</h3><h4>B-1. 공통</h4>' + ci('세금(국세·지방세·관세) 체납 없음') + ci('불법고용 등 사증발급인정서 발급 제한 대상 아님') + '<h4>B-2. 고용허용 인원(비율)</h4>';
+        h += `<h3>B. ${esc(t('employerReq'))}</h3><h4>B-1. ${esc(t('basicChecks'))}</h4>` + ci('세금(국세·지방세·관세) 체납 없음') + ci('불법고용 등 사증발급인정서 발급 제한 대상 아님') + '<h4 lang="ko" dir="ltr">B-2. 고용허용 인원(비율)</h4>';
         if (p.apply) h += ci('국민 근로자 5명 이상(고용보험 3개월 이상 + 최저임금 이상), 개업 3개월 경과') + ci('허용 인원 이내', esc(p.limit || '원칙: 국민고용인원의 20% 이내 (E-7-4·E-9·E-10·H-2·F계열 제외하고 계산)'));
         else h += ci('국민고용 보호 비적용 직종(고용비율·업체규모 제한 없음)', p.limit ? esc(p.limit) : '');
-        h += '<h4>B-3. 직종별 업체요건</h4>' + (p.company ? ci('업체요건 충족', esc(p.company)) : ci('별도 업체요건 없음'));
+        h += '<h4 lang="ko" dir="ltr">B-3. 직종별 업체요건</h4>' + (p.company ? ci('업체요건 충족', esc(p.company)) : ci('별도 업체요건 없음'));
         if (o.rec.required) h += ci(o.rec.required === true ? '고용추천서(필수)' : '고용추천서(해당 시 필수)', esc(o.rec.org));
         if (p.text) h += ci('참고', esc(p.text));
-        h += '<h4>B-4. 임금요건</h4>' + ci('연봉(급여총액) 기준 충족', esc(p.wage || w.text)) + ci('고용계약서에 1일·월 근무시간, 급여총액 명시(시급·월급 모두 최저임금 이상)');
+        h += '<h4 lang="ko" dir="ltr">B-4. 임금요건</h4>' + ci('연봉(급여총액) 기준 충족', esc(p.wage || w.text)) + ci('고용계약서에 1일·월 근무시간, 급여총액 명시(시급·월급 모두 최저임금 이상)');
       }
-      h += '<h3>C. 제출 서류</h3>';
-      const fdocs = apply === 'cert' || apply === 'change' ? C.docsForeigner : (apply === 'extend' ? C.docsExtend.slice(0, 4) : (permit ? C.docsWcPermit : C.docsWcReport));
-      const cdocs = apply === 'cert' || apply === 'change' ? C.docsCompany : (apply === 'extend' ? C.docsExtend.slice(4) : ['새 근무처 사업자등록증 등 설립 서류', '새 근무처 납세증명서, 지방세 납세증명서', '(허가 직종) 업체요건·허용인원 확인 서류']);
-      if (who !== 'c') { h += '<h4>C-1. 외국인 준비 서류</h4>'; if (apply === 'cert') h += documentRow('사증발급인정신청서(별지 제21호) — 기업이 작성'); else h += documentRow('통합신청서(별지 제34호), 여권·외국인등록증, 사진(변경 시), 수수료'); fdocs.forEach((d) => { h += documentRow(esc(d)); }); }
-      if (who !== 'f') { h += '<h4>C-2. 기업 준비 서류</h4>'; cdocs.forEach((d) => { h += documentRow(esc(d)); }); if (C.guaranteeCodes.includes(o.code) && ['cert', 'change', 'extend'].includes(apply)) h += documentRow('신원보증서(이 직종은 제출 대상, 보증기간 최대 4년)'); }
-      if (o.docs && o.docs.length) { h += '<h4>C-3. 직종별 추가 서류</h4>'; o.docs.forEach((d) => { h += documentRow(esc(d)); }); }
-      const cn = codeNotice(o, true);
-      h += `<h3>D. 유의사항</h3><ul class="list small">${cn ? `<li>${cn}</li>` : ''}${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
+      h+=checklistDocuments({skilled,apply,who,occupation});
+      h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr">${C.docsNote.map((n) => `<li>${esc(n)}</li>`).join('')}${(o.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}<li>1회 체류기간 상한 ${esc(o.visa)}, 근무처 변경·추가는 ${permit ? '사전 허가' : '15일 이내 신고'} 대상입니다.</li><li>수수료: ${feeOf(apply, permit)}</li></ul>`;
     } else {
-      h += `<div class="cl"><h2>숙련기능인력(E-7-4) 전환 요건·서류 체크리스트</h2><p class="fine" style="text-align:center">Visable 안내용 서식 · 원 자료: 법무부 출입국·외국인정책본부 E-7 길잡이(${esc(DATA._provenance.retrieved_at)} 확인, E-7-4 기준 2026.11.2. 시행)</p>
-        <div class="meta"><div><b>직종</b> 숙련기능인력(${E.jobs.map((j) => esc(j.code)).join(' / ')})</div><div><b>구분</b> E-7-4 점수제</div><div><b>신청 유형</b> ${apply === 'extend' ? '체류기간 연장' : (apply === 'wc' ? '근무처 변경(사전 허가)' : '체류자격 변경(전환)')}</div><div><b>작성일</b> ${esc(dt)}</div><div><b>외국인 성명</b> ______________</div><div><b>기업명</b> ______________</div></div>`;
-      if (who !== 'c') { h += '<h3>A. 외국인 요건</h3>'; E.basic.forEach((b) => { h += ci(esc(b.t)); }); h += ci('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음') + ci('점수 자체 계산: 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점 (200점 이상)'); }
-      if (who !== 'f') { h += '<h3>B. 기업(사업장) 요건</h3><h4>B-1. 공통</h4>' + ci(esc(E.company[0].t)) + ci(esc(E.company[1].t)) + (apply === 'extend' ? ci('연장 시에는 기업의 세금 체납 이력을 확인하지 않습니다(납세증명서 불필요)') : ci(esc(E.company[2].t))) + '<h4>B-2. 고용허용 인원</h4>' + ci(esc(E.company[3].t)) + ci(esc(E.company[4].t)) + '<h4>B-3. 임금·계약</h4>' + ci('E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시') + ci('고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'); }
-      h += '<h3>C. 제출 서류</h3>';
-      if (apply === 'extend') E.docsExtend.forEach((d) => { h += documentRow(esc(d)); });
-      else { h += '<h4>C-1. 기본 서류(모든 신청자)</h4>'; E.docsBasic.forEach((d) => { h += documentRow(esc(d)); }); h += '<h4>C-2. 추가 서류(해당자)</h4>'; E.docsExtra.forEach((d) => { h += documentRow(esc(d)); }); }
-      h += `<h3>D. 유의사항</h3><ul class="list small"><li>하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' / ')}).</li><li>허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.</li><li>전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.</li><li>체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.</li>${apply === 'extend' ? `<li>${esc(E.extendNote)}</li>` : ''}<li>수수료: ${apply === 'extend' ? '체류기간 연장 6만원' : (apply === 'wc' ? '근무처 변경 허가 12만원' : '체류자격 변경 10만원')}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.</li></ul>`;
+      if (who !== 'c') { h += `<h3>A. ${esc(t('workerReq'))}</h3>`; E.basic.forEach((b) => { h += ci(esc(b.t)); }); h += ci('제외 대상(벌금 300만원 이상, 세금 체납, 출입국관리법 4회 위반, 불법체류 3개월 등)에 해당하지 않음') + ci('점수 자체 계산: 평균소득 ___점 + 한국어 ___점 + 나이 ___점 + 가점 ___점 − 감점 ___점 = 총점 ___점 (200점 이상)'); }
+      if (who !== 'f') { h += `<h3>B. ${esc(t('employerReq'))}</h3><h4>B-1. ${esc(t('basicChecks'))}</h4>` + ci(esc(E.company[0].t)) + ci(esc(E.company[1].t)) + (apply === 'extend' ? ci('연장 시에는 기업의 세금 체납 이력을 확인하지 않습니다(납세증명서 불필요)') : ci(esc(E.company[2].t))) + '<h4 lang="ko" dir="ltr">B-2. 고용허용 인원</h4>' + ci(esc(E.company[3].t)) + ci(esc(E.company[4].t)) + '<h4 lang="ko" dir="ltr">B-3. 임금·계약</h4>' + ci('E-7-4 고용계약: 2년 이상, 연봉 2,600만원 이상(농·축산업, 어업·내항상선 2,589만원), 근무시간·급여총액 명시') + ci('고용기업 추천서 작성(대표자) + 추천자 신분증 사본, 신원보증서(보증기간 확인)'); }
+      h+=checklistDocuments({skilled,apply,who,occupation});
+      h+=`<h3 id="list-cautions" tabindex="-1">D. ${esc(t('listOther'))}</h3><ul class="list small" lang="ko" dir="ltr"><li>하이코리아 전자민원 온라인 접수가 원칙이며, 출생연도 끝자리에 따라 신청 요일이 정해집니다(${E.weekday.map((w) => `${esc(w[0])} ${esc(w[1])}`).join(' / ')}).</li><li>허위 서류 제출이나 허위 진술은 비자 신청 제한 등 불이익과 형사처벌을 받을 수 있습니다.</li><li>전환 후 최초 2년(비수도권 특례 3년)은 직종·업종 변경이 제한되고, 근무처 변경은 사전 허가가 필요합니다.</li><li>체류기간은 고용계약기간 + 1개월(최대 2년 1개월) 범위에서 부여되며, 신원보증 기간을 넘을 수 없습니다.</li>${apply === 'extend' ? `<li>${esc(E.extendNote)}</li>` : ''}<li>수수료: ${apply === 'extend' ? '체류기간 연장 6만원' : (apply === 'wc' ? '근무처 변경 허가 12만원' : '체류자격 변경 10만원')}(하이코리아 전자민원 신청 시 감면). 접수 후에는 반환되지 않습니다.</li></ul>`;
     }
-    h += '<div class="sign"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
+    h += '<div class="sign paper" lang="ko" dir="ltr"><span>확인자(외국인): ______________ (서명)</span><span>확인자(기업): ______________ (서명)</span></div><div class="foot" lang="ko" dir="ltr">이 체크리스트는 신청 준비를 돕기 위한 안내 자료입니다. 출입국·외국인관서는 심사를 위해 서류를 더하거나 뺄 수 있으며, 허가 여부는 심사로 결정됩니다. 문의: 외국인종합안내센터 ☎1345 · www.hikorea.go.kr</div></div>';
     $('#cl-out').innerHTML = h;
     const checklist=$('#cl-out .cl');
     if (checklist) {
+      checklistLinks(checklist,status,apply,task);
       const bar=document.createElement('div');bar.className='row noprint e7-cl-progress';
-      const counts=document.createElement('output');
+      const counts=document.createElement('output');counts.dir='ltr';
       const progress=document.createElement('progress');
       progress.setAttribute('aria-label',t('checkTitle'));
       const boxes=$$('input[type=checkbox]',checklist);
@@ -1326,7 +1454,8 @@
     const page=$('#p-'+tab);
     const restore=saveFields(page);
     const searches=$$('[data-q]',page).map(el=>[el.dataset.q,el.value,el.closest('[data-picker]').dataset.groupFilter]);
-    const checked=$$('.cl .ci input',page).map(el=>el.checked && el.parentElement.textContent);
+    const wording=el=>($('[data-source-label]',el.parentElement)||el.parentElement).textContent;
+    const checked=$$('.cl .ci input',page).map(el=>el.checked && wording(el));
     const faq=$('[data-faq]',page)?.value;
     const open=$$('details',page).map(el=>el.open);
     const results=$$('form',page).filter(form=>calculate[form.id]).map(form=>{
@@ -1343,7 +1472,7 @@
       buildCL();
       $$('.cl .ci input',page).forEach((el,index)=>{
         // Never mark a requirement that has changed under a new threshold.
-        el.checked=Boolean(checked[index]) && (!ratesChanged||checked[index]===el.parentElement.textContent);
+        el.checked=Boolean(checked[index]) && (!ratesChanged||checked[index]===wording(el));
       });
       $('.cl',page)?.dispatchEvent(new Event('change'));
     }
@@ -1453,6 +1582,10 @@
     }
     else if (act === 'use') { e.preventDefault(); const to = el.dataset.to; location.hash = `${to}?code=${encodeURIComponent(el.dataset.code)}`; }
     else if (act === 'seg') { const g = el.dataset.group, v = el.dataset.v; STATE[g] = v; $$(`[data-seg-${g}]`).forEach((d) => { d.hidden = d.getAttribute(`data-seg-${g}`) !== v; }); $$(`[data-group="${g}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+    else if (act === 'list-section') {
+      const anchor=document.getElementById(el.dataset.target);
+      if(anchor) {anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'});}
+    }
     else if (act === 'print') { if (!$('#cl-out .cl')) return; window.print(); }
     else if(act==='cl-e74'){
       e.preventDefault();openSkilledList=true;
