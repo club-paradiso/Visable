@@ -1,5 +1,6 @@
 // Paired, fresh-context measurements against local production builds.
 // node scripts/measure_simplicity.mjs mobile 5 before=../base/dist after=dist > timings.jsonl
+// MEASURE_RESOURCES=1 adds first-party path, timing, size and blocking status for each completed request.
 // No external fonts, API calls, real queries, credentials or persistent browser profile.
 import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
@@ -151,7 +152,7 @@ function observe() {
 async function sample(page, cdp) {
   const metrics = (await cdp.send('Performance.getMetrics')).metrics;
   const value = (k) => metrics.find((m) => m.name === k)?.value;
-  const stats = await page.evaluate(() => {
+  const stats = await page.evaluate((details) => {
     const nav = performance.getEntriesByType('navigation')[0];
     const requests = [nav, ...performance.getEntriesByType('resource')].filter(
       (x) => x.name.startsWith(location.origin + '/') && x.decodedBodySize > 0,
@@ -186,8 +187,21 @@ async function sample(page, cdp) {
       css: total('decodedBodySize', /\.css$/),
       js: total('decodedBodySize', /\.m?js$/),
       phases,
+      // Only same-origin static test resources. Never persist query strings, request bodies or headers.
+      ...(details && {
+        resources: requests.map((r) => ({
+          path: new URL(r.name).pathname,
+          type: r.initiatorType,
+          blocking: r.renderBlockingStatus === 'blocking',
+          start: r.startTime,
+          first: r.responseStart,
+          end: r.responseEnd,
+          encoded: r.encodedBodySize,
+          decoded: r.decodedBodySize,
+        })),
+      }),
     };
-  });
+  }, process.env.MEASURE_RESOURCES === '1');
   return {
     ...stats,
     heap: value('JSHeapUsedSize'),

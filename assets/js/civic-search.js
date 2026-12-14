@@ -141,7 +141,12 @@
   // is offered here (same data-action and storage key as index.html).
   function easyModeOn() { try { return localStorage.getItem('paradiso:easyMode') === '1'; } catch (e) { return false; } }
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function icon(name) { return '<img class="cs-icon" src="assets/icons/civic/' + name + '.svg" alt="" aria-hidden="true">'; }
+  function icon(name) {
+    // Only the search button and the disclosure arrows paint on the closed
+    // landing page. Leave icons inside hidden tools to native lazy loading.
+    var lazy = /^(search|chevron-down|chevron-right)$/.test(name) ? '' : ' loading="lazy"';
+    return '<img vite-ignore class="cs-icon"' + lazy + ' src="assets/icons/civic/' + name + '.svg" alt="" aria-hidden="true">';
+  }
   var VISA_PDF = 'docs/source-manuals/2026-10-19/visa_manual_261019.pdf', STAY_PDF = 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf';
   var root = null;
   var catalog, corpus, loadPromise, query = '', domain = '', shown = 3, hits = [], sequence = 0, intent = null, rawFirst = false;
@@ -744,7 +749,7 @@
     ctx = ctx || {};
     var langHtml = ctx.langButton || langButton('cs-lang-home', ctx.langCode, T);
     var sourceLinksHtml = '<a href="' + VISA_PDF + '" target="_blank" rel="noopener">' + esc(T('visa')) + ' PDF</a> · <a href="' + STAY_PDF + '" target="_blank" rel="noopener">' + esc(T('stay')) + ' PDF</a>';
-    return '<header class="cs-nav"><a class="cs-brand" href="./" aria-label="Visable"><img src="assets/brand/logos/visable-wordmark-blue.svg" width="4097" height="1233" alt="Visable"></a>' +
+    return '<header class="cs-nav"><a class="cs-brand" href="./" aria-label="Visable"><img vite-ignore fetchpriority="high" src="assets/brand/logos/visable-wordmark-blue.svg" width="4097" height="1233" alt="Visable"></a>' +
       '<nav aria-label="' + esc(T('about')) + '"><button type="button" data-cs-focus>' + esc(T('search')) + '</button><a href="form-helper.html">' + esc(T('forms')) + '</a><a href="#civic-about">' + esc(T('about')) + '</a>' +
       '<span class="cs-languages">' + langHtml + brightnessButton('cs-theme-home', T) + '</span></nav></header>' +
       '<main class="cs-home"><section class="cs-hero"><h1>' + esc(T('title')).replace(/&lt;(\/?em)&gt;/g, '<$1>') + '</h1><p id="civicSearchSub">' + esc(T('sub')) + '</p>' +
@@ -775,7 +780,7 @@
       '<a href="manual.html" data-cs-tool="reader">' + icon('book-open') + '<span>' + esc(T('reader')) + '</span>' + icon('chevron-right') + '</a></div></section>' +
       '<div class="cs-source-strip"><span class="cs-source-strip-label">' + esc(T('sourceLabel')) + '</span><a href="' + VISA_PDF + '" target="_blank" rel="noopener">' + icon('file-text') + '<span>' + esc(T('visa')) + ' · 2026.10.19</span>' + icon('external-link') + '</a>' +
       '<a href="' + STAY_PDF + '" target="_blank" rel="noopener">' + icon('file-text') + '<span>' + esc(T('stay')) + ' · 2026.11.02</span>' + icon('external-link') + '</a></div>' +
-      '<footer class="cs-footer"><img src="assets/brand/visable-wordmark.svg" alt="Visable"><p>' + esc(T('disclaimer')) + '</p></footer>' +
+      '<footer class="cs-footer"><img vite-ignore loading="lazy" src="assets/brand/visable-wordmark.svg" alt="Visable"><p>' + esc(T('disclaimer')) + '</p></footer>' +
       '<section id="civicBrowsePanel" class="cs-browse" aria-labelledby="csBrowseTitle" hidden><div class="cs-browse-head"><h2 id="csBrowseTitle">' + esc(T('browse')) + '</h2>' +
       '<div class="cs-browse-tabs" role="group" aria-labelledby="csBrowseTitle"><button type="button" data-cs-journey="pre" aria-pressed="false">' + esc(T('pre')) + '</button><button type="button" data-cs-journey="post" aria-pressed="false">' + esc(T('post')) + '</button></div>' +
       '<button type="button" class="cs-journey-close" data-cs-journey="close" aria-label="' + esc(T('journeyClose')) + '">' + icon('x') + '</button></div><div class="cs-journey-slot"></div></section>' +

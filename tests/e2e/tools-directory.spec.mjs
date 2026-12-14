@@ -217,3 +217,23 @@ test('old skin choices stay dormant on home, tools and Waymaker without being ov
     expect(await page.evaluate(() => [window.flashes, localStorage.getItem('visable:theme'), localStorage.getItem('paradiso:editorial-theme'), localStorage.getItem('paradiso:brightness')])).toEqual([[], 'neon', 'archive_diary', 'dark']);
   }
 });
+
+test('the closed directory leaves noncritical images lazy and can paint them when opened', async ({ page }) => {
+  await page.route('**/api/**', (route) => route.abort());
+  await page.goto('/');
+  await hydrated(page);
+  const logo = page.locator('#civicLanding .cs-brand img');
+  await expect(logo).toHaveAttribute('fetchpriority', 'high');
+  await expect.poll(() => logo.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  const directory = page.locator('#csTools');
+  const icons = directory.locator('.cs-service-icon img');
+  // Native lazy loading is a hint. Engines may fetch ahead at different distances.
+  expect(await icons.count()).toBeGreaterThan(10);
+  expect(await icons.evaluateAll((images) => images.every((i) => i.getAttribute('loading') === 'lazy'))).toBe(true);
+  await directory.locator('summary').click();
+  for (const image of [icons.first(), icons.last()]) {
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+  }
+});
