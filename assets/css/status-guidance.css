@@ -310,7 +310,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-evidence-details > summary::after { mar
 
 /* A · interpretation — definitive for exact matches */
 .sg-interp { align-items: center; padding: 0 0 12px; }
-.sg-interp-text { font-size: 15px; font-weight: 500; color: var(--cs-muted); letter-spacing: -.01em; }
+.sg-interp-text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 500; color: var(--cs-muted); letter-spacing: -.01em; }
 .sg-interp-code { font-weight: 750; color: var(--cs-ink); font-variant-numeric: tabular-nums; }
 .sg-interp[data-sg-match] .sg-interp-name { color: var(--cs-ink); font-weight: 600; }
 .sg-interp-proc { color: var(--cs-green); font-weight: 650; }

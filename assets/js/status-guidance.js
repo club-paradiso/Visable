@@ -32,7 +32,7 @@
 
   var STR = {
     ko: {
-      understood: '{status} · {procedure}(으)로 이해했어요', understoodStatusOnly: '{status}(으)로 이해했어요', understoodProcOnly: '{procedure}(으)로 이해했어요',
+      understood: '{status} · {procedure} 문의로 이해했어요', understoodStatusOnly: '{status} 문의로 이해했어요', understoodProcOnly: '{procedure} 문의로 이해했어요',
       understoodOffice: '{office} 기준', edit: '수정', done: '완료', changeStatus: '체류자격 바꾸기', changeProcedure: '절차 바꾸기', searchCode: '코드로 검색',
       askProcedure: '{status}에서 무엇을 하려고 하세요?', askProcedureHint: '절차에 따라 필요한 서류와 조건이 달라요.',
       askWhich: '어떤 일을 하려고 하세요?', askWhichHint: '가장 가까운 것을 골라 주세요.',
@@ -97,7 +97,7 @@
       chipLegend: '원문 확인 표시는 아직 정리된 안내가 없어 공식 원문 해당 쪽으로 안내한다는 뜻이에요.',
       sourceOnlyEvidence: '원문 확인', stateLabel: { SUPPORTED: '안내 가능', CONDITIONAL: '조건부', NOT_APPLICABLE: '해당 없음', GENERALLY_NOT_PERMITTED: '원칙적 불가', EXCEPTION_ONLY: '예외적 허용', LEGACY_ONLY: '기존 소지자', SOURCE_ONLY: '원문 확인', UNVERIFIED: '미확인' },
       exclusions: '변경이 제한되는 경우', exceptions: '예외', transitionDocs: '제출서류',
-      programNote: '일부 대상자에게만 적용되는 별도 제도예요. 아래 확인 항목에 해당하면 함께 확인하세요.', dims: '확인 항목', variantsTitle: '특례·예외 상황', relatedPrograms: '일부 대상자에게 적용되는 별도 제도:', understoodProgram: '{program}(으)로 이해했어요',
+      programNote: '일부 대상자에게만 적용되는 별도 제도예요. 아래 확인 항목에 해당하면 함께 확인하세요.', dims: '확인 항목', variantsTitle: '특례·예외 상황', relatedPrograms: '일부 대상자에게 적용되는 별도 제도:', understoodProgram: '{program} 문의로 이해했어요',
       reasonTitle: '재발급 사유 (선택)', reasonWhy: '사유에 따라 기존 등록증을 함께 내는지가 달라져요.',
       formVaries: '원본·사본 여부는 서류 이름이 아니라 절차별 원문 표기에 따라 달라요. 확인된 예시:', formVariesAsk: '어떤 절차인지 알려주시면 그 절차의 표기를 보여드려요.', formNoMark: '표기 없음',
       localPremise: '관할 관서별 실무 정보는 전국 기준을 바꾸지 않아요. 서류는 전국 기준대로 준비하고, 아래 정보는 참고만 하세요.', localPremiseNone: '{office}에 대해 확인된 차이 정보가 없어요.',
@@ -988,7 +988,7 @@
    *   EXACT_CODE       the query carries the status code itself        → definitive
    *   CONFIRMED        the user picked the status / procedure          → definitive
    *   EXACT_PROCEDURE  a procedure keyword and no status needed        → definitive
-   *   NATURAL_HIGH     inferred from words with a single reading       → "…(으)로 이해했어요"
+   *   NATURAL_HIGH     inferred from words with a single reading       → "… 문의로 이해했어요"
    *   AMBIGUOUS        alias, partial or low-confidence reading         → "…이해했어요" + edit prompt */
   // The query is the procedure's own name (or one of its registered keywords), not a sentence about it.
   function isProcedureName(query, model) {
@@ -1013,14 +1013,20 @@
     var status = model.status; var procLabel = model.procedureLabel;
     var mk = matchKind(state, model);
     var definitive = (mk === 'EXACT_CODE' || mk === 'CONFIRMED' || mk === 'EXACT_PROCEDURE') && model.kind !== 'program';
-    var text;
-    if (model.kind === 'program' && model.step.program) text = tr(lang, 'understoodProgram', { program: LL(lang, { ko: model.step.program.name_ko, en: model.step.program.name_en }) });
-    else if (status && procLabel) text = tr(lang, 'understood', { status: status, procedure: procLabel });
-    else if (status) text = tr(lang, 'understoodStatusOnly', { status: status });
-    else if (procLabel) text = interp.unknownCodes?.length ? procLabel : tr(lang, 'understoodProcOnly', { procedure: procLabel });
-    else text = tr(lang, 'noStatus');
     var name = status ? (lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) : '';
     if (root.VisableStatusLabels?.review?.(status,lang,model.statusName)?.separate) name = '';
+    // Keep a Korean alias next to its code, before the inferred task.
+    var subject = status;
+    if (lang === 'ko' && !definitive && name && model.kind !== 'program') {
+      subject += ' ' + name;
+      name = '';
+    }
+    var text;
+    if (model.kind === 'program' && model.step.program) text = tr(lang, 'understoodProgram', { program: LL(lang, { ko: model.step.program.name_ko, en: model.step.program.name_en }) });
+    else if (status && procLabel) text = tr(lang, 'understood', { status: subject, procedure: procLabel });
+    else if (status) text = tr(lang, 'understoodStatusOnly', { status: subject });
+    else if (procLabel) text = interp.unknownCodes?.length ? procLabel : tr(lang, 'understoodProcOnly', { procedure: procLabel });
+    else text = tr(lang, 'noStatus');
     var office = model.localPractice && model.localPractice.office;
     var officeHtml = office ? ' <span class="sg-interp-office">· ' + esc(tr(lang, 'understoodOffice', { office: lang === 'en' ? office.name_en : office.name_ko })) + '</span>' : '';
     // The next question (or the no-results heading) already explains the ambiguity.
@@ -2633,7 +2639,14 @@
       if (d === 'current_status') state.answers.__ask_current_status = true;
       render(true); return;
     }
-    if (action === 'edit') { state.editing = !state.editing; render(false); if (state.editing) { var inp = host.querySelector('#sgEditedCode'); if (inp) inp.focus(); } return; }
+    if (action === 'edit') {
+      state.editing = !state.editing;
+      render(false);
+      // Keep the disclosure in place. Jumping straight to the code field
+      // hides the procedure choices behind a mobile keyboard.
+      host.querySelector('[data-sg-action="edit"]')?.focus({preventScroll:true});
+      return;
+    }
     if (action === 'set-procedure') { state.history.push(snapshot()); state.procedure = btn.getAttribute('data-sg-value');
       state.variant = null; state.answers = {__ignorePrefill:true}; state.editing = false; render(true); return; }
     if (action === 'ask-status') { state.history.push(snapshot()); state.askStatus = true; delete state.answers.__status; delete state.answers.__alias; render(true); return; }

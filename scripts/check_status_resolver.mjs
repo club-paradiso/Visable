@@ -74,7 +74,7 @@ check('Every unlisted subtype asks for a code before generating family requireme
       assert(step.codeReview && step.dimension === '__status2' && !result.model.status, 'missing code review for ' + query);
       assert(step.options.some(o => o.id === parent) && step.showCodeForm && step.allowUnsure, 'no way forward ' + query);
       assert(!result.model.fees && !/sg-doc-group-required|sg-fee-table/.test(result.html), 'premature requirements ' + query);
-      assert(result.html.includes(typed) && !result.html.includes(parent + '(으)로 이해'), 'scope ' + query);
+      assert(result.html.includes(typed) && !result.html.includes(parent + '(으)로 이해') && !result.html.includes(parent + ' 문의로 이해') && !result.html.includes('sg-interp-code'), 'scope ' + query);
       const confirmed = run(query, {}, null, 'ko', parent);
       assert(!confirmed.step.codeReview && confirmed.model.status === parent, 'explicit choice ' + query);
       const unsure = run(query, {__status:'unsure'});

@@ -14,7 +14,7 @@ export const GUIDANCE_STR = {
     exact: '{target} 기준으로 안내해요.',
     commonKicker: '공통 절차',
     commonLead: '체류자격과 관계없이 같은 기준이 적용돼요.',
-    understoodProcOnly: '{procedure}(으)로 이해했어요',
+    understoodProcOnly: '{procedure} 문의로 이해했어요',
     docsTitle: '준비할 서류',
     docsCount: '필수 {n}개',
     docsCountCond: '조건부 {n}개',
