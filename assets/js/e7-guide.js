@@ -213,7 +213,7 @@
   const occBy = (code) => DATA.ALL_OCC.find((o) => o.code === code);
   function picker(key) {
     const id = nid('q');
-    const chosen = PICK[key];
+    const chosen = key==='occ'?null:PICK[key];
     return `<div class="picker" data-picker="${key}">
       <label class="${key==='occ'?'sr':'lbl'}" for="${id}">${esc(t('occupation'))}</label>
       <div class="chosen"${chosen ? '' : ' hidden'} data-chosen>${chosen ? chosenHtml(chosen) : ''}</div>
@@ -327,7 +327,7 @@
     const o = code ? occBy(code) : null;
     PICK[key] = o ? Object.assign({}, o, { __key: key }) : null;
     const root = $(`[data-picker="${key}"]`);
-    if (root) {
+    if (root && key!=='occ') {
       $('[data-chosen]', root).hidden = !o; $('[data-chosen]', root).innerHTML = o ? chosenHtml(PICK[key]) : '';
       $('[data-search]', root).hidden = !!o;
       if (!o) { const q = $('[data-q]', root); filterList(key, q.value); q.focus(); }
@@ -366,23 +366,71 @@
     rows.push(['임금요건', p.wage || w.text]);
     if (p.text) rows.push(['참고', p.text]);
     const guarantee = DATA.COMMON.guaranteeCodes.includes(o.code);
-    return `<div class="card" aria-live="polite">
-      <div class="row">${tag(o.group)}<span class="tag">${esc(o.sub)}</span>${req}</div>
-      <h2 class="occ-title" tabindex="-1" id="occ-detail-title">${esc(o.name)} <span class="muted small">(코드 ${esc(o.code)})</span></h2>
+    return `<article class="card occupation-record">
+      <div class="job-heading">
+        <h2 class="occ-title" tabindex="-1" id="occ-detail-title"><bdi lang="ko">${esc(o.name)}</bdi> <bdi class="muted small">${esc(o.code)}</bdi></h2>
+        <button type="button" class="btn sm sec" data-act="unpick" data-key="occ">${esc(t('change'))}</button>
+      </div>
+      <div class="row" lang="ko" dir="ltr">${tag(o.group)}<span>${esc(o.sub)}</span>${req}</div>
       ${codeNotice(o)}
-      <h3>${esc(t('whatJob'))}</h3><p>${esc(o.desc)}</p><p class="small"><b>${esc(t('examples'))}:</b> ${esc(o.examples)}</p>
-      <h3>${esc(t('workerReq'))}</h3><p>${qualText(o)}</p>
-      <h3>${esc(t('recommendation'))}</h3><p>${esc(o.rec.org)}${o.rec.required === true ? ' — <b>반드시 추천서를 받아 접수해야 합니다.</b>' : (o.rec.required === 'partial' ? ' — 표시된 경우에 한해 필수입니다.' : ' — 선택 사항(고용 필요성 판단이 어려우면 요구될 수 있음)')}</p>
-      <h3>${esc(t('employerReq'))}</h3>${protP}<div class="tbl-wrap"><table>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
-      <h3>${esc(t('visaStay'))}</h3><p>1회 체류기간 상한: <b>${esc(o.visa)}</b> · 근무처 변경·추가: <b>${o.wc === 'permit' ? '사전 허가 필요' : '15일 이내 신고'}</b>${guarantee ? ' · 신원보증서 제출 직종' : ''}</p>
-      ${o.docs && o.docs.length ? `<h3>${esc(t('extraDocs'))}</h3><ul class="list small">${o.docs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
-      ${o.notes && o.notes.length ? `<h3>${esc(t('cautions'))}</h3><ul class="list small">${o.notes.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
-      <div class="row noprint" style="margin-top:14px"><a class="btn sm" href="#foreigner" data-act="use" data-code="${esc(o.code)}" data-to="foreigner">${esc(t('toForeigner'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a><a class="btn sm sec" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a></div>
-    </div>`;
+      <h3>${esc(t('whatJob'))}</h3><p lang="ko" dir="ltr">${esc(o.desc)}</p>
+      <p class="small"><b>${esc(t('examples'))}</b> · <bdi lang="ko">${esc(o.examples)}</bdi></p>
+      <div class="row occupation-actions noprint"><a class="btn sm" href="#foreigner" data-act="use" data-code="${esc(o.code)}" data-to="foreigner">${esc(t('toForeigner'))}</a><a class="btn sm sec" href="#company" data-act="use" data-code="${esc(o.code)}" data-to="company">${esc(t('toCompany'))}</a><a class="btn sm sec" href="#check" data-act="use" data-code="${esc(o.code)}" data-to="check">${esc(t('toChecklist'))}</a></div>
+      <h3>${esc(t('workerReq'))}</h3><p lang="ko" dir="ltr">${qualText(o)}</p>
+      <h3>${esc(t('recommendation'))}</h3><p lang="ko" dir="ltr">${esc(o.rec.org)}${o.rec.required === true ? ' — <b>반드시 추천서를 받아 접수해야 합니다.</b>' : (o.rec.required === 'partial' ? ' — 표시된 경우에 한해 필수입니다.' : ' — 선택 사항(고용 필요성 판단이 어려우면 요구될 수 있음)')}</p>
+      <h3>${esc(t('employerReq'))}</h3><div lang="ko" dir="ltr">${protP}
+        <div class="tbl-wrap"><table>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
+      </div>
+      <h3>${esc(t('visaStay'))}</h3><p lang="ko" dir="ltr">1회 체류기간 상한: <b>${esc(o.visa)}</b> · 근무처 변경·추가: <b>${o.wc === 'permit' ? '사전 허가 필요' : '15일 이내 신고'}</b>${guarantee ? ' · 신원보증서 제출 직종' : ''}</p>
+      ${o.docs && o.docs.length ? `<h3>${esc(t('extraDocs'))}</h3><ul class="list" lang="ko" dir="ltr">${o.docs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      ${o.notes && o.notes.length ? `<h3>${esc(t('cautions'))}</h3><ul class="list" lang="ko" dir="ltr">${o.notes.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+      <div class="job-references">
+        <a href="${sourceLink()}">${esc(t('manual'))} · E-7</a>
+        <a href="manual.html?lang=${document.documentElement.lang}#c-E-7.s">${esc(t('stayManual'))} · E-7</a>
+        <a class="btn sm sec" href="index.html?lang=${document.documentElement.lang}#job-codes">${esc(lookups[LANG][1])}</a>
+      </div>
+    </article>`;
+  }
+  function displayOccupation(o,focus){
+    const page=$('#p-occ');
+    page.setAttribute('aria-labelledby',o?'occ-detail-title':'h-occ');
+    $('#occ-start').hidden=Boolean(o);
+    $('.split',page).classList.toggle('has-occupation', Boolean(o));
+    $('#occ-detail').innerHTML=o?occDetail(o):overviewHtml();
+    if(!focus)return;
+    const target=o?$('#occ-detail-title'):$('[data-q="occ"]');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:o?'start':'nearest'});
   }
   function renderOcc() {
-    $('#p-occ').innerHTML = `<div class="split"><div class="card"><h2 id="h-occ">${esc(t('occupationQuestion'))}</h2><p class="lead">${esc(t('occupationLead'))}</p>${picker('occ')}</div><div id="occ-detail">${PICK.occ ? occDetail(PICK.occ) : overviewHtml()}</div></div>`;
-    ON_PICK.occ = (o) => { $('#occ-detail').innerHTML = o ? occDetail(o) : overviewHtml(); if (o) $('#occ-detail-title').focus(); };
+    $('#p-occ').innerHTML = `<div class="split">
+      <div class="card" id="occ-start">
+        <h2 id="h-occ">${esc(t('occupationQuestion'))}</h2>
+        <p class="lead">${esc(t('occupationLead'))}</p>${picker('occ')}
+      </div>
+      <div id="occ-detail"></div>
+    </div>`;
+    ON_PICK.occ = o => displayOccupation(o,true);
+    displayOccupation(PICK.occ,false);
+  }
+  // This is a public guide code, never the search string or questionnaire.
+  // Same-URL entries keep Back, Forward and the selected list in one tab.
+  function openOccupation(code){
+    if(!occBy(code))return;
+    try{
+      history.replaceState({e7List:true},'', '#occ');
+      history.pushState({e7Occupation:code},'', '#occ');
+    }catch{}
+    setPick('occ',code);
+  }
+  function changeOccupation(){
+    if(history.state?.e7Occupation){
+      history.back();
+      return;
+    }
+    // An old bookmarked #occ?code= link has no preceding in-page list.
+    try{ history.replaceState({e7List:true},'', '#occ'); }catch{}
+    setPick('occ',null);
   }
   function overviewHtml() {
     const g = (k) => DATA.ALL_OCC.filter((o) => o.group === k).length;
@@ -771,12 +819,14 @@
     TABS.forEach((k) => { $('#p-' + k).hidden = k !== tab; });
     $$('#tabs a').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     expandTasks(false);
-    if (focus) { const h = $('#h-' + tab); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }); }
+    if (focus) { const h = tab==='occ'&&PICK.occ?$('#occ-detail-title'):$('#h-' + tab); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } window.scrollTo({ top: Math.max(0, $('.tabs-bar').offsetTop) }); }
   }
   function route(focus) {
     const [tab, qs] = (location.hash.slice(1) || 'occ').split('?');
     show(tab, focus);
-    const code = new URLSearchParams(qs || '').get('code');
+    const code = new URLSearchParams(qs || '').get('code') ||
+      (tab==='occ'?history.state?.e7Occupation:null);
+    if(tab==='occ' && PICK.occ && !occBy(code))setPick('occ',null);
     const key = { occ: 'occ', foreigner: 'foreigner', company: 'company', check: 'check', calc: 'calc' }[tab];
     if (code && key && occBy(code) && (!PICK[key] || PICK[key].code !== code)) setPick(key, code);
   }
@@ -825,8 +875,14 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return;
     const act = el.dataset.act;
-    if (act === 'pick') setPick(el.dataset.key, el.dataset.code);
-    else if (act === 'unpick') setPick(el.dataset.key, null);
+    if (act === 'pick') {
+      if (el.dataset.key === 'occ') openOccupation(el.dataset.code);
+      else setPick(el.dataset.key, el.dataset.code);
+    }
+    else if (act === 'unpick') {
+      if(el.dataset.key === 'occ') changeOccupation();
+      else setPick(el.dataset.key, null);
+    }
     else if (act === 'group') {
       const root=el.closest('[data-picker]');
       filterList(el.dataset.key, $('[data-q]',root).value, root.dataset.groupFilter===el.dataset.g?'':el.dataset.g);
@@ -867,6 +923,10 @@
   document.addEventListener('change', (e) => { if (e.target.closest('#cl-form') && e.target.type === 'radio') buildCL(); });
   // Embedded task links may change the route while the two files are in flight.
   window.addEventListener('hashchange', () => { if (DATA && BASE) route(true); });
+  window.addEventListener('popstate',e=>{
+    if(!DATA || !BASE || location.hash!=='#occ')return;
+    if(e.state?.e7List || e.state?.e7Occupation)route(true);
+  });
 
   /* ---------------- boot ---------------- */
   // Both files are shipped unchanged. Compare the entire snapshot, since

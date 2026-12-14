@@ -265,3 +265,16 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
 .e7-cl-progress { padding-block:14px; }
 .e7-cl-progress progress { accent-color:var(--ac,#3546a5); width:min(200px,50%); }
 .e7-cl-progress output { font-variant-numeric:tabular-nums; }
+
+/* The choice and the record share a place in the reading order. */
+.split.has-occupation{display:block;max-width:870px;margin-inline:auto}
+.occupation-record .job-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
+.occupation-record .job-heading h2{margin:0}
+.occupation-actions{margin-block:18px}
+.job-references{margin-top:24px;border-block-start:1px solid var(--cs-line);display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;padding-top:12px}
+.job-references a{display:flex;align-items:center;min-height:44px;text-underline-offset:3px;color:var(--e7-accent-text)}
+@media(max-width:600px) {
+  .job-references{display:grid;gap:0}
+  .occupation-actions .btn{flex:1 1 auto}
+  .occupation-record .job-heading h2 {font-size:1.2rem}
+}

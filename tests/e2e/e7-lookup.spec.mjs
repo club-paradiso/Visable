@@ -88,3 +88,57 @@ test('alternate job names and references with multiple numbers remain visible in
   await expect(page.locator('#p-foreigner [data-chosen]')).toContainText('2430 / 2440');
   await expect(page.locator('#p-foreigner [role=note]').first()).toContainText('직종코드 확인 필요');
 });
+
+test('the detail, checklist and matching list cooperate with Back, Forward and refresh without persisting a query', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/e7-guide.html?lang=en');
+  const field = page.locator('[data-q=occ]');
+  await field.fill('developer');
+  const group = page.locator('[data-picker=occ] [data-g=E-7-1]');
+  await group.click();
+  const pick = page.locator('[data-list=occ] [data-code="2224"]');
+  await pick.click();
+  const detail = page.locator('#occ-detail-title');
+  await expect(detail).toBeFocused();
+  await expect(detail).toContainText('웹 개발자');
+  await expect(field).toBeHidden();
+  await expect(page.locator('[data-act=unpick]:visible')).toHaveCount(1);
+  await page.click('#occ-detail [data-to=check]');
+  await expect(page.locator('#cl-out .cl')).toContainText('웹 개발자');
+  await page.goBack();
+  await expect(detail).toBeVisible();
+  await page.goBack();
+  await expect(field).toHaveValue('developer');
+  await expect(group).toHaveAttribute('aria-pressed', 'true');
+  await expect(pick).toBeVisible();
+  await page.goForward();
+  await expect(detail).toContainText('웹 개발자');
+  await expect(field).toBeHidden();
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state, location.href])),
+  ).not.toMatch(/developer/);
+  await page.reload();
+  await expect(detail).toContainText('웹 개발자');
+  await page.click('[data-key=occ][data-act=unpick]');
+  await expect(field).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a bookmarked job can be changed without leaving the guide or restoring the old job on reload', async ({
+  page,
+}) => {
+  await page.goto('/e7-guide.html?lang=ko#occ?code=2241');
+  await page.click('[data-key=occ][data-act=unpick]');
+  await expect(page).toHaveURL(/e7-guide\.html\?lang=ko#occ$/);
+  await page.fill('[data-q=occ]', '451');
+  await page.click('[data-key=occ][data-code="451"]');
+  await expect(page.locator('#occ-detail-title')).toContainText('주방장 및 조리사');
+  await page.reload();
+  await expect(page.locator('#occ-detail-title')).toContainText('주방장 및 조리사');
+  await page.goBack();
+  await expect(page.locator('[data-q=occ]')).toBeVisible();
+  await expect(page.locator('#occ-detail-title')).toHaveCount(0);
+});
