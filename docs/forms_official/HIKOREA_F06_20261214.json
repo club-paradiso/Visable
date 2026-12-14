@@ -1,0 +1,31 @@
+{
+  "checkedOn": "2026-12-14",
+  "board": "https://www.hikorea.go.kr/board/BoardApplicationListR.pt",
+  "boardSHA256": "68565f1d548907794e025c58255928df9c73166572ec62350890cbea1d52742d",
+  "fileLinks": 421,
+  "printedHeader": "[개정 2024. 5.]",
+  "attachments": {
+    "en": {
+      "fileId": "down-1-37-2.pdf",
+      "filename": "거주숙소제공사실확인서(영문병기).pdf",
+      "bytes": 70911,
+      "sha256": "b49a3d6b4aad93974069d0e4fdbbb74d80149d9e31e34caad3383b3a615aed75",
+      "archive": "docs/forms_official/hikorea/F06_거주숙소제공사실확인서(영문병기).pdf"
+    },
+    "zh": {
+      "fileId": "down-1-37-4.pdf",
+      "filename": "거주숙소제공사실확인서(중문병기).pdf",
+      "bytes": 103994,
+      "sha256": "3495b391d598c108487d71cd4691709fea6f2b4c5dec9841a01914ffa38bc123",
+      "archive": "docs/forms_official/hikorea/F06_거주숙소제공사실확인서(중문병기).pdf"
+    }
+  },
+  "preview": {
+    "template": "assets/forms/pdf/F06.pdf",
+    "path": "assets/forms/preview/F06-1.png",
+    "sha256": "f2578e486594c943da015ffda75798e8e817f13f78ed790964da5b1dd0a45fd6",
+    "grayScale": 1.5,
+    "width": 893,
+    "height": 1262
+  }
+}

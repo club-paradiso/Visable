@@ -55,6 +55,10 @@ function info(msg) { console.log('  INFO ' + msg); }
   const rb = spawnSync('python3', [path.join(ROOT, 'scripts/forms/build_forms_inventory.py'), '--check'], { encoding: 'utf8', env: { ...process.env, PYTHONPATH: blocker } });
   ok(rb.status === 0, 'inventory check gives the same answer without PyMuPDF (pinned annex page map): ' + ((rb.stderr || '') + (rb.stdout || '')).trim().slice(-300));
   fs.rmSync(blocker, { recursive: true, force: true });
+  // This checks the dated record, both archived versions, the helper's
+  // template and its blank image. CI never contacts HiKorea.
+  const distribution = spawnSync('python3', [path.join(ROOT, 'scripts/forms/verify_hikorea_accommodation.py')], { encoding: 'utf8' });
+  ok(distribution.status === 0, 'F06 archive and template match the public PDF record: ' + (distribution.stderr || '').trim().slice(-300));
   const excludedNumbers = new Set();
   for (const it of inventory.inventory) {
     if (it.class === 'excluded_departure' || it.class === 'excluded_refugee') {

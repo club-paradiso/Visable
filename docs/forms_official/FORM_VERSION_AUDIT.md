@@ -70,6 +70,27 @@
 - 차이점: 비교불가.
 - 증거: https://www.law.go.kr/lsBylSc.do?menuId=9&subMenuId=55&tabMenuId=261&query=%EA%B1%B0%EC%A3%BC%EC%88%99%EC%86%8C%EC%A0%9C%EA%B3%B5%ED%99%95%EC%9D%B8%EC%84%9C , https://www.hikorea.go.kr/board/BoardApplicationListR.pt
 
+### 2026-12-14 추가 확인 · 하이코리아 배포 PDF
+
+[민원서식](https://www.hikorea.go.kr/board/BoardApplicationListR.pt)의 공개 첨부 링크 421개에서 거주숙소제공사실확인서의 영문병기·중문병기 PDF를 각각 내려받았다. 두 파일의 크기와 SHA-256, 2026-06-12의 보관본 경로는 [대조 기록](HIKOREA_F06_20261214.json)에 있다.
+
+| 자료 | 하이코리아 파일 | 내려받은 크기 | 보관본과 비교 | 사용 범위 |
+| --- | --- | ---: | --- | --- |
+| 한국어·영어 | `down-1-37-2.pdf` | 70,911바이트 | 전체 바이트 일치 | F06의 빈 PDF 및 출력 바탕 |
+| 한국어·중국어 | `down-1-37-4.pdf` | 103,994바이트 | 전체 바이트 일치 | 보관 자료 |
+
+두 파일의 인쇄 표기는 `[개정 2024. 5.]`이다. 게시일 및 개정 일자는 여전히 `UNVERIFIED`다. 2026-12-14는 배포 파일 대조일이다. 인쇄 표기에 날짜를 보충하거나 법령 별지 번호를 부여하지 않는다. 영어 병기 원본을 1.5배 회색조로 렌더링했을 때 기존 893 × 1,262 미리보기와 모든 픽셀이 일치했다.
+
+저장소 루트에서 아래 명령으로 비교할 수 있다. 마지막 명령만 하이코리아에 연결하며 공개 서식 다운로드에 필요한 파일 식별 정보만 보낸다. 어느 명령도 보관본이나 검증 상태를 자동 갱신하지 않는다.
+
+```sh
+python3 scripts/forms/verify_hikorea_accommodation.py
+python3 scripts/forms/verify_hikorea_accommodation.py --pixels
+python3 scripts/forms/verify_hikorea_accommodation.py --live --pixels
+```
+
+`--pixels`는 이번 대조에 사용한 PyMuPDF 1.28.2로 재현할 수 있다. 다른 렌더러에서 차이가 발생하면 PDF 전체 바이트·인쇄 표기·화면을 별도로 확인한다. 공식 파일의 이름이나 내용이 바뀌면 새 판본의 각 입력 위치와 출력 결과도 다시 검증해야 한다.
+
 ## F07 별지 제129호 신원보증서
 
 - 법령 정본 개정일자: 2022-02-07 (law.go.kr 실측)
