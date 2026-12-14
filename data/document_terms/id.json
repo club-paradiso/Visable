@@ -138,5 +138,67 @@
     "localTax": "Pajak daerah",
     "courtPortal": "Daftar keluarga di situs pengadilan",
     "courtGuide": "Panduan pengajuan daring"
+  },
+  "reading": {
+    "label": "Arti istilah",
+    "example": "Contoh dalam daftar dokumen",
+    "terms": {
+      "identityCopy": {
+        "title": "Salinan dokumen identitas",
+        "meaning": "Salinan dokumen untuk membuktikan identitas. Pastikan identitas siapa yang diperlukan dan jenis dokumen yang diterima."
+      },
+      "employerIdentity": {
+        "title": "Dokumen identitas pemberi kerja",
+        "meaning": "Dokumen ini menunjukkan identitas orang yang mempekerjakan pekerja. Pastikan apakah perlu dokumen asli atau salinan juga diterima."
+      },
+      "drugTest": {
+        "title": "Surat keterangan tes narkoba",
+        "meaning": "Surat ini menunjukkan bahwa tes narkoba sudah dilakukan. Sebelum membuat janji, periksa fasilitas kesehatan dan jenis tes yang diterima."
+      },
+      "designatedDrugTest": {
+        "title": "Surat keterangan tes narkoba dari fasilitas kesehatan yang ditunjuk Kementerian Kehakiman",
+        "meaning": "Butir ini menyebut fasilitas yang ditunjuk Kementerian Kehakiman. Sebelum datang, pastikan fasilitas itu masih ditunjuk untuk tes ini."
+      },
+      "traffickingIndicators": {
+        "title": "Indikator untuk mengenali korban perdagangan orang",
+        "meaning": "Butir-butir ini membantu mengenali tanda-tanda perdagangan orang. Tanyakan kepada instansi terkait siapa yang mengisi dan memeriksanya."
+      },
+      "seasonalExtension": {
+        "title": "Surat rekomendasi perpanjangan izin tinggal pekerja musiman yang akan berakhir",
+        "meaning": "Surat ini mendukung permohonan perpanjangan izin tinggal pekerja musiman. Rekomendasi saja tidak memperpanjang masa tinggal."
+      },
+      "travelInsurance": {
+        "title": "Bukti kepesertaan asuransi perjalanan",
+        "meaning": "Dokumen ini menunjukkan kepesertaan dalam asuransi perjalanan. Periksa nama tertanggung dan masa pertanggungan."
+      },
+      "pregnancy": {
+        "title": "Jika hamil, surat keterangan kehamilan atau buku pemeriksaan kehamilan",
+        "meaning": "Butir ini berlaku selama kehamilan. Sumber mencantumkan dua pilihan, yaitu surat keterangan dokter tentang kehamilan atau buku pemeriksaan kehamilan."
+      },
+      "nonEmployment": {
+        "title": "Surat pernyataan tidak akan bekerja",
+        "meaning": "Janji tertulis untuk tidak bekerja. Periksa cakupan dan jangka waktu pernyataan sebelum menandatanganinya."
+      },
+      "schoolRegistration": {
+        "title": "Salinan sertifikat pendaftaran usaha / nomor identifikasi sekolah",
+        "meaning": "Salinan dokumen yang menunjukkan data pendaftaran sekolah. Tanyakan kepada sekolah dokumen mana yang bisa diberikan."
+      },
+      "education": {
+        "title": "Bukti pendidikan terakhir",
+        "meaning": "Dokumen yang menunjukkan jenjang pendidikan tertinggi yang telah diselesaikan. Periksa bukti apa yang diterima."
+      },
+      "companyRegistration": {
+        "title": "Salinan sertifikat pendaftaran perusahaan investasi",
+        "meaning": "Salinan sertifikat yang menunjukkan pendaftaran sebagai perusahaan investasi. Periksa nama perusahaan dan data pendaftarannya."
+      },
+      "familyProof": {
+        "title": "Bukti hubungan keluarga",
+        "meaning": "Dokumen yang menunjukkan hubungan keluarga antara dua orang. Pastikan hubungan dengan siapa yang perlu dibuktikan dan dokumen apa yang diterima."
+      },
+      "taxPayment": {
+        "title": "Pembayaran pajak nasional dan daerah",
+        "meaning": "Butir ini menyangkut pajak yang dibayarkan kepada pemerintah pusat dan daerah. Pastikan bukti pembayaran siapa yang diperlukan dan untuk periode mana."
+      }
+    }
   }
 }

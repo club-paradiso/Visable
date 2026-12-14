@@ -948,6 +948,7 @@
     var label = item.kind === 'tool' ? t(item.labelKey) : item.label;
     var labelLang = ['tool','destination'].includes(item.kind) || ['passport','clarify','guide'].includes(item.match) ? '' :
       ' lang="' + (item.kind==='document' ? esc(item.labelLang) : item.labelLang === 'ko' ? 'ko' : 'en') + '"';
+    if (item.kind==='document' && item.labelLang==='zh-TW') labelLang+=' data-s2t="off"';
     var locale = currentLangCode();
     var localName = '';
     if (['status','substatus'].includes(item.kind) && locale !== 'en' && locale !== 'ko') {

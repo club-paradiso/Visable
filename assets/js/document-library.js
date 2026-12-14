@@ -20,11 +20,17 @@
   const locale = () => locales.has(document.documentElement.lang) ? document.documentElement.lang : 'en';
   const ko = () => locale()==='ko';
   const localized = doc => doc.locale===locale() && doc.translation;
+  // Dedicated Traditional Chinese is final copy. The general converter
+  // is for labels inherited from Simplified Chinese, not these entries.
+  function authored(node) {
+    if (locale()==='zh-TW') node.dataset.s2t='off';
+    return node;
+  }
   const title = doc => ko() ? doc.ko : localized(doc) || doc.en || doc.ko;
   const docLang = doc => ko() ? 'ko' : localized(doc) ? locale() : doc.en ? 'en' : 'ko';
   // Accent folding is for discovery only. Never fold or fuzzy-match a checklist rule.
   const fold = value => normalize(value).normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g,'')
-    .normalize('NFC').replace(/[’'ʼ]/g,'').replace(/ı/g,'i').replace(/đ/g,'d');
+    .normalize('NFC').replace(/[’'ʼ]/g,'').replace(/ı/g,'i').replace(/đ/g,'d').replace(/僱主/g,'雇主');
   const groups = {
     passport:'passport passport_copy passport_org passport_and_arc passport_change',
     card:'id arc_reissue form_f09',
@@ -50,16 +56,56 @@
     }).catch(err=>{translations.delete(lang);throw err;}));
     return translations.get(lang);
   }
+  // These are explanations of exact phrases in published checklists. Use
+  // a distinct namespace: they cannot supply a required document identifier,
+  // a procedure, a form preset, a translation of a partial match or an
+  // automatic checkmark. Each source link is a fixed example, never a user's
+  // selected status, draft or history.
+  const examples = [
+    ['identityCopy', '신분증 사본', 'Copy of an identity document', 'e-0640'],
+    ['employerIdentity', '고용주 신분증', 'Employer’s identity document', 'e-0682'],
+    ['drugTest', '마약검사확인서', 'Drug test certificate', 'r-0404'],
+    ['designatedDrugTest', '법무부 지정 의료기관 마약검사확인서', 'Drug test certificate from a Ministry of Justice designated clinic', 'r-0413'],
+    ['traffickingIndicators', '인신매매 피해 식별지표', 'Indicators of possible human trafficking', 'e-0682'],
+    ['seasonalExtension', '체류기간 만료 계절근로자 체류기간 연장추천서', 'Extension recommendation for a seasonal worker near the end of their stay', 'e-0682'],
+    ['travelInsurance', '여행자보험 가입증명서', 'Proof of travel insurance', 'r-0404'],
+    ['pregnancy', '임신 시 임신진단서 또는 산모수첩', 'If pregnant, a pregnancy certificate or maternity record book', 'e-0713'],
+    ['nonEmployment', '비취업서약서', 'Pledge not to work', 'e-0713'],
+    ['schoolRegistration', '학교 사업자등록/고유번호증 사본', 'Copy of the school’s business registration / identification certificate', 'c-0093'],
+    ['education', '최종학력 입증', 'Proof of highest completed education', 'c-0093'],
+    ['companyRegistration', '투자기업등록증 사본', 'Copy of the investment company registration certificate', 'e-0625'],
+    ['familyProof', '가족관계 입증서류', 'Proof of family relationship', 'e-0718'],
+    ['taxPayment', '국세·지방세 납세', 'National and local tax payments', 'c-0156'],
+  ];
+  const phrases = new Map(examples.map(([key,ko])=>[ko.replace(/\s+/gu,''),'term_'+key]));
+  phrases.set('가족관계입증','term_familyProof');
+  function readingKey(label) {
+    if (typeof label!=='string') return '';
+    return phrases.get(label.normalize('NFC').replace(/\s+/gu,'')) || '';
+  }
+  const plain = (value,max) => typeof value==='string' && value.length<=max && value.trim() &&
+    !/[<>\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value);
+  function reading(pack,key) {
+    const data=pack?.reading;
+    const entry=data?.terms?.[key];
+    if (!plain(data?.label,80) || !plain(data?.example,110) ||
+        !plain(entry?.title,135) || !plain(entry?.meaning,360)) return null;
+    return {name:entry.title, meaning:entry.meaning, label:data.label, example:data.example};
+  }
   // Readers with existing source identifiers need only the current language,
   // not the full master, form catalogue or government guide. Share this fetch
   // with the detail sheet. A missing translation leaves the source untouched.
   async function labels(lang) {
     if (!locales.has(lang) || lang==='ko') return null;
     const pack = await terms(lang);
-    return Object.freeze(Object.fromEntries(Object.entries(pack.labels).filter(([id,title]) =>
-      /^doc_[a-z0-9_]+$/.test(id) && typeof title==='string' && title.length<=90 &&
-      title.trim() && !/[<>\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(title)
-    )));
+    const names=Object.fromEntries(Object.entries(pack.labels).filter(([id,title]) =>
+      /^doc_[a-z0-9_]+$/.test(id) && plain(title,90)
+    ));
+    for (const [key] of examples) {
+      const word=reading(pack,key);
+      if (word) names['term_'+key]=word.name;
+    }
+    return Object.freeze(names);
   }
   const known = new Map();
   const familyId = key => ({
@@ -113,6 +159,14 @@
     }
     for (const [alias,id] of byName) known.get(id)?.terms.push(alias);
     words=pack?.tips||{};
+    for (const [key,ko,en,example] of examples) {
+      const word=reading(pack,key);
+      if (!word || groups.has(normalize(ko))) continue;
+      const item={id:'term_'+key,ko,en,word,example,terms:[ko,en,word.name],
+        translation:word.name,locale:pack.locale};
+      known.set(item.id,item);
+      groups.set(normalize(ko),item);
+    }
     catalogue = [...groups.values()];
     for (const doc of catalogue) {
       const translation=pack?.labels?.[doc.id];
@@ -258,7 +312,7 @@
   // “Passport copy” takes precedence over a broader alias such as “passport”.
   function vocabulary(headings) {
     const translated = new Map();
-    for (const [source,ref] of byName) {
+    for (const [source,ref] of [...byName,...phrases]) {
       if (!headings?.[ref]) continue;
       const term = fold(headings[ref]);
       if (!translated.has(term)) translated.set(term,{refs:new Set(),words:new Set()});
@@ -653,19 +707,23 @@
   }
   // Keep the actual checklist text usable while the optional glossary loads
   // or when it is unreachable. Do not replace the focused control on success.
+  function loadReading(lang,word) {
+    return terms(lang).then(pack=>reading(pack,word.slice('term_'.length))).catch(()=>null);
+  }
   function readChecklist(context,active,returnIndex=-1) {
     const copy=window.VisableSourceText(locale()), t=text();
     modal.replaceChildren();
     modal.scrollTop=0;
     const header=node(modal,'header');
     const terms=related(context.item,context.source.status,context.source);
-    node(header,'h2',terms.length?copy.readTerms:copy.sourceText).id='libraryTitle';
+    const word=readingKey(context.item);
+    node(header,'h2',(terms.length||word)?copy.readTerms:copy.sourceText).id='libraryTitle';
     button(header,t.close,()=>modal.close());
     const heading=node(modal,'h3',context.item,'dl-title');
     heading.tabIndex=-1;heading.lang='ko';heading.dir='ltr';
     const detail=node(modal,'p',[context.task,context.applies].filter(Boolean).join(' · '),'dl-canonical');
     detail.dir='auto';
-    node(modal,'p',terms.length?copy.relatedHint:copy.noTerm,'dl-note');
+    const note=node(modal,'p',terms.length?copy.relatedHint:copy.noTerm,'dl-note');
     const slot=node(modal,'div','','dl-list');
     const original=checklistSource(modal,context);
     if (!context.source.kind && window.VisableChecklistTerms?.related(context.item).length) {
@@ -679,7 +737,23 @@
     heading.focus({preventScroll:true});
     if (!terms.length) {
       original.open=true;
-      original.before(links);
+      if (!word) {
+        original.before(links);
+        return;
+      }
+      // A local explanation is optional, including when the glossary is
+      // offline. Keep this row's source visible and focus on its own text.
+      note.hidden=true;
+      const lang=locale();
+      slot.setAttribute('aria-busy','true');
+      loadReading(lang,word).then(entry=>{
+        if (active!==visit || !slot.isConnected || locale()!==lang) return;
+        slot.setAttribute('aria-busy','false');
+        if (!entry) {note.hidden=false;return;}
+        authored(node(slot,'strong',!ko()?entry.name:entry.label)).dir='auto';
+        authored(node(slot,'p',entry.meaning,'dl-meaning')).dir='auto';
+        node(slot,'small',copy.relatedHint,'dl-note');
+      });
       return;
     }
     const showTerms=async()=>{
@@ -703,7 +777,7 @@
             }
             render(doc.id,'',true,destination,{back:()=>readChecklist(context,active,i)});
           });
-          row.lang=docLang(doc);row.dir='auto';
+          authored(row).lang=docLang(doc);row.dir='auto';
           if (!ko() && title(doc)!==doc.ko) node(row,'small',doc.ko).lang='ko';
           return row;
         });
@@ -796,7 +870,7 @@
           const b=button(list,title(row),()=>render(row.id,input.value,true,null,{
             limit,index,top:modal.scrollTop
           }));
-          b.lang=docLang(row);
+          authored(b).lang=docLang(row);
           b.dir='auto';
           if (row.en) {
             const secondary=node(b,'small',ko()?row.en:row.ko);
@@ -812,7 +886,7 @@
       } else if (fromList) input.focus();
       return;
     }
-    const titleEl=node(modal,'h3',title(doc),'dl-title');
+    const titleEl=authored(node(modal,'h3',title(doc),'dl-title'));
     titleEl.tabIndex=-1;titleEl.dir='auto';titleEl.lang=docLang(doc);
     if (doc.en) {
       const secondary=node(modal,'p',ko()?doc.en:doc.ko,'dl-canonical');
@@ -824,9 +898,24 @@
       rule(modal,context);
       checklistSource(modal,context);
     }
+    if (doc.word) {
+      node(modal,'strong',doc.word.label,'dl-reading-label');
+      authored(node(modal,'p',doc.word.meaning,'dl-meaning'));
+      node(modal,'p',[!ko() && words.translated,t.scope].filter(Boolean).join(' · '),'dl-note');
+      const links=node(modal,'div','','dl-links');
+      const procedure={c:'change',e:'extension',r:'registration'}[doc.example[0]];
+      const url='immigration-checklists.html?procedure='+procedure+'&scenario='+doc.example+'&lang='+locale();
+      const example=link(links,doc.word.example+' · 2026.09',url);
+      example.target='_blank';
+      example.rel='noopener noreferrer';
+      manualLink(links,context);
+      link(links,'HiKorea','https://www.hikorea.go.kr/');
+      if (fromList) titleEl.focus({preventScroll:true});
+      return;
+    }
     if (doc.family && !doc.family.editions.length) node(modal,'p',words.pending||t.verify,'dl-condition');
     const tip=words[hints.get(doc.id)||'proof'];
-    if (tip) node(modal,'p',tip,'dl-tip');
+    if (tip) authored(node(modal,'p',tip,'dl-tip'));
     issuer(modal,doc);
     const primary=ko()?'ko':'en';
     if (doc.family) {
@@ -978,5 +1067,5 @@
       open(b.dataset.library,b,context);
     }
   });
-  window.VisableDocuments = Object.freeze({load,labels,vocabulary,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
+  window.VisableDocuments = Object.freeze({load,labels,vocabulary,readingKey,help,loadGuides,guideForDisplay,annexPreview,master,matches,open,title,language:docLang,preview,reference,id,bind,familyId,related});
 })();

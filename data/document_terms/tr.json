@@ -138,5 +138,67 @@
     "localTax": "Yerel vergi",
     "courtPortal": "Mahkeme aile sicili",
     "courtGuide": "İnternetten belge alma rehberi"
+  },
+  "reading": {
+    "label": "Terimin anlamı",
+    "example": "Belge listesinden örnek",
+    "terms": {
+      "identityCopy": {
+        "title": "Kimlik belgesinin kopyası",
+        "meaning": "Kimliği doğrulayan bir belgenin kopyasıdır. Kimin kimlik belgesinin istendiğini ve hangi belgelerin kabul edildiğini kontrol edin."
+      },
+      "employerIdentity": {
+        "title": "İşverenin kimlik belgesi",
+        "meaning": "Çalışanı işe alan kişinin kimliğini gösterir. Belgenin aslının gerekip gerekmediğini ve kopyanın kabul edilip edilmediğini sorun."
+      },
+      "drugTest": {
+        "title": "Uyuşturucu testi belgesi",
+        "meaning": "Uyuşturucu testi yapıldığını gösterir. Randevu almadan önce hangi sağlık kuruluşlarının ve testlerin kabul edildiğini kontrol edin."
+      },
+      "designatedDrugTest": {
+        "title": "Adalet Bakanlığının belirlediği sağlık kuruluşundan uyuşturucu testi belgesi",
+        "meaning": "Bu maddede Adalet Bakanlığının belirlediği bir sağlık kuruluşu belirtiliyor. Gitmeden önce kuruluşun bu test için hâlâ yetkili olduğunu doğrulayın."
+      },
+      "traffickingIndicators": {
+        "title": "İnsan ticareti mağdurlarını belirlemeye yardımcı olan göstergeler",
+        "meaning": "Bu maddeler olası insan ticareti belirtilerini fark etmeye yardımcı olur. Listeyi kimin doldurup incelediğini ilgili kuruma sorun."
+      },
+      "seasonalExtension": {
+        "title": "Kalış süresi dolmak üzere olan mevsimlik işçi için uzatma tavsiye yazısı",
+        "meaning": "Mevsimlik işçinin kalış süresinin uzatılması talebini destekleyen yazıdır. Tavsiye yazısı tek başına kalış süresini uzatmaz."
+      },
+      "travelInsurance": {
+        "title": "Seyahat sigortası belgesi",
+        "meaning": "Seyahat sigortası yaptırıldığını gösterir. Sigortalının adını ve teminat tarihlerini kontrol edin."
+      },
+      "pregnancy": {
+        "title": "Hamilelik durumunda gebelik raporu veya gebe takip kartı",
+        "meaning": "Bu madde hamilelik durumunda geçerlidir. Kaynakta gebeliği doğrulayan doktor raporu veya gebe takip kartı seçenek olarak sunuluyor."
+      },
+      "nonEmployment": {
+        "title": "Çalışmama taahhütnamesi",
+        "meaning": "Çalışmayacağınıza dair yazılı bir taahhüttür. İmzalamadan önce taahhüdün kapsamını ve süresini kontrol edin."
+      },
+      "schoolRegistration": {
+        "title": "Okulun işletme kayıt belgesinin / özel kimlik numarası belgesinin kopyası",
+        "meaning": "Okulun kayıt bilgilerini gösteren bir belge kopyasıdır. Okula hangi belgeyi verebileceğini sorun."
+      },
+      "education": {
+        "title": "Tamamlanan en yüksek eğitim düzeyini gösteren belge",
+        "meaning": "Tamamladığınız en yüksek eğitim düzeyini gösterir. Hangi belgelerin kabul edildiğini kontrol edin."
+      },
+      "companyRegistration": {
+        "title": "Yatırım şirketi tescil belgesinin kopyası",
+        "meaning": "Şirketin yatırım şirketi olarak tescil edildiğini gösteren belgenin kopyasıdır. Şirket adını ve tescil bilgilerini kontrol edin."
+      },
+      "familyProof": {
+        "title": "Aile bağını gösteren belgeler",
+        "meaning": "İki kişi arasındaki aile bağını gösterir. Kiminle olan bağınızı kanıtlamanız gerektiğini ve hangi belgelerin kabul edildiğini sorun."
+      },
+      "taxPayment": {
+        "title": "Ulusal ve yerel vergi ödemeleri",
+        "meaning": "Merkezî ve yerel yönetimlere ödenen vergileri ifade eder. Kimin ödemelerinin ve hangi dönemin belgelenmesi gerektiğini kontrol edin."
+      }
+    }
   }
 }

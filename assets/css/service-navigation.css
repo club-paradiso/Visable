@@ -87,6 +87,8 @@ dialog.vs-library .dl-rule p {margin:.3em 0 0}
 dialog.vs-library .dl-note {padding:9px 0;font-size:15px;color:var(--sheet-sub)}
 dialog.vs-library .dl-canonical {font-size:16px;margin-top:4px;color:var(--sheet-sub)}
 dialog.vs-library .dl-tip {margin-block:18px}
+dialog.vs-library .dl-reading-label {display:block;color:var(--sheet-sub);margin-block-start:20px}
+dialog.vs-library .dl-meaning {margin:5px 0 8px;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
 dialog.vs-library .dl-issue {border-top:1px solid var(--sheet-line)}
 dialog.vs-library .dl-issue p {margin-block:0 10px}
 dialog.vs-library .dl-issue small {color:var(--sheet-sub);margin-top:6px}

@@ -69,20 +69,28 @@ test('each translated name retrieves the same canonical article before weaker ma
     const library = window.VisableDocuments,
       mismatches = [];
     let count = 0;
+    const coverage = [];
     for (const lang of 'ko en zh-CN zh-TW ja vi id tl ar ru fr es tr uk de'.split(' ')) {
       document.documentElement.lang = lang;
       const entries = await library.load();
+      const records = new Set(entries.filter((doc) => doc.id.startsWith('doc_')).map((doc) => doc.id));
+      const readings = new Set(entries.filter((doc) => doc.id.startsWith('term_')).map((doc) => doc.id));
+      coverage.push({ lang, records: records.size, readings: readings.size, total: entries.length });
       for (const doc of entries) {
         const title = library.title(doc);
         if (!title || library.language(doc) !== lang || library.matches(title)[0]?.id !== doc.id)
           mismatches.push([lang, doc.id, title]);
-        count++;
+        if (doc.id.startsWith('doc_')) count++;
       }
     }
-    return { mismatches, count };
+    return { mismatches, count, coverage };
   });
   expect(report.mismatches).toEqual([]);
   expect(report.count).toBe(107 * 15);
+  expect(report.coverage).toHaveLength(15);
+  for (const item of report.coverage) {
+    expect(item, item.lang).toEqual({ lang: item.lang, records: 107, readings: 14, total: 121 });
+  }
 });
 
 test('late dictionary data cannot reopen suggestions after Escape or displace keyboard selection', async ({
@@ -149,7 +157,8 @@ test('a slow prior locale cannot replace a new catalogue and missing translation
   }
   // Changing just the fragment keeps the existing in-memory French catalogue.
   await page.goto('about:blank');
-  let fail = true, loads=0;
+  let fail = true,
+    loads = 0;
   await page.route('**/document_terms/fr.json', (r) => {
     loads++;
     return fail ? r.abort() : r.continue();

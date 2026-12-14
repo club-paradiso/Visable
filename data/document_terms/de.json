@@ -138,5 +138,67 @@
     "localTax": "Lokale Steuern",
     "courtPortal": "Familienregister des Gerichts",
     "courtGuide": "Anleitung zum Online-Antrag"
+  },
+  "reading": {
+    "label": "Bedeutung",
+    "example": "Beispiel aus einer Checkliste",
+    "terms": {
+      "identityCopy": {
+        "title": "Kopie eines Ausweisdokuments",
+        "meaning": "Eine Kopie eines Dokuments, das die Identität bestätigt. Klären Sie, wessen Ausweis benötigt wird und welche Ausweise anerkannt werden."
+      },
+      "employerIdentity": {
+        "title": "Ausweis des Arbeitgebers",
+        "meaning": "Das Dokument weist die Person aus, die die Arbeitskraft beschäftigt. Klären Sie, ob das Original nötig ist oder eine Kopie genügt."
+      },
+      "drugTest": {
+        "title": "Bescheinigung über einen Drogentest",
+        "meaning": "Sie bestätigt, dass ein Drogentest durchgeführt wurde. Fragen Sie vor der Terminvereinbarung, welche Einrichtungen und Tests anerkannt werden."
+      },
+      "designatedDrugTest": {
+        "title": "Bescheinigung über einen Drogentest bei einer vom Justizministerium benannten Stelle",
+        "meaning": "Der Wortlaut nennt eine vom Justizministerium benannte medizinische Einrichtung. Prüfen Sie vor dem Besuch, ob sie dafür noch zugelassen ist."
+      },
+      "traffickingIndicators": {
+        "title": "Anzeichen für möglichen Menschenhandel",
+        "meaning": "Diese Merkmale helfen, mögliche Opfer von Menschenhandel zu erkennen. Fragen Sie die zuständige Stelle, wer die Liste ausfüllt und prüft."
+      },
+      "seasonalExtension": {
+        "title": "Empfehlung zur Verlängerung des bald endenden Aufenthalts einer Saisonarbeitskraft",
+        "meaning": "Das Schreiben unterstützt den Antrag einer Saisonarbeitskraft auf Verlängerung. Es verlängert den Aufenthalt nicht automatisch."
+      },
+      "travelInsurance": {
+        "title": "Nachweis einer Reiseversicherung",
+        "meaning": "Dieses Dokument bestätigt den Versicherungsschutz für die Reise. Prüfen Sie den Namen der versicherten Person und den Versicherungszeitraum."
+      },
+      "pregnancy": {
+        "title": "Bei Schwangerschaft ärztliche Bescheinigung oder Mutterpass",
+        "meaning": "Dieser Punkt gilt bei Schwangerschaft. Der Text nennt als Alternativen eine ärztliche Schwangerschaftsbescheinigung oder den Mutterpass."
+      },
+      "nonEmployment": {
+        "title": "Schriftliche Zusage, keine Beschäftigung aufzunehmen",
+        "meaning": "Mit Ihrer Unterschrift sagen Sie zu, keine Beschäftigung aufzunehmen. Prüfen Sie vorher Umfang und Dauer der Zusage."
+      },
+      "schoolRegistration": {
+        "title": "Kopie der Gewerbeanmeldung / Bescheinigung der Identifikationsnummer der Schule",
+        "meaning": "Die Kopie zeigt die Registrierungsdaten der Schule. Fragen Sie die Schule, welchen Nachweis sie ausstellen kann."
+      },
+      "education": {
+        "title": "Nachweis des höchsten Bildungsabschlusses",
+        "meaning": "Dieser Nachweis belegt den höchsten abgeschlossenen Bildungsgang. Fragen Sie, welche Unterlagen anerkannt werden."
+      },
+      "companyRegistration": {
+        "title": "Kopie der Registrierungsurkunde des Investitionsunternehmens",
+        "meaning": "Die Kopie weist die Registrierung als Investitionsunternehmen nach. Prüfen Sie den Firmennamen und die Registrierungsdaten."
+      },
+      "familyProof": {
+        "title": "Nachweis der familiären Beziehung",
+        "meaning": "Er belegt die familiäre Beziehung zwischen zwei Personen. Fragen Sie, zu wem die Beziehung nachzuweisen ist und welche Unterlagen anerkannt werden."
+      },
+      "taxPayment": {
+        "title": "Zahlung staatlicher und kommunaler Steuern",
+        "meaning": "Hier geht es um Steuern an den Staat und die Kommunen. Prüfen Sie, für welche Person und welchen Zeitraum der Nachweis nötig ist."
+      }
+    }
   }
 }

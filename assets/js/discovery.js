@@ -40,7 +40,10 @@
     if (path) el.href=href(path);
     else if (id==='faq') {el.type='button';el.dataset.action='open-faq-modal';}
     else {el.type='button';el.dataset.library=doc?.id||'';}
-    if (doc) el.lang=library.language(doc);
+    if (doc) {
+      el.lang=library.language(doc);
+      if (el.lang==='zh-TW') el.dataset.s2t='off';
+    }
     el.textContent=doc?library.title(doc):label()[id];
     el.dir='auto';
     parent.append(el);

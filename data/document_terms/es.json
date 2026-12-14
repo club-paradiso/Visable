@@ -138,5 +138,67 @@
     "localTax": "Impuestos locales",
     "courtPortal": "Registro familiar del tribunal",
     "courtGuide": "Guía para obtener certificados en línea"
+  },
+  "reading": {
+    "label": "Significado",
+    "example": "Ejemplo de una lista de documentos",
+    "terms": {
+      "identityCopy": {
+        "title": "Copia de un documento de identidad",
+        "meaning": "Es una copia de un documento que acredita la identidad. Confirme de quién debe ser y qué tipos de documento se aceptan."
+      },
+      "employerIdentity": {
+        "title": "Documento de identidad del empleador",
+        "meaning": "Identifica a la persona que contrata al trabajador. Compruebe si se necesita el original o si se acepta una copia."
+      },
+      "drugTest": {
+        "title": "Certificado de prueba de drogas",
+        "meaning": "Acredita que se realizó una prueba de detección de drogas. Antes de pedir cita, confirme qué centros y pruebas se aceptan."
+      },
+      "designatedDrugTest": {
+        "title": "Certificado de prueba de drogas de un centro designado por el Ministerio de Justicia",
+        "meaning": "El texto indica que el centro debe estar designado por el Ministerio de Justicia. Antes de acudir, compruebe que la designación sigue vigente para esta prueba."
+      },
+      "traffickingIndicators": {
+        "title": "Indicadores de posible trata de personas",
+        "meaning": "Sirven para detectar indicios de trata de personas. Consulte a la oficina quién debe rellenar y revisar la lista."
+      },
+      "seasonalExtension": {
+        "title": "Recomendación de prórroga para un trabajador de temporada cuya estancia está por vencer",
+        "meaning": "Es una carta que apoya la solicitud de prórroga del trabajador de temporada. La recomendación por sí sola no prolonga la estancia."
+      },
+      "travelInsurance": {
+        "title": "Justificante de seguro de viaje",
+        "meaning": "Acredita que se contrató un seguro de viaje. Revise el nombre de la persona asegurada y las fechas de cobertura."
+      },
+      "pregnancy": {
+        "title": "En caso de embarazo, certificado de embarazo o cartilla de maternidad",
+        "meaning": "Este punto se aplica durante el embarazo. El texto indica como alternativas el certificado médico de embarazo o la cartilla de maternidad."
+      },
+      "nonEmployment": {
+        "title": "Compromiso de no trabajar",
+        "meaning": "Es una promesa escrita de no desempeñar un empleo. Revise su alcance y duración antes de firmar."
+      },
+      "schoolRegistration": {
+        "title": "Copia del certificado de registro empresarial / identificación del centro educativo",
+        "meaning": "La copia muestra los datos de registro del centro. Pregunte al centro qué certificado puede facilitar."
+      },
+      "education": {
+        "title": "Justificante del nivel más alto de estudios finalizados",
+        "meaning": "Indica el nivel educativo más alto que se ha completado. Consulte qué documentos se aceptan."
+      },
+      "companyRegistration": {
+        "title": "Copia del certificado de registro de la empresa de inversión",
+        "meaning": "La copia acredita el registro como empresa de inversión. Revise el nombre de la empresa y los datos del registro."
+      },
+      "familyProof": {
+        "title": "Documentos que acreditan el vínculo familiar",
+        "meaning": "Muestran el parentesco entre dos personas. Compruebe con quién debe demostrar el vínculo y qué documentos se aceptan."
+      },
+      "taxPayment": {
+        "title": "Pago de impuestos nacionales y locales",
+        "meaning": "Se refiere a los impuestos que se pagan al Estado y a las administraciones locales. Compruebe de quién y de qué período se requieren justificantes."
+      }
+    }
   }
 }

@@ -138,5 +138,67 @@
     "localTax": "Local tax",
     "courtPortal": "Court family register",
     "courtGuide": "Online certificate guide"
+  },
+  "reading": {
+    "label": "What this means",
+    "example": "Example from a checklist",
+    "terms": {
+      "identityCopy": {
+        "title": "Copy of an identity document",
+        "meaning": "A copy of a document used to confirm identity. Check whose ID is needed and which types are accepted."
+      },
+      "employerIdentity": {
+        "title": "Employer’s identity document",
+        "meaning": "This identifies the person who employs the worker. Check whether an original is needed or a copy is accepted."
+      },
+      "drugTest": {
+        "title": "Drug test certificate",
+        "meaning": "This confirms that someone has had a drug test. Before booking, check which clinics and tests are accepted."
+      },
+      "designatedDrugTest": {
+        "title": "Drug test certificate from a Ministry of Justice designated clinic",
+        "meaning": "This line specifies a clinic designated by the Ministry of Justice. Check that the clinic is currently designated for this test before visiting."
+      },
+      "traffickingIndicators": {
+        "title": "Indicators of possible human trafficking",
+        "meaning": "These are items used to check for signs of human trafficking. Ask the office who completes and reviews the checklist."
+      },
+      "seasonalExtension": {
+        "title": "Extension recommendation for a seasonal worker near the end of their stay",
+        "meaning": "A letter supporting an extension for a seasonal worker. The recommendation alone does not extend the stay."
+      },
+      "travelInsurance": {
+        "title": "Proof of travel insurance",
+        "meaning": "This shows that the person has travel insurance. Check the insured person’s name and the dates of cover."
+      },
+      "pregnancy": {
+        "title": "If pregnant, a pregnancy certificate or maternity record book",
+        "meaning": "This line applies during pregnancy. The source lists a medical certificate confirming pregnancy or a maternity record book as alternatives."
+      },
+      "nonEmployment": {
+        "title": "Pledge not to work",
+        "meaning": "A written promise not to take up employment. Check the scope and duration before signing."
+      },
+      "schoolRegistration": {
+        "title": "Copy of the school’s business registration / identification certificate",
+        "meaning": "This shows the school’s registration details. Ask the school which certificate it can provide."
+      },
+      "education": {
+        "title": "Proof of highest completed education",
+        "meaning": "Evidence of the highest level of education completed. Check which records are accepted."
+      },
+      "companyRegistration": {
+        "title": "Copy of the investment company registration certificate",
+        "meaning": "A copy of the certificate showing the company’s registration for investment. Check the company name and registration details."
+      },
+      "familyProof": {
+        "title": "Proof of family relationship",
+        "meaning": "Evidence of how two people are related. Check whose relationship to show and which documents are accepted."
+      },
+      "taxPayment": {
+        "title": "National and local tax payments",
+        "meaning": "This refers to taxes paid to the national and local governments. Check whose payments and which period the evidence should cover."
+      }
+    }
   }
 }

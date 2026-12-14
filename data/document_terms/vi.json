@@ -138,5 +138,67 @@
     "localTax": "Thuế địa phương",
     "courtPortal": "Sổ đăng ký gia đình của tòa án",
     "courtGuide": "Hướng dẫn xin giấy trực tuyến"
+  },
+  "reading": {
+    "label": "Giải thích thuật ngữ",
+    "example": "Ví dụ trong danh sách giấy tờ",
+    "terms": {
+      "identityCopy": {
+        "title": "Bản sao giấy tờ tùy thân",
+        "meaning": "Bản sao giấy tờ dùng để xác minh danh tính. Hãy kiểm tra cần giấy tờ của ai và loại nào được chấp nhận."
+      },
+      "employerIdentity": {
+        "title": "Giấy tờ tùy thân của người sử dụng lao động",
+        "meaning": "Giấy tờ xác minh danh tính người thuê lao động. Hãy hỏi cần bản gốc hay có thể nộp bản sao."
+      },
+      "drugTest": {
+        "title": "Giấy xác nhận xét nghiệm ma túy",
+        "meaning": "Giấy xác nhận đã làm xét nghiệm ma túy. Trước khi đặt lịch, hãy kiểm tra cơ sở y tế và hạng mục xét nghiệm được chấp nhận."
+      },
+      "designatedDrugTest": {
+        "title": "Giấy xác nhận xét nghiệm ma túy của cơ sở y tế do Bộ Tư pháp chỉ định",
+        "meaning": "Mục này nêu rõ cơ sở y tế do Bộ Tư pháp chỉ định. Trước khi đến, hãy kiểm tra cơ sở đó còn được chỉ định thực hiện xét nghiệm này hay không."
+      },
+      "traffickingIndicators": {
+        "title": "Dấu hiệu nhận biết nạn nhân của hành vi mua bán người",
+        "meaning": "Các mục này giúp nhận biết dấu hiệu một người có thể là nạn nhân của hành vi mua bán người. Hãy hỏi cơ quan phụ trách xem ai điền và kiểm tra phiếu."
+      },
+      "seasonalExtension": {
+        "title": "Thư đề nghị gia hạn cho lao động thời vụ sắp hết hạn lưu trú",
+        "meaning": "Văn bản đề nghị gia hạn lưu trú cho lao động thời vụ. Thư này không tự động kéo dài thời hạn lưu trú."
+      },
+      "travelInsurance": {
+        "title": "Giấy xác nhận tham gia bảo hiểm du lịch",
+        "meaning": "Giấy tờ chứng minh đã tham gia bảo hiểm du lịch. Hãy kiểm tra tên người được bảo hiểm và thời hạn bảo hiểm."
+      },
+      "pregnancy": {
+        "title": "Nếu đang mang thai, giấy xác nhận mang thai hoặc sổ khám thai",
+        "meaning": "Mục này áp dụng khi đang mang thai. Bản gốc nêu hai lựa chọn là giấy xác nhận mang thai hoặc sổ khám thai."
+      },
+      "nonEmployment": {
+        "title": "Bản cam kết không đi làm",
+        "meaning": "Văn bản cam kết không làm việc. Hãy kiểm tra phạm vi và thời hạn của cam kết trước khi ký."
+      },
+      "schoolRegistration": {
+        "title": "Bản sao giấy đăng ký kinh doanh / giấy cấp mã số riêng của trường",
+        "meaning": "Bản sao giấy tờ thể hiện thông tin đăng ký của trường. Hãy hỏi trường có thể cung cấp loại giấy tờ nào."
+      },
+      "education": {
+        "title": "Giấy tờ chứng minh trình độ học vấn cao nhất",
+        "meaning": "Tài liệu thể hiện bậc học cao nhất đã hoàn thành. Hãy kiểm tra loại giấy tờ được chấp nhận."
+      },
+      "companyRegistration": {
+        "title": "Bản sao giấy đăng ký doanh nghiệp đầu tư",
+        "meaning": "Bản sao giấy chứng nhận công ty đã đăng ký là doanh nghiệp đầu tư. Hãy kiểm tra tên công ty và thông tin đăng ký."
+      },
+      "familyProof": {
+        "title": "Giấy tờ chứng minh quan hệ gia đình",
+        "meaning": "Tài liệu cho thấy quan hệ gia đình giữa hai người. Hãy kiểm tra cần chứng minh quan hệ với ai và loại giấy tờ được chấp nhận."
+      },
+      "taxPayment": {
+        "title": "Nộp thuế quốc gia và thuế địa phương",
+        "meaning": "Mục này nói đến thuế nộp cho chính quyền trung ương và địa phương. Hãy xác nhận cần chứng minh việc nộp thuế của ai và trong thời gian nào."
+      }
+    }
   }
 }

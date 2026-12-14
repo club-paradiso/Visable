@@ -481,7 +481,7 @@ function documentLinks(row) {
   if (record && record.text===row.required_text && record.status===row.status_code) return record.lines;
   var lines = parseRequiredDocsStructured(row.required_text, row).items.map(function (entry) {
     var id = entry.type==='alternative' ? '' : entry.applicationRef || window.VisableDocuments.reference(entry.label,row.status_code);
-    return {id:id, wording:entry.label, search:searchTerm(entry.label)};
+    return {id:id || window.VisableDocuments.readingKey?.(entry.label), wording:entry.label, search:searchTerm(entry.label)};
   });
   lineRefs.set(row,{text:row.required_text,status:row.status_code,lines:lines});
   return lines;
@@ -1717,6 +1717,10 @@ function translateChecklist(entries, lang) {
       if (!title) return;
       var translated = element('bdi','ic-doc-translation',title);
       translated.lang=lang;
+      if (lang==='zh-TW') {
+        translated.dataset.s2t='off';
+        entry.help.dataset.s2t='off';
+      }
       entry.label.prepend(translated);
       entry.label.classList.add('translated');
       entry.help.setAttribute('aria-label',[entry.caption,title,entry.docItem.displayLabel].join(' · '));
@@ -1964,7 +1968,8 @@ function renderBaselineChecklist(item) {
     if (window.VisableDocuments && window.VisableJourneyText) {
       var single=docItem.type!=='alternative';
       var ref=single ? (docItem.applicationRef || window.VisableDocuments.reference(docItem.label,item.status_code)) : '';
-      var related=!ref && window.VisableDocuments.related(docItem.label,item.status_code).length;
+      var word=!ref && window.VisableDocuments.readingKey?.(docItem.label);
+      var related=!ref && (word || window.VisableDocuments.related(docItem.label,item.status_code).length);
       var sourceLabels=window.VisableSourceText?.(state.lang);
       var caption=ref || !sourceLabels ? window.VisableJourneyText().detail : related ? sourceLabels.readTerms : sourceLabels.sourceText;
       var help=element('button','vs-doc-open',caption);
@@ -1984,7 +1989,7 @@ function renderBaselineChecklist(item) {
       help.setAttribute('aria-haspopup','dialog');
       help.setAttribute('aria-label',caption+' · '+docItem.displayLabel);
       textWrap.appendChild(help);
-      if (ref) translations.push({ref:ref, label:label, docItem:docItem, help:help, caption:caption});
+      if (ref || word) translations.push({ref:ref || word, label:label, docItem:docItem, help:help, caption:caption});
     }
 
     if (docItem.isFormHelper) {

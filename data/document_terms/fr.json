@@ -138,5 +138,67 @@
     "localTax": "Impôts locaux",
     "courtPortal": "Registre familial de la Cour",
     "courtGuide": "Guide de délivrance en ligne"
+  },
+  "reading": {
+    "label": "Sens du terme",
+    "example": "Exemple tiré d’une liste de pièces",
+    "terms": {
+      "identityCopy": {
+        "title": "Copie d’une pièce d’identité",
+        "meaning": "Il s’agit de la copie d’un document prouvant l’identité. Vérifiez de quelle personne il faut justifier l’identité et quelles pièces sont acceptées."
+      },
+      "employerIdentity": {
+        "title": "Pièce d’identité de l’employeur",
+        "meaning": "Ce document identifie la personne qui emploie le travailleur. Demandez si l’original est nécessaire ou si une copie suffit."
+      },
+      "drugTest": {
+        "title": "Attestation de dépistage de drogues",
+        "meaning": "Ce document confirme que le test a été effectué. Avant de prendre rendez-vous, vérifiez les établissements et les tests acceptés."
+      },
+      "designatedDrugTest": {
+        "title": "Dépistage de drogues attesté par un centre désigné par le ministère de la Justice",
+        "meaning": "Le texte précise que le centre doit être désigné par le ministère de la Justice. Vérifiez que sa désignation couvre encore ce test avant de vous y rendre."
+      },
+      "traffickingIndicators": {
+        "title": "Indicateurs de traite des êtres humains",
+        "meaning": "Ces critères servent à repérer des signes possibles de traite des êtres humains. Demandez au service compétent qui remplit et vérifie la liste."
+      },
+      "seasonalExtension": {
+        "title": "Lettre de recommandation pour prolonger le séjour d’un saisonnier",
+        "meaning": "La lettre appuie la demande d’un saisonnier dont le séjour arrive à son terme. À elle seule, elle ne prolonge pas le séjour."
+      },
+      "travelInsurance": {
+        "title": "Attestation d’assurance voyage",
+        "meaning": "Cette pièce confirme la souscription d’une assurance voyage. Vérifiez le nom de la personne assurée et les dates de couverture."
+      },
+      "pregnancy": {
+        "title": "En cas de grossesse, certificat de grossesse ou carnet de maternité",
+        "meaning": "Cette ligne concerne les personnes enceintes. Le texte propose au choix un certificat médical de grossesse ou un carnet de maternité."
+      },
+      "nonEmployment": {
+        "title": "Engagement à ne pas travailler",
+        "meaning": "C’est une promesse écrite de ne pas occuper d’emploi. Vérifiez sa portée et sa durée avant de signer."
+      },
+      "schoolRegistration": {
+        "title": "Copie du certificat d’immatriculation / d’identification de l’établissement scolaire",
+        "meaning": "Cette copie indique les données d’enregistrement de l’établissement. Demandez-lui quel certificat il peut fournir."
+      },
+      "education": {
+        "title": "Justificatif du plus haut niveau d’études atteint",
+        "meaning": "Cette pièce indique le niveau d’études le plus élevé validé. Vérifiez les preuves acceptées."
+      },
+      "companyRegistration": {
+        "title": "Copie du certificat d’immatriculation de l’entreprise d’investissement",
+        "meaning": "Cette copie atteste l’enregistrement de la société en tant qu’entreprise d’investissement. Vérifiez sa dénomination et les données d’immatriculation."
+      },
+      "familyProof": {
+        "title": "Justificatifs du lien familial",
+        "meaning": "Ces pièces indiquent le lien de parenté entre deux personnes. Vérifiez de quel lien vous devez justifier et quels documents sont acceptés."
+      },
+      "taxPayment": {
+        "title": "Paiement des impôts nationaux et locaux",
+        "meaning": "Il s’agit des impôts versés à l’État et aux collectivités locales. Vérifiez le nom du contribuable et la période à justifier."
+      }
+    }
   }
 }

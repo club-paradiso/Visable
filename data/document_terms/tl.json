@@ -138,5 +138,67 @@
     "localTax": "Lokal na buwis",
     "courtPortal": "Talaan ng pamilya sa korte",
     "courtGuide": "Gabay sa pagkuha online"
+  },
+  "reading": {
+    "label": "Kahulugan",
+    "example": "Halimbawa mula sa listahan",
+    "terms": {
+      "identityCopy": {
+        "title": "Kopya ng dokumento ng pagkakakilanlan",
+        "meaning": "Kopya ito ng dokumentong nagpapatunay ng pagkakakilanlan. Alamin kung kaninong ID ang kailangan at anong uri ang tinatanggap."
+      },
+      "employerIdentity": {
+        "title": "ID ng employer",
+        "meaning": "Dokumento ito para makilala ang taong kumuha sa manggagawa. Alamin kung kailangan ang orihinal o tinatanggap din ang kopya."
+      },
+      "drugTest": {
+        "title": "Sertipiko ng drug test",
+        "meaning": "Patunay ito na sumailalim sa pagsusuri para sa droga. Bago magpa-iskedyul, alamin kung aling klinika at mga pagsusuri ang tinatanggap."
+      },
+      "designatedDrugTest": {
+        "title": "Sertipiko ng drug test mula sa klinikang itinalaga ng Ministry of Justice",
+        "meaning": "Nakasaad dito na itinalaga ng Ministry of Justice ang pasilidad. Bago pumunta, tiyaking itinalaga pa rin ito para sa pagsusuring ito."
+      },
+      "traffickingIndicators": {
+        "title": "Mga palatandaan ng posibleng human trafficking",
+        "meaning": "Ginagamit ang mga ito upang matukoy ang mga palatandaan ng trafficking. Itanong sa tanggapan kung sino ang sasagot at susuri sa listahan."
+      },
+      "seasonalExtension": {
+        "title": "Rekomendasyon para palawigin ang pamamalagi ng pana-panahong manggagawa",
+        "meaning": "Para ito sa manggagawang malapit nang matapos ang pinahihintulutang pamamalagi. Hindi awtomatikong napapahaba ng sulat ang pamamalagi."
+      },
+      "travelInsurance": {
+        "title": "Patunay ng travel insurance",
+        "meaning": "Ipinakikita nito na may insurance sa paglalakbay. Tingnan ang pangalan ng nakaseguro at ang mga petsa ng saklaw."
+      },
+      "pregnancy": {
+        "title": "Kung buntis, sertipiko ng pagbubuntis o talaan ng prenatal checkup",
+        "meaning": "Para ito sa buntis. Ayon sa orihinal na teksto, maaaring piliin ang sertipiko ng doktor na nagpapatunay ng pagbubuntis o ang talaan ng prenatal checkup."
+      },
+      "nonEmployment": {
+        "title": "Kasulatang nangangakong hindi magtatrabaho",
+        "meaning": "Nakasulat na pangakong hindi papasok sa trabaho. Alamin ang saklaw at tagal ng pangako bago pumirma."
+      },
+      "schoolRegistration": {
+        "title": "Kopya ng rehistro ng negosyo / sertipiko ng natatanging numero ng paaralan",
+        "meaning": "Kopya ito ng dokumentong nagpapakita ng rehistro ng paaralan. Itanong sa paaralan kung anong sertipiko ang maibibigay nito."
+      },
+      "education": {
+        "title": "Patunay ng pinakamataas na antas ng edukasyong natapos",
+        "meaning": "Ipinakikita nito ang pinakamataas na antas ng pag-aaral na natapos. Alamin kung anong mga rekord ang tinatanggap."
+      },
+      "companyRegistration": {
+        "title": "Kopya ng sertipiko ng rehistro ng kompanya ng pamumuhunan",
+        "meaning": "Kopya ng patunay ng pagpaparehistro bilang kompanya ng pamumuhunan. Suriin ang pangalan ng kompanya at mga detalye ng rehistro."
+      },
+      "familyProof": {
+        "title": "Patunay ng ugnayan sa pamilya",
+        "meaning": "Ipinakikita nito kung paano magkamag-anak ang dalawang tao. Alamin kung kaninong ugnayan ang dapat patunayan at anong mga dokumento ang tinatanggap."
+      },
+      "taxPayment": {
+        "title": "Pagbabayad ng pambansa at lokal na buwis",
+        "meaning": "Tumutukoy ito sa buwis na ibinayad sa pambansa at lokal na pamahalaan. Alamin kung kaninong pagbabayad ang dapat patunayan at para sa anong panahon."
+      }
+    }
   }
 }
