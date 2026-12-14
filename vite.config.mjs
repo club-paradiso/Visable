@@ -45,7 +45,8 @@ const STATIC_COPIES = [
 // stylesheets stay separate files in their original order (the static copy above keeps
 // them at assets/css/<name>.css?v=…). Inline <style> blocks are still parsed by Vite
 // (url() rewriting to hashed assets) but not minified (build.cssMinify = false), so the
-// cascade is unchanged. Hashed CSS bundles arrive in Phase 4 with the visual baselines (ADR-008).
+// cascade is unchanged. After the build, only index.html consolidates adjacent,
+// plain links, retaining original files and the inline/script order (ADR-008).
 function keepCssRaw() {
   return {
     name: 'visable-keep-css-raw',
@@ -64,8 +65,9 @@ function copyStatic() {
   return {
     name: 'visable-copy-static',
     apply: 'build',
-    closeBundle() {
-      const out = resolve(root, 'dist');
+    async writeBundle({ dir }, bundle) {
+      if (!bundle['index.html']) return;
+      const out = resolve(root, dir);
       copyFormOCR(root, out);
       copyAnnexes(root, out);
       for (const rel of STATIC_COPIES) {
@@ -75,6 +77,8 @@ function copyStatic() {
         mkdirSync(dirname(dest), { recursive: true });
         cpSync(src, dest, { recursive: true, force: true, dereference: true });
       }
+      const { bundleLandingStyles } = await import('./scripts/landing-styles.mjs');
+      bundleLandingStyles(out);
     }
   };
 }

@@ -6,6 +6,7 @@
   "scripts": {
     "validate": "bash scripts/check_repo.sh",
     "build": "vite build",
+    "test:landing:build": "node --test tests/unit/landing-styles.test.mjs && node scripts/check_landing_styles.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.preparation.json",
     "test:e7-guide": "node scripts/check_e7_guide_core.mjs && node scripts/check_e7_guide_copy.mjs",
@@ -59,6 +60,7 @@
     "jsdom": "^24.1.0",
     "libheif-js": "1.23.7",
     "pdfjs-dist": "6.5.438",
+    "postcss": "^8.5.34",
     "tesseract.js": "6.0.1",
     "tesseract.js-core": "6.0.0",
     "typescript": "^7.0.2",
