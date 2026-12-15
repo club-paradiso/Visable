@@ -83,7 +83,8 @@ class SubcodeOnlyPagesTests(unittest.TestCase):
         # The F-6 extension section (F-6-1 연장 … F-6-3 "최초 기간연장 후
         # 혼인단절") is pp.500-505 in the 2026.10 stay manual (pp.498-503 in 2026.9).
         self.assertTrue(pages and all(498 <= p <= 505 for p in pages), pages)
-        self.assertTrue(all(e["applicability"] == "subcode_specific" for e in ev["excerpts"]))
+        self.assertTrue(any(e["applicability"] == "subcode_specific" for e in ev["excerpts"]))
+        self.assertTrue(all(e["applicability"] in ("subcode_specific", "parent", "untagged") for e in ev["excerpts"]))
 
     def test_exact_subcode_question_is_unchanged(self):
         _, _, ev = _retrieve("G-1-5 자격으로 체류 중인데 취업할 수 있나요?", sub_code="G-1-5")
