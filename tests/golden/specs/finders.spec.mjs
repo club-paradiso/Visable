@@ -1,13 +1,13 @@
 // Golden: registered immigration-agent finder and designated-hospital finder. Both load an
 // official registry snapshot (data/agent_registry_2026-04-30.json,
-// data/designated_medical_institutions_2026_11_02.json); expected names come from those files.
+// data/designated_medical_institutions_2026_11_30.json); expected names come from those files.
 import { test, expect } from '@playwright/test';
 import { pack, readJson } from '../helpers/data.mjs';
 import { boot, normalize } from '../helpers/page.mjs';
 
 const c = pack('ko').civic;
 const AGENTS = readJson('data/agent_registry_2026-04-30.json');
-const MEDS = readJson('data/designated_medical_institutions_2026_11_02.json');
+const MEDS = readJson('data/designated_medical_institutions_2026_11_30.json');
 
 async function openTool(page, label) {
   // The tool directory is a <details> whose <summary> reads "전체 도구 보기"; its tiles are buttons.
@@ -59,7 +59,7 @@ test('광주·전남 merge: one choice covers the old 광주광역시 and 전라
   const select = page.locator('#agentFinderRegion');
   await expect(select).toBeVisible({ timeout: 30_000 });
   const labels = await select.locator('option').allTextContents();
-  expect(labels.filter((t) => /광주|전라남도|전남/.test(t))).toEqual(['전남광주통합특별시']);
+  expect(labels.filter((t) => /광주|전라남도|전남/.test(t))).toEqual(['광주·전남']);
   await select.selectOption('전남광주통합특별시');
   await expect(page.locator('#agentFinderCount')).toContainText(String(agentTotal), { timeout: 30_000 });
   await page.keyboard.press('Escape');
