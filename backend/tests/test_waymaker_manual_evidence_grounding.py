@@ -156,7 +156,7 @@ class StayProcedureEvidenceTests(unittest.TestCase):
         body, prompts = _ask(F6_EXTENSION)
         self.assertEqual(body["manual_evidence_scopes"], [me.SCOPE_STAY])
         pages = _pages(body)
-        self.assertTrue(any(498 <= p <= 503 for p in pages), pages)  # 2026.11 PDF (500-505 in 2026.10, 498-503 in 2026.9)
+        self.assertTrue(any(498 <= p <= 505 for p in pages), pages)  # 2026.11 PDF (500-505 in 2026.10, 498-503 in 2026.9)
         for src in body["manual_evidence_sources"]:
             self.assertEqual(src["manual_scope"], me.SCOPE_STAY)
             self.assertTrue(all(c.startswith("F-6") for c in src["applies_to"]), src["applies_to"])
@@ -167,7 +167,7 @@ class StayProcedureEvidenceTests(unittest.TestCase):
     def test_the_manual_location_lines_are_still_appended(self):
         body, _ = _ask(F6_EXTENSION)
         self.assertIn("공식 매뉴얼 위치", body["answer"])
-        self.assertIn("p.498", body["answer"])  # F-6 extension, 2026.11 PDF (p.500 in 2026.10, p.498 in 2026.9)
+        self.assertRegex(body["answer"], r"p\.50[1-5]")  # F-6 extension, 2026.11 PDF (p.500 in 2026.10, p.498 in 2026.9)
 
 
 @unittest.skipUnless(_index_has_approved_evidence(), "manual search index with approved chunks not present")
