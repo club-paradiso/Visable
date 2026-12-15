@@ -35,7 +35,7 @@ export function subcodeRecord(code) {
 export const VISA_NAMES = readJson('data/i18n/visa-names.json').names;
 
 export const GUIDANCE = readJson('data/status-guidance-202609.json');
-export const STAY_EDITION = GUIDANCE.sources.stay_manual_2026_11_02; // { edition: '2026.11', date: '2026-11-02', ... }
+export const STAY_EDITION = GUIDANCE.sources.stay_manual_2026_12_04; // { edition: '2026.11', date: '2026-11-02', ... }
 export const guidanceEntry = (target, procedure) => GUIDANCE.guidance.find((e) => e.target === target && e.procedure === procedure) || null;
 export const commonProcedure = (procedure) => GUIDANCE.guidance.find((e) => e.procedure === procedure && (e.target == null || e.target === 'COMMON')) || null;
 export const fee = (id) => GUIDANCE.fees.find((f) => f.id === id) || null;
