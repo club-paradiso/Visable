@@ -63,7 +63,7 @@
       "verifiedAt": "2026-12-15",
       "reviewDueAt": "2027-01-15",
       "verificationStatus": "공식 확인 완료",
-      "note": "2026-12-15 공식 첨부 HWP 3종 해시 기록(사증 261106 sha256 4399689a…, 체류 261204 88d7ccf8…, 수정이력 261204 8f3d91ef…). 변경 5건 콘텐츠 동기화(PR #805)와 PDF 교체(docs/source-manuals/2026-11-06/visa_manual_261106.pdf 513쪽, 2026-12-04/stay_manual_261204.pdf 804쪽, 사용자 변환본) 완료. manual-corpus 재생성은 별도 파이프라인."
+      "note": "2026-12-15 공식 첨부 HWP 3종 해시 기록(사증 261106 sha256 4399689a…, 체류 261204 88d7ccf8…, 수정이력 261204 8f3d91ef…). 변경 5건 콘텐츠 동기화(PR #805)와 PDF 교체(docs/source-manuals/2026-11-06/visa_manual_261106.pdf 513쪽, 2026-12-04/stay_manual_261204.pdf 804쪽, 사용자 변환본) 완료. manual-corpus 재생성은 별도 파이프라인. golden-visual 베이스라인 재생성 완료."
     },
     {
       "id": "ksco8-ksic11",
