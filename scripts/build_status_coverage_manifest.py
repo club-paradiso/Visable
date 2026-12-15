@@ -104,11 +104,11 @@ PROCEDURE_SECTION_LABELS = {  # stay manual section headings per procedure
 }
 # Compatriot handbook pages read and confirmed per status (2026-11-02 stay manual; one page later than in 2026.10 because text was added earlier in the manual).
 DONGPO_CONFIRMED_PAGES = {
-    ('H-2', 'workplace_report'): 536,   # □ 방문취업 동포는 취업개시 신고를 하여야 합니다
-    ('H-2', 'workplace_change'): 533,   # 근무처 변경도 신고만으로 가능
-    ('F-4', 'status_grant'): 533,       # □ 재외동포(F-4) 체류자격 부여
+    ('H-2', 'workplace_report'): 535,   # □ 방문취업 동포는 취업개시 신고를 하여야 합니다
+    ('H-2', 'workplace_change'): 535,   # 근무처 변경도 신고만으로 가능
+    ('F-4', 'status_grant'): 537,       # □ 재외동포(F-4) 체류자격 부여
     # 2026-10-19 visa manual, same handbook (read 2026-10-28; the chapter start 383 is its cover page).
-    ('F-4', 'visa_issuance'): 393,      # 나. 재외동포(F-4) 자격 사증발급 등 절차
+    ('F-4', 'visa_issuance'): 391,      # 나. 재외동포(F-4) 자격 사증발급 등 절차
     ('H-2', 'visa_issuance'): 386,      # □ 동포 체류자격 통합에 따라 방문취업(H-2) 사증의 신규 발급 중단
 }
 COMMON_PROCEDURES = ('reentry', 'card_reissue', 'residence_report', 'registration_info_report')
