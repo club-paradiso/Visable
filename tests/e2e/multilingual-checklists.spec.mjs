@@ -7,7 +7,7 @@ test.describe('VISABLE R4 Multilingual & Accessibility Verification', () => {
     await expect(page.locator('#count')).toContainText('224');
 
     // Default locale is Korean
-    await expect(page.locator('#page-title')).toContainText('내 상황에 맞는 서류');
+    await expect(page.locator('#page-title')).toContainText('필요한 서류 찾기');
     await expect(page.locator('#stepper-btn-1 .step-label')).toHaveText('업무 선택');
 
     // Switch to English
