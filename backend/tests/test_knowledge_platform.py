@@ -535,7 +535,7 @@ class RetrievalAndCoverageTests(PlatformCase):
         self.assertEqual([x["label"] for x in buckets["common"]], ["신청서", "여권", "외국인등록증", "수수료"])
         self.assertEqual(len(buckets["conditional"]), 1)
         self.assertIn("수료증명서", buckets["conditional"][0]["label"])
-        self.assertEqual(plan.structured["source_summary"], "외국인체류 안내매뉴얼 2026.12, 법무부 출입국·외국인정책본부, pp. 43")
+        self.assertEqual(plan.structured["source_summary"], "외국인체류 안내매뉴얼 2026.11, 법무부 출입국·외국인정책본부, pp. 44")
         blob = json.dumps(plan.structured, ensure_ascii=False)
         self.assertFalse(sa.contains_internal_metadata(blob))
         for term in INTERNAL_TERMS:
@@ -973,7 +973,7 @@ class OperatorApiTests(EditionUpdateCase):
             conditional = [d["label"] for d in body["structured_answer"]["required_documents"]["conditional"]]
             self.assertIn("재정입증 서류", conditional)
             self.assertIn("2026.12 / 2026.6", body["structured_answer"]["source_summary"])
-            self.assertIn("43 (2026.11); 43-44 (2026.6)", body["structured_answer"]["source_summary"])
+            self.assertIn("43 (2026.12); 43-44 (2026.6)", body["structured_answer"]["source_summary"])
             self.ask("H-2 체류기간 연장 필요 서류", "안내")
             gap = c.get(f"{base}/gaps?kind=unknown").json()["gaps"][0]
             self.assertEqual(gap["status_code"], "H-2")
