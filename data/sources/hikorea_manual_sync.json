@@ -12,8 +12,9 @@
     "extractions byte-for-byte; txt_path points at that extraction. Mechanical",
     "extraction is NOT content approval — promoting an edition to 'approved' in",
     "data/manual_approval_index.json remains a human action.",
-    "baseline_sha256 is the currently-registered edition; bump it deliberately when",
-    "a new edition is installed so the next real change is detected fresh.",
+    "baseline_sha256 is the latest locally ingested HWP, including pending-review",
+    "editions; it is a duplicate-detection baseline, not evidence approval.",
+    "Bump it deliberately after pinning a newer source in the manifest.",
     "See docs/hikorea_manual_sync.md."
   ],
   "manuals": [
@@ -21,21 +22,21 @@
       "id": "visa_manual",
       "title_ko": "사증민원 자격별 안내 매뉴얼",
       "title_en": "Visa civil-affairs manual by status",
-      "landing_url": "https://www.hikorea.go.kr/",
+      "landing_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
       "download_url": null,
-      "hwp_path": "docs/source-manuals/2026-09-01/visa_manual_260901.hwp",
-      "txt_path": "docs/source-manuals/2026-09-01/extracted/full_text/visa_manual_260901.txt",
-      "baseline_sha256": "6a806dbf6822bb8e4e5c6fd6b758da122dd254d0683533278bd7436d1e87925f"
+      "hwp_path": "docs/source-manuals/2026-11-06/visa_manual_261106.hwp",
+      "txt_path": "docs/source-manuals/2026-11-06/extracted/full_text/visa_manual_261106.txt",
+      "baseline_sha256": "218394812c890baecc016ba6a70775fe1d219307536eb996f4dc2b24cb33d2b6"
     },
     {
       "id": "stay_manual",
       "title_ko": "체류민원 자격별 안내 매뉴얼",
       "title_en": "Stay/residence civil-affairs manual by status",
-      "landing_url": "https://www.hikorea.go.kr/",
+      "landing_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
       "download_url": null,
-      "hwp_path": "docs/source-manuals/2026-09-01/stay_manual_260901.hwp",
-      "txt_path": "docs/source-manuals/2026-09-01/extracted/full_text/stay_manual_260901.txt",
-      "baseline_sha256": "1d7e24293b141243b4020aa4d05798f6fdd62218b33c13f6a8ea3765d4e04b66"
+      "hwp_path": "docs/source-manuals/2026-12-04/stay_manual_261204.hwp",
+      "txt_path": "docs/source-manuals/2026-12-04/extracted/full_text/stay_manual_261204.txt",
+      "baseline_sha256": "88d7ccf8dbed97f01cb4a835b2bdc70f02794ddced2792ed46d3d7d7e497edaf"
     }
   ]
 }

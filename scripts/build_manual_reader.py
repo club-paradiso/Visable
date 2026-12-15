@@ -679,7 +679,8 @@ def dumps(v):
 def outputs():
     sources, chapters, reports, search = build()
     files = {}
-    catalog = {'schema_version': 1, 'edition': '2026.11 (visa 2026-11-06 / stay 2026-11-16)', 'generated_by': 'scripts/build_manual_reader.py',
+    edition = f"{max(sources['v']['version'], sources['s']['version'])} (visa {sources['v']['date']} / stay {sources['s']['date']})"
+    catalog = {'schema_version': 1, 'edition': edition, 'generated_by': 'scripts/build_manual_reader.py',
                'note': '원문 문장은 바꾸지 않음. 쪽 넘김 때문에 반복된 항목명·목차 링크·장 제목 줄·표지 이미지만 제외.',
                'sources': sources, 'chapters': []}
     for key, by in chapters.items():
