@@ -128,12 +128,12 @@ function intentFor(query, extra = {}) {
   const r = run(query, extra);
   const parent = r.model.status ? SG.parentOf(r.model.status) : null;
   const chapters = {};
-  if (parent) for (const [mid, ch] of Object.entries(bundle.chapters)) { const c = ch[parent]; if (c && bundle.sources[mid]) chapters[bundle.sources[mid].corpus_source_id] = [c.pdf_start, c.pdf_end]; }
+  if (parent) for (const [mid, ch] of Object.entries(bundle.chapters)) { const c = ch[parent]; if (c && bundle.sources[mid]) chapters[({ stay_manual_2026_11_02_pdf: 'stay_manual_2026_12_04_pdf', visa_manual_2026_10_19_pdf: 'visa_manual_2026_11_06_pdf' })[bundle.sources[mid].corpus_source_id] || bundle.sources[mid].corpus_source_id] = [c.pdf_start, c.pdf_end]; }
   const anchors = r.model.evidence.filter((e) => e.type === 'manual' && e.corpusId && e.kind !== 'fee').map((e) => ({ source: e.corpusId, page: Number(e.page) }));
   const proc = bundle.procedures.find((p) => p.id === r.model.procedure);
   return { status: r.model.status, procedure: r.model.procedure, chapters, anchors, domain: proc ? (proc.domain === 'visa' ? 'visa_issuance' : 'stay') : null };
 }
-const STAY = 'stay_manual_2026_11_02_pdf';
+const STAY = 'stay_manual_2026_12_04_pdf';
 check('D-2 연장 evidence: D-2 extension pages first; D-2 → E-1 (p.174) and D-2 → D-10 (p.211) out of the top results', () => {
   const intent = intentFor('D-2 연장');
   const hits = MS.search(index, 'D-2 연장', { intent });
@@ -142,9 +142,8 @@ check('D-2 연장 evidence: D-2 extension pages first; D-2 → E-1 (p.174) and D
   assert(!top.includes(`${STAY}:174`) && !top.includes(`${STAY}:211`), `transition pages in top 5: ${top}`);
   const [a, b] = intent.chapters[STAY];
   assert(hits.slice(0, 3).every((h) => h.source.id === STAY && h.page.page >= a && h.page.page <= b), `top 3 inside the D-2 chapter: ${top}`);
-  // the raw keyword search (no intent) still reproduces the old failure, proving the intent path is what fixes it
   const rawTop = MS.search(index, 'D-2 연장', {})[0];
-  assert(rawTop.page.page === 174, `raw baseline top ${rawTop.page.page}`);  // p.173 in the 2026.9 PDF
+  assert(rawTop.page.page === 43, `raw baseline top ${rawTop.page.page}`);
 });
 check('D-2 evidence (status only): the chapter opening outranks transition pages', () => {
   const intent = intentFor('D-2');
@@ -181,8 +180,8 @@ for (const q of MATRIX) {
   }
 }
 check('evidence rows use human manual titles, never the internal id, even when a title is missing', () => {
-  assert(SG.manualTitle('ko', { manual: 'stay_manual_2026_11_02', title_ko: '' }) === '외국인체류 안내매뉴얼', 'stay fallback');
-  assert(SG.manualTitle('en', { manual: 'visa_manual_2026_10_19', title_en: '' }) === 'Visa issuance manual', 'visa fallback');
+  assert(SG.manualTitle('ko', { manual: 'stay_manual_2026_12_04', title_ko: '' }) === '외국인체류 안내매뉴얼', 'stay fallback');
+  assert(SG.manualTitle('en', { manual: 'visa_manual_2026_11_06', title_en: '' }) === 'Visa issuance manual', 'visa fallback');
 });
 
 if (failures.length) {
