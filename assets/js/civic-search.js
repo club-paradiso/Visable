@@ -1351,10 +1351,16 @@
   }
   function showPage(index, origin) { var hit = hits[index]; if (hit) showHit(hit, origin); }
   // Page-level evidence bridge for other modules (status guidance): open a manual page by source id + page number.
+  // Structured guidance still anchors some evidence to the previous editions;
+  // those pages stay openable by id even though search uses the current ones.
+  var LEGACY_SOURCES = {
+    visa_manual_2026_10_19_pdf: { id: 'visa_manual_2026_10_19_pdf', title: '사증발급 안내매뉴얼', date: '2026-10-19', pages: 519, file: 'docs/source-manuals/2026-10-19/visa_manual_261019.pdf', sections: 'data/manual-corpus/visa_manual_2026_10_19_pdf.json' },
+    stay_manual_2026_11_02_pdf: { id: 'stay_manual_2026_11_02_pdf', title: '외국인체류 안내매뉴얼', date: '2026-11-02', pages: 813, file: 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf', sections: 'data/manual-corpus/stay_manual_2026_11_02_pdf.json' }
+  };
   function sourcePage(sourceId, pageNo) {
     var n = Number(pageNo);
     return loadCatalog().then(function (sources) {
-      var source = sources.find(function (s) { return s.id === sourceId; });
+      var source = sources.find(function (s) { return s.id === sourceId; }) || LEGACY_SOURCES[sourceId];
       if (!source || !Number.isInteger(n) || n < 1 || n > source.pages) return null;
       return pagesFor(source).then(function (pages) { return { source: source, page: pages[n - 1] }; });
     });
