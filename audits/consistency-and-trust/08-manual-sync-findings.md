@@ -89,3 +89,7 @@
 
 - 콘텐츠를 고친 뒤에야 화면 기준일 표기(`data/i18n/ko.json`의 `manualNote`, `currentSource`, `index.html` 매뉴얼 링크 날짜)를 사증 2026-11-06·체류 2026-12-04로 올릴 수 있다. 매뉴얼 PDF 링크 자체도 새 파일로 교체해야 한다.
 - `visa_data.json` 수정 시 `backend/data/visas.json` 동기화 경로와 보호 파일 규칙을 따른다. 이 조사는 수정안을 제시할 뿐 코드를 바꾸지 않았다.
+
+## 반영 결과 (2026-12-15)
+
+5건 모두 authoring layer(`backend/data/visa_authoring/statuses/`)에 반영하고 `build_visa_data.py`로 재생성했다. golden-visual 베이스라인은 UPDATE_BASELINES 마커로 재생성했다.
