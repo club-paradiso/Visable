@@ -175,7 +175,7 @@ class LegalSourceSearchApiTests(unittest.TestCase):
         card = body["results"][0]
         self.assertEqual(
             card["sourceUrl"],
-            "https://www.law.go.kr/DRF/lawService.do?target=prec&ID=231051&type=HTML",
+            "https://www.law.go.kr/precInfoP.do?precSeq=231051",
         )
         self.assertEqual(card["summary"], "")
 

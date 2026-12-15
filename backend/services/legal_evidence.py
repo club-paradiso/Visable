@@ -44,6 +44,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .grounding_config import GroundingConfig, load_grounding_config
 from . import law_tools as lt
+from .precedent_sources import precedent_display_url
 
 LEGAL_EVIDENCE_VERSION = "2026-06-legal-evidence-caselaw-v1"
 
@@ -364,7 +365,9 @@ def normalize_case(obj: Dict[str, Any], *, source_type: str, result_kind: str) -
         retrieved_at=_now_iso(),
     )
     detail = _pick(obj, "detail_link")
-    if detail:
+    if source_type == LegalEvidenceSourceType.PRECEDENT:
+        case.url = precedent_display_url(detail, case.source_id)
+    elif detail:
         case.url = lt._sanitize_url(detail)
     download = _pick(obj, "download_url")
     if download:
@@ -994,7 +997,8 @@ class LawOpenDataClient:
         for obj in records:
             c = normalize_case(obj, source_type=source_type, result_kind=result_kind)
             if c:
-                if not c.url and sanitized:
+                # A sanitized DRF request is not a browser-facing precedent link.
+                if not c.url and sanitized and source_type != LegalEvidenceSourceType.PRECEDENT:
                     c.url = sanitized
                 cases.append(c)
         if not cases:

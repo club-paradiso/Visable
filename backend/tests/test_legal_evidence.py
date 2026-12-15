@@ -624,3 +624,21 @@ class WaymakerIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_precedent_citation_links_use_public_detail_page():
+    from backend.services import legal_evidence as le
+
+    for kind in ("list_result", "body_result"):
+        case = le.normalize_case(
+            {"판례일련번호": "171615", "사건명": "강제퇴거명령 및 보호명령취소",
+             "판례상세링크": "/DRF/lawService.do?target=prec&ID=171615&type=HTML&OC=secret"},
+            source_type=le.LegalEvidenceSourceType.PRECEDENT, result_kind=kind,
+        )
+        assert case is not None
+        assert case.url == "https://www.law.go.kr/precInfoP.do?precSeq=171615"
+    case = le.normalize_case(
+        {"사건명": "강제퇴거명령취소", "사건번호": "2013구합13617"},
+        source_type=le.LegalEvidenceSourceType.PRECEDENT, result_kind="list_result",
+    )
+    assert case is not None and not case.url

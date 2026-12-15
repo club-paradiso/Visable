@@ -294,13 +294,30 @@ class NormalizerTests(unittest.TestCase):
         })
         self.assertEqual(
             relative["url"],
-            "https://www.law.go.kr/DRF/lawService.do?target=prec&ID=123",
+            "https://www.law.go.kr/precInfoP.do?precSeq=123",
         )
         for unsafe in (
             "https://evil.com/x", "javascript:alert(1)", "data:text/html,x",
             "//evil.com/x", "/DRF/../lawService.do?target=prec",
         ):
             self.assertEqual(ps.normalize_law_go_kr_url(unsafe), "", unsafe)
+
+    def test_precedent_public_link_uses_official_serial_and_never_oc(self):
+        expected = "https://www.law.go.kr/precInfoP.do?precSeq=171615"
+        raw = "https://www.law.go.kr/DRF/lawService.do?target=prec&ID=171615&type=HTML&OC=secret"
+        self.assertEqual(ps.normalize_law_go_kr_url(raw), expected)
+        self.assertEqual(ps.precedent_display_url(raw), expected)
+        self.assertEqual(ps.precedent_display_url("", "171615"), expected)
+        self.assertEqual(ps.precedent_display_url(raw, "123"), "https://www.law.go.kr/precInfoP.do?precSeq=123")
+        self.assertEqual(ps.precedent_display_url(raw, "2013구합13617"), "")
+        for bad in (
+            "/DRF/lawService.do?target=prec",
+            "/DRF/lawService.do?target=prec&ID=1&ID=2",
+            "/DRF/lawService.do?target=prec&ID=2013구합13617",
+            "/DRF/lawService.do?target=prec&target=law&ID=1",
+            "https://evil.com/DRF/lawService.do?target=prec&ID=171615",
+        ):
+            self.assertEqual(ps.precedent_display_url(bad), "", bad)
 
     def test_duplicate_cases_are_removed_by_case_court_date_or_source_id(self):
         items = [
