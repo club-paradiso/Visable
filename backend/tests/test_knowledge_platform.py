@@ -535,7 +535,7 @@ class RetrievalAndCoverageTests(PlatformCase):
         self.assertEqual([x["label"] for x in buckets["common"]], ["신청서", "여권", "외국인등록증", "수수료"])
         self.assertEqual(len(buckets["conditional"]), 1)
         self.assertIn("수료증명서", buckets["conditional"][0]["label"])
-        self.assertEqual(plan.structured["source_summary"], "외국인체류 안내매뉴얼 2026.11, 법무부 출입국·외국인정책본부, pp. 44")
+        self.assertEqual(plan.structured["source_summary"], "외국인체류 안내매뉴얼 2026.12, 법무부 출입국·외국인정책본부, pp. 43")
         blob = json.dumps(plan.structured, ensure_ascii=False)
         self.assertFalse(sa.contains_internal_metadata(blob))
         for term in INTERNAL_TERMS:
@@ -816,7 +816,7 @@ class VersionDiffTests(EditionUpdateCase):
         """[77] 2026.6 (published) vs 2026.11 (proposals)."""
         self.p.ingestion.run("sg", adapters.status_guidance_proposals(self.p.repo, statuses=["D-2", "D-4"]),
                              mode="apply", actor="parser:sg", actor_kind="parser")
-        a, b = self.version("stay_manual_2026_06_23_pdf"), self.version("stay_manual_2026_11_02_pdf")
+        a, b = self.version("stay_manual_2026_06_23_pdf"), self.version("stay_manual_2026_12_04_pdf")
         d = diff_versions(self.p.repo, a, b, status_code="D-2", properties=["required_document"])
         self.assertEqual(d["summary"], {"ADDED": 0, "REMOVED": 0, "CHANGED": 4, "UNCHANGED": 4})
         by_item = {r["slot_key"].rsplit("|", 1)[1]: r for r in d["records"]}
@@ -972,7 +972,7 @@ class OperatorApiTests(EditionUpdateCase):
             body = self.ask("D-2 연장시 필수 서류", "요약").json()
             conditional = [d["label"] for d in body["structured_answer"]["required_documents"]["conditional"]]
             self.assertIn("재정입증 서류", conditional)
-            self.assertIn("2026.11 / 2026.6", body["structured_answer"]["source_summary"])
+            self.assertIn("2026.12 / 2026.6", body["structured_answer"]["source_summary"])
             self.assertIn("43 (2026.11); 43-44 (2026.6)", body["structured_answer"]["source_summary"])
             self.ask("H-2 체류기간 연장 필요 서류", "안내")
             gap = c.get(f"{base}/gaps?kind=unknown").json()["gaps"][0]
@@ -991,7 +991,7 @@ class OperatorApiTests(EditionUpdateCase):
             self.assertTrue(any(a["actor"] == OPERATOR and a["action"] == "transition:PUBLISHED" for a in audit))
             diff_resp = c.get(f"{base}/diff", params={
                 "from_version": self.version("stay_manual_2026_06_23_pdf"),
-                "to_version": self.version("stay_manual_2026_11_02_pdf"), "status_code": "D-2"})
+                "to_version": self.version("stay_manual_2026_12_04_pdf"), "status_code": "D-2"})
             self.assertEqual(diff_resp.status_code, 200)
 
 
