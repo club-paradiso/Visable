@@ -448,7 +448,8 @@
       "table_extraction_warnings": [
         "PDF text layer only; image content and table cell relationships require checking the original page."
       ],
-      "approval_note": "Owner edition decision recorded 2026-10-23 (stated in chat): the 2026-10-19 stay and visa manuals (cover '2026. 10.') are the reference editions. The owner-supplied HWPs are pinned by SHA-256 (visa 8f9f2e04…, stay 7effc9d0…, equal to the earlier staging record). The PDFs were printed from those HWPs with Hancom Office HWP Viewer 12.31 (macOS Quartz PDFContext); the same procedure reproduces the committed 2026-09-01 visa PDF with identical text on all 519 pages. Runtime citations were re-checked page by page (see audits/manual-refresh-20261019/). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it, and the filename date is not a verified legal effective date."
+      "approval_note": "Owner edition decision recorded 2026-10-23 (stated in chat): the 2026-10-19 stay and visa manuals (cover '2026. 10.') are the reference editions. The owner-supplied HWPs are pinned by SHA-256 (visa 8f9f2e04…, stay 7effc9d0…, equal to the earlier staging record). The PDFs were printed from those HWPs with Hancom Office HWP Viewer 12.31 (macOS Quartz PDFContext); the same procedure reproduces the committed 2026-09-01 visa PDF with identical text on all 519 pages. Runtime citations were re-checked page by page (see audits/manual-refresh-20261019/). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it, and the filename date is not a verified legal effective date.",
+      "superseded_by": "visa_manual_2026_11_06_pdf"
     },
     "stay_manual_2026_10_19_pdf": {
       "approval_state": "superseded",
@@ -623,7 +624,8 @@
       "table_extraction_warnings": [
         "PDF text layer only; image content and table cell relationships require checking the original page."
       ],
-      "approval_note": "Owner edition decision recorded 2026-11-03 (stated in chat): the 2026-11-02 stay manual (cover '2026. 11.') is the reference stay edition; the visa manual stays at 2026-10-19. The owner-supplied HWP is pinned by SHA-256 (stay cb9f30f7…, equal to the earlier staging record). The PDF was printed from that HWP with Hancom Office HWP Viewer 12.31 (813 pages). It was checked against the same-method HWP extraction by content: every one of the 16 changes in audits/manual-refresh-20261102/README.md appears in the PDF and a content diff against the 2026-10-19 PDF shows no other wording change (see audits/manual-edition-2026-11-promotion/README.md). The approval records the edition decision; it is a record of which edition was chosen, not a line-by-line comparison of the manual, and the filename date is not a verified legal effective date."
+      "approval_note": "Owner edition decision recorded 2026-11-03 (stated in chat): the 2026-11-02 stay manual (cover '2026. 11.') is the reference stay edition; the visa manual stays at 2026-10-19. The owner-supplied HWP is pinned by SHA-256 (stay cb9f30f7…, equal to the earlier staging record). The PDF was printed from that HWP with Hancom Office HWP Viewer 12.31 (813 pages). It was checked against the same-method HWP extraction by content: every one of the 16 changes in audits/manual-refresh-20261102/README.md appears in the PDF and a content diff against the 2026-10-19 PDF shows no other wording change (see audits/manual-edition-2026-11-promotion/README.md). The approval records the edition decision; it is a record of which edition was chosen, not a line-by-line comparison of the manual, and the filename date is not a verified legal effective date.",
+      "superseded_by": "stay_manual_2026_12_04_pdf"
     },
     "stay_manual_2026_11_02_md": {
       "approval_state": "needs_review",
