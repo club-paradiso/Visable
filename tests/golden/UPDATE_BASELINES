@@ -1,0 +1,1 @@
+Regenerate golden-visual CI baselines once (manual PDF edition labels, PR #806). The golden-visual job removes this file when it commits the new baselines.
