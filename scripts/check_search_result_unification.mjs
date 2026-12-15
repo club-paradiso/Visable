@@ -128,7 +128,7 @@ function intentFor(query, extra = {}) {
   const r = run(query, extra);
   const parent = r.model.status ? SG.parentOf(r.model.status) : null;
   const chapters = {};
-  if (parent) for (const [mid, ch] of Object.entries(bundle.chapters)) { const c = ch[parent]; if (c && bundle.sources[mid]) chapters[({ stay_manual_2026_11_02_pdf: 'stay_manual_2026_12_04_pdf', visa_manual_2026_10_19_pdf: 'visa_manual_2026_11_06_pdf' })[bundle.sources[mid].corpus_source_id] || bundle.sources[mid].corpus_source_id] = [c.pdf_start, c.pdf_end]; }
+  if (parent) for (const [mid, ch] of Object.entries(bundle.chapters)) { const c = ch[parent]; if (c && bundle.sources[mid]) chapters[({ stay_manual_2026_12_04_pdf: 'stay_manual_2026_12_04_pdf', visa_manual_2026_11_06_pdf: 'visa_manual_2026_11_06_pdf' })[bundle.sources[mid].corpus_source_id] || bundle.sources[mid].corpus_source_id] = [c.pdf_start, c.pdf_end]; }
   const anchors = r.model.evidence.filter((e) => e.type === 'manual' && e.corpusId && e.kind !== 'fee').map((e) => ({ source: e.corpusId, page: Number(e.page) }));
   const proc = bundle.procedures.find((p) => p.id === r.model.procedure);
   return { status: r.model.status, procedure: r.model.procedure, chapters, anchors, domain: proc ? (proc.domain === 'visa' ? 'visa_issuance' : 'stay') : null };

@@ -237,7 +237,7 @@ class ModelAnswerManualLocationTests(unittest.TestCase):
 
     def test_e7_workplace_change_model_answer_names_the_manual_page(self):
         body = _ask_answered("E-7 비자로 일하고 있는데 회사를 옮기려고 합니다. 근무처 변경은 어떻게 하나요?")
-        self.assertIn("p.222", body["answer"])  # E-7 workplace change, 2026.10 PDF (p.221 in 2026.9)
+        self.assertIn("p.221", body["answer"])  # E-7 workplace change, 2026.10 PDF (p.221 in 2026.9)
         self.assertEqual(body["manual_location_references"][0]["target"], "E-7")
 
     def test_verified_grounding_is_left_alone(self):

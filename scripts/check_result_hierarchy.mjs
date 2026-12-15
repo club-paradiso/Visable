@@ -50,7 +50,7 @@ check('F-4 status grant (source-only): identity → source action → overview �
   const r = run('F-4 체류자격 부여');
   assert(r.step.kind === 'source-only', r.step.kind);
   ordered(r.html, 'class="sg-answer sg-source-only"', 'sg-btn-source', 'class="sg-overview"', 'class="sg-fee"', 'class="sg-program"', 'class="sg-next"', 'class="sg-evidence"');
-  assert(/sg-btn-source" data-sg-action="open-page" data-sg-source="stay_manual_2026_11_02_pdf" data-sg-page="533"/.test(r.html), 'primary action opens the F-4 status grant page (532)');
+  assert(/sg-btn-source" data-sg-action="open-page" data-sg-source="stay_manual_2026_12_04_pdf" data-sg-page="533"/.test(r.html), 'primary action opens the F-4 status grant page (532)');
 });
 
 check('source-only overview is derived from the model: fee confirmed, documents in the source', () => {
@@ -59,7 +59,7 @@ check('source-only overview is derived from the model: fee confirmed, documents 
   ordered(ov, '확인된 내용', '수수료 ₩80,000 · 시행규칙 기준', '원문에서 확인할 내용', '533쪽');
   assert(ov.includes('참고용 안내예요 · 신청 전 공식 원문을 확인하세요'), 'one plain reference line in the overview');
   assert(!/검토 전|대조 검토|사람이 한 줄씩|needs_review|approved/.test(r.text), 'no internal review label on the result page');
-  assert(ov.includes('기준일 2026-11-02 · 공식 근거 5건'), 'basis line includes the current regulation version date');
+  assert(ov.includes('기준일 2026-12-04 · 공식 근거 5건'), 'basis line includes the current regulation version date');
   assert(r.html.includes('해당 조문만 대조했습니다. 법령·서식 전체 검증은 아닙니다.'), 'the latest source check must not claim whole-law review');
 });
 
@@ -104,7 +104,7 @@ check('next actions are labelled rows and every call to action appears once on t
   assert(next.startsWith('class="sg-next"') && next.includes('<ul class="sg-actions">'), 'action list');
   // source-only: the manual page is the answer head's primary button, not repeated as a row;
   // Waymaker follows as its own block, so there is no follow-up row either.
-  assert(count(f4, /data-sg-action="open-page" data-sg-source="stay_manual_2026_11_02_pdf" data-sg-page="533"/g) === 2, 'page 533: answer-head button + evidence item only');
+  assert(count(f4, /data-sg-action="open-page" data-sg-source="stay_manual_2026_12_04_pdf" data-sg-page="533"/g) === 2, 'page 533: answer-head button + evidence item only');
   assert(!next.includes('data-sg-action="open-page"') && !next.includes('class="sg-next-ai"'), 'no duplicate source / follow-up rows');
   assert(count(f4, /data-sg-action="followup"/g) === 1, 'one Waymaker call to action');
   assert(count(next, /class="sg-action-body"/g) === 4, `four rows with a body (${count(next, /class="sg-action-body"/g)})`);
@@ -136,7 +136,7 @@ check('English copy and the edition label follow the bundle', () => {
   for (const s of ['Special schemes that may apply', 'some holders only']) assert(f4.text.includes(s), `F-4: ${s}`);
   assert(!/September/.test(r.text), 'no hard-coded September');
   const unknown = run('Z-9 연장');
-  assert(unknown.text.includes('Z-9') && unknown.text.includes('2026년 11월판') && !unknown.text.includes('9월 기준'), 'unknown-code warning names the current edition');
+  assert(unknown.text.includes('Z-9') && unknown.text.includes('2026년 12월판') && !unknown.text.includes('9월 기준'), 'unknown-code warning names the current edition');
 });
 
 check('the overview respects applicability: no confirmed fee for a procedure that does not apply', () => {
