@@ -367,7 +367,6 @@
 #jobCodeModalOverlay .jc2-scope-warn {
   padding: .75rem .85rem;
   border: 1px solid color-mix(in srgb, var(--color-warning, #b45309) 25%, var(--bd2));
-  border-left: 3px solid var(--color-warning, #b45309);
   border-radius: 12px;
   background: color-mix(in srgb, var(--color-warning, #b45309) 7%, var(--bg1));
   font-size: .79rem;
@@ -459,11 +458,7 @@
   padding: clamp(1.3rem, 3vw, 2.1rem);
   border: 0;
   border-radius: 19px;
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--ac) 14%, transparent), transparent 48%),
-    linear-gradient(140deg,
-      color-mix(in srgb, var(--ac) 8%, var(--bg2)),
-      color-mix(in srgb, var(--ac) 2%, var(--bg1)) 84%);
+  background: var(--bg2);
 }
 #jobCodeModalOverlay .jc2-lead-index {
   width: auto;

@@ -200,7 +200,7 @@
   background: var(--vs-ac-soft);
 }
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .office-specific {
-  border-left: 3px solid var(--vs-ac);
+  border: 1px solid var(--vs-ac);
 }
 :where(:root[data-vt][data-vt-page="immigration-checklists"]) .office-specific h4 {
   color: var(--vs-ac-text);
@@ -339,5 +339,5 @@
 :where(:root[data-vt][data-vt-page="content-studio"]) .cs-diff-val.added {
   background: var(--vs-ac-soft);
   color: var(--vs-ac-text);
-  border-left: 3px solid var(--vs-ac);
+  border: 1px solid var(--vs-ac);
 }

@@ -182,10 +182,10 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; }
 .ni-fb-card { padding: 0.85rem 1rem; border-radius: var(--r-md); border: 1px solid var(--bd); background: var(--bg1); font-size: 0.9rem; }
 .ni-fb-card h4 { margin: 0 0 0.35rem; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--t3); }
 .ni-fb-card ul { margin: 0; padding-left: 1.1rem; }
-.ni-fb-good { border-left: 3px solid var(--ok); }
-.ni-fb-improve { border-left: 3px solid var(--warn); }
-.ni-fb-risk { border-left: 3px solid var(--cy); background: color-mix(in srgb, var(--cy) 6%, var(--bg1)); }
-.ni-fb-revised { border-left: 3px solid var(--ac); }
+.ni-fb-good { border: 1px solid var(--ok); }
+.ni-fb-improve { border: 1px solid var(--warn); }
+.ni-fb-risk { border: 1px solid var(--cy); background: color-mix(in srgb, var(--cy) 6%, var(--bg1)); }
+.ni-fb-revised { border: 1px solid var(--ac); }
 .ni-fb-meta { font-size: .75rem; color: var(--t3); }
 .ni-loading { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--t2); }
 .ni-spinner { width: 1rem; height: 1rem; border: 2px solid var(--bd); border-top-color: var(--ac); border-radius: 50%; animation: ni-spin 0.8s linear infinite; }

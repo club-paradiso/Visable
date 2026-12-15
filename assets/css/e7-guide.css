@@ -47,7 +47,7 @@ body.e7-body[data-theme="dark"]{
 .e7-h1{font-size:clamp(30px,4.4vw,52px);line-height:1.16;letter-spacing:-.04em;font-weight:850;margin:8px 0 12px;max-width:820px}
 .e7-h1 em{font-style:normal;background:var(--cs-soft);color:inherit;border-radius:12px;padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .e7-lead{font-size:18px;color:var(--cs-muted);margin:0 0 10px;max-width:760px}
-.e7-privacy{margin:4px 0 0;font-size:14px;color:var(--cs-muted);padding-inline-start:12px;border-inline-start:3px solid var(--e7-accent);max-width:760px}
+.e7-privacy{margin:4px 0 0;font-size:14px;color:var(--cs-muted);max-width:760px}
 
 /* ---------- tabs: chips like the home tool filter ---------- */
 .tabs-bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--cs-row) 92%,transparent);backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--cs-line)}

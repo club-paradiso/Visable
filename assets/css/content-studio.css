@@ -666,7 +666,7 @@ body {
 }
 .cs-item-row.selected {
   background: var(--primary-light);
-  border-left: 4px solid var(--primary);
+  border: 1px solid var(--primary);
 }
 
 .cs-item-row-top {
@@ -833,18 +833,18 @@ body {
 .cs-diff-val.added {
   background: #dcfce7;
   color: #14532d;
-  border-left: 3px solid #22c55e;
+  border: 1px solid #22c55e;
 }
 .cs-diff-val.removed {
   background: #fee2e2;
   color: #7f1d1d;
   text-decoration: line-through;
-  border-left: 3px solid #ef4444;
+  border: 1px solid #ef4444;
 }
 .cs-diff-val.modified {
   background: #fef3c7;
   color: #78350f;
-  border-left: 3px solid #f59e0b;
+  border: 1px solid #f59e0b;
 }
 
 .cs-impact-banner {
