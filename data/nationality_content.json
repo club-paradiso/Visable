@@ -222,12 +222,12 @@
       "zh-CN": "New Home · 国籍·归化"
     },
     "title": {
-      "ko": "귀화 · 국적회복 · 복수국적,\n내 상황에 맞는 서류와 절차를 확인하세요.",
+      "ko": "귀화·국적회복·복수국적 서류 안내",
       "en": "Naturalization, restoration, and dual nationality —\ncheck the documents and steps for your situation.",
       "zh-CN": "归化·国籍恢复·复数国籍，\n确认适合您情况的材料与程序。"
     },
     "lead": {
-      "ko": "내 상황을 입력하면 귀화·국적회복·복수국적에 필요한 서류와 절차를 확인해요.",
+      "ko": "상황을 입력하면 필요한 서류와 절차를 확인할 수 있습니다.",
       "en": "Tell us your situation and see the documents and steps for naturalization, nationality restoration, and dual nationality.",
       "zh-CN": "输入您的情况，即可确认归化·国籍恢复·复数国籍所需的材料与程序。"
     },
@@ -282,7 +282,7 @@
       "zh-CN": "查看官方依据与确认窗口"
     },
     "tagline": {
-      "ko": "로그인 없이 이용하고, 공식 출처를 함께 표기합니다.",
+      "ko": "",
       "en": "No login needed, with official sources cited.",
       "zh-CN": "无需登录，并标注官方出处。"
     },

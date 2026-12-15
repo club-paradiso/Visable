@@ -25,7 +25,7 @@
     ko: {},
     en: {
       skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
-      heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
+      heroTitle: 'E-7 employment visa guide', heroText: 'Worker requirements, employer requirements, hiring caps and documents for each occupation. You can also print a checklist.',
       trust1: '91 occupations + E-7-4', trust2: 'Your answers are calculated in this browser only. Nothing is sent or stored.', trust3: 'No account',
       tabOcc: 'Find occupation', tabForeigner: 'Worker check', tabCompany: 'Employer check', tabE74: 'Skilled worker E-7-4', tabCalc: 'Hiring cap', tabCheck: 'Checklist', tabHelp: 'FAQ & info',
       loading: 'Loading…', footerTitle: 'E-7 employment visa guide', footerDisclaimer: 'Results are for reference only. The immigration office decides every application. Help: Immigration Contact Center ☎1345.',
@@ -47,7 +47,7 @@
     },
     zh: {
       skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
-      heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
+      heroTitle: 'E-7 就业签证指南', heroText: '按职业查看外国人要求、企业要求、可雇用人数和所需材料，也可以打印准备清单。',
       trust1: '91个职业 + E-7-4', trust2: '输入内容只在本浏览器中计算，不会发送或保存。', trust3: '无需登录',
       tabOcc: '查找职业', tabForeigner: '外国人自查', tabCompany: '企业自查', tabE74: '熟练技能人员 E-7-4', tabCalc: '可雇用人数', tabCheck: '清单', tabHelp: '常见问题·信息',
       loading: '正在加载…', footerTitle: 'E-7 就业签证指南', footerDisclaimer: '结果仅供参考，最终是否许可由出入境·外国人机关审查决定。咨询：外国人综合服务中心 ☎1345。',

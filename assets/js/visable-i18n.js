@@ -156,7 +156,7 @@
       ar: 'وثائق الهجرة إلى كوريا / الدليل الرسمي 2026.09'
     },
     pageTitleMain: {
-      ko: '내 상황에 맞는 서류,',
+      ko: '필요한 서류 찾기',
       en: 'Immigration Documents,',
       'zh-CN': '符合您具体情形的材料，',
       'zh-TW': '符合您具體情形的材料，',
@@ -168,7 +168,7 @@
       ar: 'وثائق الهجرة الخاصة بوضعك،'
     },
     pageTitleSub: {
-      ko: '필요한 것부터 쉽고 확실하게.',
+      ko: '',
       en: 'Simplified, Transparent and Reliable.',
       'zh-CN': '按需梳理，清晰确切。',
       'zh-TW': '按需梳理，清晰確切。',
@@ -180,7 +180,7 @@
       ar: 'بكل وضوح وسهولة وموثوقية.'
     },
     heroCopy: {
-      ko: '체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.',
+      ko: '체류자격과 신청 업무를 선택하면 필요한 서류를 확인할 수 있습니다. 같은 체류자격이라도 신청 상황에 따라 서류가 달라질 수 있습니다.',
       en: 'Select your visa status and procedure to see your required documents. Even with the same status, requirements vary by individual scenario.',
       'zh-CN': '选择滞留资格和申请业务，即可查看所需准备材料。即使持有相同签证，具体申请情形不同所需材料也有所差异。',
       'zh-TW': '選擇滯留資格和申請業務，即可查看所需準備材料。即使持有相同簽證，具體申請情形不同所需材料也有所差異。',

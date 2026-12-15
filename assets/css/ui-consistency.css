@@ -149,3 +149,20 @@ body[data-theme="dark"] #reminderDialog :is(input, select) { color-scheme: dark;
 @media (prefers-reduced-motion: reduce) {
   .vs-tool-disclosure > summary::after { transition: none; }
 }
+
+/* De-slop pass (2026-12-15): plain surfaces over decoration.
+   No slogan hero blocks, stat pills, or tinted callout cards on tool pages. */
+.hero { background: transparent !important; color: var(--vs-text) !important; min-height: 0 !important; padding: 8px 0 4px !important; border-radius: 0 !important; }
+.hero::after { content: none !important; }
+.hero h1 { color: var(--vs-text) !important; font-size: clamp(24px, 5vw, 32px) !important; letter-spacing: -0.02em !important; }
+.hero h1 span { color: inherit !important; }
+.hero-copy { color: var(--vs-text-muted) !important; }
+.hero-meta { margin-top: 12px !important; gap: 6px 14px !important; }
+.meta-badge { background: none !important; border: 0 !important; padding: 0 !important; color: var(--vs-text-muted) !important; border-radius: 0 !important; }
+.meta-badge strong { color: var(--vs-text) !important; }
+.e7-h1 em, .fh-h1 em { background: none !important; font-style: normal; }
+.trust span::before { content: none !important; }
+body .hero h1#page-title, body .hero .hero-copy, body .hero .meta-badge, body .hero .meta-badge strong { color: var(--vs-text) !important; }
+body .hero .hero-copy, body .hero .meta-badge { color: var(--vs-text-muted) !important; }
+body .hero p#hero-copy, body .hero .hero-meta .meta-badge, body .hero .hero-meta .meta-badge strong { color: var(--vs-text-muted) !important; }
+body .hero div.hero-meta span.meta-badge, body .hero div.hero-meta span.meta-badge strong { color: var(--vs-text-muted) !important; }
