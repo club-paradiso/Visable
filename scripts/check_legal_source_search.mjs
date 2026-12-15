@@ -45,7 +45,14 @@ ok(L.escapeHtml('<script>x</script>') === '&lt;script&gt;x&lt;/script&gt;', 'esc
 ok(L.escapeHtml('a&b"c\'d') === 'a&amp;b&quot;c&#39;d', 'escapeHtml handles & " \'');
 ok(L.safeSourceUrl('https://www.law.go.kr/법령/출입국관리법') === 'https://www.law.go.kr/법령/출입국관리법', 'allows www.law.go.kr');
 ok(L.safeSourceUrl('http://law.go.kr/x') === 'http://law.go.kr/x', 'allows law.go.kr');
-ok(L.safeSourceUrl('/DRF/lawService.do?target=prec&ID=123') === 'https://www.law.go.kr/DRF/lawService.do?target=prec&ID=123', 'normalizes official relative precedent detail URL');
+ok(L.safeSourceUrl('/DRF/lawService.do?target=prec&ID=123') === 'https://www.law.go.kr/precInfoP.do?precSeq=123', 'converts relative DRF precedent URL to a public page');
+ok(L.safeSourceUrl('https://law.go.kr/DRF/lawService.do?target=prec&ID=171615&type=HTML&OC=secret') === 'https://www.law.go.kr/precInfoP.do?precSeq=171615', 'converts absolute legacy URL and discards OC');
+ok(L.safeSourceUrl('/DRF/lawService.do?target=prec') === '', 'rejects missing precedent serial');
+ok(L.safeSourceUrl('/DRF/lawService.do?target=prec&ID=1&ID=2') === '', 'rejects duplicate precedent serials');
+ok(L.safeSourceUrl('/DRF/lawService.do?target=prec&ID=2013구합13617') === '', 'rejects case number in serial field');
+ok(L.safeSourceUrl('/DRF/lawService.do?target=prec&target=law&ID=1') === '', 'rejects ambiguous target');
+const legacyPrec = L.buildPrecedentCardHtml({title: '강제퇴거명령 및 보호명령취소', sourceUrl: 'https://www.law.go.kr/DRF/lawService.do?target=prec&ID=171615&type=HTML'}, 'ko');
+ok(legacyPrec.includes('href="https://www.law.go.kr/precInfoP.do?precSeq=171615"') && !legacyPrec.includes('/DRF/'), 'precedent card renders the verified public link');
 ok(L.safeSourceUrl('javascript:alert(1)') === '', 'rejects javascript: URL');
 ok(L.safeSourceUrl('data:text/html,x') === '', 'rejects data: URL');
 ok(L.safeSourceUrl('https://evil.com/x') === '', 'rejects non-law.go.kr host');
