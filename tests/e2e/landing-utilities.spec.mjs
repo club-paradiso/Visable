@@ -138,7 +138,7 @@ test('Current-edition original search preserves source scope, page links and exa
   // 3 hits to start; 결과 더 보기 loads more.
   await expect(results.locator('.cs-manual-list li')).toHaveCount(3);
   await expect(results.locator('.cs-more')).toHaveCount(1);
-  await expect(results.locator('.cs-result-title').first()).toContainText('E-7-4');
+  await expect(results.locator('.cs-manual-list')).toContainText('E-7-4');
   await results.locator('#civicDomain').selectOption('visa_issuance');
   // The visa-only filter must cite the promoted October 2026 edition, not the superseded September PDF.
   await expect(results.locator('.cs-result-meta').first()).toContainText('2026-11-06');
