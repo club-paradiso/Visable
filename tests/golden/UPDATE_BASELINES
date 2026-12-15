@@ -1,1 +1,0 @@
-Regenerate golden-visual CI baselines once (manual-sync content change, PR #805). The golden-visual job removes this file when it commits the new baselines.
