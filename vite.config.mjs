@@ -26,6 +26,8 @@ const STATIC_COPIES = [
   'docs/forms_official',
   'docs/source-manuals/2026-10-19/visa_manual_261019.pdf',
   'docs/source-manuals/2026-11-02/stay_manual_261102.pdf',
+  'docs/source-manuals/2026-11-06/visa_manual_261106.pdf',
+  'docs/source-manuals/2026-12-04/stay_manual_261204.pdf',
   'scripts/employment_code_analyzer.mjs',
   'scripts/employment_work_relations.mjs',
   'scripts/employment_checklist.mjs',
