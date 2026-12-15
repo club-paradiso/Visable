@@ -39,3 +39,4 @@
 - `python3 scripts/validate_designated_medical_institutions.py` — 1,125 records, 17 regions, 연번 1–1125 연속
 - Playwright `tests/e2e/consistency-trust.spec.mjs` mobile-390+mobile-430 — 8 passed, 0 failed
 - 수동 기하 측정(Chromium, 320/360/375/390/393/430): [B] 겹침 0·잘림 0, 전 도구 가로넘침 0
+- 후속 (2026-12-15): 액센트 바 콜아웃 전면 제거, 슬로건 히어로·키커 제거, 한국어 문구 합니다체 정리. golden-visual 베이스라인은 UPDATE_BASELINES 마커로 재생성(64장 중 43장 변경, 봇 커밋백 57c40903).
