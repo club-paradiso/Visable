@@ -118,8 +118,8 @@
         '<div class="es-handoff">'+action('waymaker','ai')+'<small>'+copy('transfer')+'</small><div role="alert"></div></div>'+
         '<details><summary>'+copy('sources')+'</summary>'+
         (href!==manual?link(t('reader'),manual):'')+
-        link(t('stay')+' · 2026.11.02','docs/source-manuals/2026-11-02/stay_manual_261102.pdf')+
-        link(t('visa')+' · 2026.10.19','docs/source-manuals/2026-10-19/visa_manual_261019.pdf')+
+        link(t('stay')+' · 2026.12.04','docs/source-manuals/2026-12-04/stay_manual_261204.pdf')+
+        link(t('visa')+' · 2026.11.06','docs/source-manuals/2026-11-06/visa_manual_261106.pdf')+
         link('1345 · '+t('original'),'https://immigration.go.kr/immigration/1530/subview.do')+'</details>';
     }
     function render(focus=true) {
