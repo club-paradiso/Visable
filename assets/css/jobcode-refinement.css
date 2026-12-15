@@ -1,941 +1,797 @@
-/* Employment code finder — restrained, responsive editorial polish.
-   Scope every rule to this dialog; existing theme tokens own the colours. */
+/* Employment code finder (취업정보 신고용 직종·업종 찾기) — one stylesheet.
+   REFINEMENT 2026-12-15 replaced six stacked "polish passes" (each overriding
+   the last) with this single layer. Rules follow docs/design/ANTI-SLOP.md:
+   - one accent (the active theme's --ac) for both lists; no per-list colours
+   - separation by spacing, type and hairlines; no card-in-card, no one-sided
+     colour stripes, no decorative ordinals (1/2/A/B), no icon tiles
+   - every direct child of the dialog body keeps its content height
+     (flex-shrink: 0) — the old `min-height: 0` let the search panel collapse
+     to 25px so the input and button floated over the analysis below
+   - functional colour only: the amber "reporting ≠ permission" warning,
+     error text, focus rings, the selected state
+   Scoped to #jobCodeModalOverlay so it wins over the legacy .jc2 base rules
+   in index-base.css without touching any other tool. */
+
+#jobCodeModalOverlay {
+  --jc-gap: 20px;
+  --jc-radius: 10px;
+  --jc-line: var(--bd2);
+  --jc-quiet: color-mix(in srgb, var(--bg2) 55%, var(--bg1));
+}
+
+/* ── Dialog frame ─────────────────────────────────────────────────────── */
 #jobCodeModalOverlay .jc2-modal {
-  width: min(940px, calc(100vw - 28px));
-  max-width: 940px;
-  max-height: min(91dvh, 900px);
-  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, calc(100vw - 32px));
+  max-width: 1040px;
+  max-height: min(94dvh, 960px);
+  border-radius: 16px;
   overflow: hidden;
+  background: var(--bg1);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .18);
 }
 #jobCodeModalOverlay .modal-header {
-  padding: 1.05rem clamp(1rem, 3vw, 1.65rem);
+  flex: none;
+  min-height: 64px;
+  padding: 10px 16px 10px 24px;
+  border-bottom: 1px solid var(--jc-line);
   background: var(--bg1);
-  border-bottom: 1px solid var(--bd2);
 }
 #jobCodeModalOverlay .modal-title {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  font-size: clamp(.98rem, 2vw, 1.15rem);
-  letter-spacing: -.025em;
-}
-#jobCodeModalOverlay .modal-body.jc2 {
-  min-width: 0;
-  padding: clamp(.95rem, 2.5vw, 1.55rem);
-  gap: 1rem;
-  overscroll-behavior: contain;
-}
-#jobCodeModalOverlay .jc2-hero {
-  position: relative;
-  padding: clamp(1.15rem, 2.8vw, 1.75rem);
-  border: 1px solid color-mix(in srgb, var(--ac) 21%, var(--bd2));
-  border-radius: 20px;
-  background: linear-gradient(125deg,
-    color-mix(in srgb, var(--ac) 10%, var(--bg1)) 0%,
-    color-mix(in srgb, var(--ac) 3%, var(--bg1)) 62%,
-    var(--bg1) 100%);
-}
-#jobCodeModalOverlay .jc2-lead-index {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.05rem;
-  height: 2.05rem;
-  margin-bottom: .85rem;
-  border: 1px solid color-mix(in srgb, var(--ac) 35%, var(--bd));
-  border-radius: 10px;
-  background: var(--bg1);
-  color: var(--ac2);
-  font: 800 .79rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-#jobCodeModalOverlay .jc2-ask {
-  max-width: 22ch;
-  margin: 0 0 .35rem;
-  font-size: clamp(1.45rem, 3.1vw, 1.95rem);
-  font-weight: 830;
-  letter-spacing: -.055em;
-  line-height: 1.24;
-}
-#jobCodeModalOverlay .jc2-anylang {
-  display: flex;
-  align-items: flex-start;
-  gap: .4rem;
   margin: 0;
-  color: var(--t2);
-  font-size: .85rem;
-  line-height: 1.55;
-  word-break: keep-all;
-}
-#jobCodeModalOverlay .jc2-anylang .jc-ic { flex: none; margin-top: .15rem; }
-#jobCodeModalOverlay .jc2-searchpanel {
-  display: flex;
-  flex-direction: column;
-  gap: .7rem;
-  padding: clamp(.75rem, 2vw, 1.1rem);
-  border: 1px solid var(--bd2);
-  border-radius: 18px;
-  background: var(--bg1);
-  box-shadow: 0 7px 24px color-mix(in srgb, var(--t1) 5%, transparent);
-}
-#jobCodeModalOverlay .jc2-search-wrap { position: relative; }
-#jobCodeModalOverlay .jc2-search-ic {
-  left: 1rem;
-  width: 20px;
-  height: 20px;
-}
-#jobCodeModalOverlay .jc2-search-input {
-  width: 100%;
-  min-width: 0;
-  min-height: 56px;
-  padding: .9rem 1rem .9rem 3rem;
-  border: 1.5px solid var(--bd);
-  border-radius: 13px;
-  background: var(--bgI);
-  color: var(--t1);
-  font-size: 1rem;
-  box-shadow: none;
-}
-#jobCodeModalOverlay .jc2-search-input:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ac) 35%, transparent);
-  outline-offset: 2px;
-  border-color: var(--ac);
-}
-#jobCodeModalOverlay .jc2-ai-btn {
-  display: flex;
-  min-height: 52px;
-  padding: .85rem 1rem;
-  align-items: center;
-  justify-content: center;
-  gap: .55rem;
-  border: 1px solid var(--ac);
-  border-radius: 13px;
-  background: var(--ac);
-  color: #fff;
-  font-size: .98rem;
-  font-weight: 800;
-  letter-spacing: -.02em;
-  box-shadow: 0 5px 14px color-mix(in srgb, var(--ac) 15%, transparent);
-  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
-}
-#jobCodeModalOverlay .jc2-ai-btn .jc-ic { width: 19px; height: 19px; order: 2; }
-#jobCodeModalOverlay .jc2-ai-btn:hover:not(:disabled) {
-  color: #fff;
-  background: var(--ac2);
-  border-color: var(--ac2);
-  box-shadow: 0 8px 19px color-mix(in srgb, var(--ac) 21%, transparent);
-  transform: translateY(-1px);
-}
-#jobCodeModalOverlay .jc2-ai-btn:disabled { opacity: .65; cursor: progress; }
-#jobCodeModalOverlay .jc2-ai-btn:focus-visible { outline: 3px solid var(--ac); outline-offset: 3px; }
-[data-theme="dark"] #jobCodeModalOverlay .jc2-ai-btn { color: #111827; }
-[data-theme="dark"] #jobCodeModalOverlay .jc2-ai-btn:hover:not(:disabled) { color: #111827; }
-#jobCodeModalOverlay .jc2-count {
-  position: static;
-  display: inline-flex;
-  align-self: flex-start;
-  max-width: 100%;
-  overflow: visible;
-  transform: none;
-  padding: .2rem .65rem;
-  border: 1px solid var(--bd2);
-  background: var(--bg2);
-  color: var(--t2);
-  font-size: .74rem;
-}
-#jobCodeModalOverlay .jc2-count[hidden] { display: none; }
-#jobCodeModalOverlay .jc2-explain {
-  margin: .2rem 0 0;
-  padding: .55rem .75rem;
-  border: 1px solid var(--bd2);
-  border-radius: 12px;
-  background: transparent;
-}
-#jobCodeModalOverlay .jc2-explain-sum,
-#jobCodeModalOverlay .jc2-advanced-sum { min-height: 36px; display: flex; align-items: center; }
-#jobCodeModalOverlay .jc2-advanced { margin-top: .15rem; padding-top: .3rem; }
-#jobCodeModalOverlay .jc2-seg { min-height: 40px; }
-#jobCodeModalOverlay .jc2-stepbar {
-  display: flex;
-  gap: .8rem;
-  align-items: center;
-  padding: .75rem .9rem;
-  border: 1px solid var(--bd2);
-  border-radius: 16px;
-  background: var(--bg2);
-}
-#jobCodeModalOverlay .jc2-stepbar[hidden] { display: none; }
-#jobCodeModalOverlay .jc2-result-index {
-  display: grid;
-  place-items: center;
-  flex: 0 0 2.2rem;
-  height: 2.2rem;
-  border-radius: 11px;
-  background: var(--bg1);
-  color: var(--ac2);
-  font: 800 .8rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-#jobCodeModalOverlay .jc2-back {
-  min-height: 40px;
-  border-radius: 11px;
-  border-width: 1px;
-  padding: .4rem .7rem;
-  background: var(--bg1);
-  white-space: nowrap;
-  font-size: .81rem;
-}
-#jobCodeModalOverlay .jc2-you-said {
-  flex: 1 1 15rem;
-  min-width: 0;
-  font-weight: 650;
-  font-size: .88rem;
-  line-height: 1.45;
-}
-#jobCodeModalOverlay .jc2-you-said-k {
-  margin-bottom: .13rem;
-  font-size: .71rem;
-  color: var(--t3);
-}
-#jobCodeModalOverlay .jc2-progress {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: 29px;
-  margin-left: auto;
-  padding: .28rem .68rem;
-  border-radius: 999px;
-  border: 1px solid var(--bd);
-  background: var(--bg1);
-  color: var(--t2);
-  font-size: .73rem;
-  font-weight: 750;
-  white-space: nowrap;
-}
-#jobCodeModalOverlay .jc2-progress.is-complete {
-  border-color: color-mix(in srgb, var(--color-success, #16a34a) 30%, var(--bd));
-  color: var(--color-success, #15803d);
-  background: color-mix(in srgb, var(--color-success, #16a34a) 9%, var(--bg1));
-}
-#jobCodeModalOverlay .jc2-interpret {
-  padding: .85rem 1rem;
-  border-radius: 15px;
-  background: var(--bg2);
-  border: 1px solid var(--bd2);
-}
-#jobCodeModalOverlay .jc2-refine {
-  border-radius: 15px;
-}
-#jobCodeModalOverlay .jc2-results {
-  gap: 1rem;
-  align-items: start;
-}
-#jobCodeModalOverlay .jc2-pane {
-  min-width: 0;
-  padding: clamp(.75rem, 2vw, 1.05rem);
-  border: 1px solid var(--bd2);
-  border-top: 3px solid var(--jc-accent);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--jc-accent) 3%, var(--bg1));
-}
-#jobCodeModalOverlay .jc2-pane[data-pane="occupation"] { --jc-accent: var(--ac); }
-#jobCodeModalOverlay .jc2-pane[data-pane="industry"] { --jc-accent: var(--cFm, #A84A6B); }
-#jobCodeModalOverlay .jc2-pane-h {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .48rem;
-  min-height: 2.6rem;
-  margin: 0 0 .85rem;
-  font-size: .96rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
   line-height: 1.4;
-  letter-spacing: -.02em;
-}
-#jobCodeModalOverlay .jc2-pane-ic {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--jc-accent) 12%, var(--bg1));
-  color: var(--jc-accent);
-}
-#jobCodeModalOverlay .jc2-pane-title { min-width: 0; font-weight: 800; }
-#jobCodeModalOverlay .jc2-pane-plain { margin-top: .15rem; font-size: .75rem; line-height: 1.4; }
-#jobCodeModalOverlay .jc2-pane-badge { display: none; }
-#jobCodeModalOverlay .jc2-pane-tag {
-  margin-left: auto;
-  padding: .15rem .4rem;
-  border-radius: 6px;
-  border: 1px solid var(--bd2);
-  font-size: .66rem;
-}
-#jobCodeModalOverlay .jc2-list {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: .65rem;
-  padding: 0;
-  max-height: 48vh;
-}
-#jobCodeModalOverlay .jc2-list.is-guided { max-height: none; overflow: visible; }
-#jobCodeModalOverlay .jc2-card {
-  min-width: 0;
-  padding: .85rem .9rem;
-  gap: .46rem;
-  border: 1px solid var(--bd2);
-  border-radius: 13px;
-  background: var(--bg1);
-  box-shadow: none;
-}
-#jobCodeModalOverlay .jc2-card:hover {
-  border-color: var(--jc-accent, var(--ac));
-  box-shadow: 0 4px 13px color-mix(in srgb, var(--t1) 7%, transparent);
-}
-#jobCodeModalOverlay .jc2-card:has(.jc2-select.is-sel) {
-  border-color: var(--jc-accent, var(--ac));
-  background: color-mix(in srgb, var(--jc-accent, var(--ac)) 6%, var(--bg1));
-}
-#jobCodeModalOverlay .jc2-card-name {
-  font-size: .96rem;
-  line-height: 1.45;
-  font-weight: 790;
-  letter-spacing: -.02em;
-}
-#jobCodeModalOverlay .jc2-code {
-  padding: .24rem .55rem;
-  border-radius: 7px;
-  font-size: .77rem;
-}
-#jobCodeModalOverlay .jc2-card-path,
-#jobCodeModalOverlay .jc2-card-other,
-#jobCodeModalOverlay .jc2-card-help { overflow-wrap: anywhere; }
-#jobCodeModalOverlay .jc2-group-head {
-  margin: .15rem 0 .1rem;
-  padding: .2rem .1rem;
-  color: var(--t2);
-  font-size: .76rem;
-  font-weight: 760;
-}
-#jobCodeModalOverlay .jc2-select {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: .35rem;
-  align-self: stretch;
-  width: 100%;
-  min-height: 43px;
-  margin-top: .15rem;
-  padding: .55rem .75rem;
-  border-radius: 10px;
-  border: 1px solid var(--jc-accent, var(--ac));
-  background: transparent;
-  color: var(--jc-accent, var(--ac2));
-  font-size: .81rem;
-  font-weight: 800;
-}
-#jobCodeModalOverlay .jc2-select:hover,
-#jobCodeModalOverlay .jc2-select.is-sel {
-  background: var(--jc-accent, var(--ac));
-  color: #fff;
-}
-[data-theme="dark"] #jobCodeModalOverlay .jc2-select:hover,
-[data-theme="dark"] #jobCodeModalOverlay .jc2-select.is-sel { color: #111827; }
-#jobCodeModalOverlay .jc2-more-btn {
-  min-height: 43px;
-  border-radius: 11px;
-  background: var(--bg1);
-}
-#jobCodeModalOverlay .jc2-summary {
-  position: static;
-  bottom: auto;
-  padding: .95rem 1.1rem;
-  gap: .65rem;
-  border: 1px solid var(--bd2);
-  border-radius: 16px;
-  background: var(--bg1);
-  box-shadow: none;
-}
-#jobCodeModalOverlay .jc2-summary.is-active {
-  position: static;
-  bottom: auto;
-  border-color: color-mix(in srgb, var(--ac) 36%, var(--bd2));
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--t1) 6%, transparent);
-}
-#jobCodeModalOverlay .jc2-sum-v { min-width: 0; overflow-wrap: anywhere; }
-#jobCodeModalOverlay .jc2-copy { min-height: 47px; border-radius: 11px; }
-#jobCodeModalOverlay .jc2-trust { gap: .5rem; }
-#jobCodeModalOverlay .jc2-scope-warn {
-  padding: .75rem .85rem;
-  border: 1px solid color-mix(in srgb, var(--color-warning, #b45309) 25%, var(--bd2));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--color-warning, #b45309) 7%, var(--bg1));
-  font-size: .79rem;
-  line-height: 1.55;
-}
-#jobCodeModalOverlay .jc2-final,
-#jobCodeModalOverlay .jc2-sources { border-radius: 14px; }
-#jobCodeModalOverlay :is(.jc2-ai-btn, .jc2-select, .jc2-back, .jc2-copy, .jc2-seg, .jc2-more-btn):focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
-}
-@media (max-width: 680px) {
-  #jobCodeModalOverlay .jc2-modal {
-    width: calc(100vw - 12px);
-    max-height: calc(100dvh - 18px);
-    border-radius: 17px;
-  }
-  #jobCodeModalOverlay .modal-header { padding: .85rem .95rem; }
-  #jobCodeModalOverlay .modal-body.jc2 { padding: .85rem; gap: .8rem; }
-  #jobCodeModalOverlay .jc2-hero { padding: 1.15rem; border-radius: 16px; }
-  #jobCodeModalOverlay .jc2-searchpanel { border-radius: 15px; }
-  #jobCodeModalOverlay .jc2-stepbar { gap: .5rem; padding: .7rem; }
-  #jobCodeModalOverlay .jc2-result-index { display: none; }
-  #jobCodeModalOverlay .jc2-you-said { flex-basis: calc(100% - 130px); }
-  #jobCodeModalOverlay .jc2-progress { margin-left: 0; }
-  #jobCodeModalOverlay .jc2-pane { padding: .75rem; }
-  #jobCodeModalOverlay .jc2-list { max-height: none; overflow: visible; }
-  #jobCodeModalOverlay .jc2-summary.is-active { position: static; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #jobCodeModalOverlay .jc2-ai-btn,
-  #jobCodeModalOverlay .jc2-card { transition: none; }
-  #jobCodeModalOverlay .jc2-ai-btn:hover:not(:disabled) { transform: none; }
-  #jobCodeModalOverlay .jc2-summary--pulse { animation: none; }
-}
-
-
-/* === Editorial refinement, round 2 · 2026-11-05 =========================
-   Intent: a quiet, typographically-led utility, not nested panels full of
-   badges. Reuses Visable palette variables in both light and dark themes.
-   All selectors scoped to this single tool dialog. ====================== */
-#jobCodeModalOverlay .jc2-modal {
-  width: min(1010px, calc(100vw - 24px));
-  max-width: 1010px;
-  border-radius: 23px;
-  background: var(--bg1);
-}
-#jobCodeModalOverlay .modal-header {
-  min-height: 72px;
-  padding-block: .95rem;
-  background: var(--bg1);
-}
-#jobCodeModalOverlay .modal-title {
-  gap: .72rem;
-  font-size: clamp(.98rem, 1.45vw, 1.17rem);
-  font-weight: 810;
-  line-height: 1.4;
-}
-#jobCodeModalOverlay .modal-title > .jc-ic {
-  width: 1.35rem;
-  height: 1.35rem;
-  color: var(--ac2);
 }
 #jobCodeModalOverlay .modal-close {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
   flex: none;
-  border-radius: 11px;
-  background: var(--bg2);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--t2);
-  transition: background .2s ease, color .2s ease;
 }
-#jobCodeModalOverlay .modal-close:hover { background: var(--bd2); color: var(--t1); }
+#jobCodeModalOverlay .modal-close:hover { background: var(--jc-quiet); color: var(--t1); }
+#jobCodeModalOverlay .modal-close .jc-ic { width: 20px; height: 20px; }
+
 #jobCodeModalOverlay .modal-body.jc2 {
-  gap: clamp(.8rem, 1.7vw, 1.2rem);
-  padding: clamp(.95rem, 2.5vw, 1.6rem);
-  background: var(--bg1);
-}
-#jobCodeModalOverlay .jc2-hero {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: .45rem;
+  gap: var(--jc-gap);
   min-width: 0;
-  min-height: 0;
-  padding: clamp(1.3rem, 3vw, 2.1rem);
-  border: 0;
-  border-radius: 19px;
-  background: var(--bg2);
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg1);
 }
-#jobCodeModalOverlay .jc2-lead-index {
-  width: auto;
-  height: auto;
-  margin: 0 0 1.65rem;
+/* Root fix for the overlap: nothing in the scrolling column may be squeezed
+   below its content height. */
+#jobCodeModalOverlay .modal-body.jc2 > * { flex-shrink: 0; min-width: 0; }
+#jobCodeModalOverlay .jc2 [hidden] { display: none !important; }
+
+/* Ask step: one readable column, not a split hero/search layout. */
+#jobCodeModalOverlay .jc2[data-jc-step="ask"] > * {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+/* ── Icons ───────────────────────────────────────────────────────────── */
+#jobCodeModalOverlay .jc-ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Ask heading ─────────────────────────────────────────────────────── */
+#jobCodeModalOverlay .jc2-hero {
+  display: block;
+  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
-  color: var(--ac2);
-  background: transparent;
-  font-size: .73rem;
-  letter-spacing: .16em;
+  background: none;
 }
-#jobCodeModalOverlay .jc2-lead-divider { color: var(--t3); margin-inline: .4rem; }
+#jobCodeModalOverlay :is(.jc2-lead-index, .jc2-hero-rule) { display: none; }
 #jobCodeModalOverlay .jc2-ask {
-  max-width: 18ch;
-  margin: 0;
-  font-size: clamp(1.8rem, 3.35vw, 2.65rem);
-  font-weight: 850;
-  letter-spacing: -.068em;
-  line-height: 1.17;
-  text-wrap: balance;
-}
-#jobCodeModalOverlay .jc2-anylang {
-  max-width: 38ch;
-  margin-top: .55rem;
-  font-size: .88rem;
-  font-weight: 510;
-  line-height: 1.65;
-}
-#jobCodeModalOverlay .jc2-anylang .jc-ic { color: var(--ac2); }
-#jobCodeModalOverlay .jc2-hero-rule {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .65rem;
-  margin-top: auto;
-  padding-top: 2rem;
-  color: var(--t3);
-  font: 700 .7rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-  letter-spacing: .09em;
-}
-#jobCodeModalOverlay .jc2-hero-rule::before {
-  display: block;
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: var(--ac);
-}
-#jobCodeModalOverlay .jc2-hero-rule span + span::before {
-  display: inline;
-  content: '/';
-  margin-right: .65rem;
-  color: var(--bd3, var(--t3));
-}
-#jobCodeModalOverlay .jc2-searchpanel {
-  justify-content: center;
-  gap: .82rem;
-  padding: clamp(1.1rem, 3vw, 2.1rem);
-  border: 1px solid var(--bd2);
-  border-radius: 19px;
-  background: var(--bg1);
-  box-shadow: 0 14px 35px color-mix(in srgb, var(--t1) 5%, transparent);
-}
-#jobCodeModalOverlay .jc2-search-input {
-  min-height: 64px;
-  padding: 1.05rem 1.1rem 1.05rem 3.2rem;
-  border: 1.5px solid var(--bd2);
-  border-radius: 14px;
-  background: var(--bg2);
-  font-size: clamp(.94rem, 1.3vw, 1.05rem);
-  line-height: 1.5;
-  transition: border-color .18s, background .18s, box-shadow .18s;
-}
-#jobCodeModalOverlay .jc2-search-input::placeholder { color: var(--t3); opacity: 1; }
-#jobCodeModalOverlay .jc2-search-ic { left: 1.05rem; color: var(--t2); }
-#jobCodeModalOverlay .jc2-search-wrap:focus-within .jc2-search-ic { color: var(--ac2); }
-#jobCodeModalOverlay .jc2-search-wrap:focus-within .jc2-search-input {
-  background: var(--bg1);
-  border-color: var(--ac);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 10%, transparent);
-}
-#jobCodeModalOverlay .jc2-ai-btn {
-  position: relative;
-  min-height: 58px;
-  gap: .7rem;
-  border-radius: 14px;
-  font-size: 1rem;
-  letter-spacing: -.025em;
-}
-#jobCodeModalOverlay .jc2-ai-btn .jc-ic { margin-left: .25rem; transition: transform .2s ease; }
-#jobCodeModalOverlay .jc2-ai-btn:hover:not(:disabled) .jc-ic { transform: translateX(3px); }
-#jobCodeModalOverlay .jc2-explain {
-  margin-top: .32rem;
-  padding: .63rem .2rem .35rem;
-  border: 0;
-  border-top: 1px solid var(--bd2);
-  border-radius: 0;
-  background: transparent;
-}
-#jobCodeModalOverlay .jc2-explain-sum {
-  gap: .45rem;
-  color: var(--t2);
-  font-size: .78rem;
-  font-weight: 580;
-  line-height: 1.6;
-}
-#jobCodeModalOverlay .jc2-explain-sum .jc-ic { color: var(--ac2); }
-#jobCodeModalOverlay .jc2-advanced {
-  padding-top: .28rem;
-  border: 0;
-  margin-top: 0;
-}
-#jobCodeModalOverlay .jc2-advanced-sum {
-  font-size: .76rem;
-  color: var(--t3);
-  font-weight: 620;
-}
-#jobCodeModalOverlay .jc2-stepbar {
-  padding: .85rem 1rem;
-  border-radius: 15px;
-  border: 1px solid var(--bd2);
-  background: color-mix(in srgb, var(--ac) 3%, var(--bg1));
-}
-#jobCodeModalOverlay .jc2-result-index {
-  background: transparent;
-  border-radius: 0;
-  font-size: .85rem;
-  color: var(--t3);
-}
-#jobCodeModalOverlay .jc2-back {
-  border: 1px solid var(--bd);
-  border-radius: 10px;
+  max-width: none;
+  margin: 0 0 6px;
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  line-height: 1.3;
   color: var(--t1);
-  font-size: .8rem;
-  font-weight: 735;
 }
-#jobCodeModalOverlay .jc2-back:hover {
-  border-color: var(--ac);
-  color: var(--ac2);
-}
-#jobCodeModalOverlay .jc2-you-said {
-  font-size: .89rem;
-  font-weight: 680;
-  letter-spacing: -.015em;
-}
-#jobCodeModalOverlay .jc2-you-said-k { font-size: .7rem; letter-spacing: .015em; }
-#jobCodeModalOverlay .jc2-progress {
-  border: 0;
-  border-radius: 9px;
-  background: var(--bg1);
-  padding: .4rem .6rem;
-}
-#jobCodeModalOverlay .jc2-interpret {
-  padding: .95rem 1.05rem;
-  background: color-mix(in srgb, var(--ac) 4%, var(--bg1));
-  border: 1px solid var(--bd2);
-  border-radius: 14px;
-}
-#jobCodeModalOverlay .jc2-results { gap: clamp(.9rem, 2vw, 1.25rem); }
-#jobCodeModalOverlay .jc2-pane {
-  padding: clamp(1rem, 2vw, 1.25rem);
-  border: 1px solid var(--bd2);
-  border-radius: 17px;
-  background: var(--bg1);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--t1) 4%, transparent);
-}
-#jobCodeModalOverlay .jc2-pane[data-pane="occupation"] { border-top: 3px solid var(--ac); }
-#jobCodeModalOverlay .jc2-pane[data-pane="industry"] { border-top: 3px solid var(--cFm, #A84A6B); }
-#jobCodeModalOverlay .jc2-pane-h {
-  gap: .6rem;
-  margin-bottom: 1rem;
-  font-size: 1rem;
-}
-#jobCodeModalOverlay .jc2-pane-ic {
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 12px;
-}
-#jobCodeModalOverlay .jc2-pane-ordinal {
-  order: 10;
-  margin-left: auto;
-  color: color-mix(in srgb, var(--jc-accent) 60%, var(--t3));
-  font: 750 1.65rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
-  letter-spacing: -.08em;
-}
-#jobCodeModalOverlay .jc2-pane-tag { display: none; }
-#jobCodeModalOverlay .jc2-pane-title {
-  flex: 1 1 0;
-  font-size: 1.05rem;
-  letter-spacing: -.03em;
-}
-#jobCodeModalOverlay .jc2-pane-plain {
-  margin-top: .28rem;
-  font-size: .75rem;
-  font-weight: 520;
+#jobCodeModalOverlay .jc2-anylang,
+#jobCodeModalOverlay .jc2-hero-sub {
+  display: block;
+  max-width: 60ch;
+  margin: 0;
   color: var(--t2);
-}
-#jobCodeModalOverlay .jc2-group-head {
-  padding: .2rem 0;
-  margin: .05rem 0;
-  font-weight: 690;
-  letter-spacing: -.005em;
-  color: var(--t2);
-}
-#jobCodeModalOverlay .jc2-card {
-  gap: .56rem;
-  padding: 1rem;
-  border-radius: 13px;
-  box-shadow: none;
-  background: var(--bg1);
-}
-#jobCodeModalOverlay .jc2-list.is-guided > .jc2-group-head:first-child + .jc2-card {
-  position: relative;
-  border-color: color-mix(in srgb, var(--jc-accent) 45%, var(--bd2));
-  background: color-mix(in srgb, var(--jc-accent) 4%, var(--bg1));
-}
-#jobCodeModalOverlay .jc2-card:has(.jc2-select.is-sel) {
-  border-color: var(--jc-accent);
-  box-shadow: inset 0 0 0 1px var(--jc-accent);
-}
-#jobCodeModalOverlay .jc2-card-name {
-  font-size: 1rem;
-  line-height: 1.42;
-  font-weight: 760;
-  text-wrap: pretty;
-}
-#jobCodeModalOverlay .jc2-code {
-  font-size: .74rem;
-  font-weight: 780;
-  padding: .27rem .55rem;
-  border-radius: 7px;
-}
-#jobCodeModalOverlay .jc2-card-path,
-#jobCodeModalOverlay .jc2-card-why {
-  font-size: .73rem;
-  line-height: 1.55;
-  color: var(--t2);
-}
-#jobCodeModalOverlay .jc2-select {
-  min-height: 47px;
-  margin-top: .22rem;
-  font-size: .88rem;
-  border-radius: 11px;
-}
-#jobCodeModalOverlay .jc2-more-btn {
-  background: transparent;
-  border: 1px dashed var(--bd);
-}
-#jobCodeModalOverlay .jc2-summary {
-  padding: 1.1rem 1.2rem;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ac) 3%, var(--bg1));
-}
-#jobCodeModalOverlay .jc2-summary.is-active {
-  border-color: color-mix(in srgb, var(--ac) 42%, var(--bd2));
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--t1) 7%, transparent);
-}
-#jobCodeModalOverlay .jc2-sum-k {
-  font-size: .76rem;
-  color: var(--t2);
-}
-#jobCodeModalOverlay .jc2-sum-v {
-  font-size: .89rem;
-  line-height: 1.45;
-  font-weight: 730;
-}
-#jobCodeModalOverlay .jc2-copy {
-  min-height: 49px;
-  border-radius: 12px;
-}
-#jobCodeModalOverlay .jc2-scope-warn {
-  padding: .8rem 1rem;
-  border-radius: 11px;
-  font-size: .8rem;
-}
-@media (min-width: 820px) {
-  #jobCodeModalOverlay .modal-body.jc2[data-jc-step="ask"] {
-    display: grid;
-    grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
-    align-items: stretch;
-    column-gap: clamp(.75rem, 1.5vw, 1.2rem);
-  }
-  #jobCodeModalOverlay .jc2[data-jc-step="ask"] > .jc2-hero,
-  #jobCodeModalOverlay .jc2[data-jc-step="ask"] > .jc2-searchpanel { align-self: stretch; }
-  #jobCodeModalOverlay .jc2[data-jc-step="ask"] > :not(.jc2-hero):not(.jc2-searchpanel) {
-    grid-column: 1 / -1;
-  }
-  #jobCodeModalOverlay .jc2[data-jc-step="ask"] .jc2-hero { min-height: 385px; }
-  #jobCodeModalOverlay .jc2[data-jc-step="ask"] .jc2-searchpanel { min-height: 385px; }
-}
-@media (max-width: 819px) {
-  #jobCodeModalOverlay .jc2-hero {
-    padding: 1.25rem 1.35rem;
-    border-radius: 17px;
-  }
-  #jobCodeModalOverlay .jc2-lead-index { margin-bottom: .75rem; }
-  #jobCodeModalOverlay .jc2-hero-rule { padding-top: 1rem; }
-  #jobCodeModalOverlay .jc2-ask { font-size: clamp(1.65rem, 5vw, 2.15rem); }
-  #jobCodeModalOverlay .jc2-searchpanel { padding: 1.1rem; }
-}
-@media (max-width: 490px) {
-  #jobCodeModalOverlay .jc2-modal {
-    width: calc(100vw - 10px);
-    max-height: calc(100dvh - 12px);
-    border-radius: 17px;
-  }
-  #jobCodeModalOverlay .modal-header { min-height: 62px; padding-inline: .95rem; }
-  #jobCodeModalOverlay .modal-title { font-size: .92rem; }
-  #jobCodeModalOverlay .modal-body.jc2 { padding: .75rem; gap: .75rem; }
-  #jobCodeModalOverlay .jc2-hero { padding: 1.2rem; }
-  #jobCodeModalOverlay .jc2-ask { font-size: clamp(1.55rem, 7.2vw, 1.85rem); }
-  #jobCodeModalOverlay .jc2-anylang { font-size: .78rem; }
-  #jobCodeModalOverlay .jc2-hero-rule { font-size: .65rem; }
-  #jobCodeModalOverlay .jc2-searchpanel { padding: .85rem; gap: .6rem; border-radius: 15px; }
-  #jobCodeModalOverlay .jc2-search-input { min-height: 57px; font-size: .93rem; }
-  #jobCodeModalOverlay .jc2-ai-btn { min-height: 54px; }
-  #jobCodeModalOverlay .jc2-stepbar { padding: .65rem; }
-  #jobCodeModalOverlay .jc2-result-index { display: none; }
-  #jobCodeModalOverlay .jc2-back { order: 1; }
-  #jobCodeModalOverlay .jc2-progress { order: 2; margin-left: auto; }
-  #jobCodeModalOverlay .jc2-you-said { order: 3; flex: 1 1 100%; }
-  #jobCodeModalOverlay .jc2-pane { padding: .85rem; }
-  #jobCodeModalOverlay .jc2-pane-title { font-size: 1rem; }
-  #jobCodeModalOverlay .jc2-pane-ordinal { font-size: 1.35rem; }
-  #jobCodeModalOverlay .jc2-card { padding: .85rem; }
-  #jobCodeModalOverlay .jc2-sum-grid { gap: .65rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #jobCodeModalOverlay .modal-close,
-  #jobCodeModalOverlay .jc2-ai-btn .jc-ic { transition: none; }
-  #jobCodeModalOverlay .jc2-ai-btn:hover:not(:disabled) .jc-ic { transform: none; }
+  font-size: .9rem;
+  font-weight: 400;
+  line-height: 1.6;
+  word-break: keep-all;
 }
 
-/* ── One-screen usability pass · 2026-11-05 ──────────────────────────
-   After searching, keep the original input immediately above both candidate
-   lists. The old stepbar/back interaction and mandatory question gate are
-   deliberately retired. Nothing here alters the official codes or warnings. */
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-searchpanel {
-  display: flex !important; /* override legacy two-screen "hide search" rule */
+/* ── Search ──────────────────────────────────────────────────────────── */
+#jobCodeModalOverlay .jc2-searchpanel {
+  display: flex;
   flex-direction: column;
-  min-height: 0;
-  gap: .55rem;
-  padding: .82rem 1rem;
-  border: 1px solid var(--bd2);
-  border-radius: 14px;
-  background: var(--bg1);
+  gap: 12px;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
 }
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-hero,
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-stepbar,
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-stepper-wrap {
-  display: none !important;
+#jobCodeModalOverlay .jc2-search-wrap { position: relative; min-width: 0; }
+#jobCodeModalOverlay .jc2-search-ic {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: var(--t3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  pointer-events: none;
 }
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-search-input {
-  min-height: 47px;
-  font-size: .95rem;
+#jobCodeModalOverlay .jc2-search-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 12px 14px 12px 44px;
+  border: 1px solid var(--bd);
+  border-radius: var(--jc-radius);
   background: var(--bgI);
-}
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-ai-btn {
-  min-height: 44px;
-  font-size: .9rem;
-  border-radius: 11px;
+  color: var(--t1);
+  font-size: 16px; /* below 16px iOS Safari zooms the page on focus */
+  line-height: 1.4;
   box-shadow: none;
 }
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-explain,
-#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-advanced {
-  display: none;
+#jobCodeModalOverlay .jc2-search-input::placeholder { color: var(--t3); opacity: 1; }
+#jobCodeModalOverlay .jc2-search-input:focus { border-color: var(--ac); box-shadow: none; }
+#jobCodeModalOverlay .jc2-search-input:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+
+/* Primary action — the one filled button on the screen. */
+#jobCodeModalOverlay .jc2-ai-btn,
+#jobCodeModalOverlay .jc2-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--ac);
+  border-radius: var(--jc-radius);
+  background: var(--ac);
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
 }
+#jobCodeModalOverlay .jc2-ai-btn .jc-ic { order: 2; }
+#jobCodeModalOverlay :is(.jc2-ai-btn, .jc2-copy):hover:not(:disabled) {
+  background: var(--ac2);
+  border-color: var(--ac2);
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+}
+#jobCodeModalOverlay :is(.jc2-ai-btn, .jc2-copy):disabled { opacity: .55; cursor: not-allowed; }
+#jobCodeModalOverlay .jc2-ai-btn:disabled { cursor: progress; }
+#jobCodeModalOverlay .jc2-copy.copied { background: var(--color-success, #15803d); border-color: var(--color-success, #15803d); }
+[data-theme="dark"] #jobCodeModalOverlay :is(.jc2-ai-btn, .jc2-copy),
+[data-theme="dark"] #jobCodeModalOverlay :is(.jc2-ai-btn, .jc2-copy):hover:not(:disabled) { color: #0f172a; }
+
 #jobCodeModalOverlay .jc2-search-status {
-  margin: .08rem 0 0;
+  margin: 0;
   color: var(--t2);
-  font-size: .77rem;
-  font-weight: 650;
-  line-height: 1.45;
+  font-size: .82rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-#jobCodeModalOverlay .jc2-search-status[hidden],
-#jobCodeModalOverlay .jc2[hidden] { display: none !important; }
-#jobCodeModalOverlay .jc2-results[aria-busy="true"] {
-  opacity: .65;
-  transition: opacity .18s ease;
+#jobCodeModalOverlay .jc2-count {
+  position: static;
+  align-self: flex-start;
+  transform: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t3);
+  font-size: .78rem;
+  font-weight: 500;
 }
-#jobCodeModalOverlay .jc2-gate { display: none !important; }
-#jobCodeModalOverlay .jc2-refine {
-  padding: .75rem .9rem;
-  border: 1px solid color-mix(in srgb, var(--ac) 22%, var(--bd2));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ac) 3%, var(--bg1));
+
+/* Explainer + advanced options: disclosures separated by hairlines. */
+#jobCodeModalOverlay :is(.jc2-explain, .jc2-advanced) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--jc-line);
+  border-radius: 0;
+  background: none;
 }
-#jobCodeModalOverlay .jc2-answers { gap: .4rem; }
-#jobCodeModalOverlay .jc2-answer { min-height: 43px; font-size: .81rem; }
-#jobCodeModalOverlay .jc2-interpret {
-  padding: .7rem .85rem;
-  border-radius: 11px;
-  box-shadow: none;
+#jobCodeModalOverlay :is(.jc2-explain-sum, .jc2-advanced-sum) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--t1);
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
 }
-#jobCodeModalOverlay .jc2-followup .jc2-refine-chips { gap: .4rem; }
-#jobCodeModalOverlay .jc2-copy:disabled {
-  opacity: .52;
-  cursor: not-allowed;
-  box-shadow: none;
+#jobCodeModalOverlay :is(.jc2-explain-sum, .jc2-advanced-sum)::-webkit-details-marker { display: none; }
+#jobCodeModalOverlay :is(.jc2-explain-sum, .jc2-advanced-sum)::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 1.5px solid var(--t3);
+  border-bottom: 1.5px solid var(--t3);
+  transform: rotate(45deg) translateY(-2px);
 }
-#jobCodeModalOverlay .jc2-copy:disabled:hover { transform: none; filter: none; }
-#jobCodeModalOverlay .jc2-results {
-  scroll-margin-top: 1rem;
+#jobCodeModalOverlay details[open] > :is(.jc2-explain-sum, .jc2-advanced-sum)::after { transform: rotate(-135deg) translateY(-2px); }
+#jobCodeModalOverlay .jc2-explain-body {
+  margin: 0 0 12px;
+  color: var(--t2);
+  font-size: .86rem;
+  line-height: 1.65;
+  word-break: keep-all;
 }
-@media (min-width: 700px) {
+#jobCodeModalOverlay .jc2-advanced[open] { padding-bottom: 12px; }
+#jobCodeModalOverlay .jc2-filters-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#jobCodeModalOverlay .jc2-filter {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--jc-line);
+  border-radius: var(--jc-radius);
+  background: var(--jc-quiet);
+}
+#jobCodeModalOverlay .jc2-seg {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--t2);
+  font-size: .84rem;
+  font-weight: 600;
+}
+#jobCodeModalOverlay .jc2-seg.is-on,
+#jobCodeModalOverlay .jc2-filter--level .jc2-seg.is-on { background: var(--bg1); color: var(--t1); box-shadow: 0 0 0 1px var(--bd); }
+#jobCodeModalOverlay .jc2-level-hint { margin: 10px 0 0; color: var(--t2); font-size: .8rem; line-height: 1.55; }
+#jobCodeModalOverlay .jc2-level-hint b { color: var(--t1); }
+
+/* Result step: the query stays editable above the results, on one row from
+   tablet width, stacked on phones. */
+#jobCodeModalOverlay .jc2[data-jc-step="result"] :is(.jc2-hero, .jc2-stepbar, .jc2-stepper-wrap, .jc2-explain, .jc2-advanced) { display: none !important; }
+#jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-searchpanel {
+  display: flex !important;
+  min-height: auto;
+  padding-bottom: var(--jc-gap);
+  border-bottom: 1px solid var(--jc-line);
+}
+@media (min-width: 640px) {
   #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-searchpanel {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: .55rem .8rem;
+    gap: 8px 12px;
   }
-  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-search-wrap {
-    min-width: 0;
-  }
-  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-ai-btn {
-    width: auto;
-    min-width: 9.25rem;
-    padding-inline: 1rem;
-  }
-  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-search-status {
-    grid-column: 1 / -1;
-  }
+  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-ai-btn { width: auto; }
+  #jobCodeModalOverlay .jc2[data-jc-step="result"] :is(.jc2-search-status, .jc2-count) { grid-column: 1 / -1; }
 }
-@media (max-width: 699px) {
-  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-searchpanel {
-    position: static;
-    padding: .65rem;
-    gap: .45rem;
-  }
-  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-search-input {
-    min-height: 46px;
-  }
-  #jobCodeModalOverlay .jc2[data-jc-step="result"] .jc2-ai-btn {
-    width: 100%;
-    min-height: 46px;
-  }
-  #jobCodeModalOverlay .jc2-refine { padding: .65rem; }
+/* Retired two-screen bar (kept in the DOM for its live progress text). */
+#jobCodeModalOverlay .jc2-stepbar { display: none !important; }
+#jobCodeModalOverlay .jc2-gate { display: none !important; }
+
+/* ── Guidance blocks: one quiet surface, no stripes ──────────────────── */
+#jobCodeModalOverlay :is(.jc2-note, .jc2-interpret, .jc2-refine, .jc2-followup, .jc2-weak, .jc2-special, .jc2-tips, .jc2-nomatch, .jc2-needcode) {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--jc-line);
+  border-radius: var(--jc-radius);
+  background: var(--jc-quiet);
+  box-shadow: none;
+  color: var(--t1);
+  font-size: .88rem;
+  line-height: 1.6;
+}
+#jobCodeModalOverlay .jc2-note--ai { cursor: pointer; }
+#jobCodeModalOverlay .jc2-note--warn,
+#jobCodeModalOverlay .jc2-tips {
+  border-color: color-mix(in srgb, var(--color-warning, #b45309) 35%, var(--jc-line));
+  background: color-mix(in srgb, var(--color-warning, #b45309) 7%, var(--bg1));
+}
+#jobCodeModalOverlay .jc2-note .jc-ic,
+#jobCodeModalOverlay .jc2-weak-h .jc-ic { vertical-align: -3px; margin-right: 6px; }
+#jobCodeModalOverlay :is(.jc2-interpret-h, .jc2-refine-h, .jc2-tips-h, .jc2-special-h, .jc2-weak-h, .jc2-nomatch-h, .jc2-needcode-h, .jc2-legal-h) {
+  margin: 0 0 8px;
+  color: var(--t1);
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+#jobCodeModalOverlay .jc2-interpret-sum { font-size: .9rem; font-weight: 600; }
+#jobCodeModalOverlay .jc2-interpret-mode {
+  padding: 0;
+  margin-left: 6px;
+  border-radius: 0;
+  background: none;
+  color: var(--t2);
+  font-size: .78rem;
+  font-weight: 500;
+}
+#jobCodeModalOverlay .jc2-interpret-pending {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-warning, #b45309) 35%, var(--jc-line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-warning, #b45309) 7%, var(--bg1));
+}
+#jobCodeModalOverlay .jc2-interpret-banner { border: 1px solid var(--jc-line); border-radius: 8px; background: var(--bg1); }
+#jobCodeModalOverlay :is(.jc2-weak-sub, .jc2-nomatch-b, .jc2-needcode-b) { margin: 0 0 12px; color: var(--t2); font-size: .86rem; line-height: 1.6; word-break: keep-all; }
+#jobCodeModalOverlay .jc2-refine-qt { font-size: .9rem; }
+
+/* Answer / example chips: small rounded rectangles, not pills. */
+#jobCodeModalOverlay :is(.jc2-refine-chips, .jc2-answers, .jc2-weak-chips) { display: flex; flex-wrap: wrap; gap: 8px; }
+#jobCodeModalOverlay :is(.jc2-refine-chip, .jc2-answer, .jc2-weak-chip, .jc2-chip, .jc2-special-cta, .jc2-needcode-btn, .jc2-more-btn, .jc2-back) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg1);
+  color: var(--t1);
+  font-size: .86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+#jobCodeModalOverlay :is(.jc2-refine-chip, .jc2-answer, .jc2-weak-chip, .jc2-chip, .jc2-special-cta, .jc2-needcode-btn, .jc2-more-btn, .jc2-back):hover {
+  border-color: var(--ac);
+  background: var(--bg1);
+  color: var(--ac2);
+}
+#jobCodeModalOverlay :is(.jc2-refine-chip, .jc2-answer).is-on,
+#jobCodeModalOverlay :is(.jc2-refine-chip, .jc2-answer)[aria-pressed="true"] {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 9%, var(--bg1));
+  color: var(--t1);
+}
+#jobCodeModalOverlay .jc2-answer--dunno { border-style: solid; color: var(--t2); }
+#jobCodeModalOverlay .jc2-special-cta .jc-ic,
+#jobCodeModalOverlay .jc2-needcode-btn .jc-ic,
+#jobCodeModalOverlay .jc2-nomatch-link .jc-ic { width: 16px; height: 16px; }
+
+/* Special states: a divided list, icon optional, one action each. */
+#jobCodeModalOverlay .jc2-special-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+#jobCodeModalOverlay .jc2-special-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--jc-line);
+  border-radius: 0;
+  background: none;
+}
+#jobCodeModalOverlay .jc2-special-item:first-child { border-top: 0; padding-top: 0; }
+#jobCodeModalOverlay .jc2-special-ic { display: none; }
+#jobCodeModalOverlay .jc2-special-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#jobCodeModalOverlay .jc2-special-title { font-weight: 700; font-size: .9rem; }
+#jobCodeModalOverlay .jc2-special-body { color: var(--t2); font-size: .84rem; word-break: keep-all; }
+@media (max-width: 520px) {
+  #jobCodeModalOverlay .jc2-special-item { grid-template-columns: 1fr; }
+  #jobCodeModalOverlay .jc2-special-cta { justify-self: start; }
 }
 
-/* Keep the query field in place after an edit. No reappearing hero or split view. */
-#jobCodeModalOverlay .jc2[data-jc-step="ask"].jc2--editing {
-  display: flex !important;
+/* Guided checklist (ask step): status is in words, not a coloured stripe. */
+#jobCodeModalOverlay .jc2-stepper-h { margin: 0 0 8px; font-size: .9rem; font-weight: 700; }
+#jobCodeModalOverlay .jc2-checklist { gap: 0; }
+#jobCodeModalOverlay .jc2-cl-item {
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--jc-line);
+  border-radius: 0;
+  background: none;
+}
+#jobCodeModalOverlay .jc2-cl-status { padding: 0; border: 0; border-radius: 0; background: none !important; color: var(--t2) !important; font-weight: 600; }
+#jobCodeModalOverlay .jc2-cl-item.is-done .jc2-cl-status { color: var(--color-success, #15803d) !important; }
+#jobCodeModalOverlay .jc2-cl-item.is-warn .jc2-cl-status { color: var(--color-warning, #b45309) !important; }
+
+/* ── Candidate lists ─────────────────────────────────────────────────── */
+#jobCodeModalOverlay .jc2-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+@media (min-width: 960px) {
+  #jobCodeModalOverlay .jc2-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+}
+#jobCodeModalOverlay .jc2.jc-filter-occupation .jc2-results,
+#jobCodeModalOverlay .jc2.jc-filter-industry .jc2-results { grid-template-columns: minmax(0, 1fr); }
+#jobCodeModalOverlay .jc2-results[data-empty="both"] { display: none; }
+#jobCodeModalOverlay .jc2-results[aria-busy="true"] { opacity: .6; }
+#jobCodeModalOverlay .jc2-pane {
+  display: flex;
   flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-#jobCodeModalOverlay .jc2[data-jc-step="ask"].jc2--editing > .jc2-hero {
-  display: none !important;
-}
-#jobCodeModalOverlay .jc2[data-jc-step="ask"].jc2--editing > .jc2-searchpanel {
-  display: flex !important;
-  width: 100%;
+#jobCodeModalOverlay .jc2-pane-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
   min-height: 0;
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  line-height: 1.4;
 }
-#jobCodeModalOverlay .jc2[data-jc-step="ask"].jc2--editing .jc2-explain {
-  display: none;
+#jobCodeModalOverlay :is(.jc2-pane-ordinal, .jc2-pane-ic, .jc2-pane-badge) { display: none; }
+/* index-base.css numbers the panes with a CSS counter (①②); the heading text already says which list it is. */
+#jobCodeModalOverlay .jc2-pane-h::before { content: none; display: none; }
+#jobCodeModalOverlay .jc2-pane-title { flex: 1 1 14rem; font-weight: 700; color: var(--t1); letter-spacing: -.01em; }
+#jobCodeModalOverlay .jc2-pane-plain { display: block; margin-top: 2px; color: var(--t2); font-size: .84rem; font-weight: 400; }
+#jobCodeModalOverlay .jc2-pane-tag {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--t3);
+  font-size: .74rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-/* ── Consistency & Trust pass · 2026-12-15 ─────────────────────────────
-   Mobile first screen is search-first: compact hero (no tall gradient
-   block pushing the input down), one panel level instead of card-in-card,
-   16px input (no iOS auto-zoom), 48px primary action, and the same
-   44px round close button as the other tool dialogs. */
-#jobCodeModalOverlay .modal-close { width: 44px; height: 44px; border-radius: 50%; }
-@media (max-width: 699px) {
-  #jobCodeModalOverlay .modal-body.jc2 { padding: 16px; gap: 12px; }
-  #jobCodeModalOverlay .jc2-hero { padding: 16px; border-radius: 16px; gap: 6px; }
-  #jobCodeModalOverlay .jc2-lead-index { margin-bottom: 2px; padding: 4px 8px; }
-  #jobCodeModalOverlay .jc2-ask { font-size: 1.4rem; line-height: 1.3; }
-  #jobCodeModalOverlay .jc2-anylang { margin-top: 0; font-size: .85rem; line-height: 1.55; }
-  #jobCodeModalOverlay .jc2-hero-rule { margin-top: 8px; padding-top: 10px; }
-  #jobCodeModalOverlay .jc2-searchpanel {
-    padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 12px;
-  }
-  #jobCodeModalOverlay .jc2-search-input { min-height: 52px; font-size: 16px; }
-  #jobCodeModalOverlay .jc2-ai-btn { min-height: 48px; font-size: .95rem; }
-  #jobCodeModalOverlay .jc2-explain,
-  #jobCodeModalOverlay .jc2-advanced { border-radius: 12px; }
+#jobCodeModalOverlay .jc2-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
 }
+#jobCodeModalOverlay .jc2-group-head {
+  margin: 16px 0 0;
+  padding: 0 0 6px;
+  border: 0;
+  color: var(--t2);
+  font-size: .8rem;
+  font-weight: 600;
+}
+#jobCodeModalOverlay .jc2-list > .jc2-group-head:first-child { margin-top: 8px; }
+#jobCodeModalOverlay .jc2-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--jc-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transition: none;
+}
+#jobCodeModalOverlay .jc2-card:hover,
+#jobCodeModalOverlay .jc2-card:focus-within { border-color: var(--jc-line); box-shadow: none; }
+#jobCodeModalOverlay .jc2-card--leaf,
+#jobCodeModalOverlay .jc2-card[data-type="industry"].jc2-card--leaf { border-color: var(--jc-line); box-shadow: none; }
+/* Selected: a full outline + tint (not a one-sided stripe), and the button
+   itself reads "선택됨", so the state never depends on colour alone. */
+#jobCodeModalOverlay .jc2-card:has(.jc2-select.is-sel) {
+  margin: 4px 0;
+  padding: 14px 14px;
+  border-top-color: transparent;
+  border-radius: var(--jc-radius);
+  background: color-mix(in srgb, var(--ac) 7%, var(--bg1));
+  box-shadow: inset 0 0 0 1px var(--ac);
+}
+#jobCodeModalOverlay .jc2-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#jobCodeModalOverlay .jc2-code,
+#jobCodeModalOverlay .jc2-card[data-type="industry"] .jc2-code {
+  padding: 1px 6px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--bg1);
+  color: var(--t1);
+  font: 700 .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .02em;
+}
+#jobCodeModalOverlay .jc2-tb { display: none; }
+#jobCodeModalOverlay .jc2-conf {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  color: var(--t2) !important;
+  font-size: .78rem;
+  font-weight: 500;
+}
+#jobCodeModalOverlay .jc2-card-name {
+  color: var(--t1);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#jobCodeModalOverlay .jc2-card-name mark,
+#jobCodeModalOverlay .jc2-card-name .hl {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  color: inherit;
+}
+#jobCodeModalOverlay .jc2-card-name-ko { color: var(--t2); font-size: .84rem; }
+#jobCodeModalOverlay :is(.jc2-card-why, .jc2-card-path, .jc2-card-meta, .jc2-card-fit, .jc2-card-other) {
+  color: var(--t2);
+  font-size: .82rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+#jobCodeModalOverlay :is(.jc2-card-fit, .jc2-card-other) .jc-ic { width: 15px; height: 15px; margin-right: 4px; vertical-align: -2px; }
+#jobCodeModalOverlay :is(.jc2-src, .jc2-lvl, .jc2-lvl--report) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--t2);
+  font-size: .78rem;
+  font-weight: 600;
+}
+#jobCodeModalOverlay :is(.jc2-src, .jc2-lvl) .jc-ic { width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; }
+#jobCodeModalOverlay .jc2-card-more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ac2);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+#jobCodeModalOverlay .jc2-card-more[open] { display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+#jobCodeModalOverlay .jc2-select {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 128px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 16px;
+  border: 1px solid var(--ac);
+  border-radius: 8px;
+  background: var(--bg1);
+  color: var(--ac2);
+  font-size: .88rem;
+  font-weight: 700;
+}
+#jobCodeModalOverlay .jc2-select:hover { background: color-mix(in srgb, var(--ac) 8%, var(--bg1)); color: var(--ac2); }
+#jobCodeModalOverlay .jc2-select.is-sel { background: var(--ac); color: #fff; }
+[data-theme="dark"] #jobCodeModalOverlay .jc2-select.is-sel { color: #0f172a; }
+#jobCodeModalOverlay .jc2-more { display: flex; flex-direction: column; }
+#jobCodeModalOverlay .jc2-more-btn { align-self: flex-start; width: auto; margin-top: 8px; }
+#jobCodeModalOverlay :is(.jc2-empty, .jc2-loading) {
+  padding: 16px 0;
+  border-top: 1px solid var(--jc-line);
+  color: var(--t2);
+  font-size: .88rem;
+  line-height: 1.6;
+  text-align: left;
+}
+#jobCodeModalOverlay .jc2-empty b { display: block; margin-bottom: 4px; color: var(--t1); }
+#jobCodeModalOverlay .jc2-empty ul { display: block; margin: 8px 0 0; padding-left: 1.1rem; }
+#jobCodeModalOverlay .jc2-empty--error { color: var(--color-error, #b91c1c); }
+#jobCodeModalOverlay .jc2-needcode { margin-top: 8px; }
+#jobCodeModalOverlay :is(.jc2-needcode-acts) { display: flex; flex-wrap: wrap; gap: 8px; }
+#jobCodeModalOverlay .jc2-nomatch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--ac2);
+  font-size: .88rem;
+  font-weight: 600;
+}
+#jobCodeModalOverlay .jc2-nomatch .jc2-weak-chips { margin-bottom: 4px; }
+
+/* ── Reporting ≠ permission (functional amber, always visible) ───────── */
+#jobCodeModalOverlay .jc2-trust { display: block; }
+#jobCodeModalOverlay .jc2-scope-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-warning, #b45309) 40%, var(--jc-line));
+  border-radius: var(--jc-radius);
+  background: color-mix(in srgb, var(--color-warning, #b45309) 8%, var(--bg1));
+  color: var(--t1);
+  font-size: .86rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+#jobCodeModalOverlay .jc2-scope-warn .jc-ic { margin-top: 3px; color: var(--color-warning, #b45309); }
+
+/* ── Selection summary + memo ────────────────────────────────────────── */
+#jobCodeModalOverlay .jc2-summary,
+#jobCodeModalOverlay .jc2-summary.is-active {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: var(--jc-gap) 0 0;
+  border: 0;
+  border-top: 1px solid var(--jc-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#jobCodeModalOverlay .jc2-summary--pulse { animation: none; }
+#jobCodeModalOverlay .jc2-sum-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#jobCodeModalOverlay .jc2-sum-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+#jobCodeModalOverlay .jc2-sum-k { color: var(--t2); font-size: .86rem; font-weight: 600; }
+#jobCodeModalOverlay .jc2-sum-v { min-width: 0; color: var(--t3); font-size: .9rem; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+#jobCodeModalOverlay .jc2-sum-v.is-set { color: var(--t1); }
+#jobCodeModalOverlay .jc2-income {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bgI);
+  color: var(--t1);
+  font-size: 16px;
+}
+@media (min-width: 760px) {
+  #jobCodeModalOverlay .jc2-sum-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  #jobCodeModalOverlay .jc2-sum-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+  #jobCodeModalOverlay .jc2-sum-v { text-align: left; }
+  #jobCodeModalOverlay .jc2-income { width: 100%; }
+  #jobCodeModalOverlay .jc2-copy { align-self: flex-start; width: auto; }
+}
+#jobCodeModalOverlay .jc2-progress { padding: 0; border: 0; background: none; color: var(--t2); font-size: .82rem; }
+
+/* ── Income reminder, final check, tips, sources, disclaimer ─────────── */
+#jobCodeModalOverlay .jc2-income-card { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--jc-line); border-radius: var(--jc-radius); background: var(--jc-quiet); }
+#jobCodeModalOverlay .jc2-income-ic { display: none; }
+#jobCodeModalOverlay .jc2-income-tx { display: flex; flex-direction: column; gap: 2px; font-size: .86rem; }
+#jobCodeModalOverlay .jc2-final { padding: 0; border: 0; border-radius: 0; background: none; }
+#jobCodeModalOverlay .jc2-final-h { margin: 0 0 8px; font-size: .95rem; font-weight: 700; }
+#jobCodeModalOverlay .jc2-final-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 1.2rem; list-style: decimal; color: var(--t1); font-size: .88rem; line-height: 1.6; }
+#jobCodeModalOverlay .jc2-final-list li { display: list-item; padding: 0; border: 0; background: none; }
+#jobCodeModalOverlay .jc2-tips-list { margin: 0; padding-left: 1.1rem; }
+#jobCodeModalOverlay .jc2-tips-fold > summary { min-height: 40px; cursor: pointer; font-weight: 600; }
+#jobCodeModalOverlay .jc2-legal-banner {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-error, #b91c1c) 40%, var(--jc-line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-error, #b91c1c) 6%, var(--bg1));
+}
+#jobCodeModalOverlay .jc2-legal-h { color: var(--color-error, #b91c1c); }
+#jobCodeModalOverlay .jc2-sources { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; }
+#jobCodeModalOverlay .jc2-badges { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#jobCodeModalOverlay .jc2-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--t2);
+  font-size: .8rem;
+  font-weight: 500;
+}
+#jobCodeModalOverlay .jc2-badge .jc-ic { width: 14px; height: 14px; }
+#jobCodeModalOverlay .jc2-coverage { color: var(--t3); font-size: .78rem; }
+#jobCodeModalOverlay .jc2-disclaimer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--jc-line);
+  color: var(--t2);
+  font-size: .8rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+#jobCodeModalOverlay .jc2-disclaimer p { margin: 0; }
+#jobCodeModalOverlay .jc2-disclaimer p::before { display: none; }
+#jobCodeModalOverlay .jc2-disclaimer a { color: var(--ac2); }
+
+/* ── Focus ───────────────────────────────────────────────────────────── */
+#jobCodeModalOverlay :is(button, a, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+
+/* ── Phones: tall bottom sheet ───────────────────────────────────────── */
+@media (max-width: 639px) {
+  /* Same bottom-sheet shape as the other tool dialogs on phones
+     (index-mobile-interface-polish-20260628.css), but tall enough to work in. */
+  #jobCodeModalOverlay.modal-overlay { padding: 0; align-items: flex-end; }
+  #jobCodeModalOverlay .jc2-modal {
+    width: 100vw;
+    max-width: 100vw;
+    height: 94dvh;
+    max-height: 94dvh;
+    border-radius: 16px 16px 0 0;
+    box-shadow: none;
+  }
+  #jobCodeModalOverlay .modal-header { min-height: 56px; padding: 6px 8px 6px 16px; }
+  #jobCodeModalOverlay .modal-title { font-size: .98rem; }
+  #jobCodeModalOverlay .modal-body.jc2 {
+    --jc-gap: 16px;
+    flex: 1 1 auto;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  #jobCodeModalOverlay .jc2-pane-tag { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #jobCodeModalOverlay *, #jobCodeModalOverlay *::before, #jobCodeModalOverlay *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Ask step: the browse list (and its no-match card) only appears for people
+   who opened "직접 코드 찾기"; everyone else sees just the question. */
+#jobCodeModalOverlay .jc2[data-jc-step="ask"] :is(.jc2-results, .jc2-nomatch) { display: none !important; }
+#jobCodeModalOverlay .jc2[data-jc-step="ask"]:has(.jc2-advanced[open]) .jc2-results:not([data-empty="both"]) { display: grid !important; }
+#jobCodeModalOverlay .jc2[data-jc-step="ask"]:has(.jc2-advanced[open]) .jc2-nomatch:not([hidden]) { display: block !important; }
+
+/* Nothing found: no selection summary / memo to fill in. */
+#jobCodeModalOverlay .jc2--nomatch :is(.jc2-summary, #jcIncomeReminder) { display: none !important; }
+#jobCodeModalOverlay .jc2-special-cta { margin: 0; }
+#jobCodeModalOverlay .jc2-disclaimer p { position: static; padding-left: 0; }
+
+/* Editing a query after results: keep the field where it is, no hero coming back. */
+#jobCodeModalOverlay .jc2[data-jc-step="ask"].jc2--editing > .jc2-hero { display: none !important; }

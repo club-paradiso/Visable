@@ -83,36 +83,59 @@ has('id="jcChecklist"', 'guided checklist container missing');
 // Visual refinement must remain compatible with the existing functional markup.
 // Result progress is an announcement, NOT a new mandatory step or code verdict.
 has('id="jcChoiceProgress"', 'selection progress indicator missing');
-has('class="jc2-result-index"', 'result-stage visual hierarchy missing');
 has('assets/css/jobcode-refinement.css', 'scoped UI polish stylesheet not loaded');
 hasJs('progress.classList.toggle', 'selection progress not updated by the existing summary renderer');
-ok(polish.includes('#jobCodeModalOverlay .jc2-modal') && polish.includes('max-width: 940px'),
+// REFINEMENT 2026-12-15 (docs/design/ANTI-SLOP.md): one stylesheet, no decorative
+// ordinals/badges/stripes, one accent for both lists. These replace the old
+// assertions that *required* the A/B ordinals, "02" index and split hero.
+has('jobcode-refinement.css?v=20261215-rf1', 'refinement stylesheet cache version missing');
+ok(!/jc2-pane-ordinal|jc2-result-index|jc2-pane-badge/.test(html.slice(html.indexOf('id="jobCodeModalOverlay"'), html.indexOf('id="jurisdictionModalOverlay"'))),
+  'decorative ordinals (A/B, 02) or duplicate pane badges are back in the finder markup');
+ok(!js.includes('jc2-tb--occ') && !js.includes('jc2-tb--ind'),
+  'cards repeat the 직종/업종 badge that the pane heading already states');
+ok(polish.includes('#jobCodeModalOverlay .modal-body.jc2 > * { flex-shrink: 0;'),
+  'dialog children must keep their content height (the search panel collapsed and overlapped the analysis)');
+ok(!/min-height:\s*0;/.test(polish.slice(polish.indexOf('.jc2[data-jc-step="result"] .jc2-searchpanel'), polish.indexOf('.jc2[data-jc-step="result"] .jc2-searchpanel') + 400)),
+  'the result-step search panel must not be allowed to shrink to zero height');
+ok(!/border-top:\s*3px/.test(polish) && !/--cFm/.test(polish),
+  'per-list colour stripes or the second (magenta) accent are back');
+ok(!/linear-gradient/.test(polish), 'decorative gradient in the finder stylesheet');
+ok(polish.includes('#jobCodeModalOverlay .jc2-pane-h::before { content: none;'),
+  'pane headings must not get the CSS-counter ①② numbering');
+ok(/#jobCodeModalOverlay \.jc2-modal \{[^}]*max-width: 1040px/.test(polish),
   'finder must have a usable desktop width for two-pane comparisons');
-ok(polish.includes('@media (max-width: 680px)') && polish.includes('.jc2-summary.is-active { position: static; }'),
-  'mobile selection summary must not cover result cards');
+ok(/@media \(min-width: 960px\)[^{]*\{\s*#jobCodeModalOverlay \.jc2-results \{ grid-template-columns: repeat\(2/.test(polish),
+  'two result columns only from 960px (tablet portrait stays single-column)');
+ok(/\.jc2-summary,\s*#jobCodeModalOverlay \.jc2-summary\.is-active \{\s*position: static;/.test(polish),
+  'selection summary must not stick over result cards');
 ok(polish.includes('@media (prefers-reduced-motion: reduce)'),
   'reduced-motion support missing from finder polish');
-// Editorial redesign: desktop split composer, visually distinct comparison,
- // and a compact single-column/mobile flow. Keep classification and safety data.
-has('class="jc2-pane-ordinal" aria-hidden="true">A</span>', 'occupation comparison index missing');
-has('class="jc2-pane-ordinal" aria-hidden="true">B</span>', 'industry comparison index missing');
-has('jobcode-refinement.css?v=20261215-ct2', 'one-screen usability stylesheet cache version missing');
-ok(polish.includes('grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr)'),
-  'large-screen ask view must give the editor and search distinct columns');
-ok(polish.includes('.jc2[data-jc-step="ask"] > :not(.jc2-hero):not(.jc2-searchpanel)'),
-  'additional advanced/assistive content must span the whole desktop grid');
-ok(polish.includes('.jc2-hero-rule') && polish.includes('.jc2-pane-ordinal'),
-  'typographic navigation system incomplete');
-ok(polish.includes('@media (max-width: 490px)'),
-  'small phone layout override missing');
-ok(polish.includes('.jc2-list.is-guided > .jc2-group-head:first-child + .jc2-card'),
-  'top proposed code must be visibly distinct from alternatives');
-ok(polish.includes('background: var(--bg1)') && polish.includes('color: var(--t2)'),
-  'editorial colours must derive from active Visable theme tokens');
-ok(polish.includes(':focus-visible') && polish.includes('min-height: 43px'),
-  'finder candidate actions need visible focus and mobile-sized tap targets');
+ok(polish.includes('@media (max-width: 639px)') && polish.includes('height: 94dvh'),
+  'phone layout must be a tall bottom sheet');
+ok(polish.includes('font-size: 16px; /* below 16px iOS Safari zooms'),
+  'search input must stay at 16px so iOS Safari does not zoom on focus');
+ok(polish.includes('box-shadow: inset 0 0 0 1px var(--ac)') && js.includes("jcSelectLabel(on)"),
+  'selected candidate needs a full outline and a text label, not colour alone');
+ok(polish.includes(':focus-visible') && polish.includes('min-height: 44px'),
+  'finder candidate actions need visible focus and 44px tap targets');
 ok(!polish.includes('display: none; /* scope warning */'),
   'finder must never hide permission/reporting warning');
+ok(polish.includes('.jc2[data-jc-step="result"] .jc2-searchpanel')
+    && polish.includes('display: flex !important')
+    && js.includes('function jcEditQuery()'),
+  'results must retain an editable search field without a second-screen transition');
+ok(polish.includes('.jc2-copy):disabled'), 'incomplete memo copy must have a visible disabled state');
+// One empty state when neither list has a candidate; never a guessed code.
+has('id="jcNoMatch"', 'combined no-match container missing');
+hasJs('function jcRenderNoMatch(show)', 'no-match renderer missing');
+hasJs("JC_NEAREST_ACTIONS = new Set(['show_nearest', 'verify_by_code'])",
+  'no-match must drop "show nearest" actions that have no candidates behind them');
+// Race: the button path must cancel the keyword-search debounce too (Enter already did).
+{
+  const fn = js.slice(js.indexOf('async function searchJobcodeWithAI'), js.indexOf('async function searchJobcodeWithAI') + 900);
+  ok(fn.includes('clearTimeout(_jcSearchDebounce)'), 'button search does not cancel the pending keyword search (stale results race)');
+}
+ok(!js.includes('escapeHtml(e.message)'), 'raw exception text must not be shown to users');
 has('내가 하는 일에 가까운 항목', 'occupation pane plain-language label missing');
 has('회사나 사업장이 하는 일에 가까운 항목', 'industry pane plain-language label missing');
 // guided-flow: candidate gate + Step-5 final HiKorea checklist
@@ -126,11 +149,6 @@ hasJs("jcShow('jcResults', true)", 'uncertain candidates must remain visible');
 hasJs("jcShow('jcResultsGate', false)", 'mandatory clarification gate must be removed');
 hasJs("if (!_jcSelected.occupation || !_jcSelected.industry) return;", 'incomplete code memo must never be copied');
 hasJs("e.key === 'Enter' && !e.isComposing", 'Korean/Chinese IME composition must not trigger duplicate searches');
-ok(polish.includes('.jc2[data-jc-step="result"] .jc2-searchpanel')
-    && polish.includes('display: flex !important')
-    && polish.includes('.jc2--editing'),
-  'results must retain an editable search field without a second-screen transition');
-ok(polish.includes('.jc2-copy:disabled'), 'incomplete memo copy must have a visible disabled state');
 
 has('하이코리아에서 마지막으로 확인할 것', 'final-check title missing');
 has('연간소득 구간', 'income step copy missing');
@@ -145,8 +163,6 @@ ok(ko.jobCodePlaceholder === '하는 일을 적어보세요 (예: 식당 청소)
 // separate panes + badges
 has('data-pane="occupation"', 'occupation pane missing');
 has('data-pane="industry"', 'industry pane missing');
-has('이건 직종이에요', 'occupation badge missing');
-has('이건 업종이에요', 'industry badge missing');
 // selected summary + copy
 ['jcSelOcc', 'jcSelInd', 'jcIncome', 'jcCopyBtn'].forEach(id => has(`id="${id}"`, `summary element #${id} missing`));
 has('data-action="copy-jobcode-memo"', 'copy-memo action missing');

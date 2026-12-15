@@ -341,9 +341,6 @@ function renderJobcodeCard(row, query, terms, opts = {}) {
         : (en ? row.level_label_en : row.level_label_ko) || (en
             ? ({ major:'Major group', middle:'Sub-major group', minor:'Minor group', unit:'Unit group', detailed_unit:'Detailed unit' })[row.level]
             : ({ major:'대분류', middle:'중분류', minor:'소분류', unit:'세분류', detailed_unit:'세세분류' })[row.level])) || '';
-    const badge = type === 'occupation'
-        ? `<span class="jc2-tb jc2-tb--occ">${zh ? '职业' : en ? 'Occupation' : '직종'}</span>`
-        : `<span class="jc2-tb jc2-tb--ind">${zh ? '行业' : en ? 'Industry' : '업종'}</span>`;
     const isLeaf = jcIsLeaf(row);
     const conf = opts.conf || jcConfLabel(row, row._score || 1);
     const confChip = `<span class="jc2-conf ${conf.cls}">${escapeHtml(jcChecklistCopy(conf.key))}</span>`;
@@ -365,7 +362,7 @@ function renderJobcodeCard(row, query, terms, opts = {}) {
     const koName = jcName(row);
     const koLine = name !== koName ? `<div class="jc2-card-name-ko" lang="ko">${escapeHtml(koName)}</div>` : '';
     return `<div class="jc2-card${isLeaf ? ' jc2-card--leaf' : ''}" role="listitem" data-type="${type}" data-code="${escapeHtml(code)}">
-        <div class="jc2-card-top"><span class="jc2-code">${escapeHtml(code)}</span>${badge}${confChip}</div>
+        <div class="jc2-card-top"><span class="jc2-code">${escapeHtml(code)}</span>${confChip}</div>
         <div class="jc2-card-name">${hl(name, terms || [])}</div>${koLine}
         ${why}${details}
         <button type="button" class="jc2-select${isSel ? ' is-sel' : ''}" data-action="select-jobcode" data-type="${type}" data-code="${escapeHtml(code)}" aria-pressed="${isSel}">${jcSelectLabel(isSel)}</button>
@@ -632,6 +629,8 @@ function renderJobcodeResults(query) {
     renderJobcodeList(indRows, indBox, 'industry', q, terms);
     renderJobcodeGuidance(q, jobRows, indRows);
     if (typeof clearEmploymentAnalysisUI === 'function') clearEmploymentAnalysisUI();
+    const noneFound = !!q && !jobRows.length && !indRows.length;
+    jcRenderNoMatch(noneFound);
     if (badge) {
         const en = jcEnLike();
         const zh = currentLanguage === 'zh-CN';
@@ -645,7 +644,7 @@ function renderJobcodeResults(query) {
     if (hintEl) {
         const total = jobRows.length + indRows.length;
         const leafTotal = jobRows.filter(r => jcIsLeaf(r)).length + indRows.filter(r => jcIsLeaf(r)).length;
-        if (q && q.length >= 2 && (total < 5 || leafTotal === 0)) {
+        if (!noneFound && q && q.length >= 2 && (total < 5 || leafTotal === 0)) {
             hintEl.hidden = false;
             hintEl.innerHTML = currentLanguage === 'zh-CN'
                 ? `${jcIcon('bulb')} 找不到<b>申报用细分代码</b>？把所做的工作写成一句话再按 <b>Enter</b>，就能找得更准确。（点这里也可以）`
@@ -1215,11 +1214,55 @@ function renderEmploymentWeakHelp(analysis, occCount, indCount) {
         b.onclick = () => { const inp = document.getElementById('jcSearchInput'); if (!inp) return; clearTimeout(_jcSearchDebounce); clearTimeout(_jcAutoAnalyzeDebounce); inp.value = b.dataset.jcExample || ''; searchJobcodeWithAI(); };
     });
 }
+// One empty state for "nothing in either list" — instead of two empty panes, a
+// weak-input card and a "가까운 후보 보기" action that has no candidates behind it.
+// Never invents a code: it only offers rewording examples and the official portal.
+const JC_NEAREST_ACTIONS = new Set(['show_nearest', 'verify_by_code']);
+function jcRenderNoMatch(show) {
+    const el = document.getElementById('jcNoMatch');
+    const results = document.getElementById('jcResults');
+    if (results) { if (show) results.dataset.empty = 'both'; else delete results.dataset.empty; }
+    const root = document.querySelector('#jobCodeModalOverlay .jc2');
+    if (root) root.classList.toggle('jc2--nomatch', !!show);
+    if (!el) return;
+    if (!show) { el.hidden = true; el.innerHTML = ''; return; }
+    const detail = [jcChecklistCopy('weak.detail.task'), jcChecklistCopy('weak.detail.place'), jcChecklistCopy('weak.detail.business')];
+    el.innerHTML = `<p class="jc2-nomatch-h">${escapeHtml(tx('jobCodeEmptyTitle'))}</p>`
+        + `<p class="jc2-nomatch-b">${escapeHtml(jcChecklistCopy('weak.hint'))} ${detail.map(escapeHtml).join(' · ')}</p>`
+        + `<div class="jc2-weak-chips">` + JC_WEAK_EXAMPLES.map(([value, key]) => {
+            const label = tx(key);
+            return `<button type="button" class="jc2-weak-chip" data-jc-example="${escapeHtml(value)}">${escapeHtml(label && label !== key ? label : value)}</button>`;
+        }).join('') + `</div>`
+        + `<a class="jc2-nomatch-link" href="https://kssc.mods.go.kr" target="_blank" rel="noopener">${escapeHtml(jcChecklistCopy('needcode.portal'))}${jcIcon('external')}</a>`;
+    el.hidden = false;
+    el.querySelectorAll('.jc2-weak-chip').forEach((b) => {
+        b.onclick = () => { const inp = document.getElementById('jcSearchInput'); if (!inp) return; clearTimeout(_jcSearchDebounce); clearTimeout(_jcAutoAnalyzeDebounce); inp.value = b.dataset.jcExample || ''; searchJobcodeWithAI(); };
+    });
+    // The no-match card replaces the weak-input card, the "which part is the job?"
+    // question and its follow-up chips (nothing to refine without candidates), and
+    // any "show nearest" state.
+    ['jcWeakHelp', 'jcRefine', 'jcFollowup'].forEach((id) => {
+        const box = document.getElementById(id);
+        if (box) { box.hidden = true; box.innerHTML = ''; }
+    });
+    const special = document.getElementById('jcSpecialStates');
+    if (special && !special.hidden) {
+        special.querySelectorAll('.jc2-special-item').forEach((li) => {
+            const btn = li.querySelector('[data-jc-special-action]');
+            if (li.dataset.jcSpecial === 'no_official_code' || (btn && JC_NEAREST_ACTIONS.has(btn.getAttribute('data-jc-special-action')))) li.remove();
+        });
+        if (!special.querySelector('.jc2-special-item')) { special.hidden = true; special.innerHTML = ''; }
+    }
+}
 function clearEmploymentAnalysisUI() {
-    ['jcInterpret', 'jcRefine', 'jcFollowup', 'jcTips', 'jcWeakHelp'].forEach((id) => {
+    ['jcInterpret', 'jcRefine', 'jcFollowup', 'jcTips', 'jcWeakHelp', 'jcNoMatch'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) { el.hidden = true; el.innerHTML = ''; }
     });
+    const results = document.getElementById('jcResults');
+    if (results) delete results.dataset.empty;
+    const root = document.querySelector('#jobCodeModalOverlay .jc2');
+    if (root) root.classList.remove('jc2--nomatch');
 }
 // 분석기 후보(순서 보존)를 데이터셋 행으로 되돌리고, 인라인 스코어러 결과를 뒤에 붙인다.
 // 보충 행의 점수는 분석기 마지막 후보 점수를 넘지 않게 눌러서(스케일이 서로 달라)
@@ -1244,6 +1287,9 @@ function jcRowsFromAnalysis(candidates, fallbackRows, limit = 60) {
 async function searchJobcodeWithAI() {
     const inputEl = document.getElementById('jcSearchInput');
     const input = inputEl ? inputEl.value.trim() : '';
+    // Button click (not only Enter) must cancel the 200 ms keyword-search debounce;
+    // otherwise it fires after this request and replaces the analysed candidates.
+    clearTimeout(_jcSearchDebounce); clearTimeout(_jcAutoAnalyzeDebounce);
     if (!input) { showToast(currentLanguage === 'zh-CN' ? '请在搜索框中填写您的工作或营业场所（例：中餐厅厨师长）。' : jcEnLike() ? 'Please describe your job or workplace in the search box (e.g. Chinese-restaurant head chef).' : "검색창에 본인의 일이나 사업장을 적어주세요 (예: 중식당 주방장)."); return; }
     jcSetStep('result');
     jcSetSearchStatus(currentLanguage === 'zh-CN' ? '正在查找…' : jcEnLike() ? 'Finding matching codes…' : '직종·업종 후보를 찾고 있어요…');
@@ -1322,7 +1368,8 @@ async function searchJobcodeWithAI() {
         const ps = analysis && analysis.parsedSignals;
         const hasSignals = !!(ps && ((ps.places||[]).length || (ps.objects||[]).length || (ps.actions||[]).length))
             || !!(analysis && (analysis.parsedInterpretation || (analysis.matchedConcepts||[]).length));
-        if (hasSignals) {
+        const noneFound = !jobRows.length && !indRows.length;
+        if (hasSignals && !noneFound) {
             // Reassuring "공식 코드 확인 필요" card (not a scary dead-end), with two
             // gentle next actions: re-word the search, or check the official portal.
             const pendHtml = `<div class="jc2-needcode">`
@@ -1342,6 +1389,7 @@ async function searchJobcodeWithAI() {
         _jcResultCounts = { occupation: jobRows.length, industry: indRows.length };
         renderEmploymentChecklist();
         renderEmploymentWeakHelp(analysis, jobRows.length, indRows.length);
+        jcRenderNoMatch(noneFound);
         // Show candidates with optional clarifications, never behind a gate.
         jcApplyFlow();
         jcRevealAnswer();
@@ -1355,7 +1403,8 @@ async function searchJobcodeWithAI() {
         }
     } catch (e) {
         if (requestId !== _jcAnalysisRequest) return;
-        const errorHtml = `<div class="jc2-empty" style="color:var(--color-error);">${currentLanguage === 'zh-CN' ? '自然语言搜索出错' : jcEnLike() ? 'Natural-language search error' : '자연어 검색 오류'}: ${escapeHtml(e.message)}</div>`;
+        if (typeof console !== 'undefined' && console.warn) console.warn('[jobcode] search failed', e);
+        const errorHtml = `<div class="jc2-empty jc2-empty--error" role="alert">${escapeHtml(currentLanguage === 'zh-CN' ? '搜索时出现问题。请再试一次；如果仍然失败，可以在统计分类门户直接查找代码。' : jcEnLike() ? 'Something went wrong while searching. Try again; if it keeps failing, look the code up on the classification portal.' : '찾는 중에 문제가 생겼어요. 다시 시도해 보고, 계속 안 되면 통계분류포털에서 직접 찾아보세요.')}</div>`;
         if (jobBox) jobBox.innerHTML = errorHtml; if (indBox) indBox.innerHTML = errorHtml;
         jcSetSearchStatus(currentLanguage === 'zh-CN' ? '请修改描述后重试' : jcEnLike() ? 'Edit your description and try again' : '설명을 수정하고 다시 찾아보세요.');
     } finally {
