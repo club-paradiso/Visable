@@ -400,7 +400,7 @@
       var relPath = u.split('?')[0].split('#')[0];
       try { decodedPath = decodeURIComponent(relPath); } catch (_) { return ''; }
       if (decodedPath !== '/DRF/lawService.do' || decodedPath.split('/').indexOf('..') !== -1) return '';
-      return 'https://www.law.go.kr' + u;
+      u = 'https://www.law.go.kr' + u;
     }
     if (!/^https?:\/\//i.test(u)) return '';
     var parsed;
@@ -411,6 +411,15 @@
     var rawPath = u.replace(/^https?:\/\/[^/]+/i, '').split('?')[0].split('#')[0];
     try { decodedPath = decodeURIComponent(rawPath || parsed.pathname || ''); } catch (_) { return ''; }
     if (decodedPath.split('/').indexOf('..') !== -1) return '';
+    // Legacy API URLs need a credential and cannot serve as public citations.
+    if (decodedPath === '/DRF/lawService.do') {
+      var targets = parsed.searchParams.getAll('target');
+      if (targets.some(function (t) { return t.toLowerCase() === 'prec'; })) {
+        var ids = parsed.searchParams.getAll('ID');
+        if (targets.length !== 1 || targets[0] !== 'prec' || ids.length !== 1 || !/^[0-9]{1,80}$/.test(ids[0])) return '';
+        return 'https://www.law.go.kr/precInfoP.do?precSeq=' + ids[0];
+      }
+    }
     return u;
   }
   function metaLine(parts) {
