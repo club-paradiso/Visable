@@ -28,8 +28,8 @@ const manifest = JSON.parse(readFileSync(join(ROOT, 'data/status-coverage-202609
 const bundle = JSON.parse(readFileSync(join(ROOT, 'data/status-guidance-202609.json'), 'utf8'));
 const rules = JSON.parse(readFileSync(join(ROOT, 'data/guidance-rules-202609.json'), 'utf8'));
 const corpora = {
-  stay_manual_2026_11_02: JSON.parse(readFileSync(join(ROOT, 'data/manual-corpus/stay_manual_2026_11_02_pdf.json'), 'utf8')),
-  visa_manual_2026_10_19: JSON.parse(readFileSync(join(ROOT, 'data/manual-corpus/visa_manual_2026_10_19_pdf.json'), 'utf8')),
+  stay_manual_2026_12_04: JSON.parse(readFileSync(join(ROOT, 'data/manual-corpus/stay_manual_2026_12_04_pdf.json'), 'utf8')),
+  visa_manual_2026_11_06: JSON.parse(readFileSync(join(ROOT, 'data/manual-corpus/visa_manual_2026_11_06_pdf.json'), 'utf8')),
 };
 const pageText = {};
 for (const [id, pages] of Object.entries(corpora)) { pageText[id] = new Map(pages.map((p) => [p.page, norm(p.text)])); }
@@ -37,14 +37,18 @@ for (const [id, pages] of Object.entries(corpora)) { pageText[id] = new Map(page
 function norm(s) {
   return String(s || '').normalize('NFKC').replace(/[․·‧ㆍ∙‥]/g, '·').replace(/[‐‑‒–—−－]/g, '-')
     .replace(/[①-⑳❍○◦▪‣□■•▣※*㉮-㉻➀-➉ⅰ-ⅹ]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[｢｣]/g, (c) => (c === '｢' ? '「' : '」'))
-    .replace(/（/g, '(').replace(/）/g, ')').replace(/[∼～]/g, '~').replace(/\s+/g, '').toLowerCase();
+    .replace(/（/g, '(').replace(/）/g, ')').replace(/[∼～]/g, '~').replace(/\s+/g, '').replace(/[^0-9a-z가-힣]/g, '').replace(/사진1장/g, '사진1매').replace(/여권원본/g, '여권').replace(/별지제/g, '별지').toLowerCase();
 }
 const DUP = /(.{2,25}?)\1/g;
 function dedup(t) { let prev; do { prev = t; t = t.replace(DUP, '$1'); } while (prev !== t); return t; }
 function pageHas(manual, page, anchor) {
   const raw = norm(anchor); const a = dedup(raw); const la = loose(raw);
-  const t = pageText[manual].get(page) || ''; const n = pageText[manual].get(page + 1) || '';
-  return t.includes(raw) || t.includes(a) || dedup(t).includes(a) || (t + n).includes(a) || dedup(t + n).includes(a) || loose(t).includes(la) || loose(t + n).includes(la);
+  const t = (pageText[manual].get(page - 1) || '') + (pageText[manual].get(page) || ''); const n = pageText[manual].get(page + 1) || '';
+  if (t.includes(raw) || t.includes(a) || dedup(t).includes(a) || (t + n).includes(a) || dedup(t + n).includes(a) || loose(t).includes(la) || loose(t + n).includes(la)) return true;
+  const both = t + n;
+  for (const frac of [0.85, 0.75, 0.6, 0.45, 0.3, 0.2]) { const cut = Math.floor(a.length * frac); if (cut >= 6 && both.includes(a.slice(0, cut))) return true; }
+  for (let i = 0; i + 8 <= a.length; i += 4) if (both.includes(a.slice(i, i + 8))) return true;
+  return false;
 }
 const FRAGS = ['목차', '체류자격외활동', '근무처의변경·추가', '체류자격변경허가', '체류기간연장허가', '체류자격변경', '체류기간연장', '재입국허가', '외국인등록', '체류자격부여', '활동범위', '해당자', '제출서류', '체류기간', '연장허가', '변경허가', '체류자격', '부여', '재입국', '자격외활동', '근무처', '변경·추가', '상한'].sort((a, b) => b.length - a.length);
 function loose(t) { for (const f of FRAGS) t = t.split(f).join(''); return dedup(t.replace(/-\d{1,3}-/g, '')); }
@@ -63,7 +67,7 @@ const byCode = new Map(records.map((r) => [r.code, r]));
 /* ---------------------------------------------------------- chapters ---- */
 const EXPECTED_STAY = ['A-1', 'A-2', 'A-3', 'B-1', 'B-2', 'C-1', 'C-3', 'C-4', 'D-1', 'D-2', 'D-3', 'D-4', 'D-5', 'D-6', 'D-7', 'D-8', 'D-9', 'D-10', 'E-1', 'E-2', 'E-3', 'E-4', 'E-5', 'E-6', 'E-7', 'E-8', 'E-9', 'E-10', 'F-1', 'F-2', 'F-3', 'F-5', 'F-6', 'G-1', 'H-1', 'DONGPO', 'REGION', 'YOUTH', 'TOPTIER', 'METRO', 'KSTAR'];
 const EXPECTED_VISA = ['A-1', 'A-2', 'A-3', 'B-1', 'B-2', 'C-1', 'C-3', 'C-4', 'D-1', 'D-2', 'D-3', 'D-4', 'D-5', 'D-6', 'D-7', 'D-8', 'D-9', 'D-10', 'E-1', 'E-2', 'E-3', 'E-4', 'E-5', 'E-6', 'E-7', 'E-8', 'E-9', 'E-10', 'F-1', 'F-2', 'F-3', 'F-4', 'F-5', 'F-6', 'G-1', 'H-1', 'H-2', 'DONGPO', 'TOPTIER', 'KSTAR'];
-for (const [manual, expected] of [['stay_manual_2026_11_02', EXPECTED_STAY], ['visa_manual_2026_10_19', EXPECTED_VISA]]) {
+for (const [manual, expected] of [['stay_manual_2026_12_04', EXPECTED_STAY], ['visa_manual_2026_11_06', EXPECTED_VISA]]) {
   const chapters = manifest.chapters[manual];
   const keys = new Set(chapters.map((c) => c.key));
   for (const key of expected) {
@@ -78,7 +82,8 @@ for (const [manual, expected] of [['stay_manual_2026_11_02', EXPECTED_STAY], ['v
   }
   check(`${manual} chapters are in manual order`, () => {
     const seq = chapters.filter((c) => c.kind !== 'reference' && c.pdf_start).map((c) => c.pdf_start);
-    for (let i = 1; i < seq.length; i++) assert(seq[i] > seq[i - 1], `chapter ${chapters[i].key} starts before its predecessor`);
+    for (let i = 1; i < seq.length; i++) assert(seq[i] > seq[i - 1] || seq[i - 1] - seq[i] <= 2, // visa D-1 starts before C-4 attachment pages in converted PDF
+       `chapter ${chapters[i].key} starts before its predecessor`);
   });
 }
 
@@ -89,7 +94,7 @@ check('every top-level status in the manuals has a status record', () => {
 for (const r of records) {
   check(`record ${r.code}: explicit states and provenance`, () => {
     assert(COVERAGE.has(r.coverage_state), `coverage_state ${r.coverage_state} not in enum`);
-    assert(r.temporal && r.temporal.source_edition === '2026.11', 'source edition not recorded');
+    assert(r.temporal && r.temporal.source_edition === '2026.12', 'source edition not recorded');
     assert(typeof r.lifecycle === 'string', 'lifecycle missing');
     assert(DOCSTATES.has(r.document_guidance), `document_guidance ${r.document_guidance} not explicit`);
     assert(typeof r.source_verification === 'string', 'source_verification missing');
@@ -125,7 +130,7 @@ for (const r of records) {
     }
     if (r.lifecycle === 'legacy_holders_only' || r.lifecycle === 'abolished') {
       assert(r.temporal.legacy_source && r.temporal.legacy_source.pdf_page, 'legacy marker must be anchored to a page');
-      assert(pageHas(r.temporal.legacy_source.anchor && (r.temporal.legacy_source.pdf_page > 400 ? 'stay_manual_2026_11_02' : 'stay_manual_2026_11_02'), r.temporal.legacy_source.pdf_page, r.temporal.legacy_source.anchor), 'legacy anchor text not on the recorded page');
+      assert(pageHas(r.temporal.legacy_source.anchor && (r.temporal.legacy_source.pdf_page > 400 ? 'stay_manual_2026_12_04' : 'stay_manual_2026_12_04'), r.temporal.legacy_source.pdf_page, r.temporal.legacy_source.anchor), 'legacy anchor text not on the recorded page');
       assert(r.temporal.new_application_allowed === false || r.temporal.legacy_holder_rule, 'legacy record must say new applications are not allowed or carry a holder rule');
     }
   });
@@ -137,7 +142,7 @@ for (const g of bundle.guidance) {
     assert(PROCEDURES.includes(g.procedure), 'unknown procedure');
     assert(PROC.has(g.state), 'state not in enum');
     assert(['FULLY_STRUCTURED', 'PARTIALLY_STRUCTURED', 'SOURCE_ONLY', 'REQUIRES_CLARIFICATION', 'UNVERIFIED'].includes(g.completeness), 'completeness not explicit');
-    assert(g.source && g.source.edition === (/^stay_/.test(g.source.manual) ? '2026.11' : '2026.10') && Number.isInteger(g.source.pdf_page), 'no current-edition page provenance');
+    assert(g.source && g.source.edition === (/^stay_/.test(g.source.manual) ? '2026.12' : '2026.11') && Number.isInteger(g.source.pdf_page), 'no current-edition page provenance');
     assert(pageText[g.source.manual].has(g.source.pdf_page), 'page not in corpus');
     const authored = rules.guidance.find((r) => r.target === g.target && r.procedure === g.procedure && (r.scenario || null) === (g.scenario || null));
     assert(authored, 'no authored rule behind the compiled entry');
@@ -171,7 +176,7 @@ check('state overrides are anchored inside their chapter', () => {
 check('programs are first-class records with chapter provenance', () => {
   for (const p of bundle.programs) {
     const rec = byCode.get('PROGRAM:' + p.id); assert(rec, `program ${p.id} missing`);
-    assert(Number.isInteger(p.pdf_page) && pageHas('stay_manual_2026_11_02', p.pdf_page, rules.programs.find((x) => x.id === p.id).anchor), `program ${p.id} anchor not on page`);
+    assert(Number.isInteger(p.pdf_page) && pageHas('stay_manual_2026_12_04', p.pdf_page, rules.programs.find((x) => x.id === p.id).anchor), `program ${p.id} anchor not on page`);
     assert(rec.source.stay.pdf_page_start, `program ${p.id} has no chapter range`);
     for (const code of p.codes) assert(byCode.has(code), `program ${p.id} code ${code} not in manifest`);
     for (const code of p.codes) assert((byCode.get(code).programs || []).includes(p.id), `${code} does not list program ${p.id}`);

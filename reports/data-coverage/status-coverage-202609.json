@@ -9,8 +9,8 @@
    "visa": 40
   },
   "chapters_detected": {
-   "stay_manual_2026_11_02": 43,
-   "visa_manual_2026_10_19": 42
+   "stay_manual_2026_12_04": 43,
+   "visa_manual_2026_11_06": 42
   },
   "total_status_records": 37,
   "total_substatus_records": 221,
@@ -19,8 +19,8 @@
   "coverage_states_all": {
    "SUPPORTED": 152,
    "PARTIAL": 32,
-   "SOURCE_ONLY": 49,
-   "UNVERIFIED": 35,
+   "SOURCE_ONLY": 51,
+   "UNVERIFIED": 33,
    "LEGACY_ONLY": 1
   },
   "coverage_states_status": {
@@ -28,8 +28,8 @@
    "PARTIAL": 2
   },
   "coverage_states_substatus": {
-   "SOURCE_ONLY": 49,
-   "UNVERIFIED": 35,
+   "SOURCE_ONLY": 51,
+   "UNVERIFIED": 33,
    "SUPPORTED": 112,
    "PARTIAL": 24,
    "LEGACY_ONLY": 1
@@ -43,14 +43,14 @@
   },
   "procedure_states": {
    "SUPPORTED": 1268,
-   "SOURCE_ONLY": 595,
+   "SOURCE_ONLY": 602,
    "CONDITIONAL": 186,
-   "UNVERIFIED": 1605,
+   "UNVERIFIED": 1598,
    "NOT_APPLICABLE": 405,
    "EXCEPTION_ONLY": 17,
    "GENERALLY_NOT_PERMITTED": 52
   },
-  "conflicts": 78,
+  "conflicts": 76,
   "errors": []
  },
  "records": [
@@ -1119,20 +1119,20 @@
   {
    "code": "F-3-1",
    "kind": "substatus",
-   "coverage_state": "UNVERIFIED",
-   "lifecycle": "unverified"
+   "coverage_state": "SOURCE_ONLY",
+   "lifecycle": "active"
   },
   {
    "code": "F-3-2",
    "kind": "substatus",
-   "coverage_state": "UNVERIFIED",
-   "lifecycle": "unverified"
+   "coverage_state": "SOURCE_ONLY",
+   "lifecycle": "active"
   },
   {
    "code": "F-3-3",
    "kind": "substatus",
-   "coverage_state": "UNVERIFIED",
-   "lifecycle": "unverified"
+   "coverage_state": "SOURCE_ONLY",
+   "lifecycle": "active"
   },
   {
    "code": "F-3-10",
@@ -1545,8 +1545,8 @@
   {
    "code": "G-1-8",
    "kind": "substatus",
-   "coverage_state": "SOURCE_ONLY",
-   "lifecycle": "active"
+   "coverage_state": "UNVERIFIED",
+   "lifecycle": "unverified"
   },
   {
    "code": "G-1-9",

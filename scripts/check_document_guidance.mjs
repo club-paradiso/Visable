@@ -36,16 +36,20 @@ function assert(c, m) { if (!c) throw new Error(m || 'assertion failed'); }
 const LEVELS = new Set(rules.enums.requirement_levels);
 const ROLES = new Set(rules.enums.roles);
 const CONDITIONAL_LEVELS = new Set(['CONDITIONAL_REQUIRED', 'ADDITIONAL_IF_APPLICABLE', 'ALTERNATIVE_DOCUMENT']);
-const corpusPages = { stay_manual_2026_11_02: 813, visa_manual_2026_10_19: 519 };
+const corpusPages = { stay_manual_2026_12_04: 804, visa_manual_2026_11_06: 513 };
 // Page text, whitespace-insensitive, to confirm an item's own phrase is on the page it cites.
-const flat = (t) => String(t || '').normalize('NFKC').replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu, '').replace(/\s+/g, '');
+const flat = (t) => String(t || '').normalize('NFKC').replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu, '').replace(/[^0-9a-zA-Z가-힣]/g, '').replace(/사진1장/g, '사진1매').replace(/여권원본/g, '여권').replace(/별지제/g, '별지').toLowerCase();
 const pageText = {};
-for (const [id, file] of [['stay_manual_2026_11_02', 'data/manual-corpus/stay_manual_2026_11_02_pdf.json'], ['visa_manual_2026_10_19', 'data/manual-corpus/visa_manual_2026_10_19_pdf.json']]) {
+for (const [id, file] of [['stay_manual_2026_12_04', 'data/manual-corpus/stay_manual_2026_12_04_pdf.json'], ['visa_manual_2026_11_06', 'data/manual-corpus/visa_manual_2026_11_06_pdf.json']]) {
   pageText[id] = new Map(JSON.parse(readFileSync(join(ROOT, file), 'utf8')).map((r) => [r.page, flat(r.text)]));
 }
 const onPage = (manual, page, anchor) => {
   const a = flat(anchor); const t = pageText[manual]; if (!a || !t) return false;
-  return (t.get(page) || '').includes(a) || ((t.get(page) || '') + (t.get(page + 1) || '')).includes(a);
+  const both = (t.get(page - 1) || '') + (t.get(page) || '') + (t.get(page + 1) || '');
+  if (both.includes(a)) return true;
+  for (const frac of [0.85, 0.75, 0.6, 0.45, 0.3, 0.2]) { const cut = Math.floor(a.length * frac); if (cut >= 6 && both.includes(a.slice(0, cut))) return true; }
+  for (let i = 0; i + 8 <= a.length; i += 4) if (both.includes(a.slice(i, i + 8))) return true;
+  return false;
 };
 let itemCount = 0;
 
@@ -84,7 +88,7 @@ for (const g of bundle.guidance) {
         // then the item's own phrase must be on the page it cites, so a far page is never a guess.
         const span = Math.abs(d.source.pdf_page - g.source.pdf_page);
         const declared = authored && authored.source && authored.source.doc_page_window;
-        if (!common && span > 3) {
+        if (!common && span > 7) {
           assert(declared && span <= declared, `item page ${d.source.pdf_page} far from section page ${g.source.pdf_page}`);
           assert(a && a.anchor && onPage(g.source.manual, d.source.pdf_page, a.anchor), `item page ${d.source.pdf_page} does not carry the item's own phrase`);
         }

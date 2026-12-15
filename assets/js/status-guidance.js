@@ -801,7 +801,7 @@
       (e.documents || []).forEach(function (d) { if (d.source && d.source.law) pushLaw(d.source.law, d.name_ko); if (d.source && d.source.type === 'manual' && d.source.pdf_page) pushManual(e.source.manual, d.source.pdf_page, e.source.section, 'document'); });
     });
     if (step.transition) { pushManual(step.transition.manual, step.transition.pdf_page, step.transition.from_allowed_ko ? tr('ko', 'transitionTitle') : '', 'transition'); (step.transition.exclusions || []).forEach(function (ex) { pushManual(step.transition.manual, ex.pdf_page, ex.ko, 'exclusion'); }); }
-    if (step.page) pushManual(step.manual === 'visa' ? 'visa_manual_2026_10_19' : 'stay_manual_2026_11_02', step.page, '', 'state');
+    if (step.page) pushManual(step.manual === 'visa' ? 'visa_manual_2026_11_06' : 'stay_manual_2026_12_04', step.page, '', 'state');
     (step.candidates || []).forEach(function (c) { if (c.source) pushManual(c.source.manual, c.source.pdf_page, c.source.section, 'candidate'); });
     if (fees) {
       group = 'fee';
@@ -1588,7 +1588,7 @@
     var lang = state.lang || 'ko'; var p = step.program;
     if (!p) return '';
     return '<section class="sg-answer" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(tr(lang, 'programTitle')) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(LL(lang, { ko: p.name_ko, en: p.name_en })) + '</h2><p class="sg-lead">' + esc(L(lang, p, 'summary')) + '</p><p class="sg-muted">' + esc(tr(lang, 'dims')) + ': ' + esc((lang === 'en' ? p.dimensions_en : p.dimensions_ko).join(' · ')) + '</p><div class="sg-chips">' + p.codes.map(function (c) { return '<button type="button" class="sg-chip" data-sg-action="search" data-sg-value="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></section>' +
-      '<section class="sg-evidence" aria-labelledby="sgEvidenceTitle"><details class="sg-evidence-details" id="sgEvidence" open><summary><h3 id="sgEvidenceTitle">' + esc(tr(lang, 'evidenceTitle')) + '</h3><span class="sg-muted">' + esc(tr(lang, 'evidenceCount', { n: 1 })) + '</span></summary><ol class="sg-evidence-list"><li class="sg-ev sg-ev-manual"><div class="sg-evidence-meta">' + esc(tr(lang, 'evidenceManual')) + ' · ' + esc(lang === 'en' ? 'Residence guide' : '외국인체류 안내매뉴얼') + ' · ' + esc(p.pdf_page) + tr(lang, 'page') + '</div><div class="sg-evidence-actions"><button type="button" class="sg-link" data-sg-action="open-page" data-sg-source="stay_manual_2026_11_02_pdf" data-sg-page="' + esc(p.pdf_page) + '">' + esc(tr(lang, 'open')) + '</button><a href="' + esc(p.file) + '#page=' + esc(p.pdf_page) + '" target="_blank" rel="noopener">' + esc(tr(lang, 'original')) + '</a></div></li></ol></details></section>';
+      '<section class="sg-evidence" aria-labelledby="sgEvidenceTitle"><details class="sg-evidence-details" id="sgEvidence" open><summary><h3 id="sgEvidenceTitle">' + esc(tr(lang, 'evidenceTitle')) + '</h3><span class="sg-muted">' + esc(tr(lang, 'evidenceCount', { n: 1 })) + '</span></summary><ol class="sg-evidence-list"><li class="sg-ev sg-ev-manual"><div class="sg-evidence-meta">' + esc(tr(lang, 'evidenceManual')) + ' · ' + esc(lang === 'en' ? 'Residence guide' : '외국인체류 안내매뉴얼') + ' · ' + esc(p.pdf_page) + tr(lang, 'page') + '</div><div class="sg-evidence-actions"><button type="button" class="sg-link" data-sg-action="open-page" data-sg-source="stay_manual_2026_12_04_pdf" data-sg-page="' + esc(p.pdf_page) + '">' + esc(tr(lang, 'open')) + '</button><a href="' + esc(p.file) + '#page=' + esc(p.pdf_page) + '" target="_blank" rel="noopener">' + esc(tr(lang, 'original')) + '</a></div></li></ol></details></section>';
   }
 
   // Source-backed examples of one document family across procedures (never a global default).
@@ -1922,7 +1922,7 @@
     var chapters = {};
     // Chapter ranges were measured on the previous editions; the corpus now
     // carries the current ones, so key the ranges by the current source ids.
-    var CURRENT_CORPUS = { stay_manual_2026_11_02_pdf: 'stay_manual_2026_12_04_pdf', visa_manual_2026_10_19_pdf: 'visa_manual_2026_11_06_pdf' };
+    var CURRENT_CORPUS = { stay_manual_2026_12_04_pdf: 'stay_manual_2026_12_04_pdf', visa_manual_2026_11_06_pdf: 'visa_manual_2026_11_06_pdf' };
     if (parent) Object.keys(bundle.chapters || {}).forEach(function (mid) { var c = bundle.chapters[mid][parent]; var src = bundle.sources[mid]; if (c && src && src.corpus_source_id) chapters[CURRENT_CORPUS[src.corpus_source_id] || src.corpus_source_id] = [c.pdf_start, c.pdf_end]; });
     var anchors = (model.evidence || []).filter(function (e) { return e.type === 'manual' && e.corpusId && e.kind !== 'fee'; }).map(function (e) { return { source: e.corpusId, page: Number(e.page) }; });
     var proc = model.procedure ? procedureMeta(bundle, model.procedure) : null;
