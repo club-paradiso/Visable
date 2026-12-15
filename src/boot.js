@@ -57,7 +57,7 @@ function localizeRegion(koName) {
     const name = (koName == null ? '' : String(koName)).trim();
     const code = normalizeLocaleCode(currentLanguage);
     if (!name) return code === 'ko' ? '전체' : (REGION_I18N['전체'][code] || 'All');
-    if (code === 'ko') return name;
+    if (code === 'ko') return name === '전남광주통합특별시' ? '광주·전남' : name;
     const entry = REGION_I18N[name];
     return (entry && entry[code]) || name;
 }

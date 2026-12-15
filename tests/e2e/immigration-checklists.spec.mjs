@@ -25,7 +25,7 @@ test('narrow mobile viewport has no page-level horizontal overflow',async({page}
   await boot(page);
   const metrics=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().width===0&&getComputedStyle(b).display!=='none').map(b=>b.id)}));
   expect(metrics.scroll).toBeLessThanOrEqual(metrics.width+2);
-  await expect(page.getByRole('heading',{name:/내 상황에 맞는 서류/})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/필요한 서류 찾기/})).toBeVisible();
 });
 test('user local drafts require evidence notes and never publish an unapproved office assertion',async({page})=>{
   await boot(page);

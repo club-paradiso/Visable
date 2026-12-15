@@ -91,3 +91,80 @@ body[data-theme="dark"] #reminderDialog :is(input, select) { color-scheme: dark;
 .modal-body { overscroll-behavior: contain; min-height: 0; }
 .fh-brand, .cs-header .cs-brand-link { min-height: 44px; display: inline-flex; align-items: center; }
 .topbar-brand-area .brand img { height: auto; display: block; flex-shrink: 0; }
+
+/* ── Tool design tokens & shared components · Consistency & Trust 2026-12-15
+   One spacing/touch/type scale for every tool surface (dialogs, finder
+   modals, standalone tool pages). Values alias the existing theme tokens so
+   the paper-and-ink identity and dark theme keep working; tools adopt these
+   names instead of inventing per-tool sizes. See
+   audits/consistency-and-trust/03-design-system.md. */
+:root {
+  --vs-space-1: 4px; --vs-space-2: 8px; --vs-space-3: 12px;
+  --vs-space-4: 16px; --vs-space-5: 24px; --vs-space-6: 32px;
+  --vs-page-gutter: 16px;
+  --vs-touch-min: 44px;
+  --vs-control-min: 48px;
+  --vs-input-font: 16px; /* below this iOS Safari auto-zooms on focus */
+  --vs-radius-sm: 10px; --vs-radius-md: 14px; --vs-radius-lg: 18px;
+  --vs-border: var(--bd2, #d8d8d2);
+  --vs-surface: var(--bg1, #fff);
+  --vs-surface-muted: var(--bg2, #f4f4f0);
+  --vs-text: var(--t1, #1c1c1a);
+  --vs-text-muted: var(--t2, #55554f);
+  --vs-accent: var(--ac, #4e5fba);
+  --vs-focus-ring: 2px solid var(--vs-accent);
+  --vs-shadow-card: 0 10px 30px rgb(0 0 0 / .06);
+}
+/* ToolDisclosure: essential line stays visible, detail expands in place.
+   Used for long 제도 안내 that must not push search below the fold and must
+   not hide 필수 주의사항. */
+.vs-tool-disclosure {
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius-md);
+  background: var(--vs-surface);
+  padding: var(--vs-space-3) var(--vs-space-4);
+  margin: var(--vs-space-3) 0;
+}
+.vs-tool-disclosure > summary {
+  min-height: var(--vs-touch-min);
+  display: flex; align-items: center; gap: var(--vs-space-2);
+  font-weight: 750; cursor: pointer; list-style: none;
+  color: var(--vs-text);
+}
+.vs-tool-disclosure > summary::-webkit-details-marker { display: none; }
+.vs-tool-disclosure > summary::after {
+  content: ''; margin-left: auto; flex: none;
+  width: 8px; height: 8px;
+  border-right: 2px solid var(--vs-text-muted);
+  border-bottom: 2px solid var(--vs-text-muted);
+  transform: rotate(45deg); transition: transform .18s ease;
+}
+.vs-tool-disclosure[open] > summary::after { transform: rotate(225deg); }
+.vs-tool-disclosure > summary:focus-visible { outline: var(--vs-focus-ring); outline-offset: 2px; border-radius: var(--vs-radius-sm); }
+.vs-tool-disclosure p { margin: var(--vs-space-2) 0 0; line-height: 1.65; color: var(--vs-text); }
+/* ToolSource: 출처·기준일 line, identical placement under every tool. */
+.vs-tool-source { font-size: .8rem; color: var(--vs-text-muted); line-height: 1.55; }
+/* ToolResultCard: height follows content; never fixed-height clipping. */
+.vs-tool-result-card { height: auto; min-height: var(--vs-control-min); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .vs-tool-disclosure > summary::after { transition: none; }
+}
+
+/* De-slop pass (2026-12-15): plain surfaces over decoration.
+   No slogan hero blocks, stat pills, or tinted callout cards on tool pages. */
+.hero { background: transparent !important; color: var(--vs-text) !important; min-height: 0 !important; padding: 8px 0 4px !important; border-radius: 0 !important; }
+.hero::after { content: none !important; }
+.hero h1 { color: var(--vs-text) !important; font-size: clamp(24px, 5vw, 32px) !important; letter-spacing: -0.02em !important; }
+.hero h1 span { color: inherit !important; }
+.hero-copy { color: var(--vs-text-muted) !important; }
+.hero-meta { margin-top: 12px !important; gap: 6px 14px !important; }
+.meta-badge { background: none !important; border: 0 !important; padding: 0 !important; color: var(--vs-text-muted) !important; border-radius: 0 !important; }
+.meta-badge strong { color: var(--vs-text) !important; }
+.e7-h1 em, .fh-h1 em { background: none !important; font-style: normal; }
+.trust span::before { content: none !important; }
+body .hero h1#page-title, body .hero .hero-copy, body .hero .meta-badge, body .hero .meta-badge strong { color: var(--vs-text) !important; }
+body .hero .hero-copy, body .hero .meta-badge { color: var(--vs-text-muted) !important; }
+body .hero p#hero-copy, body .hero .hero-meta .meta-badge, body .hero .hero-meta .meta-badge strong { color: var(--vs-text-muted) !important; }
+body .hero div.hero-meta span.meta-badge, body .hero div.hero-meta span.meta-badge strong { color: var(--vs-text-muted) !important; }
+:root[data-vt][data-vt-page="immigration-checklists"] .hero :is(strong, span, em, b, i, p, h1, h2) { color: var(--vs-text) !important; }
+:root[data-vt][data-vt-page="immigration-checklists"] .hero :is(p, span) { color: var(--vs-text-muted) !important; }

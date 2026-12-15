@@ -83,7 +83,6 @@ has('id="jcChecklist"', 'guided checklist container missing');
 // Visual refinement must remain compatible with the existing functional markup.
 // Result progress is an announcement, NOT a new mandatory step or code verdict.
 has('id="jcChoiceProgress"', 'selection progress indicator missing');
-has('class="jc2-lead-index"', 'search-stage visual hierarchy missing');
 has('class="jc2-result-index"', 'result-stage visual hierarchy missing');
 has('assets/css/jobcode-refinement.css', 'scoped UI polish stylesheet not loaded');
 hasJs('progress.classList.toggle', 'selection progress not updated by the existing summary renderer');
@@ -95,10 +94,9 @@ ok(polish.includes('@media (prefers-reduced-motion: reduce)'),
   'reduced-motion support missing from finder polish');
 // Editorial redesign: desktop split composer, visually distinct comparison,
  // and a compact single-column/mobile flow. Keep classification and safety data.
-has('class="jc2-hero-rule"', 'editorial taxonomy index missing');
 has('class="jc2-pane-ordinal" aria-hidden="true">A</span>', 'occupation comparison index missing');
 has('class="jc2-pane-ordinal" aria-hidden="true">B</span>', 'industry comparison index missing');
-has('jobcode-refinement.css?v=20261105-ux3', 'one-screen usability stylesheet cache version missing');
+has('jobcode-refinement.css?v=20261215-ct2', 'one-screen usability stylesheet cache version missing');
 ok(polish.includes('grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr)'),
   'large-screen ask view must give the editor and search distinct columns');
 ok(polish.includes('.jc2[data-jc-step="ask"] > :not(.jc2-hero):not(.jc2-searchpanel)'),
@@ -143,7 +141,7 @@ has('data-jc-filter="industry"', 'filter: industry missing');
 ['전체', '직종만', '업종만'].forEach(t => has(`>${t}<`, `filter label ${t} missing`));
 // Keep the initial search focused: examples appear only as contextual weak-result help.
 ok(!/id="jcExamplesLabel"|id="jcChips"|data-jc-chip=/.test(html), 'default-view example prompts must be absent');
-ok(ko.jobCodePlaceholder === '직종명, 업종명 또는 하는 일을 검색하세요', 'KO search placeholder should guide without a sample list');
+ok(ko.jobCodePlaceholder === '하는 일을 적어보세요 (예: 식당 청소)', 'KO search placeholder should guide without a sample list');
 // separate panes + badges
 has('data-pane="occupation"', 'occupation pane missing');
 has('data-pane="industry"', 'industry pane missing');

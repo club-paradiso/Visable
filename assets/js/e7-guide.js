@@ -25,7 +25,7 @@
     ko: {},
     en: {
       skip: 'Skip to content', language: 'Language', allTools: 'All tools', search: 'Visa search', forms: 'Form helper',
-      heroTitle: 'Pick the job,<br>see the <em>E-7 rules</em>.', heroText: 'Choose an occupation to see the worker requirements, employer requirements, hiring caps and documents in one place — then print a checklist.',
+      heroTitle: 'E-7 employment visa guide', heroText: 'Worker requirements, employer requirements, hiring caps and documents for each occupation. You can also print a checklist.',
       trust1: '91 occupations + E-7-4', trust2: 'Your answers are calculated in this browser only. Nothing is sent or stored.', trust3: 'No account',
       tabOcc: 'Find occupation', tabForeigner: 'Worker check', tabCompany: 'Employer check', tabE74: 'Skilled worker E-7-4', tabCalc: 'Hiring cap', tabCheck: 'Checklist', tabHelp: 'FAQ & info',
       loading: 'Loading…', footerTitle: 'E-7 employment visa guide', footerDisclaimer: 'Results are for reference only. The immigration office decides every application. Help: Immigration Contact Center ☎1345.',
@@ -47,7 +47,7 @@
     },
     zh: {
       skip: '跳到正文', language: '语言', allTools: '全部工具', search: '签证查询', forms: '表格填写助手',
-      heroTitle: '选择职业，<br>即可查看<em>E-7要求</em>。', heroText: '选择职业后，可一次查看外国人要求、企业要求、可雇用人数和所需材料，并打印准备清单。',
+      heroTitle: 'E-7 就业签证指南', heroText: '按职业查看外国人要求、企业要求、可雇用人数和所需材料，也可以打印准备清单。',
       trust1: '91个职业 + E-7-4', trust2: '输入内容只在本浏览器中计算，不会发送或保存。', trust3: '无需登录',
       tabOcc: '查找职业', tabForeigner: '外国人自查', tabCompany: '企业自查', tabE74: '熟练技能人员 E-7-4', tabCalc: '可雇用人数', tabCheck: '清单', tabHelp: '常见问题·信息',
       loading: '正在加载…', footerTitle: 'E-7 就业签证指南', footerDisclaimer: '结果仅供参考，最终是否许可由出入境·外国人机关审查决定。咨询：外国人综合服务中心 ☎1345。',
@@ -153,12 +153,37 @@
     </div>`;
   }
   const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
+  /* Everyday words people type that are not occupation names. Expansion only
+     adds candidates; ranking below still puts exact name matches first. */
+  const OCC_SYNONYMS = { '요리사': '조리사', '개발자': '소프트웨어 개발자', '프로그래머': '소프트웨어 개발자', '코더': '소프트웨어 개발자', '디자이너': '디자인', '간호사': '간호', '선생님': '교사', '통역': '통역', '번역': '번역' };
+  function occScore(o, q) {
+    const name = String(o.name || '').toLowerCase();
+    const code = String(o.code || '').toLowerCase();
+    if (name === q) return 100;
+    if (code === q) return 98;
+    if (name.startsWith(q)) return 92;
+    if (name.includes(q)) return 84;
+    if (code.startsWith(q)) return 80;
+    const syn = OCC_SYNONYMS[q];
+    if (syn && name.includes(syn.toLowerCase())) return 72;
+    if (String(o.examples || '').toLowerCase().includes(q)) return 44;
+    if (syn && String(o.examples || '').toLowerCase().includes(syn.toLowerCase())) return 36;
+    if (String(o.desc || '').toLowerCase().includes(q)) return 24;
+    return 0;
+  }
   function filterList(key, q, group) {
     const list = $(`[data-list="${key}"]`); if (!list) return;
     q = (q || '').trim().toLowerCase();
     if (!q && !group) { list.innerHTML = ''; return; }
-    const found = DATA.ALL_OCC.filter((o) => (group ? o.group === group : true) && (!q || [o.name, o.code, o.examples, o.desc].some((s) => String(s || '').toLowerCase().includes(q))));
-    list.innerHTML = `<div class="count">${found.length}${LANG === 'ko' ? '개' : ' ' + t('results')}</div>` + (found.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}">${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span></button>`).join('') || `<p class="muted small">${esc(t('noResults'))}</p>`);
+    /* Ranked: exact name/code, then name prefix/partial, synonym, example
+       jobs, description. Before this, '개발자' listed 컴퓨터 하드웨어 기술자
+       first because its description mentions 개발자. Ties keep data order. */
+    const found = DATA.ALL_OCC
+      .map((o, i) => ({ o, i, score: q ? occScore(o, q) : 1 }))
+      .filter((x) => (group ? x.o.group === group : true) && x.score > 0)
+      .sort((a, b) => b.score - a.score || a.i - b.i)
+      .map((x) => x.o);
+    list.innerHTML = `<div class="count">${found.length}${LANG === 'ko' ? '개' : ' ' + t('results')}</div>` + (found.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}"><span class="occ-name">${esc(o.name)}</span><span class="occ-meta">${tag(o.group)}<span>코드 ${esc(o.code)} · ${esc(o.sub)}</span></span></button>`).join('') || `<p class="muted small">${esc(t('noResults'))}</p>`);
   }
   function setPick(key, code) {
     const o = code ? occBy(code) : null;

@@ -3,7 +3,7 @@
  * Registered-agent finder and designated-hospital finder (Phase 3, moved verbatim from
  * index.html lines 25572-25775 and 25574-25773).
  * On first open, fetch data/agent_registry_2026-04-30.json and
- * data/designated_medical_institutions_2026_11_02.json with cache:'no-cache', use the inline globals
+ * data/designated_medical_institutions_2026_11_30.json with cache:'no-cache', use the inline globals
  * tx(), localizeRegion() and the paradiso-language-applied event, and expose window.updateAgentFinderLanguage /
  * window.updateMedFinderLanguage for applyLanguage() (compatibility surface, ADR-009).
  * Opening a finder is the only trigger for the first request. Reopening a loaded
@@ -19,6 +19,24 @@
 const MERGED_REGION = '전남광주통합특별시';
 const MERGED_MEMBERS = ['광주광역시', '전라남도', '광주', '전남', '전남광주', MERGED_REGION];
 function regionKey(name) { const n = String(name == null ? '' : name).trim(); return MERGED_MEMBERS.indexOf(n) >= 0 ? MERGED_REGION : n; }
+/* Compound everyday queries ("전남 목포 건강검진", "광주 병원", "경기도 광주시"):
+   every token must match; a token that names a region matches that region
+   (광주/전남 keep their old 관할 scope, 전남광주 means the whole merged
+   region), category words are
+   ignored, and 광주시 stays a city token so 경기도 광주시 never resolves to
+   the merged region. */
+const REGION_ALIASES = { '서울': '서울', '서울특별시': '서울', '부산': '부산', '부산광역시': '부산', '대구': '대구', '대구광역시': '대구', '인천': '인천', '인천광역시': '인천', '대전': '대전', '대전광역시': '대전', '울산': '울산', '울산광역시': '울산', '세종': '세종', '세종특별자치시': '세종', '경기': '경기', '경기도': '경기', '강원': '강원', '강원특별자치도': '강원', '충북': '충북', '충청북도': '충북', '충남': '충남', '충청남도': '충남', '전북': '전북', '전북특별자치도': '전북', '경북': '경북', '경상북도': '경북', '경남': '경남', '경상남도': '경남', '제주': '제주', '제주특별자치도': '제주', '광주': '광주', '광주광역시': '광주', '전남': '전남', '전라남도': '전남', '전남광주': MERGED_REGION, '전남광주통합특별시': MERGED_REGION, '광주특별시': MERGED_REGION };
+const QUERY_STOPWORDS = new Set(['병원', '건강검진', '의료기관', '검진', 'hospital', 'clinic', 'medical']);
+function tokenMatch(query, regionName, haystack) {
+  const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter((t) => t && !QUERY_STOPWORDS.has(t));
+  if (!tokens.length) return true;
+  const hay = String(haystack || '').toLowerCase();
+  return tokens.every((token) => {
+    const region = REGION_ALIASES[token];
+    if (region) { const rn = REGION_ALIASES[String(regionName || '').trim()] || String(regionName || '').trim(); return region === MERGED_REGION ? regionKey(regionName) === MERGED_REGION : rn === region; }
+    return hay.indexOf(token) !== -1;
+  });
+}
 (function initAgentFinder() {
   const root = document.getElementById('agentFinder');
   if (!root) return;
@@ -134,8 +152,8 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       if (region && regionKey(a.region1 || a.province) !== regionKey(region)) return false;
       if (selectedJejuCity && (a.region2 || a.city_or_district) !== selectedJejuCity) return false;
       if (!kw) return true;
-      const hay = (a.normalized_search_text || ((a.name || '') + ' ' + (a.address || '') + ' ' + (a.phone || '') + ' ' + (a.display_phone || '') + ' ' + (a.region1 || '') + ' ' + (a.region2 || ''))).toLowerCase();
-      return hay.indexOf(kw) !== -1;
+      const hay = (a.normalized_search_text || ((a.name || '') + ' ' + (a.address || '') + ' ' + (a.phone || '') + ' ' + (a.display_phone || '') + ' ' + (a.region1 || '') + ' ' + (a.region2 || '')));
+      return tokenMatch(kw, a.region1 || a.province, hay);
     });
     visibleCount = PAGE_SIZE;
     renderSlice();
@@ -347,15 +365,11 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
       return;
     }
     promptEl.hidden = true;
-    const regionSet = new Set((dataset.regions || []).map(regionKey));
-    const kwRaw = (keywordIn.value || '').trim();
-    const kwIsRegion = kwRaw.length > 0 && regionSet.has(regionKey(kwRaw));
     filteredInstitutions = dataset.institutions.filter(function (inst) {
       if (activeRegion && regionKey(inst.region) !== regionKey(activeRegion)) return false;
-      if (kwIsRegion) return regionKey(inst.region) === regionKey(kwRaw);
       if (kw.length < 2) return true;
-      const hay = ((inst.institution_name || '') + ' ' + (inst.address || '') + ' ' + (inst.region || '') + ' ' + (inst.phone || '')).toLowerCase();
-      return hay.indexOf(kw) !== -1;
+      const hay = (inst.institution_name || '') + ' ' + (inst.address || '') + ' ' + (inst.region || '') + ' ' + (inst.phone || '');
+      return tokenMatch(kw, inst.region, hay);
     });
     visibleCount = PAGE_SIZE;
     renderSlice();
@@ -420,7 +434,7 @@ function regionKey(name) { const n = String(name == null ? '' : name).trim(); re
     loadingEl.hidden = false;
     promptEl.hidden = true;
     errorEl.hidden = true;
-    Visable.data.fetchJsonWithTimeout('data/designated_medical_institutions_2026_11_02.json', 20000, { cache: 'no-cache' })
+    Visable.data.fetchJsonWithTimeout('data/designated_medical_institutions_2026_11_30.json', 20000, { cache: 'no-cache' })
       .then(function (json) {
         if (!Array.isArray(json?.regions) || !Array.isArray(json?.institutions) || !json.institutions.length) {
           throw new Error('Invalid directory');

@@ -1654,11 +1654,13 @@ function updateLanguage(locale) {
 
   var pageTitle = $('page-title');
   if (pageTitle) {
-    pageTitle.innerHTML = t('pageTitleMain', null, '내 상황에 맞는 서류,') + '<br><span>' + t('pageTitleSub', null, '필요한 것부터 쉽고 확실하게.') + '</span>';
+    var titleMain = t('pageTitleMain', null, '필요한 서류 찾기');
+    var titleSub = loc === 'ko' ? '' : t('pageTitleSub', null, '');
+    pageTitle.innerHTML = titleSub ? titleMain + '<br><span>' + titleSub + '</span>' : titleMain;
   }
 
   var heroCopy = $('hero-copy');
-  if (heroCopy) heroCopy.textContent = t('heroCopy', null, '체류자격과 신청 업무를 선택하면 필요한 준비사항을 확인할 수 있어요. 같은 자격이어도 신청 상황에 따라 서류가 달라질 수 있습니다.');
+  if (heroCopy) heroCopy.textContent = t('heroCopy', null, '체류자격과 신청 업무를 선택하면 필요한 서류를 확인할 수 있습니다. 같은 체류자격이라도 신청 상황에 따라 서류가 달라질 수 있습니다.');
 
   var metaCases = $('hero-meta-cases');
   if (metaCases && metaCases.parentElement) {
@@ -1673,7 +1675,7 @@ function updateLanguage(locale) {
 
   // Stepper Header & Items
   var guidedSecTitle = $('guided-sec-title');
-  if (guidedSecTitle) guidedSecTitle.textContent = t('guidedDiscoveryTitle', null, '맞춤 서류 단계별 찾기');
+  if (guidedSecTitle) guidedSecTitle.textContent = t('guidedDiscoveryTitle', null, '단계별로 찾기');
 
   var step1Label = document.querySelector('#stepper-btn-1 .step-label');
   if (step1Label) step1Label.textContent = t('stepperStep1', null, '업무 선택');

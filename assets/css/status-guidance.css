@@ -12,7 +12,7 @@
 .sg a { color: var(--cs-green); text-decoration: underline; text-underline-offset: 4px; }
 .sg-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .sg-muted { color: var(--cs-muted); font-size: 14px; line-height: 1.6; }
-.sg-warn { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--cs-ink); background: var(--cs-soft); border-left: 3px solid var(--cs-green); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0 0; }
+.sg-warn { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--cs-ink); background: var(--cs-soft); border: 1px solid var(--cs-green); padding: 10px 14px; border-radius: 6px; margin: 12px 0 0; }
 .sg-kicker { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cs-green); margin-bottom: 6px; }
 .sg-code { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .sg-name { font-weight: 500; color: var(--cs-muted); }
@@ -150,7 +150,7 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-need-status .sg-lead { max-width: 760px; word-break: keep-all; }
 
 /* Quick Answer (Waymaker) — one restrained block, no card-in-card */
-.sg-quick { margin: 22px 0 0; padding: 20px 22px 16px; border: 1px solid var(--cs-line); border-left: 3px solid var(--cs-green); border-radius: 0 10px 10px 0; background: var(--cs-bg); }
+.sg-quick { margin: 22px 0 0; padding: 20px 22px 16px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-bg); }
 .sg-quick-brand { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-green); }
 .sg-quick-brand .sg-state { text-transform: none; letter-spacing: 0; }
 .sg-quick-title { font-size: 20px; line-height: 1.35; margin-top: 8px; letter-spacing: -.02em; }
@@ -229,7 +229,7 @@ body[data-theme="dark"] .sg-layer-unverified_user_report, body[data-theme="dark"
 .civic-refresh.searched .us-sbar-note { color: var(--cs-muted); font-size: 12px; font-weight: 400; }
 
 @media (max-width: 680px) {
-  .sg-quick { padding: 16px 14px 14px; margin-top: 16px; border-radius: 0 8px 8px 0; }
+  .sg-quick { padding: 16px 14px 14px; margin-top: 16px; border-radius: 8px; }
   .sg-quick-title { font-size: 18px; }
   .sg-quick-summary { font-size: 15px; }
   .sg-quick-grid { grid-template-columns: 1fr 1fr; gap: 10px 16px; }
@@ -350,7 +350,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-evidence-details > summary::after { mar
 .sg-local-details[open] > summary::after { transform: rotate(225deg); }
 
 /* I · Waymaker resolver (only when the answer needs more context) */
-.sg-wm { margin-top: 26px; padding: 16px 18px; border-left: 3px solid var(--cs-green); background: var(--cs-row); border-radius: 0 8px 8px 0; }
+.sg-wm { margin-top: 26px; padding: 16px 18px; border: 1px solid var(--cs-green); background: var(--cs-row); border-radius: 8px; }
 .sg-wm-title { font-weight: 700; font-size: 16px; }
 .sg-wm-body { font-size: 14px; color: var(--cs-muted); margin: 4px 0 10px; word-break: keep-all; }
 .sg-wm .sg-btn { display: inline-flex; align-items: center; text-decoration: none; }
@@ -464,7 +464,7 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg-source-preview { margin-top: 18px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); max-width: 680px; color: inherit; }
 .sg-source-preview .sg-preview-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: inherit; }
 .sg-source-preview .sg-preview-note { margin: 0 0 10px; font-size: 13px; color: inherit; opacity: .78; }
-.sg-source-excerpt { margin: 0 0 8px; padding: 10px 14px; border-inline-start: 3px solid color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.sg-source-excerpt { margin: 0 0 8px; padding: 10px 14px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; border-radius: 8px; font-size: 14px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .sg-source-excerpt p { margin: 0; color: inherit; }
 .sg-chip-legend { margin: 10px 0 0; font-size: 13px; }
 
