@@ -42,7 +42,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import re
 from typing import Any, Dict, List, Optional
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .grounding_config import GroundingConfig, load_grounding_config
 from . import law_tools as lt
@@ -76,33 +76,65 @@ PUBLIC_STATUSES = ("available", "temporarily_unavailable", "unavailable", "not_r
 _PRECEDENT_FAMILIES = frozenset(SOURCE_FAMILY_LIST_TARGETS)
 
 
+def _public_precedent_link(source_id: Any) -> str:
+    """Build a browser-facing link, not the authenticated DRF request URL."""
+    ident = str(source_id or "").strip()
+    if not re.fullmatch(r"[0-9]{1,80}", ident):
+        return ""
+    return f"https://www.law.go.kr/precInfoP.do?precSeq={ident}"
+
+
 def normalize_law_go_kr_url(value: Any) -> str:
-    """Return a safe absolute official URL, or ``""`` for anything else."""
+    """Return a safe official URL; convert legacy precedent DRF links."""
     raw = str(value or "").strip()
     if not raw or any(ord(ch) < 32 or ord(ch) == 127 for ch in raw):
         return ""
     if raw.startswith("//"):
         return ""
-    if raw.startswith("/"):
+    try:
+        if raw.startswith("/"):
+            relative = urlsplit(raw)
+            if relative.scheme or relative.netloc or unquote(relative.path) != "/DRF/lawService.do":
+                return ""
+            raw = "https://www.law.go.kr" + raw
         parsed = urlsplit(raw)
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+            return ""
+        host = parsed.hostname.lower().rstrip(".")
+        if not (host == "law.go.kr" or host.endswith(".law.go.kr")):
+            return ""
+        if parsed.username or parsed.password:
+            return ""
         decoded_path = unquote(parsed.path or "")
-        if parsed.scheme or parsed.netloc or not decoded_path.startswith("/DRF/lawService.do"):
+        if ".." in decoded_path.split("/"):
             return ""
-        if decoded_path != "/DRF/lawService.do" or ".." in decoded_path.split("/"):
-            return ""
-        return "https://www.law.go.kr" + raw
-    parsed = urlsplit(raw)
-    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
-        return ""
-    host = parsed.hostname.lower().rstrip(".")
-    if not (host == "law.go.kr" or host.endswith(".law.go.kr")):
-        return ""
-    if parsed.username or parsed.password:
-        return ""
-    decoded_path = unquote(parsed.path or "")
-    if ".." in decoded_path.split("/"):
+        if decoded_path == "/DRF/lawService.do":
+            params = parse_qs(parsed.query, keep_blank_values=True)
+            targets = params.get("target", [])
+            if any(t.lower() == "prec" for t in targets):
+                ids = params.get("ID", [])
+                return _public_precedent_link(ids[0]) if targets == ["prec"] and len(ids) == 1 else ""
+    except ValueError:
         return ""
     return raw
+
+
+def precedent_display_url(value: Any, source_id: Any = "") -> str:
+    """Use the official serial for citations, never an authenticated endpoint.
+
+    If a record has no serial, accept only a recognized official precedent
+    detail link containing a single numeric serial. Never guess from case numbers.
+    """
+    if str(source_id or "").strip():
+        return _public_precedent_link(source_id)
+    safe = normalize_law_go_kr_url(value)
+    if not safe:
+        return ""
+    parsed = urlsplit(safe)
+    if unquote(parsed.path) not in {"/precInfoP.do", "/LSW/precInfoP.do", "/LSW/precInfoR.do"}:
+        return ""
+    ids = parse_qs(parsed.query, keep_blank_values=True).get("precSeq", [])
+    return _public_precedent_link(ids[0]) if len(ids) == 1 else ""
 
 
 def _precedent_identity(item: Dict[str, Any]) -> tuple:
@@ -340,7 +372,11 @@ def build_source_family_evidence_item(
         "serialNumber": _clean(serial_number, limit=80),
         "decisionDate": _clean(decision_date, limit=40),
         "courtOrAgency": _clean(court_or_agency, limit=120),
-        "url": normalize_law_go_kr_url(lt._sanitize_url(url)) if url else "",
+        "url": (
+            precedent_display_url(url, serial_number)
+            if source_family == "precedent" and result_kind in {"list_result", "body_result"}
+            else normalize_law_go_kr_url(lt._sanitize_url(url)) if url else ""
+        ),
         "snippet": _clean(snippet, limit=700),
         "holdingSummary": _clean(holding_summary, limit=700),
         "retrievedAt": _now_iso(),
