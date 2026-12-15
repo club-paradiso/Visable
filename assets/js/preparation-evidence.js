@@ -13,10 +13,10 @@ var VisableEvidence = (() => {
  * reader:{date:string,id:string,state:string}, pending:PendingNotice[], pages:Record<string,number[]>, rows:Record<string,EvidenceRow[]>}} */
 // BEGIN PINNED EVIDENCE
 const data = {
-  "edition": "2026-11-02",
-  "reviewedAt": "2026-11-03",
-  "source": "stay_manual_2026_11_02_pdf",
-  "pdf": "docs/source-manuals/2026-11-02/stay_manual_261102.pdf",
+  "edition": "2026-12-04",
+  "reviewedAt": "2026-12-16",
+  "source": "stay_manual_2026_12_04_pdf",
+  "pdf": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
   "scopes": {
     "D-2": [
       "D-2",
@@ -114,91 +114,91 @@ const data = {
       34
     ],
     "F-3.extension": [
-      433
+      431
     ],
     "F-3.registration": [
-      433
+      431
     ],
     "E-7.extension": [
-      228
+      227
     ],
     "E-7.registration": [
-      230
+      229
     ]
   },
   "rows": {
     "D-2.extension": [
-      {"id": "extension.app_form", "label": ["신청서", "Application form"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "7238d7d555a6"},
-      {"id": "extension.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "b3bceae4e12c"},
-      {"id": "extension.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "2201e1c7ac59"},
-      {"id": "extension.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "fc1df1ba4bad"},
-      {"id": "extension.course_completion_cert", "label": ["수료증명서, 지도교수 및 유학담당자 확인서", "Course completion certificate; adviser and international-office confirmation"], "kind": "conditional", "condition": ["수료 관련 서류가 현재 학업 단계에 어떻게 적용되는지 학교에 확인하세요.", "Ask your school how the listed completion documents apply to your stage of study."], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "06653b008a83"},
-      {"id": "extension.academic_progress_proof", "label": ["학업을 정상적으로 수행하고 있음을 입증하는 서류(재학증명서, 성적증명서, 출석확인서 등)", "Proof of normal academic progress (enrollment, transcript, attendance)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "a39cc9097ac9"},
-      {"id": "extension.finance_proof", "label": ["재정입증 서류", "Proof of finances"], "kind": "conditional", "condition": ["대학 인증, 성적, 국적에 따라 생략 가능 여부를 확인하세요. 43쪽의 제외 대상도 확인하세요.", "Check university accreditation, grades and nationality, including exclusions on p. 43, before omitting proof."], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "2711b1aec637"},
-      {"id": "extension.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "7a1f833ca61c"}
+      {"id": "extension.app_form", "label": ["신청서", "Application form"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "7238d7d555a6"},
+      {"id": "extension.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "b3bceae4e12c"},
+      {"id": "extension.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "2201e1c7ac59"},
+      {"id": "extension.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "fc1df1ba4bad"},
+      {"id": "extension.course_completion_cert", "label": ["수료증명서, 지도교수 및 유학담당자 확인서", "Course completion certificate; adviser and international-office confirmation"], "kind": "conditional", "condition": ["수료 관련 서류가 현재 학업 단계에 어떻게 적용되는지 학교에 확인하세요.", "Ask your school how the listed completion documents apply to your stage of study."], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "06653b008a83"},
+      {"id": "extension.academic_progress_proof", "label": ["학업을 정상적으로 수행하고 있음을 입증하는 서류(재학증명서, 성적증명서, 출석확인서 등)", "Proof of normal academic progress (enrollment, transcript, attendance)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "a39cc9097ac9"},
+      {"id": "extension.finance_proof", "label": ["재정입증 서류", "Proof of finances"], "kind": "conditional", "condition": ["대학 인증, 성적, 국적에 따라 생략 가능 여부를 확인하세요. 43쪽의 제외 대상도 확인하세요.", "Check university accreditation, grades and nationality, including exclusions on p. 43, before omitting proof."], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "2711b1aec637"},
+      {"id": "extension.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "7a1f833ca61c"}
     ],
     "D-2.registration": [
-      {"id": "registration.app_form", "label": ["신청서", "Application form"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "71e92f29f749"},
-      {"id": "registration.passport_and_copy", "label": ["여권 및 사본 1부", "Passport and one copy"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "e11af003e294"},
-      {"id": "registration.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "11ecd18d36be"},
-      {"id": "registration.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "7a894d973863"},
-      {"id": "registration.enrollment_or_research_cert", "label": ["재학(연구생)증명서", "Enrollment (research student) certificate"], "kind": "conditional", "condition": ["대학 인증과 개별·단체 접수 방식에 따라 45쪽의 대체서류를 확인하세요.", "Check p. 45 for substitutions by accreditation and individual or group filing."], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "a6f50d6224e7"},
-      {"id": "registration.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "89011312c173"}
+      {"id": "registration.app_form", "label": ["신청서", "Application form"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "71e92f29f749"},
+      {"id": "registration.passport_and_copy", "label": ["여권 및 사본 1부", "Passport and one copy"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "e11af003e294"},
+      {"id": "registration.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "11ecd18d36be"},
+      {"id": "registration.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "7a894d973863"},
+      {"id": "registration.enrollment_or_research_cert", "label": ["재학(연구생)증명서", "Enrollment (research student) certificate"], "kind": "conditional", "condition": ["대학 인증과 개별·단체 접수 방식에 따라 45쪽의 대체서류를 확인하세요.", "Check p. 45 for substitutions by accreditation and individual or group filing."], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "a6f50d6224e7"},
+      {"id": "registration.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "89011312c173"}
     ],
     "D-1.extension": [
-      {"id": "extension.d-1.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "b497cb292625"},
-      {"id": "extension.d-1.passport_original", "label": ["여권 원본", "Passport (original)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "e9577187f126"},
-      {"id": "extension.d-1.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "f88af121f732"},
-      {"id": "extension.d-1.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "344bcf21a77f"},
-      {"id": "extension.d-1.training_schedule", "label": ["연수기관이 작성한 연수일정표", "Training schedule prepared by the institution"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "b24b4dc3aa52"},
-      {"id": "extension.d-1.culture_org_proof", "label": ["사업자등록증 등 문화예술단체 입증서류", "Business registration or other proof of the arts organization"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "901b74c64bc7"},
-      {"id": "extension.d-1.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "c6cb6a438b1a"},
-      {"id": "extension.d-1.training_cert", "label": ["연수증명서", "Training certificate"], "kind": "conditional", "condition": ["추가서류로 표시됩니다. 제출 대상인지 관할 관서에 확인하세요.", "Listed as additional. Check with the immigration office whether it applies."], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "ece4587a51af"}
+      {"id": "extension.d-1.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "b497cb292625"},
+      {"id": "extension.d-1.passport_original", "label": ["여권 원본", "Passport (original)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "e9577187f126"},
+      {"id": "extension.d-1.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "f88af121f732"},
+      {"id": "extension.d-1.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "344bcf21a77f"},
+      {"id": "extension.d-1.training_schedule", "label": ["연수기관이 작성한 연수일정표", "Training schedule prepared by the institution"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "b24b4dc3aa52"},
+      {"id": "extension.d-1.culture_org_proof", "label": ["사업자등록증 등 문화예술단체 입증서류", "Business registration or other proof of the arts organization"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "901b74c64bc7"},
+      {"id": "extension.d-1.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "c6cb6a438b1a"},
+      {"id": "extension.d-1.training_cert", "label": ["연수증명서", "Training certificate"], "kind": "conditional", "condition": ["추가서류로 표시됩니다. 제출 대상인지 관할 관서에 확인하세요.", "Listed as additional. Check with the immigration office whether it applies."], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "ece4587a51af"}
     ],
     "D-1.registration": [
-      {"id": "registration.d-1.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "89cee2e6b59e"},
-      {"id": "registration.d-1.passport_original", "label": ["여권 원본", "Passport (original)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "39d84d2e10e9"},
-      {"id": "registration.d-1.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "fa5deed2d8db"},
-      {"id": "registration.d-1.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "8304d14b636e"},
-      {"id": "registration.d-1.culture_org_proof", "label": ["사업자등록증 등 문화예술단체 입증서류", "Business registration or other proof of the arts organization"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "99d5483287b2"},
-      {"id": "registration.d-1.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "09ddad8b19ea"}
+      {"id": "registration.d-1.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "89cee2e6b59e"},
+      {"id": "registration.d-1.passport_original", "label": ["여권 원본", "Passport (original)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "39d84d2e10e9"},
+      {"id": "registration.d-1.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "fa5deed2d8db"},
+      {"id": "registration.d-1.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "8304d14b636e"},
+      {"id": "registration.d-1.culture_org_proof", "label": ["사업자등록증 등 문화예술단체 입증서류", "Business registration or other proof of the arts organization"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "99d5483287b2"},
+      {"id": "registration.d-1.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "09ddad8b19ea"}
     ],
     "F-3.extension": [
-      {"id": "extension.f-3.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "d4ce5331ed92"},
-      {"id": "extension.f-3.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "3c73495b8eb3"},
-      {"id": "extension.f-3.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "a2fc105fa779"},
-      {"id": "extension.f-3.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "781e5113be31"},
-      {"id": "extension.f-3.residence_proof_f3", "label": ["체류지 입증서류(임대차계약서, 부동산 등기부등본, 전세계약서, 매매계약서 등 및 숙소제공 확인서)", "Proof of residence (lease, property register, jeonse/sale contract, accommodation confirmation)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "e61ef22ee2d4"},
-      {"id": "extension.f-3.spouse_or_parent_arc", "label": ["배우자 또는 부모의 외국인등록증", "Spouse's or parent's residence card"], "kind": "conditional", "condition": ["추가서류로 표시됩니다. 제출 대상인지 관할 관서에 확인하세요.", "Listed as additional. Check with the immigration office whether it applies."], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "9126f42bf6a0"}
+      {"id": "extension.f-3.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "d4ce5331ed92"},
+      {"id": "extension.f-3.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "3c73495b8eb3"},
+      {"id": "extension.f-3.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "a2fc105fa779"},
+      {"id": "extension.f-3.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "781e5113be31"},
+      {"id": "extension.f-3.residence_proof_f3", "label": ["체류지 입증서류(임대차계약서, 부동산 등기부등본, 전세계약서, 매매계약서 등 및 숙소제공 확인서)", "Proof of residence (lease, property register, jeonse/sale contract, accommodation confirmation)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "e61ef22ee2d4"},
+      {"id": "extension.f-3.spouse_or_parent_arc", "label": ["배우자 또는 부모의 외국인등록증", "Spouse's or parent's residence card"], "kind": "conditional", "condition": ["추가서류로 표시됩니다. 제출 대상인지 관할 관서에 확인하세요.", "Listed as additional. Check with the immigration office whether it applies."], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "9126f42bf6a0"}
     ],
     "F-3.registration": [
-      {"id": "registration.f-3.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "07c1abd56906"},
-      {"id": "registration.f-3.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "1f2f3a17deb4"},
-      {"id": "registration.f-3.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "9c622b31dea9"},
-      {"id": "registration.f-3.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "98529c91b911"},
-      {"id": "registration.f-3.family_relation_f3_reg", "label": ["가족관계 입증서류(연장 등 추가 체류허가가 필요한 경우에만 제출, 공적확인 불요, 사본 제출 가능)", "Proof of family relationship (only when a further permit such as an extension is needed; no legalisation; copies accepted)"], "kind": "conditional", "condition": ["연장 등 추가 체류허가가 필요한 경우", "Only when a further permit such as an extension is needed"], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "bf81325db36b"},
-      {"id": "registration.f-3.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "fecc45671393"}
+      {"id": "registration.f-3.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "07c1abd56906"},
+      {"id": "registration.f-3.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "1f2f3a17deb4"},
+      {"id": "registration.f-3.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "9c622b31dea9"},
+      {"id": "registration.f-3.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "98529c91b911"},
+      {"id": "registration.f-3.family_relation_f3_reg", "label": ["가족관계 입증서류(연장 등 추가 체류허가가 필요한 경우에만 제출, 공적확인 불요, 사본 제출 가능)", "Proof of family relationship (only when a further permit such as an extension is needed; no legalisation; copies accepted)"], "kind": "conditional", "condition": ["연장 등 추가 체류허가가 필요한 경우", "Only when a further permit such as an extension is needed"], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "bf81325db36b"},
+      {"id": "registration.f-3.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "fecc45671393"}
     ],
     "E-7.extension": [
-      {"id": "extension.e-7.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "02cbd481ecb8"},
-      {"id": "extension.e-7.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "700875d295e1"},
-      {"id": "extension.e-7.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "33b4a2a1602b"},
-      {"id": "extension.e-7.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "95e1fbf329f0"},
-      {"id": "extension.e-7.employment_contract", "label": ["고용계약서", "Employment contract"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "08a5e67bd60c"},
-      {"id": "extension.e-7.income_cert", "label": ["개인 소득금액 증명(소득금액증명원 또는 근로소득원천징수부)", "Personal income certificate (tax office certificate or withholding ledger)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "bc8c3c7d89d0"},
-      {"id": "extension.e-7.business_reg_or_corp", "label": ["사업자등록증 사본 또는 법인등기부등본", "Business registration copy or corporate register"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "0dfe6c29f25b"},
-      {"id": "extension.e-7.guarantor_original_occupations", "label": ["신원보증서 원본", "Letter of guarantee (original)"], "kind": "conditional", "condition": ["매뉴얼 228쪽 ⑤에 열거된 직종에 한합니다. 세부 직종과 코드를 확인하세요.", "Only for occupations listed under ⑤ on p. 228. Check the job description and code."], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "74eb24363b36"},
-      {"id": "extension.e-7.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "2888f13d7c31"},
-      {"id": "extension.e-7.employer_tax_certs", "label": ["고용주 납부내역증명, 납세증명서, 지방세 납세증명서", "Employer's payment record, tax clearance and local tax certificates"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "23131e8b3fbb"}
+      {"id": "extension.e-7.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "02cbd481ecb8"},
+      {"id": "extension.e-7.passport", "label": ["여권", "Passport"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "700875d295e1"},
+      {"id": "extension.e-7.arc", "label": ["외국인등록증", "Residence card (ARC)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "33b4a2a1602b"},
+      {"id": "extension.e-7.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "95e1fbf329f0"},
+      {"id": "extension.e-7.employment_contract", "label": ["고용계약서", "Employment contract"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "08a5e67bd60c"},
+      {"id": "extension.e-7.income_cert", "label": ["개인 소득금액 증명(소득금액증명원 또는 근로소득원천징수부)", "Personal income certificate (tax office certificate or withholding ledger)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "bc8c3c7d89d0"},
+      {"id": "extension.e-7.business_reg_or_corp", "label": ["사업자등록증 사본 또는 법인등기부등본", "Business registration copy or corporate register"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "0dfe6c29f25b"},
+      {"id": "extension.e-7.guarantor_original_occupations", "label": ["신원보증서 원본", "Letter of guarantee (original)"], "kind": "conditional", "condition": ["매뉴얼 227쪽 ⑤에 열거된 직종에 한합니다. 세부 직종과 코드를 확인하세요.", "Only for occupations listed under ⑤ on p. 227. Check the job description and code."], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "c2413ffb6691"},
+      {"id": "extension.e-7.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "2888f13d7c31"},
+      {"id": "extension.e-7.employer_tax_certs", "label": ["고용주 납부내역증명, 납세증명서, 지방세 납세증명서", "Employer's payment record, tax clearance and local tax certificates"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "23131e8b3fbb"}
     ],
     "E-7.registration": [
-      {"id": "registration.e-7.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "ba6bd072bb93"},
-      {"id": "registration.e-7.passport_original", "label": ["여권 원본", "Passport (original)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "e2f6d4219ea3"},
-      {"id": "registration.e-7.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "aba9f28cf6fb"},
-      {"id": "registration.e-7.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "bb48ec7dd5c5"},
-      {"id": "registration.e-7.biz_reg_vat", "label": ["'부가가치세법'에 따른 사업자등록증", "Business registration certificate (VAT Act)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "0ef192331cd3"},
-      {"id": "registration.e-7.recruit_medical_e7", "label": ["채용신체검사서(외국인학교 등의 교사만 해당)", "Pre-employment medical report (foreign-school teachers etc. only)"], "kind": "conditional", "condition": ["외국인학교 등의 교사인 경우만", "Teachers at foreign schools etc. only"], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "c443cf8a4f5e"},
-      {"id": "registration.e-7.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_11_02_pdf", "revision": "b801675b64a3"}
+      {"id": "registration.e-7.app_form_34", "label": ["통합신청서 (별지 제34호 서식)", "Integrated application form (Form 34)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "ba6bd072bb93"},
+      {"id": "registration.e-7.passport_original", "label": ["여권 원본", "Passport (original)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "e2f6d4219ea3"},
+      {"id": "registration.e-7.photo", "label": ["표준규격 사진 1매", "One standard-size photo"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "aba9f28cf6fb"},
+      {"id": "registration.e-7.fee", "label": ["수수료", "Fee"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "bb48ec7dd5c5"},
+      {"id": "registration.e-7.biz_reg_vat", "label": ["'부가가치세법'에 따른 사업자등록증", "Business registration certificate (VAT Act)"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "0ef192331cd3"},
+      {"id": "registration.e-7.recruit_medical_e7", "label": ["채용신체검사서(외국인학교 등의 교사만 해당)", "Pre-employment medical report (foreign-school teachers etc. only)"], "kind": "conditional", "condition": ["외국인학교 등의 교사인 경우만", "Teachers at foreign schools etc. only"], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "c443cf8a4f5e"},
+      {"id": "registration.e-7.residence_proof", "label": ["체류지 입증서류", "Proof of residence"], "kind": "required", "condition": ["", ""], "sourceId": "stay_manual_2026_12_04_pdf", "revision": "b801675b64a3"}
     ],
     "COMMON.address": [
       {"id": "address.residence_change_form", "label": ["체류지 변경신고서 (통합신청서 별지 제34호 서식 / 주민센터 제출 시 별지 제34호의4~8 서식)", "Change-of-residence report (integrated form 34 at the immigration office; forms 34-4 to 34-8 at the community centre)"], "kind": "conditional", "condition": ["등록외국인 신고인지 확인하고 접수처에 맞는 서식을 선택하세요.", "Check whether you are reporting as a registered foreign resident and confirm the form with the receiving office."], "sourceId": "rule_49_3", "revision": "71ab9f67fe99"},

@@ -54,6 +54,8 @@ DEFAULT_OUT = REPO_ROOT / "build" / "manual_search_index.sqlite3"
 # Labelling these chunks 'superseded' is the honest state; silently attributing
 # them to the current edition would misdate every stay-manual search hit.
 SECTION_SOURCES: Tuple[Tuple[str, str], ...] = (
+    ("visa_manual_2026_11_06_pdf", "data/manual-corpus/visa_manual_2026_11_06_pdf.json"),
+    ("stay_manual_2026_12_04_pdf", "data/manual-corpus/stay_manual_2026_12_04_pdf.json"),
     ("visa_manual_2026_10_19_pdf", "data/manual-corpus/visa_manual_2026_10_19_pdf.json"),
     ("stay_manual_2026_11_02_pdf", "data/manual-corpus/stay_manual_2026_11_02_pdf.json"),
     ("stay_manual_2026_10_19_pdf", "data/manual-corpus/stay_manual_2026_10_19_pdf.json"),

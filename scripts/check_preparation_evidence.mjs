@@ -23,7 +23,7 @@ for (const current of ['D-1','D-2','D-2-1','D-2-8','E-7-1','E-7-4','F-3','F-3-1'
       assert.equal(Boolean(row.condition), row.kind === 'conditional');
     }
     if (procedure !== 'address') {
-      assert.match(source.sources[0].href, /stay_manual_261102.pdf#page=\d+$/);
+      assert.match(source.sources[0].href, /stay_manual_261204.pdf#page=\d+$/);
       assert.match(source.sources[1].href, /manual\.html\?from=prepare#c-[DEF]-\d\.s\.(extend|reg)$/);
     }
   }

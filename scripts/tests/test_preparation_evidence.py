@@ -22,7 +22,7 @@ class PreparationEvidenceTest(unittest.TestCase):
 
     def test_edition_and_mapping(self):
         snapshot = ev.snapshot()
-        self.assertEqual(snapshot['edition'], '2026-11-02')
+        self.assertEqual(snapshot['edition'], '2026-12-04')
         self.assertEqual(snapshot['reader']['date'], '2026-12-04')
         self.assertEqual(snapshot['reader']['state'], 'needs_review')
         self.assertNotIn('E-7-T', snapshot['scopes']['E-7'])

@@ -82,7 +82,7 @@ test('cited pages fetch one edition, reject unknown pages, and reuse it', async 
   page.on('request', r => { if (/manual-corpus\/.+_pdf\.json/.test(r.url())) requests.push(r.url()); });
   await page.goto('/index.html');
   const state = await page.evaluate(async () => {
-    const source = 'stay_manual_2026_11_02_pdf';
+    const source = 'stay_manual_2026_12_04_pdf';
     const {pageRow} = window.VisableCivicSearch;
     return Promise.all([pageRow(source,43),pageRow(source,44),pageRow(source,0),pageRow('missing',1)]);
   });

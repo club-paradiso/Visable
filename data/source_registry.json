@@ -376,8 +376,9 @@
       ],
       "confidence": "high",
       "update_frequency": "irregular",
-      "status": "active",
-      "notes": "Reference edition chosen by the owner on 2026-10-23 (approved in data/manual_approval_index.json). Page-anchored PDF printed from the 배포용 HWP of the same edition; runtime citations use these PDF pages. Filename date 2026-10-19; cover month 2026.10 verified, legal effective date not verified."
+      "status": "superseded",
+      "notes": "Superseded 2026-11-06 by visa_manual_2026_11_06_pdf (owner edition decision 2026-12-16). Retained for point-in-time questions. Reference edition chosen by the owner on 2026-10-23 (approved in data/manual_approval_index.json). Page-anchored PDF printed from the 배포용 HWP of the same edition; runtime citations use these PDF pages. Filename date 2026-10-19; cover month 2026.10 verified, legal effective date not verified.",
+      "superseded_by": "visa_manual_2026_11_06_pdf"
     },
     {
       "id": "stay_manual_2026_10_19_pdf",
@@ -458,8 +459,9 @@
       ],
       "confidence": "high",
       "update_frequency": "irregular",
-      "status": "active",
-      "notes": "Reference edition chosen by the owner on 2026-11-03 (approved in data/manual_approval_index.json). Page-anchored PDF (813 pages) printed from the 배포용 HWP of the same edition with Hancom Office HWP Viewer 12.31; runtime citations use these PDF pages. Filename date 2026-11-02; cover month 2026.11 verified, legal effective date not verified."
+      "status": "superseded",
+      "notes": "Superseded 2026-12-04 by stay_manual_2026_12_04_pdf (owner edition decision 2026-12-16). Retained for point-in-time questions. Reference edition chosen by the owner on 2026-11-03 (approved in data/manual_approval_index.json). Page-anchored PDF (813 pages) printed from the 배포용 HWP of the same edition with Hancom Office HWP Viewer 12.31; runtime citations use these PDF pages. Filename date 2026-11-02; cover month 2026.11 verified, legal effective date not verified.",
+      "superseded_by": "stay_manual_2026_12_04_pdf"
     },
     {
       "id": "stay_manual_2026_11_02_hwp",
@@ -486,6 +488,46 @@
       "original_binary_path": "docs/source-manuals/2026-11-02/stay_manual_261102.hwp",
       "extracted_text_path": "docs/source-manuals/2026-11-02/extracted/full_text/stay_manual_261102.txt",
       "original_binary_in_repository": true
+    },
+    {
+      "id": "visa_manual_2026_11_06_pdf",
+      "type": "pdf_manual",
+      "title": "사증발급 안내매뉴얼 (2026.11; 2026-11-06 PDF)",
+      "title_en": "Visa Issuance Guide Manual (2026.11; 2026-11-06 PDF)",
+      "authority": "법무부 출입국·외국인정책본부",
+      "version": "2026.11",
+      "source_date": "2026-11-06",
+      "local_path": "docs/source-manuals/2026-11-06/visa_manual_261106.pdf",
+      "url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
+      "last_known_hash": "sha256:e382632a8585ce87aa1e1248ca2056782fd6cd9fd6ea9836dff108a0187dc53e",
+      "last_checked_at": "2026-12-16T00:00:00+09:00",
+      "language": [
+        "ko"
+      ],
+      "confidence": "high",
+      "update_frequency": "irregular",
+      "status": "active",
+      "notes": "Reference edition chosen by the owner on 2026-12-16 (approved in data/manual_approval_index.json). Page-anchored PDF (513 pages) converted by the owner from the 배포용 HWP of the same edition; runtime citations use these PDF pages. Filename date 2026-11-06; cover month 2026.11 verified, legal effective date not verified."
+    },
+    {
+      "id": "stay_manual_2026_12_04_pdf",
+      "type": "pdf_manual",
+      "title": "외국인체류 안내매뉴얼 (2026.12; 2026-12-04 PDF)",
+      "title_en": "Foreigner Stay/Residence Guide Manual (2026.12; 2026-12-04 PDF)",
+      "authority": "법무부 출입국·외국인정책본부",
+      "version": "2026.12",
+      "source_date": "2026-12-04",
+      "local_path": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
+      "url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
+      "last_known_hash": "sha256:eaca95cef5b9f09b37163df2818e2855aa9baf07816ccf50c26020d91b44f669",
+      "last_checked_at": "2026-12-16T00:00:00+09:00",
+      "language": [
+        "ko"
+      ],
+      "confidence": "high",
+      "update_frequency": "irregular",
+      "status": "active",
+      "notes": "Reference edition chosen by the owner on 2026-12-16 (approved in data/manual_approval_index.json). Page-anchored PDF (804 pages) converted by the owner from the 배포용 HWP of the same edition; runtime citations use these PDF pages. Filename date 2026-12-04; cover month 2026.12 verified, legal effective date not verified."
     }
   ]
 }

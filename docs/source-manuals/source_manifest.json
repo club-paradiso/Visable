@@ -3,39 +3,25 @@
     "visa_issuance_manual": {
       "title_ko": "사증발급 안내매뉴얼",
       "title_en": "Visa Issuance Guide Manual",
-      "version": "2026.10",
-      "source_date": "2026-10-19",
-      "source_label": "2026-10-19 사증발급 안내매뉴얼 (2026.10; PDF, 배포용 HWP 동반)",
-      "supersedes": "docs/source-manuals/2026-09/visa_manual_260901.pdf",
+      "version": "2026.11",
+      "source_date": "2026-11-06",
+      "source_label": "2026-11-06 사증발급 안내매뉴얼 (2026.11; PDF, 배포용 HWP 동반)",
+      "supersedes": "docs/source-manuals/2026-10-19/visa_manual_261019.pdf",
       "authority": "법무부 출입국·외국인정책본부",
-      "file": "docs/source-manuals/2026-10-19/visa_manual_261019.pdf",
-      "file_sha256": "a2547f04ee484b77e1058ac15969127404c1c700db9fdc5e6127fa3b16cb6f68",
-      "file_size_bytes": 13705828,
-      "pages": 519,
+      "file": "docs/source-manuals/2026-11-06/visa_manual_261106.pdf",
+      "file_sha256": "e382632a8585ce87aa1e1248ca2056782fd6cd9fd6ea9836dff108a0187dc53e",
+      "file_size_bytes": 6743474,
+      "pages": 513,
       "role": "visa_issuance_manual",
       "status": "current",
       "verification_status": "source_file_pinned_page_text_extracted_and_approved",
-      "verification_note": "PDF text layer only; image content and table cell relationships require checking the original page. Owner edition decision recorded 2026-10-23 (stated in chat): the 2026-10-19 stay and visa manuals are the reference editions. The PDF was printed from the owner-supplied 배포용 HWP with Hancom Office HWP Viewer 12.31 (macOS Quartz PDFContext); the same procedure reproduces the committed 2026-09-01 visa PDF with identical text on all 519 pages. Runtime citations were re-checked page by page against this edition. The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it. Filename date 2026-10-19; the cover month (2026. 10.) is verified, the legal effective date is not. See audits/manual-refresh-20261019/same-method-review.md.",
+      "verification_note": "PDF text layer only; image content and table cell relationships require checking the original page. Owner edition decision recorded 2026-12-16 (stated in chat): corpus regeneration instructed after the owner supplied the Hancom-converted PDF and the edition content changes were synced to structured data (PR #805). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it. Filename date 2026-11-06; cover month verified, legal effective date not verified.",
       "extraction_primary_format": "pdf",
-      "extracted_text_file": "docs/source-manuals/2026-10-19/extracted/visa_manual_2026_10_19_pdf.txt",
-      "extracted_text_sha256": "160972a1977381f5ac7699173f71245d34cecdf33974f99e0f963020ab630ebe",
+      "extracted_text_file": "docs/source-manuals/2026-11-06/extracted/visa_manual_2026_11_06_pdf.txt",
+      "extracted_text_sha256": "66ffd489c97526522bae37223b2c09800ef83efe4051f3324ba65dc060e60c1c",
       "official_notice_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
-      "approved_by": "michaelcool1009@gmail.com",
-      "approved_at": "2026-10-23",
-      "alternate_source_files": [
-        {
-          "file": "docs/source-manuals/2026-10-19/visa_manual_261019.hwp",
-          "file_sha256": "8f9f2e049b3cf09d46bf563e2d97fde596c3743318635f985bf35b51f79a5e8f",
-          "file_size_bytes": 2241536,
-          "source_date": "2026-10-19",
-          "source_label": "2026-10-19 사증발급 안내매뉴얼 (2026.10; 배포용 HWP, ViewText 추출)",
-          "extraction_primary_format": "hwp",
-          "extracted_text_file": "docs/source-manuals/2026-10-19/extracted/full_text/visa_manual_261019.txt",
-          "extracted_text_sha256": "48ed96e019262778097ea564e485d5cbce55eee8516704bf3c9371869348b6c3",
-          "verification_note": "배포용 HWP (FileHeader flag 0x4): the body lives in ViewText, AES-128-ECB encrypted. Read with scripts/decrypt_hwp_distribution.py, which reproduces the approved 2026-09-01 visa extraction byte for byte (SHA-256 fed18d94…). Identity is pinned by the SHA-256 above, recomputed by scripts/check_source_manuals.py on every run. 별표/첨부서류 tables are flattened to paragraph text with cell and column boundaries lost, and must never be read as structured tables.",
-          "verification_status": "approved_owner_edition_decision_2026-10-23"
-        }
-      ],
+      "approved_by": "owner (chat instruction)",
+      "approved_at": "2026-12-16",
       "archived_previous_current": {
         "title_ko": "사증발급 안내매뉴얼",
         "title_en": "Visa Issuance Guide Manual",
@@ -102,62 +88,30 @@
             "compare_text_file": "docs/source-manuals/2026-09-01/extracted/full_text/visa_manual_260901.txt"
           }
         ]
-      },
-      "derived_texts": [
-        {
-          "id": "visa_manual_2026_10_19_md",
-          "file": "docs/source-manuals/2026-10-19/derived/visa_manual_261019.md",
-          "file_sha256": "c98677f307dcb362012bfa4935e746390cd80e7e59603201529ea5f352698959",
-          "file_size_bytes": 1113926,
-          "format": "markdown",
-          "derived_from": "docs/source-manuals/2026-10-19/visa_manual_261019.hwp",
-          "provenance": "owner-supplied HWP→Markdown conversion (261019_hikorea_markdown_2.zip, 2026-10-22; docs/source-manuals/incoming/)",
-          "status": "derived_text",
-          "verification_status": "machine_verified_page_mapped_not_human_reviewed",
-          "verification_note": "Markdown conversion of this edition's HWP, supplied by the owner. It keeps headings and HTML <table>s but has no page numbers. scripts/build_manual_markdown_corpus.py splits it into chunks and maps every chunk to the approved PDF page(s) by matching normalized text against the page text in the page map below, recording a confidence per chunk. The Markdown is machine-verified against the approved edition text; nobody has reviewed it line by line. It inherits the edition's approval ONLY for chunks mapped to a PDF page with high or medium confidence, and such a chunk is cited by that PDF page. Unmapped or low-confidence chunks stay searchable as needs_review and are never direct evidence.",
-          "page_source_id": "visa_manual_2026_10_19_pdf",
-          "page_map": "data/manual-corpus/visa_manual_2026_10_19_md.json",
-          "page_map_builder": "scripts/build_manual_markdown_corpus.py",
-          "compare_text_file": "docs/source-manuals/2026-10-19/extracted/full_text/visa_manual_261019.txt"
-        }
-      ]
+      }
     },
     "stay_residence_manual": {
       "title_ko": "외국인체류 안내매뉴얼",
       "title_en": "Foreigner Stay/Residence Guide Manual",
-      "version": "2026.11",
-      "source_date": "2026-11-02",
-      "source_label": "2026-11-02 외국인체류 안내매뉴얼 (2026.11; PDF, 배포용 HWP 동반)",
-      "supersedes": "docs/source-manuals/2026-10-19/stay_manual_261019.pdf",
+      "version": "2026.12",
+      "source_date": "2026-12-04",
+      "source_label": "2026-12-04 외국인체류 안내매뉴얼 (2026.12; PDF, 배포용 HWP 동반)",
+      "supersedes": "docs/source-manuals/2026-11-02/stay_manual_261102.pdf",
       "authority": "법무부 출입국·외국인정책본부",
-      "file": "docs/source-manuals/2026-11-02/stay_manual_261102.pdf",
-      "file_sha256": "00037cc5c47d23b21c26dbd9f679a75af41a0b0bdea98342dcb49758e44dc933",
-      "file_size_bytes": 15509885,
-      "pages": 813,
+      "file": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
+      "file_sha256": "eaca95cef5b9f09b37163df2818e2855aa9baf07816ccf50c26020d91b44f669",
+      "file_size_bytes": 8209506,
+      "pages": 804,
       "role": "stay_residence_manual",
       "status": "current",
       "verification_status": "source_file_pinned_page_text_extracted_and_approved",
-      "verification_note": "PDF text layer only; image content and table cell relationships require checking the original page. Owner edition decision recorded 2026-11-03 (stated in chat): the 2026-11-02 stay manual is the reference stay edition; the visa manual stays at 2026-10-19. The PDF (813 pages) was printed from the owner-supplied 배포용 HWP with Hancom Office HWP Viewer 12.31. Its text was checked against the same-method HWP extraction by content (all 16 changes of audits/manual-refresh-20261102/README.md present, no other wording change against the 2026-10-19 PDF). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it. Filename date 2026-11-02; the cover month (2026. 11.) is verified, the legal effective date is not. See audits/manual-edition-2026-11-promotion/README.md.",
+      "verification_note": "PDF text layer only; image content and table cell relationships require checking the original page. Owner edition decision recorded 2026-12-16 (stated in chat): corpus regeneration instructed after the owner supplied the Hancom-converted PDF and the edition content changes were synced to structured data (PR #805). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it. Filename date 2026-12-04; cover month verified, legal effective date not verified.",
       "extraction_primary_format": "pdf",
-      "extracted_text_file": "docs/source-manuals/2026-11-02/extracted/stay_manual_2026_11_02_pdf.txt",
-      "extracted_text_sha256": "5a1f9c784d03a14e2404b8d8f8dc7efb419123c1726ab1be4bd37d39add87c14",
+      "extracted_text_file": "docs/source-manuals/2026-12-04/extracted/stay_manual_2026_12_04_pdf.txt",
+      "extracted_text_sha256": "92591e2bacf63456f65339316e762e86007f9519454e4b98a59c10681f2e5d00",
       "official_notice_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
-      "approved_by": "michaelcool1009@gmail.com",
-      "approved_at": "2026-11-03",
-      "alternate_source_files": [
-        {
-          "file": "docs/source-manuals/2026-11-02/stay_manual_261102.hwp",
-          "file_sha256": "cb9f30f76effdb6fc8aeaae1b41b0fd115b7ba1aa2378fcd9dff9e4af9c52d1c",
-          "file_size_bytes": 3266560,
-          "source_date": "2026-11-02",
-          "source_label": "2026-11-02 외국인체류 안내매뉴얼 (2026.11; 배포용 HWP, ViewText 추출)",
-          "extraction_primary_format": "hwp",
-          "extracted_text_file": "docs/source-manuals/2026-11-02/extracted/full_text/stay_manual_261102.txt",
-          "extracted_text_sha256": "5e7acd91211a22ff7b800eb725a759f18b40980873f31fbd139f4f48f07a0e31",
-          "verification_note": "배포용 HWP (FileHeader flag 0x4): the body lives in ViewText, AES-128-ECB encrypted. Read with scripts/decrypt_hwp_distribution.py, which reproduces the approved 2026-09-01 visa extraction byte for byte (SHA-256 fed18d94…). Identity is pinned by the SHA-256 above, recomputed by scripts/check_source_manuals.py on every run. 별표/첨부서류 tables are flattened to paragraph text with cell and column boundaries lost, and must never be read as structured tables.",
-          "verification_status": "approved_owner_edition_decision_2026-11-03"
-        }
-      ],
+      "approved_by": "owner (chat instruction)",
+      "approved_at": "2026-12-16",
       "archived_previous_current": {
         "title_ko": "외국인체류 안내매뉴얼",
         "title_en": "Foreigner Stay/Residence Guide Manual",
@@ -280,25 +234,7 @@
             }
           ]
         }
-      },
-      "derived_texts": [
-        {
-          "id": "stay_manual_2026_11_02_md",
-          "file": "docs/source-manuals/2026-11-02/markdown/stay_manual_261102.md",
-          "file_sha256": "adace2cea4ad705d393fd8ff58494d19edfad5cbf0e29a4b46d9958331cfdda1",
-          "file_size_bytes": 1792359,
-          "format": "markdown",
-          "derived_from": "docs/source-manuals/2026-11-02/stay_manual_261102.hwp",
-          "provenance": "HWP→Markdown conversion made on 2026-11-03 with npx kordoc@4.24.1 (the same converter that reproduces the committed 2026.10 stay Markdown byte for byte); images in markdown/images/261102-stay. Also the source of the manual reader (scripts/build_manual_reader.py).",
-          "status": "derived_text",
-          "verification_status": "machine_verified_page_mapped_not_human_reviewed",
-          "verification_note": "Markdown conversion of this edition's HWP, made with kordoc 4.24.1 (not owner-supplied). It keeps headings and HTML <table>s but has no page numbers. scripts/build_manual_markdown_corpus.py splits it into chunks and maps every chunk to the approved PDF page(s) by matching normalized text against the page text in the page map below, recording a confidence per chunk. The Markdown is machine-verified against the approved edition text; nobody has reviewed it line by line. It inherits the edition's approval ONLY for chunks mapped to a PDF page with high or medium confidence, and such a chunk is cited by that PDF page. Unmapped or low-confidence chunks stay searchable as needs_review and are never direct evidence.",
-          "page_source_id": "stay_manual_2026_11_02_pdf",
-          "page_map": "data/manual-corpus/stay_manual_2026_11_02_md.json",
-          "page_map_builder": "scripts/build_manual_markdown_corpus.py",
-          "compare_text_file": "docs/source-manuals/2026-11-02/extracted/full_text/stay_manual_261102.txt"
-        }
-      ]
+      }
     }
   },
   "special_program_manuals": [
