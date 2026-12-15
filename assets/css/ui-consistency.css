@@ -166,3 +166,5 @@ body .hero h1#page-title, body .hero .hero-copy, body .hero .meta-badge, body .h
 body .hero .hero-copy, body .hero .meta-badge { color: var(--vs-text-muted) !important; }
 body .hero p#hero-copy, body .hero .hero-meta .meta-badge, body .hero .hero-meta .meta-badge strong { color: var(--vs-text-muted) !important; }
 body .hero div.hero-meta span.meta-badge, body .hero div.hero-meta span.meta-badge strong { color: var(--vs-text-muted) !important; }
+:root[data-vt][data-vt-page="immigration-checklists"] .hero :is(strong, span, em, b, i, p, h1, h2) { color: var(--vs-text) !important; }
+:root[data-vt][data-vt-page="immigration-checklists"] .hero :is(p, span) { color: var(--vs-text-muted) !important; }
