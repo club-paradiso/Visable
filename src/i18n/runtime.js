@@ -709,7 +709,7 @@ function applyLanguage(code, options = {}) {
     setText('label[for="aiInput"]', tx('aiInputLabel'));
     setAttr('#aiInput', 'placeholder', tx('aiInputPlaceholder'));
     setIndexedText('.ai-quick-actions .ai-action-btn span', txArray('aiActionLabels'));
-    setHtml('#jobCodeModalTitle', jcIcon('compass', 'jc-ic--title') + tx('jobCodeTitle'));
+    setHtml('#jobCodeModalTitle', escapeHtml(tx('jobCodeTitle')));
     setText('label[for="jcSearchInput"]', tx('jobCodeSearchLabel'));
     setAttr('#jcSearchInput', 'placeholder', tx('jobCodePlaceholder'));
     setText('#jcAskHeading', tx('jobCodeAskHeading'));
