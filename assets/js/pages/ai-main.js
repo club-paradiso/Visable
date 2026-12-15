@@ -203,7 +203,7 @@
         // ==========================================
         // Stay manual 2026.11 (2026-11-02); the visa manual is still 2026.10 (2026-10-19).
         const SOURCE_MANUAL_VERSION = '2026.11';
-        const SOURCE_MANUALS = ['visa_manual_2026_10_19_pdf', 'stay_manual_2026_11_02_pdf'];
+        const SOURCE_MANUALS = ['visa_manual_2026_11_06_pdf', 'stay_manual_2026_12_04_pdf'];
 
         // Allowed first-letter classes (single-letter Korean visa families).
         // K-STAR is handled explicitly because it is a local structured record.

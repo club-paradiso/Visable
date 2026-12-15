@@ -46,6 +46,16 @@ SOURCE_IDS = ("visa_manual_2026_10_19_pdf", "stay_manual_2026_10_19_pdf")
 # cryptographic page ledger refer to the then-approved October edition. Never
 # add this historical source to the live catalog or the live trust gate.
 HISTORICAL_REPLAY_SOURCES = {
+    "visa_manual_2026_10_19_pdf": {
+        "id": "visa_manual_2026_10_19_pdf",
+        "domain": "visa_issuance",
+        "version": "2026.10",
+        "file": "docs/source-manuals/2026-10-19/visa_manual_261019.pdf",
+        "sections": "data/manual-corpus/visa_manual_2026_10_19_pdf.json",
+        "sha256": "a2547f04ee484b77e1058ac15969127404c1c700db9fdc5e6127fa3b16cb6f68",
+        "approval_state": "approved",  # Historical approval at the time of the October runs only.
+        "historical_replay_only": True,
+    },
     "stay_manual_2026_10_19_pdf": {
         "id": "stay_manual_2026_10_19_pdf",
         "domain": "stay",
@@ -89,7 +99,7 @@ def approved_sources(source_ids: Iterable[str] = SOURCE_IDS) -> List[Dict[str, A
         historical = bool(entry.get("historical_replay_only"))
         historical_approved = (historical and record.get("approval_state") == "superseded"
                                and record.get("reviewed_at") == "2026-10-23"
-                               and record.get("superseded_by") == "stay_manual_2026_11_02_pdf")
+                               and record.get("superseded_by") in ("stay_manual_2026_11_02_pdf", "visa_manual_2026_11_06_pdf"))
         if entry.get("approval_state") != "approved" or not (record.get("approval_state") in trust_gate.DIRECT_EVIDENCE_STATES or historical_approved):
             raise SystemExit(f"{sid}: not approved for this replay (catalog {entry.get('approval_state')}, index {record.get('approval_state')})")
         actual = _sha256_file(REPO_ROOT / entry["file"])

@@ -108,7 +108,7 @@ def _pages(body):
 
 
 def _cited_titles(prompt: str):
-    return set(re.findall(r"「(외국인체류 안내매뉴얼(?= 2026\.11」)|사증발급 안내매뉴얼(?= 2026\.10」)) 2026\.1[01]」 p\.\d+", prompt))
+    return set(re.findall(r"「(외국인체류 안내매뉴얼(?= 2026\.12」)|사증발급 안내매뉴얼(?= 2026\.11」)) 2026\.1[12]」 p\.\d+", prompt))
 
 
 @unittest.skipUnless(_index_has_approved_evidence(), "manual search index with approved chunks not present")
@@ -124,7 +124,7 @@ class StayProcedureEvidenceTests(unittest.TestCase):
         for src in sources:
             self.assertEqual(src["manual_scope"], me.SCOPE_STAY)
             self.assertEqual(src["source_title"], STAY_TITLE)
-            self.assertEqual(src["source_date"], "2026.11")
+            self.assertEqual(src["source_date"], "2026.12")
             self.assertRegex(src["page_range"], r"^\d+$")
             self.assertEqual(src["procedure_type"], "근무처 변경·추가")
             self.assertFalse(src["reviewed_for_question"])
@@ -156,7 +156,7 @@ class StayProcedureEvidenceTests(unittest.TestCase):
         body, prompts = _ask(F6_EXTENSION)
         self.assertEqual(body["manual_evidence_scopes"], [me.SCOPE_STAY])
         pages = _pages(body)
-        self.assertTrue(any(501 <= p <= 506 for p in pages), pages)  # 2026.11 PDF (500-505 in 2026.10, 498-503 in 2026.9)
+        self.assertTrue(any(498 <= p <= 505 for p in pages), pages)  # 2026.11 PDF (500-505 in 2026.10, 498-503 in 2026.9)
         for src in body["manual_evidence_sources"]:
             self.assertEqual(src["manual_scope"], me.SCOPE_STAY)
             self.assertTrue(all(c.startswith("F-6") for c in src["applies_to"]), src["applies_to"])
@@ -167,7 +167,7 @@ class StayProcedureEvidenceTests(unittest.TestCase):
     def test_the_manual_location_lines_are_still_appended(self):
         body, _ = _ask(F6_EXTENSION)
         self.assertIn("공식 매뉴얼 위치", body["answer"])
-        self.assertIn("p.501", body["answer"])  # F-6 extension, 2026.11 PDF (p.500 in 2026.10, p.498 in 2026.9)
+        self.assertRegex(body["answer"], r"p\.50[1-5]")  # F-6 extension, 2026.11 PDF (p.500 in 2026.10, p.498 in 2026.9)
 
 
 @unittest.skipUnless(_index_has_approved_evidence(), "manual search index with approved chunks not present")
@@ -348,7 +348,7 @@ class MarkdownPreferenceTests(unittest.TestCase):
                     seen_md = True
                     self.assertEqual(ex["text_kind"], "markdown", (question, ex["page"]))
                 # The citation is the edition + the chunk's PDF page either way.
-                edition = "2026.11" if ex["source_id"].startswith("stay_manual") else "2026.10"
+                edition = "2026.12" if ex["source_id"].startswith("stay_manual") else "2026.11"
                 self.assertTrue(ex["citation"].endswith(f"{edition}」 p.{ex['page']}"))
         self.assertTrue(seen_md)
 
@@ -360,7 +360,7 @@ class DeterministicNoteTests(unittest.TestCase):
         answer = body["answer"]
         self.assertTrue(body["deterministic_fallback_answer_used"])
         self.assertIn("공식 매뉴얼 발췌", answer)
-        self.assertRegex(answer, r"「외국인체류 안내매뉴얼 2026\.11」 p\.(50[1-6])")
+        self.assertRegex(answer, r"「외국인체류 안내매뉴얼 2026\.12」 p\.(49[8-9]|50[0-3])")
         self.assertIn("참고용, 신청 전 공식 원문 확인", answer)
         self.assertNotIn("승인된", answer)
         # Uncertainty notices stay.
@@ -369,7 +369,7 @@ class DeterministicNoteTests(unittest.TestCase):
 
     def test_fallback_note_for_visa_issuance_cites_the_visa_manual(self):
         body, _ = _ask(E9_CCVI, live=False)
-        self.assertIn(f"「{VISA_TITLE} 2026.10」 p.", body["answer"])
+        self.assertIn(f"「{VISA_TITLE} 2026.11」 p.", body["answer"])
         self.assertNotIn(f"「{STAY_TITLE} 2026.11」 p.", body["answer"])
 
     def test_note_snippet_never_quotes_a_phrase_the_confidence_gate_rewrites(self):

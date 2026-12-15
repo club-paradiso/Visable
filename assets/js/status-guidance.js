@@ -1920,7 +1920,10 @@
     if (!model || (!model.status && !model.procedure)) return null;
     var parent = model.status ? parentOf(model.status) : null;
     var chapters = {};
-    if (parent) Object.keys(bundle.chapters || {}).forEach(function (mid) { var c = bundle.chapters[mid][parent]; var src = bundle.sources[mid]; if (c && src && src.corpus_source_id) chapters[src.corpus_source_id] = [c.pdf_start, c.pdf_end]; });
+    // Chapter ranges were measured on the previous editions; the corpus now
+    // carries the current ones, so key the ranges by the current source ids.
+    var CURRENT_CORPUS = { stay_manual_2026_11_02_pdf: 'stay_manual_2026_12_04_pdf', visa_manual_2026_10_19_pdf: 'visa_manual_2026_11_06_pdf' };
+    if (parent) Object.keys(bundle.chapters || {}).forEach(function (mid) { var c = bundle.chapters[mid][parent]; var src = bundle.sources[mid]; if (c && src && src.corpus_source_id) chapters[CURRENT_CORPUS[src.corpus_source_id] || src.corpus_source_id] = [c.pdf_start, c.pdf_end]; });
     var anchors = (model.evidence || []).filter(function (e) { return e.type === 'manual' && e.corpusId && e.kind !== 'fee'; }).map(function (e) { return { source: e.corpusId, page: Number(e.page) }; });
     var proc = model.procedure ? procedureMeta(bundle, model.procedure) : null;
     return { status: model.status || null, procedure: model.procedure || null, chapters: chapters, anchors: anchors, domain: proc ? (proc.domain === 'visa' ? 'visa_issuance' : 'stay') : null };

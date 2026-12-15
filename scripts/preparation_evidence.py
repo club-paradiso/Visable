@@ -18,11 +18,11 @@ sys.path.insert(0, str(ROOT / 'backend'))
 from services import manual_registry
 
 SCRIPT = ROOT / 'assets/js/preparation-evidence.js'
-SOURCE = 'stay_manual_2026_11_02_pdf'
+SOURCE = 'stay_manual_2026_12_04_pdf'
 CORPUS = ROOT / f'data/manual-corpus/{SOURCE}.json'
 GUIDANCE = ROOT / 'data/status-guidance-202609.json'
 PINNED = {
-    CORPUS: '79f1f4b3d24f80749f7ec71b90981d1db6bddf9e087940dc23a37528eca43af1',
+    CORPUS: '0f8c3ea076f573826783290b9043750e34750413e7e101bd6ceb8944e85e4c2e',
     GUIDANCE: 'ed7e6729f3e4207b77379b51f26f36c316a7a527518fe3f8260d0f302b008b8f',
 }
 CATALOG = ROOT / 'data/manual-reader/catalog.json'
@@ -52,14 +52,14 @@ BINDINGS = {
     },
     'D-1.registration': {r: [34] for r in ('app_form_34','passport_original',
         'photo','fee','culture_org_proof','residence_proof')},
-    'F-3.extension': {r: [433] for r in ('app_form_34','passport','arc','fee',
+    'F-3.extension': {r: [431] for r in ('app_form_34','passport','arc','fee',
         'residence_proof_f3','spouse_or_parent_arc')},
-    'F-3.registration': {r: [433] for r in ('app_form_34','passport','photo','fee',
+    'F-3.registration': {r: [431] for r in ('app_form_34','passport','photo','fee',
         'family_relation_f3_reg','residence_proof')},
-    'E-7.extension': {r: [228] for r in ('app_form_34','passport','arc','fee',
+    'E-7.extension': {r: [227] for r in ('app_form_34','passport','arc','fee',
         'employment_contract','income_cert','business_reg_or_corp',
         'guarantor_original_occupations','residence_proof','employer_tax_certs')},
-    'E-7.registration': {r: [230] for r in ('app_form_34','passport_original',
+    'E-7.registration': {r: [229] for r in ('app_form_34','passport_original',
         'photo','fee','biz_reg_vat','recruit_medical_e7','residence_proof')},
     'COMMON.address': {
         'residence_change_form': ['rule_49_3'], 'arc': ['act_36'],
@@ -67,8 +67,8 @@ BINDINGS = {
     }
 }
 CHECKS = {
-    'guarantor_original_occupations': ['매뉴얼 228쪽 ⑤에 열거된 직종에 한합니다. 세부 직종과 코드를 확인하세요.',
-                                       'Only for occupations listed under ⑤ on p. 228. Check the job description and code.'],
+    'guarantor_original_occupations': ['매뉴얼 227쪽 ⑤에 열거된 직종에 한합니다. 세부 직종과 코드를 확인하세요.',
+                                       'Only for occupations listed under ⑤ on p. 227. Check the job description and code.'],
     'training_cert': ['추가서류로 표시됩니다. 제출 대상인지 관할 관서에 확인하세요.',
                       'Listed as additional. Check with the immigration office whether it applies.'],
     'spouse_or_parent_arc': ['추가서류로 표시됩니다. 제출 대상인지 관할 관서에 확인하세요.',
@@ -105,7 +105,7 @@ def verify():
     if not active or active.registry_status != 'active' or not active.usable_as_direct_evidence:
         raise ValueError('Reference edition is no longer active and approved.')
     pdf = ROOT / active.source_file
-    if (pdf != ROOT / 'docs/source-manuals/2026-11-02/stay_manual_261102.pdf'
+    if (pdf != ROOT / 'docs/source-manuals/2026-12-04/stay_manual_261204.pdf'
             or sha256(pdf.read_bytes()).hexdigest() != approval.get('source_sha256')
             or active.checksum != 'sha256:' + approval['source_sha256']):
         raise ValueError('Reference PDF digest or path mismatch.')

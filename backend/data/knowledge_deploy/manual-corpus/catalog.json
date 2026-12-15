@@ -1,39 +1,39 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-03",
+  "updated_at": "2026-12-16",
   "sources": [
     {
-      "id": "visa_manual_2026_10_19_pdf",
+      "id": "visa_manual_2026_11_06_pdf",
       "domain": "visa_issuance",
       "title": "사증발급 안내매뉴얼",
       "title_en": "Visa Issuance Guide Manual",
-      "date": "2026-10-19",
-      "version": "2026.10",
-      "pages": 519,
-      "file": "docs/source-manuals/2026-10-19/visa_manual_261019.pdf",
-      "sha256": "a2547f04ee484b77e1058ac15969127404c1c700db9fdc5e6127fa3b16cb6f68",
-      "sections": "data/manual-corpus/visa_manual_2026_10_19_pdf.json",
+      "date": "2026-11-06",
+      "version": "2026.11",
+      "pages": 513,
+      "file": "docs/source-manuals/2026-11-06/visa_manual_261106.pdf",
+      "sha256": "e382632a8585ce87aa1e1248ca2056782fd6cd9fd6ea9836dff108a0187dc53e",
+      "sections": "data/manual-corpus/visa_manual_2026_11_06_pdf.json",
       "approval_state": "approved",
       "official_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
-      "image_pages": 135,
-      "characters": 468076
+      "image_pages": 133,
+      "characters": 468168
     },
     {
-      "id": "stay_manual_2026_11_02_pdf",
+      "id": "stay_manual_2026_12_04_pdf",
       "domain": "stay",
       "title": "외국인체류 안내매뉴얼",
       "title_en": "Foreigner Stay/Residence Guide Manual",
-      "date": "2026-11-02",
-      "version": "2026.11",
-      "pages": 813,
-      "file": "docs/source-manuals/2026-11-02/stay_manual_261102.pdf",
-      "sha256": "00037cc5c47d23b21c26dbd9f679a75af41a0b0bdea98342dcb49758e44dc933",
-      "sections": "data/manual-corpus/stay_manual_2026_11_02_pdf.json",
+      "date": "2026-12-04",
+      "version": "2026.12",
+      "pages": 804,
+      "file": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
+      "sha256": "eaca95cef5b9f09b37163df2818e2855aa9baf07816ccf50c26020d91b44f669",
+      "sections": "data/manual-corpus/stay_manual_2026_12_04_pdf.json",
       "approval_state": "approved",
       "official_url": "https://www.hikorea.go.kr/board/BoardNtcDetailR.pt?BBS_SEQ=1&BBS_GB_CD=BS10&NTCCTT_SEQ=1062&page=1",
-      "image_pages": 199,
-      "characters": 716014
+      "image_pages": 198,
+      "characters": 720354
     }
   ],
-  "total_pages": 1332
+  "total_pages": 1317
 }

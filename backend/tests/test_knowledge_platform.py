@@ -283,11 +283,11 @@ class IngestionTests(EditionUpdateCase):
         # Owner edition decision 2026-11-03: 2026-11-02 is the approved, active
         # stay edition; the 2026-10-19 pair it replaced, the 2026-09-18 pair, the
         # 2026-07-31 HWP and the 2026.6 PDF are superseded.
-        self.assertEqual(by_ref["stay_manual_2026_11_02_pdf"]["status"], "active")
-        self.assertEqual(by_ref["stay_manual_2026_11_02_pdf"]["content_review_state"], "approved")
-        self.assertEqual(by_ref["stay_manual_2026_11_02_pdf"]["effective_from"], "2026-11-02")
-        self.assertEqual(by_ref["stay_manual_2026_11_02_hwp"]["status"], "active")
-        self.assertEqual(by_ref["stay_manual_2026_11_02_hwp"]["content_review_state"], "approved")
+        self.assertEqual(by_ref["stay_manual_2026_12_04_pdf"]["status"], "active")
+        self.assertEqual(by_ref["stay_manual_2026_12_04_pdf"]["content_review_state"], "approved")
+        self.assertEqual(by_ref["stay_manual_2026_12_04_pdf"]["effective_from"], "2026-12-04")
+        self.assertEqual(by_ref["stay_manual_2026_11_02_pdf"]["status"], "superseded")
+        self.assertEqual(by_ref["stay_manual_2026_11_02_hwp"]["status"], "superseded")
         self.assertEqual(by_ref["stay_manual_2026_10_19_pdf"]["status"], "superseded")
         self.assertEqual(by_ref["stay_manual_2026_10_19_hwp"]["status"], "superseded")
         self.assertEqual(by_ref["stay_manual_2026_09_18_pdf"]["status"], "superseded")

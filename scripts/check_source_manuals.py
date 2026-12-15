@@ -27,6 +27,8 @@ EXPECTED_PAGES = {
     "docs/source-manuals/2026-10-19/visa_manual_261019.pdf": 519,
     "docs/source-manuals/2026-10-19/stay_manual_261019.pdf": 812,
     "docs/source-manuals/2026-11-02/stay_manual_261102.pdf": 813,
+    "docs/source-manuals/2026-11-06/visa_manual_261106.pdf": 513,
+    "docs/source-manuals/2026-12-04/stay_manual_261204.pdf": 804,
 }
 REQUIRED_FIELDS = {
     "title_ko",

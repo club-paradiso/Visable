@@ -431,7 +431,7 @@
       "change_review_artifact": "audits/manual-refresh-20261019/README.md"
     },
     "visa_manual_2026_10_19_pdf": {
-      "approval_state": "approved",
+      "approval_state": "superseded",
       "effective_date": "2026-10-19",
       "parser": "scripts/build_current_manual_corpus.py / PyMuPDF 1.28.2",
       "reviewer": "michaelcool1009@gmail.com",
@@ -448,7 +448,8 @@
       "table_extraction_warnings": [
         "PDF text layer only; image content and table cell relationships require checking the original page."
       ],
-      "approval_note": "Owner edition decision recorded 2026-10-23 (stated in chat): the 2026-10-19 stay and visa manuals (cover '2026. 10.') are the reference editions. The owner-supplied HWPs are pinned by SHA-256 (visa 8f9f2e04…, stay 7effc9d0…, equal to the earlier staging record). The PDFs were printed from those HWPs with Hancom Office HWP Viewer 12.31 (macOS Quartz PDFContext); the same procedure reproduces the committed 2026-09-01 visa PDF with identical text on all 519 pages. Runtime citations were re-checked page by page (see audits/manual-refresh-20261019/). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it, and the filename date is not a verified legal effective date."
+      "approval_note": "Owner edition decision recorded 2026-10-23 (stated in chat): the 2026-10-19 stay and visa manuals (cover '2026. 10.') are the reference editions. The owner-supplied HWPs are pinned by SHA-256 (visa 8f9f2e04…, stay 7effc9d0…, equal to the earlier staging record). The PDFs were printed from those HWPs with Hancom Office HWP Viewer 12.31 (macOS Quartz PDFContext); the same procedure reproduces the committed 2026-09-01 visa PDF with identical text on all 519 pages. Runtime citations were re-checked page by page (see audits/manual-refresh-20261019/). The approval records the edition decision; it is not a line-by-line certification of every structured extract derived from it, and the filename date is not a verified legal effective date.",
+      "superseded_by": "visa_manual_2026_11_06_pdf"
     },
     "stay_manual_2026_10_19_pdf": {
       "approval_state": "superseded",
@@ -605,7 +606,7 @@
       "approval_note": "Owner edition decision recorded 2026-11-03 (stated in chat): the 2026-11-02 stay manual (cover '2026. 11.') is the reference stay edition; the visa manual stays at 2026-10-19. The owner-supplied HWP is pinned by SHA-256 (stay cb9f30f7…, equal to the earlier staging record). The PDF was printed from that HWP with Hancom Office HWP Viewer 12.31 (813 pages). It was checked against the same-method HWP extraction by content: every one of the 16 changes in audits/manual-refresh-20261102/README.md appears in the PDF and a content diff against the 2026-10-19 PDF shows no other wording change (see audits/manual-edition-2026-11-promotion/README.md). The approval records the edition decision; it is a record of which edition was chosen, not a line-by-line comparison of the manual, and the filename date is not a verified legal effective date."
     },
     "stay_manual_2026_11_02_pdf": {
-      "approval_state": "approved",
+      "approval_state": "superseded",
       "effective_date": "2026-11-02",
       "parser": "scripts/build_current_manual_corpus.py / PyMuPDF 1.28.2",
       "reviewer": "michaelcool1009@gmail.com",
@@ -623,7 +624,8 @@
       "table_extraction_warnings": [
         "PDF text layer only; image content and table cell relationships require checking the original page."
       ],
-      "approval_note": "Owner edition decision recorded 2026-11-03 (stated in chat): the 2026-11-02 stay manual (cover '2026. 11.') is the reference stay edition; the visa manual stays at 2026-10-19. The owner-supplied HWP is pinned by SHA-256 (stay cb9f30f7…, equal to the earlier staging record). The PDF was printed from that HWP with Hancom Office HWP Viewer 12.31 (813 pages). It was checked against the same-method HWP extraction by content: every one of the 16 changes in audits/manual-refresh-20261102/README.md appears in the PDF and a content diff against the 2026-10-19 PDF shows no other wording change (see audits/manual-edition-2026-11-promotion/README.md). The approval records the edition decision; it is a record of which edition was chosen, not a line-by-line comparison of the manual, and the filename date is not a verified legal effective date."
+      "approval_note": "Owner edition decision recorded 2026-11-03 (stated in chat): the 2026-11-02 stay manual (cover '2026. 11.') is the reference stay edition; the visa manual stays at 2026-10-19. The owner-supplied HWP is pinned by SHA-256 (stay cb9f30f7…, equal to the earlier staging record). The PDF was printed from that HWP with Hancom Office HWP Viewer 12.31 (813 pages). It was checked against the same-method HWP extraction by content: every one of the 16 changes in audits/manual-refresh-20261102/README.md appears in the PDF and a content diff against the 2026-10-19 PDF shows no other wording change (see audits/manual-edition-2026-11-promotion/README.md). The approval records the edition decision; it is a record of which edition was chosen, not a line-by-line comparison of the manual, and the filename date is not a verified legal effective date.",
+      "superseded_by": "stay_manual_2026_12_04_pdf"
     },
     "stay_manual_2026_11_02_md": {
       "approval_state": "needs_review",
@@ -757,6 +759,48 @@
       "would_supersede": "stay_manual_2026_11_02_pdf",
       "manifest_slot": "pending_review_editions",
       "change_review_artifact": "audits/manual-refresh-20261204/README.md"
+    },
+    "visa_manual_2026_11_06_pdf": {
+      "approval_state": "approved",
+      "effective_date": "2026-11-06",
+      "parser": "scripts/build_current_manual_corpus.py / PyMuPDF 1.28.2",
+      "reviewer": "owner (chat instruction 2026-12-16)",
+      "reviewed_at": "2026-12-16",
+      "source_confidence": "high",
+      "has_tables_or_annexes": true,
+      "section_locator": "pdf_page",
+      "source_path": "docs/source-manuals/2026-11-06/visa_manual_261106.pdf",
+      "source_sha256": "e382632a8585ce87aa1e1248ca2056782fd6cd9fd6ea9836dff108a0187dc53e",
+      "extracted_text_path": "docs/source-manuals/2026-11-06/extracted/visa_manual_2026_11_06_pdf.txt",
+      "would_supersede": "visa_manual_2026_10_19_pdf",
+      "extraction_warnings": [
+        "PDF text layer only; image content and table cell relationships require checking the original page."
+      ],
+      "table_extraction_warnings": [
+        "PDF text layer only; image content and table cell relationships require checking the original page."
+      ],
+      "approval_note": "Owner instructed corpus regeneration 2026-12-16 after supplying the Hancom-converted PDF (513 pages) and after the 2026-11-06 content changes were synced to structured data (PR #805). Edition decision record, not a line-by-line comparison."
+    },
+    "stay_manual_2026_12_04_pdf": {
+      "approval_state": "approved",
+      "effective_date": "2026-12-04",
+      "parser": "scripts/build_current_manual_corpus.py / PyMuPDF 1.28.2",
+      "reviewer": "owner (chat instruction 2026-12-16)",
+      "reviewed_at": "2026-12-16",
+      "source_confidence": "high",
+      "has_tables_or_annexes": true,
+      "section_locator": "pdf_page",
+      "source_path": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
+      "source_sha256": "eaca95cef5b9f09b37163df2818e2855aa9baf07816ccf50c26020d91b44f669",
+      "extracted_text_path": "docs/source-manuals/2026-12-04/extracted/stay_manual_2026_12_04_pdf.txt",
+      "would_supersede": "stay_manual_2026_11_02_pdf",
+      "extraction_warnings": [
+        "PDF text layer only; image content and table cell relationships require checking the original page."
+      ],
+      "table_extraction_warnings": [
+        "PDF text layer only; image content and table cell relationships require checking the original page."
+      ],
+      "approval_note": "Owner instructed corpus regeneration 2026-12-16 after supplying the Hancom-converted PDF (804 pages) and after the 2026-11-05..12-04 content changes were synced to structured data (PR #805). Edition decision record, not a line-by-line comparison."
     }
   }
 }
