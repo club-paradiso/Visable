@@ -143,7 +143,7 @@ has('data-jc-filter="industry"', 'filter: industry missing');
 ['전체', '직종만', '업종만'].forEach(t => has(`>${t}<`, `filter label ${t} missing`));
 // Keep the initial search focused: examples appear only as contextual weak-result help.
 ok(!/id="jcExamplesLabel"|id="jcChips"|data-jc-chip=/.test(html), 'default-view example prompts must be absent');
-ok(ko.jobCodePlaceholder === '직종명, 업종명 또는 하는 일을 검색하세요', 'KO search placeholder should guide without a sample list');
+ok(ko.jobCodePlaceholder === '하는 일을 적어보세요 (예: 식당 청소)', 'KO search placeholder should guide without a sample list');
 // separate panes + badges
 has('data-pane="occupation"', 'occupation pane missing');
 has('data-pane="industry"', 'industry pane missing');

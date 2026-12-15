@@ -153,12 +153,37 @@
     </div>`;
   }
   const chosenHtml = (o) => `${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span><button type="button" class="btn sm sec" data-act="unpick" data-key="${o.__key || ''}">${esc(t('change'))}</button>`;
+  /* Everyday words people type that are not occupation names. Expansion only
+     adds candidates; ranking below still puts exact name matches first. */
+  const OCC_SYNONYMS = { '요리사': '조리사', '개발자': '소프트웨어 개발자', '프로그래머': '소프트웨어 개발자', '코더': '소프트웨어 개발자', '디자이너': '디자인', '간호사': '간호', '선생님': '교사', '통역': '통역', '번역': '번역' };
+  function occScore(o, q) {
+    const name = String(o.name || '').toLowerCase();
+    const code = String(o.code || '').toLowerCase();
+    if (name === q) return 100;
+    if (code === q) return 98;
+    if (name.startsWith(q)) return 92;
+    if (name.includes(q)) return 84;
+    if (code.startsWith(q)) return 80;
+    const syn = OCC_SYNONYMS[q];
+    if (syn && name.includes(syn.toLowerCase())) return 72;
+    if (String(o.examples || '').toLowerCase().includes(q)) return 44;
+    if (syn && String(o.examples || '').toLowerCase().includes(syn.toLowerCase())) return 36;
+    if (String(o.desc || '').toLowerCase().includes(q)) return 24;
+    return 0;
+  }
   function filterList(key, q, group) {
     const list = $(`[data-list="${key}"]`); if (!list) return;
     q = (q || '').trim().toLowerCase();
     if (!q && !group) { list.innerHTML = ''; return; }
-    const found = DATA.ALL_OCC.filter((o) => (group ? o.group === group : true) && (!q || [o.name, o.code, o.examples, o.desc].some((s) => String(s || '').toLowerCase().includes(q))));
-    list.innerHTML = `<div class="count">${found.length}${LANG === 'ko' ? '개' : ' ' + t('results')}</div>` + (found.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}">${tag(o.group)}<b>${esc(o.name)}</b><span class="muted">(${esc(o.code)}) · ${esc(o.sub)}</span></button>`).join('') || `<p class="muted small">${esc(t('noResults'))}</p>`);
+    /* Ranked: exact name/code, then name prefix/partial, synonym, example
+       jobs, description. Before this, '개발자' listed 컴퓨터 하드웨어 기술자
+       first because its description mentions 개발자. Ties keep data order. */
+    const found = DATA.ALL_OCC
+      .map((o, i) => ({ o, i, score: q ? occScore(o, q) : 1 }))
+      .filter((x) => (group ? x.o.group === group : true) && x.score > 0)
+      .sort((a, b) => b.score - a.score || a.i - b.i)
+      .map((x) => x.o);
+    list.innerHTML = `<div class="count">${found.length}${LANG === 'ko' ? '개' : ' ' + t('results')}</div>` + (found.map((o) => `<button type="button" data-act="pick" data-key="${key}" data-code="${esc(o.code)}"><span class="occ-name">${esc(o.name)}</span><span class="occ-meta">${tag(o.group)}<span>코드 ${esc(o.code)} · ${esc(o.sub)}</span></span></button>`).join('') || `<p class="muted small">${esc(t('noResults'))}</p>`);
   }
   function setPick(key, code) {
     const o = code ? occBy(code) : null;

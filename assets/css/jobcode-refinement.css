@@ -922,3 +922,25 @@
 #jobCodeModalOverlay .jc2[data-jc-step="ask"].jc2--editing .jc2-explain {
   display: none;
 }
+
+/* ── Consistency & Trust pass · 2026-12-15 ─────────────────────────────
+   Mobile first screen is search-first: compact hero (no tall gradient
+   block pushing the input down), one panel level instead of card-in-card,
+   16px input (no iOS auto-zoom), 48px primary action, and the same
+   44px round close button as the other tool dialogs. */
+#jobCodeModalOverlay .modal-close { width: 44px; height: 44px; border-radius: 50%; }
+@media (max-width: 699px) {
+  #jobCodeModalOverlay .modal-body.jc2 { padding: 16px; gap: 12px; }
+  #jobCodeModalOverlay .jc2-hero { padding: 16px; border-radius: 16px; gap: 6px; }
+  #jobCodeModalOverlay .jc2-lead-index { margin-bottom: 2px; padding: 4px 8px; }
+  #jobCodeModalOverlay .jc2-ask { font-size: 1.4rem; line-height: 1.3; }
+  #jobCodeModalOverlay .jc2-anylang { margin-top: 0; font-size: .85rem; line-height: 1.55; }
+  #jobCodeModalOverlay .jc2-hero-rule { margin-top: 8px; padding-top: 10px; }
+  #jobCodeModalOverlay .jc2-searchpanel {
+    padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 12px;
+  }
+  #jobCodeModalOverlay .jc2-search-input { min-height: 52px; font-size: 16px; }
+  #jobCodeModalOverlay .jc2-ai-btn { min-height: 48px; font-size: .95rem; }
+  #jobCodeModalOverlay .jc2-explain,
+  #jobCodeModalOverlay .jc2-advanced { border-radius: 12px; }
+}

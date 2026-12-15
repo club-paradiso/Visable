@@ -33,3 +33,47 @@ footer{color:#5f6c68}
 #crop:focus-visible { box-shadow: inset 0 0 0 3px white, 0 0 0 6px black; }
 #cropKeys, .candidate, #krResult, #enResult { overflow-wrap: anywhere; }
 @media (max-width: 768px) { #keyword, #unit, #language { font-size: 16px; } }
+
+/* ── Consistency & Trust pass · 2026-12-15 ─────────────────────────────
+   Same tool shell as the other Visable tools: light header with the shared
+   wordmark, one title, and the two actions (photo / type) reachable in the
+   first mobile screen. The old dark landing hero, English kicker and
+   duplicated section title are gone. */
+.mast{background:var(--cream);color:var(--ink)}
+.mast:after{display:none}
+.nav{border-bottom:1px solid var(--line);padding:14px 0}
+.logo img{display:block;height:30px;width:auto}
+.mast select{border-color:#b9c4bb;color:var(--ink);min-height:44px;background:#fff}
+.service-nav{padding:10px 0 0}
+.service-nav a{color:#3d554d;min-height:44px;display:inline-flex;align-items:center}
+.service-nav a:hover{color:var(--ink)}
+.hero{grid-template-columns:1fr;padding:22px 0 18px;gap:0}
+.hero h1{font-size:clamp(26px,5vw,36px);margin:0 0 8px;letter-spacing:-.03em}
+.hero p{color:var(--muted);font-size:15px;margin:0;max-width:640px}
+.trust{margin-top:14px}
+.trust span{background:#eef2e7;color:#38554d;font-size:12.5px;padding:7px 12px}
+main.wrap{padding-top:6px}
+.workspace{gap:16px}
+.panel{border-radius:16px;box-shadow:none;padding:20px}
+.btn{min-height:48px;font-size:14px;border-radius:12px}
+.field input{min-height:52px;font-size:16px}
+.upload{min-height:150px}
+@media(max-width:800px){
+  .wrap{width:calc(100% - 32px)}
+  .hero{padding:18px 0 14px}
+  .panel{padding:16px}
+  .empty{min-height:180px}
+}
+@media(max-width:800px){
+  .nav{padding:10px 0}
+  .service-nav{flex-wrap:nowrap;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}
+  .service-nav::-webkit-scrollbar{display:none}
+  .service-nav a{flex:none;min-height:40px}
+  .hero{padding:14px 0 10px}
+  .hero h1{font-size:25px}
+  .trust{margin-top:10px;gap:6px}
+  .trust span{padding:5px 10px}
+  .panel-head{margin-bottom:12px}
+  .notice{padding:10px 12px;margin:10px 0 12px}
+  .upload{min-height:118px;padding:16px}
+}

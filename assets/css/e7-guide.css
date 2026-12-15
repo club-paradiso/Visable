@@ -109,8 +109,14 @@ legend,.lbl{display:block;font-weight:750;font-size:15px;margin:0 0 9px;padding:
 
 /* ---------- occupation picker: rows like the tool directory ---------- */
 .picker{position:relative;margin-bottom:20px}
-.olist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:460px;overflow:auto;padding:2px}
-.olist button{position:relative;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;text-align:start;width:100%;padding:12px 40px 12px 14px;border:1px solid var(--cs-line);border-radius:14px;background:var(--cs-bg);min-height:52px}
+.olist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:460px;overflow:auto;padding:2px;overscroll-behavior:contain}
+/* flex:none — result rows must grow with their content. With the default
+   flex-shrink:1 the max-height column squeezed every row to min-height and
+   the code/sub line spilled over the next card (2026-12-15 repro: height
+   52px vs scrollHeight 67px for '개발자'). */
+.olist button{position:relative;flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start;text-align:start;width:100%;padding:12px 40px 12px 14px;border:1px solid var(--cs-line);border-radius:14px;background:var(--cs-bg);min-height:52px}
+.olist .occ-name{font-weight:750;line-height:1.4;overflow-wrap:anywhere}
+.olist .occ-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:var(--cs-muted);font-size:13px;line-height:1.45}
 .olist button::after{content:"";position:absolute;inset-inline-end:16px;top:50%;width:8px;height:8px;border-top:2px solid var(--cs-muted);border-right:2px solid var(--cs-muted);transform:translateY(-50%) rotate(45deg)}
 .olist button:hover{border-color:var(--e7-accent);background:var(--cs-row)}
 .olist .count{font-size:12.5px;color:var(--cs-muted);padding:2px}

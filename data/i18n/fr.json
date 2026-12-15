@@ -167,7 +167,7 @@
     "Centre d'assistance pour les étrangers 1345"
   ],
   "manualCardKinds": [
-    "Manuel central · 2026-11-02",
+    "Manuel central · 2026-11-30",
     "Manuel central · 2026-10-19",
     "Loi · Centre national d'information juridique",
     "Portail gouvernemental central",
@@ -182,7 +182,7 @@
     "Vérifiez les types de visa avant l'entrée, les voies de demande électronique possibles et l'état des demandes sur le portail officiel.",
     "Pour les démarches d'immigration et de séjour et l'orientation vers l'organisme compétent, consultez le canal d'assistance multilingue officiel."
   ],
-  "manualNote": "Les liens des manuels ci-dessus renvoient vers les versions les plus récentes publiées par HiKorea (délivrance de visa 2026-10-19, séjour des étrangers 2026-11-02). L'orientation structurée à l'écran a été mise à jour à partir des extraits PDF officiels lisibles de juin 2026. Les documents supplémentaires et les modalités de dépôt peuvent varier selon la mission diplomatique ; vérifiez donc les avis de la mission coréenne compétente avant toute demande réelle. Visable est un service de référence indépendant, sans partenariat ni lien d'appartenance avec le ministère de la Justice, HiKorea, le portail des visas ou les missions diplomatiques.",
+  "manualNote": "Les liens des manuels ci-dessus renvoient vers les versions les plus récentes publiées par HiKorea (délivrance de visa 2026-10-19, séjour des étrangers 2026-11-30). L'orientation structurée à l'écran a été mise à jour à partir des extraits PDF officiels lisibles de juin 2026. Les documents supplémentaires et les modalités de dépôt peuvent varier selon la mission diplomatique ; vérifiez donc les avis de la mission coréenne compétente avant toute demande réelle. Visable est un service de référence indépendant, sans partenariat ni lien d'appartenance avec le ministère de la Justice, HiKorea, le portail des visas ou les missions diplomatiques.",
   "toolsTitle": "Recherche du bureau compétent, recherche par code et rédaction de formulaires, au même endroit.",
   "toolsCopy": "Les outils déjà disponibles sont reliés aux fenêtres et à la recherche existantes ; les fonctions encore en préparation sont indiquées comme planifiées.",
   "toolCards": [
@@ -454,7 +454,7 @@
   "medTitle": "Trouver un établissement de santé désigné par le ministère de la Justice",
   "medKicker": "Medical guidance",
   "medCopy": "Recherchez par région, nom d'établissement ou adresse les établissements habilités à réaliser les visites médicales d'embauche et les examens de santé.",
-  "medSourceNote": "Source : état des établissements médicaux désignés par le ministère de la Justice pour les visites médicales d'embauche et les examens de santé, 02.11.2026.",
+  "medSourceNote": "Source : état des établissements médicaux désignés par le ministère de la Justice pour les visites médicales d'embauche et les examens de santé, 30.11.2026.",
   "medDisclaimer": "Avant de vous déplacer, appelez impérativement pour confirmer la disponibilité de l'examen, la nécessité d'un rendez-vous, les examens proposés et les documents à apporter. Visable ne recommande aucun établissement médical et ne garantit pas la disponibilité des examens.",
   "medCallNotice": "Cette liste est fournie à titre d'orientation et ne garantit ni la disponibilité des examens, ni un conseil médical.",
   "medChipsAria": "Sélection rapide de la région",
@@ -1437,7 +1437,7 @@
     "both": "Visa et séjour",
     "ai": "Voir l’aide IA",
     "info": "Recherchez les textes officiels et les guides par statut ensemble. Vérifiez la date de référence et la portée de chaque résultat, puis confirmez auprès d’une autorité officielle avant de déposer une demande.",
-    "currentSource": "Référence : visa 2026.10.19 · séjour 2026.11.02",
+    "currentSource": "Référence : visa 2026.10.19 · séjour 2026.11.30",
     "examples": "Essayez de rechercher",
     "short": "Entrée de court séjour",
     "jobs": "Codes profession · secteur",

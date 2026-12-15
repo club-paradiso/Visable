@@ -80,7 +80,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
 <script defer src="assets/js/visable-theme-layout.js?v=20261026-layouts"></script>
 <script src="assets/js/anchored-overlay.js?v=20261213"></script>
 <script src="assets/js/visable-theme.js?v=20261028-anchor"></script>
-<link rel="stylesheet" href="assets/css/ui-consistency.css?v=20261102-ui2">
+<link rel="stylesheet" href="assets/css/ui-consistency.css?v=20261215-ct1">
 <link rel="stylesheet" href="assets/css/index-markup-styles.css?v=20261104-p4">
 <script defer src="assets/js/ui-pictograms.js"></script>
 <script defer src="assets/js/reminder-dialog.js"></script>
@@ -795,7 +795,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
     <div class="section-divider" aria-hidden="true"></div>
 
     <link rel="stylesheet" href="assets/css/index-brand-intro-2026.css?v=20261104-p4">
-    <link rel="stylesheet" href="assets/css/jobcode-refinement.css?v=20261105-ux3">
+    <link rel="stylesheet" href="assets/css/jobcode-refinement.css?v=20261215-ct1">
     <!-- About Me — Visable brand story (upgraded 2026) -->
     <section id="aboutMe" class="about-me figma-about-section bi-upgraded" aria-labelledby="aboutMeTitle">
         <div class="bi-head">
@@ -1154,7 +1154,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                 <div class="jc2-search-wrap">
                     <svg class="jc2-search-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-search"/></svg>
                     <label for="jcSearchInput" class="sr-only">직종 또는 업종 검색</label>
-                    <input type="search" id="jcSearchInput" class="jc2-search-input" placeholder="직종명, 업종명 또는 하는 일을 검색하세요" autocomplete="off" enterkeyhint="search" aria-describedby="jcCountBadge">
+                    <input type="search" id="jcSearchInput" class="jc2-search-input" placeholder="하는 일을 적어보세요 (예: 식당 청소)" autocomplete="off" enterkeyhint="search" aria-describedby="jcCountBadge">
                 </div>
                 <button type="button" class="jc2-ai-btn" data-action="search-jobcode-ai">
                     <svg class="jc-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#jc-i-arrow-right"/></svg>
@@ -1457,16 +1457,11 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
         <div class="modal-body">
             <section class="p-med-finder" id="medFinder" aria-labelledby="medFinderTitle">
                 <p class="p-section-copy">채용신체검사 및 건강진단 가능 의료기관을 지역·기관명·주소로 검색해요.</p>
-                <p class="p-med-finder__source" id="medFinderSourceNote">
-                    출처: 법무부지정 채용신체검사 및 건강진단 의료기관 현황, 2026.11.02.
-                </p>
-                <aside class="p-med-finder__e2-update" id="medFinderE2Update" role="note" aria-labelledby="medFinderE2UpdateTitle" style="margin:0.75rem 0 1rem;padding:0.9rem 1rem;border:1px solid var(--p-border, #d1d5db);border-radius:0.75rem;background:var(--p-surface, transparent);">
-                    <strong id="medFinderE2UpdateTitle">E-2 마약검사 6종 확대 (2026.11.2. 접수분부터)</strong>
-                    <p id="medFinderE2UpdateText" style="margin:0.4rem 0 0;line-height:1.65;">2026년 11월 2일 이후 접수된 E-2 사증발급인정서 또는 비자 신청자는 외국인등록 시 6종(MA, THC, COC, OPI, MDMA, KET) 마약검사가 포함된 채용신체검사서를 제출해야 합니다. 결과 유효기간은 판정일로부터 4개월이며, 적용 기준은 외국인등록일이 아닌 사증발급인정서·비자 신청 접수일입니다. 병원에 6종 검사 가능 여부를 먼저 확인하세요.</p>
-                </aside>
-                <p class="p-med-finder__disclaimer" id="medFinderDisclaimer">
-                    <span id="medFinderDisclaimerText">방문 전 반드시 전화로 검사 가능 여부, 예약 필요 여부, 검사 항목, 준비물을 확인하세요. Visable은 의료기관을 추천하거나 검사 가능 여부를 보장하지 않습니다.</span>
-                </p>
+                <div class="p-med-finder__controls" role="search" aria-controls="medFinderList">
+                    <label class="sr-only" for="medFinderKeyword">검색어</label>
+                    <input id="medFinderKeyword" type="search" placeholder="지역·기관명·주소로 검색" autocomplete="off" />
+                    <button type="button" id="medFinderClear" class="p-med-finder__clear" hidden aria-label="검색 초기화"><span class="pg pg-x pg-solo" aria-hidden="true"></span></button>
+                </div>
                 <div class="p-med-finder__chips" id="medFinderChips" role="group" aria-label="지역 빠른 선택">
                     <button type="button" class="p-med-finder__chip" data-med-region="제주" aria-pressed="false">제주</button>
                     <button type="button" class="p-med-finder__chip" data-med-region="서울" aria-pressed="false">서울</button>
@@ -1476,12 +1471,25 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
                     <button type="button" class="p-med-finder__chip" data-med-region="대구" aria-pressed="false">대구</button>
                     <button type="button" class="p-med-finder__chip" data-med-region="전남광주통합특별시" aria-pressed="false">광주·전남</button>
                     <button type="button" class="p-med-finder__chip" data-med-region="대전" aria-pressed="false">대전</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="강원" aria-pressed="false">강원</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="충북" aria-pressed="false">충북</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="충남" aria-pressed="false">충남</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="전북" aria-pressed="false">전북</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="경북" aria-pressed="false">경북</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="경남" aria-pressed="false">경남</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="울산" aria-pressed="false">울산</button>
+                    <button type="button" class="p-med-finder__chip" data-med-region="세종" aria-pressed="false">세종</button>
                 </div>
-                <div class="p-med-finder__controls" role="search" aria-controls="medFinderList">
-                    <label class="sr-only" for="medFinderKeyword">검색어</label>
-                    <input id="medFinderKeyword" type="search" placeholder="지역·기관명·주소로 검색" autocomplete="off" />
-                    <button type="button" id="medFinderClear" class="p-med-finder__clear" hidden aria-label="검색 초기화"><span class="pg pg-x pg-solo" aria-hidden="true"></span></button>
-                </div>
+                <p class="p-med-finder__disclaimer" id="medFinderDisclaimer">
+                    <span id="medFinderDisclaimerText">방문 전 반드시 전화로 검사 가능 여부, 예약 필요 여부, 검사 항목, 준비물을 확인하세요. Visable은 의료기관을 추천하거나 검사 가능 여부를 보장하지 않습니다.</span>
+                </p>
+                <details class="p-med-finder__e2-update vs-tool-disclosure" id="medFinderE2Update">
+                    <summary id="medFinderE2UpdateTitle">E-2 마약검사 6종 확대 (2026.11.2. 접수분부터)</summary>
+                    <p id="medFinderE2UpdateText">2026년 11월 2일 이후 접수된 E-2 사증발급인정서 또는 비자 신청자는 외국인등록 시 6종(MA, THC, COC, OPI, MDMA, KET) 마약검사가 포함된 채용신체검사서를 제출해야 합니다. 결과 유효기간은 판정일로부터 4개월이며, 적용 기준은 외국인등록일이 아닌 사증발급인정서·비자 신청 접수일입니다. 병원에 6종 검사 가능 여부를 먼저 확인하세요.</p>
+                </details>
+                <p class="p-med-finder__source vs-tool-source" id="medFinderSourceNote">
+                    출처: 법무부지정 채용신체검사 및 건강진단 의료기관 현황, 2026.11.30.
+                </p>
                 <p class="p-med-finder__prompt" id="medFinderPrompt">지역 버튼을 누르거나 2자 이상 입력하면 검색됩니다. 예: 제주, 한라병원, 강남</p>
                 <p class="p-med-finder__loading" id="medFinderLoading" hidden>목록을 불러오는 중이에요.</p>
                 <p class="p-med-finder__count" id="medFinderCount" aria-live="polite"></p>

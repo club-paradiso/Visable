@@ -167,7 +167,7 @@
     "Pusat Panduan Terpadu Orang Asing 1345"
   ],
   "manualCardKinds": [
-    "Manual pusat · 2026-11-02",
+    "Manual pusat · 2026-11-30",
     "Manual pusat · 2026-10-19",
     "Undang-undang · Pusat Informasi Hukum Nasional",
     "Portal pemerintah pusat",
@@ -182,7 +182,7 @@
     "Periksa jenis visa sebelum masuk, jalur permohonan elektronik yang tersedia, dan status permohonan di portal resmi.",
     "Periksa saluran konsultasi multibahasa resmi saat memerlukan administrasi imigrasi/tinggal dan penghubungan ke instansi berwenang."
   ],
-  "manualNote": "Tautan manual di atas terhubung ke versi terbaru yang dipublikasikan HiKorea (penerbitan visa 2026-10-19, tinggal orang asing 2026-11-02). Panduan terstruktur di layar telah memperbarui sumbernya dengan ekstraksi PDF resmi Juni 2026 yang dapat dibaca. Dokumen tambahan dan cara penerimaan dapat berbeda di tiap perwakilan luar negeri, jadi sebelum mengajukan permohonan periksa pengumuman perwakilan Korea yang berwenang. Visable adalah layanan rujukan yang tidak memiliki hubungan kemitraan atau afiliasi dengan Kementerian Kehakiman, HiKorea, Portal Visa, maupun perwakilan luar negeri.",
+  "manualNote": "Tautan manual di atas terhubung ke versi terbaru yang dipublikasikan HiKorea (penerbitan visa 2026-10-19, tinggal orang asing 2026-11-30). Panduan terstruktur di layar telah memperbarui sumbernya dengan ekstraksi PDF resmi Juni 2026 yang dapat dibaca. Dokumen tambahan dan cara penerimaan dapat berbeda di tiap perwakilan luar negeri, jadi sebelum mengajukan permohonan periksa pengumuman perwakilan Korea yang berwenang. Visable adalah layanan rujukan yang tidak memiliki hubungan kemitraan atau afiliasi dengan Kementerian Kehakiman, HiKorea, Portal Visa, maupun perwakilan luar negeri.",
   "toolsTitle": "Alat pencari kantor yang berwenang, pencarian kode, dan pengisian formulir — semua dalam satu tempat.",
   "toolsCopy": "Alat yang sudah tersedia terhubung ke modal dan pencarian yang ada, sedangkan fitur yang masih disiapkan ditandai sebagai berstatus rencana.",
   "toolCards": [
@@ -454,7 +454,7 @@
   "medTitle": "Cari fasilitas medis pemeriksaan kesehatan yang ditunjuk Kementerian Kehakiman",
   "medKicker": "Medical guidance",
   "medCopy": "Cari fasilitas medis untuk pemeriksaan kesehatan kerja dan pemeriksaan kesehatan berdasarkan wilayah, nama instansi, atau alamat.",
-  "medSourceNote": "Sumber: Status fasilitas medis pemeriksaan kesehatan kerja dan pemeriksaan kesehatan yang ditunjuk Kementerian Kehakiman, 2026.11.02.",
+  "medSourceNote": "Sumber: Status fasilitas medis pemeriksaan kesehatan kerja dan pemeriksaan kesehatan yang ditunjuk Kementerian Kehakiman, 2026.11.30.",
   "medDisclaimer": "Sebelum berkunjung, pastikan melalui telepon ketersediaan pemeriksaan, perlu tidaknya reservasi, butir pemeriksaan, dan barang yang perlu dibawa. Visable tidak merekomendasikan fasilitas medis maupun menjamin ketersediaan pemeriksaan.",
   "medCallNotice": "Daftar ini bertujuan sebagai panduan, dan tidak menjamin konsultasi medis maupun ketersediaan pemeriksaan.",
   "medChipsAria": "Pilih wilayah cepat",
@@ -1437,7 +1437,7 @@
     "both": "Visa · izin tinggal (semua)",
     "ai": "Lihat bantuan AI",
     "info": "Anda dapat mencari teks panduan resmi bersama panduan per status tinggal. Periksa tanggal dasar dan cakupan setiap hasil, lalu tanyakan ke lembaga resmi sebelum mengajukan.",
-    "currentSource": "Tanggal dasar visa 2026.10.19 · izin tinggal 2026.11.02",
+    "currentSource": "Tanggal dasar visa 2026.10.19 · izin tinggal 2026.11.30",
     "examples": "Coba cari",
     "short": "Jalur masuk jangka pendek",
     "jobs": "Klasifikasi pekerjaan · industri",

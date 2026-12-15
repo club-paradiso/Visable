@@ -1,0 +1,50 @@
+{
+  "schema": "visable-admin-regions/1",
+  "verifiedAt": "2026-12-15",
+  "note": "현행 광역자치단체와 2026-07-01 개편으로 폐지된 명칭의 공통 기준. 과거 공문서·법령·판례·매뉴얼 원문의 역사적 명칭은 치환하지 않고, 현행 안내·검색·표시에서만 이 표를 따른다. 공식 행정구역 코드는 행정안전부 코드 변경내역 대조가 필요해 officialCode를 비워 둔다(추측 금지).",
+  "regions": [
+    { "id": "seoul", "officialName": "서울특별시", "shortName": "서울", "aliases": ["서울"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Seoul", "zh-CN": "首尔" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "busan", "officialName": "부산광역시", "shortName": "부산", "aliases": ["부산"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Busan", "zh-CN": "釜山" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "daegu", "officialName": "대구광역시", "shortName": "대구", "aliases": ["대구"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Daegu", "zh-CN": "大邱" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "incheon", "officialName": "인천광역시", "shortName": "인천", "aliases": ["인천"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Incheon", "zh-CN": "仁川" }, "foreignNameStatus": "설명용 표기",
+      "subRegions": [
+        { "id": "incheon-jemulpo", "officialName": "제물포구", "effectiveFrom": "2026-07-01", "note": "종전 중구 내륙 일부 + 동구" },
+        { "id": "incheon-yeongjong", "officialName": "영종구", "effectiveFrom": "2026-07-01", "note": "종전 중구 중 제물포구 관할 제외 지역" },
+        { "id": "incheon-geomdan", "officialName": "검단구", "effectiveFrom": "2026-07-01", "note": "종전 서구 일부" },
+        { "id": "incheon-seohae", "officialName": "서해구", "effectiveFrom": "2026-07-01", "note": "종전 서구의 명칭 변경(검단구 제외 관할)" }
+      ],
+      "retiredSubRegions": [
+        { "officialName": "중구", "effectiveUntil": "2026-06-30", "successors": ["제물포구", "영종구"], "note": "동 단위 대조 필요, 단일 매핑 불가" },
+        { "officialName": "동구", "effectiveUntil": "2026-06-30", "successors": ["제물포구"] },
+        { "officialName": "서구", "effectiveUntil": "2026-06-30", "successors": ["검단구", "서해구"], "note": "동 단위 대조 필요, 단일 매핑 불가" }
+      ] },
+    { "id": "daejeon", "officialName": "대전광역시", "shortName": "대전", "aliases": ["대전"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Daejeon", "zh-CN": "大田" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "ulsan", "officialName": "울산광역시", "shortName": "울산", "aliases": ["울산"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Ulsan", "zh-CN": "蔚山" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "sejong", "officialName": "세종특별자치시", "shortName": "세종", "aliases": ["세종"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Sejong", "zh-CN": "世宗" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "gyeonggi", "officialName": "경기도", "shortName": "경기", "aliases": ["경기"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Gyeonggi", "zh-CN": "京畿道" }, "foreignNameStatus": "설명용 표기",
+      "note": "경기도 광주시(廣州)는 기초자치단체로 전남광주통합특별시와 무관하다. '경기도 광주시'·'경기 광주' 검색이 전남광주 결과를 반환하면 안 된다." },
+    { "id": "gangwon", "officialName": "강원특별자치도", "shortName": "강원", "aliases": ["강원"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Gangwon", "zh-CN": "江原道" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "chungbuk", "officialName": "충청북도", "shortName": "충북", "aliases": ["충북"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Chungbuk", "zh-CN": "忠清北道" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "chungnam", "officialName": "충청남도", "shortName": "충남", "aliases": ["충남"], "officialCode": null, "effectiveUntil": null, "effectiveFrom": null, "foreignNames": { "en": "Chungnam", "zh-CN": "忠清南道" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "jeonbuk", "officialName": "전북특별자치도", "shortName": "전북", "aliases": ["전북"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Jeonbuk", "zh-CN": "全北" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "jeonnam-gwangju", "officialName": "전남광주통합특별시", "shortName": "광주·전남", "legalAbbreviation": "광주특별시",
+      "aliases": ["광주", "광주광역시", "전남", "전라남도", "전남광주", "광주특별시"],
+      "officialCode": null, "effectiveFrom": "2026-07-01", "effectiveUntil": null,
+      "foreignNames": { "en": "Gwangju & Jeonnam", "zh-CN": "光州·全南" }, "foreignNameStatus": "설명용 표기(공식 외국어 명칭 미확인)",
+      "sourceTitle": "전남광주통합특별시 설치를 위한 특별법 (법률 제21446호)",
+      "sourceOrganization": "국가법령정보센터(법제처)",
+      "publishedAt": "2026-03-05", "verifiedAt": "2026-12-15", "verificationStatus": "공식 확인 완료",
+      "predecessors": [
+        { "officialName": "광주광역시", "effectiveUntil": "2026-06-30" },
+        { "officialName": "전라남도", "effectiveUntil": "2026-06-30" }
+      ],
+      "note": "종전 명칭은 검색 별칭으로만 유지한다. '광주' 단독 입력은 경기도 광주시와 구분해 제시하고 자동 확정하지 않는다." },
+    { "id": "gyeongbuk", "officialName": "경상북도", "shortName": "경북", "aliases": ["경북"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Gyeongbuk", "zh-CN": "庆北" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "gyeongnam", "officialName": "경상남도", "shortName": "경남", "aliases": ["경남"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Gyeongnam", "zh-CN": "庆南" }, "foreignNameStatus": "설명용 표기" },
+    { "id": "jeju", "officialName": "제주특별자치도", "shortName": "제주", "aliases": ["제주"], "officialCode": null, "effectiveFrom": null, "effectiveUntil": null, "foreignNames": { "en": "Jeju", "zh-CN": "济州" }, "foreignNameStatus": "설명용 표기" }
+  ],
+  "notEstablished": [
+    { "name": "대구경북통합특별시", "status": "미출범·미확정", "verifiedAt": "2026-12-15", "note": "제정·공포된 설치 법률을 공식 원문으로 확인하지 못했다. 현행 행정구역·검색 별칭으로 반영 금지." },
+    { "name": "충남대전통합특별시", "status": "미출범·미확정", "verifiedAt": "2026-12-15", "note": "제정·공포된 설치 법률을 공식 원문으로 확인하지 못했다. 현행 행정구역·검색 별칭으로 반영 금지." }
+  ]
+}

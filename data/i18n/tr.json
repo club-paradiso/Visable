@@ -167,7 +167,7 @@
     "Göçmenlik İletişim Merkezi 1345"
   ],
   "manualCardKinds": [
-    "Merkezi kılavuz · 2026-11-02",
+    "Merkezi kılavuz · 2026-11-30",
     "Merkezi kılavuz · 2026-10-19",
     "Mevzuat · Kore Hukuk Bilgi Merkezi",
     "Merkezi hükümet portalı",
@@ -182,7 +182,7 @@
     "Giriş öncesi vize kategorilerini, uygun e-başvuru yollarını ve başvuru durumunu resmi portalda kontrol edin.",
     "Göçmenlik/ikamet soruları ve yetkili makama yönlendirme için resmi çok dilli iletişim merkezini kullanın."
   ],
-  "manualNote": "Yukarıdaki kılavuz bağlantıları, HiKorea'nın yayımladığı en güncel sürümlere (vize düzenleme 2026-10-19 ve yabancı ikameti 2026-11-02) yönlendirir. Yapılandırılmış rehberlik, okunabilir Haziran 2026 resmi PDF alıntılarını kullanır. Ek belgeler ve başvuru yöntemleri temsilciliğe göre farklılık gösterebilir, bu nedenle başvurmadan önce yetkili Kore temsilciliğinizin duyurusunu kontrol edin. Visable, bağımsız bir referans hizmetidir ve Adalet Bakanlığı, HiKorea, Kore Vize Portalı veya herhangi bir yurt dışı temsilcilik ile bağlantılı değildir.",
+  "manualNote": "Yukarıdaki kılavuz bağlantıları, HiKorea'nın yayımladığı en güncel sürümlere (vize düzenleme 2026-10-19 ve yabancı ikameti 2026-11-30) yönlendirir. Yapılandırılmış rehberlik, okunabilir Haziran 2026 resmi PDF alıntılarını kullanır. Ek belgeler ve başvuru yöntemleri temsilciliğe göre farklılık gösterebilir, bu nedenle başvurmadan önce yetkili Kore temsilciliğinizin duyurusunu kontrol edin. Visable, bağımsız bir referans hizmetidir ve Adalet Bakanlığı, HiKorea, Kore Vize Portalı veya herhangi bir yurt dışı temsilcilik ile bağlantılı değildir.",
   "toolsTitle": "Yetkili idare bulma, kod arama ve form hazırlama araçları tek bir yerde.",
   "toolsCopy": "Uygulanan araçlar mevcut pencerelere ve aramaya bağlanır. Hâlâ hazırlık aşamasındaki özellikler planlanan olarak işaretlenir.",
   "toolCards": [
@@ -454,7 +454,7 @@
   "medTitle": "Adalet Bakanlığı onaylı sağlık kontrolü kurumlarını bulun",
   "medKicker": "Tıbbi rehberlik",
   "medCopy": "İşe giriş sağlık muayenesi ve sağlık kontrolü yapabilen kurumları bölge, kurum adı veya adrese göre arayın.",
-  "medSourceNote": "Kaynak: İşe giriş muayeneleri ve sağlık kontrolleri için Adalet Bakanlığı onaylı tıbbi kurumlar, 02.11.2026.",
+  "medSourceNote": "Kaynak: İşe giriş muayeneleri ve sağlık kontrolleri için Adalet Bakanlığı onaylı tıbbi kurumlar, 30.11.2026.",
   "medDisclaimer": "Ziyaret etmeden önce muayenenin yapılıp yapılamayacağını, randevu gerekip gerekmediğini, test kalemlerini ve gerekli malzemeleri mutlaka telefonla teyit edin. Visable tıbbi kurumları önermez veya muayene imkânını garanti etmez.",
   "medCallNotice": "Bu liste yalnızca bilgi amaçlıdır ve muayene imkânını veya tıbbi danışmanlığı garanti etmez.",
   "medChipsAria": "Hızlı bölge filtresi",
@@ -1437,7 +1437,7 @@
     "both": "Vize ve ikamet",
     "ai": "Yapay zekâ yardımını göster",
     "info": "Resmi metinleri ve statü rehberlerini birlikte arayabilirsiniz. Her sonucun esas tarihini ve kapsamını kontrol edin, başvurudan önce resmi kuruma danışın.",
-    "currentSource": "Esas tarih: vize 2026.10.19 · ikamet 2026.11.02",
+    "currentSource": "Esas tarih: vize 2026.10.19 · ikamet 2026.11.30",
     "examples": "Şöyle arayabilirsiniz",
     "short": "Kısa süreli giriş yolları",
     "jobs": "Meslek · sektör sınıflandırması",
