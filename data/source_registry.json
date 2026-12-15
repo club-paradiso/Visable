@@ -418,8 +418,9 @@
       ],
       "confidence": "high",
       "update_frequency": "irregular",
-      "status": "active",
-      "notes": "배포용 HWP original of the 2026-10-19 edition, read with scripts/decrypt_hwp_distribution.py. Approved with the PDF of the same edition on 2026-10-23. Paragraph-anchored; NOT indexed into the searchable corpus, which carries the page-anchored PDF. Locators are never merged across the two containers."
+      "status": "deprecated",
+      "notes": "배포용 HWP original of the 2026-10-19 edition, read with scripts/decrypt_hwp_distribution.py. Approved with the PDF of the same edition on 2026-10-23. Paragraph-anchored; NOT indexed into the searchable corpus, which carries the page-anchored PDF. Locators are never merged across the two containers.",
+      "superseded_by": "visa_manual_2026_11_06_pdf"
     },
     {
       "id": "stay_manual_2026_10_19_hwp",
@@ -483,11 +484,12 @@
       ],
       "confidence": "high",
       "update_frequency": "irregular",
-      "status": "active",
+      "status": "deprecated",
       "notes": "배포용 HWP original of the 2026-11-02 edition, read with scripts/decrypt_hwp_distribution.py. Approved with the PDF of the same edition on 2026-11-03. Paragraph-anchored; NOT indexed into the searchable corpus, which carries the page-anchored PDF. Locators are never merged across the two containers. Filename date 2026-11-02; cover month 2026.11 verified, legal effective date not verified.",
       "original_binary_path": "docs/source-manuals/2026-11-02/stay_manual_261102.hwp",
       "extracted_text_path": "docs/source-manuals/2026-11-02/extracted/full_text/stay_manual_261102.txt",
-      "original_binary_in_repository": true
+      "original_binary_in_repository": true,
+      "superseded_by": "stay_manual_2026_12_04_pdf"
     },
     {
       "id": "visa_manual_2026_11_06_pdf",
