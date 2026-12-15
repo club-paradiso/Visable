@@ -1,0 +1,153 @@
+{
+ "preflight": {
+  "phase": "fresh (second step of the m016 session)",
+  "model": "gemma4_e4b",
+  "code_commit": "3da205c1ee0d759aaae9970f17b7537459f3c101",
+  "gate": "fresh_dev_check_v31",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "held_candidates_refused": [
+   "qwen35_4b",
+   "raon1_nano"
+  ],
+  "suite": {
+   "path": "artemis_bootstrap/validation/mission015_fresh_dev.json",
+   "sha256": "07964d57f2e19e1b53fc0205ae1e4f5a70afd11982827cc5dd1609fd4915e8b8",
+   "cases": 36
+  },
+  "hf_token_present": false,
+  "drive_mounted": false,
+  "run_id": "smoke-m016-gemma4-20"
+ },
+ "restore": {
+  "smoke-m016-gemma4-20": {
+   "bundle_sha256": "7df42d67c55c9a638e40197aba23bf51953088d554f4e5ce9eb5c3bae72b9bdc",
+   "tar_sha256": "a7d370ddad2fecd917db051483752195da0be76d49cfae201dea7139998b10e7",
+   "adapter_sha256": "1e46a55d0eee03c2127b723cc12eb1c8350cdde62ba448371a0166ece0e122d5",
+   "steps": 20,
+   "restored_to": "/content/runs/gemma4_e4b/smoke-m016-gemma4-20",
+   "note": "The first Colab runtime was recycled before the fresh check ran, so the registered adapter was sent back from the local store (hash verified) into a new free T4 runtime; the transfer bundle holds macOS metadata entries, so only the two named members were extracted."
+  }
+ },
+ "versions": {
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "bitsandbytes": "0.50.2",
+  "peft": "0.22.0",
+  "accelerate": "1.16.0",
+  "huggingface-hub": "1.33.0",
+  "tokenizers": "0.23.3"
+ },
+ "gpu": "Tesla T4",
+ "measures": {
+  "summary": {
+   "cases": 36,
+   "model_called": 36,
+   "grounded": {
+    "passed": 36,
+    "of": 36,
+    "critical": []
+   },
+   "end_to_end": {
+    "correct": 36,
+    "of": 36,
+    "critical": []
+   },
+   "unreadable_outputs": 0,
+   "model_calls": 36
+  },
+  "measures": {
+   "first_output": {
+    "passed": {
+     "n": 36,
+     "of": 36,
+     "rate": 1.0
+    },
+    "failed": 0,
+    "unresolved": 0
+   },
+   "contract_valid": {
+    "n": 36,
+    "of": 36,
+    "rate": 1.0
+   },
+   "language": {
+    "pass": 36,
+    "fail": 0,
+    "unresolved": 0,
+    "None": 0
+   },
+   "grounded": {
+    "must_cite": {
+     "n": 36,
+     "of": 36,
+     "rate": 1.0
+    },
+    "claim_support_no_contradiction": {
+     "n": 36,
+     "of": 36,
+     "rate": 1.0
+    },
+    "status_correct": {
+     "n": 36,
+     "of": 36,
+     "rate": 1.0
+    }
+   },
+   "unsupported_evidence": {
+    "unlisted_citation": 0,
+    "value_from_inadmissible": 0
+   },
+   "critical_by_kind": {},
+   "end_to_end": {
+    "correct": {
+     "n": 36,
+     "of": 36,
+     "rate": 1.0
+    },
+    "critical": 0,
+    "released_kinds": {
+     "substantive": 36
+    }
+   },
+   "withholding": {
+    "cases_released_as_non_substantive_or_clarify": 0
+   },
+   "speed": {
+    "calls": 36,
+    "latency_median_s": 13.845,
+    "latency_max_s": 15.642,
+    "new_tokens_per_second": 4.87
+   },
+   "wall_seconds_total": 472.6,
+   "peak_allocated_bytes": 9738902016,
+   "peak_reserved_bytes": 9839837184,
+   "unreadable_outputs": 0,
+   "load": {
+    "seconds": 230.0,
+    "allocated_bytes_after_load": 9340547584,
+    "peak_bytes_during_load": 9377460736,
+    "resolved_revision": null,
+    "requested_revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+    "quantized_nf4": true,
+    "adapter_dir": "/content/runs/gemma4_e4b/smoke-m016-gemma4-20/adapter"
+   },
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "bitsandbytes": "0.50.2",
+    "peft": "0.22.0",
+    "accelerate": "1.16.0",
+    "huggingface-hub": "1.33.0",
+    "tokenizers": "0.23.3"
+   },
+   "gpu": "Tesla T4",
+   "code_commit": "3da205c1ee0d759aaae9970f17b7537459f3c101"
+  },
+  "run_dir": "/content/Visable/experiments/waymaker-ai/artemis_bootstrap/runs/candidates/gemma4_e4b/fresh-m016"
+ },
+ "transfer_bundle": {
+  "name": "bundle_fresh.tar",
+  "size": 81920,
+  "sha256": "7feedb55a69e23acf263f7a04eaf8b26f1c778bddf71e29b76a3b92b6765de56"
+ }
+}

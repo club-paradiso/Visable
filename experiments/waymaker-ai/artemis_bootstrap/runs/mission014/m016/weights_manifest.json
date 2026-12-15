@@ -1,0 +1,66 @@
+{
+ "schema_version": "waymaker-artemis-weights-manifest/1.0",
+ "run_id": "smoke-m016-gemma4-20",
+ "model_key": "gemma4_e4b",
+ "finished": true,
+ "steps": 20,
+ "checkpoint": "step-15",
+ "adapter_sha256": "1e46a55d0eee03c2127b723cc12eb1c8350cdde62ba448371a0166ece0e122d5",
+ "adapter_sha256_matches_run_record": true,
+ "tar": {
+  "name": "smoke-m016-gemma4-20.tar",
+  "size": 145633280,
+  "sha256": "a7d370ddad2fecd917db051483752195da0be76d49cfae201dea7139998b10e7"
+ },
+ "files": [
+  {
+   "path": "MODEL_CARD.md",
+   "size": 1538,
+   "sha256": "c9249221ad6a5db70637412b4d89ba8f23924dfbfde918b78dbfe8b622a76e25"
+  },
+  {
+   "path": "adapter/README.md",
+   "size": 5196,
+   "sha256": "567bf35ec4f291bcefa04debd9a7a16d092fff9306f68f4c5a5d982bdfef08d7"
+  },
+  {
+   "path": "adapter/adapter_config.json",
+   "size": 8316,
+   "sha256": "24c715310b96506375209b2706fa21f3213ea60bbadc84486cb96625b9796b00"
+  },
+  {
+   "path": "adapter/adapter_model.safetensors",
+   "size": 36346288,
+   "sha256": "1ae9da45ba49c55529cc27eb5f2ec53dad08c669946a00c8e10a6ea4f2057e86"
+  },
+  {
+   "path": "checkpoints/step-15/adapter_state.pt",
+   "size": 36406723,
+   "sha256": "edbfa84632bca2bb08364a84980cb549b68b89eb8d29dcb8f14a350cebc0f036"
+  },
+  {
+   "path": "checkpoints/step-15/trainer_state.pt",
+   "size": 72848907,
+   "sha256": "9562ba53e904c90312184e6063791a584c7115ecd3337562d6f85a34d3da309a"
+  },
+  {
+   "path": "run_record.json",
+   "size": 4413,
+   "sha256": "479cd33a5cebd87f187fac0577dadd2c0451e29f257bd81c84adaf891ca63b30"
+  },
+  {
+   "path": "train_log.jsonl",
+   "size": 426,
+   "sha256": "602e22e3532717c824117100bf176a7dba056f413d745393c7d2d343c2ce51b7"
+  }
+ ],
+ "base_model_included": false,
+ "stored_at": "~/dev/artemis-weights/gemma4_e4b/smoke-m016-gemma4-20 (outside git, read-only)",
+ "session": "single Colab free T4 session, code commit 3da205c1ee0d759aaae9970f17b7537459f3c101, dataset contract_v18_m016 (second session: the first session finished training with the same losses but its runtime was recycled before export, so the adapter was trained again)",
+ "transfer_bundle": {
+  "name": "bundle_adapter.tar",
+  "size": 145643520,
+  "sha256": "ff0d8aca2001f62a4c6959c6aa9d604135ea956d295472dd1e1a711dd50bc87e",
+  "received_sha256_matches_runtime_print": true
+ }
+}

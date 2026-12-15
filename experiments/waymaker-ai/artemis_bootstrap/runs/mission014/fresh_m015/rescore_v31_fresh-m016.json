@@ -1,0 +1,11 @@
+{
+ "schema_version": "waymaker-artemis-rescore/1.0",
+ "gate_module": "fresh_dev_check_v31",
+ "generations": "runs/mission014/fresh_m015/fresh-m016/fresh-m016__generations.jsonl",
+ "cases_replayed": 36,
+ "end_to_end_correct": 36,
+ "end_to_end_critical_cases": [],
+ "grounded_passed": 36,
+ "differs_from_recorded": [],
+ "needs_new_call": []
+}
