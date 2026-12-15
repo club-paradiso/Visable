@@ -376,7 +376,7 @@
       ],
       "confidence": "high",
       "update_frequency": "irregular",
-      "status": "superseded",
+      "status": "deprecated",
       "notes": "Superseded 2026-11-06 by visa_manual_2026_11_06_pdf (owner edition decision 2026-12-16). Retained for point-in-time questions. Reference edition chosen by the owner on 2026-10-23 (approved in data/manual_approval_index.json). Page-anchored PDF printed from the 배포용 HWP of the same edition; runtime citations use these PDF pages. Filename date 2026-10-19; cover month 2026.10 verified, legal effective date not verified.",
       "superseded_by": "visa_manual_2026_11_06_pdf"
     },
@@ -459,7 +459,7 @@
       ],
       "confidence": "high",
       "update_frequency": "irregular",
-      "status": "superseded",
+      "status": "deprecated",
       "notes": "Superseded 2026-12-04 by stay_manual_2026_12_04_pdf (owner edition decision 2026-12-16). Retained for point-in-time questions. Reference edition chosen by the owner on 2026-11-03 (approved in data/manual_approval_index.json). Page-anchored PDF (813 pages) printed from the 배포용 HWP of the same edition with Hancom Office HWP Viewer 12.31; runtime citations use these PDF pages. Filename date 2026-11-02; cover month 2026.11 verified, legal effective date not verified.",
       "superseded_by": "stay_manual_2026_12_04_pdf"
     },
