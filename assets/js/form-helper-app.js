@@ -182,6 +182,9 @@
   }
   function setValue(fieldDef, raw) {
     var v = values();
+    // A move report uses the same PDF cell but requires the new address.
+    if (st.formId === 'F04' && fieldDef.key === 'app_type' &&
+        (raw === 'move_report') !== (v.app_type === 'move_report')) v.residence_korea = '';
     v[fieldDef.key] = E.normalizeValue(fieldDef, raw);
     recompute();
     schedulePreview();
@@ -245,6 +248,7 @@
     }
     els.backLink.setAttribute('aria-label', returnPath && back ? back.textContent : t('back'));
     els.privacy.textContent = t('privacyShort');
+    els.finish.hidden = st.screen === 'home' && !Object.keys(st.values).length && !st.query;
     els.finish.textContent = finishCopy()[0];
     els.finishStatus.textContent = '';
     els.langSelect.setAttribute('aria-label', t('langLabel'));
@@ -277,7 +281,7 @@
       results,
     ]);
     root.appendChild(box);
-    input.addEventListener('input', function () { st.query = input.value; renderResults(results); });
+    input.addEventListener('input', function () { st.query = input.value; els.finish.hidden = !st.query && !Object.keys(st.values).length; renderResults(results); });
     renderResults(results);
     // task groups
     var groups = h('section', { 'class': 'fh-groups', 'aria-labelledby': 'fhGroupsTitle' }, [h('h2', { id: 'fhGroupsTitle', 'class': 'fh-h2', text: t('groupsTitle') })]);
@@ -543,9 +547,9 @@
     if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
     described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
     wrap.appendChild(control);
-    if (st.formId === 'F01' && control.tagName === 'INPUT') {
+    if (['F01','F04','F06'].includes(st.formId) && control.tagName === 'INPUT') {
       control.spellcheck = false;
-      window.VisableCardScan?.mount(wrap, fd.key, labelText, st.lang, control);
+      window.VisableCardScan?.mount(wrap, fd.key, labelText, st.lang, control, st.formId, v.app_type);
     }
     if (fd.help) wrap.appendChild(h('p', { 'class': 'fh-help', id: id + '_help', text: L(fd.help) }));
     wrap.appendChild(h('p', { 'class': 'fh-field-issue', id: id + '_issue', role: 'status' }));
