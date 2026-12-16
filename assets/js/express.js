@@ -265,6 +265,45 @@ function printer(){
   button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
 }
 async function fax(signal){
+  node('p',t('제주출입국·외국인청 민원인용 팩스','Jeju Immigration Office visitor fax'));
+  const number=node('p','064-741-5497');number.style.fontSize='24px';number.style.fontWeight='700';
+  const mobile=node('section');
+  node('h2',t('휴대폰 팩스 앱으로 보내기','Send with a mobile fax app'),mobile);
+  node('p',t('휴대폰에 설치한 팩스 앱을 이용해 PDF를 직접 보내세요. 앱의 전송 요금 및 개인정보 처리 조건을 확인하세요. 팩스기 앞에서만 전송하고 바로 수령하세요.','Send your PDF using your installed fax app. Check the app’s costs and privacy terms. Stand beside the fax and collect your document promptly.'),mobile);
+  const mobileStatus=node('p',t('PDF 준비 중…','Preparing PDF…'),mobile);
+  mobileStatus.setAttribute('role','status');
+  const confirmed=node('label','',mobile),accept=node('input','',confirmed);accept.type='checkbox';
+  confirmed.append(t('외부 앱에 신청서 PDF를 전달하는 데 동의합니다. 앱에서 번호를 다시 확인하겠습니다.','I agree to share the PDF to an external app and will verify the fax number.'));
+  let file;
+  const sendApp=button(t('팩스 앱에 PDF 공유','Share PDF to fax app'),async()=>{
+    if(!accept.checked||!file)return;
+    try{
+      await navigator.share({files:[file],title:'Visable'});
+      if(!signal.aborted)mobileStatus.textContent=t('공유 창에서 선택한 앱을 확인하세요. 팩스 전송 완료 여부는 해당 앱에서 확인해야 합니다.','Check the app selected in the share sheet. Confirm fax delivery in that app.');
+    }catch(e){
+      if(!signal.aborted&&e.name!=='AbortError')mobileStatus.textContent=t('앱 공유에 실패했습니다. 아래에서 PDF를 저장해 앱에 첨부하세요.','Unable to share. Save the PDF below and attach it in your app.');
+    }
+  },'primary',mobile);
+  sendApp.hidden=true;sendApp.disabled=true;
+  accept.onchange=()=>{sendApp.disabled=!accept.checked||!file};
+  const save=node('a',t('PDF 저장 후 팩스 앱에서 첨부','Save PDF to attach in fax app'),mobile);save.hidden=true;
+  button(t('팩스번호 복사','Copy fax number'),async()=>{
+    try{await navigator.clipboard.writeText('0647415497');if(!signal.aborted)mobileStatus.textContent=t('팩스번호를 복사했습니다.','Fax number copied.')}
+    catch{if(!signal.aborted)mobileStatus.textContent=t('팩스번호 064-741-5497을 직접 입력하세요.','Enter 064-741-5497 manually.')}
+  },'',mobile);
+  signal.addEventListener('abort',()=>{file=null},{once:true});
+  void (async()=>{
+    try{
+      const pdf=await makePDF(signal);signal.throwIfAborted();
+      file=new File([pdf],'Visable-'+active+'.pdf',{type:'application/pdf'});
+      blob=pdf;url=URL.createObjectURL(pdf);
+      save.href=url;save.download=file.name;save.hidden=false;
+      const shareable=typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});
+      sendApp.hidden=!shareable;sendApp.disabled=!accept.checked;
+      mobileStatus.textContent=shareable?t('공유 메뉴에 팩스 앱이 없으면 PDF를 저장해 앱에서 직접 첨부하세요.','If your fax app is not in the share sheet, save the PDF and attach it in the app.'):t('PDF를 저장하고 팩스 앱에서 직접 첨부하세요.','Save the PDF and attach it in your fax app.');
+    }catch{if(!signal.aborted)mobileStatus.textContent=t('PDF 준비에 실패했어요. 출력 방법으로 돌아가 확인하세요.','PDF preparation failed. Return to output and retry.')}
+  })();
+  node('h2',t('웹에서 바로 팩스 보내기','Send directly from this website'));
   const status=node('p',t('팩스 이용 가능 여부 확인 중…','Checking fax service…'));
   const box=node('section');
   button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
@@ -313,7 +352,7 @@ async function fax(signal){
       msg.textContent=state==='delivered'?t('팩스 수신 확인. 본인 서류를 수령하세요. 민원 접수는 별도입니다.','Fax delivered. Collect your copy. This is not a filing.'):state==='failed'?t('전송 실패','Delivery failed'):t('수신 미확인. 중복 전송하지 마세요.','Not confirmed. Do not resend.');
     },'',box);
     poll.hidden=!ticket;
-  }catch{if(!signal.aborted)status.textContent=t('팩스 발송 서비스 연결을 확인할 수 없어요. 문서는 전송되지 않았습니다. Print-cess 또는 PDF 저장을 이용하세요.','Fax service connection unavailable. Nothing was sent. Use Print-cess or save your PDF.')}
+  }catch{if(!signal.aborted)status.textContent=t('웹 팩스 서비스 연결이 필요합니다. 웹사이트에서 전송된 문서는 없습니다. 위의 휴대폰 팩스 앱을 이용할 수 있어요.','Web fax requires a connected service. Nothing was sent by this website. You can use your mobile fax app above.')}
 }
 try{
   $('lang').disabled=true;
