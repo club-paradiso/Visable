@@ -57,7 +57,7 @@ export function handler(env,db=redis,provider=vendor,validate=checkPDF){
         return reply(200,Number(row.result)===100?'delivered':'failed');
       }
       if(req.headers['x-express-action']!=='send'||req.headers['x-express-confirm']!=='yes'||
-        req.headers['content-type']!=='application/pdf')return reply(400,'invalid');
+        req.headers['content-type']!=='application/octet-stream')return reply(400,'invalid');
       if(!await db(env,['GET','ticket:'+token]))return reply(403,'denied');
       pdf=req.body;
       if(!Buffer.isBuffer(pdf)||pdf.length>4000000||pdf.subarray(0,5).toString()!=='%PDF-')return reply(400,'invalid');
