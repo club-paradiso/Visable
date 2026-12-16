@@ -5,11 +5,12 @@ const extract=require('../../api/enforcement/extract.js');
 const {analyzeBaselineCase}=require('../../lib/enforcement-grounded-ai.js');
 
 test('plain speech → private confirmation → official tier; separate employer and stay facts',async({page})=>{
-  let calls=0;
+  let calls=0, sent;
   await page.route('**/api/enforcement/**',async route=>{
     calls++;
     const request=route.request(),body=request.postDataJSON();
     if(request.url().endsWith('/extract')){
+      sent=body.text;
       const response={setHeader(){},status(n){this.code=n;return this},json(json){return route.fulfill({status:this.code,json})}};
       await extract({method:'POST',body},response);
     }else await route.fulfill({json:analyzeBaselineCase(body.caseData)});
@@ -39,4 +40,34 @@ test('plain speech → private confirmation → official tier; separate employer
   await page.getByText('네, 연장허가 없이 체류기간을 넘겼어요',{exact:true}).click();
   await page.locator('#confirm-primary').click();
   await expect(page.locator('.baseline .amount')).toContainText('500,000');
+
+  const example='42년생 아버지가 F4인데 체류기간 만료 후 15일이 지났어요. 이번이 처음이고 자녀 두 명이 연장을 위해 방문했어요. 거동이 많이 불편해서 요양원에 계십니다.';
+  await go(example);
+  const summary=page.locator('#confirmation-summary');
+  await expect(summary).toContainText('15일');
+  for(const fact of ['F-4','첫 위반','자녀 두 분','거동이 불편'])await expect(summary).toContainText(fact);
+  expect(sent).not.toContain('42년생');
+  expect(sent).not.toMatch(/거동|요양원/);
+  await expect(page.locator('#accuracy-questions')).toBeHidden();
+  await expect(page.locator('#accuracy-title')).toContainText('2개');
+  await page.locator('#accuracy-title').click();
+  await expect(page.locator('#accuracy-questions')).toBeVisible();
+  await expect(summary).not.toContainText('자진 방문');
+  await expect(page.locator('#clarification-card')).toBeHidden();
+  await expect(page.locator('#accuracy-card')).toContainText('당사자가');
+  await expect(page.locator('#accuracy-card')).not.toContainText('처분받은 적');
+  await expect(page.locator('#confirm-primary')).toBeEnabled();
+  await page.locator('#confirm-form [data-back="1"]').click();
+  await expect(page.locator('#case-text')).toHaveValue(example);
+  await page.locator('#case-text').fill('58년생 F4 체류기간 만료 후 계속 있어요. 방문이 처음입니다.');
+  await page.locator('#case-form button[type=submit]').click();
+  await expect(page.locator('#clarification-card')).toContainText('며칠 더');
+  await expect(summary).not.toContainText('자녀');
+  await expect(summary).not.toContainText('첫 위반');
+  await expect(page.locator('#confirm-primary')).toBeDisabled();
+  await go('F4 체류기간 8일 초과, 첫 위반이고 자진신고했습니다. 조사 연락은 없었어요.');
+  await expect(summary).toContainText('8일');
+  await expect(page.locator('#clarification-card')).toBeHidden();
+  await expect(page.locator('#accuracy-card')).toBeHidden();
+  await expect(page.locator('#confirm-primary')).toBeEnabled();
 });
