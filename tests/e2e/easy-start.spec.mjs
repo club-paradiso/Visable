@@ -3,6 +3,9 @@ import {test,expect} from '@playwright/test';
 const open=async(page,lang='ko')=>{
   await page.goto('/index.html?lang='+lang);
   await expect(page.locator('#civicLanding')).toHaveAttribute('data-cs-hydrated',/rendered|reused/);
+  // A locale switch can replace the Korean shell while visa data is loading.
+  await page.waitForFunction(() => window.VisableCivicSearch && typeof dataReady !== 'undefined' && dataReady);
+  if (lang === 'ar') await expect(page.locator('html')).toHaveAttribute('dir','rtl');
   await expect(page.locator('#civicQuery')).not.toBeFocused();
   await page.fill('#civicQuery','F-6');
   await page.press('#civicQuery','Enter');
