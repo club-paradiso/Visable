@@ -52,3 +52,25 @@ assert.equal(await call(api,'status'),'pending');state=3;result=100;
 assert.equal(await call(api,'status'),'delivered');result=200;
 assert.equal(await call(api,'status'),'failed');
 console.log('PASS: synthetic TD3, card, three forms, printer QR and simulated fax lifecycle');
+
+const localEnv={VERCEL_ENV:'production',FAX_RELAY_ORIGIN:'https://fax.example.org',FAX_RELAY_SECRET:'x'.repeat(32),FAX_NOTICE_KO:'notice',FAX_NOTICE_EN:'notice'};
+let count=0;
+const relayApi=handler(localEnv,null,null,async()=>{},async(_,action,key,body)=>{
+  if(action==='ready')return 'available';
+  assert.match(key,/^[a-f0-9]{64}$/);
+  if(action==='verify')return count?'used':'valid';
+  if(action==='status')return count?'delivered':'unknown';
+  assert.equal(action,'send');assert.equal(body.toString(),'%PDF-fake');count++;return 'pending';
+});
+async function local(method,action,confirm='yes'){
+  const req={method,headers:{origin:'https://visable-mu.vercel.app','x-express-ticket':'a'.repeat(12),'x-express-confirm':confirm,'x-express-action':action,'content-type':'application/octet-stream'},body:Buffer.from('%PDF-fake')};
+  const res={setHeader(){},status(){return this},json(v){return v}};
+  return relayApi(req,res);
+}
+assert.equal((await local('GET')).provider,'hylafax');
+assert.equal((await local('POST','send','no')).state,'invalid');
+assert.equal((await local('POST','status')).state,'unknown');
+assert.equal((await local('POST','send')).state,'pending');
+assert.equal((await local('POST','send')).state,'used');
+assert.equal((await local('POST','status')).state,'delivered');
+assert.equal(count,1);

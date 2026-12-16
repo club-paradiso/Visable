@@ -828,7 +828,7 @@ function wireNextStep() {
       const error = $('#date-range-error');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return setError(error, '시작한 날과 끝난 날을 모두 골라 주세요.');
       if (end < start) return setError(error, '끝난 날이 시작한 날보다 빠릅니다.');
-      if (end > localTodayIso()) return setError(error, '미래 날짜는 쓸 수 없어요.');
+      if (end > resolveAssessmentDate()) return setError(error, '분석 기준일 이후 날짜는 쓸 수 없어요.');
       setError(error);
       const next = { ...structuredCase, violationStartDate: start, violationEndDate: end };
       next.durationDays = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
@@ -993,7 +993,7 @@ function ruleExplanation(baseline) {
     <p><a href="https://www.law.go.kr/법령/출입국관리법/제${article}조" target="_blank" rel="noopener noreferrer">출입국관리법 제${article}조</a> ·
     <a href="https://www.law.go.kr/법령/출입국관리법시행규칙/제86조" target="_blank" rel="noopener noreferrer">시행규칙 제86조</a> ·
     <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=161129715" target="_blank" rel="noopener noreferrer">별표 7 제2호 ${row}목 (2026. 1. 23. 개정 PDF)</a></p>
-    <p>표의 기준액은 실제 통고액과 다를 수 있어요. 형사 판결의 벌금은 범칙금 산식에 넣지 않아요.</p></details>`;
+    <p>제86조 제2항에 따라 나이·환경, 동기·결과, 부담 능력과 위반 횟수 등에 따라 기준액의 절반 범위에서 조정할 수 있어요. 제3항에 따른 별도 승인 등 예외도 있어요. 형사 판결의 벌금은 범칙금 계산에 넣지 않아요.</p></details>`;
 }
 
 function renderResult(data) {
@@ -1067,7 +1067,7 @@ function renderResult(data) {
         <p class="subtle">법령상 기준 범칙금</p>
         <p class="amount">${won(baseline.baselineAmountKrw)}</p>
         ${ruleExplanation(baseline)}
-        <p>법정 조정 가능 범위: <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
+        <p>제86조 제2항 일반 조정 범위: <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
         ${baseline.violationLabel ? `<p class="subtle">적용 기준: ${escapeHtml(baseline.violationLabel)}</p>` : ''}
         <p><span class="tag">${escapeHtml(groundingLabel)}</span></p>
         ${(baseline.missingFacts || []).length && !datesRequested ? `<div class="baseline-boundary-note" role="status"><strong>추가 확인 필요</strong><ul>${baseline.missingFacts.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}
