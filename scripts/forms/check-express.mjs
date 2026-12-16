@@ -74,3 +74,54 @@ assert.equal((await local('POST','send')).state,'pending');
 assert.equal((await local('POST','send')).state,'used');
 assert.equal((await local('POST','status')).state,'delivered');
 assert.equal(count,1);
+
+const {checkPDF,reservation}=await import('../../api/express-fax.mjs');
+const {PDFDocument,PDFName}=await import('pdf-lib');
+for(const id of ['F01','F04','F06']){
+  const doc=await PDFDocument.load(readFileSync('assets/forms/pdf/'+id+'.pdf'));
+  doc.getPage(0).drawText('SPECIMEN');
+  await checkPDF(await doc.save());
+  doc.catalog.set(PDFName.of('OpenAction'),doc.getPage(0).ref);
+  await assert.rejects(checkPDF(await doc.save()));
+  doc.catalog.delete(PDFName.of('OpenAction'));
+  doc.addPage();
+  await assert.rejects(checkPDF(await doc.save()));
+}
+const arbitrary=await PDFDocument.create();
+arbitrary.addPage([595,841]).drawText('Not an application');
+await assert.rejects(checkPDF(await arbitrary.save()));
+const pinned=await PDFDocument.load(readFileSync('assets/forms/pdf/F01.pdf'));
+const pixel=await pinned.embedPng('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lTQAAAAASUVORK5CYII=');
+pinned.getPage(0).drawImage(pixel);
+await assert.rejects(checkPDF(await pinned.save()));
+
+const limits=reservation(env,'key','id',Date.parse('2026-12-31T15:00:00Z'));
+assert.deepEqual(limits.slice(5,11),['fax:2027-01-01T00:00','fax:2027-01-01','fax:2027-01',1,10,100]);
+assert.throws(()=>reservation({FAX_DAY_LIMIT:'NaN'},'key','id'));
+const blocked=handler(env,async(_,cmd)=>cmd[0]==='GET'?'1':-1,fake,async()=>{});
+assert.equal(await call(blocked),'limited');
+assert.equal(sent,1);
+
+// Run through the installed SDK, intercepting before network/authentication.
+const popbill=require('popbill');
+popbill.config({LinkID:'test',SecretKey:'test',IsTest:true});
+let outbound;
+popbill.FaxService()._executeAction=options=>{
+  outbound=JSON.parse(options.Data);
+  assert.equal(options.BinaryFiles[0].fileData.toString(),'%PDF-test');
+  options.success({receiptNum:'test'});
+};
+const sdk=handler(env,async()=>1,undefined,async()=>{});
+const req={method:'POST',query:{to:'0000000000'},headers:{origin:'https://visable-mu.vercel.app',
+  'x-express-ticket':'a'.repeat(24),'x-express-confirm':'yes','x-express-action':'send',
+  'x-express-recipient':'0000000000','content-type':'application/octet-stream'},body:Buffer.from('%PDF-test')};
+const res={setHeader(){},status(){return this},json(v){return v.state}};
+assert.equal(await sdk(req,res),'pending');
+assert.equal(outbound.rcvs.length,1);
+assert.equal(outbound.rcvs[0].rcv,'0647415497');
+assert.ok(req.body.every(x=>x===0));
+req.body=Buffer.from('%PDF-test');
+req.headers.origin='https://example.org';
+assert.equal(await sdk(req,res),'denied');
+assert.ok(req.body.every(x=>x===0));
+console.log('PASS: pinned templates, extra page/image, quotas, SDK destination, buffer cleanup');

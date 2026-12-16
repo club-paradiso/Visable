@@ -3,7 +3,7 @@
 if(window.top!==window.self) return;
 const $=id=>document.getElementById(id), main=$('main'), E=window.VisableFormEngine, X=window.ExpressCore;
 let en=!navigator.language.startsWith('ko'), page=0, session, stream, canvas, blob, url, form, values, draft={}, frames={}, active, ticket='', idle;
-let forms, schemas, glyphs;
+let forms, schemas, glyphs, expires=0;
 const t=(ko,eng)=>en?eng:ko;
 const local=o=>en?o.en||o.ko:o.ko;
 const node=(tag,text='',parent=main)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
@@ -24,16 +24,23 @@ function discard(){
 function clear(){
   discard();clearTimeout(idle);
   form=values=active=null;draft={};frames={};ticket='';
-  if(forms)show(0);
+  if(forms){
+    show(0);
+    node('p',t('입력 내용과 미리보기를 지웠어요. 저장한 파일과 다른 앱에 보낸 사본은 직접 삭제하세요.','Entries and preview cleared. Delete saved files and shared copies separately.')).setAttribute('role','status');
+  }
 }
 function touch(){
   clearTimeout(idle);
-  if(page)idle=setTimeout(clear,10*60*1000);
+  expires=page?Date.now()+600000:0;
+  if(page)idle=setTimeout(clear,600000);
 }
 for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,touch);
 window.addEventListener('pagehide',()=>{clear();discard()});
 window.addEventListener('pageshow',e=>{if(e.persisted&&forms)clear()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stop();show(page)}});
+document.addEventListener('visibilitychange',()=>{
+  if(expires&&Date.now()>=expires)return clear();
+  if(document.hidden&&(stream||canvas))show(page);
+});
 $('clear').onclick=()=>{if(confirm(t('모든 입력과 미리보기를 지울까요? 저장한 파일과 이미 보낸 작업은 남아요.','Clear this session? Saved files and submitted jobs are unaffected.')))clear()};
 $('lang').onclick=()=>{en=!en;show(page)};
 const titles=()=>[t('어떤 서류가 있나요?','Have your documents ready'),t('등록증 앞면','Residence card · Front'),t('등록증 뒷면','Residence card · Back'),t('여권 인적사항면','Passport · Photo page'),t('어떤 업무로 오셨나요?','What do you need?'),t('작성 내용을 확인하세요','Review your details'),t('출력 방법 선택','Choose how to print'),t('Print-cess 연결','Connect to Print-cess'),t('민원실 팩스','Office fax')];
@@ -148,6 +155,10 @@ function review(){
   for(const field of E.visibleFields(form,values)){
     const k=field.key;
     if(k==='app_type'||k==='edition')continue;
+    if(active==='F06'&&k==='p_reg'){
+      node('small',t('제공자의 주민등록번호는 입력하지 마세요. 번호가 필요하면 출력한 뒤 직접 적으세요.','Keep the provider’s ID number off this device. If needed, enter it on paper after printing.'),f);
+      continue;
+    }
     if(field.type==='note'){node('p',local(field.label),f);continue}
     const required=E.isRequired(field,values);
     const host=required||values[k]||['arc_no','cell','r_reg','p_phone','r_phone','p_reg','passport_issue','tel'].includes(k)?f:optional;
@@ -206,11 +217,13 @@ async function output(signal){
   const actions=node('section');
   button(t('수정하기','Edit'),()=>show(5),'link');
   try{
-    blob=await makePDF(signal);
+    const rendered=await makePDF(signal);
     if(signal.aborted)return;
+    blob=rendered;
     url=URL.createObjectURL(blob);
     status.textContent=t('인쇄 후 본인이 서명하고 창구에 제출하세요.','Print, sign and submit at the counter.');
     const pdf=node('a',t('PDF 열기','Open PDF'),actions);pdf.href=url;pdf.target='_blank';pdf.rel='noopener';
+    node('small',t('PDF를 열어 내용을 확인하세요. 연결된 프린터가 있으면 PDF 메뉴에서 인쇄할 수 있어요.','Check the PDF first. Use its Print menu if a printer is connected.'),actions);
     button('Print-cess',()=>show(7),'primary',actions);
     button(t('제주청 민원실 팩스로 보내기','Send to Jeju office fax'),()=>show(8),'',actions);
     const download=node('a',t('PDF 저장','Save PDF'),actions);download.href=url;download.download='Visable-'+active+'.pdf';
@@ -235,7 +248,8 @@ function printer(){
     });
     signal.throwIfAborted();
     const img=c.getContext('2d').getImageData(0,0,c.width,c.height);
-    const found=X.printer(window.jsQR(img.data,c.width,c.height)?.data||'');img.data.fill(0);
+    let found;
+    try{found=X.printer(window.jsQR(img.data,c.width,c.height)?.data||'')}finally{img.data.fill(0)}
     if(!found){box.replaceChildren();node('p',t('Print-cess 출력용 QR을 다시 확인하세요.','Check the Print-cess kiosk QR.'),box);return}
     box.replaceChildren();start.hidden=true;
     const info=node('p',t('프린터 연결 확인 중…','Checking printer…'),box);
@@ -267,6 +281,11 @@ function printer(){
 async function fax(signal){
   node('p',t('제주출입국·외국인청 민원인용 팩스','Jeju Immigration Office visitor fax'));
   const number=node('p','064-741-5497');number.style.fontSize='24px';number.style.fontWeight='700';
+  const direct=node('section');
+  node('h2',t('웹에서 바로 팩스 보내기','Send directly from this website'),direct);
+  const status=node('p',t('팩스 이용 가능 여부 확인 중…','Checking fax service…'),direct);
+  status.setAttribute('role','status');
+  const box=node('section','',direct);
   const mobile=node('section');
   node('h2',t('휴대폰 팩스 앱으로 보내기','Send with a mobile fax app'),mobile);
   node('p',t('휴대폰에 설치한 팩스 앱을 이용해 PDF를 직접 보내세요. 앱의 전송 요금 및 개인정보 처리 조건을 확인하세요. 저장하거나 공유한 PDF는 Visable에서 삭제할 수 없으므로 수령 후 기기 및 앱에서 직접 삭제하세요. 팩스기 앞에서만 전송하고 바로 수령하세요.','Send your PDF using your installed fax app. Check the app’s costs and privacy terms. Visable cannot erase saved or shared PDFs; delete them from your device and fax app after collecting your printout. Stand beside the fax and collect your document promptly.'),mobile);
@@ -303,24 +322,29 @@ async function fax(signal){
       mobileStatus.textContent=shareable?t('공유 메뉴에 팩스 앱이 없으면 PDF를 저장해 앱에서 직접 첨부하세요.','If your fax app is not in the share sheet, save the PDF and attach it in the app.'):t('PDF를 저장하고 팩스 앱에서 직접 첨부하세요.','Save the PDF and attach it in your fax app.');
     }catch{if(!signal.aborted)mobileStatus.textContent=t('PDF 준비에 실패했어요. 출력 방법으로 돌아가 확인하세요.','PDF preparation failed. Return to output and retry.')}
   })();
-  node('h2',t('웹에서 바로 팩스 보내기','Send directly from this website'));
-  const status=node('p',t('팩스 이용 가능 여부 확인 중…','Checking fax service…'));
-  const box=node('section');
   button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
   const api='/api/express-fax';
+  const timeout=ms=> {
+    const controller=new AbortController();
+    const cancel=()=>controller.abort();
+    const timer=setTimeout(cancel,ms);
+    signal.addEventListener('abort',cancel,{once:true});
+    controller.signal.addEventListener('abort',()=>{
+      clearTimeout(timer);signal.removeEventListener('abort',cancel);
+    },{once:true});
+    return controller.signal;
+  };
   try{
-    const r=await fetch(api,{signal,cache:'no-store'});
+    const r=await fetch(api,{signal:timeout(9000),cache:'no-store',redirect:'error'});
     const config=await r.json();signal.throwIfAborted();
-    if(!r.ok||config.state!=='available')throw Error();
-    status.textContent=t('제주출입국·외국인청 민원인용 팩스 · 064-741-5497','Jeju Immigration Office · 064-741-5497');
-    main.insertBefore(status.previousElementSibling,mobile);main.insertBefore(status,mobile);main.insertBefore(box,mobile);
-    node('p',t(config.ko,config.en),box);
+    if(!ticket&&(!r.ok||config.state!=='available'))throw Error();
     const local=config.provider==='hylafax';
-    node('p',local?t('PDF가 Visable 서버와 현장 팩스 서버를 거칩니다. 전송 후 취소할 수 없어요. 팩스기 앞에서 바로 수령하세요.','Your PDF passes through Visable and the on-site fax server. Sending cannot be undone. Collect it at the fax machine immediately.'):t('PDF는 Visable 서버와 팝빌을 거칩니다. 팩스 앞에서 바로 수령하세요. 전송 후에는 취소할 수 없습니다.','The PDF passes through Visable and Popbill. Collect it immediately. Sending cannot be undone.'),box);
+    status.textContent=ticket?t('이전에 요청한 팩스의 상태만 확인하세요. 다시 보내지 마세요.','Check the previous fax only. Do not resend.'):t(config.ko,config.en);
+    if(!ticket)node('p',local?t('PDF가 Visable 서버와 현장 팩스 서버를 거칩니다. 전송 후 취소할 수 없어요. 팩스기 앞에서 바로 수령하세요.','Your PDF passes through Visable and the on-site fax server. Sending cannot be undone. Collect it at the fax machine immediately.'):t('PDF는 Visable 서버와 팝빌을 거칩니다. 팩스 앞에서 바로 수령하세요. 전송 후에는 취소할 수 없습니다.','The PDF passes through Visable and Popbill. Collect it immediately. Sending cannot be undone.'),box);
     const label=node('label',t('현장 일회용 코드','On-site single-use code'),box);
-    const code=node('input','',label);code.autocomplete='off';code.spellcheck=false;code.value=ticket;code.autocapitalize='none';
+    const code=node('input','',label);code.autocomplete='off';code.spellcheck=false;code.autocapitalize='none';
     code.placeholder=local?'xxxx xxxx xxxx':'';
-    if(ticket)code.disabled=true;
+    if(ticket)label.hidden=true;
     const consent=node('label','',box),check=node('input','',consent);check.type='checkbox';
     consent.append(t('처리 안내와 수신처를 확인하고 PDF 전송에 동의합니다.','I have reviewed the notice and recipient and agree to send this PDF.'));
     const msg=node('p','',box);msg.setAttribute('role','status');
@@ -329,35 +353,62 @@ async function fax(signal){
       const headers={'X-Express-Action':action,'X-Express-Ticket':ticket};
       let body;
       if(sending){
-        body=await makePDF(signal);signal.throwIfAborted();
+        body=file;
         headers['Content-Type']='application/octet-stream';headers['X-Express-Confirm']='yes';
       }
-      const response=await fetch(api,{method:'POST',headers,body,signal,cache:'no-store'});
-      return (await response.json()).state;
+      const response=await fetch(api,{method:'POST',headers,body,signal:timeout(sending?30000:12000),cache:'no-store',redirect:'error'});
+      const {state}=await response.json();
+      if(!response.ok&&(!sending||!['denied','invalid','not_configured','limited','used'].includes(state)))return 'unknown';
+      return state;
     }
     const send=button(t('팩스 전송 확인','Confirm fax'),async()=>{
+      if(ticket||send.disabled)return;
+      if(!file){msg.textContent=t('PDF 준비 상태를 확인하세요.','Check that your PDF is ready.');return}
       const entered=code.value.replace(/\s/g,'').toLowerCase();
       if(!check.checked||!(local?/^[a-f0-9]{12}$/:/^[a-f0-9]{24}$/).test(entered)){msg.textContent=t('코드와 동의를 확인하세요.','Check the code and consent.');return}
       ticket=entered;send.disabled=code.disabled=true;
       msg.textContent=t('처리 중…','Sending…');
       const state=await request('send').catch(()=>'unknown');
       if(signal.aborted)return;
+      if(state==='limited'){
+        ticket='';msg.textContent=t('발송 한도에 도달해 보내지 않았어요. 다른 출력 방법을 선택하세요.','Fax limit reached. Nothing sent. Choose another print option.');return;
+      }
       if(['denied','invalid','not_configured'].includes(state)){
         ticket='';send.disabled=code.disabled=false;
-        msg.textContent=t('전송되지 않았어요. 코드와 서비스 상태를 확인하세요.','Not sent. Check your code and service.');return;
+        msg.textContent=t('이 요청을 접수하지 못했어요. 이전에 보냈다면 수신기를 먼저 확인하세요.','Request rejected. Check the machine before trying again if you sent a previous request.');return;
       }
+      code.value='';label.hidden=consent.hidden=send.hidden=true;
       msg.textContent=state==='pending'?t('전송 대기 중입니다.','Queued.'):t('상태 미확인. 다시 보내지 마세요.','Unconfirmed. Do not resend.');
       poll.hidden=false;
+      schedule();
     },'primary',box);
+    let attempts=0,timer;
+    function schedule(){
+      if(attempts++<5)timer=setTimeout(()=>poll.click(),8000);
+    }
+    signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
     const poll=button(t('전송 상태 확인','Check delivery'),async()=>{
-      poll.disabled=true;
+      clearTimeout(timer);poll.disabled=true;
       const state=await request('status').catch(()=>'unknown');
       if(signal.aborted)return;
       poll.disabled=false;
-      msg.textContent=state==='delivered'?t('팩스 수신 확인. 본인 서류를 수령하세요. 민원 접수는 별도입니다.','Fax delivered. Collect your copy. This is not a filing.'):state==='failed'?t('전송 실패','Delivery failed'):t('수신 미확인. 중복 전송하지 마세요.','Not confirmed. Do not resend.');
+      if(state==='pending'){
+        msg.textContent=t('전송 중입니다. 다시 보내지 마세요.','Still in progress. Do not resend.');
+        schedule();
+      }else if(state==='delivered'){
+        msg.textContent=t('팩스 전송망에서 수신을 확인했어요. 기기에서 인쇄됐는지 확인하고 서류를 가져가세요. 민원 접수는 별도입니다.','The fax network reports delivery. Check the machine for your printout. This is not a filing.');
+      }else if(state==='failed'){
+        msg.textContent=t('전송에 실패했어요. 수신기와 출력물을 확인한 뒤 다른 출력 방법을 선택하세요.','Delivery failed. Check the machine before choosing another print option.');
+      }else{
+        msg.textContent=t('전송 결과를 확인할 수 없어요. 다시 보내지 말고 연결이 돌아오면 상태를 확인하세요.','Result unknown. Do not resend. Check delivery when reconnected.');
+      }
     },'',box);
-    poll.hidden=!ticket;send.disabled=!!ticket;
-  }catch{if(!signal.aborted)status.textContent=t('웹 팩스 서비스 연결이 필요합니다. 웹사이트에서 전송된 문서는 없습니다. 위의 휴대폰 팩스 앱을 이용할 수 있어요.','Web fax requires a connected service. Nothing was sent by this website. You can use your mobile fax app above.')}
+    poll.hidden=!ticket;send.hidden=consent.hidden=!!ticket;
+  }catch{
+    if(signal.aborted)return;
+    status.textContent=ticket?t('이전 전송 결과를 확인할 수 없어요. 다시 보내지 말고 수신기를 확인하세요.','Previous delivery unknown. Check the machine. Do not resend.'):t('지금은 웹에서 팩스를 보낼 수 없어요. 아래 팩스 앱이나 다른 출력 방법을 이용하세요.','Direct fax is unavailable. Use a fax app below or another print option.');
+    if(ticket)button(t('상태 다시 확인','Check again'),()=>show(8),'',box);
+  }
 }
 try{
   $('lang').disabled=true;

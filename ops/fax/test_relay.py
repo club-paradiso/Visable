@@ -6,6 +6,7 @@ import os
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -29,6 +30,56 @@ class Fax(unittest.TestCase):
             with patch.object(relay.time, 'time', return_value=time.time()+901):
                 self.assertEqual(relay.handle('status', key, b''), 'unknown')
 
+    def test_limits_and_restart(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as state, \
+                patch.object(relay, 'ROOT', Path(d)), \
+                patch.dict(os.environ, STATE_DIRECTORY=state, FAX_DAY_LIMIT='2', FAX_MONTH_LIMIT='2'), \
+                patch.object(relay, 'submit', return_value='1') as send, patch.object(relay.time, 'time') as clock:
+            clock.return_value = 1800000000
+            def attempt():
+                key = hashlib.sha256(relay.issue().encode()).hexdigest()
+                return relay.handle('send', key, b'%PDF-test')
+            self.assertEqual(attempt(), 'pending')
+            self.assertEqual(attempt(), 'limited')
+            clock.return_value += 60
+            self.assertEqual(attempt(), 'pending')
+            clock.return_value += 60
+            self.assertEqual(attempt(), 'limited')
+            (Path(d) / 'jobs.sqlite').unlink()
+            clock.return_value += 86400
+            self.assertEqual(attempt(), 'limited')
+            self.assertEqual(send.call_count, 2)
+            with relay.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM tickets WHERE job IS NOT NULL').fetchone()[0], 0)
+            db.close()
+
+    def test_race_and_ambiguous_failure(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(relay, 'ROOT', Path(d)), \
+                patch.object(relay, 'submit', side_effect=TimeoutError) as send:
+            key = hashlib.sha256(relay.issue().encode()).hexdigest()
+            def attempt(_):
+                try:
+                    return relay.handle('send', key, b'%PDF-test')
+                except TimeoutError:
+                    return 'timeout'
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                self.assertCountEqual(pool.map(attempt, range(4)), ['timeout', 'used', 'used', 'used'])
+            send.assert_called_once()
+            self.assertEqual(relay.handle('status', key, b''), 'unknown')
+
+    def test_temporary_cleanup_on_failure(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(relay, 'ROOT', Path(d)), \
+                patch.object(relay, 'run', side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                relay.submit(b'%PDF-test')
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+    def test_modem_status(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(relay, 'ROOT', Path(d)):
+            for mode, result in [('Running and idle', 'available'), ('Waiting for modem', 'not_configured')]:
+                with patch.object(relay, 'run', return_value='Modem ttyS0 (+82): '+mode):
+                    self.assertEqual(relay.handle('ready', '', b''), result)
+
     def test_auth(self):
         with patch.dict(os.environ, FAX_RELAY_SECRET="a"*32), patch.object(relay, 'handle', return_value='available') as fn:
             now = str(int(time.time()))
@@ -49,6 +100,8 @@ class Fax(unittest.TestCase):
                 return run(args)
             self.assertEqual(args[0], 'sendfax')
             self.assertEqual(args[args.index('-d')+1], '0647415497')
+            for flag in ('-T', '-t'):
+                self.assertEqual(args[args.index(flag)+1], '1')
             self.assertIn(Path(args[-1]).read_bytes()[:2], (b'II', b'MM'))
             calls.append(args)
             return 'request id is 134 (group id 134)'

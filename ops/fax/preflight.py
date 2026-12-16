@@ -33,7 +33,8 @@ def local_checks():
             result = subprocess.run(
                 ["faxstat"], check=True, timeout=8, capture_output=True,
                 stdin=subprocess.DEVNULL,
-                env={**os.environ, "FAXSERVER": "localhost", "LC_ALL": "C"},
+                env={"PATH": os.environ["PATH"], "HOME": os.getenv("HOME", "/var/lib/visable-fax"),
+                     "FAXSERVER": "localhost", "LC_ALL": "C"},
             )
             modem = bool(re.search(rb"(?m)^Modem .+:", result.stdout))
         except (OSError, subprocess.SubprocessError):

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 
 DEST = "0647415497"
 ROOT = Path(os.getenv("VISABLE_RUN", "/run/visable-fax"))
@@ -20,6 +21,7 @@ os.umask(0o077)
 
 def connect():
     db = sqlite3.connect(ROOT / "jobs.sqlite", isolation_level=None, timeout=2)
+    db.execute("PRAGMA secure_delete=ON")
     db.execute("CREATE TABLE IF NOT EXISTS tickets (key TEXT PRIMARY KEY, expires INTEGER, job TEXT)")
     db.execute("DELETE FROM tickets WHERE expires <= ?", (int(time.time()),))
     return db
@@ -36,7 +38,8 @@ def issue():
 def run(args, timeout=5):
     return subprocess.run(args, check=True, timeout=timeout, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          env={**os.environ, "LC_ALL": "C", "FAXSERVER": "localhost",
+                          env={"HOME": os.getenv("HOME", "/var/lib/visable-fax"), "PATH": os.environ["PATH"],
+                               "LC_ALL": "C", "FAXSERVER": "localhost",
                                "TMPDIR": str(ROOT)}).stdout.decode("ascii", "replace")
 
 
@@ -46,7 +49,7 @@ def submit(data):
         pdf = Path(folder) / "in.pdf"
         pdf.write_bytes(data)
         prefix = str(Path(folder) / "form")
-        run(["pdftocairo", "-tiff", "-mono", "-singlefile", "-scale-to", "2339",
+        run(["pdftocairo", "-tiff", "-mono", "-singlefile", "-rx", "204", "-ry", "196",
              "-tiffcompression", "lzw", str(pdf), prefix])
         receipt = run(["sendfax", "-n", "-m", "-N", "-T", "1", "-t", "1", "-k", "now + 3 minutes",
                        "-d", DEST, prefix + ".tif"], 10)
@@ -62,10 +65,37 @@ def check(job):
     return "unknown"
 
 
+def reserve(db, key, now):
+    # Only aggregate counters survive service restarts. The job map stays in /run.
+    state = Path(os.getenv("STATE_DIRECTORY", str(ROOT)))
+    db.execute("ATTACH DATABASE ? AS quota", (str(state / "limits.sqlite"),))
+    db.execute("CREATE TABLE IF NOT EXISTS quota.usage (period TEXT PRIMARY KEY, attempts INTEGER)")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        row = db.execute("SELECT job FROM tickets WHERE key=? AND expires>?", (key, now)).fetchone()
+        if not row or row[0] is not None:
+            return "used" if row else "denied"
+        day = datetime.fromtimestamp(now, timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+        periods = [(str(now // 60), 1), (day, int(os.getenv("FAX_DAY_LIMIT", "10"))),
+                   (day[:7], int(os.getenv("FAX_MONTH_LIMIT", "100")))]
+        db.execute("DELETE FROM quota.usage WHERE period NOT IN (?,?,?)", [k for k, _ in periods])
+        for period, limit in periods:
+            count = db.execute("SELECT attempts FROM quota.usage WHERE period=?", (period,)).fetchone()
+            if limit <= 0 or (count and count[0] >= limit):
+                return "limited"
+        db.executemany("INSERT INTO quota.usage VALUES (?,1) ON CONFLICT(period) DO UPDATE SET attempts=attempts+1",
+                       [(k,) for k, _ in periods])
+        db.execute("UPDATE tickets SET job='', expires=? WHERE key=?", (now + 900, key))
+        db.commit()
+        return "claimed"
+    finally:
+        db.rollback()
+
+
 def handle(action, key, data):
     if action == "ready":
         with closing(connect()):
-            return "available" if re.search(r"(?m)^Modem .+:", run(["faxstat"])) else "not_configured"
+            return "available" if re.search(r"(?mi)^Modem .+: Running and idle\s*$", run(["faxstat"])) else "not_configured"
     if not re.fullmatch("[a-f0-9]{64}", key):
         return "denied"
     with closing(connect()) as db:
@@ -80,11 +110,9 @@ def handle(action, key, data):
             return "invalid"
         # Claim once before dialing. Lost responses, crashes and malformed receipts
         # leave the ticket spent. Never redial automatically.
-        claimed = db.execute("UPDATE tickets SET job='', expires=? WHERE key=? AND job IS NULL AND expires>?",
-                             (now + 900, key, now)).rowcount
-        if not claimed:
-            row = db.execute("SELECT job FROM tickets WHERE key=?", (key,)).fetchone()
-            return "used" if row else "denied"
+        result = reserve(db, key, now)
+        if result != "claimed":
+            return result
         job = submit(data)
         db.execute("UPDATE tickets SET job=? WHERE key=?", (job, key))
         return "pending"
@@ -102,6 +130,8 @@ def application(env, respond):
                 and len(secret) >= 32 and abs(time.time() - int(stamp)) <= 60
                 and 0 <= length <= 4000000):
             data = env["wsgi.input"].read(length)
+            if len(data) != length:
+                raise ValueError()
             msg = "\n".join([stamp, action, key, hashlib.sha256(data).hexdigest()])
             sig = hmac.new(secret.encode(), msg.encode(), "sha256").hexdigest()
             if hmac.compare_digest(sig, env.get("HTTP_X_SIGNATURE", "")):

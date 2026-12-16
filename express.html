@@ -7,11 +7,13 @@
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; frame-src https://print-cess.vercel.app; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Visable Express</title>
+<link rel="icon" href="assets/brand/visable-favicon.svg">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f8f8f2;color:#122e27;font:16px/1.55 system-ui,sans-serif;word-break:keep-all}
+@font-face{font-family:ExpressHangul;src:local("Apple SD Gothic Neo"),url("assets/forms/fonts/NanumGothic-Regular.ttf") format("truetype");unicode-range:U+1100-11FF,U+3130-318F,U+AC00-D7A3;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f8f8f2;color:#122e27;font:16px/1.55 ExpressHangul,system-ui,sans-serif;word-break:keep-all}
 header,main,footer{max-width:580px;margin:auto;padding:20px 22px}header{display:flex;gap:12px;align-items:center;border-bottom:1px solid #cdd8d0}strong{font-size:20px;letter-spacing:-.8px;margin-right:auto}em{font-family:Georgia,serif;font-weight:400;color:#146a50}button,input,select,textarea,a{font:inherit;color:inherit}
 button,a{display:block;text-align:center;cursor:pointer;width:100%;padding:14px;border:1px solid #b4c4bc;border-radius:12px;background:white;text-decoration:none;margin:10px 0;font-weight:600}
-header button{margin:0;background:none;border:0;padding:8px 0;width:auto;font-size:14px}
+header button{white-space:nowrap;margin:0;background:none;border:0;padding:8px 0;width:auto;font-size:14px}
 .primary{background:#064b3f;color:white;border-color:#064b3f}
 .link{border:none;background:none;text-decoration:underline;font-weight:500}
 button:disabled{opacity:.55;cursor:default}h1{font-size:30px;line-height:1.28;letter-spacing:-1.1px;margin:14px 0}h2{font-size:19px;margin:23px 0 10px}
@@ -24,6 +26,7 @@ input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle;margin-inl
 iframe{width:100%;height:72dvh;border:0;background:white}
 :focus-visible{outline:3px solid #1678b6;outline-offset:3px}footer{border-top:1px solid #cdd8d0}
 [role=alert]{color:#902c14;font-weight:600}
+@media(max-width:360px){header{gap:8px;padding-inline:12px}strong{font-size:17px}}
 [hidden]{display:none!important}
 </style>
 <script defer src="assets/js/form-engine.js"></script>
