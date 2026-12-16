@@ -104,13 +104,14 @@
   }
   function makeMeasure() {
     var c = document.createElement('canvas'); var ctx = c.getContext('2d');
-    var cache = {};
+    var cache = {}; var entries = 0;
     return function (text, size) {
       var k = size + '|' + text;
       if (cache[k] != null) return cache[k];
       ctx.font = size + 'px ' + (st.fontReady ? 'VisableNanum' : 'sans-serif');
       var w = ctx.measureText(text).width;
       if (!st.fontReady) w *= 1.04;
+      if (++entries > 128) { cache = {}; entries = 1; }
       cache[k] = w; return w;
     };
   }
@@ -181,6 +182,9 @@
   }
   function setValue(fieldDef, raw) {
     var v = values();
+    // A move report uses the same PDF cell but requires the new address.
+    if (st.formId === 'F04' && fieldDef.key === 'app_type' &&
+        (raw === 'move_report') !== (v.app_type === 'move_report')) v.residence_korea = '';
     v[fieldDef.key] = E.normalizeValue(fieldDef, raw);
     recompute();
     schedulePreview();
@@ -189,6 +193,7 @@
 
   /* ── render root ──────────────────────────────────────────────────────── */
   function render() {
+    window.VisableCardScan?.close();
     stopExport();
     if (documents) documents.close();
     document.documentElement.lang = st.lang;
@@ -243,6 +248,9 @@
     }
     els.backLink.setAttribute('aria-label', returnPath && back ? back.textContent : t('back'));
     els.privacy.textContent = t('privacyShort');
+    els.finish.hidden = st.screen === 'home' && !Object.keys(st.values).length && !st.query;
+    els.finish.textContent = finishCopy()[0];
+    els.finishStatus.textContent = '';
     els.langSelect.setAttribute('aria-label', t('langLabel'));
     els.themeBtn.setAttribute('aria-label', t('themeToggle'));
     els.footerLegal.textContent = t('legal');
@@ -273,7 +281,7 @@
       results,
     ]);
     root.appendChild(box);
-    input.addEventListener('input', function () { st.query = input.value; renderResults(results); });
+    input.addEventListener('input', function () { st.query = input.value; els.finish.hidden = !st.query && !Object.keys(st.values).length; renderResults(results); });
     renderResults(results);
     // task groups
     var groups = h('section', { 'class': 'fh-groups', 'aria-labelledby': 'fhGroupsTitle' }, [h('h2', { id: 'fhGroupsTitle', 'class': 'fh-h2', text: t('groupsTitle') })]);
@@ -539,6 +547,10 @@
     if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
     described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
     wrap.appendChild(control);
+    if (['F01','F04','F06'].includes(st.formId) && control.tagName === 'INPUT') {
+      control.spellcheck = false;
+      window.VisableCardScan?.mount(wrap, fd.key, labelText, st.lang, control, st.formId, v.app_type);
+    }
     if (fd.help) wrap.appendChild(h('p', { 'class': 'fh-help', id: id + '_help', text: L(fd.help) }));
     wrap.appendChild(h('p', { 'class': 'fh-field-issue', id: id + '_issue', role: 'status' }));
     markIssue(wrap, fd.key);
@@ -764,6 +776,7 @@
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', id: 'fhCancelExport', hidden: true, text: t('cancel'), onclick: function () { stopExport(); setStatus(t('cancel')); } }),
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('toEdit'), onclick: function () { go('edit', { stepIndex: 0 }); } }),
         h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: t('reset'), onclick: openReset }),
+        h('button', { 'class': 'fh-btn fh-btn-ghost', type: 'button', text: finishCopy()[0], onclick: finishSession }),
       ]),
       status,
       h('p', { 'class': 'fh-muted fh-small', text: t('signNote') }),
@@ -777,19 +790,57 @@
     if (releasePDF) releasePDF();
     pendingPDF = releasePDF = null;
   }
-  window.addEventListener('pagehide', function () {
+  function finishCopy() {
+    return st.lang === 'ko' ? [
+      '작성 종료 및 모두 지우기', '이 탭에서 작성한 모든 서식의 입력 내용, 첨부 파일과 미리보기를 지우고 진행 중인 작업을 중단해요. 기기의 원본과 다운로드한 PDF는 남아요. 저장이 필요하면 다운로드가 끝난 뒤 지워 주세요.',
+      '모두 지우기', '이 탭의 모든 서식 데이터를 지웠어요. 기기에 저장한 파일은 남아 있어요.'
+    ] : [
+      'Finish and clear all', 'Clear all forms, attachments and previews in this tab and stop ongoing work. Originals and downloaded PDFs remain on your device. Wait for your download to finish before clearing.',
+      'Clear all', 'All form data in this tab was cleared. Saved files remain on your device.'
+    ];
+  }
+  function clearSurface(root) {
+    root.querySelectorAll('input,textarea').forEach(function (field) {
+      field.value = ''; field.removeAttribute('value');
+      if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
+    });
+    root.querySelectorAll('canvas').forEach(function (canvas) { canvas.width = canvas.height = 0; });
+    root.replaceChildren();
+  }
+  function discardSession() {
+    clearTimeout(previewTimer);
+    window.VisableCardScan?.close();
     stopExport();
     if (documents) documents.reset();
+    if (!data.defs) return;
+    clearSurface(els.sheet);
     closeSheet();
-    // Discard in-memory values even if restored from the browser's back-forward cache.
-    if (data.defs) {
-      st.values = {}; st.dirtyForms = {}; st.ops = []; st.validation = []; st.issues = [];
-      st.measure = makeMeasure(); delete app.lastExport;
-      els.exportDialog.replaceChildren(); els.resetDialog.replaceChildren();
-      ['edit', 'review', 'preview'].forEach(function (name) { els[name].replaceChildren(); });
-      if (st.formId) ensureValues(st.formId);
-    }
-  });
+    [els.exportDialog, els.resetDialog].forEach(function (dialog) {
+      dialog.onclose = null;
+      if (dialog.open) dialog.close();
+      dialog.returnValue = '';
+      clearSurface(dialog);
+    });
+    ['home','explain','edit','review','preview'].forEach(function (name) { clearSurface(els[name]); });
+    Object.keys(st.values).forEach(function (id) {
+      var record = st.values[id];
+      Object.keys(record).forEach(function (key) { delete record[key]; });
+      delete st.values[id];
+    });
+    st.ops.length = st.issues.length = st.validation.length = 0;
+    st.dirtyForms = {}; st.query = ''; st.focusKey = null; st.from = null;
+    st.measure = makeMeasure(); delete app.lastExport;
+    st.formId = null; st.screen = 'home'; st.stepIndex = 0; st.zoom = 1;
+  }
+  function finishSession() {
+    var copy = finishCopy();
+    if (!window.confirm(copy[1])) return;
+    discardSession();
+    go('home', {formId:null,stepIndex:0}, true);
+    els.finishStatus.textContent = copy[3];
+    els.finishStatus.focus();
+  }
+  window.addEventListener('pagehide', discardSession);
   window.addEventListener('pageshow', function (event) { if (event.persisted && data.defs) render(); });
   function setStatus(msg, cls) { var el = document.getElementById('fhExportStatus'); if (!el) return; el.textContent = msg; el.className = 'fh-status' + (cls ? ' fh-status-' + cls : ''); }
   async function exportPdf() {
@@ -805,8 +856,11 @@
     var timer = setTimeout(function () { controller.abort(); }, 60000);
     try {
       var bytes = await window.VisableFormPDF({ ops: ops, pdf: s.pdf, pageHeight: s.pageHeight, ink: s.ink }, controller.signal);
-      if (controller.signal.aborted) return;
-      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      var url;
+      try {
+        if (controller.signal.aborted || pendingPDF !== controller) return;
+        url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      } finally { bytes.fill(0); }
       var a = h('a', { href: url, download: filename, text: t('export'), 'class': 'fh-btn' });
       setStatus(t('exported'), 'ok');
       var status = document.getElementById('fhExportStatus');
@@ -825,7 +879,7 @@
     }
   }
   function openExportDialog() {
-    var d = els.exportDialog; d.innerHTML = '';
+    var d = els.exportDialog; d.returnValue = ''; d.innerHTML = '';
     d.appendChild(h('form', { method: 'dialog', 'class': 'fh-dialog' }, [
       h('h2', { text: t('exportConfirmTitle') }), h('p', { text: t('exportConfirmBody', { n: st.issues.length }) }),
       h('ul', { 'class': 'fh-dialog-list' }, st.issues.slice(0, 6).map(function (i) { return h('li', { text: fitMessage(i) }); })),
@@ -839,12 +893,15 @@
     d.showModal();
   }
   function openReset() {
-    var d = els.resetDialog; d.innerHTML = '';
+    var d = els.resetDialog; d.returnValue = ''; d.innerHTML = '';
     d.appendChild(h('form', { method: 'dialog', 'class': 'fh-dialog' }, [
       h('h2', { text: t('resetTitle') }), h('p', { text: t('resetBody') }),
       h('div', { 'class': 'fh-actions' }, [h('button', { 'class': 'fh-btn fh-btn-ghost', value: 'cancel', text: t('cancel') }), h('button', { 'class': 'fh-btn fh-btn-danger', value: 'reset', text: t('resetConfirm') })]),
     ]));
-    d.onclose = function () { if (d.returnValue === 'reset') { if (documents) documents.reset(st.formId); delete st.values[st.formId]; delete st.dirtyForms[st.formId]; ensureValues(st.formId); st.ops = []; st.issues = []; go('explain', { stepIndex: 0 }); } };
+    d.onclose = function () { if (d.returnValue === 'reset') { if (documents) documents.reset(st.formId);
+      ['edit','review','preview'].forEach(function (name) { clearSurface(els[name]); });
+      st.measure = makeMeasure(); st.validation = []; st.focusKey = null; delete app.lastExport;
+      delete st.values[st.formId]; delete st.dirtyForms[st.formId]; ensureValues(st.formId); st.ops = []; st.issues = []; go('explain', { stepIndex: 0 }); } };
     d.showModal();
   }
 
@@ -875,6 +932,9 @@
     els.footerLegal = document.getElementById('fhFooterLegal'); els.footerLine = document.getElementById('fhFooterLine'); els.skip = document.getElementById('fhSkip'); els.brandTitle = document.getElementById('fhBrandTitle');
     st.lang = readLang();
     LOCALES.forEach(function (l) { els.langSelect.appendChild(h('option', { value: l, text: LABELS[l] })); });
+    els.finish = h('button', { id:'fhFinish', type:'button', 'class':'fh-btn fh-btn-ghost fh-btn-small', onclick:finishSession });
+    els.finishStatus = h('div', {role:'status',tabindex:'-1'});
+    els.privacy.after(els.finish, els.finishStatus);
     els.langSelect.value = st.lang;
     els.langSelect.addEventListener('change', function () { setLang(els.langSelect.value); });
     initTheme();
