@@ -956,7 +956,7 @@ html[dir="rtl"] .cs-service:hover > .cs-icon { transform: translateX(-3px) scale
 }
 #civicLanding :is([data-cs-bilingual], [data-cs-dictate]):is(:hover, [aria-pressed="true"]) { background: var(--cs-soft); }
 #civicLanding [data-cs-bilingual][aria-pressed="true"]::before { content: '✓ '; }
-#statusGuidance .sg-answer .cs-start-prep {
+#statusGuidance .sg-answer .cs-start-prep:not(.sg-btn) {
   margin-top: 18px;
   color: var(--cs-green);
   background: var(--cs-soft);

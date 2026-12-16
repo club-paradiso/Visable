@@ -211,7 +211,7 @@ function checklist(root,task,rows){
   const pending=rows.filter(x=>x.state.applies==='unknown').length;
   const canEdit=task.confirmed&&!rows.some(x=>x.changed);
   if(!rows.length){
-    el(s,'p',text('이 조건의 확인된 항목이 없습니다. 자격을 확인하거나 전체 체크리스트에서 상황을 찾아보세요.','No verified list for this selection. Check your status or browse all scenarios.'));
+    el(s,'p',text('이 조건은 아직 내 준비에서 지원하지 않아요. 전체 체크리스트에서 필요한 서류를 확인하세요.','No verified list for this selection. Check your status or browse all scenarios.'));
     link(s,text('전체 체크리스트','All checklists'),'immigration-checklists.html?lang='+lang+(task.procedure==='address'?'':'&procedure='+task.procedure+'&code='+task.current));return;
   }
   if(!canEdit)link(s,text('먼저 위의 조건을 읽고 확인하세요.','Review the conditions first.'),'#conditions');
@@ -301,7 +301,7 @@ function sources(root,info){
   link(actions,text('관할 찾기','Find office'),'index.html#prepare-office');
   link(actions,text('방문예약 안내','Booking guide'),'index.html#prepare-visit');
   link(actions,'Waymaker','ai.html?from=prepare&lang='+lang);
-  btn(actions,t.print,()=>window.print(),'primary','print');
+  if(info.requirements.length)btn(actions,t.print,()=>window.print(),'primary','print');
 }
 function render(){
   drawTools();sidebar();alertError();

@@ -307,7 +307,7 @@
       btn.lang=lang();
       btn.dir=lang()==='ar'?'rtl':'ltr';
       const intro=host.querySelector('.sg-interp');
-      if (intro && !['resolved','procedure'].includes(detail.kind)) intro.after(btn);
+      if (intro && !['resolved','procedure','question'].includes(detail.kind)) intro.after(btn);
       else host.append(btn);
     }
     return {

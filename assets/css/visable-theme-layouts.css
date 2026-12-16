@@ -58,7 +58,7 @@
 :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body { flex: 1; }
 :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body small { font-size: 15px; }
 :root[data-vt="default"] #civicLanding .cs-hero h1 em { color: var(--vs-ac-text); padding: 0; background: none; }
-:root[data-vt="default"] #statusGuidance .sg-answer a.cs-start-prep { background: var(--vs-ac); color: var(--vs-ac-ink); border: 1px solid var(--vs-ac); }
+:root[data-vt="default"] #statusGuidance .sg-answer a.cs-start-prep:not(.sg-btn) { background: var(--vs-ac); color: var(--vs-ac-ink); border: 1px solid var(--vs-ac); }
 :root[data-vt="default"] #statusGuidance .cs-read-summary { color: var(--vs-ac-text); }
 :root[data-vt="default"] #statusGuidance .sg-answer .cs-start-prep:focus-visible { outline-color: var(--vs-ac); }
 @media (min-width: 920px) {

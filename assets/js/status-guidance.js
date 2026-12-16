@@ -38,7 +38,7 @@
       askWhich: '어떤 일을 하려고 하세요?', askWhichHint: '가장 가까운 것을 골라 주세요.',
       manyTypes: '{status}에는 여러 체류 유형이 있어요. 정확한 안내를 위해 현재 상황을 조금만 확인할게요.',
       twoTypes: '두 가지 유형이 가능해요. 한 가지만 더 확인할게요.',
-      unsure: '잘 모르겠어요', back: '이전 질문', answered: '확인한 내용', change: '변경',
+      unsure: '잘 모르겠어요', back: '이전 질문', answered: '내가 선택한 조건', change: '변경',
       closest: '현재 정보로는 {target} 안내와 가장 가까워 보여요.', exact: '{target} 기준으로 안내해요.', inherited: '{parent} 공통 기준이 적용돼요. 세부 유형에 따른 추가 조건은 확인하세요.',
       commonLead: '체류자격과 관계없이 같은 기준이 적용돼요.', commonLeadWithStatus: '{status}도 같은 공통 기준이 적용돼요.', commonKicker: '공통 절차',
       optionalStatus: '체류자격을 알려주기 (선택)', optionalStatusWhy: '체류자격을 알려주시면 해당되는 추가 서류와 조건을 함께 보여드려요.',
@@ -1173,7 +1173,8 @@
     if (!entry) return '';
     var full = entry.completeness === 'FULLY_STRUCTURED';
     var title = full ? tr(lang, 'docsTitle') : tr(lang, 'docsPartial');
-    var counts = model.docCounts.required ? '<span class="sg-docs-count">' + esc(tr(lang, 'docsCount', { n: model.docCounts.required })) + (model.docCounts.conditional ? ' · ' + esc(tr(lang, 'docsCountCond', { n: model.docCounts.conditional })) : '') + '</span>' : '';
+    var breakdown = documentBreakdown(model);
+    var counts = breakdown ? '<span class="sg-docs-count">' + esc(breakdown) + '</span>' : '';
     var html = '<section class="sg-docs" id="sgDocs" aria-labelledby="sgDocsTitle"><div class="sg-section-head"><h3 id="sgDocsTitle" tabindex="-1">' + esc(title) + '</h3>' + counts + '</div>';
     if (!model.documentGroups.length) { html += '<p class="sg-muted">' + esc(tr(lang, entry.completeness === 'SOURCE_ONLY' ? 'docsSourceOnly' : 'docsClarify')) + '</p></section>'; return html; }
     var recommended = false;
@@ -1512,10 +1513,18 @@
   function detailSections(model, step, bundle, state) {
     return renderOverview(model, step) + renderTransition(model) + renderDocuments(model, bundle) + renderFees(model, bundle) + renderConditionsSection(model, step) + renderPrograms(model) + renderLocal(model, bundle) + renderNext(model, step) + renderWaymaker(model, step) + renderEvidence(model, bundle, { open: !!state.evidenceOpen }) + renderRelated(model, bundle);
   }
+  function documentBreakdown(model) {
+    var counts = model.docCounts;
+    var parts = [];
+    if (counts.required) parts.push(tr(model.lang, 'docsCount', { n: counts.required }));
+    if (counts.conditional) parts.push(tr(model.lang, 'docsCountCond', { n: counts.conditional }));
+    return parts.join(' · ');
+  }
   // One immediate next action inside the first screen.
   function answerActions(model) {
     var lang = model.lang; var n = model.docCounts.required + model.docCounts.conditional;
-    var docs = n ? '<a class="sg-btn sg-btn-primary" href="#sgDocs" data-sg-action="jump-docs">' + esc(tr(lang, 'nextDocs', { n: n })) + '</a>' : '';
+    var breakdown = model.docCounts.conditional ? '<small>' + esc(documentBreakdown(model)) + '</small>' : '';
+    var docs = n && model.entry && model.documentGroups.length ? '<a class="sg-btn sg-btn-primary" href="#sgDocs" data-sg-action="jump-docs"><span>' + esc(tr(lang, 'nextDocs', { n: n })) + '</span>' + breakdown + '</a>' : '';
     return '<div class="sg-answer-actions">' + docs + '<button type="button" class="sg-btn" data-action="open-hikorea-guide" data-vcode="' + esc(model.status || '') + '">' + esc(tr(lang, 'nextReserve')) + '</button></div>';
   }
 
@@ -1531,8 +1540,9 @@
     var definitive = !model.subtypeSuggested && !model.statusInferred && (step.exact || step.confidence === 'HIGH' || mk === 'EXACT_CODE' || mk === 'CONFIRMED');
     var lead = step.inherited ? tr(lang, 'inherited', { parent: ruleCode }) : (definitive ? tr(lang, 'exact', { target: targetCode }) : tr(lang, 'closest', { target: targetCode }));
     var html = '<section class="sg-answer" aria-labelledby="sgAnswerTitle">' +
-      '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
-      '<p class="sg-lead">' + esc(lead) + '</p>' + renderLifecycle(model);
+      (definitive ? '' : '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p>') +
+      '<h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
+      (definitive && !step.inherited && step.answered?.length ? '' : '<p class="sg-lead">' + esc(lead) + '</p>') + renderLifecycle(model);
     if (model.subtypeSuggested) html += '<p class="sg-warn">' + esc(lang === 'ko' ?
       '검색어와 관련된 유형의 예시예요. 실제 세부코드는 확인되지 않았어요. 아래 서류는 이 유형에 해당할 때만 참고하세요.' :
       'Example for a possible match. Your subtype is unverified. Use the documents below only if this type applies.') + '</p>';
@@ -2025,7 +2035,7 @@
       return;
     }
     if (action === 'manual-tab') { var raw = document.getElementById('civicRawSources'); if (raw) { raw.open = true; var rs = raw.querySelector('summary'); if (rs) { raw.scrollIntoView({ block: 'start', behavior: 'smooth' }); rs.focus(); } } return; }
-    if (action === 'jump-docs') { event.preventDefault(); var dt = host.querySelector('#sgDocsTitle'); if (dt) { dt.scrollIntoView({ block: 'start', behavior: 'smooth' }); try { dt.focus({ preventScroll: true }); } catch (e) { dt.focus(); } } return; }
+    if (action === 'jump-docs') { event.preventDefault(); var dt = host.querySelector('#sgDocsTitle'); if (dt) { dt.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); try { dt.focus({ preventScroll: true }); } catch (e) { dt.focus(); } } return; }
     // The legacy per-status card is not part of the normal result; it opens only on this explicit request.
     if (action === 'legacy-card') {
       var status = currentModel().model.status;
