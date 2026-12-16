@@ -213,7 +213,7 @@ async function output(signal){
     const pdf=node('a',t('PDF 열기','Open PDF'),actions);pdf.href=url;pdf.target='_blank';pdf.rel='noopener';
     button('Print-cess',()=>show(7),'primary',actions);
     button(t('제주청 민원실 팩스로 보내기','Send to Jeju office fax'),()=>show(8),'',actions);
-    const download=node('a',t('PDF 저장','Save PDF'),actions);download.href=url;download.download=active+'-Visable.pdf';
+    const download=node('a',t('PDF 저장','Save PDF'),actions);download.href=url;download.download='Visable-'+active+'.pdf';
     button(t('작성 종료 및 모두 지우기','Finish and clear'),()=>$('clear').click(),'link',actions);
   }catch(e){
     if(!signal.aborted)status.textContent=e instanceof RangeError&&e.message?t('서식 칸에 맞지 않는 항목 · ','Check field length or characters · ')+e.message:t('PDF를 만들지 못했어요. 입력 내용과 연결을 확인하세요.','PDF failed. Check the fields and connection.');
@@ -255,7 +255,7 @@ function printer(){
         send.disabled=true;
         try{
           const pdf=await makePDF(signal);signal.throwIfAborted();
-          sent=true;frame.contentWindow.postMessage({kind:'visable.pdf.v1',sessionId:found.id,file:new File([pdf],active+'-Visable.pdf',{type:'application/pdf'})},X.origin);
+          sent=true;frame.contentWindow.postMessage({kind:'visable.pdf.v1',sessionId:found.id,file:new File([pdf],'Visable-'+active+'.pdf',{type:'application/pdf'})},X.origin);
         }catch{if(!signal.aborted)info.textContent=t('전달 실패','Transfer failed')}
       },'primary',box);
       frame.before(send);
