@@ -475,59 +475,8 @@
     return directory.open;
   }
 
-  // Verified procedure names are reused across the entry, in-progress work and results.
-  var prepLabels = { address: 'exAddress', extension: 'prepExtension', registration: 'exRegistration' };
-  function preparationHtml(T, locale) {
-    var bilingual = locale !== 'ko' ? '<button type="button" data-cs-bilingual aria-pressed="false" lang="ko">+ 한국어</button>' : '';
-    return '<section class="cs-prepare" aria-labelledby="csPrepTitle">' +
-      '<div class="cs-prep-heading"><h2 id="csPrepTitle"><a href="prepare.html">' + esc(T('prepTitle')) + icon('chevron-right') + '</a></h2>' + bilingual + '</div>' +
-      '<p class="cs-prep-intro">' + esc(T('prepSub')) + '</p>' +
-      '<a class="cs-resume" href="prepare.html" hidden></a>' +
-      '<ul>' + Object.keys(prepLabels).map(function (id) {
-        var key = prepLabels[id];
-        return '<li><a href="prepare.html?procedure=' + id + '"><span>' + esc(T(key)) +
-          (bilingual ? '<small lang="ko" dir="ltr" hidden>' + esc(copy.ko[key]) + '</small>' : '') +
-          '</span>' + icon('chevron-right') + '</a></li>';
-      }).join('') + '</ul></section>';
-  }
-
-  function refreshPreparation() {
-    var link = el('.cs-resume'), intro = el('.cs-prep-intro');
-    if (!link || !intro) return;
-    link.hidden = true;
-    link.onclick = null;
-    link.textContent = '';
-    intro.hidden = false;
-    try {
-      var tasks = window.VisablePrep && window.VisablePrep.summary();
-      var task = Array.isArray(tasks) && tasks.find(function (x) {
-        return x && x.stage === 'active' && Object.hasOwn(prepLabels, x.procedure);
-      });
-      if (!task) return;
-      var codes = [task.current, task.target].filter(validCode);
-      link.innerHTML = '<strong>' + esc(t('prepResume')) + '</strong><span>' + esc(t(prepLabels[task.procedure])) +
-        (codes.length ? ' <bdi dir="ltr">' + esc(codes.join(' → ')) + '</bdi>' : '') + '</span>';
-      if (tasks[0] !== task) link.onclick = function () { window.VisablePrep.select(task.id); };
-      intro.hidden = true;
-      link.hidden = false;
-    } catch (e) { /* denied storage leaves every direct action available */ }
-  }
   function validCode(code) { return Boolean(code && window.VisablePrep && window.VisablePrep.code(code)); }
-  function bindPreparation() {
-    refreshPreparation();
-    var button = el('[data-cs-bilingual]');
-    if (!button) return;
-    function display(enabled) {
-      button.setAttribute('aria-pressed', String(enabled));
-      root.querySelectorAll('.cs-prepare small[lang="ko"]').forEach(function (label) { label.hidden = !enabled; });
-    }
-    try { display(sessionStorage.getItem('visable.civic.bilingual') === '1'); } catch (e) {}
-    button.addEventListener('click', function () {
-      var enabled = button.getAttribute('aria-pressed') !== 'true';
-      display(enabled);
-      try { sessionStorage.setItem('visable.civic.bilingual', enabled ? '1' : '0'); } catch (e) {}
-    });
-  }
+  var prepLabels = { address: 'exAddress', extension: 'prepExtension', registration: 'exRegistration' };
   // A marker on this history entry is enough. No question, document, or
   // task identifier is needed to return focus to the selected action.
   var pendingFocus = '';
@@ -693,7 +642,7 @@
       '<div class="cs-examples" role="group" aria-labelledby="csExamplesLabel"><span class="cs-examples-label" id="csExamplesLabel">' + esc(T('examples')) + '</span>' +
       EXAMPLES.map(function (ex) { return '<button type="button" data-cs-query="' + esc(ex[0]) + '">' + icon('search') + '<span>' + esc(T(ex[1])) + '</span></button>'; }).join('') +
       '<a class="cs-example-link" href="form-helper.html">' + icon('file-text') + '<span>' + esc(T('exForms')) + '</span></a></div>' +
-      '</details>' + directoryHtml(T) + '</div></section>' + preparationHtml(T, ctx.langCode) +
+      '</details>' + directoryHtml(T) + '</div></section>' +
       '<section class="cs-tools cs-tools-core" aria-labelledby="csCoreTitle"><h2 id="csCoreTitle">' + esc(T('coreTools')) + '</h2><div class="cs-tool-grid">' +
       toolLink(T, 'form-helper.html', 'file-text', 'paperwork', 'paperworkSub', ' data-cs-tool="forms"') +
       toolButton(T, 'data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog" data-cs-tool="reminders"', 'calendar-days', 'reminders', 'remindersSub') +
@@ -1066,7 +1015,6 @@
     var panel = journeyPanel();
     if (panel) panel.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && journey.state !== 'CLOSED') { e.preventDefault(); e.stopPropagation(); closeJourney(); } });
     bindSuggest();
-    bindPreparation();
     bindDictation();
     rotateExamples();
     bindDirectory();
@@ -1410,7 +1358,6 @@
     }
     window.addEventListener('pageshow', function (e) {
       if (e.persisted && window.VisablePrep && window.VisablePrep.reload) window.VisablePrep.reload();
-      refreshPreparation();
       if (e.persisted) restorePreparedResult();
     });
     window.addEventListener('pagehide', stopAudio);

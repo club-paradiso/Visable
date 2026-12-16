@@ -32,13 +32,15 @@
 /* ======================================================================= */
 /* VISABLE · PERIOD                                                         */
 /* ======================================================================= */
-:root[data-vt="default"] #civicLanding .cs-hero { text-align: start; max-width: 1100px; margin-inline: 0; }
+:root[data-vt="default"] #civicLanding .cs-hero { text-align: center; width: 100%; max-width: 760px; margin-inline: auto; }
 :root[data-vt="default"] #civicLanding .cs-hero h1 { font-size: clamp(30px, 4.2vw, 56px); font-weight: 800; letter-spacing: -.045em; line-height: 1.2; }
-:root[data-vt="default"] #civicLanding .cs-hero > p { margin-inline: 0; }
-:root[data-vt="default"] body:not(.cs-sheet) #civicLanding #civicSearchForm { max-width: 680px; margin-inline: 0; }
-:root[data-vt="default"] #civicLanding .cs-examples { justify-content: flex-start; }
-:root[data-vt="default"] #civicLanding .cs-examples-label { text-align: start; }
-:root[data-vt="default"] #civicLanding .cs-hero > .cs-basis { margin-inline: 0; text-align: left; }
+:root[data-vt="default"] #civicLanding .cs-hero > p { margin-inline: auto; }
+:root[data-vt="default"] body:not(.cs-sheet) #civicLanding #civicSearchForm { max-width: 680px; margin-inline: auto; }
+:root[data-vt="default"] #civicLanding .cs-searchbar { border-radius: 999px; }
+:root[data-vt="default"] #civicLanding .cs-searchbar > .cs-submit { border-radius: 999px; }
+:root[data-vt="default"] #civicLanding .cs-examples { justify-content: center; }
+:root[data-vt="default"] #civicLanding .cs-examples-label { text-align: center; }
+:root[data-vt="default"] #civicLanding .cs-hero > .cs-basis { margin-inline: auto; text-align: center; }
 
 :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-grid { grid-template-columns: minmax(0,1fr); gap: 0; }
 :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool:not(#vt-a) {
@@ -60,15 +62,7 @@
 :root[data-vt="default"] #statusGuidance .cs-read-summary { color: #CDD4FF; }
 :root[data-vt="default"] #statusGuidance .sg-answer .cs-start-prep:focus-visible { outline-color: #CDD4FF; }
 @media (min-width: 920px) {
-  :root[data-vt="default"] #civicLanding .cs-home {
-    display: grid;
-    grid-template-columns: minmax(0, 1.9fr) minmax(288px, 1fr);
-    column-gap: clamp(48px, 7vw, 104px);
-    align-items: start;
-  }
-  :root[data-vt="default"] #civicLanding .cs-home > * { grid-column: 1 / -1; min-width: 0; }
-  :root[data-vt="default"] #civicLanding .cs-home .cs-hero { grid-column: 1; width: 100%; padding-block: 44px; }
-  :root[data-vt="default"] #civicLanding .cs-home .cs-prepare { grid-column: 2; margin-block: 44px; }
+  :root[data-vt="default"] #civicLanding .cs-home .cs-hero { width: 100%; padding-block: 72px 44px; }
   :root[data-vt="default"] #civicLanding .cs-hero > p { margin-bottom: 18px; }
   :root[data-vt="default"] #civicLanding .cs-examples { gap: 4px 12px; }
   :root[data-vt="default"] #civicLanding .cs-examples :is(button, a):not(#vt-a) { background: transparent; padding-inline: 0; box-shadow: none; border: 0; }

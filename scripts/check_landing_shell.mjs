@@ -114,7 +114,7 @@ ok(/<section id="civicBrowsePanel" class="cs-browse" aria-labelledby="csBrowseTi
 ok(/<button type="button" data-action="reveal-home-section" data-target="visaManualSection" aria-controls="civicBrowsePanel" aria-expanded="false"[^>]*>/.test(current), 'the directory entry still reaches the purpose pickers (reveal-home-section → browse panel)');
 ok((current.match(/<button type="button" data-cs-journey="(pre|post)" aria-pressed="false">/g) || []).length === 2, 'browse panel tabs switch tracks (aria-pressed)');
 
-ok(at('id="civicSearchForm"') < at('data-guide-start') && at('data-guide-start') < at('class="cs-samples"') && at('class="cs-directory"') < at('class="cs-prepare"'), 'guided start and full directory immediately follow search');
+ok(at('id="civicSearchForm"') < at('data-guide-start') && at('data-guide-start') < at('class="cs-samples"'), 'guided start and full directory immediately follow search');
 ok(current.includes('질문에 답하며 찾기') && current.includes('검색어나 비자 코드를 몰라도'), 'guided entry explains how to start without codes');
 // suggestion engine wiring
 const suggestTag = html.indexOf('<script defer src="assets/js/search-suggest.js"></script>');
