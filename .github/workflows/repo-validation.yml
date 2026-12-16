@@ -14,6 +14,26 @@ permissions:
   contents: read
 
 jobs:
+  inspect-webkit:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Read previous WebKit test evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: webkit-e2e-results
+          run-id: 49698757805
+          github-token: ${{ github.token }}
+          path: previous-tests
+      - name: Summarize failing checks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for report in Path('previous-tests').rglob('error-context.md'):
+              print('Failed:', report.parent.name)
+              print('Context:', report.read_text()[:1350].replace('\n', ' | '))
+          PY
   validate:
     runs-on: ubuntu-latest
     steps:
