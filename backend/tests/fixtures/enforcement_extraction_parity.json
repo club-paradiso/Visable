@@ -398,6 +398,63 @@
       "expect": {
         "voluntaryDisclosure": null
       }
+    },
+    {
+      "name": "no investigation has started",
+      "text": "F4 체류기간 8일 초과. 조사는 아직 시작된 게 없어요.",
+      "expect": {
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "no contact received",
+      "text": "F4 체류기간 8일 초과. 조사 연락을 받은 일이 없습니다.",
+      "expect": {
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "negative additive particle",
+      "text": "F4 체류기간 8일 초과. 적발된 적도 없어요.",
+      "expect": {
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "pending disposition after confirmed investigation",
+      "text": "F4 체류기간 8일 초과. 조사를 받았는데 아직 결정된 게 없어요.",
+      "expect": {
+        "investigationStarted": true
+      }
+    },
+    {
+      "name": "before start does not confirm investigation",
+      "text": "F4 체류기간 8일 초과. 조사 시작 전입니다.",
+      "expect": {
+        "investigationStarted": null
+      }
+    },
+    {
+      "name": "express denial of reporting",
+      "text": "F4 체류기간 8일 초과. 자진신고를 한 건 아니에요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      }
+    },
+    {
+      "name": "intention is not reporting",
+      "text": "F4 체류기간 8일 초과. 자진신고하고 싶습니다.",
+      "expect": {
+        "voluntaryDisclosure": null
+      }
+    },
+    {
+      "name": "preserve a negated verb before a contrasting clause",
+      "text": "F4 체류기간 8일 초과. 자진신고는 안 했는데 조사는 받았어요.",
+      "expect": {
+        "voluntaryDisclosure": false,
+        "investigationStarted": true
+      }
     }
   ]
 }

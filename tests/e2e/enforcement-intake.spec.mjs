@@ -69,5 +69,9 @@ test('plain speech → private confirmation → official tier; separate employer
   await expect(summary).toContainText('8일');
   await expect(page.locator('#clarification-card')).toBeHidden();
   await expect(page.locator('#accuracy-card')).toBeHidden();
+  await expect(summary).toContainText('단속이나 조사 여부는 ‘아직 아니요’');
+  await go('F4 체류기간 8일 초과. 조사는 아직 시작된 게 없어요.');
+  await expect(summary).toContainText('단속이나 조사 여부는 ‘아직 아니요’');
+  await expect(summary).not.toContainText('조사가 시작됐어요');
   await expect(page.locator('#confirm-primary')).toBeEnabled();
 });

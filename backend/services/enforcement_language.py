@@ -29,16 +29,21 @@ def event_value(text: str, event: str):
     Contradictory statements stay unknown rather than selecting the last match.
     """
     values = []
-    for clause in re.split(r"[,;!?。！？\n]|(?<=[가-힣])\.|(?:았|었|했)고|지만|그러나", text):
+    for clause in re.split(r"[,;!?。！？\n]|(?<=[가-힣])\.|(?<=[았었했])(?:고|는데)|지만|그러나", text):
         match = re.search(event, clause)
         if not match:
             continue
         clause = clause[match.end():]
-        if re.search(r"예정|계획|생각|하려|할까|하면|되면|해야|해도|할지|[할될]\s*경우|받을|했나요|했는지|여부|받았나요|할\s*건|될까|될지|하나요|받으면", clause):
+        if re.search(r"예정|계획|생각|하려|할까|하면|되면|해야|해도|할지|[할될]\s*경우|받을|했나요|했는지|여부|받았나요|할\s*건|될까|될지|하나요|받으면|하고\s*싶|하러\s*갈|할\s*수", clause):
             continue
-        if re.search(r"^\s*(?:되기\s*|받기\s*|을\s*받기\s*)?전(?:에|이|이라|[ ,.]|$)", clause):
+        if re.search(r"^\s*(?:되기|받기|을\s*받기|시작(?:되기)?)?\s*전(?:에|이|이라|입|[ ,.]|$)", clause):
             continue
-        values.append(not re.search(r"안\s*(?:했|받|하|시작|됐|왔)|못\s*(?:했|받)|(?:하지|받지|오지|되지)\s*(?:않|못)|적(?:은|이)?\s*없|^(?:\s*(?:연락|통보|전화|사실|이력|경험|을|를|은|는|도|이|가|아직|전혀))*\s*없", clause))
+        denied = (
+            re.search(r"안\s*(?:했|받|하|시작|됐|왔)|못\s*(?:했|받)|(?:하지|받지|오지|되지)\s*(?:않|못)|적(?:은|이|도)?\s*없", clause)
+            or re.search(r"^(?:\s*(?:연락|통보|전화|사실|이력|경험|을|를|은|는|도|이|가|아직|전혀))*\s*없", clause)
+            or re.search(r"(?:시작된|진행된|이뤄진|이루어진|받은|걸린|당한|된|한|온)\s*(?:게|것|건|일|바|사실)(?:이|은|도)?\s*(?:없|아니|아닙|아님)", clause)
+        )
+        values.append(not denied)
     return values[0] if values and all(v == values[0] for v in values) else None
 
 

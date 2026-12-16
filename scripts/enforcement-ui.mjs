@@ -269,7 +269,7 @@ function deterministicSummary(caseData) {
   else if (Number(caseData.priorViolations) > 0) sentences.push(`과거 위반 전력이 ${Number(caseData.priorViolations)}회 있어요.`);
   if (caseData.violationCode === 'OVERSTAY_ART25') sentences.push(...visitContext(sessionNarrative).notes);
   if (caseData.voluntaryDisclosure === false) sentences.push('자진신고를 하지 않았다고 적으셨어요.');
-  if (caseData.investigationStarted === false) sentences.push('아직 단속이나 조사 연락을 받지 않았다고 적으셨어요.');
+  if (caseData.investigationStarted === false) sentences.push('단속이나 조사 여부는 ‘아직 아니요’로 이해했어요.');
   if (caseData.voluntaryDisclosure === true) sentences.push('본인이 먼저 신고하거나 출입국관서에 자진 방문했어요.');
   if (caseData.investigationStarted === true && caseData.voluntaryDisclosure !== true) sentences.push('이미 적발되었거나 조사가 시작됐어요.');
 
