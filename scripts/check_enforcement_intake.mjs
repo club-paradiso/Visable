@@ -20,6 +20,11 @@ for(const s of ['디투인데 허가안받고 알바 2주했는데 얼마야','D
   assert.equal(calculateLegalBaseline(f).baselineAmountKrw,2000000);
 }
 for(const text of ['사장인데 불체자 1명 고용했어요','비자 아직 안 끝났는데 알바 가능?', '여권 만료 후 열흘','주소 변경 신고를 늦게 했어요','연장 신청하고 결과 기다리는 중인데 체류기간 만료', '체류기간 2026년 2월 30일 만료 오늘까지','D-2 허가 없이 주 3일 근무','2026-12-17부터 알바','D2 허가 없이 10~20일 알바','D2 허가 없이 알바 할 예정','010-0000-0000','M12345678','123456-5000000'])assert.ok(read(text,assessmentDate).block,text);
+const weekly=await facts('유학생인데 주당 25시간 식당에서 일했습니다.');
+assert.ok(weekly.activity);
+assert.ok(weekly.durationDays==null);
+assert.ok(weekly.violationCode==null);
+assert.equal((await facts('D-2 허가 없이 주당 25시간 식당에서 2주 일했습니다.')).durationDays,14);
 const late=await facts('체류기간 2026.12.01 만료 오늘까지');
 for (const label of ['체류기한','체류 만료일','체류기간 만료일']) {
   const exp=await facts(label+' 2026-12-01 오늘까지');

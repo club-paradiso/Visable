@@ -52,7 +52,10 @@
       return {block:'이미 일어난 일만 계산할 수 있어요. 앞으로 할 일이나 하지 않은 일은 빼고, 실제로 있었던 일과 기간을 적어 주세요.'};
     if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(text))
       return {block:'연장·변경 신청의 접수일과 처리 결과를 먼저 확인하세요. 심사 중인 기간을 자동으로 초과체류에 넣지 않아요.'};
-    if(/(?:주당|매주|일주일에|주\s*\d+\s*일|하루에|매일\s*\d+시간)/.test(text)&&!/부터.+까지/.test(text))
+    // Weekly hours need no day-count conversion. Keep the work facts and
+    // ask about authorization and the overall period in the normal flow.
+    text=text.replace(/(?:주당|매주|일주일에|한\s*주에|하루에|매일|(?<!\d)주)\s*(\d+(?:\.\d+)?)\s*시간/g,' $1시간 ');
+    if(/(?:주당|매주|일주일에|주\s*\d+\s*일|하루에)/.test(text)&&!/부터.+까지/.test(text))
       return {block:'근무 빈도와 전체 기간을 구분해 주세요. 예를 들어 “주 3일” 대신 처음 일한 날과 마지막 날을 적어 주세요.'};
     if(/(?:^|[^\d])\d{1,2}\s*월\s*\d{1,2}\s*일/.test(text)&&!/\d{4}\s*년/.test(text))
       return {block:'날짜가 며칠간의 일인지 구분할 수 있도록 연도를 함께 적어 주세요. 예) 2026년 4월 1일부터 4월 3일까지'};
