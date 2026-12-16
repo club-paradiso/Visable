@@ -44,7 +44,7 @@ document.addEventListener('visibilitychange',()=>{
 $('clear').onclick=()=>{if(confirm(t('모든 입력과 미리보기를 지울까요? 저장한 파일과 이미 보낸 작업은 남아요.','Clear this session? Saved files and submitted jobs are unaffected.')))clear()};
 $('lang').onclick=()=>{en=!en;show(page)};
 const titles=()=>[t('어떤 서류가 있나요?','Have your documents ready'),t('등록증 앞면','Residence card · Front'),t('등록증 뒷면','Residence card · Back'),t('여권 인적사항면','Passport · Photo page'),t('어떤 업무로 오셨나요?','What do you need?'),t('작성 내용을 확인하세요','Review your details'),t('출력 방법 선택','Choose how to print'),t('Print-cess 연결','Connect to Print-cess'),t('민원실 팩스','Office fax')];
-function show(next){
+function show(next,scanPrinter=false){
   discard();page=next;session=new AbortController();touch();
   $('lang').disabled=next>=7;
   $('lang').textContent=en?'한국어':'EN';$('clear').textContent=t('모두 지우기','Clear');
@@ -62,7 +62,7 @@ function show(next){
   if(next===4)return tasks();
   if(next===5)return review();
   if(next===6)return output(session.signal);
-  if(next===7)return printer();
+  if(next===7)return printer(scanPrinter);
   if(next===8)return fax(session.signal);
 }
 const names={arc_no:['등록·거소번호','Registration no.'],dob:['생년월일','Date of birth'],surname:['성','Surname'],given:['이름','Given names'],nationality:['국적','Nationality'],passport_no:['여권번호','Passport no.'],passport_expiry:['여권 만료일','Passport expiry'],sex:['성별','Sex'],address:['현재 주소','Current address'],r_name:['등록증 성명','Name on card']};
@@ -122,12 +122,12 @@ function scan(n){
   });
   button(t('이전','Back'),()=>show(n-1),'link');
 }
-async function camera(box,ratio,signal,read){
+async function camera(box,ratio,signal,read,onFailure){
   if(stream||canvas||box.dataset.busy)return;
   box.dataset.busy='1';box.replaceChildren();
   const video=node('video','',box);video.playsInline=true;video.muted=true;
   video.style.aspectRatio=String(ratio);
-  const fail=()=>{if(!signal.aborted){stop();delete box.dataset.busy;box.replaceChildren();node('p',t('카메라 또는 인식에 실패했어요. 다시 시도하거나 직접 입력하세요.','Camera or scan unavailable. Retry or enter manually.'),box)}};
+  const fail=()=>{if(!signal.aborted){stop();delete box.dataset.busy;box.replaceChildren();node('p',onFailure?.()||t('카메라 또는 인식에 실패했어요. 다시 시도하거나 직접 입력하세요.','Camera or scan unavailable. Retry or enter manually.'),box)}};
   try{
     const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
     if(signal.aborted||document.hidden){media.getTracks().forEach(k=>k.stop());return fail()}
@@ -236,22 +236,36 @@ async function output(signal){
     if(signal.aborted)return;
     blob=rendered;
     url=URL.createObjectURL(blob);
-    status.textContent=t('인쇄 후 본인이 서명하고 창구에 제출하세요.','Print, sign and submit at the counter.');
-    const pdf=node('a',t('PDF 열기','Open PDF'),actions);pdf.href=url;pdf.target='_blank';pdf.rel='noopener';
-    node('small',t('PDF를 열어 내용을 확인하세요. 연결된 프린터가 있으면 PDF 메뉴에서 인쇄할 수 있어요.','Check the PDF first. Use its Print menu if a printer is connected.'),actions);
-    button('Print-cess',()=>show(7),'primary',actions);
+    status.textContent=t('프린터 옆 화면에 QR 코드가 보이면 Print-cess로 인쇄하세요.','Use Print-cess if the screen beside the printer shows a QR code.');
+    if(ticket)node('p',t('이미 팩스를 요청했어요. 다시 출력하기 전에 민원실 팩스에서 전송 결과를 확인하세요.','Fax already requested. Check its status before printing another copy.'),actions).setAttribute('role','alert');
+    const print=button('',()=>show(7,true),'primary',actions);
+    node('span','Print-cess',print);
+    print.append(t(' 출력 QR 읽기',' · Scan printer QR'));
     button(t('제주청 민원실 팩스로 보내기','Send to Jeju office fax'),()=>show(8),'',actions);
+    const pdf=node('a',t('PDF 열기','Open PDF'),actions);pdf.href=url;pdf.target='_blank';pdf.rel='noopener';
     const download=node('a',t('PDF 저장','Save PDF'),actions);download.href=url;download.download='Visable-'+active+'.pdf';
+    node('small',t('PDF를 열면 내용을 확인하거나 직접 인쇄할 수 있어요. 출력 후 서명하고 창구에 제출하세요.','Open the PDF to review or print it. Sign the printout and submit it at the counter.'),actions);
     button(t('작성 종료 및 모두 지우기','Finish and clear'),()=>$('clear').click(),'link',actions);
   }catch(e){
     if(!signal.aborted)status.textContent=e instanceof RangeError&&e.message?t('서식 칸에 맞지 않는 항목 · ','Check field length or characters · ')+e.message:t('PDF를 만들지 못했어요. 입력 내용과 연결을 확인하세요.','PDF failed. Check the fields and connection.');
   }
 }
-function printer(){
+function printer(scanNow){
   const signal=session.signal;
   node('p',t('프린터 옆 Print-cess 화면의 QR을 읽으세요. 연결 후 PDF 전달을 직접 확인합니다.','Scan the QR on the Print-cess screen beside the printer. Confirm before sharing your PDF.'));
   const box=node('section');
-  const start=button(t('출력 QR 읽기','Scan printer QR'),()=>camera(box,1,signal,async c=>{
+  const start=button(t('출력 QR 읽기','Scan printer QR'),scan,'primary');
+  const alternate=button(t('대신 팩스로 보내기','Use fax instead'),()=>show(8));
+  const back=button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
+  if(scanNow)scan();
+  function scan(){
+    start.hidden=true;
+    camera(box,1,signal,connect,()=>{
+      start.hidden=false;
+      return t('QR 코드를 읽지 못했어요. 카메라 권한을 확인하거나 다른 출력 방법을 선택하세요.','Unable to scan. Check camera access or choose another output method.');
+    });
+  }
+  async function connect(c){
     if(!window.jsQR)await new Promise((ok,fail)=>{
       const script=document.createElement('script');script.onload=ok;script.onerror=fail;
       const bundled=new URL('/assets/forms/ocr/jsQR.js',location.origin);
@@ -265,13 +279,19 @@ function printer(){
     const img=c.getContext('2d').getImageData(0,0,c.width,c.height);
     let found;
     try{found=X.printer(window.jsQR(img.data,c.width,c.height)?.data||'')}finally{img.data.fill(0)}
-    if(!found){box.replaceChildren();node('p',t('Print-cess 출력용 QR을 다시 확인하세요.','Check the Print-cess kiosk QR.'),box);return}
+    if(!found){start.hidden=false;box.replaceChildren();node('p',t('Print-cess 출력용 QR을 다시 확인하세요.','Check the Print-cess kiosk QR.'),box);return}
     box.replaceChildren();start.hidden=true;
     const info=node('p',t('프린터 연결 확인 중…','Checking printer…'),box);
-    box.before(back);
+    info.setAttribute('role','status');
+    box.before(back);info.after(alternate);
     const frame=node('iframe','',box);frame.title='Print-cess';frame.referrerPolicy='no-referrer';
-    let ready=false,sent=false;
-    const timer=setTimeout(()=>{if(!ready)info.textContent=t('연결을 확인할 수 없습니다. 뒤로 가서 PDF를 저장한 뒤 Print-cess에서 파일을 선택하세요.','No connection. Go back, save the PDF, then pick the file in Print-cess.')},18000);
+    let ready=false,sent=false,retry;
+    const timer=setTimeout(()=>{
+      if(ready)return;
+      info.textContent=t('아직 연결되지 않았어요. 출력 QR을 다시 읽거나 팩스를 이용하세요.','Still waiting for a connection. Scan the printer QR again or use fax instead.');
+      retry=button(t('출력 QR 다시 읽기','Rescan printer QR'),()=>show(7,true),'',box);
+      alternate.before(retry);
+    },18000);
     signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
     window.addEventListener('message',event=>{
       if(event.origin!==X.origin||event.source!==frame.contentWindow||event.data?.sessionId!==found.id)return;
@@ -279,20 +299,19 @@ function printer(){
         info.textContent=t('PDF를 넘겼습니다. 아래에서 미리보고 인쇄를 확인하세요.','PDF transferred. Review and confirm printing below.');return;
       }
       if(event.data.kind!=='print.ready.v1'||ready)return;
-      ready=true;clearTimeout(timer);
+      ready=true;clearTimeout(timer);retry?.remove();
       info.textContent=t('연결됐습니다. 전달 후 아래에서 출력 여부를 확인하세요.','Connected. Review printing below after transfer.');
       const send=button(t('Print-cess에 PDF 전달','Send PDF to Print-cess'),async()=>{
-        send.disabled=true;
+        send.disabled=true;alternate.hidden=true;
         try{
           const pdf=await makePDF(signal);signal.throwIfAborted();
           sent=true;frame.contentWindow.postMessage({kind:'visable.pdf.v1',sessionId:found.id,file:new File([pdf],'Visable-'+active+'.pdf',{type:'application/pdf'})},X.origin);
-        }catch{if(!signal.aborted)info.textContent=t('전달 실패','Transfer failed')}
+        }catch{if(!signal.aborted){alternate.hidden=false;info.textContent=t('전달 실패','Transfer failed')}}
       },'primary',box);
-      frame.before(send);
+      alternate.before(send);
     },{signal});
     frame.src=found.url;
-  }),'primary');
-  const back=button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
+  }
 }
 async function fax(signal){
   node('p',t('제주출입국·외국인청 민원인용 팩스','Jeju Immigration Office visitor fax'));
