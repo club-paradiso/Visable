@@ -21,6 +21,19 @@ for(const s of ['디투인데 허가안받고 알바 2주했는데 얼마야','D
 }
 for(const text of ['사장인데 불체자 1명 고용했어요','비자 아직 안 끝났는데 알바 가능?', '여권 만료 후 열흘','주소 변경 신고를 늦게 했어요','연장 신청하고 결과 기다리는 중인데 체류기간 만료', '체류기간 2026년 2월 30일 만료 오늘까지','D-2 허가 없이 주 3일 근무','2026-12-17부터 알바','D2 허가 없이 10~20일 알바','D2 허가 없이 알바 할 예정','010-0000-0000','M12345678','123456-5000000'])assert.ok(read(text,assessmentDate).block,text);
 const late=await facts('체류기간 2026.12.01 만료 오늘까지');
+for (const label of ['체류기한','체류 만료일','체류기간 만료일']) {
+  const exp=await facts(label+' 2026-12-01 오늘까지');
+  assert.equal(exp.violationStartDate,'2026-12-02');
+  assert.equal(exp.durationDays,15);
+}
+for (const text of ['불체 2주','불체한지 14일됐어요','비자 만료 14일','비자 14일 지남']) {
+  const f=await facts(text);
+  assert.equal(f.violationCode,'OVERSTAY_ART25',text);
+  assert.equal(f.durationDays,14,text);
+}
+assert.equal(read('비자 14일 지남').visaOnly,true);
+assert.equal((await facts('디투인데 알바 이틀했음 허가 안받았음')).durationDays,2);
+for(const text of ['일주일 전에','2주 전에','10일 전'])assert.ok((await facts('D2 '+text+' 허가없이 알바했어')).durationDays==null);
 assert.equal(late.violationStartDate,'2026-12-02');
 assert.equal(late.durationDays,15);
 assert.equal(calculateLegalBaseline(late).baselineAmountKrw,500000);
