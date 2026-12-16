@@ -39,7 +39,10 @@ test('A · no codes, offline after loading, address → actual preparation → r
   await page.goBack();
   await expect(page.locator('[data-choice="move"]')).toHaveAttribute('aria-pressed','true');
   await press(page,'back');
-  await expect(page.locator('#civicQuery')).toBeVisible();
+  // The guide was opened from F-6 results, so back must restore that search.
+  await expect(page.locator('#easyStart')).toHaveCount(0);
+  await expect(page.locator('#statusGuidance [data-guide-start]')).toBeVisible();
+  await expect(page.locator('#statusGuidance')).toContainText('F-6');
 });
 test('B/E · parent stays unknown, exact variants stay distinct, no stale documents after edit',async({page})=>{
   await open(page);await choose(page,'stay','same');

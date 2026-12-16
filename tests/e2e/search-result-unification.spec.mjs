@@ -205,7 +205,10 @@ test.describe('density and locales', () => {
     await expect(sg.locator('#sgEvidence')).toHaveAttribute('open', /.*/);
     const edit = sg.locator('.sg-interp [data-sg-action="edit"]');
     await expect(edit).toHaveAttribute('aria-expanded', 'false');
-    await edit.click();
-    await expect(sg.locator('.sg-interp [data-sg-action="edit"]')).toHaveAttribute('aria-expanded', 'true');
+    await edit.focus();
+    await expect(edit).toBeFocused();
+    await edit.press('Enter');
+    await expect(edit).toHaveAttribute('aria-expanded', 'true');
+    await expect(sg.locator('#sgEditor')).toBeVisible();
   });
 });
