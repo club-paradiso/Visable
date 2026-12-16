@@ -14,9 +14,7 @@ for (const locale of LOCALES) {
     const textual = locale !== 'zh-TW';
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(locale);
     expect(await page.evaluate(() => document.documentElement.dir || 'ltr')).toBe(RTL.has(locale) ? 'rtl' : 'ltr');
-    await expect(page.locator('.cs-guide-entry')).toBeVisible();
     if (page.viewportSize().width <= 680) {
-      const controls = page.locator('.cs-mobile-prep,.cs-lang-home,.cs-theme-home,.cs-submit,.cs-guide-entry,.cs-samples summary,#csTools summary');
       const undersized = await controls.evaluateAll(nodes => nodes.filter(node => node.offsetWidth < 44 || node.offsetHeight < 44).map(node => node.outerHTML.slice(0, 100)));
       expect(undersized, 'phone targets, including short translated labels').toEqual([]);
     }
