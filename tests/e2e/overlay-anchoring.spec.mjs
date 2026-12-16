@@ -44,8 +44,12 @@ async function openLang(page) {
 // The geometric contract shared by every anchored overlay.
 async function expectAnchored(page, opener, panel, label) {
   const vp = await viewport(page);
-  const o = await opener.boundingBox();
-  const p = await panel.boundingBox();
+  // Compare CSS pixels in the same coordinate space as clientWidth during mobile zoom.
+  const rect = el => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return { x, y, width, height };
+  };
+  const [o, p] = await Promise.all([opener.evaluate(rect), panel.evaluate(rect)]);
   expect(o, `${label}: trigger box`).not.toBeNull();
   expect(p, `${label}: panel box`).not.toBeNull();
   // fully inside the viewport
@@ -101,8 +105,11 @@ test('resizing while open keeps the panel attached and switches popover ↔ shee
   const { opener, panel } = await openLang(page);
   for (const [w, h] of [[1440, 900], [900, 800], [700, 800], [520, 800], [1200, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    await page.waitForTimeout(200);
-    await expectAnchored(page, opener, panel, `resize ${w}`);
+    // Mobile WebKit can report a transient visual viewport during a resize.
+    await expect.poll(async () => (await viewport(page)).w).toBe(w);
+    await expect(async () => {
+      await expectAnchored(page, opener, panel, `resize ${w}`);
+    }).toPass({ timeout: 3000 });
   }
 });
 

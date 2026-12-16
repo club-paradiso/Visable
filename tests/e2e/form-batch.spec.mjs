@@ -67,7 +67,11 @@ test('retry a password, retain the encrypted original and forget access on close
   await page.keyboard.press('Escape');
   await expect(page.locator('#fhEdit .fh-open-docs')).toBeFocused();
   await page.click('#fhEdit .fh-open-docs');
-  await expect(password).toBeVisible();
+  // Closing the dialog releases even the encrypted original. Reimport it explicitly.
+  await expect(password).toHaveCount(0);
+  await expect(page.locator('.fh-doc-tools a[href]')).toHaveCount(0);
+  await expect(page.locator('#fhDocValue')).toHaveValue('');
+  await chooseScan(page);
   await expect(password).toHaveValue('');
   await expect(page.locator('.fh-doc-source canvas')).toBeHidden();
   await unlock(page);
