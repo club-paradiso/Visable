@@ -36,12 +36,12 @@
     const str = names ? names[locale] || names.en : pack[keys.indexOf(key)];
     return lang === 'zh-TW' && window.ParadisoZhT ? window.ParadisoZhT.convert(str) : str;
   }
-  const sessions = new Map();
+  // The open dialog alone owns attachments, including unencrypted originals.
   const targetKeys = { F01: ['new_address', 'korean_address'], F04: ['residence_korea'], F06: ['r_addr'], F08: ['new_address'], F12: ['address_korea'] };
   const target = (id, fields) => fields.find(field => targetKeys[id]?.includes(field.key));
   let active;
   function close() { if (active) active(); }
-  function reset(id) { close(); if (id) sessions.delete(id); else sessions.clear(); }
+  function reset() { close(); }
 
   // Reject oversized raster headers BEFORE allocating decoded pixel buffers.
   // Only single-frame PNG and common JPEG SOF markers are accepted.
@@ -75,7 +75,16 @@
     throw Error();
   }
   async function preview(file, angle, contrast, canvas, signal) {
+    signal.throwIfAborted();
     const image = new Image(), url = URL.createObjectURL(file);
+    let released = false;
+    function dispose() {
+      if (released) return;
+      released = true;
+      URL.revokeObjectURL(url);
+      image.removeAttribute('src');
+    }
+    signal.addEventListener('abort',dispose,{once:true});
     try {
       image.src = url;
       await image.decode();
@@ -83,7 +92,7 @@
       const w = image.naturalWidth, h = image.naturalHeight;
       if (!w || !h || w*h > 16000000) throw Error();
       draw(image,w,h,angle,contrast,canvas);
-    } finally { URL.revokeObjectURL(url); image.removeAttribute('src'); }
+    } finally { signal.removeEventListener('abort',dispose); dispose(); }
   }
   function draw(image,w,h,angle,contrast,canvas) {
     const scale = Math.min(1, 2000 / Math.max(w,h));
@@ -124,8 +133,7 @@
       }).catch(() => { open.textContent = tr('error'); });
     function show() {
       close();
-      if (!sessions.has(id)) sessions.set(id, {files:[], index:0});
-      const session = sessions.get(id);
+      const session = {files:[], index:0};
       const files = session.files;
       const unlocked = new WeakMap();
       let task, timer, loaded = false, link, raster;
@@ -142,22 +150,25 @@
         loaded = false;
       }
       function teardown() {
+        if (active !== teardown) return;
+        active = null;
         cancel();
         release();
         if (manifestUrl) URL.revokeObjectURL(manifestUrl);
         for (const item of files) {
-          if (!unlocked.has(item)) continue;
           unlocked.delete(item);
-          item.drafts.clear();
-          item.results.clear();
-          Object.assign(item,blank());
+          item.drafts?.clear();
+          item.results?.clear();
+          Object.assign(item,blank(),{file:null});
         }
+        files.length = 0;
+        dialog.querySelectorAll('input[type=file],input[type=password]').forEach(node => { node.value = ''; });
         value.value = '';
         choices.replaceChildren();
         results.replaceChildren();
         dialog.close();
+        dialog.replaceChildren();
         dialog.remove();
-        active = null;
         if (open.isConnected) open.focus();
       }
       function filename(entry,index) {
@@ -616,8 +627,10 @@
       value.oninput = setDraft;
       checked.onchange = validateValue;
       contrast.onchange = () => { if (loaded) adjust(360); };
+      const dropNotice = lang === 'ko' ? '창을 닫거나 주소를 반영하면 첨부한 파일과 인식 결과를 지워요. 기기의 원본은 남아요.' :
+        'Closing or applying clears the attachments and scan results here. Originals remain on your device.';
       const upload = el('section',{className:'fh-doc-files'},el('div',{className:'fh-doc-import'},picker(false),picker(true),pdfPicker()),
-        el('p',{},tr('limits')),list,controls,inventory,el('p',{},tr('privacy')));
+        el('p',{},tr('limits')),list,controls,inventory,el('p',{},tr('privacy')),el('p',{},dropNotice));
       const sourcePanel = el('section',{className:'fh-doc-source'},navigation,viewport,adjustments,edit);
       const sections = [upload,sourcePanel,panel];
       const grid = el('div',{className:'fh-doc-grid'},...sections);
@@ -651,6 +664,7 @@
       dialog.append(
         el('header',{},el('h2',{id:'fhDocTitle'},tr('title')),make('close',teardown)),jumps,
         el('div',{className:'fh-scan-state'},status,stop),grid);
+      dialog.onclose = teardown;
       dialog.oncancel = event => {event.preventDefault(); teardown();};
       document.body.append(dialog);
       active = teardown;
