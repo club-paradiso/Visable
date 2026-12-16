@@ -22,7 +22,7 @@ Print-cess 동반 변경이 먼저 필요하다. 실제 프린터의 일회용 Q
 
 신뢰된 운영 단말에서 node scripts/forms/issue-fax-ticket.mjs 로 3분짜리 일회용 코드를 한 건씩 발급한다. 같은 코드를 포스터에 인쇄하지 않는다. 1쪽 A4 PDF만 접수하며, 수신처는 064-741-5497로 고정한다. Redis에는 코드 해시와 요청 식별자만 저장한다. 접수 여부가 불명확할 때 재발송하지 말고 전송 결과를 조회한다. 상태 조회 기한은 15분이다. 제공업체 보관정책은 별도로 확인한다.
 
-HylaFAX+ 또는 Asterisk를 이용한 직접 팩스 전송에는 별도의 발신용 전화 회선 또는 팩스 가능한 SIP 트렁크와 관리되는 게이트웨이가 필요하다. 현 구현에 해당 게이트웨이는 포함되지 않는다.
+HylaFAX+ 또는 Asterisk를 이용한 직접 팩스 전송에는 별도의 발신용 전화 회선 또는 팩스 가능한 SIP 트렁크와 관리되는 게이트웨이가 필요하다. HylaFAX 연동 방법은 아래에 있다.
 
 ## 점검 명령
 
@@ -30,3 +30,14 @@ HylaFAX+ 또는 Asterisk를 이용한 직접 팩스 전송에는 별도의 발�
 - node scripts/forms/check-card-scan.cjs
 - node scripts/forms/check-session-cleanup.cjs
 - npx playwright test tests/e2e/express.spec.mjs
+
+## 자체 회선으로 바로 발신 (HylaFAX)
+
+팝빌과 Redis 없이 운영할 수 있는 대체 경로다. 수신기와 별개인 승인된 발신 회선·팩스 모뎀 또는 팩스망 연결, 자체 관리하는 Linux 호스트가 필요하다. 설치만으로 무료 통화가 제공되지는 않는다. 현장의 촬영 허용 여부와 고유식별정보 처리 근거, 서버·회선·출력물 관리 절차를 먼저 확인한다.
+
+1. 전용 호스트에서 HylaFAX 서버와 클라이언트, Poppler 유틸리티, Python 3.10 이상, Gunicorn을 준비한다. faxstat에 발신용 모뎀이 나타나는지 확인한다. 전용 비관리자 서비스 계정의 ~/.hylarc에 `JobFmt: "%j|%a|%v"`를 설정한다. 전용 계정에서 faxstat -s -d가 작업번호|상태|입력번호를 내는지 확인한다. 발신 회선에서도 0647415497 이외 번호를 허용하지 않는다.
+2. ops/fax/relay.py를 설치한다. 서비스 계정만 접근하는 /run/visable-fax (0700, tmpfs)를 만든다. 재부팅 시 다시 만든다. systemd 실행 시 RuntimeDirectory=visable-fax, RuntimeDirectoryMode=0700, UMask=0077, PrivateTmp=yes, NoNewPrivileges=yes, MemoryMax 등으로 변환 프로세스와 임시 파일을 격리한다. 스왑·코어 덤프·로그와 HylaFAX 자체의 발송 대기열, 완료 문서, 백업은 별도로 관리한다. 전송 직후 문서 폐기 정책을 설정하고 실제 삭제를 확인한다. 상태 조회에는 완료 메타데이터만 있으면 된다.
+3. 비밀 관리자로 임의의 32바이트 이상 키를 생성해 양쪽 서버에 FAX_RELAY_SECRET으로 설정한다. 서비스 계정으로 ops/fax에서 `gunicorn --bind 127.0.0.1:9162 --workers 2 --timeout 25 relay:application`을 실행한다. 신뢰된 TLS 프록시에서 /ready, /verify, /send, /status POST만 허용한다. 요청 4000000바이트 제한, 속도 제한, 요청·헤더 로그 및 디스크 버퍼링 금지, 시계 동기화가 필요하다. 서비스 계정에 외부 전화번호 변경 권한이나 인터넷 직접 접근은 필요 없다.
+4. Vercel production에 FAX_RELAY_ORIGIN(https://호스트, 끝 슬래시 없음), FAX_RELAY_SECRET, FAX_NOTICE_KO, FAX_NOTICE_EN을 설정하고 재배포한다. 고지문에 실제 운영 주체·처리 경로·보존기간을 명시한다. 릴레이 설정 시 자동으로 다른 사업자로 넘기지 않는다. GET /api/express-fax가 available 및 hylafax인지 확인한다.
+5. 현장 직원은 같은 호스트에서 서비스 계정으로 `python3 relay.py issue`를 실행해 3분 유효한 12자리 코드를 1인당 한 번 발급한다. 코드를 공개 QR에 넣지 않는다. 접수 전에 코드·동의·PDF를 확인하고 발신 직전에 원자적으로 코드를 소비한다. 상태는 15분간 조회된다. 만료된 코드 해시와 작업번호는 다음 DB 접근 때 정리된다. 응답이 끊기면 새로 보내지 말고 수신함을 확인한다. D는 장치 수신 성공이며 출력과 본인 수령은 현장에서 확인한다.
+6. `python3 -B ops/fax/test_relay.py`로 회선 사용 없이 점검한다. 실운영 전 가상 1쪽 A4로 전송·용지 출력·수령·임시 문서 폐기까지 승인된 현장에서 확인한다. 원본 사진은 전송 대상에 포함하지 않는다.

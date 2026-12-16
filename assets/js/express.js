@@ -313,10 +313,14 @@ async function fax(signal){
     const config=await r.json();signal.throwIfAborted();
     if(!r.ok||config.state!=='available')throw Error();
     status.textContent=t('제주출입국·외국인청 민원인용 팩스 · 064-741-5497','Jeju Immigration Office · 064-741-5497');
+    main.insertBefore(status.previousElementSibling,mobile);main.insertBefore(status,mobile);main.insertBefore(box,mobile);
     node('p',t(config.ko,config.en),box);
-    node('p',t('PDF는 Visable 서버와 팝빌을 거칩니다. 팩스 앞에서 바로 수령하세요. 전송 후에는 취소할 수 없습니다.','The PDF passes through Visable and Popbill. Collect it immediately. Sending cannot be undone.'),box);
+    const local=config.provider==='hylafax';
+    node('p',local?t('PDF가 Visable 서버와 현장 팩스 서버를 거칩니다. 전송 후 취소할 수 없어요. 팩스기 앞에서 바로 수령하세요.','Your PDF passes through Visable and the on-site fax server. Sending cannot be undone. Collect it at the fax machine immediately.'):t('PDF는 Visable 서버와 팝빌을 거칩니다. 팩스 앞에서 바로 수령하세요. 전송 후에는 취소할 수 없습니다.','The PDF passes through Visable and Popbill. Collect it immediately. Sending cannot be undone.'),box);
     const label=node('label',t('현장 일회용 코드','On-site single-use code'),box);
-    const code=node('input','',label);code.autocomplete='off';code.spellcheck=false;code.value=ticket;
+    const code=node('input','',label);code.autocomplete='off';code.spellcheck=false;code.value=ticket;code.autocapitalize='none';
+    code.placeholder=local?'xxxx xxxx xxxx':'';
+    if(ticket)code.disabled=true;
     const consent=node('label','',box),check=node('input','',consent);check.type='checkbox';
     consent.append(t('처리 안내와 수신처를 확인하고 PDF 전송에 동의합니다.','I have reviewed the notice and recipient and agree to send this PDF.'));
     const msg=node('p','',box);msg.setAttribute('role','status');
@@ -332,8 +336,9 @@ async function fax(signal){
       return (await response.json()).state;
     }
     const send=button(t('팩스 전송 확인','Confirm fax'),async()=>{
-      if(!check.checked||!/^[a-f0-9]{24}$/.test(code.value.trim())){msg.textContent=t('코드와 동의를 확인하세요.','Check the code and consent.');return}
-      ticket=code.value.trim();send.disabled=code.disabled=true;
+      const entered=code.value.replace(/\s/g,'').toLowerCase();
+      if(!check.checked||!(local?/^[a-f0-9]{12}$/:/^[a-f0-9]{24}$/).test(entered)){msg.textContent=t('코드와 동의를 확인하세요.','Check the code and consent.');return}
+      ticket=entered;send.disabled=code.disabled=true;
       msg.textContent=t('처리 중…','Sending…');
       const state=await request('send').catch(()=>'unknown');
       if(signal.aborted)return;
@@ -351,7 +356,7 @@ async function fax(signal){
       poll.disabled=false;
       msg.textContent=state==='delivered'?t('팩스 수신 확인. 본인 서류를 수령하세요. 민원 접수는 별도입니다.','Fax delivered. Collect your copy. This is not a filing.'):state==='failed'?t('전송 실패','Delivery failed'):t('수신 미확인. 중복 전송하지 마세요.','Not confirmed. Do not resend.');
     },'',box);
-    poll.hidden=!ticket;
+    poll.hidden=!ticket;send.disabled=!!ticket;
   }catch{if(!signal.aborted)status.textContent=t('웹 팩스 서비스 연결이 필요합니다. 웹사이트에서 전송된 문서는 없습니다. 위의 휴대폰 팩스 앱을 이용할 수 있어요.','Web fax requires a connected service. Nothing was sent by this website. You can use your mobile fax app above.')}
 }
 try{
