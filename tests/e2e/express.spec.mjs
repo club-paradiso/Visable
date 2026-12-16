@@ -1,11 +1,16 @@
 import {test,expect} from '@playwright/test';
 test('Express: skip all three scans, prepare an F01 and clear it without transmission',async({page})=>{
   const external=[];
+  let faxChecks=0;
   page.on('request',r=>{
+    if(r.url().endsWith('/api/express-fax'))faxChecks++;
     if (r.method()==='POST'||(r.url().startsWith('http')&&new URL(r.url()).origin!==new URL(page.url()==='about:blank'?r.url():page.url()).origin)) external.push(r.method());
   });
   await page.route('**/api/express-fax',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({state:'not_configured'})}));
   await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{
+      getUserMedia:async()=>{throw new DOMException('Denied','NotAllowedError')}
+    }});
     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='application/pdf'});
     Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.__expressShared={size:files[0].size,type:files[0].type}}});
   });
@@ -24,6 +29,17 @@ test('Express: skip all three scans, prepare an F01 and clear it without transmi
   await expect(page.getByText('Save PDF',{exact:true})).toHaveAttribute('href',/^blob:/,{timeout:30000});
   await expect(page.getByText('Print-cess',{exact:true})).toBeVisible();
   await expect(page.getByText('Send to Jeju office fax')).toBeVisible();
+  const first=page.locator('#main section').first().locator('button,a').first();
+  await expect(first).toHaveAccessibleName('Print-cess · Scan printer QR');
+  await expect(first).toHaveClass('primary');
+  await first.click();
+  await expect(page.getByText(/Unable to scan/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Scan printer QR',exact:true})).toBeVisible();
+  expect(faxChecks).toBe(0);
+  await click('Use fax instead');
+  await expect(page.getByText(/Direct fax is unavailable/)).toBeVisible();
+  expect(faxChecks).toBe(1);
+  await click('Back to output');
   await click('Send to Jeju office fax');
   await expect(page.getByText('064-741-5497',{exact:true})).toBeVisible();
   await expect(page.getByText('Save PDF to attach in fax app',{exact:true})).toHaveAttribute('href',/^blob:/,{timeout:30000});
