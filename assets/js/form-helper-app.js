@@ -194,6 +194,7 @@
   /* ── render root ──────────────────────────────────────────────────────── */
   function render() {
     window.VisableCardScan?.close();
+    window.VisableFormAddressSearch?.close();
     stopExport();
     if (documents) documents.close();
     document.documentElement.lang = st.lang;
@@ -546,6 +547,16 @@
     var described = fd.type === 'yesno' ? cb : control;
     if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
     described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
+    var addrSearch = window.VisableFormAddressSearch;
+    if (addrSearch && addrSearch.supports(st.formId, fd.key) && (control.tagName === 'INPUT' || control.tagName === 'TEXTAREA')) {
+      var addrBtn = addrSearch.button(st.lang, function (formatted) {
+        control.value = formatted;
+        setValue(fd, formatted);
+        markIssue(wrap, fd.key);
+        control.focus();
+      });
+      wrap.appendChild(h('div', { 'class': 'fh-addr-bar' }, [addrBtn]));
+    }
     wrap.appendChild(control);
     if (['F01','F04','F06'].includes(st.formId) && control.tagName === 'INPUT') {
       control.spellcheck = false;
@@ -810,6 +821,7 @@
   function discardSession() {
     clearTimeout(previewTimer);
     window.VisableCardScan?.close();
+    window.VisableFormAddressSearch?.close();
     stopExport();
     if (documents) documents.reset();
     if (!data.defs) return;
@@ -978,3 +990,4 @@
   window.VisableFormHelper = app;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
