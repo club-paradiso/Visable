@@ -541,3 +541,23 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-body .fh-lang { max-width:104px; }
 }
 
+
+/* Mobile writing flow: quiet chrome, clear choices, reachable actions. */
+@media screen and (max-width:900px) {
+  .fh-body .fh-privacy { font-size:12px; line-height:1.5; margin:8px 0 0; }
+  .fh-body #fhFinish { border:0; background:none; padding:6px 2px; min-height:40px; font-size:13px; color:var(--cs-muted); text-decoration:underline; text-underline-offset:3px; }
+  .fh-body .fh-facts > div { grid-template-columns:minmax(0,1fr); gap:2px; padding:10px 0; }
+  .fh-body .fh-facts dt { font-size:14px; }
+  .fh-body .fh-actions {
+    position:sticky; bottom:0; z-index:5; margin:18px calc(-1 * var(--fh-edge,16px)) 0;
+    padding:10px var(--fh-edge,16px) max(10px,env(safe-area-inset-bottom));
+    background:var(--cs-bg); border-top:1px solid var(--cs-line);
+  }
+  .fh-body .fh-actions .fh-btn-primary { flex:1 1 auto; min-height:52px; border-radius:999px; font-size:16px; }
+  .fh-body .fh-choice { border-radius:16px; padding:14px 16px; }
+  .fh-body .fh-choice:has(input:checked) { border-width:2px; padding:13px 15px; }
+  .fh-body .fh-field :is(input:not([type="radio"],[type="checkbox"]),select,textarea) {
+    border-radius:12px; min-height:52px; padding-inline:14px;
+  }
+  .fh-body .fh-mobile-bar .fh-btn-primary { border-radius:999px; }
+}
