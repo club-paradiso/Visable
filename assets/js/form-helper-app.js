@@ -189,6 +189,7 @@
 
   /* ── render root ──────────────────────────────────────────────────────── */
   function render() {
+    window.VisableCardScan?.close();
     stopExport();
     if (documents) documents.close();
     document.documentElement.lang = st.lang;
@@ -539,6 +540,10 @@
     if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
     described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
     wrap.appendChild(control);
+    if (st.formId === 'F01' && control.tagName === 'INPUT') {
+      control.spellcheck = false;
+      window.VisableCardScan?.mount(wrap, fd.key, labelText, st.lang, control);
+    }
     if (fd.help) wrap.appendChild(h('p', { 'class': 'fh-help', id: id + '_help', text: L(fd.help) }));
     wrap.appendChild(h('p', { 'class': 'fh-field-issue', id: id + '_issue', role: 'status' }));
     markIssue(wrap, fd.key);
