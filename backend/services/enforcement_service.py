@@ -9,7 +9,7 @@ import re
 from datetime import date, timedelta
 from typing import Any, Callable, Optional
 
-from .enforcement_language import factual_text, event_value, prior_count, relevant_duration_text, without_birth_dates
+from .enforcement_language import factual_text, event_value, investigation_value, prior_count, relevant_duration_text, without_birth_dates
 from .enforcement_evidence import retrieve_enforcement_evidence
 from .enforcement_models import EnforcementAnalysis, StructuredCase
 from .enforcement_prediction import predict_enforcement_outcome
@@ -386,7 +386,8 @@ def _extract_workplace_facts(clean: str, *, work: bool) -> dict:
 
 
 def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> StructuredCase:
-    clean = " ".join((text or "").strip()[:MAX_CASE_TEXT].split())
+    narrative = (text or "").strip()[:MAX_CASE_TEXT]
+    clean = " ".join(narrative.split())
     warnings: list[str] = []
     if contains_sensitive_identifier(clean):
         warnings.append("분석에 불필요한 개인식별정보가 감지되어 구조화 결과에 포함하지 않았습니다.")
@@ -402,9 +403,9 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
     workplace_change = bool(_WORKPLACE_CHANGE_RE.search(clean))
 
     prior = prior_count(clean)
-    voluntary = event_value(clean, r"자진\s*(?:신고|출석|출국|방문)|스스로\s*(?:신고|출석|방문)|(?:바로|즉시)\s*(?:출입국|관서).{0,20}(?:방문|찾아)")
-    investigation = event_value(clean, r"(?:사범)?조사|적발|단속|걸렸|출입국.{0,12}(?:연락|통보)")
-    false_representation = event_value(clean, r"허위|위조|거짓")
+    voluntary = event_value(narrative, r"자진\s*(?:신고|출석|출국|방문)|스스로\s*(?:신고|출석|방문)|(?:바로|즉시)\s*(?:출입국|관서).{0,20}(?:방문|찾아)")
+    investigation = investigation_value(narrative)
+    false_representation = event_value(narrative, r"허위|위조|거짓")
 
     explicit_authorized = bool(
         re.search(r"(?:취업|활동|시간제\s*취업)?\s*허가(?:를)?\s*(?:받았|받음|취득|있음)", clean, re.I)
@@ -657,7 +658,8 @@ async def extract_structured_case(
             merged.status_of_stay = None
         # A model cannot turn an explicitly denied or merely planned event into
         # an accomplished fact. Preserve deterministic polarity when present.
-        for field, event in (("voluntary_disclosure", r"자진|스스로"), ("investigation_started", r"조사|적발|단속"), ("false_representation", r"허위|위조|거짓")):
+        merged.investigation_started = fallback.investigation_started
+        for field, event in (("voluntary_disclosure", r"자진|스스로"), ("false_representation", r"허위|위조|거짓")):
             value = event_value(text, event)
             if re.search(event, text):
                 setattr(merged, field, value)

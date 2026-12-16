@@ -455,6 +455,418 @@
         "voluntaryDisclosure": false,
         "investigationStarted": true
       }
+    },
+    {
+      "name": "emphatic denial from reported bug",
+      "text": "조사는 아직 시작된 게 전혀 없어요",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "no proceedings whatsoever",
+      "text": "사범조사는 진행된 일이 하나도 없어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "very casual denial",
+      "text": "단속 당한 적 여태껏 없거든요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "negative with no spaces",
+      "text": "조사받은적도한번도없어요",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "haven't once been investigated",
+      "text": "저 조사 받은 적은 단 한 번도 없는데요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "absolute absence of a start",
+      "text": "사범 조사는 개시된 사실이 아예 없습니다.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "never begun colloquial",
+      "text": "조사 시작은 아예 안 됐고 서류만 정리하고 있어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "not begun run together",
+      "text": "조사 진행은 아직안됨",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled absence",
+      "text": "조사 시작된게 하나도 업써요",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled opt out",
+      "text": "조사 개시는 여태 안됬어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "no inspection notification",
+      "text": "조사 통보는 지금까지 전혀 없었습니다.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "not gone through investigation",
+      "text": "저는 사범조사를 아직 한 번도 안받음.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "inspection was never conducted",
+      "text": "단속은 이뤄진 바가 전혀 없어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "different claim from no penalties",
+      "text": "적발은 된 건 아니에요. 과태료 얘기만 들었어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "no detention but investigation underway",
+      "text": "붙잡힌 건 아니지만 사범조사는 이미 진행 중입니다.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "already under questioning casual",
+      "text": "저 이미 조사받는 중이에요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "completed investigation no decision",
+      "text": "조사 받았음 결과는 아직 안 나옴.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled interview completed",
+      "text": "어제 출입국 가서 조사받앗어요. 집 가는 중.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled start confirmed",
+      "text": "사범 조사 이미 개시됏어요",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "short field style",
+      "text": "조사 시작함. 결과 기다리는 중.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "detected but no notice yet",
+      "text": "현장에서 적발됐고 통지서는 안 왔어요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "inspection done then confirmation pending",
+      "text": "지난주 단속 당했어요. 처분은 모르겠구요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "result asked after asserted start",
+      "text": "조사 받았어요 결과는 언제 나오나요?",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "explicit detection without legal label",
+      "text": "현장에서 걸렸어요. 비용은 모릅니다.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "mere mention from window",
+      "text": "창구에서 조사 얘기를 하더라고요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "appointment SMS",
+      "text": "사범 조사 일정 문자는 왔어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "call with unidentified content",
+      "text": "출입국에서 연락이 왔어요. 무슨 일인지는 몰라요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "not sure if started",
+      "text": "조사가 실제로 시작됐는지는 몰라요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "tentative colloquial start",
+      "text": "조사 시작된 것 같아여.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "hearsay",
+      "text": "조사 시작됐다고 들었어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "hypothetical detection",
+      "text": "적발되면 그때 어떻게 해야 하죠?",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "scheduled for Tuesday",
+      "text": "다음 주 화요일에 조사 받기로 했어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "question with negative wording",
+      "text": "조사가 아직 시작된 게 아예 없어요?",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "pending outcome only",
+      "text": "조사 결과는 아직 아무 소식 없어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "unrelated elapsed time",
+      "text": "서류 떼는 데 이틀 걸렸어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "third party under questioning",
+      "text": "친구가 어제 조사 받았어요. 저는 잘 모르겠어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "question mentioning investigation only",
+      "text": "조사 대상인지부터 확인 중이에요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "application waiting for notice",
+      "text": "신청은 해뒀어요. 조사 안내 기다리는 중.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "no record for now uncertain recollection",
+      "text": "조사 받았던가 기억이 안 나요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "clear conflicting statements",
+      "text": "단속 당했어요. 근데 같은 건으로 단속 당한 적은 전혀 없어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "contradiction split by newlines",
+      "text": "사범 조사가 시작됐습니다\n사범 조사는 아직 시작된 바가 전혀 없어요",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "mixed first offence and no start",
+      "text": "위반 전력 0회. 조사는 여태 시작된 사실이 없고 자진신고는 내일 할 생각이에요.",
+      "expect": {
+        "investigationStarted": false,
+        "priorViolations": 0,
+        "voluntaryDisclosure": null
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "report stated and investigation denied across newline",
+      "text": "자진신고 했어요\n조사 시작된 건 전혀 없어요",
+      "expect": {
+        "investigationStarted": false,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "denial and confirmed report independently",
+      "text": "조사는 진행된 게 전혀 없지만 자진신고는 접수까지 끝났어요.",
+      "expect": {
+        "investigationStarted": false,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "same clause result waiting and no disclosure",
+      "text": "단속 됐어요 결과는 안 나옴. 자진신고 한 적은 전혀 없어요.",
+      "expect": {
+        "investigationStarted": true,
+        "voluntaryDisclosure": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "denied investigation and work duration",
+      "text": "D-4 체류자격으로 허가 없이 카페에서 16일 일했고 조사는 시작된 바가 하나도 없어요.",
+      "expect": {
+        "investigationStarted": false,
+        "statusOfStay": "D-4",
+        "durationDays": 16
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "overstay and uncertain appointment",
+      "text": "G-1인데 만료 후 13일 지났어요. 조사 출석 일정만 받았어요.",
+      "expect": {
+        "investigationStarted": null,
+        "statusOfStay": "G-1",
+        "durationDays": 13
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "two events with contrast",
+      "text": "자진신고는 안 했지만 적발은 이미 됐어요.",
+      "expect": {
+        "investigationStarted": true,
+        "voluntaryDisclosure": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "report and unconfirmed start",
+      "text": "스스로 신고했어요. 사범조사 진행 여부는 아직 확인 중입니다.",
+      "expect": {
+        "investigationStarted": null,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "denial plus positive report despite unissued decision",
+      "text": "조사는 아직 받지 않았습니다. 제가 자진신고했는데 처분은 미정이에요.",
+      "expect": {
+        "investigationStarted": false,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": false
     }
   ]
 }

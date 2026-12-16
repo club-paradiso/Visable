@@ -632,7 +632,7 @@ function applyClarification(kind, rawValue) {
 const accuracyQuestions = [
   { key: 'priorViolations', unknown: '과거 위반 전력', question: '예전에 출입국 관련 위반으로 처분받은 적이 있나요?', options: [[0, '처음이에요'], [1, '1번 있어요'], [2, '2번 이상']] },
   { key: 'voluntaryDisclosure', unknown: '자진신고 여부', question: '적발되기 전에 스스로 출입국관서에 알리거나 찾아갔나요?', options: [[true, '네, 스스로 했어요'], [false, '아니요']] },
-  { key: 'investigationStarted', unknown: '사범조사 시작 여부', question: '이미 단속되거나 조사 연락을 받았나요?', options: [[true, '네, 받았어요'], [false, '아직 아니에요']] },
+  { key: 'investigationStarted', unknown: '사범조사 시작 여부', question: '이미 단속에 적발됐거나 사범조사가 실제로 시작됐나요?', options: [[true, '네'], [false, '아직 아니에요']] },
 ];
 
 function openAccuracyQuestions(caseData) {
