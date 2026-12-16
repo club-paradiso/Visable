@@ -163,7 +163,8 @@ function review(){
       if(field.maxLen)input.maxLength=field.maxLen;
     }
     input.value=values[k]||'';
-    input.oninput=()=>{values[k]=E.normalizeValue(field,input.value)};
+    input.oninput=()=>{values[k]=E.normalizeValue(field,input.value);ok.checked=false};
+    if(field.type!=='choice')input.onblur=()=>{input.value=values[k]||''};
     if(field.type==='choice')input.onchange=()=>{values[k]=input.value;show(5)};
     if(field.help)node('small',local(field.help),group);
     if(k==='p_name')window.VisableCardScan?.mount(group,k,local(field.label),en?'en':'ko',input,'F06');
@@ -212,7 +213,7 @@ async function output(signal){
     const pdf=node('a',t('PDF 열기','Open PDF'),actions);pdf.href=url;pdf.target='_blank';pdf.rel='noopener';
     button('Print-cess',()=>show(7),'primary',actions);
     button(t('제주청 민원실 팩스로 보내기','Send to Jeju office fax'),()=>show(8),'',actions);
-    const download=node('a',t('PDF 저장','Save PDF'),actions);download.href=url;download.download='Visable.pdf';
+    const download=node('a',t('PDF 저장','Save PDF'),actions);download.href=url;download.download=active+'-Visable.pdf';
     button(t('작성 종료 및 모두 지우기','Finish and clear'),()=>$('clear').click(),'link',actions);
   }catch(e){
     if(!signal.aborted)status.textContent=e instanceof RangeError&&e.message?t('서식 칸에 맞지 않는 항목 · ','Check field length or characters · ')+e.message:t('PDF를 만들지 못했어요. 입력 내용과 연결을 확인하세요.','PDF failed. Check the fields and connection.');
@@ -225,7 +226,12 @@ function printer(){
   const start=button(t('출력 QR 읽기','Scan printer QR'),()=>camera(box,1,signal,async c=>{
     if(!window.jsQR)await new Promise((ok,fail)=>{
       const script=document.createElement('script');script.onload=ok;script.onerror=fail;
-      script.src='assets/forms/ocr/jsQR.js';document.head.append(script);
+      const bundled=new URL('/assets/forms/ocr/jsQR.js',location.origin);
+      script.src=bundled.href;
+      if(['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
+        script.onerror=()=>{script.onerror=fail;script.src='/node_modules/jsqr/dist/jsQR.js'};
+      }
+      document.head.append(script);
     });
     signal.throwIfAborted();
     const img=c.getContext('2d').getImageData(0,0,c.width,c.height);
@@ -249,7 +255,7 @@ function printer(){
         send.disabled=true;
         try{
           const pdf=await makePDF(signal);signal.throwIfAborted();
-          sent=true;frame.contentWindow.postMessage({kind:'visable.pdf.v1',sessionId:found.id,file:new File([pdf],'Visable.pdf',{type:'application/pdf'})},X.origin);
+          sent=true;frame.contentWindow.postMessage({kind:'visable.pdf.v1',sessionId:found.id,file:new File([pdf],active+'-Visable.pdf',{type:'application/pdf'})},X.origin);
         }catch{if(!signal.aborted)info.textContent=t('전달 실패','Transfer failed')}
       },'primary',box);
       frame.before(send);
