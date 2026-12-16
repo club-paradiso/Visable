@@ -4,8 +4,10 @@ const open=async(page,lang='ko')=>{
   await page.goto('/index.html?lang='+lang);
   await expect(page.locator('#civicLanding')).toHaveAttribute('data-cs-hydrated',/rendered|reused/);
   await expect(page.locator('#civicQuery')).not.toBeFocused();
-  const start=page.locator('.cs-guide-entry');
-  await expect(start).toBeInViewport();
+  await page.fill('#civicQuery','F-6');
+  await page.press('#civicQuery','Enter');
+  const start=page.locator('#statusGuidance [data-guide-start]');
+  await expect(start).toBeVisible();
   await start.click();
   await expect(page.locator('#esTitle')).toBeFocused();
 };
@@ -37,7 +39,7 @@ test('A · no codes, offline after loading, address → actual preparation → r
   await page.goBack();
   await expect(page.locator('[data-choice="move"]')).toHaveAttribute('aria-pressed','true');
   await press(page,'back');
-  await expect(page.locator('.cs-guide-entry')).toBeVisible();
+  await expect(page.locator('#civicQuery')).toBeVisible();
 });
 test('B/E · parent stays unknown, exact variants stay distinct, no stale documents after edit',async({page})=>{
   await open(page);await choose(page,'stay','same');
