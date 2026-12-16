@@ -23,28 +23,49 @@ def factual_text(text: str) -> str:
     return text
 
 
-def event_value(text: str, event: str):
-    """True for stated events, False for explicit denials, None for plans/unknown.
+_INVESTIGATION_EVENT = r"(?:사범\s*)?조사(?!표|서류|기관|업체|자료)|적발|단속|걸렸|출입국[^,;.?!\n]{0,12}?(?:연락|통보)"
+_INVESTIGATION_OUTCOME = re.compile(r"(?:결과|처분|결정|결론|통지서|범칙금)(?=[은는이가을를도만\s]|$)")
+_INVESTIGATION_COMPLETED = re.compile(r"^\s*(?:을|를|은|는|도|이|가)?\s*(?:(?:이미|벌써|어제|오늘|지난주|실제로|직접)\s*)*(?:받(?:았|앗|아|는\s*중|고\s*있|음)|(?:시작|개시|진행)\s*(?:이|은|는)?\s*(?:됐|됏|됬|되었|된|됨|했|함|하고\s*있|중)|중(?:[이에입요]|\s|$)|(?:됐|됏|됬|되었|된|됨|당했|당함|받았|받음)|(?:에서|에)?\s*걸렸)")
 
-    Contradictory statements stay unknown rather than selecting the last match.
-    """
+
+_NEGATION_MODIFIER = r"(?:아직|전혀|아예|하나도|딱히|별로|여태(?:껏)?|지금까지|한\s*번도|단\s*한\s*번도)"
+_DENIAL_PATTERNS = (
+    re.compile(r"안\s*(?:했|받|하|시작|됐|됏|됬|됨|된|왓|왔|이뤄|이루어|진행)|못\s*(?:했|받)|(?:하지|받지|오지|되지|시작하지|진행하지)\s*(?:않|못|안)"),
+    re.compile(rf"적(?:은|이|도)?(?:\s*{_NEGATION_MODIFIER})*\s*(?:없|업[서써])"),
+    re.compile(rf"^(?:\s*(?:연락|통보|전화|문자|사실|이력|경험|을|를|은|는|도|이|가|{_NEGATION_MODIFIER}))*\s*(?:없|업[서써])"),
+    re.compile(rf"(?:시작\s*된|개시\s*된|진행\s*된|이뤄진|이루어진|받은|걸린|당한|된|한|온)\s*(?:게|것|건|일|바|사실)(?:이|가|은|는|도)?(?:\s*{_NEGATION_MODIFIER})*\s*(?:없|업[서써]|아니|아닙|아님)"),
+)
+
+
+def event_value(text: str, event: str, *, investigation: bool = False) -> bool | None:
+    """Return stated polarity. Plans, unresolved mentions and conflicts stay unknown."""
     values = []
-    for clause in re.split(r"[,;!?。！？\n]|(?<=[가-힣])\.|(?<=[았었했])(?:고|는데)|지만|그러나", text):
+    for clause in re.split(r"[,;!。！\n]|(?<=[?？])|(?<=[가-힣])\.|(?<=[았었했됐렸였없있])(?:고|는데)|지만|그러나|그런데|다만", text):
         match = re.search(event, clause)
         if not match:
             continue
+        context = clause[:match.start()]
         clause = clause[match.end():]
-        if re.search(r"예정|계획|생각|하려|할까|하면|되면|해야|해도|할지|[할될]\s*경우|받을|했나요|했는지|여부|받았나요|할\s*건|될까|될지|하나요|받으면|하고\s*싶|하러\s*갈|할\s*수", clause):
+        if investigation:
+            if re.search(r"(?:친구|동료|지인|사장|남편|아내|부모|가족|다른\s*사람)(?:은|는|이|가)(?:(?!저는|제가|나는|내가).)*$", context):
+                continue
+            if match[0] == "걸렸" and re.search(r"(?:시간|분|초|일|주|달|개월|년|오래|며칠|하루|이틀|사흘|나흘|닷새|엿새|이레|여드레|아흐레|열흘|보름)(?:이|가)?\s*$", context):
+                continue
+            clause = _INVESTIGATION_OUTCOME.split(clause, maxsplit=1)[0]
+        if re.search(r"예정|계획|생각|하려|할까|하면|되면|해야|해도|할지|[할될]\s*경우|받을|했나요|했는지|여부|받았나요|할\s*건|될까|될지|하나요|받으면|하고\s*싶|하러\s*갈|할\s*수|[?？]|모르|몰라|불확실|없(?:지|진)\s*않|확인\s*(?:중|전|이\s*안)|기억(?:이|은)?\s*안|같아|듯(?:해|합|하|요)|(?:라|다)고\s*(?:들었|하던데)|대요|래요", clause):
             continue
-        if re.search(r"^\s*(?:되기|받기|을\s*받기|시작(?:되기)?)?\s*전(?:에|이|이라|입|[ ,.]|$)", clause):
+        if re.search(r"^\s*(?:을|를|은|는|도|이|가)?\s*(?:(?:아직|이제)\s*)?(?:되기|받기|시작(?:되기)?)?\s*전(?:에|이|이라|입|[ ,.]|$)|(?:시작|개시)\s*전(?:에|이|이라|입|\s|$)", clause):
             continue
-        denied = (
-            re.search(r"안\s*(?:했|받|하|시작|됐|왔)|못\s*(?:했|받)|(?:하지|받지|오지|되지)\s*(?:않|못)|적(?:은|이|도)?\s*없", clause)
-            or re.search(r"^(?:\s*(?:연락|통보|전화|사실|이력|경험|을|를|은|는|도|이|가|아직|전혀))*\s*없", clause)
-            or re.search(r"(?:시작된|진행된|이뤄진|이루어진|받은|걸린|당한|된|한|온)\s*(?:게|것|건|일|바|사실)(?:이|은|도)?\s*(?:없|아니|아닙|아님)", clause)
-        )
-        values.append(not denied)
+        if any(pattern.search(clause) for pattern in _DENIAL_PATTERNS):
+            values.append(False)
+        elif not investigation or match[0] == "걸렸" or _INVESTIGATION_COMPLETED.search(clause):
+            values.append(True)
     return values[0] if values and all(v == values[0] for v in values) else None
+
+
+def investigation_value(text: str) -> bool | None:
+    """Require evidence of a start, rather than a mention, appointment or outcome."""
+    return event_value(text, _INVESTIGATION_EVENT, investigation=True)
 
 
 def prior_count(text: str):
