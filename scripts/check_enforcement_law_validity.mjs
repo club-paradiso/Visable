@@ -183,6 +183,7 @@ try {
     const relevant = u.searchParams.get('ID') === 'MATCH-21';
     return { ok: true, text: async () => JSON.stringify({
       판례정보일련번호: relevant ? 'MATCH-21' : 'UNRELATED-3',
+      사건번호: '가상-21', 법원명: '시험법원', 선고일자: '2026.01.01',
       사건명: relevant ? '근무처 변경 허가 사건' : '다른 출입국 사건',
       판시사항: relevant ? '출입국관리법 제21조 근무처 변경 허가 문제' : '출입국관리법 제3조 관련 문제',
       판결요지: relevant ? '근무처 변경 관련 판단' : '출입국 허가 외의 절차',

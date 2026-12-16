@@ -30,6 +30,11 @@ const source = htmlPaths(root, pages);
 
 const fragments = new Set();
 const built = htmlPaths(dist, pages);
+if (pages.includes('express.html')) {
+  source.add('/node_modules/jsqr/dist/jsQR.js');
+  built.add('/assets/forms/ocr/jsQR.js');
+  built.add('/assets/forms/ocr/eng.traineddata.gz');
+}
 if (pages.includes('form-helper.html')) {
   for (const name of ['pdf-source','heic','heic-worker','scan-locale','scan-batch','scan-ui']) {
     required.add('/assets/js/form-' + name + '.mjs');

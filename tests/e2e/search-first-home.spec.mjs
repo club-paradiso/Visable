@@ -47,7 +47,9 @@ test.describe('search-first hierarchy', () => {
     await expect(input).toHaveAttribute('role', 'combobox');
     await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.cs-suggest')).toBeHidden();
-    await expect(page.getByRole('button', { name: /질문에 답하며 찾기/ })).toBeInViewport();
+    // The compact home now exposes examples through a disclosure below the search bar.
+    await expect(page.locator('.cs-samples summary')).toHaveAccessibleName('검색 예시');
+    await expect(page.locator('.cs-samples summary')).toBeInViewport();
     await expect(page.locator('.cs-samples')).toHaveJSProperty('open', false);
     await page.locator('.cs-samples summary').click();
     const examples = page.locator('.cs-examples button:visible, .cs-example-link:visible');

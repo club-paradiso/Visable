@@ -128,14 +128,16 @@ def _ambiguous_calendar_boundary(tiers: Iterable[Dict[str, Any]], duration_days:
 
 def _tier_for_duration(tiers: Iterable[Dict[str, Any]], case: StructuredCase, duration_days: int) -> Dict[str, Any]:
     # Where exact dates exist, compare with true calendar-month anniversaries.
-    # A duration-only answer cannot encode calendar shape, so the conservative
-    # public convention is 30 days per month and is disclosed as an assumption.
+    # The ambiguity guard already excludes any day count for which different
+    # calendar anchors would select different tiers.
     if case.violation_start_date and case.violation_end_date:
         months = 0
         while months < 1200 and case.violation_end_date >= _add_months(case.violation_start_date, months + 1):
             months += 1
     else:
-        months = duration_days / 30.0
+        anchor = date(2024, 1, 1)
+        months = max(int(row["minimumMonths"]) for row in tiers
+                     if duration_days >= (_add_months(anchor, int(row["minimumMonths"])) - anchor).days + 1)
     for tier in tiers:
         minimum = float(tier["minimumMonths"])
         maximum = tier.get("maximumMonths")
@@ -329,7 +331,7 @@ def calculate_legal_baseline(case: StructuredCase, *, database: Optional[Dict[st
             confidence="INSUFFICIENT",
         )
     duration = _duration_days(case)
-    if duration is None:
+    if duration is None or duration <= 0 or duration > 36500:
         return LegalBaseline(
             status="MISSING_FACTS",
             violation_code=case.violation_code,

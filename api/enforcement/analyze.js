@@ -18,6 +18,7 @@ if (!String(process.env.ENFORCEMENT_OPENROUTER_MODEL_CANDIDATES || '').trim()) {
 const { analyzeGroundedCase, analyzeBaselineCase, publicRuntimeConfig } = require('../../lib/enforcement-grounded-ai');
 
 module.exports = async function handler(request, response) {
+  response.setHeader('Cache-Control', 'private, no-store');
   if (request.method === 'GET') {
     const runtime = publicRuntimeConfig();
     return response.status(200).json({
@@ -42,7 +43,7 @@ module.exports = async function handler(request, response) {
   try {
     return response.status(200).json(payload.baselineOnly === true ? analyzeBaselineCase(payload.caseData) : await analyzeGroundedCase(payload.caseData));
   } catch (error) {
-    console.error('Enforcement analysis rejected', { name: error && error.name, message: error && error.message });
+    // A validation exception may contain user-supplied values. Do not log it.
     return response.status(422).json({ detail: 'invalid structured enforcement case' });
   }
 };
