@@ -16,25 +16,37 @@ const media={getTracks:()=>[{stop(){stopped++}}]};
 const navigator={mediaDevices:{getUserMedia:async()=>media}};
 function element(tag) {
   return {tag,style:{},children:[],value:'',videoWidth:1800,videoHeight:900,
-    setAttribute(){},append(...nodes){this.children.push(...nodes)},focus(){},
+    before(node){this.previous=node},setAttribute(){},append(...nodes){this.children.push(...nodes)},focus(){},
     showModal(){dialog=this},close(){},remove(){},play:async()=>{},
     getContext(){return {drawImage:(_, ...args)=>{crop=args}}}};
 }
-const document={body:element('body'),createElement:element,
+let nation;
+const document={getElementById:id=>id==='f_p_nat'?nation:null,body:element('body'),createElement:element,
   addEventListener:(k,v)=>handlers[k]=v,removeEventListener:k=>delete handlers[k]};
 const window={JusoOCRCore:core,HTMLDialogElement:class {showModal(){}},addEventListener:(k,v)=>handlers[k]=v};
 const fake={reader(s,extract){signal=s;return {recognize(c){canvas=c;return extract(...result)}}}};
 vm.runInNewContext(source.replace("import('./form-scan-batch.mjs')",'fake'),
   {document,window,navigator,AbortController,Event,setTimeout,clearTimeout,fake});
-function create(key){
+function create(key,formId,procedure){
   const box=element('div'),field={value:'original',isConnected:true,focus(){},dispatchEvent(){events++}};
-  window.VisableCardScan.mount(box,key,key,'en',field);
+  window.VisableCardScan.mount(box,key,key,'en',field,formId,procedure);
   return [box.children[0],field];
 }
 async function run(){
   assert.equal(create('new_address')[0],undefined);
   assert.equal(create('passport_no')[0],undefined);
-  for (const [key,raw,expected,score=88] of [
+  assert.equal(create('p_reg','F06')[0],undefined);
+  assert.equal(create('p_name','F01')[0],undefined);
+  assert.equal(create('residence_korea','F04','move_report')[0],undefined);
+  for (const [key,raw,expected,score=88,formId] of [
+    ['p_name','김 가 상 (金假想)','김가상',90,'F06'],
+    ['p_name','김가상 000000-1000000','',90,'F06'],
+    ['p_name','주민등록증','',90,'F06'],
+    ['r_reg','000000-1000000','',90,'F06'],
+    ['r_name','TEST SAMPLE','TEST SAMPLE',90,'F06'],
+    ['r_addr','제주시 예시길 3','제주시 예시길 3',90,'F06'],
+    ['korean_name','가상인','가상인',90,'F04'],
+    ['residence_korea','제주시 예시길 3','제주시 예시길 3',90,'F04'],
     ['korean_address','제주특별자치도 제주시 가상로 12','제주특별자치도 제주시 가상로 12'],
     ['korean_address','제주시 가상로 12\n제주시 예시길 13',''],
     ['korean_address','제주시 예시길 3 000000-5000000',''],
@@ -43,7 +55,7 @@ async function run(){
     ['arc_no','000000-1000000',''],
     ['nationality','EXAMPLE','EXAMPLE'],['surname','sample','SAMPLE'],['given','A0','']
   ]) {
-    const [open,field]=create(key);
+    const [open,field]=create(key,formId);
     open.onclick(); const [, , ,video,,input,apply,start,read,close]=dialog.children;
     result=[raw,score]; const before=events; stopped=0;
     await start.onclick();await read.onclick();
@@ -55,6 +67,14 @@ async function run(){
     else { assert.equal(apply.hidden,true); close.onclick(); }
     assert.equal(events,before+Number(Boolean(expected))); assert.equal(input.value,'');
   }
+  for (const [existing,confirm,want] of [['',false,''],['',true,'대한민국'],['Existing',true,'Existing']]) {
+    nation={value:existing,isConnected:true,dispatchEvent(){}};
+    create('p_name','F06')[0].onclick();
+    const [, , , , , ,apply,start,read]=dialog.children;
+    result=['가상인',95]; await start.onclick(); await read.onclick();
+    assert.equal(apply.previous.hidden,Boolean(existing));
+    apply.previous.children[0].checked=confirm; apply.onclick(); assert.equal(nation.value,want);
+  }
   for(const event of ['visibilitychange','pagehide']) {
     stopped=0; create('surname')[0].onclick(); await dialog.children[7].onclick();
     document.hidden=true; handlers[event](); document.hidden=false; assert.equal(stopped,1);
@@ -64,6 +84,6 @@ async function run(){
   stopped=0; create('surname')[0].onclick(); const pending=dialog.children[7].onclick();
   dialog.children[9].onclick(); resolve(media); await pending;
   assert.equal(stopped,1);
-  console.log('PASS: 9 OCR fixtures, field restrictions, crop, review, cleanup, late permission');
+  console.log('PASS: 17 OCR fixtures, provider nationality, field restrictions, crop, review, cleanup, late permission');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
