@@ -44,7 +44,7 @@ async function expectReadingOrder(sg, order) {
 }
 
 test.describe('F-4 extension result (structured from the compatriot handbook)', () => {
-  test('lists the manual documents and cites the F-4 page, not the H-2 page', async ({ page }) => {
+  test('lists the manual documents and cites F-4 extension pages, not the grant or H-2 pages', async ({ page }) => {
     await page.goto(q('F-4 체류기간 연장'));
     await ready(page, 'resolved');
     const sg = page.locator('#statusGuidance');
@@ -52,7 +52,12 @@ test.describe('F-4 extension result (structured from the compatriot handbook)', 
     await expect(sg).toContainText('한국어능력 입증서류');
     await expect(sg).toContainText('체류지 입증서류');
     await expect(sg).not.toContainText('정리된 안내가 아직 없어요');
-    await expect(sg.locator('[data-sg-page="537"]')).toHaveCount(0);
+    for (const n of [539, 540]) {
+      await expect(sg.locator('[data-sg-source="stay_manual_2026_12_04_pdf"][data-sg-page="' + n + '"]').first()).toBeAttached();
+    }
+    for (const n of [533, 536, 537]) {
+      await expect(sg.locator('[data-sg-source="stay_manual_2026_12_04_pdf"][data-sg-page="' + n + '"]')).toHaveCount(0);
+    }
     await expect(sg).not.toContainText('세부유형을 확인하면');
     await noHorizontalScroll(page);
   });
@@ -123,7 +128,13 @@ test.describe('F-4 status grant result (source-only)', () => {
     await sg.locator('.sg-answer .sg-btn-source').click();
     const dialog = page.locator('#civicPageDialog[open]');
     await expect(dialog).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('#civicPageTitle')).not.toHaveText('');
+    await expect(dialog.locator('#civicPageTitle')).toContainText(/재외동포\s*\(F-4\)\s*자격부여 제도 세부절차/);
+    const sourceText = await page.evaluate(async () => {
+      const rows = await fetch('data/manual-corpus/stay_manual_2026_12_04_pdf.json').then(r => r.json());
+      return rows.find(row => row.page === 537).text;
+    });
+    await expect(dialog.locator('pre')).toHaveText(sourceText);
+    await expect(dialog.locator('.cs-pdf-link')).toHaveAttribute('href', 'docs/source-manuals/2026-12-04/stay_manual_261204.pdf#page=537');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     // focus returns to the opener
