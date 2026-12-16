@@ -368,14 +368,17 @@ async function fax(signal){
       const sending=action==='send';
       const headers={'X-Express-Action':action,'X-Express-Ticket':ticket};
       let body;
-      if(sending){
-        body=file;
-        headers['Content-Type']='application/octet-stream';headers['X-Express-Confirm']='yes';
-      }
-      const response=await fetch(api,{method:'POST',headers,body,signal:timeout(sending?30000:12000),cache:'no-store',redirect:'error'});
-      const {state}=await response.json();
-      if(!response.ok&&(!sending||!['denied','invalid','not_configured','limited','used'].includes(state)))return 'unknown';
-      return state;
+      try{
+        if(sending){
+          body=new Uint8Array(await file.arrayBuffer());
+          signal.throwIfAborted();
+          headers['Content-Type']='application/octet-stream';headers['X-Express-Confirm']='yes';
+        }
+        const response=await fetch(api,{method:'POST',headers,body,signal:timeout(sending?30000:12000),cache:'no-store',redirect:'error'});
+        const {state}=await response.json();
+        if(!response.ok&&(!sending||!['denied','invalid','not_configured','limited','used'].includes(state)))return 'unknown';
+        return state;
+      }finally{body?.fill(0)}
     }
     const send=button(t('팩스 전송 확인','Confirm fax'),async()=>{
       if(ticket||send.disabled)return;
