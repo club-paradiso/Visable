@@ -151,6 +151,7 @@ ew.fetch = async (url, options) => {
   if (url.endsWith('/analyze')) analyzeCalls++;
   return { ok: true, headers: { get: () => 'application/json' }, json: async () => result };
 };
+ew.eval(readFileSync(new URL('../assets/js/enforcement-intake.js', import.meta.url), 'utf8'));
 ew.eval(src);
 const ed = ew.document;
 ed.querySelector('[data-example]').click();
