@@ -503,3 +503,35 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-compact .fh-issues .fh-link:active { background:var(--cs-soft); }
 }
 #fhAppearance:not(:empty) { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px; }
+
+/* Korean road-name address lookup (Kakao Postcode Service) */
+.fh-addr-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0; }
+.fh-addr-search-btn { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+dialog.fh-addr-dialog { width: min(560px, 94vw); max-width: none; padding: 0; border-radius: 14px; overflow: hidden; }
+.fh-addr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--cs-line); }
+.fh-addr-head h2 { margin: 0; font-size: 19px; font-weight: 760; letter-spacing: -.02em; }
+.fh-addr-body { padding: 14px 18px 18px; display: grid; gap: 12px; max-height: min(82vh, 720px); overflow: auto; }
+.fh-addr-privacy { margin: 0; font-size: 13px; color: var(--cs-muted); line-height: 1.5; }
+.fh-addr-status { margin: 0; padding: 18px 12px; text-align: center; font-size: 14px; font-weight: 650; color: var(--cs-muted); }
+.fh-addr-embed { width: 100%; height: min(470px, 60vh); min-height: 360px; border: 1px solid var(--cs-line); border-radius: 10px; overflow: hidden; background: var(--cs-bg); }
+.fh-addr-error { padding: 16px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-row); display: grid; gap: 12px; }
+.fh-addr-error p { margin: 0; font-size: 14px; line-height: 1.55; }
+.fh-addr-error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fh-addr-detail-form { display: grid; gap: 10px; }
+.fh-addr-picked { border: 1px solid var(--cs-line); border-radius: 12px; padding: 12px 14px; background: var(--cs-row); display: grid; gap: 4px; }
+.fh-addr-picked-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fh-addr-picked-label { font-size: 12px; font-weight: 750; color: var(--cs-green); }
+.fh-addr-picked-ko { margin: 2px 0 0; font-size: 16px; font-weight: 750; color: var(--cs-ink); word-break: keep-all; }
+.fh-addr-picked-en { margin: 0; font-size: 13px; color: var(--cs-muted); overflow-wrap: anywhere; }
+.fh-addr-detail-label { font-size: 14px; font-weight: 750; margin-top: 4px; }
+.fh-addr-detail-input { width: 100%; min-height: 48px; border: 1px solid #b9c5c2; border-radius: 10px; padding: 10px 12px; background: var(--cs-bg); font-size: 16px; }
+.fh-addr-detail-input:focus { border-color: var(--cs-green); outline: 2px solid var(--cs-green); outline-offset: 1px; }
+.fh-addr-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+@media (max-width: 600px) {
+  dialog.fh-addr-dialog { width: 96vw; }
+  .fh-addr-head { padding: 12px 14px; }
+  .fh-addr-body { padding: 12px 14px 16px; }
+  .fh-addr-embed { height: min(440px, 62dvh); min-height: 320px; }
+  .fh-addr-detail-actions .fh-btn { flex: 1 1 130px; }
+}
+@media print { .fh-addr-bar, .fh-addr-dialog { display: none !important; } }
