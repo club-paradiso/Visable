@@ -22,9 +22,13 @@
     if(!checked(pass,b[9])||!checked(dob,b[19])||!checked(expiry,b[27])||
       !checked(b.slice(0,10)+b.slice(13,20)+b.slice(21,43),b[43])||
       !/^\d{6}$/.test(dob)||!/^\d{6}$/.test(expiry))return {};
-    const [surname,given]=a.slice(5).split('<<').map(n=>n.replace(/<+/g,' ').trim());
+    // Names and nationality aren't covered by the TD3 composite check.
+    // Omit doubtful fields instead of guessing an O/0 or reading padding as a name.
+    const names=a.slice(5).replace(/<+$/,'').split('<<');
+    const [surname,given]=(names.length<=2?names:[]).map(n=>n.replace(/<+/g,' ').trim());
+    const nationality=b.slice(10,13);
     const year=new Date().getFullYear();
-    const out={surname,given,passport_no:pass.replace(/<+$/,''),nationality:b.slice(10,13),
+    const out={surname,given,passport_no:pass.replace(/<+$/,''),nationality:/^[A-Z]{3}$/.test(nationality)?nationality:'',
       sex:/^[MF]$/.test(b[20])?b[20]:'',passport_expiry:date(expiry,year-70+((Number(expiry.slice(0,2))-(year-70)%100+100)%100))};
     // A two-digit birth year can be ambiguous. Never choose a century.
     if(+dob.slice(0,2)>year%100)out.dob=date(dob,1900+Number(dob.slice(0,2)));

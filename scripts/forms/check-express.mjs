@@ -10,6 +10,8 @@ const sample='P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122
 const pass=X.passport(sample);
 assert.equal(pass.given,'ANNA MARIA');assert.equal(pass.dob,'1974-08-12');
 assert.deepEqual(X.passport(sample.replace('902C','912C')),{});
+assert.equal(X.passport(sample.replace('UTO740','UT0740')).nationality,'');
+assert.equal(X.passport(sample.replace('MARIA<<<','MARIA<<K')).given,undefined);
 assert.equal(X.front('900101-1000000').arc_no,undefined);
 const draft={...X.front('920101-5000000'),...pass,address:'제주시 예시길 3'};
 assert.equal(draft.arc_no,'920101-5000000');

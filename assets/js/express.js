@@ -100,7 +100,22 @@ function scan(n){
       const rows=window.JusoOCRCore.extractCandidates([{text:raw,confidence:score}],3);
       return rows.length===1&&!/\d{10}/.test(rows[0].text.replace(/\D/g,''))?{address:rows[0].text}:{};
     },n===2?'kor':'eng',n===3);
-    try{results(await engine.recognize(c,()=>{}))}finally{engine.close()}
+    try{
+      let data=await engine.recognize(c,()=>{});
+      // One capture, at most two smaller retries when TD3 checks fail.
+      if(n===3&&c.width>=1200){
+        for(const scale of [0.7,0.6]){
+          if(signal.aborted||data.passport_no)break;
+          const copy=document.createElement('canvas');
+          try{
+            copy.width=c.width*scale;copy.height=c.height*scale;
+            copy.getContext('2d').drawImage(c,0,0,copy.width,copy.height);
+            data=await engine.recognize(copy,()=>{});
+          }finally{copy.width=copy.height=0}
+        }
+      }
+      results(data);
+    }finally{engine.close()}
   }),frames[n]?'':'primary');
   button(t('이 단계 건너뛰기','Skip this scan'),()=>{
     delete frames[n];draft=Object.assign({},...Object.values(frames));show(n+1);
@@ -253,6 +268,7 @@ function printer(){
     if(!found){box.replaceChildren();node('p',t('Print-cess 출력용 QR을 다시 확인하세요.','Check the Print-cess kiosk QR.'),box);return}
     box.replaceChildren();start.hidden=true;
     const info=node('p',t('프린터 연결 확인 중…','Checking printer…'),box);
+    box.before(back);
     const frame=node('iframe','',box);frame.title='Print-cess';frame.referrerPolicy='no-referrer';
     let ready=false,sent=false;
     const timer=setTimeout(()=>{if(!ready)info.textContent=t('연결을 확인할 수 없습니다. 뒤로 가서 PDF를 저장한 뒤 Print-cess에서 파일을 선택하세요.','No connection. Go back, save the PDF, then pick the file in Print-cess.')},18000);
@@ -276,7 +292,7 @@ function printer(){
     },{signal});
     frame.src=found.url;
   }),'primary');
-  button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
+  const back=button(t('출력 방법으로 돌아가기','Back to output'),()=>show(6),'link');
 }
 async function fax(signal){
   node('p',t('제주출입국·외국인청 민원인용 팩스','Jeju Immigration Office visitor fax'));
