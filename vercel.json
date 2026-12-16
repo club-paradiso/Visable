@@ -7,6 +7,10 @@
     "silent": true
   },
   "functions": {
+    "api/express-fax.mjs": {
+      "regions": ["icn1"],
+      "maxDuration": 30
+    },
     "api/enforcement/analyze.js": {
       "maxDuration": 30
     },

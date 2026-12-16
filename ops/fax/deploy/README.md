@@ -71,6 +71,8 @@ sudo journalctl -u visable-fax.service -n 30 --no-pager
 
 ## 4. Vercel 연결
 
+팩스 함수만 서울(icn1)에서 실행하도록 vercel.json에 지정했습니다. 배포마다 개인정보 없이 GET /api/express-fax 응답의 x-vercel-id와 실제 함수 실행 리전을 대조합니다. 리전 설정만으로 국내 처리를 보장할 수 없습니다. 위탁 계약, 네트워크 경로, 관제·지원 인력의 접근, 로그, 백업과 재위탁 업체까지 기관이 확인한 뒤 운영 변수와 코드를 발급합니다.
+
 승인된 TLS 프록시에서 127.0.0.1:9162 로 /ready, /verify, /send, /status POST만 전달합니다. 4,000,000바이트로 본문을 제한하고 요청 본문·인증 헤더의 저장 및 디스크 버퍼링을 금지하고 속도 제한을 적용합니다. 호스트의 외부 접근은 HTTPS로 한정합니다.
 
 외부에서 접근 가능한 HTTPS origin 및 같은 비밀값을 준비한 다음에만 Vercel visable 프로젝트의 Production 변수 FAX_RELAY_ORIGIN, FAX_RELAY_SECRET, FAX_NOTICE_KO, FAX_NOTICE_EN을 설정합니다. FAX_RELAY_SECRET은 비밀 환경변수로 지정합니다. 배포 후 GET /api/express-fax의 상태가 available, provider가 hylafax인지 확인합니다. 발신 장비가 부재하거나 연결되지 않은 상태에서는 임의의 주소나 인증값을 등록하지 않습니다.
