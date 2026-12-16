@@ -287,7 +287,7 @@ async function fax(signal){
       let body;
       if(sending){
         body=await makePDF(signal);signal.throwIfAborted();
-        headers['Content-Type']='application/pdf';headers['X-Express-Confirm']='yes';
+        headers['Content-Type']='application/octet-stream';headers['X-Express-Confirm']='yes';
       }
       const response=await fetch(api,{method:'POST',headers,body,signal,cache:'no-store'});
       return (await response.json()).state;
