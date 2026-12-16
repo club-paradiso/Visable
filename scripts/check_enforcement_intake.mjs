@@ -1,0 +1,41 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {read,period}=require('../assets/js/enforcement-intake');
+const extract=require('../api/enforcement/extract');
+const {calculateLegalBaseline}=require('../lib/enforcement-fallback');
+const {normalizeBody}=require('../lib/enforcement-precedent-grounding');
+const assessmentDate='2026-12-16';
+async function facts(text){
+  const response={setHeader(){},status(n){this.code=n;return this},json(body){return body}};
+  const data=await extract({method:'POST',body:{text,assessmentDate}},response);
+  assert.equal(response.code,200,JSON.stringify(data));
+  return data.case;
+}
+for(const s of ['디투인데 허가안받고 알바 2주했는데 얼마야','D2 알바허가없이 이주동안 일햇음','Ｄ２ 허가 업시 알바 두 주 했는데요','D-2 worked without a permit for 14 days','D-2 未经许可打工14天']){
+  const f=await facts(s);
+  assert.equal(f.statusOfStay,'D-2',s);
+  assert.equal(f.violationCode,'STATUS_OUTSIDE_ACTIVITY_ART20',s);
+  assert.equal(f.durationDays,14,s);
+  assert.equal(calculateLegalBaseline(f).baselineAmountKrw,2000000);
+}
+for(const text of ['사장인데 불체자 1명 고용했어요','비자 아직 안 끝났는데 알바 가능?', '여권 만료 후 열흘','주소 변경 신고를 늦게 했어요','연장 신청하고 결과 기다리는 중인데 체류기간 만료', '체류기간 2026년 2월 30일 만료 오늘까지','D-2 허가 없이 주 3일 근무','2026-12-17부터 알바','D2 허가 없이 10~20일 알바','D2 허가 없이 알바 할 예정','010-0000-0000','M12345678','123456-5000000'])assert.ok(read(text,assessmentDate).block,text);
+const late=await facts('체류기간 2026.12.01 만료 오늘까지');
+assert.equal(late.violationStartDate,'2026-12-02');
+assert.equal(late.durationDays,15);
+assert.equal(calculateLegalBaseline(late).baselineAmountKrw,500000);
+assert.equal((await facts('비자끝난지열흘됬어')).durationDays,10);
+assert.equal((await facts('D-2 알바 2주 했어요')).violationCode,null);
+assert.equal((await facts('D-2 허가 없이 10일 일했고 체류기간도 만료 후 3일 지났어요.')).durationDays,undefined);
+assert.equal(period('3주'),21);
+assert.equal(period('이틀'),2);
+assert.equal(period('0'),null);
+const clean={...late,violationStartDate:null,violationEndDate:null};
+for(const [days,amount] of [[0,undefined],[30,undefined],[360,5000000],[365,5000000],[366,undefined],[367,10000000]]){
+  assert.equal(calculateLegalBaseline({...clean,durationDays:days}).baselineAmountKrw,amount);
+}
+const ruling={사건번호:'가상',법원명:'시험법원',선고일자:'20261011',사건명:'출입국관리법위반',판시사항:'출입국관리법 제18조 제3항의 고용주가 취업활동 체류자격을 받지 않은 외국인을 고용한 사람인지 여부'};
+const worker={violationCode:'UNAUTHORIZED_STAY_OR_WORK_ART18_1'};
+assert.equal(normalizeBody(ruling,'1',worker),null);
+assert.ok(normalizeBody({...ruling,판시사항:'출입국관리법 제18조 제1항의 취업활동과 체류자격'},'2',worker));
+console.log('PASS: informal intake, fact boundaries, duration tiers, precedent relevance');

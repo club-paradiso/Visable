@@ -180,6 +180,7 @@ def _has_separate_durations(clean: str) -> bool:
 
 
 def _extract_duration_days(clean: str) -> Optional[int]:
+    clean = _STATUS_RE.sub(" ", clean)
     scrubbed = relevant_duration_text(_FULL_DATE_RE.sub(" ", clean))
     if _has_separate_durations(clean):
         return None

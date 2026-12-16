@@ -49,6 +49,8 @@ jobs:
       - name: Verify local Express parsing, private cleanup and simulated fax
         run: |
           node scripts/forms/check-express.mjs
+          command -v pdftocairo >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+          python3 -B ops/fax/test_relay.py
           node scripts/forms/check-card-scan.cjs
           node scripts/forms/check-session-cleanup.cjs
 
@@ -192,6 +194,13 @@ jobs:
 
       - name: Verify first paint (no legacy hero), the purpose-browse panel and the Waymaker / New Home entries (desktop + iPhone)
         run: ./node_modules/.bin/playwright test tests/e2e/landing-boot.spec.mjs --project=desktop-1280 --project=mobile-390 --project=mobile-320
+
+      - name: Verify conversational fine calculator and court relevance
+        run: |
+          node scripts/check_enforcement_intake.mjs
+          node scripts/check_enforcement_law_validity.mjs
+          node scripts/check_enforcement_calendar_boundary.mjs
+          ./node_modules/.bin/playwright test tests/e2e/enforcement-intake.spec.mjs --project=desktop-1280 --project=mobile-390 --project=mobile-320
 
       - name: Verify Express fill and PDF export without a document transmission
         run: ./node_modules/.bin/playwright test tests/e2e/express.spec.mjs --project=desktop-1280 --project=mobile-390
