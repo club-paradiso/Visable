@@ -503,3 +503,40 @@ body.fh-sheet-open .vt-fab { visibility:hidden; }
   .fh-compact .fh-issues .fh-link:active { background:var(--cs-soft); }
 }
 #fhAppearance:not(:empty) { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px; }
+
+/* Mobile picker polish: one-row chrome, search first, list-style cards. */
+@media screen and (max-width:900px) {
+  body.fh-body .vs-service-nav:has([data-preparation]) {
+    display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+    gap:2px; padding-inline:var(--fh-edge); border-bottom:1px solid var(--cs-line);
+  }
+  body.fh-body .vs-service-nav::-webkit-scrollbar { display:none; }
+  body.fh-body .vs-service-nav a {
+    flex:0 0 auto; white-space:nowrap; min-height:44px;
+    display:inline-flex; align-items:center; padding-inline:12px;
+  }
+  .fh-body .fh-hero { padding:20px 0 4px; }
+  .fh-body .fh-hero .fh-kicker { display:none; }
+  .fh-body .fh-lead { font-size:16px; line-height:1.55; }
+  .fh-body .fh-search { margin-top:16px; }
+  .fh-body .fh-search-row { border-radius:999px; min-height:56px; padding-inline:18px; }
+  .fh-body .fh-search-input { font-size:16px; }
+  .fh-body .fh-groups { margin-top:20px; }
+  .fh-body .fh-cards { grid-template-columns:minmax(0,1fr); gap:0; border-top:1px solid var(--cs-line); }
+  .fh-body .fh-card {
+    border:0; border-bottom:1px solid var(--cs-line); border-radius:0;
+    padding:14px 28px 14px 2px; position:relative; background:transparent;
+  }
+  .fh-body .fh-card::after {
+    content:""; position:absolute; inset-inline-end:6px; top:50%;
+    width:8px; height:8px; border:solid var(--cs-muted);
+    border-width:2px 2px 0 0; transform:translateY(-50%) rotate(45deg);
+  }
+  .fh-body:dir(rtl) .fh-card::after { transform:translateY(-50%) rotate(-135deg); }
+  .fh-body .fh-card:active { background:var(--cs-soft); }
+  .fh-body .fh-card-title { font-size:16px; }
+}
+@media screen and (max-width:520px) {
+  .fh-body .fh-checklist-link { display:none; }
+  .fh-body .fh-lang { max-width:104px; }
+}
