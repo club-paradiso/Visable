@@ -475,6 +475,7 @@
     return directory.open;
   }
 
+  var prepLabels = { address: 'exAddress', extension: 'prepExtension', registration: 'exRegistration' };
   // A marker on this history entry is enough. No question, document, or
   // task identifier is needed to return focus to the selected action.
   var pendingFocus = '';
