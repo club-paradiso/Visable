@@ -49,6 +49,8 @@ jobs:
       - name: Verify local Express parsing, private cleanup and simulated fax
         run: |
           node scripts/forms/check-express.mjs
+          command -v pdftocairo >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+          python3 -B ops/fax/test_relay.py
           node scripts/forms/check-card-scan.cjs
           node scripts/forms/check-session-cleanup.cjs
 
