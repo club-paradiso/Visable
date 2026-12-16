@@ -78,13 +78,12 @@ test.describe('Form Helper — Road-name address search', () => {
     await expect(page.locator('#fhAddressDialog')).toHaveCount(0);
     await expect(page.locator('#f_korean_address')).toHaveValue('제주특별자치도 제주시 문연로 6, 201호 (연동)');
 
-    const printedAddr = await page.evaluate(() =>
+    await expect.poll(() => page.evaluate(() =>
       VisableFormHelper.state.ops
         .filter((o) => o.field === 'korean_address')
         .map((o) => o.text)
         .join('')
-    );
-    expect(printedAddr).toContain('제주특별자치도 제주시 문연로 6, 201호 (연동)');
+    )).toContain('제주특별자치도 제주시 문연로 6, 201호 (연동)');
   });
 
   test('F08 textarea address field also mounts the road-name search button', async ({ page }) => {
