@@ -23,8 +23,12 @@ test.describe('D-2 → 체류기간 연장 (status-specific procedure)', () => {
   test('ko: period, every required document, conditional document, fee and notices', async ({ page }) => {
     const errors = await boot(page);
     await search(page, 'D-2 체류기간 연장');
+    const guidance = page.locator('#statusGuidance');
+    // The editable interpretation shows the code and procedure; the answer heading carries the full name.
+    await expect(guidance.locator('.sg-interp-text')).toHaveText(`${STR.ko.interpLabel}: D-2 · 체류기간 연장`);
+    await expect(guidance.getByRole('button', { name: '수정', exact: true })).toBeVisible();
+    await expect(guidance.locator('#sgAnswerTitle')).toHaveText('D-2 유학');
     const text = normalize(await mainText(page));
-    expect(text).toContain(`${STR.ko.interpLabel}: D-2 유학 · 체류기간 연장`);
     expect(text).toContain(fill(STR.ko.exact, { target: 'D-2' }));
     expect(text).toContain(normalize(ext.summary_ko));
     expect(text).toContain(normalize(ext.period_ko));
