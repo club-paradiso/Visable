@@ -194,9 +194,35 @@ function deriveViolationAfterStatus(caseData) {
   }
 }
 
+// Family circumstances are for the reader's confirmation only. Never turn a
+// relative's visit into the applicant's disclosure or a prediction factor.
+const mobility = /거동(?:이|도)?\s*(?:매우|많이|너무|무척)?\s*(?:불편해|불편하셔|불편하십|불편합|어려워|어려우셔|힘들어)/;
+const careHome = /(?:양로원|요양원|요양병원)에\s*(?:계십|계셔|있어|있습니다|입소해)/;
+function extractionText(text) {
+  return intake.withoutBirthDates(text.normalize('NFKC'))
+    .replace(new RegExp(mobility.source, 'g'), ' ')
+    .replace(new RegExp(careHome.source, 'g'), ' ');
+}
+
+function visitContext(text) {
+  const notes = [];
+  const family = /(자녀|자식|아들|딸|가족|보호자|대리인)(?:\s*(두\s*명|두\s*분|둘))?(?:이|가|은|는|들이|들)?\s*(?:대신\s*)?/;
+  const extension = /(?:체류\s*(?:기간\s*)?)?연장(?:\s*신청)?(?:을)?\s*(?:위해|하려고|하러|차)?\s*/;
+  const arrived = /(?:출입국(?:관서|사무소)?에?\s*)?(?:방문했|방문하셨|왔|오셨|찾아왔)(?!다는\s*게\s*아니)/;
+  const visit = text.match(new RegExp(family.source + extension.source + arrived.source));
+  if (visit) {
+    const who = ['자녀', '자식'].includes(visit[1]) ? (visit[2] ? '자녀 두 분이' : '자녀가')
+      : {아들:'아들이', 딸:'딸이', 가족:'가족이', 보호자:'보호자가', 대리인:'대리인이'}[visit[1]];
+    notes.push(who + ' 체류기간 연장을 위해 방문했어요.');
+  }
+  if (mobility.test(text))
+    notes.push(careHome.test(text) ? '거동이 불편하고 현재 시설에 계신다고 적으셨어요.' : '거동이 불편하다는 사정도 적으셨어요.');
+  return {visit: Boolean(visit), notes};
+}
+
 function deterministicSummary(caseData) {
   const status = caseData.statusOfStay;
-  const days = Number.isFinite(Number(caseData.durationDays)) ? Number(caseData.durationDays) : null;
+  const days = Number.isInteger(caseData.durationDays) && caseData.durationDays > 0 ? caseData.durationDays : null;
   const workplace = caseData.workplaceType;
   const activity = caseData.activity;
 
@@ -241,6 +267,9 @@ function deterministicSummary(caseData) {
 
   if (caseData.priorViolations === 0) sentences.push('이번이 첫 위반이에요.');
   else if (Number(caseData.priorViolations) > 0) sentences.push(`과거 위반 전력이 ${Number(caseData.priorViolations)}회 있어요.`);
+  if (caseData.violationCode === 'OVERSTAY_ART25') sentences.push(...visitContext(sessionNarrative).notes);
+  if (caseData.voluntaryDisclosure === false) sentences.push('자진신고를 하지 않았다고 적으셨어요.');
+  if (caseData.investigationStarted === false) sentences.push('단속이나 조사 여부는 ‘아직 아니요’로 이해했어요.');
   if (caseData.voluntaryDisclosure === true) sentences.push('본인이 먼저 신고하거나 출입국관서에 자진 방문했어요.');
   if (caseData.investigationStarted === true && caseData.voluntaryDisclosure !== true) sentences.push('이미 적발되었거나 조사가 시작됐어요.');
 
@@ -450,7 +479,9 @@ function clarificationFor(caseData) {
     return {
       kind: 'durationDays',
       type: 'text',
-      question: '그 상황은 대략 며칠 동안 이어졌나요?',
+      question: caseData.violationCode === 'OVERSTAY_ART25'
+        ? '체류기간이 끝난 다음 날부터 며칠 더 머물렀나요?'
+        : '그 상황은 대략 며칠 동안 이어졌나요?',
       hint: '예: 14일, 이틀, 3주',
     };
   }
@@ -605,11 +636,16 @@ const accuracyQuestions = [
 ];
 
 function openAccuracyQuestions(caseData) {
-  return accuracyQuestions.filter((item) => caseData?.[item.key] === null || caseData?.[item.key] === undefined);
+  const open = accuracyQuestions.filter((item) => caseData?.[item.key] === null || caseData?.[item.key] === undefined);
+  if (caseData.violationCode !== 'OVERSTAY_ART25' || !visitContext(sessionNarrative).visit) return open;
+  return open.map(item => item.key === 'voluntaryDisclosure' ? {
+    ...item, question: '적발 전에 당사자가 체류기간을 넘긴 사실을 직접 알렸나요?',
+    options: [[true, '네, 직접 알렸어요'], [false, '아니요']],
+  } : item);
 }
 
-function accuracyQuestionsHtml(caseData) {
-  return openAccuracyQuestions(caseData).map((item) => `
+function accuracyQuestionsHtml(questions) {
+  return questions.map((item) => `
     <div class="accuracy-question" role="group" aria-label="${escapeHtml(item.question)}">
       <p>${escapeHtml(item.question)}</p>
       <div class="clarification-chips">${item.options.map(([value, label]) => `<button type="button" class="clarification-chip" data-accuracy-key="${item.key}" data-accuracy-value="${escapeHtml(JSON.stringify(value))}">${escapeHtml(label)}</button>`).join('')}</div>
@@ -636,7 +672,10 @@ function wireAccuracyButtons(root, onAnswer) {
 function renderAccuracyCard(caseData) {
   const card = $('#accuracy-card');
   if (!card) return;
-  const html = accuracyQuestionsHtml(caseData);
+  const questions = openAccuracyQuestions(caseData);
+  const html = accuracyQuestionsHtml(questions);
+  const count = questions.length;
+  $('#accuracy-title').textContent = '추가 질문 ' + count + '개 (선택)';
   card.hidden = !html;
   $('#accuracy-questions').innerHTML = html;
   wireAccuracyButtons(card, (key, value) => {
@@ -647,7 +686,7 @@ function renderAccuracyCard(caseData) {
 
 function renderConfirmation(caseData) {
   const hint=$('#review-hint');
-  const notes=[];
+  const notes = [];
   if(originalMixed)notes.push('체류와 취업은 따로 계산해요. 한 가지 상황만 고르고 해당 기간만 입력하세요.');
   if(caseData.violationStartDate && caseData.violationEndDate)notes.push('계산 기간 '+caseData.violationStartDate+' ~ '+caseData.violationEndDate+' (양 끝 날짜 포함)');
   if(needsStayCheck)notes.push('사증 유효기간과 허가된 체류기간은 다를 수 있어요.');
@@ -914,7 +953,7 @@ function verdictSentence(baseline, prediction, grounding) {
 }
 
 function accuracyBoostCard(caseData) {
-  const html = accuracyQuestionsHtml(caseData);
+  const html = accuracyQuestionsHtml(openAccuracyQuestions(caseData));
   if (!html) return '';
   return `<section class="accuracy-card accuracy-card--result" id="result-accuracy" aria-labelledby="result-accuracy-title">
     <p class="card-kicker">예상 정확도 올리기</p>
@@ -1231,12 +1270,13 @@ $('#case-form').addEventListener('submit', async (event) => {
     if (!text) throw new Error('사례 설명을 입력해 주세요.');
     const parsed=intake.read(text,resolveAssessmentDate());
     if(parsed.block)throw new Error(parsed.block);
+    $('#accuracy-card').open = false;
     sessionNarrative = text;
     sessionLocale = detectLocale(text);
     skippedClarifications.clear();
 
     const response = await request('/api/enforcement/extract', {
-      text,
+      text: extractionText(text),
       assessmentDate: resolveAssessmentDate(),
     }, { timeoutMs: 15000 });
     structuredCase = response.case;
@@ -1327,6 +1367,10 @@ function updateCount() {
     if(status)cues.push(normalizeStatus(status[1]));
     if(/체류기간|만료|초과체류/.test(input.text))cues.push('체류기간 확인');
     if(/알바|근무|일했|취업/.test(input.text))cues.push('취업 관련');
+    if(!input.expiry && !/\d{4}\s*(?:년|[./-])|개월|달|년/.test(input.text)){
+      const days=intake.duration(input.text);
+      if(days && cues.length && !(/체류기간|만료|초과체류/.test(input.text) && /알바|근무|일했|취업/.test(input.text)))cues.push('입력한 기간 '+days+'일');
+    }
     if(input.expiry)cues.push('만료 다음 날부터 '+input.expiry.start+' ~ '+input.expiry.end);
   }
   hint.textContent=input.block || (cues.length?'확인할 내용 · '+cues.join(' · '):'');

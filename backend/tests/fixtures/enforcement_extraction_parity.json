@@ -232,6 +232,229 @@
         "statusOfStay": "D-2",
         "violationCode": null
       }
+    },
+    {
+      "name": "birth year is not another duration; a family visit is not disclosure",
+      "text": "42년생 아버지가 F4인데 체류기간 만료 후 15일이 지났어요. 이번이 처음이고 자녀 두 명이 연장을 위해 방문했어요.",
+      "expect": {
+        "statusOfStay": "F-4",
+        "durationDays": 15,
+        "priorViolations": 0,
+        "voluntaryDisclosure": null,
+        "investigationStarted": null,
+        "violationCode": "OVERSTAY_ART25"
+      }
+    },
+    {
+      "name": "birth year alone is not a violation duration",
+      "text": "58년생 F-4 체류기간 만료 후 계속 머물렀어요.",
+      "expect": {
+        "durationDays": null
+      }
+    },
+    {
+      "name": "birth date is not the start of work",
+      "text": "1998년 5월 2일생 D2인데 허가 없이 식당에서 이틀간 알바했어요",
+      "expect": {
+        "durationDays": 2,
+        "violationStartDate": null,
+        "violationEndDate": null
+      }
+    },
+    {
+      "name": "ignore a labelled date before a real range",
+      "text": "생년월일 1997-01-01 D2 허가 없이 2026-04-01부터 2026-04-08까지 일했어요",
+      "expect": {
+        "durationDays": 8,
+        "violationStartDate": "2026-04-01",
+        "violationEndDate": "2026-04-08"
+      }
+    },
+    {
+      "name": "elapsed time since arrival is background",
+      "text": "한국에 온 지 3년 됐고 체류기간 만료 후 보름이 지났습니다.",
+      "expect": {
+        "durationDays": 15
+      }
+    },
+    {
+      "name": "time in care is background",
+      "text": "두 달 동안 입원했어요. 체류기간을 9일 넘겼습니다.",
+      "expect": {
+        "durationDays": 9
+      }
+    },
+    {
+      "name": "weekly frequency and total weeks",
+      "text": "D2 허가를 못 받고 주 3일씩 네 주 동안 파트타임으로 일했어요.",
+      "expect": {
+        "durationDays": 28,
+        "violationCode": "STATUS_OUTSIDE_ACTIVITY_ART20"
+      }
+    },
+    {
+      "name": "per-week is not a total",
+      "text": "D2 허가 없이 주당 3일씩 일했어요.",
+      "expect": {
+        "durationDays": null
+      }
+    },
+    {
+      "name": "spaced compound period",
+      "text": "D2 허가 없이 2 주 3일 동안 일했어요.",
+      "expect": {
+        "durationDays": 17
+      }
+    },
+    {
+      "name": "spoken compound period",
+      "text": "체류기간을 한 달 이틀 넘겼습니다.",
+      "expect": {
+        "durationDays": 32
+      }
+    },
+    {
+      "name": "count from a relative start",
+      "text": "D2 허가 없이 2주 전부터 알바 중입니다.",
+      "expect": {
+        "durationDays": 14
+      }
+    },
+    {
+      "name": "relative date without a duration",
+      "text": "D2 허가 없이 2주 전에 일했습니다.",
+      "expect": {
+        "durationDays": null
+      }
+    },
+    {
+      "name": "two unrelated periods stay separate",
+      "text": "허가 없이 이틀 알바하고 보름 동안 다른 곳에서 일했어요.",
+      "expect": {
+        "durationDays": null
+      }
+    },
+    {
+      "name": "first visit says nothing about history",
+      "text": "체류기간 5일 초과, 출입국 방문이 처음입니다.",
+      "expect": {
+        "priorViolations": null
+      }
+    },
+    {
+      "name": "first arrival is not a first violation",
+      "text": "이번이 처음 한국에 입국한 건데 체류기간을 8일 넘겼어요.",
+      "expect": {
+        "priorViolations": null
+      }
+    },
+    {
+      "name": "prior denial",
+      "text": "체류기간 12일 초과, 이전에 위반한 적이 없습니다.",
+      "expect": {
+        "priorViolations": 0
+      }
+    },
+    {
+      "name": "past count in informal speech",
+      "text": "체류기간 5일 초과입니다. 과거에 2번 위반했습니다.",
+      "expect": {
+        "priorViolations": 2
+      }
+    },
+    {
+      "name": "conflicting history needs confirmation",
+      "text": "체류기간 7일 초과. 이번이 처음입니다. 이전에 위반 1회 있어요.",
+      "expect": {
+        "priorViolations": null
+      }
+    },
+    {
+      "name": "a question is not disclosure",
+      "text": "체류기간 5일 초과했어요. 자진신고해야 하나요?",
+      "expect": {
+        "voluntaryDisclosure": null
+      }
+    },
+    {
+      "name": "before inspection is not proof it happened",
+      "text": "체류기간 5일 초과. 적발되기 전에 자진신고했습니다.",
+      "expect": {
+        "voluntaryDisclosure": true,
+        "investigationStarted": null
+      }
+    },
+    {
+      "name": "explicitly denied contact",
+      "text": "체류기간 5일 초과. 조사 연락은 없었어요. 자진신고는 못 했습니다.",
+      "expect": {
+        "voluntaryDisclosure": false,
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "contradiction stays open",
+      "text": "체류기간 5일 초과. 자진신고를 했어요. 자진신고한 적이 없어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      }
+    },
+    {
+      "name": "no investigation has started",
+      "text": "F4 체류기간 8일 초과. 조사는 아직 시작된 게 없어요.",
+      "expect": {
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "no contact received",
+      "text": "F4 체류기간 8일 초과. 조사 연락을 받은 일이 없습니다.",
+      "expect": {
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "negative additive particle",
+      "text": "F4 체류기간 8일 초과. 적발된 적도 없어요.",
+      "expect": {
+        "investigationStarted": false
+      }
+    },
+    {
+      "name": "pending disposition after confirmed investigation",
+      "text": "F4 체류기간 8일 초과. 조사를 받았는데 아직 결정된 게 없어요.",
+      "expect": {
+        "investigationStarted": true
+      }
+    },
+    {
+      "name": "before start does not confirm investigation",
+      "text": "F4 체류기간 8일 초과. 조사 시작 전입니다.",
+      "expect": {
+        "investigationStarted": null
+      }
+    },
+    {
+      "name": "express denial of reporting",
+      "text": "F4 체류기간 8일 초과. 자진신고를 한 건 아니에요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      }
+    },
+    {
+      "name": "intention is not reporting",
+      "text": "F4 체류기간 8일 초과. 자진신고하고 싶습니다.",
+      "expect": {
+        "voluntaryDisclosure": null
+      }
+    },
+    {
+      "name": "preserve a negated verb before a contrasting clause",
+      "text": "F4 체류기간 8일 초과. 자진신고는 안 했는데 조사는 받았어요.",
+      "expect": {
+        "voluntaryDisclosure": false,
+        "investigationStarted": true
+      }
     }
   ]
 }

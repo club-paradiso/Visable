@@ -9,7 +9,7 @@ import re
 from datetime import date, timedelta
 from typing import Any, Callable, Optional
 
-from .enforcement_language import factual_text, event_value, relevant_duration_text
+from .enforcement_language import factual_text, event_value, prior_count, relevant_duration_text, without_birth_dates
 from .enforcement_evidence import retrieve_enforcement_evidence
 from .enforcement_models import EnforcementAnalysis, StructuredCase
 from .enforcement_prediction import predict_enforcement_outcome
@@ -87,23 +87,6 @@ _OUTSIDE_DESIGNATED_WORKPLACE_RE = re.compile(
 # 취업활동 체류자격자가 "다른 사업장/회사"에서 일했다는 서술: 지정 근무처 밖 근무
 # (제18조제2항)의 표지다. 변경·추가 신호가 함께 있으면 제21조제1항이 우선한다.
 _OTHER_WORKPLACE_RE = re.compile(r"다른\s*(?:근무처|사업장|회사|업체)", re.I)
-_WORD_DURATIONS = (
-    (re.compile(r"(?<![가-힣])하루(?![가-힣])"), 1),
-    (re.compile(r"(?<![가-힣])이틀(?![가-힣])"), 2),
-    (re.compile(r"(?<![가-힣])사흘(?![가-힣])"), 3),
-    (re.compile(r"(?<![가-힣])나흘(?![가-힣])"), 4),
-    (re.compile(r"(?<![가-힣])닷새(?![가-힣])"), 5),
-    (re.compile(r"(?<![가-힣])엿새(?![가-힣])"), 6),
-    (re.compile(r"(?<![가-힣])이레(?![가-힣])"), 7),
-    (re.compile(r"(?<![가-힣])여드레(?![가-힣])"), 8),
-    (re.compile(r"(?<![가-힣])아흐레(?![가-힣])"), 9),
-    (re.compile(r"(?<![가-힣])열흘(?![가-힣])"), 10),
-    (re.compile(r"일주일"), 7),
-    (re.compile(r"보름"), 15),
-    (re.compile(r"한\s*달"), 30),
-    (re.compile(r"두\s*달"), 60),
-    (re.compile(r"(?:세|석)\s*달"), 90),
-)
 
 
 def contains_sensitive_identifier(text: str) -> bool:
@@ -174,41 +157,40 @@ def _extract_dates(clean: str, assessment_date: Optional[date]) -> tuple[Optiona
     return start, end
 
 
+def _duration_tokens(clean: str) -> list[re.Match]:
+    clean = _STATUS_RE.sub(" ", without_birth_dates(clean))
+    return list(_DURATION_TOKEN_RE.finditer(relevant_duration_text(_FULL_DATE_RE.sub(" ", clean))))
+
+
 def _has_separate_durations(clean: str) -> bool:
-    scrubbed = relevant_duration_text(_FULL_DATE_RE.sub(" ", clean))
-    return len(re.findall(r"(?:\d+\s*(?:개월|일|주|달|년)\s*)+", scrubbed)) > 1
+    tokens = _duration_tokens(clean)
+    return len(tokens) > 1 and _duration_total(tokens) is None
+
+
+def _duration_total(tokens: list[re.Match]) -> Optional[int]:
+    multipliers = {"일": 1, "주": 7, "개월": 30, "달": 30, "년": 365}
+    total = 0
+    previous = None
+    for match in tokens:
+        amount, unit = int(match[1]), multipliers[match[2]]
+        if not amount or (unit == 365 and amount > 100):
+            return None
+        if previous and (unit >= multipliers[previous[2]] or match.string[previous.end():match.start()].strip()):
+            return None
+        total += amount * unit
+        previous = match
+    return total if 0 < total <= 36500 else None
 
 
 def _extract_duration_days(clean: str) -> Optional[int]:
-    clean = _STATUS_RE.sub(" ", clean)
-    scrubbed = relevant_duration_text(_FULL_DATE_RE.sub(" ", clean))
-    if _has_separate_durations(clean):
-        return None
-
-    total = 0
-    matched = False
-    multipliers = {"일": 1, "주": 7, "개월": 30, "달": 30, "년": 365}
-    for match in _DURATION_TOKEN_RE.finditer(scrubbed):
-        amount = int(match.group(1))
-        unit = match.group(2)
-        if unit == "년" and amount > 100:
-            continue
-        total += amount * multipliers[unit]
-        matched = True
-    if matched:
-        return total
-
-    for pattern, days in _WORD_DURATIONS:
-        if pattern.search(scrubbed):
-            return days
-    return None
+    return _duration_total(_duration_tokens(clean))
 
 
 def _classify_violation(clean: str, status: Optional[str], include_overstay: bool = True) -> tuple[Optional[str], list[str], bool, bool]:
     clean = factual_text(clean)
     unauthorized = bool(
         re.search(
-            r"허가(?:를)?\s*(?:안\s*받|받지\s*않|없이|없|미취득|미허가)"
+            r"허가(?:를)?\s*(?:(?:안|못)\s*받|받지\s*(?:않|못)|없이|없|미취득|미허가)"
             r"|무허가|불법\s*(?:취업|근무|알바)"
             r"|시간제\s*취업(?:허가)?\s*(?:안\s*받|미허가|없이)"
             r"|(?:신고|등록)(?:를|도)?\s*(?:안\s*했|하지\s*않았|못\s*했)"
@@ -220,7 +202,7 @@ def _classify_violation(clean: str, status: Optional[str], include_overstay: boo
     )
     work = bool(
         re.search(
-            r"일했|일함|일한|일하고|일하다|근무|아르바이트|알바|취업|고용|돈\s*벌|"
+            r"일했|일함|일한|일하고|일하다|근무|아르바이트|알바|파트타임|취업|고용|돈\s*벌|"
             r"사업장|근무처|음식점|공장|건설|회사|업체",
             clean,
             re.I,
@@ -412,26 +394,14 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
     facts = factual_text(clean)
     status = _extract_status(facts)
     duration_days = _extract_duration_days(facts)
-    start, end = _extract_dates(clean, assessment_date)
+    start, end = _extract_dates(without_birth_dates(clean), assessment_date)
     if start and end and end >= start:
         duration_days = (end - start).days + 1
 
     violation_code, violation_candidates, unauthorized, work = _classify_violation(clean, status)
     workplace_change = bool(_WORKPLACE_CHANGE_RE.search(clean))
 
-    prior = None
-    if re.search(
-        r"처음(?:이고|입니다|이에요|이예요)|이번이\s*처음|초범|첫\s*(?:위반|적발)|전력\s*(?:없|0)|위반\s*이력\s*없|"
-        r"걸린\s*적(?:은|이)?\s*없|처벌\s*받은\s*적\s*없",
-        clean,
-        re.I,
-    ):
-        prior = 0
-    else:
-        prior_match = re.search(r"(?:과거|이전|전력|위반\s*이력).*?(\d+)\s*회", clean, re.I)
-        if prior_match:
-            prior = int(prior_match.group(1))
-
+    prior = prior_count(clean)
     voluntary = event_value(clean, r"자진\s*(?:신고|출석|출국|방문)|스스로\s*(?:신고|출석|방문)|(?:바로|즉시)\s*(?:출입국|관서).{0,20}(?:방문|찾아)")
     investigation = event_value(clean, r"(?:사범)?조사|적발|단속|걸렸|출입국.{0,12}(?:연락|통보)")
     false_representation = event_value(clean, r"허위|위조|거짓")
@@ -672,7 +642,7 @@ async def extract_structured_case(
         return fallback
 
     try:
-        response = provider(build_extraction_prompt(text, assessment_date=assessment_date))
+        response = provider(build_extraction_prompt(without_birth_dates(text), assessment_date=assessment_date))
         if inspect.isawaitable(response):
             response = await response
         extracted = _parse_ai_case(response)
