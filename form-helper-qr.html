@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Visable · 통합신청서 테스트 QR</title>
+<style>
+body{margin:0;background:#faf9f4;color:#123f35;font:1.05rem/1.65 system-ui,sans-serif;text-align:center;word-break:keep-all}
+main{margin:5vh auto;padding:1rem;max-width:32rem}
+h1{font-size:clamp(1.6rem,6vw,2.4rem);margin:.4rem 0 0;letter-spacing:-.04em}
+p{margin:.6rem auto 1.4rem}
+small,a{display:block;color:inherit;overflow-wrap:anywhere}
+svg{display:block;width:min(100%,330px);margin:auto}
+footer{border-top:1px solid #c0cec8;margin:2rem auto;padding:1rem;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<strong>Visable / 테스트 전용 · TEST ONLY</strong>
+<h1>통합신청서 작성하기</h1>
+<p lang="en">Scan to open the application form</p>
+<div id="code" role="img" aria-label="통합신청서로 이동하는 QR 코드"></div>
+<a id="link" href="form-helper.html?form=F01">통합신청서 열기</a>
+<footer>가상 정보만 사용하세요. 실제 등록증은 촬영하지 마세요.<br>PDF 작성용이며 민원 접수나 팩스 전송은 지원하지 않습니다.
+<p lang="en">Use fictional details only. Do not scan a real ID. PDF preparation only. No submission or fax.</p></footer>
+</main>
+<script src="agency-directory/vendor/qrcode.js"></script>
+<script>
+const link=document.getElementById('link');
+if (location.protocol==='https:') {
+  const target=new URL('/form-helper.html?form=F01',location.origin).href;
+  link.href=target;
+  link.textContent=target;
+  const qr=qrcode(0,'M');
+  qr.addData(target);
+  qr.make();
+  document.getElementById('code').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true});
+}
+</script>
+</body>
+</html>
