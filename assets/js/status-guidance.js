@@ -956,6 +956,9 @@
     else if (procLabel) text = tr(lang, 'understoodProcOnly', { procedure: procLabel });
     else text = tr(lang, 'noStatus');
     var name = status ? (lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) : '';
+    // The resolved answer already prints the full identity. Keep the editable
+    // search strip compact, without hiding the name while a choice is pending.
+    if (definitive && model.kind === 'resolved' && status === (model.step.displayCode || model.target)) name = '';
     var office = model.localPractice && model.localPractice.office;
     var officeHtml = office ? ' <span class="sg-interp-office">· ' + esc(tr(lang, 'understoodOffice', { office: lang === 'en' ? office.name_en : office.name_ko })) + '</span>' : '';
     if (definitive && (status || procLabel)) {
@@ -994,9 +997,10 @@
     }
     if (!list.length) return '';
     var answerLabel = model.subtypeSuggested ? (lang === 'ko' ? '검색어에서 찾은 후보' : 'Possible match from your search') : tr(lang, 'answered');
-    return '<div class="sg-answered"><span class="sg-answered-label">' + esc(answerLabel) + '</span>' + list.map(function (a) {
-      return '<span class="sg-answered-item">' + esc(LL(lang, a.option)) + ' <button type="button" class="sg-link" data-sg-action="reopen" data-sg-dim="' + esc(a.dimension.id) + '">' + esc(tr(lang, 'change')) + '</button></span>';
-    }).join('') + '</div>';
+    return '<div class="sg-answered"><p class="sg-answered-label">' + esc(answerLabel) + '</p><ul class="sg-answered-list">' + list.map(function (a) {
+      var value = LL(lang, a.option);
+      return '<li class="sg-answered-item"><span class="sg-answered-value">' + esc(value) + '</span><button type="button" class="sg-link" data-sg-action="reopen" data-sg-dim="' + esc(a.dimension.id) + '" aria-label="' + esc(tr(lang, 'change') + ': ' + value) + '">' + esc(tr(lang, 'change')) + '</button></li>';
+    }).join('') + '</ul></div>';
   }
 
   function renderQuestion(step, model, state) {
@@ -1526,7 +1530,7 @@
     var mk = matchKind(state, model);
     var definitive = !model.subtypeSuggested && !model.statusInferred && (step.exact || step.confidence === 'HIGH' || mk === 'EXACT_CODE' || mk === 'CONFIRMED');
     var lead = step.inherited ? tr(lang, 'inherited', { parent: ruleCode }) : (definitive ? tr(lang, 'exact', { target: targetCode }) : tr(lang, 'closest', { target: targetCode }));
-    var html = '<section class="sg-answer" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) +
+    var html = '<section class="sg-answer" aria-labelledby="sgAnswerTitle">' +
       '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(targetCode) + '</span>' + (targetName ? ' <span class="sg-name">' + esc(targetName) + '</span>' : '') + (e && e.scenario && e.source ? ' <span class="sg-scenario">' + esc(e.source.section.split(' — ').pop().replace(/^[가-하]\.\s*/, '')) + '</span>' : '') + '</h2>' +
       '<p class="sg-lead">' + esc(lead) + '</p>' + renderLifecycle(model);
     if (model.subtypeSuggested) html += '<p class="sg-warn">' + esc(lang === 'ko' ?
@@ -1536,6 +1540,7 @@
       var key = model.state === 'NOT_APPLICABLE' ? 'notApplicable' : model.state === 'GENERALLY_NOT_PERMITTED' ? 'notPermitted' : model.state === 'EXCEPTION_ONLY' ? 'exceptionOnly' : model.state === 'CONDITIONAL' ? 'conditional' : null;
       if (key) html += '<p class="sg-warn">' + stateBadge(lang, model.state) + ' ' + esc(tr(lang, key, { status: targetCode })) + '</p>';
     }
+    html += renderAnswered(model, step, lang);
     if (e) html += '<p class="sg-summary">' + esc(canonicalStaySummary(L(lang, e, 'summary'), model)) + '</p>';
     html += renderFacts(model) + answerActions(model);
     html += '</section>' + detailSections(model, step, bundle, state);
@@ -1556,7 +1561,7 @@
 
   function renderUnresolved(model, step, bundle, state) {
     var lang = model.lang;
-    var html = '<section class="sg-answer sg-unresolved" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) + '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(tr(lang, 'unresolvedTitle')) + '</h2><p class="sg-lead">' + esc(tr(lang, 'unresolvedBody')) + '</p>' + renderLifecycle(model);
+    var html = '<section class="sg-answer sg-unresolved" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1">' + esc(tr(lang, 'unresolvedTitle')) + '</h2><p class="sg-lead">' + esc(tr(lang, 'unresolvedBody')) + '</p>' + renderLifecycle(model) + renderAnswered(model, step, lang);
     if (step.reason === 'status') html += unknownHelp(model);
     html += '<h3>' + esc(tr(lang, 'candidates')) + '</h3><ul class="sg-candidates">' + (step.candidates || []).map(function (g) {
       var code = g.target ? g.target.split('~')[0] : ''; var info = bundle.codes[g.target] || bundle.codes[code] || {};
@@ -1571,9 +1576,10 @@
   function renderSourceOnly(model, step, bundle, state) {
     var lang = model.lang;
     var key = step.state === 'NOT_APPLICABLE' ? 'notApplicable' : step.state === 'GENERALLY_NOT_PERMITTED' ? 'notPermitted' : step.state === 'EXCEPTION_ONLY' ? 'exceptionOnly' : null;
-    var html = '<section class="sg-answer sg-source-only" aria-labelledby="sgAnswerTitle">' + renderAnswered(model, step, lang) + '<p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(model.status) + '</span>' + (model.statusName ? ' <span class="sg-name">' + esc(lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) + '</span>' : '') + '</h2>' + renderLifecycle(model);
+    var html = '<section class="sg-answer sg-source-only" aria-labelledby="sgAnswerTitle"><p class="sg-kicker">' + esc(model.procedureLabel) + '</p><h2 id="sgAnswerTitle" class="sg-answer-title" tabindex="-1"><span class="sg-code">' + esc(model.status) + '</span>' + (model.statusName ? ' <span class="sg-name">' + esc(lang === 'en' ? (model.statusNameEn || model.statusName) : model.statusName) + '</span>' : '') + '</h2>' + renderLifecycle(model);
     if (key) html += '<p class="sg-warn">' + stateBadge(lang, step.state) + ' ' + esc(tr(lang, key, { status: model.status })) + '</p>';
     else html += '<p class="sg-lead">' + stateBadge(lang, step.state || 'SOURCE_ONLY') + ' ' + esc(tr(lang, 'sourceOnlyTitle')) + '</p><p class="sg-source-body">' + esc(tr(lang, 'sourceOnlyBody')) + '</p>';
+    html += renderAnswered(model, step, lang);
     // The source page is the answer here: it is the one immediate action in the first screen.
     var srcBtn = sourceButton(model, 'sg-btn sg-btn-primary sg-btn-source');
     if (srcBtn) html += '<div class="sg-answer-actions">' + srcBtn + '</div>';

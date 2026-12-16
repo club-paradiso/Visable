@@ -50,10 +50,31 @@ body[data-theme="dark"] .sg-state-exception_only, body[data-theme="dark"] .sg-st
 .sg-option .sg-state { margin-left: 6px; }
 .sg-option-unsure { width: auto; border-style: dashed; color: var(--cs-muted); }
 .sg-question-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
-.sg-answered { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; color: var(--cs-muted); margin-bottom: 12px; }
-.sg-answered-label { font-weight: 700; }
-.sg-answered-item { display: inline-flex; align-items: center; gap: 4px; color: var(--cs-ink); }
-.sg-answered-item .sg-link { min-height: 44px; min-width: 44px; justify-content: center; padding: 0; font-size: 13px; white-space: nowrap; }
+.sg-answered {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--cs-line);
+  border-radius: 8px;
+  background: var(--cs-row);
+  color: var(--cs-muted);
+  font-size: 14px;
+}
+.sg-answered-label { font-weight: 650; }
+.sg-answered-list { display: grid; }
+.sg-answered-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--cs-ink);
+  line-height: 1.45;
+}
+.sg-answered-item + .sg-answered-item { border-top: 1px solid var(--cs-line); }
+.sg-answered-value { min-width: 0; overflow-wrap: anywhere; }
+.sg-answered-item .sg-link { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 4px; font-size: 14px; white-space: nowrap; }
 
 /* 3 · answer */
 .sg-answer { margin-top: 26px; }
@@ -475,3 +496,20 @@ html[dir="rtl"] .sg:not([dir="ltr"]) .sg-action::after { content: '‹'; }
 .sg-scope-help .sg-btn{display:flex;align-items:center;justify-content:center;inline-size:fit-content;max-width:100%;white-space:normal;block-size:auto;min-height:44px;text-align:center;text-decoration:none;margin-block:.5rem}
 .sg-code-form:has([role=alert]){flex-wrap:wrap}
 .sg-code-form [role=alert]{flex:1 0 100%;font-size:1rem;margin:0}
+
+/* Search result readability: keep editing controls in a fixed logical column,
+   and wrap long codes/translations without separating them from their action. */
+.sg-interp { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.sg-interp-text { min-width: 0; overflow-wrap: anywhere; }
+.sg .sg-answer-title { overflow-wrap: anywhere; }
+.sg .sg-answer .sg-name { font-weight: 650; color: var(--cs-ink); }
+.sg .sg-answer .sg-scenario { line-height: 1.45; font-size: 15px; overflow-wrap: anywhere; }
+.sg .sg-answer .sg-lead { margin-top: 6px; font-size: 14px; }
+.sg .sg-answer .sg-summary { margin-top: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.sg .sg-facts dd { overflow-wrap: anywhere; }
+.sg .sg-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+@media (max-width: 680px) {
+  .sg .sg-facts { grid-template-columns: 1fr; }
+  .sg .sg-answer-title { font-size: 22px; line-height: 1.3; }
+  .sg .sg-answer .sg-summary { font-size: 16px; }
+}
