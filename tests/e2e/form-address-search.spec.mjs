@@ -80,7 +80,7 @@ test.describe('Form Helper — Road-name address search', () => {
 
     await expect.poll(() => page.evaluate(() =>
       VisableFormHelper.state.ops
-        .filter((o) => o.field === 'korean_address')
+        .filter((o) => o.key === 'addr_korea')
         .map((o) => o.text)
         .join('')
     )).toContain('제주특별자치도 제주시 문연로 6, 201호 (연동)');
