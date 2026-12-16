@@ -212,3 +212,64 @@ test.describe('density and locales', () => {
     await expect(sg.locator('#sgEditor')).toBeVisible();
   });
 });
+
+test.describe('F-1-5 result presentation regression', () => {
+  test('selected conditions stay editable below the title; theme and layout follow the page', async ({ page }) => {
+    await boot(page);
+    const sg = await search(page, 'F-1-5 연장');
+    await sg.locator('[data-sg-dim="f15_phase"][data-sg-value="subsequent"]').click();
+    await sg.locator('[data-sg-dim="f15_purpose"][data-sg-value="childcare"]').click();
+    await expect(sg).toHaveAttribute('data-sg-kind', 'resolved');
+    await expect(sg.locator('.sg-interp-name')).toHaveCount(0);
+    await expect(sg.locator('#sgAnswerTitle')).toContainText('F-1-5');
+    await expect(sg.locator('.sg-answered-item')).toHaveCount(2);
+    await expect(sg.locator('.cs-start-prep')).toHaveAttribute('href', /procedure=extension.*current=F-1-5/);
+    await expect(sg.locator('.sg-facts')).toContainText('13세');
+    await expect(sg.locator('.sg-evidence')).toBeVisible();
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => {
+        document.documentElement.dataset.vt = 'default';
+        document.documentElement.dataset.theme = theme;
+        document.body.dataset.theme = theme;
+      }, theme);
+      await expect(async () => {
+        const metrics = await sg.evaluate(host => {
+          const el = s => host.querySelector(s);
+          const pos = s => el(s).getBoundingClientRect();
+          const color = s => getComputedStyle(el(s)).color;
+          const bg = s => getComputedStyle(el(s)).backgroundColor;
+          const rgb = s => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+          const lum = s => rgb(s).map(c => c / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + c * [.2126,.7152,.0722][i], 0);
+          const contrast = (fg, background) => (Math.max(lum(fg), lum(background)) + .05) / (Math.min(lum(fg), lum(background)) + .05);
+          return {
+            surface: bg('.sg-answer'),
+            answerTitle: contrast(color('#sgAnswerTitle'), bg('.sg-answer')),
+            summary: contrast(color('.sg-summary'), bg('.sg-answer')),
+            answerValue: contrast(color('.sg-answered-value'), bg('.sg-answered')),
+            answerEdit: contrast(color('.sg-answered .sg-link'), bg('.sg-answered')),
+            cta: contrast(color('.cs-start-prep strong'), bg('.cs-start-prep')),
+            order: [pos('#sgAnswerTitle').bottom, pos('.sg-answered').top, pos('.sg-answered').bottom, pos('.sg-summary').top, pos('.sg-facts').bottom, pos('.cs-start-prep').top],
+            touch: Array.from(host.querySelectorAll('.sg-answered .sg-link'), e => ({ width: e.offsetWidth, height: e.offsetHeight })),
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        expect(metrics.surface).toBe(theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(23, 27, 35)');
+        for (const ratio of [metrics.answerTitle, metrics.summary, metrics.answerValue, metrics.answerEdit, metrics.cta]) expect(ratio).toBeGreaterThanOrEqual(4.5);
+        for (let i = 1; i < metrics.order.length; i++) expect(metrics.order[i]).toBeGreaterThanOrEqual(metrics.order[i - 1] - 1);
+        for (const target of metrics.touch) { expect(target.width).toBeGreaterThanOrEqual(44); expect(target.height).toBeGreaterThanOrEqual(44); }
+        expect(metrics.overflow).toBeLessThanOrEqual(1);
+      }).toPass({ timeout: 10000 });
+    }
+    await sg.locator('[data-sg-action="reopen"][data-sg-dim="f15_purpose"]').click();
+    await expect(sg.locator('.sg-question[data-sg-dim="f15_purpose"]')).toBeVisible();
+    await sg.locator('[data-sg-dim="f15_purpose"][data-sg-value="childcare"]').click();
+    await expect(sg).toHaveAttribute('data-sg-kind', 'resolved');
+    // Keep the selected answers and result structure when the interface switches language.
+    await page.locator('#hero .cs-lang-searched').click();
+    await page.locator('#csLangDialog [data-action="apply-language"][data-lang="en"]').click();
+    await expect(sg.locator('.sg-answered-label')).toHaveText('What you told us');
+    await expect(sg.locator('.sg-answered-item')).toHaveCount(2);
+    await expect(sg.locator('.sg-answer-title')).toContainText('F-1-5');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  });
+});

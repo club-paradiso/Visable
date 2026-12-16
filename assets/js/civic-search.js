@@ -521,9 +521,10 @@
     link.lang = currentLangCode();
     link.dir = link.lang === 'ar' ? 'rtl' : 'ltr';
     link.href = 'prepare.html?' + url.toString();
-    link.innerHTML = '<span>' + esc(t('prepTitle')) + '</span><strong>' + esc(t('prepAction')) + '</strong>' + icon('chevron-right');
-    var summary = host.querySelector('.sg-summary');
-    if (summary) summary.after(link); else host.appendChild(link);
+    link.innerHTML = '<strong>' + esc(t('prepAction')) + '</strong><span class="cs-prep-chevron" aria-hidden="true"></span>';
+    // Keep the stay-period/timing facts together with the summary, then actions.
+    var actions = host.querySelector('.sg-answer-actions');
+    if (actions) actions.before(link); else host.appendChild(link);
     bindReading(host, link);
   }
   function openPreparationTool() {

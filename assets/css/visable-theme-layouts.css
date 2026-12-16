@@ -9,7 +9,7 @@
    visable-theme-skins.css; this file decides where things sit.
 
      Visable · Period  home: search and preparation in parallel, then tool list
-                        result: dark answer band, reading column + side column
+                        result: theme-matched answer, reading column + side column
      A · Stamp         home: booklet cover with the two manual dates as round
                         stamps beside the headline, tools as a table of
                         contents (p.01 …) on a booklet page
@@ -58,9 +58,9 @@
 :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body { flex: 1; }
 :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body small { font-size: 15px; }
 :root[data-vt="default"] #civicLanding .cs-hero h1 em { color: var(--vs-ac-text); padding: 0; background: none; }
-:root[data-vt="default"] #statusGuidance .sg-answer a.cs-start-prep { background: #CDD4FF; color: #161F49; border: 0; }
-:root[data-vt="default"] #statusGuidance .cs-read-summary { color: #CDD4FF; }
-:root[data-vt="default"] #statusGuidance .sg-answer .cs-start-prep:focus-visible { outline-color: #CDD4FF; }
+:root[data-vt="default"] #statusGuidance .sg-answer a.cs-start-prep { background: var(--vs-ac); color: var(--vs-ac-ink); border: 1px solid var(--vs-ac); }
+:root[data-vt="default"] #statusGuidance .cs-read-summary { color: var(--vs-ac-text); }
+:root[data-vt="default"] #statusGuidance .sg-answer .cs-start-prep:focus-visible { outline-color: var(--vs-ac); }
 @media (min-width: 920px) {
   :root[data-vt="default"] #civicLanding .cs-home .cs-hero { width: 100%; padding-block: 72px 44px; }
   :root[data-vt="default"] #civicLanding .cs-hero > p { margin-bottom: 18px; }
@@ -75,20 +75,20 @@
   }
   :root[data-vt="default"] #civicLanding .cs-tools-core .cs-tool-body small { margin: 0; }
 }
-/* result: dark answer band, then column + side */
-:root[data-vt="default"] #statusGuidance .sg-answer { background: #0F1218; color: #F2F1EC; border-radius: 24px; padding: 28px 24px; }
-:root[data-vt="default"] body[data-theme="dark"] #statusGuidance .sg-answer { background: #161A21; border: 1px solid #272C37; }
-:root[data-vt="default"] #statusGuidance .sg-answer :is(.sg-answer-title, .sg-summary, .sg-facts dd) { color: #F2F1EC; }
-:root[data-vt="default"] #statusGuidance .sg-answer :is(.sg-lead, .sg-name, .sg-facts dt, .sg-muted) { color: #C3C6CE; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-kicker { color: #9BA3E8; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-code { color: #9BA3E8; font-family: var(--vs-mono); font-weight: 600; letter-spacing: -.05em; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-facts { border-color: rgba(242,241,236,.16); }
-:root[data-vt="default"] #statusGuidance .sg-answer a:not(.sg-btn, .cs-start-prep) { color: #C3C8F2; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-btn-primary:not(#vt-a) { background: #9BA3E8; color: #0F1218; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-btn:not(.sg-btn-primary):not(#vt-a) { background: transparent; color: #F2F1EC; border: 1px solid rgba(242,241,236,.4); }
+/* Result guidance follows the same light/dark palette as the surrounding
+   search page. Avoid a separate forced-dark region with conflicting tokens. */
+:root[data-vt="default"] #statusGuidance .sg-answer {
+  background: var(--vs-surface);
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-line);
+  border-radius: 14px;
+  padding: clamp(16px, 3vw, 28px);
+}
+:root[data-vt="default"] #statusGuidance .sg-answer .sg-code { color: var(--vs-ac-text); font-weight: 750; letter-spacing: -.02em; }
+:root[data-vt="default"] #statusGuidance .sg-answer .sg-btn-primary:not(#vt-a) { background: var(--vs-ac); color: var(--vs-ac-ink); border-color: var(--vs-ac); }
+:root[data-vt="default"] #statusGuidance .sg-answer .sg-btn:not(.sg-btn-primary):not(#vt-a) { background: transparent; color: var(--vs-ac-text); border: 1px solid var(--vs-line2); }
 @media (min-width: 1024px) {
-  :root[data-vt="default"] #statusGuidance .sg-answer { padding: 40px 44px; }
-  :root[data-vt="default"] #statusGuidance .sg-answer .sg-answer-title { font-size: clamp(32px, 3.6vw, 48px); }
+  :root[data-vt="default"] #statusGuidance .sg-answer .sg-answer-title { font-size: clamp(28px, 3vw, 36px); }
 }
 
 /* ======================================================================= */
@@ -293,12 +293,6 @@ body.civic-refresh.searched #hero .logo-area .brand-wordmark-img:not(#vt-a) { ma
 /* results logo: the same theme-blue wordmark the home page shows (light only;
    dark keeps its own white mark) */
 :root[data-vt] body.civic-refresh.searched:not([data-theme="dark"]) #hero .brand-wordmark-img:not(#vt-a) { content: url("../brand/logos/visable-wordmark-blue.svg"); filter: none; }
-
-/* Visable (default) result: the dark answer card painted the "확인한 내용" answers
-   in the same ink as the card (contrast 1.0) and greyed the scenario line */
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-answered-item { color: #F2F1EC; }
-:root[data-vt="default"] #statusGuidance .sg-answer :is(.sg-answered-label, .sg-scenario) { color: #C3C6CE; }
-:root[data-vt="default"] #statusGuidance .sg-answer .sg-link { color: #C3C8F2; }
 
 /* side column starts level with the main column */
 @media (min-width: 1024px) {
