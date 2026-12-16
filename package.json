@@ -54,6 +54,7 @@
     "test:preparation": "node scripts/check_preparation.mjs && node scripts/check_search_context.mjs && node scripts/check_preparation_evidence.mjs && python3 scripts/preparation_evidence.py && python3 -m unittest scripts.tests.test_preparation_evidence",
     "test:source-registry": "node scripts/check_source_registry.mjs"
   },
+  "dependencies": { "popbill": "1.64.2", "pdf-lib": "1.17.1" },
   "devDependencies": {
     "@playwright/test": "^1.61.0",
     "jsqr": "1.4.0",
