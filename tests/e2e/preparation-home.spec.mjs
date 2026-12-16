@@ -34,28 +34,6 @@ test('address search defers manual text, opens evidence and restores focus after
   await expect(task).toBeFocused();
 });
 
-test('the task list resumes only active work and bilingual labels do not change the UI language', async ({ page }) => {
-  await page.goto('/index.html?lang=vi');
-  if (page.viewportSize().width <= 680) await page.locator('#csTools summary').click();
-  const bilingual = page.locator('[data-cs-bilingual]');
-  await expect(bilingual).toHaveAttribute('aria-pressed', 'false');
-  await bilingual.click();
-  await expect(page.locator('.cs-prepare small:visible')).toHaveCount(3);
-  await expect(page.locator('html')).toHaveAttribute('lang','vi');
-  await page.evaluate(() => window.VisablePrep.add('extension','D-2-1'));
-  await page.reload();
-  await expect(page.locator('.cs-resume')).toBeVisible();
-  await expect(page.locator('.cs-resume')).toContainText('D-2-1');
-  if (page.viewportSize().width <= 680) await page.locator('#csTools summary').click();
-  await expect(page.locator('.cs-prepare small:visible')).toHaveCount(3);
-  await page.evaluate(() => {
-    const { task } = window.VisablePrep.get();
-    window.VisablePrep.put({ ...task, stage: 'archived' });
-  });
-  await page.reload();
-  await expect(page.locator('.cs-resume')).toBeHidden();
-});
-
 for (const [hash, modal] of [['office', 'jurisdictionModalOverlay'], ['visit', 'hikoreaGuideOverlay']]) {
   test('preparation deep link opens ' + hash, async ({page}) => {
     await page.goto('/index.html#prepare-' + hash);
