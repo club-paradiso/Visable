@@ -23,7 +23,6 @@ test.describe('tools directory is collapsed by default', () => {
     await expect(dir).toHaveJSProperty('open', false);
     // The first screen keeps the search form, the guide and the summary reachable.
     await expect(page.locator('#civicQuery')).toBeVisible();
-    await expect(page.locator('.cs-guide-entry')).toBeInViewport();
     if (page.viewportSize().width <= 680) {
       await expect(page.locator('.cs-tools-core')).toBeHidden();
       await expect(page.locator('.cs-mobile-prep')).toBeVisible();

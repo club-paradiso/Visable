@@ -1,7 +1,11 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
+const intake = window.VisableIntake;
 let structuredCase = null;
+let needsStayCheck = false;
+let originalMixed = false;
+let needsWorkCheck = false;
 let currentStep = 1;
 let analysisSequence = 0;
 let sessionNarrative = '';
@@ -176,7 +180,7 @@ function removeUnknownFacts(caseData, labels) {
 }
 
 function deriveViolationAfterStatus(caseData) {
-  if (caseData.violationCode) return;
+  if (caseData.violationCode || caseData.violationCandidates?.includes('OVERSTAY_ART25')) return;
   const status = String(caseData.statusOfStay || '').toUpperCase();
   const candidates = new Set(caseData.violationCandidates || []);
   if (/^D-(?:2|4)(?:-|$)/.test(status) && candidates.has('STATUS_OUTSIDE_ACTIVITY_ART20')) {
@@ -281,11 +285,21 @@ function renderConfirmationNotes(caseData) {
 }
 
 function clarificationFor(caseData) {
-  if (!caseData.statusOfStay && !skippedClarifications.has('statusOfStay')) {
+  if (needsStayCheck) return {
+    kind:'stayCheck',type:'choice',question:'등록증이나 입국 기록에 적힌 체류기간이 실제로 지났나요?',
+    options:[{value:'yes',label:'네, 연장허가 없이 체류기간을 넘겼어요'},
+             {value:'edit',label:'사증 유효기간만 지났거나 연장을 신청했어요'}]
+  };
+  if (needsWorkCheck) return {
+    kind:'workCheck',type:'choice',question:'해당 일을 시작하기 전에 필요한 허가를 받았나요?',
+    options:[{value:'no',label:'허가를 받지 않고 일했어요'},
+             {value:'edit',label:'허가를 받았거나 아직 일하지 않았어요'}]
+  };
+  if (caseData.violationCode!=='OVERSTAY_ART25' && !caseData.statusOfStay && !skippedClarifications.has('statusOfStay')) {
     return {
       kind: 'statusOfStay',
       type: 'text',
-      question: '위반 당시 체류자격이 무엇인가요?',
+      question: '그때 어떤 자격으로 체류하고 있었나요?',
       hint: '예: D-2, E-7-4, F-2',
       // Common codes only as shortcuts; the user still picks, nothing is inferred.
       quickPicks: [
@@ -435,9 +449,9 @@ function clarificationFor(caseData) {
   if (caseData.durationDays == null && !skippedClarifications.has('durationDays')) {
     return {
       kind: 'durationDays',
-      type: 'number',
+      type: 'text',
       question: '그 상황은 대략 며칠 동안 이어졌나요?',
-      hint: '예: 21',
+      hint: '예: 14일, 이틀, 3주',
     };
   }
 
@@ -471,6 +485,13 @@ function renderClarification(caseData) {
     applyClarification(question.kind, button.dataset.clarifyValue || '');
   }));
   $$('[data-clarify-skip]', answers).forEach((button) => button.addEventListener('click', () => {
+    if (['stayCheck','workCheck'].includes(question.kind)) {
+      $('#review-hint').hidden=false;
+      $('#review-hint').textContent=question.kind==='stayCheck'
+        ?'체류기간 만료일과 연장 신청 결과를 1345 또는 관할 관서에 확인해 주세요. 확인 전에는 금액을 계산하지 않아요.'
+        :'허가서에서 허용된 업무와 근무처를 확인해 주세요. 허가 여부를 모르는 상태에서는 금액을 계산하지 않아요.';
+      return;
+    }
     skippedClarifications.add(button.dataset.clarifySkip || question.kind);
     setError($('#confirm-error'));
     renderConfirmation(structuredCase);
@@ -495,9 +516,25 @@ function applyClarification(kind, rawValue) {
   const value = String(rawValue || '').trim();
   setError($('#confirm-error'));
 
-  if (kind === 'statusOfStay') {
+  if(kind==='stayCheck'||kind==='workCheck'){
+    if(value==='edit'){
+      restoreNarrativeForEditing();
+      showStep(1);
+      setError($('#input-error'),kind==='stayCheck'?'체류기간과 사증 유효기간은 달라요. 연장 신청 결과나 실제 체류기간을 확인해 주세요.':'허가받은 범위에서 일했다면 무허가로 계산하지 않아요. 다른 근무처나 허가 범위 밖에서 한 일만 적어 주세요.');
+      return;
+    }
+    if(kind==='stayCheck')needsStayCheck=false;
+    else {
+      needsWorkCheck=false;
+      structuredCase.authorizationObtained=false;
+      structuredCase.violationCandidates=['STATUS_OUTSIDE_ACTIVITY_ART20','UNAUTHORIZED_STAY_OR_WORK_ART18_1','UNAUTHORIZED_EMPLOYMENT_ART18_2','UNAUTHORIZED_WORKPLACE_CHANGE_ART21_1'];
+      deriveViolationAfterStatus(structuredCase);
+    }
+  } else if (kind === 'statusOfStay') {
     if (!value) return setError($('#confirm-error'), '체류자격을 입력하거나 잘 모르겠어요를 선택해 주세요.');
-    structuredCase.statusOfStay = normalizeStatus(value);
+    const status=normalizeStatus(intake.read(value).text || '');
+    if(!/^[A-HM]-[1-9]\d?(?:-\d{1,2})?$/.test(status))return setError($('#confirm-error'),'목록에서 선택하거나 D-2처럼 입력해 주세요. 모르면 잘 모르겠어요를 누르세요.');
+    structuredCase.statusOfStay = status;
     removeUnknownFacts(structuredCase, ['체류자격']);
     deriveViolationAfterStatus(structuredCase);
   } else if (kind === 'workplaceRegime') {
@@ -530,12 +567,15 @@ function applyClarification(kind, rawValue) {
     // second authorization fact from the same answer would double-count
     // one statement as two independent facts.
   } else if (kind === 'durationDays') {
-    const days = Number(value);
-    if (!Number.isInteger(days) || days < 0 || days > 36500) return setError($('#confirm-error'), '기간을 일수로 입력해 주세요.');
+    const days = intake.period(value);
+    if(!days)return setError($('#confirm-error'),'1일 이상으로 입력해 주세요. 예를 들어 14일, 이틀, 3주라고 적으면 돼요.');
     structuredCase.durationDays = days;
     removeUnknownFacts(structuredCase, ['위반기간', '위반 시작일']);
   } else if (kind === 'violationCode') {
     if (!violationLabels[value]) return setError($('#confirm-error'), '실제 상황과 가장 가까운 항목을 선택해 주세요.');
+    if(originalMixed && value==='OVERSTAY_ART25') {
+      for(const k of ['activity','workplaceType','authorizationObtained','workplaceChangeAuthorized','occupationCode','workplaceChangeType','procedureStatus'])delete structuredCase[k];
+    }
     structuredCase.violationCode = value;
     structuredCase.violationCandidates = [value];
     if (value === 'STATUS_OUTSIDE_ACTIVITY_ART20' || value === 'UNAUTHORIZED_STAY_OR_WORK_ART18_1') {
@@ -606,7 +646,17 @@ function renderAccuracyCard(caseData) {
 }
 
 function renderConfirmation(caseData) {
-  $('#confirmation-summary').textContent = deterministicSummary(caseData);
+  const hint=$('#review-hint');
+  const notes=[];
+  if(originalMixed)notes.push('체류와 취업은 따로 계산해요. 한 가지 상황만 고르고 해당 기간만 입력하세요.');
+  if(caseData.violationStartDate && caseData.violationEndDate)notes.push('계산 기간 '+caseData.violationStartDate+' ~ '+caseData.violationEndDate+' (양 끝 날짜 포함)');
+  if(needsStayCheck)notes.push('사증 유효기간과 허가된 체류기간은 다를 수 있어요.');
+  if(needsWorkCheck)notes.push('아직 무허가 활동으로 판단하지 않았어요.');
+  hint.textContent=notes.join(' ');
+  hint.hidden=!notes.length;
+  $('#confirmation-summary').textContent = needsStayCheck
+    ? '어떤 기간이 끝났는지 먼저 확인할게요. 아직 초과체류로 판단하지 않았어요.'
+    : deterministicSummary(caseData);
   renderFactList(caseData);
   renderConfirmationNotes(caseData);
   renderClarification(caseData);
@@ -615,7 +665,7 @@ function renderConfirmation(caseData) {
 
 function analysisFingerprint(caseData) {
   const keys = [
-    'statusOfStay', 'violationCode', 'durationDays', 'priorViolations',
+    'violationCandidates', 'statusOfStay', 'violationCode', 'durationDays', 'priorViolations',
     'authorizationObtained', 'workplaceChangeAuthorized', 'workplaceRegime', 'workplaceRegimeSource',
     'occupationCode', 'workplaceChangeType', 'previousEmploymentEndReason', 'employerConsent',
     'alienRegistered', 'registrationExceptionUsed', 'overseasOnlineSeller', 'meetsNewWorkplaceQualifications', 'actuallyStartedWork',
@@ -778,7 +828,7 @@ function wireNextStep() {
       const error = $('#date-range-error');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return setError(error, '시작한 날과 끝난 날을 모두 골라 주세요.');
       if (end < start) return setError(error, '끝난 날이 시작한 날보다 빠릅니다.');
-      if (end > localTodayIso()) return setError(error, '미래 날짜는 쓸 수 없어요.');
+      if (end > resolveAssessmentDate()) return setError(error, '분석 기준일 이후 날짜는 쓸 수 없어요.');
       setError(error);
       const next = { ...structuredCase, violationStartDate: start, violationEndDate: end };
       next.durationDays = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
@@ -925,6 +975,27 @@ function determinationCard(data) {
   </article>`;
 }
 
+function ruleExplanation(baseline) {
+  const lookup={
+    OVERSTAY_ART25:['25','고','체류기간 연장허가'],
+    STATUS_OUTSIDE_ACTIVITY_ART20:['20','어','체류자격 외 활동'],
+    UNAUTHORIZED_STAY_OR_WORK_ART18_1:['18','너','취업 자격 · 제1항'],
+    UNAUTHORIZED_EMPLOYMENT_ART18_2:['18','더','지정 근무처 · 제2항'],
+    UNAUTHORIZED_WORKPLACE_CHANGE_ART21_1:['21','저','근무처 변경·추가 허가']
+  };
+  const ref=lookup[baseline.violationCode],tier=baseline.durationTier;
+  if(!ref||baseline.status!=='AVAILABLE')return '';
+  const [article,row,label]=ref;
+  const period=m=>m%12===0?(m/12)+'년':m+'개월';
+  const range=tier?[tier.minimumMonths?period(tier.minimumMonths)+' 이상':'',tier.maximumMonths?period(tier.maximumMonths)+' 미만':''].filter(Boolean).join(' '):'';
+  return `<details class="rule-reason"><summary>이 금액이 나온 이유</summary>
+    <p>${escapeHtml(label)} · ${escapeHtml(baseline.durationDays)}일 ${range?'→ '+escapeHtml(range):''}</p>
+    <p><a href="https://www.law.go.kr/법령/출입국관리법/제${article}조" target="_blank" rel="noopener noreferrer">출입국관리법 제${article}조</a> ·
+    <a href="https://www.law.go.kr/법령/출입국관리법시행규칙/제86조" target="_blank" rel="noopener noreferrer">시행규칙 제86조</a> ·
+    <a href="https://www.law.go.kr/LSW/flDownload.do?flSeq=161129715" target="_blank" rel="noopener noreferrer">별표 7 제2호 ${row}목 (2026. 1. 23. 개정 PDF)</a></p>
+    <p>제86조 제2항에 따라 나이·환경, 동기·결과, 부담 능력과 위반 횟수 등에 따라 기준액의 절반 범위에서 조정할 수 있어요. 제3항에 따른 별도 승인 등 예외도 있어요. 형사 판결의 벌금은 범칙금 계산에 넣지 않아요.</p></details>`;
+}
+
 function renderResult(data) {
   $('#result-root').setAttribute('aria-busy', String(Boolean(data.analysisPending)));
   const baseline = data.legalBaseline || {};
@@ -995,7 +1066,8 @@ function renderResult(data) {
         <h3>법령 기준</h3>
         <p class="subtle">법령상 기준 범칙금</p>
         <p class="amount">${won(baseline.baselineAmountKrw)}</p>
-        <p>법정 조정 가능 범위: <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
+        ${ruleExplanation(baseline)}
+        <p>제86조 제2항 일반 조정 범위: <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
         ${baseline.violationLabel ? `<p class="subtle">적용 기준: ${escapeHtml(baseline.violationLabel)}</p>` : ''}
         <p><span class="tag">${escapeHtml(groundingLabel)}</span></p>
         ${(baseline.missingFacts || []).length && !datesRequested ? `<div class="baseline-boundary-note" role="status"><strong>추가 확인 필요</strong><ul>${baseline.missingFacts.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}
@@ -1157,6 +1229,8 @@ $('#case-form').addEventListener('submit', async (event) => {
   try {
     const text = $('#case-text').value.trim();
     if (!text) throw new Error('사례 설명을 입력해 주세요.');
+    const parsed=intake.read(text,resolveAssessmentDate());
+    if(parsed.block)throw new Error(parsed.block);
     sessionNarrative = text;
     sessionLocale = detectLocale(text);
     skippedClarifications.clear();
@@ -1166,6 +1240,16 @@ $('#case-form').addEventListener('submit', async (event) => {
       assessmentDate: resolveAssessmentDate(),
     }, { timeoutMs: 15000 });
     structuredCase = response.case;
+    const codes=structuredCase.violationCandidates||[];
+    originalMixed=codes.length>1 && codes.includes('OVERSTAY_ART25');
+    needsStayCheck=parsed.visaOnly && codes.includes('OVERSTAY_ART25');
+    needsWorkCheck=!codes.length && structuredCase.activity && structuredCase.authorizationObtained==null &&
+      /알바|일했|근무했|일함|아르바이트/.test(parsed.text) && !/사업장|근무처|옮|이직/.test(parsed.text);
+    if(originalMixed){
+      delete structuredCase.durationDays;
+      delete structuredCase.violationStartDate;
+      delete structuredCase.violationEndDate;
+    }
     $('#case-text').value = '';
     updateCount();
     renderConfirmation(structuredCase);
@@ -1234,16 +1318,32 @@ function updateCount() {
   const count = $('#case-count');
   if (!textarea || !count) return;
   count.textContent = `${textarea.value.length} / 3000`;
+  const hint=$('#intake-hint');
+  const input=intake.read(textarea.value,$('#assessment-date').value);
+  $('#employer-guide').hidden=!input.employer;
+  const cues=[];
+  if(input.text){
+    const status=input.text.match(/(?:^|[^a-z0-9])([A-HM]-?\d{1,2}(?:-\d{1,2})?)(?!\d)/i);
+    if(status)cues.push(normalizeStatus(status[1]));
+    if(/체류기간|만료|초과체류/.test(input.text))cues.push('체류기간 확인');
+    if(/알바|근무|일했|취업/.test(input.text))cues.push('취업 관련');
+    if(input.expiry)cues.push('만료 다음 날부터 '+input.expiry.start+' ~ '+input.expiry.end);
+  }
+  hint.textContent=input.block || (cues.length?'확인할 내용 · '+cues.join(' · '):'');
+  hint.hidden=!hint.textContent;
+  setError($('#input-error'));
 }
 
 $('#case-text').addEventListener('input', () => {
   $$('[data-example]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
   updateCount();
 });
-$('#assessment-date-today').addEventListener('click', () => setAssessmentDateToday({ force: true }));
+$('#assessment-date').addEventListener('change',updateCount);
+$('#assessment-date-today').addEventListener('click', () => { setAssessmentDateToday({ force: true }); updateCount(); });
 
 $('#restart').addEventListener('click', () => {
   analysisSequence++;
+  analysisCache.clear();
   structuredCase = null;
   sessionNarrative = '';
   sessionLocale = 'ko-KR';

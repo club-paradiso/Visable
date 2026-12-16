@@ -45,4 +45,7 @@ const workplace = calculateLegalBaseline(sample({
 }));
 assert.equal(workplace.status, 'AVAILABLE');
 assert.equal(workplace.baselineAmountKrw, 1_000_000);
+// Only count full calendar years when the duration establishes one.
+assert.equal(calculateLegalBaseline(sample({durationDays:360})).baselineAmountKrw,7_000_000);
+assert.equal(calculateLegalBaseline(sample({durationDays:366})).status,'MISSING_FACTS');
 console.log('enforcement calendar boundary checks passed');

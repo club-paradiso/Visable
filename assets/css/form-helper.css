@@ -535,3 +535,4 @@ dialog.fh-addr-dialog { width: min(560px, 94vw); max-width: none; padding: 0; bo
   .fh-addr-detail-actions .fh-btn { flex: 1 1 130px; }
 }
 @media print { .fh-addr-bar, .fh-addr-dialog { display: none !important; } }
+

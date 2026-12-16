@@ -1,4 +1,4 @@
-// For OCR, ship only the Korean LSTM model and two matched WebAssembly builds.
+// For OCR, ship the English and Korean LSTM model and two matched WebAssembly builds.
 // The worker picks a single build after testing SIMD support on the device.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +31,8 @@ export function copyFormOCR(root, out) {
     ['LICENSE', 'Tesseract-core-LICENSE'],
     ...['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js'].map(file => [file, file])
   ]);
+  copy('jsqr','1.4.0',[['dist/jsQR.js','jsQR.js'],['LICENSE','jsQR-LICENSE']]);
+  copy('@tesseract.js-data/eng','1.0.0',[['4.0.0_best_int/eng.traineddata.gz','eng.traineddata.gz']]);
   copy('@tesseract.js-data/kor', '1.0.0', [['4.0.0_best_int/kor.traineddata.gz', 'kor.traineddata.gz']]);
   writeFileSync(join(dest, 'NOTICE.txt'), [
     'libheif-js 1.23.7 (Kiril Vatev), libheif 1.23.7, LGPL-3.0. Used for HEIC only.',
@@ -40,6 +42,7 @@ export function copyFormOCR(root, out) {
     'The unmodified libheif-bundle.mjs can be replaced here with a compatible module.',
     'PDF.js 6.5.438 (Mozilla), Apache-2.0. Only loaded for PDF scans.',
     'Tesseract.js 6.0.1 and tesseract.js-core 6.0.0, Apache-2.0 (licenses alongside).',
+    'jsQR 1.4.0 (Apache-2.0); English trained data from @tesseract.js-data/eng 1.0.0.',
     'Korean trained data distributed by @tesseract.js-data/kor 1.0.0 (package MIT, https://github.com/naptha/tessdata).',
     'Tesseract language data: https://github.com/tesseract-ocr/tessdata_fast, Apache-2.0.'
   ].join('\n'));

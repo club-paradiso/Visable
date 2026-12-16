@@ -84,21 +84,20 @@ test('an unchecked guide sends only the reviewed question and ordinary consent m
   expect(JSON.stringify(requests[0])).not.toContain('E-7');
 });
 
-test('exact subtypes, unknown and no answer remain distinct across locales', async ({page}) => {
-  for (const [lang, current, status] of [['ar','E-7-2','exact'], ['zh-TW','E-7-1','exact'], ['vi','','unknown'], ['ko','','unset']]) {
+// Use fresh session storage and consent for each locale.
+for (const [lang, current, status] of [['ar','E-7-2','exact'], ['zh-TW','E-7-1','exact'], ['vi','','unknown'], ['ko','','unset']]) {
+  test('exact subtypes, unknown and no answer remain distinct across locales · '+lang, async ({page}) => {
     const guide = {...parent, current, status};
     const requests = await handoff(page, guide, {lang});
     await expect(page.locator('#wmGuideSummary')).toBeVisible();
     await expect(page.locator('#aiQ')).not.toHaveValue('');
     await page.check('#wmShareTask');
-    await page.click('#sendBtn');
-    if (await page.locator('#consentModal').isVisible()) await page.click('#consentModal .btn-agree');
+    await consent(page, requests);
     await expect(page.locator('.wm-task-links')).toHaveCount(1);
     expect(requests[0]).toMatchObject({guide, lang});
     expect(await page.evaluate(() => document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
-    await page.unroute('**/api/ask');
-  }
-});
+  });
+}
 
 test('invalid state cannot turn into a selected subtype or inject a link or prompt', async ({page}) => {
   for (const guide of [{...parent, status:'unknown'}, {...parent, current:'E-7-1'}, {...parent,branch:'https://example.invalid'}]) {

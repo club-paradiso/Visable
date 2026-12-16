@@ -7,7 +7,8 @@ const timeLimit = 90000;
  * @param {AbortSignal} signal
  * @param {(text:string,confidence:number)=>string[]} extract
  */
-export function reader(signal,extract) {
+export function reader(signal,extract,language='kor',passport=false) {
+  const langs = language==='eng' ? 'eng' : 'kor';
   /** @type {Worker | undefined} */
   let worker;
   let seq = 0;
@@ -54,13 +55,13 @@ export function reader(signal,extract) {
       base = new URL('../../node_modules/',import.meta.url);
       workerUrl = new URL('tesseract.js/dist/worker.min.js',base);
       core = new URL('tesseract.js-core/',base).href;
-      lang = new URL('@tesseract.js-data/kor/4.0.0_best_int/',base).href;
+      lang = new URL('@tesseract.js-data/'+langs+'/4.0.0_best_int/',base).href;
     }
     signal.throwIfAborted();
     worker = new Worker(workerUrl);
     await send('load',{options:{lstmOnly:true,corePath:core,logging:false}});
-    await send('loadLanguage',{langs:'kor',options:{langPath:lang,cacheMethod:'none',gzip:true,lstmOnly:true}});
-    await send('initialize',{langs:'kor',oem:1,config:{}});
+    await send('loadLanguage',{langs,options:{langPath:lang,cacheMethod:'none',gzip:true,lstmOnly:true}});
+    await send('initialize',{langs,oem:1,config:{}});
   }
   /** @param {HTMLCanvasElement} canvas @param {()=>void} reading */
   async function recognize(canvas,reading) {
@@ -72,7 +73,7 @@ export function reader(signal,extract) {
     const blob = await new Promise((resolve,reject) =>
       canvas.toBlob(b=>b?resolve(b):reject(Error()),'image/png'));
     const image = new Uint8Array(await blob.arrayBuffer());
-    const result = await send('recognize',{image,options:{tessedit_pageseg_mode:'6'},output:{text:true}},[image.buffer]);
+    const result = await send('recognize',{image,options:passport?{tessedit_pageseg_mode:'6',tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'}:{tessedit_pageseg_mode:'6'},output:{text:true}},[image.buffer]);
     signal.throwIfAborted();
     if (!result || typeof result !== 'object' || !('text' in result) || typeof result.text !== 'string'
         || result.text.length > 50000 || !('confidence' in result)

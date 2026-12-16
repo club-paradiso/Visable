@@ -370,3 +370,22 @@ footer { padding: 1.8rem 1rem 3rem; color: var(--muted); text-align: center; fon
 .legal-dispositions li { margin: .25rem 0; }
 .legal-dispositions p.subtle { margin: 0; font-size: .85rem; }
 .likelihood-cap-note { margin: .3rem 0 .2rem; font-size: .85rem; color: var(--amber); }
+
+/* Keep the question and the action together on a phone. */
+.product-enforcement .shell { max-width: 860px; padding-top: clamp(1rem, 4vw, 2.5rem); }
+.product-enforcement .hero { margin-bottom: 1.25rem; }
+.product-enforcement #page-title { font-size: clamp(1.72rem, 5vw, 2.7rem); letter-spacing: -.045em; }
+.product-enforcement #case-text { min-height: 8rem; font-size: 1rem; }
+.intake-hint, .intake-guide, .rule-reason { margin: .85rem 0; font-size: .94rem; line-height: 1.65; overflow-wrap: anywhere; }
+.intake-hint { color: var(--ink); font-weight: 650; }
+.intake-guide { border-block: 1px solid var(--line); padding: 1rem 0; }
+.intake-guide a, .rule-reason a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.rule-reason summary { cursor: pointer; font-weight: 700; padding: .55rem 0; }
+.product-enforcement [hidden] { display: none !important; }
+@media (max-width: 520px) {
+  .product-enforcement .panel { padding: 1rem; }
+  .product-enforcement .example-row { gap: .35rem; }
+  .product-enforcement .example-label { width: 100%; }
+  .product-enforcement .example-chip { padding-inline: .55rem; }
+  .product-enforcement .hero > p { line-height: 1.55; }
+}
