@@ -269,7 +269,7 @@ async function fax(signal){
   const number=node('p','064-741-5497');number.style.fontSize='24px';number.style.fontWeight='700';
   const mobile=node('section');
   node('h2',t('휴대폰 팩스 앱으로 보내기','Send with a mobile fax app'),mobile);
-  node('p',t('휴대폰에 설치한 팩스 앱을 이용해 PDF를 직접 보내세요. 앱의 전송 요금 및 개인정보 처리 조건을 확인하세요. 팩스기 앞에서만 전송하고 바로 수령하세요.','Send your PDF using your installed fax app. Check the app’s costs and privacy terms. Stand beside the fax and collect your document promptly.'),mobile);
+  node('p',t('휴대폰에 설치한 팩스 앱을 이용해 PDF를 직접 보내세요. 앱의 전송 요금 및 개인정보 처리 조건을 확인하세요. 저장하거나 공유한 PDF는 Visable에서 삭제할 수 없으므로 수령 후 기기 및 앱에서 직접 삭제하세요. 팩스기 앞에서만 전송하고 바로 수령하세요.','Send your PDF using your installed fax app. Check the app’s costs and privacy terms. Visable cannot erase saved or shared PDFs; delete them from your device and fax app after collecting your printout. Stand beside the fax and collect your document promptly.'),mobile);
   const mobileStatus=node('p',t('PDF 준비 중…','Preparing PDF…'),mobile);
   mobileStatus.setAttribute('role','status');
   const confirmed=node('label','',mobile),accept=node('input','',confirmed);accept.type='checkbox';
