@@ -1,0 +1,30 @@
+[Unit]
+Description=Visable Express single-recipient fax relay
+After=network.target
+
+[Service]
+Type=simple
+User=visable-fax
+Group=visable-fax
+WorkingDirectory=/opt/visable-fax
+Environment=VISABLE_RUN=/run/visable-fax
+Environment=HOME=/var/lib/visable-fax
+EnvironmentFile=/etc/visable-fax/relay.env
+RuntimeDirectory=visable-fax
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStartPre=/usr/bin/python3 /opt/visable-fax/preflight.py
+ExecStart=/usr/bin/gunicorn --bind 127.0.0.1:9162 --workers 2 --timeout 25 relay:application
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+LimitCORE=0
+MemoryMax=512M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
