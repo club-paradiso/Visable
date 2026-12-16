@@ -41,9 +41,9 @@
 <link rel="stylesheet" href="assets/css/index-mobile-interface-polish-20260628.css?v=20261215-ct2">
 <link rel="stylesheet" href="assets/css/visable-product-2026.css?v=20261026-archive-search">
 
-<link rel="stylesheet" href="assets/css/civic-search.css?v=20261216-results">
+<link rel="stylesheet" href="assets/css/civic-search.css?v=20261217-docs">
 <link rel="stylesheet" href="assets/css/pictograms.css?v=20261102-pg2">
-<link rel="stylesheet" href="assets/css/status-guidance.css?v=20261216-results">
+<link rel="stylesheet" href="assets/css/status-guidance.css?v=20261217-docs">
 <link rel="stylesheet" href="assets/css/manual-updates.css">
 <style id="civic-critical">
 /* First-paint contract for the civic landing (see scripts/check_landing_shell.mjs).
@@ -76,7 +76,7 @@ html:root body.civic-refresh[data-theme="dark"] { background: #10221c !important
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
 <link rel="stylesheet" href="assets/css/visable-theme-skins.css?v=20261026-original">
 <link rel="stylesheet" href="assets/css/visable-theme-legacy.css?v=20261215-ct2">
-<link rel="stylesheet" href="assets/css/visable-theme-layouts.css?v=20261216-results">
+<link rel="stylesheet" href="assets/css/visable-theme-layouts.css?v=20261217-docs">
 <script defer src="assets/js/visable-theme-layout.js?v=20261026-layouts"></script>
 <script src="assets/js/anchored-overlay.js?v=20261213"></script>
 <script src="assets/js/visable-theme.js?v=20261028-anchor"></script>
@@ -2396,16 +2396,17 @@ document.addEventListener("DOMContentLoaded", () => Visable.shims.installDocTerm
 <script defer src="assets/js/manual-updates.js"></script>
 <script defer src="assets/js/preparation-scope.js"></script>
 <script defer src="assets/js/easy-start-copy.js"></script>
-<script defer src="assets/js/easy-start.js"></script>
+<script defer src="assets/js/easy-start.js?v=20261217-docs"></script>
 <script defer src="assets/js/preparation-store.js"></script>
-<script defer src="assets/js/civic-search.js?v=20261216-results" onerror="document.body.classList.add('civic-boot-failed')"></script>
+<script defer src="assets/js/preparation-evidence.js"></script>
+<script defer src="assets/js/civic-search.js?v=20261217-docs" onerror="document.body.classList.add('civic-boot-failed')"></script>
 <!-- Post-search guidance, procedure-first. Load order matters: the router
      (VisableSearchRouter) is consulted by status-guidance.js when present; the
      Quick Answer composer and the local-practice report flow hook into the
      rendered guidance and degrade to nothing when absent.
      (data/status-guidance-202609.json · data/local-practice-202609.json) -->
 <script defer src="assets/js/search-router.js"></script>
-<script defer src="assets/js/status-guidance.js?v=20261216-results"></script>
+<script defer src="assets/js/status-guidance.js?v=20261217-docs"></script>
 <script defer src="assets/js/waymaker-quick-answer.js"></script>
 <script defer src="assets/js/local-practice-report.js"></script>
 </body>

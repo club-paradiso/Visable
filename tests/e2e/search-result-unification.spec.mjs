@@ -223,7 +223,12 @@ test.describe('F-1-5 result presentation regression', () => {
     await expect(sg.locator('.sg-interp-name')).toHaveCount(0);
     await expect(sg.locator('#sgAnswerTitle')).toContainText('F-1-5');
     await expect(sg.locator('.sg-answered-item')).toHaveCount(2);
-    await expect(sg.locator('.cs-start-prep')).toHaveAttribute('href', /procedure=extension.*current=F-1-5/);
+    await expect(sg.locator('.cs-start-prep')).toHaveCount(0);
+    const docs = sg.locator('[data-sg-action="jump-docs"]');
+    await expect(docs).toContainText('준비 서류 12개 보기');
+    await expect(docs).toContainText('필수 9개 · 조건부 3개');
+    await expect(sg.locator('.sg-answered-label')).toHaveText('내가 선택한 조건');
+    await expect(sg.locator('.sg-answer .sg-lead, .sg-answer .sg-kicker')).toHaveCount(0);
     await expect(sg.locator('.sg-facts')).toContainText('13세');
     await expect(sg.locator('.sg-evidence')).toBeVisible();
     for (const theme of ['light', 'dark']) {
@@ -247,8 +252,8 @@ test.describe('F-1-5 result presentation regression', () => {
             summary: contrast(color('.sg-summary'), bg('.sg-answer')),
             answerValue: contrast(color('.sg-answered-value'), bg('.sg-answered')),
             answerEdit: contrast(color('.sg-answered .sg-link'), bg('.sg-answered')),
-            cta: contrast(color('.cs-start-prep strong'), bg('.cs-start-prep')),
-            order: [pos('#sgAnswerTitle').bottom, pos('.sg-answered').top, pos('.sg-answered').bottom, pos('.sg-summary').top, pos('.sg-facts').bottom, pos('.cs-start-prep').top],
+            cta: contrast(color('.sg-btn-primary span'), bg('.sg-btn-primary')),
+            order: [pos('#sgAnswerTitle').bottom, pos('.sg-answered').top, pos('.sg-answered').bottom, pos('.sg-summary').top, pos('.sg-facts').bottom, pos('.sg-btn-primary').top],
             touch: Array.from(host.querySelectorAll('.sg-answered .sg-link'), e => ({ width: e.offsetWidth, height: e.offsetHeight })),
             overflow: document.documentElement.scrollWidth - innerWidth,
           };
@@ -260,6 +265,10 @@ test.describe('F-1-5 result presentation regression', () => {
         expect(metrics.overflow).toBeLessThanOrEqual(1);
       }).toPass({ timeout: 10000 });
     }
+    await docs.click();
+    await expect(sg.locator('#sgDocsTitle')).toBeFocused();
+    await expect(sg.locator('#sgDocs .sg-doc-name')).toHaveCount(12);
+    await expect(sg.locator('#sgDocs .sg-doc-name').first()).toBeInViewport();
     await sg.locator('[data-sg-action="reopen"][data-sg-dim="f15_purpose"]').click();
     await expect(sg.locator('.sg-question[data-sg-dim="f15_purpose"]')).toBeVisible();
     await sg.locator('[data-sg-dim="f15_purpose"][data-sg-value="childcare"]').click();
@@ -272,4 +281,20 @@ test.describe('F-1-5 result presentation regression', () => {
     await expect(sg.locator('.sg-answer-title')).toContainText('F-1-5');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   });
+});
+
+test('D-2 keeps an optional workspace with actual checklist items', async ({ page }) => {
+  await boot(page);
+  const sg = await search(page, 'D-2 연장');
+  await expect(sg.locator('.sg-answer-actions .sg-btn-primary')).toHaveAttribute('href', '#sgDocs');
+  await sg.locator('.cs-start-prep').click();
+  await expect(page.locator('#current')).toHaveValue('D-2');
+  await expect(page.locator('#checklist input[type=checkbox]').first()).toBeAttached();
+  await expect(page.locator('#print')).toBeVisible();
+});
+
+test('a direct link to an unsupported task offers a fallback instead of printing an empty list', async ({ page }) => {
+  await page.goto('/prepare.html?procedure=extension&current=F-1-5');
+  await expect(page.locator('#checklist a')).toHaveAttribute('href', /procedure=extension&code=F-1-5/);
+  await expect(page.locator('#print')).toHaveCount(0);
 });
