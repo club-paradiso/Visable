@@ -38,7 +38,7 @@ const fake=async()=>({send:async(bytes,id)=>{assert.equal(job,id);assert.equal(b
 const api=handler(env,db,fake,async()=>{});
 async function call(run,action='send',origin='https://visable-mu.vercel.app',body='%PDF-test'){
   const res={setHeader(){},status(n){this.n=n;return this},json(v){return v.state}};
-  return run({method:'POST',headers:{origin,'content-type':'application/pdf','x-express-ticket':'f'.repeat(24),
+  return run({method:'POST',headers:{origin,'content-type':'application/octet-stream','x-express-ticket':'f'.repeat(24),
     'x-express-action':action,'x-express-confirm':'yes'},body:Buffer.from(body)},res);
 }
 assert.equal(await call(handler({})),'disabled');
