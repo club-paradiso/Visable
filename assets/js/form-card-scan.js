@@ -1,15 +1,27 @@
 /* Local, single-field capture. Never serialize a full frame or infer identity. */
 (function () {
   'use strict';
-  const supported = new Set(['korean_address','surname','given','nationality','arc_no']);
+  const fields = {
+    F01: ['korean_address','surname','given','nationality','arc_no'],
+    F04: ['residence_korea','surname','given','korean_name','nationality','arc_no'],
+    F06: ['r_name','r_nat','r_reg','r_addr','p_name']
+  };
+  const supported = new Set(Object.values(fields).flat());
+  const address = new Set(['korean_address','residence_korea','r_addr']);
   function candidate(key, raw, confidence) {
     const value = raw.normalize('NFKC').trim().replace(/[ \t]+/g,' ');
     if (!supported.has(key) || !value || /[\r\n]/.test(value) || !Number.isFinite(confidence) || confidence < 45) return '';
-    if (key === 'arc_no') {
+    if (key === 'p_name' || key === 'korean_name') {
+      // Never extract substrings from a line containing a number or other fields.
+      if (!/^[가-힣 ]+(?:\s*\([\u3400-\u9fff ]+\))?$/.test(value)) return '';
+      const name = value.split('(')[0].replace(/ /g,'');
+      return /^[가-힣]{2,10}$/.test(name) && !/주민등록|성명|운전면허|대한민국|발급일/.test(name) ? name : '';
+    }
+    if (key === 'arc_no' || key === 'r_reg') {
       const digits = value.replace(/[ -]/g,'');
       return /^\d{6}[5-8]\d{6}$/.test(digits) ? digits.slice(0,6)+'-'+digits.slice(6) : '';
     }
-    if (key !== 'korean_address') {
+    if (!address.has(key)) {
       return /^[a-zA-Z][a-zA-Z '-]{0,39}$/.test(value) ? value.toUpperCase() : '';
     }
     if (value.length > 90 || /\d{10}/.test(value.replace(/\D/g,'')) || /@|여권|등록번호|전화|성명/.test(value)) return '';
@@ -27,9 +39,22 @@
     'Start camera','Read this line','Reading…','Unable to read. Retry or close and enter manually.',
     'Compare with the original and correct any errors.','Confirm and apply','Close','Retry','This replaces the current value.'];
   let dismiss = () => {};
-  function mount(container, key, label, lang, control) {
+  function mount(container, key, label, lang, control, formId='F01', procedure) {
+    if (!fields[formId]?.includes(key) || (formId==='F04' && key==='residence_korea' && procedure==='move_report')) return;
     if (!supported.has(key) || !navigator.mediaDevices?.getUserMedia || !window.HTMLDialogElement?.prototype.showModal) return;
-    const t = lang === 'ko' ? ko : en;
+    const korean = lang === 'ko';
+    const t = (korean ? ko : en).slice();
+    const provider = key === 'p_name';
+    if (provider) {
+      t[0] = korean ? '한국 신분증에서 이름 읽기' : 'Read name from Korean ID';
+      t[2] = korean ? '제공자 본인 또는 허락을 받은 경우에만 사용하세요. 주민등록번호와 사진을 가리고 한글 성명만 맞춰 주세요.' :
+        'Only with the provider’s permission. Cover the ID number and photo. Frame only the Korean name.';
+    } else if (key === 'r_addr') {
+      t[1] = korean ? '실제 제공하는 숙소 주소와 같은 경우에만 주소 한 줄을 읽으세요.' :
+        'Read one address line only if it matches the accommodation provided.';
+    } else if (formId === 'F04') {
+      t[0] = korean ? '거소신고증에서 읽기' : 'Read from residence report card';
+    }
     const el = (tag,text='') => Object.assign(document.createElement(tag), {textContent:text});
     function button(i,fn) {
       return Object.assign(el('button',t[i]), {type:'button',className:'fh-btn',onclick:fn});
@@ -40,13 +65,19 @@
     container.append(open);
     function start() {
       dismiss();
-      const d = el('dialog'), title = el('h2',label), hint = el('p',t[key==='korean_address'?1:2]);
+      const d = el('dialog'), title = el('h2',label), hint = el('p',t[address.has(key)?1:2]);
       d.className = 'fh-card-reader';
       d.lang = lang === 'ko' ? 'ko' : 'en';
       d.dir = 'ltr';
       d.setAttribute('aria-label',label);
       d.style.cssText = 'box-sizing:border-box;width:min(94vw,32rem);max-height:90dvh;padding:1.2rem;border:0;border-radius:16px;overflow:auto';
       const video = el('video'), status = el('p'), input = el('input');
+      const nation = provider && document.getElementById('f_p_nat');
+      const option = el('label'), citizen = el('input');
+      citizen.type='checkbox';
+      option.hidden=true;
+      option.append(citizen, korean ? ' 제공자가 대한민국 국민임을 확인하고 국적도 대한민국으로 입력' :
+        ' I confirm the provider is a Korean citizen. Fill nationality as Republic of Korea.');
       status.setAttribute('role','status');
       input.setAttribute('aria-label',label);
       input.autocomplete='off'; input.spellcheck=false; input.maxLength=control.maxLength>0?control.maxLength:90;
@@ -80,7 +111,7 @@
         session=new AbortController();
         const signal=session.signal;
         input.hidden=apply.hidden=camera.hidden=true;
-        input.value=''; status.textContent='';
+        input.value=''; status.textContent=''; option.hidden=true; citizen.checked=false;
         timer=setTimeout(fail,60000);
         try {
           const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920}}});
@@ -104,7 +135,8 @@
           const engine=reader(signal,(raw,score)=>[candidate(key,raw,score)]);
           const [result]=await engine.recognize(canvas,()=>{});
           if (signal.aborted) return;
-          if (!result) return fail();
+          if (!result || result.length>input.maxLength) return fail();
+          option.hidden = !nation || !!nation.value.trim();
           stop();
           status.textContent=t[8]+(control.value?' '+t[12]:'');
           input.value=result; input.hidden=apply.hidden=camera.hidden=false;
@@ -117,10 +149,15 @@
         if (!value) { status.textContent=t[7]; input.focus(); return; }
         control.value=value;
         control.dispatchEvent(new Event('input',{bubbles:true}));
+        if (nation && nation.isConnected && !option.hidden && citizen.checked && !nation.value.trim()) {
+          nation.value='대한민국';
+          nation.dispatchEvent(new Event('input',{bubbles:true}));
+        }
         close(); control.focus();
       });
       read.hidden=input.hidden=apply.hidden=true;
       d.append(title,hint,el('p',t[3]),video,status,input,apply,camera,read,button(10,close));
+      if (nation) apply.before(option);
       video.hidden=true;
       d.oncancel=d.onclose=close;
       dismiss=close;
