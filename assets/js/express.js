@@ -298,7 +298,8 @@ async function fax(signal){
       msg.textContent=t('처리 중…','Sending…');
       const state=await request('send').catch(()=>'unknown');
       if(signal.aborted)return;
-      if(['denied','invalid','disabled'].includes(state)){
+      if(['denied','invalid','not_configured'].includes(state)){
+        ticket='';send.disabled=code.disabled=false;
         msg.textContent=t('전송되지 않았어요. 코드와 서비스 상태를 확인하세요.','Not sent. Check your code and service.');return;
       }
       msg.textContent=state==='pending'?t('전송 대기 중입니다.','Queued.'):t('상태 미확인. 다시 보내지 마세요.','Unconfirmed. Do not resend.');
@@ -312,7 +313,7 @@ async function fax(signal){
       msg.textContent=state==='delivered'?t('팩스 수신 확인. 본인 서류를 수령하세요. 민원 접수는 별도입니다.','Fax delivered. Collect your copy. This is not a filing.'):state==='failed'?t('전송 실패','Delivery failed'):t('수신 미확인. 중복 전송하지 마세요.','Not confirmed. Do not resend.');
     },'',box);
     poll.hidden=!ticket;
-  }catch{if(!signal.aborted)status.textContent=t('현재 팩스 발송은 운영 전입니다. 문서는 전송되지 않았습니다. PDF 저장을 이용하세요.','Fax is not enabled. Nothing was sent. Please save the PDF.')}
+  }catch{if(!signal.aborted)status.textContent=t('팩스 발송 서비스 연결을 확인할 수 없어요. 문서는 전송되지 않았습니다. Print-cess 또는 PDF 저장을 이용하세요.','Fax service connection unavailable. Nothing was sent. Use Print-cess or save your PDF.')}
 }
 try{
   $('lang').disabled=true;

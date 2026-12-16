@@ -25,7 +25,7 @@ assert.equal(X.prefill('F06','',draft).r_addr,undefined);
 const qr='https://print-cess.vercel.app/s/'+'A'.repeat(22)+'#t='+'B'.repeat(43)+'&fp='+'C'.repeat(43);
 assert.ok(X.printer(qr));assert.equal(X.printer(qr.replace('vercel.app','example.org')),null);
 assert.equal(X.printer(qr+'&redirect=1'),null);
-const env={VISABLE_FAX_APPROVAL:'JEJU-0647415497-APPROVED',VERCEL_ENV:'production',
+const env={VERCEL_ENV:'production',
  POPBILL_LINK_ID:'fake',POPBILL_SECRET:'fake',POPBILL_CORP:'0000000000',POPBILL_SENDER:'0000000000',
  POPBILL_USER:'fake',FAX_REDIS_URL:'https://fake.upstash.io',FAX_REDIS_TOKEN:'fake',FAX_NOTICE_KO:'test',FAX_NOTICE_EN:'test'};
 let used=false,sent=0,job,state=1,result=0;
@@ -41,7 +41,8 @@ async function call(run,action='send',origin='https://visable-mu.vercel.app',bod
   return run({method:'POST',headers:{origin,'content-type':'application/octet-stream','x-express-ticket':'f'.repeat(24),
     'x-express-action':action,'x-express-confirm':'yes'},body:Buffer.from(body)},res);
 }
-assert.equal(await call(handler({})),'disabled');
+assert.equal(await call(handler({})),'not_configured');
+assert.equal(await call(handler({...env,VERCEL_ENV:'preview'},db,fake,async()=>{})),'not_configured');
 assert.equal(await call(api,'send','https://example.org'),'denied');
 assert.equal(await call(api,'send',undefined,'not pdf'),'invalid');
 assert.equal(await call(api,'status'),'unknown');

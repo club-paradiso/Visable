@@ -3,8 +3,7 @@ const recipient='0647415497';
 const origin='https://visable-mu.vercel.app';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 function enabled(e){
-  return e.VISABLE_FAX_APPROVAL==='JEJU-0647415497-APPROVED' &&
-    e.VERCEL_ENV==='production' && !!e.POPBILL_LINK_ID && !!e.POPBILL_SECRET &&
+  return e.VERCEL_ENV==='production' && !!e.POPBILL_LINK_ID && !!e.POPBILL_SECRET &&
     /^\d{10}$/.test(e.POPBILL_CORP||'') && /^\d{8,11}$/.test(e.POPBILL_SENDER||'') &&
     !!e.POPBILL_USER && /^https:\/\/[a-z\d-]+\.upstash\.io$/.test(e.FAX_REDIS_URL||'') &&
     !!e.FAX_REDIS_TOKEN && !!e.FAX_NOTICE_KO && !!e.FAX_NOTICE_EN;
@@ -40,7 +39,7 @@ export function handler(env,db=redis,provider=vendor,validate=checkPDF){
   return async(req,res)=>{
     res.setHeader('Cache-Control','private, no-store');
     const reply=(status,state,extra={})=>res.status(status).json({state,...extra});
-    if(!enabled(env))return reply(503,'disabled');
+    if(!enabled(env))return reply(503,'not_configured');
     if(req.method==='GET')return reply(200,'available',{ko:env.FAX_NOTICE_KO,en:env.FAX_NOTICE_EN});
     if(req.method!=='POST'||req.headers.origin!==origin)return reply(403,'denied');
     const key=req.headers['x-express-ticket'];

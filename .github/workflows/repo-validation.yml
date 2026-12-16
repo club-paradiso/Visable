@@ -46,6 +46,12 @@ jobs:
       - name: Install declared Node test dependencies
         run: npm install --ignore-scripts --package-lock=false --no-audit --no-fund
 
+      - name: Verify local Express parsing, private cleanup and simulated fax
+        run: |
+          node scripts/forms/check-express.mjs
+          node scripts/forms/check-card-scan.cjs
+          node scripts/forms/check-session-cleanup.cjs
+
       - name: Check HiKorea October Markdown importer safety
         run: python3 -m unittest backend.tests.test_hikorea_markdown_ingest_20261019
 
@@ -186,6 +192,9 @@ jobs:
 
       - name: Verify first paint (no legacy hero), the purpose-browse panel and the Waymaker / New Home entries (desktop + iPhone)
         run: ./node_modules/.bin/playwright test tests/e2e/landing-boot.spec.mjs --project=desktop-1280 --project=mobile-390 --project=mobile-320
+
+      - name: Verify Express fill and PDF export without a document transmission
+        run: ./node_modules/.bin/playwright test tests/e2e/express.spec.mjs --project=desktop-1280 --project=mobile-390
 
       - name: Verify the search-first home (combobox keyboard + IME, suggestion matrix, unknown codes, history, language, backend/AI/index failures; 320–1280)
         run: ./node_modules/.bin/playwright test tests/e2e/search-first-home.spec.mjs --project=desktop-1280 --project=tablet-768 --project=mobile-390 --project=mobile-320
