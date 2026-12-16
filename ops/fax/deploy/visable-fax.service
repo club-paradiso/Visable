@@ -12,6 +12,9 @@ Environment=HOME=/var/lib/visable-fax
 EnvironmentFile=/etc/visable-fax/relay.env
 RuntimeDirectory=visable-fax
 RuntimeDirectoryMode=0700
+StateDirectory=visable-fax-quota
+StateDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
 UMask=0077
 ExecStartPre=/usr/bin/python3 /opt/visable-fax/preflight.py
 ExecStart=/usr/bin/gunicorn --bind 127.0.0.1:9162 --workers 2 --timeout 25 relay:application
