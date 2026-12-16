@@ -163,7 +163,7 @@
   function edition() { return E.editionOf(form(), values()); }
   function spec() { return data.schemas.forms[edition()]; }
   function labelsByOverlay() {
-    var f = form(), map = E.overlayToField(f), out = {};
+    var f = form(), map = E.overlayToField(f, values()), out = {};
     var byKey = {}; f.fields.forEach(function (x) { byKey[x.key] = x; });
     Object.keys(map).forEach(function (ok) { out[ok] = byKey[map[ok]] ? L(byKey[map[ok]].label) : ok; });
     return out;
@@ -173,7 +173,7 @@
     var v = values();
     var ov = E.overlayValues(f, v);
     var lay = E.layout(spec(), ov, st.measure, st.glyphs, labelsByOverlay());
-    var o2f = E.overlayToField(f);
+    var o2f = E.overlayToField(f, values());
     lay.ops.forEach(function (op) { op.field = o2f[op.key] || op.key; });
     lay.issues.forEach(function (i) { i.field = o2f[i.key] || i.key; });
     st.ops = lay.ops; st.issues = lay.issues;
@@ -534,8 +534,20 @@
       var type = fd.type === 'date' ? 'date' : fd.type === 'email' ? 'email' : fd.type === 'phone' ? 'tel' : 'text';
       control = h('input', { id: id, type: type, value: v[fd.key] || '', placeholder: fd.placeholder ? L(fd.placeholder) : (fd.type === 'arc' ? '000000-0000000' : null), autocomplete: 'off', inputmode: (fd.type === 'arc' || fd.type === 'number') ? 'numeric' : (fd.type === 'phone' ? 'tel' : null), maxlength: fd.maxLen && fd.type !== 'date' ? (fd.type === 'arc' ? 14 : fd.maxLen) : null, 'class': fd.type === 'upper' ? 'fh-upper' : null });
     }
+    var addrSearch = window.VisableFormAddressSearch;
+    var isSearchAddress = addrSearch && addrSearch.supports(st.formId, fd.key);
     if (control.tagName === 'INPUT' || control.tagName === 'TEXTAREA') {
       control.addEventListener('input', function () {
+        if (isSearchAddress && !addrSearch.fitsLimit(control.value, fd.maxLen)) {
+          // Native typing honors maxlength; synthetic inputs may not.
+          control.value = v[fd.key] || '';
+          var issue = wrap.querySelector('.fh-field-issue');
+          if (issue) {
+            issue.textContent = addrSearch.copy(st.lang, 'lengthError');
+            wrap.classList.add('fh-has-issue');
+          }
+          return;
+        }
         setValue(fd, control.value);
         if (fd.type === 'upper' && control.value !== v[fd.key]) { var pos = control.selectionStart; control.value = v[fd.key]; try { control.setSelectionRange(pos, pos); } catch (e) {} }
         if (fd.type === 'arc' && control.value !== v[fd.key] && E.digitsOnly(control.value).length === 13) control.value = v[fd.key];
@@ -547,14 +559,20 @@
     var described = fd.type === 'yesno' ? cb : control;
     if (fd.type === 'yesno') described.setAttribute('aria-labelledby', id + '_l');
     described.setAttribute('aria-describedby', (fd.help ? id + '_help ' : '') + id + '_issue');
-    var addrSearch = window.VisableFormAddressSearch;
-    if (addrSearch && addrSearch.supports(st.formId, fd.key) && (control.tagName === 'INPUT' || control.tagName === 'TEXTAREA')) {
+    if (isSearchAddress && (control.tagName === 'INPUT' || control.tagName === 'TEXTAREA')) {
+      var addrFormId = st.formId;
       var addrBtn = addrSearch.button(st.lang, function (formatted) {
-        control.value = formatted;
+        // Programmatic .value assignments bypass HTML maxlength. Never apply a
+        // candidate the model would truncate, including the old-browser popup path.
+        if (st.formId !== addrFormId || !control.isConnected ||
+            !addrSearch.fitsLimit(formatted, fd.maxLen) || E.normalizeValue(fd, formatted) !== formatted) return false;
         setValue(fd, formatted);
+        control.value = values()[fd.key];
         markIssue(wrap, fd.key);
-        control.focus();
-      });
+        // The detail modal is still open during onApply; focus after it closes.
+        requestAnimationFrame(function () { if (control.isConnected) control.focus(); });
+        return true;
+      }, fd.maxLen);
       wrap.appendChild(h('div', { 'class': 'fh-addr-bar' }, [addrBtn]));
     }
     wrap.appendChild(control);
@@ -643,7 +661,7 @@
     });
     if (st.focusKey) {
       // highlight empty cells of the focused field too (so the user sees where it will land)
-      var s2 = spec(); var o2f = E.overlayToField(form());
+      var s2 = spec(); var o2f = E.overlayToField(form(), values());
       Object.keys(s2.overlay).forEach(function (k) {
         if (o2f[k] !== st.focusKey) return; var o = s2.overlay[k]; if ((o.page || 0) !== p) return;
         ctx.strokeStyle = 'rgba(33,79,67,.9)'; ctx.lineWidth = 1; ctx.setLineDash([3, 2]);
@@ -657,7 +675,7 @@
   function onCanvasClick(ev) {
     var c = ev.currentTarget; var s = spec(); var rect = c.getBoundingClientRect();
     var scale = rect.width / s.pageWidth; var x = (ev.clientX - rect.left) / scale, y = (ev.clientY - rect.top) / scale;
-    var p = parseInt(c.getAttribute('data-page'), 10) || 0; var o2f = E.overlayToField(form());
+    var p = parseInt(c.getAttribute('data-page'), 10) || 0; var o2f = E.overlayToField(form(), values());
     var hit = null;
     Object.keys(s.overlay).forEach(function (k) {
       var o = s.overlay[k]; if ((o.page || 0) !== p || !o2f[k]) return;
@@ -679,7 +697,7 @@
     var box = document.getElementById('fhAsidePreview'); if (!box) return;
     var op = st.ops.filter(function (o) { return o.field === key; })[0]; var s = spec();
     var o = null;
-    if (!op) { var o2f = E.overlayToField(form()); Object.keys(s.overlay).forEach(function (k) { if (!o && o2f[k] === key) o = s.overlay[k]; }); }
+    if (!op) { var o2f = E.overlayToField(form(), values()); Object.keys(s.overlay).forEach(function (k) { if (!o && o2f[k] === key) o = s.overlay[k]; }); }
     var page = op ? op.page : (o ? (o.page || 0) : 0); var y = op ? op.y : (o ? (o.cy || o.y) : 0);
     var c = box.querySelectorAll('canvas')[page]; if (!c) return;
     var scale = c.getBoundingClientRect().width / s.pageWidth;
@@ -779,8 +797,10 @@
     buildPreviewCanvases(pages, 'full');
     var status = h('p', { 'class': 'fh-status', id: 'fhExportStatus', role: 'status', 'aria-live': 'polite' });
     var errs = st.validation.filter(function (i) { return i.level === 'error'; }).length;
+    var blockedAddress = addressPrintIssues();
     root.appendChild(h('div', { 'class': 'fh-export' }, [
-      st.issues.length ? h('p', { 'class': 'fh-warn', text: t('exportConfirmBody', { n: st.issues.length }) }) : null,
+      blockedAddress.length ? h('p', { 'class': 'fh-warn', text: addressPrintMessage() }) :
+        (st.issues.length ? h('p', { 'class': 'fh-warn', text: t('exportConfirmBody', { n: st.issues.length }) }) : null),
       errs ? h('p', { 'class': 'fh-warn', text: t('errors') + ': ' + errs }) : null,
       h('div', { 'class': 'fh-actions' }, [
         h('button', { 'class': 'fh-btn fh-btn-primary', type: 'button', id: 'fhExport', text: t('export'), onclick: function () { if (st.issues.length) openExportDialog(); else exportPdf(); } }),
@@ -855,9 +875,25 @@
   window.addEventListener('pagehide', discardSession);
   window.addEventListener('pageshow', function (event) { if (event.persisted && data.defs) render(); });
   function setStatus(msg, cls) { var el = document.getElementById('fhExportStatus'); if (!el) return; el.textContent = msg; el.className = 'fh-status' + (cls ? ' fh-status-' + cls : ''); }
+  function addressPrintIssues() {
+    var search = window.VisableFormAddressSearch;
+    return search ? st.issues.filter(function (i) {
+      return (i.kind === 'OVERFLOW' || i.kind === 'FONT') && search.supports(st.formId, i.field);
+    }) : [];
+  }
+  function addressPrintMessage() {
+    return window.VisableFormAddressSearch.copy(st.lang, 'printError');
+  }
   async function exportPdf() {
     var f = form(), s = spec(), btn = document.getElementById('fhExport'), cancel = document.getElementById('fhCancelExport');
     if (pendingPDF || (btn && btn.disabled)) return;
+    recompute();
+    // Keep the full model value, but never produce an incomplete address PDF
+    // even if a caller bypasses the confirmation dialog.
+    if (addressPrintIssues().length) {
+      setStatus(addressPrintMessage(), 'err');
+      return;
+    }
     stopExport();
     var controller = new AbortController(); pendingPDF = controller;
     if (btn) btn.disabled = true;
@@ -892,12 +928,16 @@
   }
   function openExportDialog() {
     var d = els.exportDialog; d.returnValue = ''; d.innerHTML = '';
+    var blocked = addressPrintIssues();
+    var ordered = blocked.concat(st.issues.filter(function (i) { return blocked.indexOf(i) < 0; }));
     d.appendChild(h('form', { method: 'dialog', 'class': 'fh-dialog' }, [
-      h('h2', { text: t('exportConfirmTitle') }), h('p', { text: t('exportConfirmBody', { n: st.issues.length }) }),
-      h('ul', { 'class': 'fh-dialog-list' }, st.issues.slice(0, 6).map(function (i) { return h('li', { text: fitMessage(i) }); })),
+      h('h2', { text: t('exportConfirmTitle') }),
+      blocked.length ? h('p', { 'class': 'fh-warn', role: 'alert', text: addressPrintMessage() }) :
+        h('p', { text: t('exportConfirmBody', { n: st.issues.length }) }),
+      h('ul', { 'class': 'fh-dialog-list' }, ordered.slice(0, 6).map(function (i) { return h('li', { text: fitMessage(i) }); })),
       h('div', { 'class': 'fh-actions' }, [
-        // fixing is the recommended path; exporting anyway stays available but is not the primary action
-        h('button', { 'class': 'fh-btn fh-btn-ghost', value: 'go', text: t('exportAnyway') }),
+        // Non-address warnings retain the existing explicit override.
+        blocked.length ? null : h('button', { 'class': 'fh-btn fh-btn-ghost', value: 'go', text: t('exportAnyway') }),
         h('button', { 'class': 'fh-btn fh-btn-primary', value: 'fix', text: t('exportFix'), autofocus: 'autofocus' }),
       ]),
     ]));

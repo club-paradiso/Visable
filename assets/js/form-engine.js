@@ -281,7 +281,7 @@
   }
 
   /* map overlay key → the editor field that produced it (for issue links / highlights) */
-  function overlayToField(form) {
+  function overlayToField(form, values) {
     var m = {};
     form.fields.forEach(function (f) {
       var add = function (k) { if (k && !m[k]) m[k] = f.key; };
@@ -289,7 +289,12 @@
       else if (f.map) { add(f.map.dot); add(f.map.digits); (f.map.ymd || []).forEach(add); }
       (f.options || []).forEach(function (o) { add(o.map); });
     });
-    (form.derived || []).forEach(function (r) { if (r.from && !m[r.target]) m[r.target] = r.from; else if (r.fromOverlay && m[r.fromOverlay] && !m[r.target]) m[r.target] = m[r.fromOverlay]; });
+    (form.derived || []).forEach(function (r) {
+      // Conditional derived cells (F01 address) must link to the actual visible source.
+      var source = values && r.when && !evalCond(r.when, values) && r['else'] ? r['else'] : r.from;
+      if (source && !m[r.target]) m[r.target] = source;
+      else if (r.fromOverlay && m[r.fromOverlay] && !m[r.target]) m[r.target] = m[r.fromOverlay];
+    });
     return m;
   }
 
