@@ -654,7 +654,7 @@ function startAccuracySession(text, caseData) {
       if (!match || caseData[key] != null) continue;
       if (key === 'investigationStarted' && /(?:과거|예전|이전|지난번)/.test(clause.slice(0, match.index))) continue;
       const tail = clause.slice(match.index + match[0].length).replace(/\s/g, '');
-      if (/^(?:시작|개시|진행|받았|했|됐|되었|된|인지|여부|는지|이|가|은|는|도|를|을|잘|아직|정확히){0,10}(?:모르|모릅|몰라|모름|기억이?안)/.test(tail))
+      if (/^(?:시작|개시|진행|받았|했|됐|되었|된|인지|여부|있는지|없는지|는지|이|가|은|는|도|를|을|잘|아직|정확히){0,10}(?:모르|모릅|몰라|모름|기억이?안)/.test(tail))
         deferredAccuracy.add(key);
     }
   }
@@ -737,6 +737,8 @@ function renderConfirmation(caseData) {
   const notes = [];
   if(originalMixed)notes.push('체류와 취업은 따로 계산해요. 한 가지 상황만 고르고 해당 기간만 입력하세요.');
   if(caseData.violationStartDate && caseData.violationEndDate)notes.push('계산 기간 '+caseData.violationStartDate+' ~ '+caseData.violationEndDate+' (양 끝 날짜 포함)');
+  if(caseData.durationDays && !caseData.violationStartDate && /(?:\d+|한|두|석|세|네|넉|다섯|여섯|일곱|여덟|아홉|열)\s*(?:개월|달)\s*반/.test(sessionNarrative))
+    notes.push('한 달을 30일, 반달을 15일로 계산한 예상 기간이에요.');
   if(needsStayCheck)notes.push('사증 유효기간과 허가된 체류기간은 다를 수 있어요.');
   if(needsWorkCheck)notes.push('아직 무허가 활동으로 판단하지 않았어요.');
   hint.textContent=notes.join(' ');

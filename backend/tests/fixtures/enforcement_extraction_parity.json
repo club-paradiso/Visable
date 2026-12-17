@@ -1136,6 +1136,155 @@
         "priorViolations": null
       },
       "checkOptional": true
+    },
+    {
+      "name": "prior count with colloquial contraction",
+      "text": "F4 체류기간 6일 초과. 예전엔 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": 2
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "past detection is not a current investigation",
+      "text": "F4 체류기간 6일 초과. 전에 한 번 걸렸어요.",
+      "expect": {
+        "priorViolations": 1,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no prior disposition",
+      "text": "F4 체류기간 6일 초과. 예전에 출입국법 위반으로 처분받은 적이 없습니다.",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first arrival does not establish history",
+      "text": "F4 체류기간 6일 초과. 한국에 온 건 이번이 처음입니다.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first visit to the office",
+      "text": "F4 체류기간 6일 초과. 출입국 사무소는 처음이에요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no detection does not establish zero prior violations",
+      "text": "F4 체류기간 6일 초과. 아직 적발된 적은 없습니다.",
+      "expect": {
+        "priorViolations": null,
+        "investigationStarted": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "report by phone before detection",
+      "text": "F4 체류기간 6일 초과. 제가 먼저 출입국에 전화로 신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "unsuccessful disclosure",
+      "text": "F4 체류기간 6일 초과. 자진신고하려다 못했어요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "inspection and detection",
+      "text": "F4 체류기간 6일 초과. 단속이 나와서 현장에서 적발됐어요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "conflicting investigation statements",
+      "text": "F4 체류기간 6일 초과. 조사받은 적 없습니다. 아니요, 조사받은 적 있어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "hours are not days",
+      "text": "D2 허가 없이 하루 4시간씩 12일 알바했습니다.",
+      "expect": {
+        "durationDays": 12
+      }
+    },
+    {
+      "name": "compound weeks and days",
+      "text": "F4 체류기간 2주하고 3일 초과.",
+      "expect": {
+        "durationDays": 17
+      }
+    },
+    {
+      "name": "approximate month and a half",
+      "text": "F4 체류기간 한 달 반 초과.",
+      "expect": {
+        "durationDays": 45
+      }
+    },
+    {
+      "name": "do not truncate eleven to one",
+      "text": "F4 체류기간 열한 달 초과.",
+      "expect": {
+        "durationDays": 330
+      }
+    },
+    {
+      "name": "explicit correction of length",
+      "text": "F4 체류기간 열한 달이 아니라 11일 초과.",
+      "expect": {
+        "durationDays": 11
+      }
+    },
+    {
+      "name": "separate processing time",
+      "text": "서류 발급에 이틀 걸렸습니다. F4 체류기간 9일 초과.",
+      "expect": {
+        "durationDays": 9,
+        "investigationStarted": null
+      }
+    },
+    {
+      "name": "denied move with second site 1",
+      "text": "E7 허가 없이 다른 회사에서 3주 일했는데 이직한 건 아닙니다.",
+      "expect": {
+        "violationCode": null,
+        "violationCandidates": "WORKPLACE_OVERLAP"
+      }
+    },
+    {
+      "name": "denied move with second site 2",
+      "text": "E7 허가 없이 다른 회사에서 3주 일했는데 이직은 안 했어요.",
+      "expect": {
+        "violationCode": null,
+        "violationCandidates": "WORKPLACE_OVERLAP"
+      }
+    },
+    {
+      "name": "denied move with second site 3",
+      "text": "E7 허가 없이 다른 회사에서 3주 일했는데 회사를 옮긴 건 아니에요.",
+      "expect": {
+        "violationCode": null,
+        "violationCandidates": "WORKPLACE_OVERLAP"
+      }
     }
   ]
 }
