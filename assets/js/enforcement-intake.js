@@ -12,23 +12,42 @@
   function withoutBirthDates(text) {
     return text.replace(/(?:생년월일|출생일)\s*[:：]?\s*\d{4}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?|(?<!\d)\d{2,4}\s*(?:[./-]\d{1,2}[./-]\d{1,2}|년(?:\s*\d{1,2}월\s*\d{1,2}일)?)\s*(?:출생|생(?!활|계|각))/g,' ');
   }
+  const englishNumbers = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+  function translatedPeriods(text) {
+    return text.replace(/\b([a-z]+)\s+(days?|weeks?)\b/gi,(match,word,unit,index)=>{
+      if (/\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)[ -]+$/i.test(text.slice(0,index)))return match;
+      const n=englishNumbers.indexOf(word.toLowerCase());
+      return n>0 ? n+' '+unit : match;
+    }).replace(/(?<![零〇一二两三四五六七八九十百千])([一二两三四五六七八九十])\s*(天|周|星期)/g,
+      (_,word,unit)=>('〇一二三四五六七八九十'.indexOf(word==='两'?'二':word))+(unit==='天'?'일':'주'));
+  }
   function durationWords(text) {
     return text
       .replace(/(?:(?<![가-힣])|(?<=된지|난지|만료후))(?:하루|이틀|사흘|나흘|닷새|엿새|이레|여드레|아흐레|열흘|보름|스무날|일주일)(?!에|마다|치|씩)/g,w=>days[w]+'일')
-      .replace(/(한|두|세|석|네|넉)\s*(개월|달|주)(?!일?에|마다|씩|민|소|말|택|변)(?:일|간)?/g,
-        (_,w,u)=>({한:1,두:2,세:3,석:3,네:4,넉:4})[w]+u);
+      .replace(/(?<![열물른흔쉰순일])((?:열)?(?:한|두|세|네)|석|넉|다섯|여섯|일곱|여덟|아홉|열)\s*(개월|달|주)(?!일?에|마다|씩|민|소|말|택|변)(?:일|간)?/g,
+        (_,w,u)=>({한:1,두:2,세:3,석:3,네:4,넉:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10,열한:11,열두:12,열세:13,열네:14})[w]+u);
   }
   // Keep the classifier's input intact. Only the duration parser ignores
   // time spent here before the event, care periods and recurring shifts.
-  function relevantDurationText(text) {
+  const backgroundPeriod = String.raw`(?<!\d)\d+\s*(?:년|개월|달|주|일)(?:\s*(?:하고\s*)?\d+\s*(?:년|개월|달|주|일)){0,2}(?:\s*반)?`;
+  const sinceArrival = new RegExp(/(?:입국(?:한)?|거주한|한국에?\s*(?:온|들어온|산)|이사한|입원한|입소한)\s*지\s*(?:약\s*)?/.source+backgroundPeriod,'g');
+  const beforeCare = new RegExp(backgroundPeriod+/\s*(?:간|동안|째)?\s*(?=살았|살고|거주했|거주하|거주\s*중|합법적으로\s*체류|입원|입소|치료|요양|재학)/.source,'g');
+  const afterCare = new RegExp(/(?:입원|입소|치료|요양|재학|국내\s*거주)\s*(?:기간)?\s*(?:이|은|:)?\s*/.source+backgroundPeriod,'g');
+  function incidentPeriods(text) {
     return durationWords(withoutBirthDates(text)
       .replace(/(?<![A-Z0-9])[A-HM]\s*-?\s*\d{1,2}(?:\s*-\s*\d{1,2})?(?!\d)/gi,' ')
       .replace(/(\d+)\s+주/g,'$1주')
+      .replace(/(?:\d+|[한두세네다섯여섯일곱여덟아홉열스물]{1,4})\s*(?:년|개월|달|일|주)(?:이|가)?\s*아니라\s*(?=\d+\s*(?:년|개월|달|일|주))/g,' ')
       .replace(/(?:매주|주당|일주일에|한\s*주에|(?<!\d)주)\s*[1-7]\s*일(?:씩)?/g,' ')
-      .replace(/(?:하루|일주일|한\s*달)에\s*\d+\s*시간/g,' '))
-      .replace(/(?:입국(?:한)?|거주한|한국에?\s*(?:온|들어온|산)|이사한|입원한|입소한)\s*지\s*(?:약\s*)?\d+\s*(?:년(?:\s*\d+\s*개월)?|개월|달|주|일)/g,' ')
-      .replace(/\d+\s*(?:년|개월|달|주|일)\s*(?:간|동안|째)?\s*(?=살았|살고|거주했|거주하|거주\s*중|합법적으로\s*체류|입원|입소|치료|요양|재학)/g,' ')
-      .replace(/(?:입원|입소|치료|요양|재학|국내\s*거주)\s*(?:기간)?\s*(?:이|은|:)?\s*\d+\s*(?:년|개월|달|주|일)/g,' ')
+      .replace(/하루\s*(?:급여|수당|일당|시급|임금)|(?:하루에?|일주일에|한\s*달에)\s*\d+(?:\.\d+)?\s*시간/g,' '))
+      .replace(/(?:서류|증명서|여권)\s*(?:발급|준비|처리)(?:에|이|은|하는\s*데)?\s*\d+\s*(?:일|주|달|개월)(?:이|가)?\s*(?:걸렸|소요)/g,' ')
+      .replace(sinceArrival,' ').replace(beforeCare,' ').replace(afterCare,' ');
+  }
+  function relevantDurationText(text) {
+    return incidentPeriods(text)
+      .replace(/(\d+)\s*(개월|달)\s*반(?=$|[ .,!?]|이|입|을|쯤|정도|동안|째|지났|됐|초과)/g,'$1$2 15일')
+      .replace(/\d+\s*(?:일|주|년)\s*반(?=$|[ .,!?]|이|입|을|쯤|정도|동안|째|지났|됐|초과)/g,'0일')
+      .replace(/비자\s*만료\s*후\s*(\d+\s*일)(?=[^.!?\d]{0,18}[.!?,]\s*(?:허가된\s*)?체류기간(?:도|을|이)?\s*\1\s*(?:넘|초과|지났))/g,' ')
       .replace(/\d+\s*(?:년|개월|달|주|일)\s*전(?!\s*부터)/g,' ');
   }
   function duration(text) {
@@ -38,8 +57,8 @@
     for(const part of parts){
       const n=Number(part[1]), unit=units[part[2]];
       if(n===0 || (unit===365&&n>100))return null;
-      // Only a contiguous, descending sequence ("2개월 3일") is additive.
-      if(previous && (unit>=units[previous[2]] || part.input.slice(previous.index+previous[0].length,part.index).trim()))return null;
+      // Only descending units joined directly or by 하고 are additive.
+      if(previous && (unit>=units[previous[2]] || !['','하고'].includes(part.input.slice(previous.index+previous[0].length,part.index).trim())))return null;
       total+=n*unit;
       previous=part;
     }
@@ -56,7 +75,7 @@
     if(/(?:이사|주소|체류지).{0,20}(?:신고|변경|이전)|여권.{0,10}(?:재발급|변경|갱신).{0,10}신고/.test(text) &&
        !/초과체류|불법체류|근무처|알바|취업/.test(text))
       return {block:'주소·등록사항 신고 지연은 별도 과태료 검토가 필요해요. 신고 기한과 신고일을 준비해 1345에 문의하세요.'};
-    text=withoutBirthDates(text).replace(/(^|[^가-힣])(디투|디이|디포|디사|디텐|이세븐|이칠|이나인|씨쓰리|에프포|에프식스)(?=$|[\s,.!?-]|비자|인데|입니다|로|고|학생|유학|체류)/g,
+    text=translatedPeriods(withoutBirthDates(text)).replace(/(^|[^가-힣])(디투|디이|디포|디사|디텐|이세븐|이칠|이나인|씨쓰리|에프포|에프식스)(?=$|[\s,.!?-]|비자|인데|입니다|으로|로|고|학생|유학|체류)/g,
       (_,a,b)=>a+aliases[b]+' ')
       .replace(/알바비/g,'아르바이트 급여').replace(/아르바잇|아르바이트|파트타임|알바이트|알바/g,'알바')
       .replace(/허락\s*없이|허가\s*(?:안|못)\s*받(?:고|음|았|앗)|허가\s*없이|허가\s*업[시이]|노허가|무허가/g,' 허가 없이 ')
@@ -64,6 +83,7 @@
       .replace(/체류\s*기[간한]|체류\s*기일/g,'체류기간')
       .replace(/비자(?:가|는)?\s*(\d+\s*(?:일|주|개월))\s*(?:지남|지났|넘겼|초과)/g,'비자 만료 후 $1 ')
       .replace(/비자(?:가|는)?\s*만료\s*(?=\d+\s*(?:일|주|개월))/g,'비자 만료 후 ')
+      .replace(/비자도\s*만료/g,'비자 만료')
       .replace(/(비자|체류기간)(?:가|이|는|은)?\s*(?:끝난\s*지|끝나고|지난\s*지|지나서|끝낫는데|끝났는데|만료된\s*지|만료댄지|만료됬는데|만료됐는데|지나고|지났는데)/g,'$1 만료 후 ')
       .replace(/(체류기간|비자)(?:이|가|은|는)?\s*(?:만료된|끝난|지난)\s*(?:뒤|후)/g,'$1 만료 후 ')
       .replace(/(?:오버\s*스테이|오바스테이|불체중|불체(?:한\s*지|된\s*지|중인\s*지)?\s*(?=\d+\s*(?:일|주|개월|년|달)|보름|한달|일주일|열흘|이틀)|\boverstayed\b|\boverstay\b|逾期居留|非法滞留)/gi,' 초과체류 ')
@@ -71,7 +91,7 @@
       .replace(/\b(?:worked|working|part[- ]time job)\b|打工/gi,' 일했 ')
       .replace(/(\d+)\s*(?:days?\b|天|일간)/gi,'$1일 ')
       .replace(/(\d+)\s*(?:weeks?\b|周|주일|주간)/gi,'$1주 ')
-      .replace(/(한|두|세|네)\s*주(?:일|간)?(?=째|동안|일했|알바|지났|정도|[ .,!?]|$)/g,(_,w)=>' '+({한:1,두:2,세:3,네:4})[w]+'주 ')
+      .replace(/(?<![열물른흔쉰순일])(한|두|세|네)\s*주(?:일|간)?(?=째|동안|일했|알바|지났|정도|[ .,!?]|$)/g,(_,w)=>' '+({한:1,두:2,세:3,네:4})[w]+'주 ')
       .replace(/(하루|이틀|사흘|나흘|닷새|엿새|일주일|열흘|보름|스무날)(?=째|동안|간|정도|지났|넘|됐|됬|했|일했|알바|더|전|됨)/g,w=>' '+days[w]+'일 ')
       .replace(/(?:이주|삼주|사주)(?=동안|간\s*알바|째\s*근무)/g,w=>({이주:'2주',삼주:'3주',사주:'4주'})[w]+' ')
       // "2주 전에 일했다" says when, not how long. Ask for a duration.
@@ -80,8 +100,30 @@
       .replace(/\s+/g,' ').trim();
     if(/(?:여권|passport).{0,8}(?:만료|expired)/i.test(text)&&!/체류기간|초과체류/.test(text))
       return {block:'여권 만료일로는 초과체류를 판단할 수 없어요. 허가된 체류기간의 마지막 날을 확인해 주세요.'};
-    if(/(?:위반|초과체류|불법체류|무허가|허가 없이).{0,9}(?:아니|아닌|아닙|않았)|아직.{0,6}(?:일하지|근무하지|시작하지)|(?:만료|끝나)기\s*전/.test(text)&&!/하지 않았지만/.test(text))
+    // Check denial of the current event separately from a disputed count
+    // in a prior-history sentence. Keep the original for extraction.
+    const priorDenial=/^\s*(?:과거|예전|이전|지난번)에?\s*(?:\d+|[한두세])\s*(?:회|번)\s*위반한\s*(?:건|것은)\s*(?:아니에요|아닙니다|아님)\s*$/;
+    const incident=text.split(/[.!?]/).filter(sentence=>!priorDenial.test(sentence)).join('.')
+      .replace(/첫\s*(?:번째\s*)?위반(?:은|이)?\s*아니고(?=\s*(?:이전|과거|예전|지난번))/g,' ');
+    const currentEvent=/체류기간|초과체류|불법체류|허가 없이|무허가/.test(incident)?incident:text;
+    if(/(?:위반|초과체류|불법체류|무허가|허가 없이).{0,9}(?:아니|아닌|아닙|않았)|아직.{0,6}(?:일하지|근무하지|시작하지)|(?:만료|끝나)기\s*전/.test(currentEvent)&&!/하지 않았지만/.test(text))
       return {block:'위반이 있었다고 단정하기 어려워요. 실제로 있었던 일과 기간만 따로 적어 주세요.'};
+    // Exclude plans and time remaining from an otherwise completed incident.
+    // Split at sentence/clause boundaries only, retaining dates and decimals.
+    const plannedWork=/(?:알바|근무|취업|(?<![가-힣\d])일)(?:를|을)?\s*(?:할\s*(?:생각|예정|계획|경우)|하려고\s*(?:해요|합니다|하는데))/;
+    const remaining=/(?:체류기간|비자)(?:이|가|는|은)?\s*(?:만료(?:일)?까지\s*)?(?:아직\s*)?\d+\s*(?:일|주|년|달|개월)(?:이|가|이나|이나\s*더|정도)?\s*(?:남|지나면|넘으면|초과하면|지난다면|넘긴다면)/;
+    const pending = clause => plannedWork.test(clause) || remaining.test(durationWords(clause));
+    if (pending(text)) {
+      const completed = text.split(/(?<=[가-힣][.,!?])|(?<=[했됐았었](?:고|지만|는데))|(?=앞으로)/)
+        .filter(clause=>!pending(clause)).join(' ');
+      if (!/체류기간|초과체류|불법체류|비자\s*만료|일했|일한|(?:알바|취업|근무)(?:를|을)?\s*(?:했|한|중)/.test(completed))
+        return {block:plannedWork.test(text)
+          ? '아직 시작하지 않은 일은 계산할 수 없어요. 실제로 일한 적이 있다면 그 기간을 적어 주세요.'
+          : '이미 체류기간을 넘긴 경우에만 계산할 수 있어요. 체류기간의 마지막 날을 확인해 주세요.'};
+      // The status may be stated only in the omitted clause.
+      const status = text.match(/(?<![A-Z0-9])[A-HM]\s*-?\s*\d{1,2}(?:\s*-\s*\d{1,2})?(?!\d)/gi) || [];
+      text=(status.length===1 && !completed.includes(status[0]) ? status[0]+' ' : '')+completed.trim();
+    }
     const shorthand=/(?:^|[^a-z0-9])[A-HM]\s*-?\s*\d{1,2}(?:-\d{1,2})?\s*(?:인데|인데요|가|로)?\s*만료(?:된\s*지|\s*후|되고|됐)/i.test(text);
     if(shorthand&&!/체류기간|초과체류/.test(text))text+=' 초과체류';
     const stay=/체류기간|체류만료일|초과체류|불법체류|비자\s*만료/.test(text);
@@ -90,7 +132,10 @@
     const end=/(?:체류기간|비자)(?:이|가|은|는)?\s*(?:아직\s*)?(?:안\s*(?:지나|지났|끝)|남|만료되지\s*않)|(?:알바|일|근무)(?:를|은|는)?\s*(?:안\s*했|하지\s*않|한\s*적.{0,3}없)|(?:만료|초과|알바|취업|근무|일)(?:가|이)?\s*(?:하면|되면|됐다면|한다면|할\s*예정|할\s*계획|해도|할\s*수)|\b(?:if i|did not|never|plan to|haven't|didn't)\b/i;
     if(end.test(text)&&!/(?:안\s*지났|남았).{0,25}허가 없이.{0,18}(?:일했|알바했)/.test(text))
       return {block:'이미 일어난 일만 계산할 수 있어요. 앞으로 할 일이나 하지 않은 일은 빼고, 실제로 있었던 일과 기간을 적어 주세요.'};
-    if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(text))
+    // A visit to apply does not establish that an application was filed.
+    const filingText=text.replace(/신청(?:을\s*)?하러\s*(?:방문했|왔|찾아왔)/g,' ')
+      .replace(/신청(?:을|은)?\s*(?:안|못)\s*했(?:어요|습니다)(?=[.!]|$)/g,' ');
+    if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(filingText))
       return {block:'연장·변경 신청의 접수일과 처리 결과를 먼저 확인하세요. 심사 중인 기간을 자동으로 초과체류에 넣지 않아요.'};
     // Weekly hours need no day-count conversion. Keep the work facts and
     // ask about authorization and the overall period in the normal flow.
@@ -112,6 +157,9 @@
     let expiry;
     if(!dates.length && /(?:^|[^\d])(?:[1-9]\s*년|(?:12|24|36|60|84)\s*개월)(?:\s*동안|\s*째|\s*정도|[ .,!]|$)/.test(periodText))
       return {block:'1년 단위에 가까우면 하루 차이로 금액이 달라질 수 있어요. 시작일과 마지막 날을 연·월·일로 적어 주세요.'};
+    if(!dates.length && valid(reference) && !/\d+\s*(?:일|주|개월|달|년)/.test(periodText) &&
+       /(?:체류기간(?:이|은)?\s*어제|어제\s*체류기간(?:이|은)?)\s*(?:만료됐|만료되었|끝났)[^.!?]{0,12}오늘까지\s*(?:머물|체류|있)/.test(text))
+      expiry={start:reference,end:reference};
     if(stay&&dates.length){
       const first=dates[0], left=text.slice(0,first.index), right=text.slice(first.index+first[0].length);
       if(/(?:만료일|만료\s*날짜|체류기한)(?:은|이|:)?\s*$/.test(left)||/^(?:에|로|이|가)?\s*(?:체류기간이?\s*)?만료/.test(right)){
@@ -132,7 +180,10 @@
     const n=m?Number(m[1])*(/주|week/i.test(m[2])?7:1):0;
     return n>0&&n<=36500?n:null;
   }
-  const api={read,valid,period,withoutBirthDates,duration};
+  function hasHalfMonth(text) {
+    return /\d+\s*(?:개월|달)\s*반/.test(incidentPeriods(text));
+  }
+  const api={read,valid,period,withoutBirthDates,duration,hasHalfMonth};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.VisableIntake=api;
 })(globalThis);

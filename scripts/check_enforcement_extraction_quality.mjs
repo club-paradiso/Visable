@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-const { extractStructuredCaseV2 } = require('../lib/enforcement-grounded-ai.js');
+const { extractStructuredCaseV2, validatePrediction } = require('../lib/enforcement-grounded-ai.js');
+const handleExtract = require('../api/enforcement/extract.js');
 
 // Shared with backend/tests/test_enforcement_extraction_quality.py. The Python
 // service is the primary extractor and this JS module is the same-origin
@@ -18,7 +19,7 @@ const fixture = JSON.parse(fs.readFileSync(
 ));
 const { assessmentDate, ambiguousWorkCodes, workplaceOverlapCodes, cases } = fixture;
 
-for (const { name, text, expect } of cases) {
+for (const { name, text, expect, confirmInvestigation, checkOptional } of cases) {
   const result = extractStructuredCaseV2(text, assessmentDate);
   for (const [key, expected] of Object.entries(expect)) {
     const value = expected === 'AMBIGUOUS'
@@ -26,7 +27,44 @@ for (const { name, text, expect } of cases) {
       : expected === 'WORKPLACE_OVERLAP' ? workplaceOverlapCodes : expected;
     assert.deepEqual(result[key] ?? null, value, `${name}: ${key}`);
   }
+  if (confirmInvestigation !== undefined || checkOptional) {
+    if (confirmInvestigation !== undefined) assert.equal(result.unknownFacts.includes('사범조사 시작 여부'), confirmInvestigation, `${name}: investigation confirmation`);
+    const response = {
+      setHeader() {},
+      status(code) { this.statusCode = code; return this; },
+      json(body) { this.body = body; return this; },
+    };
+    await handleExtract({ method: 'POST', body: { text, assessmentDate } }, response);
+    assert.equal(response.statusCode, 200, `${name}: POST extract status`);
+    const apiCase = response.body.case;
+    if (confirmInvestigation !== undefined) {
+      assert.equal(apiCase.investigationStarted ?? null, expect.investigationStarted, `${name}: POST investigation`);
+      assert.equal(apiCase.unknownFacts.includes('사범조사 시작 여부'), confirmInvestigation, `${name}: POST investigation confirmation`);
+    }
+    if (checkOptional) {
+      const labels = { priorViolations: '과거 위반 전력', voluntaryDisclosure: '자진신고 여부', investigationStarted: '사범조사 시작 여부' };
+      for (const [key, value] of Object.entries(expect)) {
+        assert.equal(apiCase[key] ?? null, value, name + ': POST ' + key);
+        assert.equal(apiCase.unknownFacts.includes(labels[key]), value === null, name + ': missing ' + key);
+      }
+    }
+  }
   assert.equal(result.assessmentDate, assessmentDate, `${name}: assessment date is preserved`);
+}
+
+for (const [statement, started] of [
+  ['조사는 아직 시작된 게 없어요', false],
+  ['조사는 아직 시작된 게 전혀 없어요', false],
+  ['사범 조사가 시작됐어요', true],
+]) {
+  const result = extractStructuredCaseV2(`F-4 체류기간 8일 초과. ${statement}`, '2026-12-16');
+  assert.equal(result.investigationStarted, started, statement);
+  const prediction = validatePrediction('{}', result, {}, [], [], { status: 'UNAVAILABLE' });
+  assert.equal(
+    prediction.aggravatingFactors.some((factor) => factor.code === 'DETECTED_BY_ENFORCEMENT'),
+    started,
+    statement,
+  );
 }
 
 // A four-digit year must never be read as a duration in years.

@@ -127,15 +127,16 @@ test.describe('intent controls the procedure', () => {
     await expect(sg.locator('.sg-interp')).not.toContainText('제조업');
   });
 
-  test('D-2 연장 resolves; D-2 아르바이트 opens 체류자격외 활동, not 연장', async ({ page }) => {
+  test('D-2 연장 and 아르바이트 resolve to different procedures', async ({ page }) => {
     await boot(page);
     const sg = await search(page, 'D-2 연장');
     await expect(sg).toHaveAttribute('data-sg-kind', 'resolved');
-    await expect(sg.locator('.sg-kicker').first()).toContainText('연장');
+    const procedure = sg.locator('.sg-interp-proc');
+    await expect(procedure).toHaveText('체류기간 연장');
+    await expect(sg.getByRole('link', { name: '내 준비에서 체크하기', exact: true })).toBeVisible();
     await search(page, 'D-2 아르바이트');
     await expect(sg).toHaveAttribute('data-sg-kind', 'resolved');
-    await expect(sg.locator('.sg-kicker').first()).toContainText('시간제 취업');
-    await expect(sg.locator('.sg-kicker').first()).not.toContainText('연장');
+    await expect(procedure).toHaveText('시간제 취업');
   });
 
   test('F-6 자격변경 is a transition: asks the current status, refuses short-stay by default with the exceptions', async ({ page }) => {

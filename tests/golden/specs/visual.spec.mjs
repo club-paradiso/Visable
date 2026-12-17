@@ -151,8 +151,11 @@ test('manual reader home', async ({ page }) => {
 
 test('form helper home', async ({ page }) => {
   await boot(page, { path: '/form-helper.html', waitForSearch: false, routes: blockFonts });
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.waitForTimeout(500);
+  // The loading shell already has a heading. Wait for the rendered form inventory.
+  await expect(page.locator('body')).toHaveClass(/\bfh-ready\b/, { timeout: 30_000 });
+  await expect(page.locator('#fhHome h1')).toBeVisible();
+  await expect(page.locator('#fhSearch')).toBeVisible();
+  await expect(page.locator('#fhHome .fh-card').first()).toBeVisible();
   await expect(page).toHaveScreenshot('form-helper-home-full.png', shot());
 });
 

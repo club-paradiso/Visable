@@ -9,7 +9,7 @@ import re
 from datetime import date, timedelta
 from typing import Any, Callable, Optional
 
-from .enforcement_language import factual_text, event_value, prior_count, relevant_duration_text, without_birth_dates
+from .enforcement_language import DENIED_MOVE, factual_text, event_value, investigation_value, disclosure_value, prior_count, relevant_duration_text, without_birth_dates
 from .enforcement_evidence import retrieve_enforcement_evidence
 from .enforcement_models import EnforcementAnalysis, StructuredCase
 from .enforcement_prediction import predict_enforcement_outcome
@@ -175,7 +175,7 @@ def _duration_total(tokens: list[re.Match]) -> Optional[int]:
         amount, unit = int(match[1]), multipliers[match[2]]
         if not amount or (unit == 365 and amount > 100):
             return None
-        if previous and (unit >= multipliers[previous[2]] or match.string[previous.end():match.start()].strip()):
+        if previous and (unit >= multipliers[previous[2]] or match.string[previous.end():match.start()].strip() not in ("", "하고")):
             return None
         total += amount * unit
         previous = match
@@ -187,10 +187,11 @@ def _extract_duration_days(clean: str) -> Optional[int]:
 
 
 def _classify_violation(clean: str, status: Optional[str], include_overstay: bool = True) -> tuple[Optional[str], list[str], bool, bool]:
+    denied_move = DENIED_MOVE.search(clean)
     clean = factual_text(clean)
     unauthorized = bool(
         re.search(
-            r"허가(?:를)?\s*(?:(?:안|못)\s*받|받지\s*(?:않|못)|없이|없|미취득|미허가)"
+            r"허가(?:를|는|도)?\s*(?:(?:안|못)\s*받|받지\s*(?:않|못)|없이|없|미취득|미허가)"
             r"|무허가|불법\s*(?:취업|근무|알바)"
             r"|시간제\s*취업(?:허가)?\s*(?:안\s*받|미허가|없이)"
             r"|(?:신고|등록)(?:를|도)?\s*(?:안\s*했|하지\s*않았|못\s*했)"
@@ -254,7 +255,9 @@ def _classify_violation(clean: str, status: Optional[str], include_overstay: boo
     # 제21조제3항은 같은 조 제1항 단서(신고 대상자)에 해당하면 제18조제2항을
     # 적용하지 않는다고 정하므로, 결정적 사실은 허가 대상인지 신고 대상인지다.
     # 승자를 지어내지 않고 두 후보만 남겨 사용자 확인을 받는다(이슈 #587).
-    if workplace_change and explicit_designated_workplace:
+    ambiguous_site = (denied_move and not workplace_change and not explicit_designated_workplace
+                      and outside_designated_workplace and _WORK_STATUS_RE.match(normalized_status))
+    if (workplace_change and explicit_designated_workplace) or ambiguous_site:
         return None, list(_WORKPLACE_OVERLAP_CODES), unauthorized, work
     # "다른 회사" 같은 서술에 변경/추가/이직 신호가 붙으면 제21조제1항이 더 구체적이다.
     if workplace_change:
@@ -386,7 +389,8 @@ def _extract_workplace_facts(clean: str, *, work: bool) -> dict:
 
 
 def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> StructuredCase:
-    clean = " ".join((text or "").strip()[:MAX_CASE_TEXT].split())
+    narrative = (text or "").strip()[:MAX_CASE_TEXT]
+    clean = " ".join(narrative.split())
     warnings: list[str] = []
     if contains_sensitive_identifier(clean):
         warnings.append("분석에 불필요한 개인식별정보가 감지되어 구조화 결과에 포함하지 않았습니다.")
@@ -399,12 +403,12 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
         duration_days = (end - start).days + 1
 
     violation_code, violation_candidates, unauthorized, work = _classify_violation(clean, status)
-    workplace_change = bool(_WORKPLACE_CHANGE_RE.search(clean))
+    workplace_change = bool(_WORKPLACE_CHANGE_RE.search(facts))
 
-    prior = prior_count(clean)
-    voluntary = event_value(clean, r"자진\s*(?:신고|출석|출국|방문)|스스로\s*(?:신고|출석|방문)|(?:바로|즉시)\s*(?:출입국|관서).{0,20}(?:방문|찾아)")
-    investigation = event_value(clean, r"(?:사범)?조사|적발|단속|걸렸|출입국.{0,12}(?:연락|통보)")
-    false_representation = event_value(clean, r"허위|위조|거짓")
+    prior = prior_count(narrative)
+    voluntary = disclosure_value(narrative)
+    investigation = investigation_value(narrative)
+    false_representation = event_value(narrative, r"허위|위조|거짓")
 
     explicit_authorized = bool(
         re.search(r"(?:취업|활동|시간제\s*취업)?\s*허가(?:를)?\s*(?:받았|받음|취득|있음)", clean, re.I)
@@ -420,7 +424,7 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
         elif unauthorized:
             workplace_change_authorized = False
 
-    workplace_facts = _extract_workplace_facts(clean, work=work)
+    workplace_facts = _extract_workplace_facts(facts, work=work)
 
     if len(violation_candidates) > 1 and "OVERSTAY_ART25" in violation_candidates:
         warnings.append("초과체류와 취업 관련 사실이 함께 있어 위반별 기간과 적용 관계를 각각 확인해야 합니다.")
@@ -657,10 +661,11 @@ async def extract_structured_case(
             merged.status_of_stay = None
         # A model cannot turn an explicitly denied or merely planned event into
         # an accomplished fact. Preserve deterministic polarity when present.
-        for field, event in (("voluntary_disclosure", r"자진|스스로"), ("investigation_started", r"조사|적발|단속"), ("false_representation", r"허위|위조|거짓")):
-            value = event_value(text, event)
-            if re.search(event, text):
-                setattr(merged, field, value)
+        merged.investigation_started = fallback.investigation_started
+        merged.voluntary_disclosure = fallback.voluntary_disclosure
+        merged.prior_violations = fallback.prior_violations
+        if re.search(r"허위|위조|거짓", text):
+            merged.false_representation = fallback.false_representation
         merged.unknown_facts = _unknown_facts_for(merged)
         return merged
     except Exception:

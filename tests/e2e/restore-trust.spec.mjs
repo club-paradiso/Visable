@@ -4,7 +4,7 @@
 //     official text, and explains what the mark means (10 of 12 at the start, 4 now);
 //   * 사증발급 renders the documents transcribed from the F-4 visa section and cites
 //     pp. 391–392, never the handbook cover (383);
-//   * a procedure the manual gives no list for (체류자격 부여, p.532) shows that page
+//   * a source-only procedure (체류자격 부여, December stay PDF p.537) shows that page
 //     verbatim, from the F-4 lines, readable in every skin — nothing is invented;
 //   * no internal review label reaches the page; one plain reference line stays;
 //   * the related-source list for a visa procedure contains visa-manual pages only.
@@ -67,7 +67,7 @@ test('F-4 → 사증발급 lists the transcribed documents and cites pages 391�
   await info.attach('f4-visa-issuance', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 });
 
-// The 2026.11 stay edition adds one page ahead of this passage: the same text that was p.532 in 2026.10 is p.537.
+// The 2026-12-04 stay PDF opens the F-4 chapter on physical PDF page 537.
 test('F-4 → 체류자격 부여 (no list in the manual) shows page 537 verbatim from the F-4 lines', async ({ page }) => {
   await boot(page);
   const sg = await chooser(page);

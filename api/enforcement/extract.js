@@ -37,7 +37,9 @@ module.exports = async function handler(request, response) {
     if(text.length>3000)return response.status(422).json({detail:'case too long'});
     const input = intake.read(text, assessmentDate);
     if(input.block)return response.status(422).json({detail:input.block});
-    const caseData = extractStructuredCaseV2(input.text, assessmentDate);
+    // Intake normalizes whitespace for dates and durations. Event polarity
+    // also needs the original clause boundaries, including line breaks.
+    const caseData = extractStructuredCaseV2(input.text, assessmentDate, text.normalize('NFKC'));
     if(input.expiry && caseData.violationCode==='OVERSTAY_ART25'){
       caseData.violationStartDate=input.expiry.start;
       caseData.violationEndDate=input.expiry.end;

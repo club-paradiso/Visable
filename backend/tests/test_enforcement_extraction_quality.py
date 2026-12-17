@@ -60,6 +60,10 @@ class EnforcementExtractionParityTests(unittest.IsolatedAsyncioTestCase):
                     elif key in ("violationStartDate", "violationEndDate") and expected:
                         expected = date.fromisoformat(expected)
                     self.assertEqual(actual, expected, f"{case['name']}: {key}")
+                if "confirmInvestigation" in case:
+                    self.assertEqual(
+                        "사범조사 시작 여부" in result.unknown_facts, case["confirmInvestigation"]
+                    )
                 self.assertEqual(result.assessment_date, assessment_date)
 
 
@@ -131,6 +135,35 @@ class EnforcementExtractionQualityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.assessment_date, date(2026, 8, 27))
         self.assertEqual(result.prior_violations, 0)
         self.assertTrue(result.voluntary_disclosure)
+
+    async def test_ai_cannot_supply_an_unconfirmed_investigation(self):
+        for text, expected in (
+            ("조사는 아직 시작된 게 전혀 없어요", False),
+            ("출입국에서 연락이 왔어요. 무슨 일인지는 몰라요.", None),
+            ("사범 조사가 시작됐습니다\n사범 조사는 아직 시작된 바가 전혀 없어요", None),
+        ):
+            with self.subTest(text=text):
+                calls = []
+                def provider(prompt: str):
+                    calls.append(prompt)
+                    return {"ok": True, "answer": '{"investigationStarted": true}'}
+
+                case = await extract_structured_case(text, provider=provider, assessment_date=date(2026, 12, 16))
+                self.assertEqual(len(calls), 1)
+                self.assertFalse(case.extraction_warnings)
+                self.assertIs(case.investigation_started, expected)
+                self.assertEqual("사범조사 시작 여부" in case.unknown_facts, expected is None)
+
+    async def test_ai_cannot_supply_missing_optional_answers(self):
+        def provider(_prompt: str):
+            return {"ok": True, "answer": '{"priorViolations": 0, "voluntaryDisclosure": true}'}
+
+        case = await extract_structured_case("초범인지 몰라요. 자진신고는 내일 할 생각입니다.", provider=provider)
+        self.assertFalse(case.extraction_warnings)
+        self.assertIsNone(case.prior_violations)
+        self.assertIsNone(case.voluntary_disclosure)
+        self.assertIn("과거 위반 전력", case.unknown_facts)
+        self.assertIn("자진신고 여부", case.unknown_facts)
 
     async def test_ai_failure_falls_back_with_visible_confirmation_warning(self):
         async def broken(_prompt: str):

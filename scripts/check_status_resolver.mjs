@@ -60,6 +60,26 @@ check('A. compact codes resolve (F27, E74, D10T, G15)', () => { assert(run('F27 
 check('A. an exact code still asks only when the subtype has phases (F-1-5, F-6-1)', () => { const w = walk('F-1-5 연장', ['first', 'childcare']); assert(questions(w).join(',') === 'f15_phase,f15_purpose', questions(w).join(',')); assert(w.last.kind === 'resolved' && w.last.scenario === 'first-extension-childcare'); const f6 = walk('F-6-1 연장', ['normal']); assert(questions(f6).join(',') === 'f61_phase' && f6.last.scenario === 'extension'); });
 check('A. unknown subcode never becomes a real status (a known procedure asks for the status instead of a dead end)', () => { const r = run('F-9-9 연장'); assert(r.step.kind === 'need-status' && r.step.procedure === 'extension', `got ${r.step.kind}`); assert(!r.html.includes('체류자격을 찾지 못했어요'), 'no dead end'); assert(r.html.includes('sg-doc-group-required') === false, 'no checklist before the status is known'); const u = run('F-1-77 연장'); assert(u.interp.unknownCodes.includes('F-1-77') && u.interp.codes[0].code === 'F-1', 'falls back to the parent with a warning'); assert(u.html.includes('확인되지 않는 코드')); });
 
+// Screenshot regression: confirmed F-1-5 conditions are secondary to the
+// answer identity, independently editable, and do not change the selected rule.
+check('F-1-5 subsequent childcare: clear, editable answer identity in KO/EN', () => {
+  for (const lang of ['ko', 'en']) {
+    const q = run('F-1-5 연장', {}, null, lang);
+    assert(q.step.kind === 'question' && q.html.includes('sg-interp-name'), 'name retained during clarification');
+    const r = run('F-1-5 연장', { f15_phase: 'subsequent', f15_purpose: 'childcare' }, null, lang);
+    assert(r.step.kind === 'resolved' && r.step.target === 'F-1-5' && r.step.scenario === 'extension-childcare', r.step.kind + '/' + r.step.scenario);
+    const title = r.html.indexOf('id="sgAnswerTitle"');
+    const answered = r.html.indexOf('class="sg-answered"');
+    const summary = r.html.indexOf('class="sg-summary"');
+    assert(title >= 0 && answered > title && summary > answered, 'title → selected conditions → summary');
+    assert(!r.html.includes('sg-interp-name'), 'full visa name appears in the answer, not repeated in the strip');
+    const buttons = [...r.html.matchAll(/data-sg-action="reopen" data-sg-dim="([^"]+)" aria-label="([^"]+)"/g)];
+    assert(buttons.length === 2 && buttons.some(b => b[1] === 'f15_phase') && buttons.some(b => b[1] === 'f15_purpose'), 'both values remain editable and have contextual accessible names');
+    assert(buttons[0][2] !== buttons[1][2], 'distinct accessible names');
+    assert(r.html.includes('class="sg-facts"') && r.html.includes('class="sg-evidence"'), 'facts and evidence retained');
+  }
+});
+
 /* B. parent + one discriminating answer */
 check('B. E-9 호텔 연장 → industry pre-answered → E-9-5, never manufacturing', () => { const r = run('E-9 호텔 연장'); assert(r.step.kind === 'resolved' && r.step.displayCode === 'E-9-5', JSON.stringify(r.step.kind + r.step.displayCode)); assert(!r.html.includes('E-9-1') && !r.html.includes('제조업'), 'manufacturing leaked'); });
 check('B. G-1 연장 + ground → G-1-5', () => { const w = walk('G-1 연장', ['asylum']); assert(questions(w).join(',') === 'ground' && w.last.target === 'G-1-5'); });

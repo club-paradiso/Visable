@@ -455,6 +455,896 @@
         "voluntaryDisclosure": false,
         "investigationStarted": true
       }
+    },
+    {
+      "name": "emphatic denial from reported bug",
+      "text": "조사는 아직 시작된 게 전혀 없어요",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "no proceedings whatsoever",
+      "text": "사범조사는 진행된 일이 하나도 없어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "very casual denial",
+      "text": "단속 당한 적 여태껏 없거든요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "negative with no spaces",
+      "text": "조사받은적도한번도없어요",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "haven't once been investigated",
+      "text": "저 조사 받은 적은 단 한 번도 없는데요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "absolute absence of a start",
+      "text": "사범 조사는 개시된 사실이 아예 없습니다.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "never begun colloquial",
+      "text": "조사 시작은 아예 안 됐고 서류만 정리하고 있어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "not begun run together",
+      "text": "조사 진행은 아직안됨",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled absence",
+      "text": "조사 시작된게 하나도 업써요",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled opt out",
+      "text": "조사 개시는 여태 안됬어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "no inspection notification",
+      "text": "조사 통보는 지금까지 전혀 없었습니다.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "not gone through investigation",
+      "text": "저는 사범조사를 아직 한 번도 안받음.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "inspection was never conducted",
+      "text": "단속은 이뤄진 바가 전혀 없어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "different claim from no penalties",
+      "text": "적발은 된 건 아니에요. 과태료 얘기만 들었어요.",
+      "expect": {
+        "investigationStarted": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "no detention but investigation underway",
+      "text": "붙잡힌 건 아니지만 사범조사는 이미 진행 중입니다.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "already under questioning casual",
+      "text": "저 이미 조사받는 중이에요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "completed investigation no decision",
+      "text": "조사 받았음 결과는 아직 안 나옴.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled interview completed",
+      "text": "어제 출입국 가서 조사받앗어요. 집 가는 중.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "misspelled start confirmed",
+      "text": "사범 조사 이미 개시됏어요",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "short field style",
+      "text": "조사 시작함. 결과 기다리는 중.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "detected but no notice yet",
+      "text": "현장에서 적발됐고 통지서는 안 왔어요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "inspection done then confirmation pending",
+      "text": "지난주 단속 당했어요. 처분은 모르겠구요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "result asked after asserted start",
+      "text": "조사 받았어요 결과는 언제 나오나요?",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "explicit detection without legal label",
+      "text": "현장에서 걸렸어요. 비용은 모릅니다.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "mere mention from window",
+      "text": "창구에서 조사 얘기를 하더라고요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "appointment SMS",
+      "text": "사범 조사 일정 문자는 왔어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "call with unidentified content",
+      "text": "출입국에서 연락이 왔어요. 무슨 일인지는 몰라요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "not sure if started",
+      "text": "조사가 실제로 시작됐는지는 몰라요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "tentative colloquial start",
+      "text": "조사 시작된 것 같아여.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "hearsay",
+      "text": "조사 시작됐다고 들었어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "hypothetical detection",
+      "text": "적발되면 그때 어떻게 해야 하죠?",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "scheduled for Tuesday",
+      "text": "다음 주 화요일에 조사 받기로 했어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "question with negative wording",
+      "text": "조사가 아직 시작된 게 아예 없어요?",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "pending outcome only",
+      "text": "조사 결과는 아직 아무 소식 없어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "unrelated elapsed time",
+      "text": "서류 떼는 데 이틀 걸렸어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "third party under questioning",
+      "text": "친구가 어제 조사 받았어요. 저는 잘 모르겠어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "question mentioning investigation only",
+      "text": "조사 대상인지부터 확인 중이에요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "application waiting for notice",
+      "text": "신청은 해뒀어요. 조사 안내 기다리는 중.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "no record for now uncertain recollection",
+      "text": "조사 받았던가 기억이 안 나요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "clear conflicting statements",
+      "text": "단속 당했어요. 근데 같은 건으로 단속 당한 적은 전혀 없어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "contradiction split by newlines",
+      "text": "사범 조사가 시작됐습니다\n사범 조사는 아직 시작된 바가 전혀 없어요",
+      "expect": {
+        "investigationStarted": null
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "mixed first offence and no start",
+      "text": "위반 전력 0회. 조사는 여태 시작된 사실이 없고 자진신고는 내일 할 생각이에요.",
+      "expect": {
+        "investigationStarted": false,
+        "priorViolations": 0,
+        "voluntaryDisclosure": null
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "report stated and investigation denied across newline",
+      "text": "자진신고 했어요\n조사 시작된 건 전혀 없어요",
+      "expect": {
+        "investigationStarted": false,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "denial and confirmed report independently",
+      "text": "조사는 진행된 게 전혀 없지만 자진신고는 접수까지 끝났어요.",
+      "expect": {
+        "investigationStarted": false,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "same clause result waiting and no disclosure",
+      "text": "단속 됐어요 결과는 안 나옴. 자진신고 한 적은 전혀 없어요.",
+      "expect": {
+        "investigationStarted": true,
+        "voluntaryDisclosure": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "denied investigation and work duration",
+      "text": "D-4 체류자격으로 허가 없이 카페에서 16일 일했고 조사는 시작된 바가 하나도 없어요.",
+      "expect": {
+        "investigationStarted": false,
+        "statusOfStay": "D-4",
+        "durationDays": 16
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "overstay and uncertain appointment",
+      "text": "G-1인데 만료 후 13일 지났어요. 조사 출석 일정만 받았어요.",
+      "expect": {
+        "investigationStarted": null,
+        "statusOfStay": "G-1",
+        "durationDays": 13
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "two events with contrast",
+      "text": "자진신고는 안 했지만 적발은 이미 됐어요.",
+      "expect": {
+        "investigationStarted": true,
+        "voluntaryDisclosure": false
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "report and unconfirmed start",
+      "text": "스스로 신고했어요. 사범조사 진행 여부는 아직 확인 중입니다.",
+      "expect": {
+        "investigationStarted": null,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": true
+    },
+    {
+      "name": "denial plus positive report despite unissued decision",
+      "text": "조사는 아직 받지 않았습니다. 제가 자진신고했는데 처분은 미정이에요.",
+      "expect": {
+        "investigationStarted": false,
+        "voluntaryDisclosure": true
+      },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "all optional facts expressed conversationally",
+      "text": "F4 체류기간 8일 초과. 위반한 적이 한 번도 없어요. 제가 먼저 출입국에 신고했어요. 아직 조사는 안 받았어요.",
+      "expect": {
+        "priorViolations": 0,
+        "voluntaryDisclosure": true,
+        "investigationStarted": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "one prior in words and explicit negative",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반했어요. 자진신고를 안 했어요. 이미 적발됐습니다.",
+      "expect": {
+        "priorViolations": 1,
+        "voluntaryDisclosure": false,
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior count separated from present investigation",
+      "text": "F4 체류기간 8일 초과. 예전에 두 번 위반한 적이 있어요.",
+      "expect": {
+        "priorViolations": 2,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "current ordinal excludes this occurrence",
+      "text": "F4 체류기간 8일 초과. 이번이 두 번째 위반입니다.",
+      "expect": {
+        "priorViolations": 1
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "question about ordinal stays unknown",
+      "text": "F4 체류기간 8일 초과. 이번이 두 번째 위반인가요?",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "denied first plus explicit count",
+      "text": "F4 체류기간 8일 초과. 처음이 아니고 예전에 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": 2
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first offense as a question",
+      "text": "F4 체류기간 8일 초과. 초범인지 잘 모르겠어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "explicit prior absence in plain speech",
+      "text": "F4 체류기간 8일 초과. 위반 기록은 전혀 없어요.",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first application only",
+      "text": "F4 체류기간 8일 초과. 연장 신청은 이번이 처음이에요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "previous history conflicts with first",
+      "text": "F4 체류기간 8일 초과. 첫 위반이에요. 예전에 한 번 위반했습니다.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "report before detection is not a confirmed investigation",
+      "text": "F4 체류기간 8일 초과. 적발 전에 제가 먼저 신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": true,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "office report in natural word order",
+      "text": "F4 체류기간 8일 초과. 출입국에 먼저 알렸어요.",
+      "expect": {
+        "voluntaryDisclosure": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "explicit independent events",
+      "text": "F4 체류기간 8일 초과. 이미 조사받았고 자진신고도 했습니다.",
+      "expect": {
+        "voluntaryDisclosure": true,
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no evidence from a mere visit",
+      "text": "F4 체류기간 8일 초과. 자녀가 바로 출입국에 연장 신청하러 방문했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no evidence from a planned visit",
+      "text": "F4 체류기간 8일 초과. 자진 방문을 예약했습니다.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "another person reported",
+      "text": "F4 체류기간 8일 초과. 친구가 자진신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "disclosure explicitly unknown",
+      "text": "F4 체류기간 8일 초과. 자진신고 여부는 모릅니다.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "disclosure negated, investigation explicitly unknown",
+      "text": "F4 체류기간 8일 초과. 자진신고를 하지 않았고 조사 시작 여부는 잘 모르겠어요.",
+      "expect": {
+        "voluntaryDisclosure": false,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior history unknown, negative disclosure",
+      "text": "F4 체류기간 8일 초과. 과거 위반 횟수를 잘 모르겠어요. 자진신고는 안 했어요.",
+      "expect": {
+        "priorViolations": null,
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "a request for information is not a report",
+      "text": "F4 체류기간 8일 초과. 자진신고 방법을 물어봤어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "uncertain spoken prior count",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반했는지 모르겠어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "qualified past detections",
+      "text": "F4 체류기간 8일 초과. 예전에 두 번 적발된 것 같아요.",
+      "expect": {
+        "priorViolations": null,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "past detection is not a current investigation",
+      "text": "F4 체류기간 8일 초과. 예전에 두 번 적발됐어요.",
+      "expect": {
+        "priorViolations": 2,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "past detection and separate current investigation",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 적발됐어요. 이번에도 조사가 시작됐습니다.",
+      "expect": {
+        "priorViolations": 1,
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "later unknown does not erase a stated prior count",
+      "text": "F4 체류기간 8일 초과. 예전에 한 번 위반했어요. 자진신고 여부는 몰라요.",
+      "expect": {
+        "priorViolations": 1,
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "uncertain numeric count",
+      "text": "F4 체류기간 8일 초과. 이전에 2회 위반했는지 기억이 안 나요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "denied count",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반한 건 아니에요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "uncertainty in an ordinal",
+      "text": "F4 체류기간 8일 초과. 이번이 두 번째 위반인 것 같아요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior record and fee question",
+      "text": "F4 체류기간 8일 초과. 이번이 처음인데 범칙금은 얼마나 나오나요?",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "another person has a prior record",
+      "text": "F4 체류기간 8일 초과. 친구가 예전에 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "zero prior count with additive particle",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번도 위반한 적이 없어요.",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "conflicting spoken counts",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반했습니다. 예전에 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior count with colloquial contraction",
+      "text": "F4 체류기간 6일 초과. 예전엔 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": 2
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "past detection is not a current investigation",
+      "text": "F4 체류기간 6일 초과. 전에 한 번 걸렸어요.",
+      "expect": {
+        "priorViolations": 1,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no prior disposition",
+      "text": "F4 체류기간 6일 초과. 예전에 출입국법 위반으로 처분받은 적이 없습니다.",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first arrival does not establish history",
+      "text": "F4 체류기간 6일 초과. 한국에 온 건 이번이 처음입니다.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first visit to the office",
+      "text": "F4 체류기간 6일 초과. 출입국 사무소는 처음이에요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no detection does not establish zero prior violations",
+      "text": "F4 체류기간 6일 초과. 아직 적발된 적은 없습니다.",
+      "expect": {
+        "priorViolations": null,
+        "investigationStarted": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "report by phone before detection",
+      "text": "F4 체류기간 6일 초과. 제가 먼저 출입국에 전화로 신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "unsuccessful disclosure",
+      "text": "F4 체류기간 6일 초과. 자진신고하려다 못했어요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "inspection and detection",
+      "text": "F4 체류기간 6일 초과. 단속이 나와서 현장에서 적발됐어요.",
+      "expect": {
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "conflicting investigation statements",
+      "text": "F4 체류기간 6일 초과. 조사받은 적 없습니다. 아니요, 조사받은 적 있어요.",
+      "expect": {
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "hours are not days",
+      "text": "D2 허가 없이 하루 4시간씩 12일 알바했습니다.",
+      "expect": {
+        "durationDays": 12
+      }
+    },
+    {
+      "name": "compound weeks and days",
+      "text": "F4 체류기간 2주하고 3일 초과.",
+      "expect": {
+        "durationDays": 17
+      }
+    },
+    {
+      "name": "approximate month and a half",
+      "text": "F4 체류기간 한 달 반 초과.",
+      "expect": {
+        "durationDays": 45
+      }
+    },
+    {
+      "name": "do not truncate eleven to one",
+      "text": "F4 체류기간 열한 달 초과.",
+      "expect": {
+        "durationDays": 330
+      }
+    },
+    {
+      "name": "explicit correction of length",
+      "text": "F4 체류기간 열한 달이 아니라 11일 초과.",
+      "expect": {
+        "durationDays": 11
+      }
+    },
+    {
+      "name": "separate processing time",
+      "text": "서류 발급에 이틀 걸렸습니다. F4 체류기간 9일 초과.",
+      "expect": {
+        "durationDays": 9,
+        "investigationStarted": null
+      }
+    },
+    {
+      "name": "denied move with second site 1",
+      "text": "E7 허가 없이 다른 회사에서 3주 일했는데 이직한 건 아닙니다.",
+      "expect": {
+        "violationCode": null,
+        "violationCandidates": "WORKPLACE_OVERLAP"
+      }
+    },
+    {
+      "name": "denied move with second site 2",
+      "text": "E7 허가 없이 다른 회사에서 3주 일했는데 이직은 안 했어요.",
+      "expect": {
+        "violationCode": null,
+        "violationCandidates": "WORKPLACE_OVERLAP"
+      }
+    },
+    {
+      "name": "denied move with second site 3",
+      "text": "E7 허가 없이 다른 회사에서 3주 일했는데 회사를 옮긴 건 아니에요.",
+      "expect": {
+        "violationCode": null,
+        "violationCandidates": "WORKPLACE_OVERLAP"
+      }
+    },
+    {
+      "name": "contrast with friend",
+      "text": "G1 체류기간 13일 지났어요. 친구가 먼저 출입국에 신고했어요. 저는 아직 안 했어요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "contrast with colleague",
+      "text": "G1 체류기간 13일 지났어요. 동료는 자진신고했지만 저는 못 했어요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "different verb after contrast",
+      "text": "G1 체류기간 13일 지났어요. 동료는 자진신고했지만 저는 연장 신청을 안 했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "conflict despite contrast",
+      "text": "G1 체류기간 13일 지났어요. 친구가 먼저 출입국에 신고했어요. 저는 아직 안 했어요. 저는 자진신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "compound background period 1",
+      "text": "F4 입국한 지 한 달 반 됐어요. 체류기간 만료됐어요.",
+      "expect": {
+        "durationDays": null
+      }
+    },
+    {
+      "name": "compound background period 2",
+      "text": "F4 입국한 지 한 달 반 됐어요. 체류기간 4일 초과했어요.",
+      "expect": {
+        "durationDays": 4
+      }
+    },
+    {
+      "name": "compound background period 3",
+      "text": "F4 요양 기간 두 달 반입니다. 체류기간이 7일 지났어요.",
+      "expect": {
+        "durationDays": 7
+      }
+    },
+    {
+      "name": "compound background period 4",
+      "text": "F4 한 달 반 동안 입원 중입니다. 체류기간 만료 후 9일 지났어요.",
+      "expect": {
+        "durationDays": 9
+      }
     }
   ]
 }
