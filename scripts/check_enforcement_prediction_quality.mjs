@@ -46,26 +46,39 @@ const captured = JSON.stringify({
   limitations: ['추가 요인은 반영되지 않을 수 있습니다'],
 });
 
-const out = validatePrediction(captured, caseData, baseline, evidence, [], { status: 'UNAVAILABLE', limitations: [] }, 'groq/test');
-
-// The violation restated as "aggravating" is removed everywhere it appeared.
+const grounding = { status: 'UNAVAILABLE', limitations: [] };
+const out = validatePrediction(captured, caseData, baseline, evidence, [], grounding, 'groq/test');
+assert.equal(out.failureCategory, 'insufficient_evidence');
+assert.equal(out.confidence.level, 'INSUFFICIENT');
+assert.equal(out.monetaryPrediction, null);
+assert.equal(out.primaryDisposition, null);
+assert.deepEqual(out.alternativeDispositions, []);
+assert.deepEqual(out.stayImpact, []);
 assert.equal(out.aggravatingFactors.some((item) => /허가 없이 체류자격 외 활동/.test(item.label)), false);
-assert.equal(out.monetaryPrediction.rationale.some((item) => item.direction === 'AGGRAVATING'), false);
-assert.ok(out.validationNotes.includes('DROPPED_VIOLATION_RESTATED_AS_AGGRAVATING'));
+assert.equal(out.mitigatingFactors.find((item) => item.code === 'FIRST_OFFENSE').basis, 'SUPPORTED');
 
-// Everything legitimate survives: range, disposition, stay impact, mitigating reasons.
-assert.deepEqual(out.monetaryPrediction.predictedLikelyRange, { minimumKrw: 1500000, maximumKrw: 2500000, currency: 'KRW' });
-assert.equal(out.primaryDisposition.type, 'STAY_PERMISSION_DISADVANTAGE');
-assert.equal(out.stayImpact.length, 1);
-assert.equal(out.monetaryPrediction.rationale.length, 2);
+const direct = { id: 'official-test-case', sourceType: 'ADMINISTRATIVE_DECISION', resultKind: 'BODY_RESULT', citationGrade: 'DIRECT' };
+const recorded = {
+  evidenceId: direct.id, sourceType: direct.sourceType, matchingFactors: ['위반 유형'],
+  monetaryOutcomeKrw: 2000000, dispositionOutcome: 'STAY_PERMISSION_DISADVANTAGE',
+};
+const grounded = JSON.parse(captured);
+grounded.primaryDisposition.supportingEvidence = [direct.id];
+grounded.monetaryPrediction.rationale[0].evidenceIds = [direct.id];
+const supported = validatePrediction(JSON.stringify(grounded), caseData, baseline, [...evidence, direct], [recorded], grounding);
+assert.equal(supported.primaryDisposition.type, recorded.dispositionOutcome);
+assert.equal(supported.monetaryPrediction.pointEstimateKrw, 2000000);
+assert.equal(supported.monetaryPrediction.rationale.some((item) => item.direction === 'AGGRAVATING'), false);
+assert.ok(supported.validationNotes.includes('DROPPED_VIOLATION_RESTATED_AS_AGGRAVATING'));
 
-// The server's own FIRST_OFFENSE factor wins over the model's restatement of it.
-const firstOffense = out.mitigatingFactors.filter((item) => item.code === 'FIRST_OFFENSE');
-assert.equal(firstOffense.length, 1);
-assert.equal(firstOffense[0].label, '확인된 과거 동종 위반 전력이 없습니다.');
-
-// Confidence never exceeds the server cap, whatever the model claims.
-assert.notEqual(out.confidence.level, 'HIGH');
+const fullRange = { ...grounded, monetaryPrediction: { ...grounded.monetaryPrediction, predictedLikelyRange: baseline.legallyAdjustableRange } };
+assert.equal(validatePrediction(JSON.stringify(fullRange), caseData, baseline, [...evidence, direct], [recorded], grounding).monetaryPrediction, null);
+const court = { ...direct, sourceType: 'COURT' };
+const courtOnly = validatePrediction(JSON.stringify(grounded), caseData, baseline, [...evidence, court], [{ ...recorded, sourceType: 'COURT' }], grounding);
+assert.equal(courtOnly.monetaryPrediction, null);
+assert.equal(courtOnly.primaryDisposition.type, recorded.dispositionOutcome);
+const wrongOrder = { ...grounded, primaryDisposition: { ...grounded.primaryDisposition, type: 'DEPORTATION' } };
+assert.equal(validatePrediction(JSON.stringify(wrongOrder), caseData, baseline, [...evidence, direct], [recorded], grounding).primaryDisposition, null);
 
 // Real aggravation is kept even when the sentence also mentions the violation.
 assert.equal(restatesViolation({ direction: 'AGGRAVATING', label: '과거 위반 전력이 있는 상태에서 허가 없이 다시 일했습니다' }), false);
@@ -82,7 +95,7 @@ assert.equal(unwrapPredictionPayload([inner]).primaryDisposition.type, 'STAY_PER
 assert.equal(unwrapPredictionPayload({ prediction: inner }).primaryDisposition.type, 'STAY_PERMISSION_DISADVANTAGE');
 assert.equal(unwrapPredictionPayload(inner), inner, 'a correct payload is left alone');
 const fromArray = validatePrediction(JSON.stringify([inner]), caseData, baseline, evidence, [], { status: 'UNAVAILABLE', limitations: [] }, 'groq/test');
-assert.equal(fromArray.primaryDisposition.type, 'STAY_PERMISSION_DISADVANTAGE');
+assert.equal(fromArray.failureCategory, 'insufficient_evidence');
 
 // ---- One retry on a different model when the first answer is unusable -----------
 const saved = { ...process.env };
@@ -92,17 +105,39 @@ try {
   process.env.ENFORCEMENT_GROQ_MODELS = 'test/broken-model,test/good-model';
   delete process.env.OPENROUTER_API_KEY;
   for (const name of ['LAW_API_OC', 'LAW_OC', 'OPEN_LAW_ID', 'LAW_API_KEY']) delete process.env[name];
+  process.env.LAW_API_OC = 'test-only';
   const asked = [];
+  let serveCases = false;
   globalThis.fetch = async (url, init) => {
-    if (new URL(url).host !== 'api.groq.com') return { ok: false, status: 503, json: async () => ({}), text: async () => '' };
+    const target = new URL(url);
+    const reply = (body) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) });
+    if (target.host !== 'api.groq.com') {
+      if (!serveCases || target.searchParams.get('target') !== 'prec') return { ok: false, status: 503 };
+      if (target.pathname.endsWith('lawSearch.do')) return reply({ 판례일련번호: '123', 사건명: '체류자격외활동 처분' });
+      return reply({
+        판례정보일련번호: '123', 사건명: '체류자격외활동 처분', 사건번호: '2026구합123', 법원명: '서울행정법원',
+        선고일자: '20261101', 참조조문: '출입국관리법 제20조',
+        판결요지: '체류자격외활동 사안에서 피고는 원고에게 출국명령을 하였다.',
+      });
+    }
     const { model } = JSON.parse(init.body);
     asked.push(model);
-    const content = model === 'test/broken-model' ? '"not an object"' : captured;
+    const prediction = {
+      ...grounded, monetaryPrediction: null,
+      primaryDisposition: { ...grounded.primaryDisposition, type: 'DEPARTURE_ORDER', supportingEvidence: ['precedent:123'] },
+    };
+    const content = model === 'test/broken-model' ? '"not an object"' : JSON.stringify(prediction);
     return { ok: true, status: 200, json: async () => ({ model, choices: [{ message: { content } }] }) };
   };
+  const held = await analyzeGroundedCase(caseData, { timeoutMs: 20000 });
+  assert.deepEqual(asked, []);
+  assert.equal(held.prediction.failureCategory, 'insufficient_evidence');
+  assert.equal(held.legalBaseline.baselineAmountKrw, baseline.baselineAmountKrw);
+  serveCases = true;
   const result = await analyzeGroundedCase(caseData, { timeoutMs: 20000 });
-  assert.deepEqual(asked, ['test/broken-model', 'test/good-model'], 'the second attempt must skip the model that failed');
-  assert.equal(result.prediction.primaryDisposition?.type, 'STAY_PERMISSION_DISADVANTAGE');
+  assert.deepEqual(asked, ['test/broken-model', 'test/good-model']);
+  assert.equal(result.prediction.primaryDisposition?.type, 'DEPARTURE_ORDER');
+  assert.equal(result.prediction.primaryDisposition.likelihood, 'MODERATE');
   assert.equal(result.prediction.modelId, 'groq/test/good-model');
   assert.ok(result.prediction.validationNotes.some((note) => note.startsWith('RETRY_REJECTED:invalid_prediction_object')));
 } finally {
@@ -112,22 +147,3 @@ try {
 }
 
 console.log('Enforcement prediction shape-unwrap and retry checks passed.');
-
-// ---- No HIGH likelihood without outcome evidence, in either direction -------------
-{
-  const severe = JSON.parse(captured);
-  severe.primaryDisposition = { ...severe.primaryDisposition, type: 'DEPORTATION', likelihood: 'HIGH' };
-  severe.alternativeDispositions = [{ type: 'STAY_PERMISSION_DISADVANTAGE', likelihood: 'VERY_HIGH', rationale: [] }];
-  const capped = validatePrediction(JSON.stringify(severe), caseData, baseline, evidence, [], { status: 'UNAVAILABLE', limitations: [] }, 'groq/test');
-  assert.equal(capped.primaryDisposition.type, 'DEPORTATION');
-  assert.equal(capped.primaryDisposition.likelihood, 'MODERATE');
-  assert.equal(capped.primaryDisposition.likelihoodCappedFrom, 'HIGH');
-  assert.equal(capped.alternativeDispositions[0].likelihood, 'MODERATE');
-  assert.ok(capped.validationNotes.includes('LIKELIHOOD_CAPPED:DEPORTATION:HIGH'));
-  const low = JSON.parse(captured);
-  low.primaryDisposition = { ...low.primaryDisposition, likelihood: 'LOW' };
-  const kept = validatePrediction(JSON.stringify(low), caseData, baseline, evidence, [], { status: 'UNAVAILABLE', limitations: [] }, 'groq/test');
-  assert.equal(kept.primaryDisposition.likelihood, 'LOW');
-  assert.equal(kept.primaryDisposition.likelihoodCappedFrom, undefined);
-  console.log('Enforcement likelihood cap checks passed.');
-}

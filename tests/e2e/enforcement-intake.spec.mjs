@@ -169,3 +169,43 @@ test('optional facts are asked once across confirmation, results and unchanged r
   await page.locator('#accuracy-reset').click();
   await expect(choices).toContainText('3개');
 });
+
+test('an unsupported legacy forecast yields to the statutory baseline and specific evidence gaps', async ({ page }) => {
+  await page.route('**/api/enforcement/**', async (route) => {
+    const request = route.request();
+    const body = request.postDataJSON();
+    if (request.url().endsWith('/extract')) {
+      const response = { setHeader() {}, status(code) { this.code = code; return this; },
+        json(json) { return route.fulfill({ status: this.code, json }); } };
+      return extract({ method: 'POST', body }, response);
+    }
+
+    const analysis = analyzeBaselineCase(body.caseData);
+    if (!body.baselineOnly) analysis.prediction = {
+      ...analysis.prediction,
+      status: 'LIMITED',
+      confidence: { level: 'INSUFFICIENT', reasons: ['법령 기준과 예상을 나눠서 보여드립니다.'] },
+      monetaryPrediction: { predictedLikelyRange: analysis.legalBaseline.legallyAdjustableRange },
+      primaryDisposition: { type: 'DEPARTURE_ORDER', likelihood: 'MODERATE' },
+    };
+    return route.fulfill({ json: analysis });
+  });
+
+  await page.goto('/enforcement.html');
+  await page.locator('#case-text').fill('F4 체류기간 8일 초과. 과거에 한 번 위반했습니다. 자진신고했어요.');
+  await page.locator('#case-form button[type=submit]').click();
+  await expect(page.locator('#confirmation-summary')).toContainText('8일');
+  await page.locator('#confirm-primary').click();
+  await expect(page.locator('#result-root')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.verdict-card')).toContainText('500,000원');
+  await expect(page.locator('.verdict-card')).toContainText('AI 예상을 보류');
+  await expect(page.locator('.verdict-card')).not.toContainText(/750,000원|가장 유력/);
+  await expect(page.locator('.baseline')).toContainText('250,000원');
+  await expect(page.locator('.baseline')).toContainText('750,000원');
+  await expect(page.getByRole('button', { name: 'AI 예상 다시 확인' })).toHaveCount(0);
+  const evidence = page.locator('.result-details details').filter({ has: page.getByText('예측 신뢰도 · 근거 부족', { exact: true }) });
+  await evidence.locator('summary').click();
+  await expect(evidence).toContainText('직접 비교할 공개 사례 본문');
+  await expect(evidence).toContainText('사범조사 시작 여부');
+  await expect(evidence.locator('.tag')).toHaveCount(0);
+});

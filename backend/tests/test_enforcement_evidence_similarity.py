@@ -75,7 +75,7 @@ class RankedPrecedents:
             )]}
         return {"items": [body(
             source_id,
-            title="별도 행정사건",
+            title="체류자격외활동허가 행정사건",
             holding="E-7 체류자격으로 200일 근무한 사안이다.",
         )]}
 
@@ -156,6 +156,27 @@ class EnforcementEvidenceSimilarityTests(unittest.TestCase):
         elapsed = time.perf_counter() - started
         self.assertEqual(len(pack.similar_cases), 3)
         self.assertLess(elapsed, 0.20)
+
+    def test_alternate_query_supplies_a_usable_body_and_queries_share_detail_budget(self):
+        class AlternatePrecedents(RankedPrecedents):
+            def search_precedents(self, query, limit=3):
+                key = "ordered" if query == "체류자격 외 활동" else "unrelated"
+                return {"status": "results_found", "items": [{"serialNumber": key}, {"serialNumber": "general"}]}
+
+            def get_precedent_detail(self, source_id):
+                self.detail_calls.append(source_id)
+                if source_id == "unrelated":
+                    return {"items": [body(source_id, title="별도 사건", holding="위반을 판단하였다.")]}
+                text = ("피고는 원고에게 출국명령을 하였다." if source_id == "ordered"
+                        else "원고에게 출국명령을 할 수 있는지 검토하였다.")
+                return {"items": [body(source_id, title="체류자격 외 활동", holding=text)]}
+
+        case = sample_case()
+        adapter = AlternatePrecedents()
+        pack = retrieve_enforcement_evidence(case, calculate_legal_baseline(case), precedent_adapter=adapter)
+        self.assertCountEqual(adapter.detail_calls, ["unrelated", "ordered", "general"])
+        outcomes = {item.id: item.disposition_outcome for item in pack.similar_cases}
+        self.assertEqual(outcomes, {"similar:ordered": "DEPARTURE_ORDER", "similar:general": None})
 
     def test_no_deterministic_baseline_skips_precedent_network_calls(self):
         class MustNotCall:

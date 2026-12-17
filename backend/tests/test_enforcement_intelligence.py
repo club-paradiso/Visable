@@ -204,8 +204,9 @@ class PredictionTests(unittest.TestCase):
 
     def test_valid_prediction_preserves_legal_baseline(self):
         result = validate_ai_prediction(sample_prediction_payload(self.baseline, self.evidence), self.case, self.baseline, self.evidence)
-        self.assertEqual(result.monetary_prediction.legal_baseline_amount_krw, 2_000_000)
-        self.assertEqual(result.confidence.level, "LOW")
+        self.assertEqual(self.baseline.baseline_amount_krw, 2_000_000)
+        self.assertIsNone(result.monetary_prediction)
+        self.assertEqual(result.failure_category, "insufficient_evidence")
 
     def test_range_outside_law_rejected(self):
         payload = sample_prediction_payload(self.baseline, self.evidence)
@@ -223,7 +224,7 @@ class PredictionTests(unittest.TestCase):
         payload = sample_prediction_payload(self.baseline, self.evidence)
         payload["monetaryPrediction"]["pointEstimateKrw"] = None
         result = validate_ai_prediction(payload, self.case, self.baseline, self.evidence)
-        self.assertIsNone(result.monetary_prediction.point_estimate_krw)
+        self.assertIsNone(result.monetary_prediction)
 
     def test_numeric_probability_rejected(self):
         payload = sample_prediction_payload(self.baseline, self.evidence)
@@ -248,7 +249,7 @@ class PredictionTests(unittest.TestCase):
 
     def test_empty_evidence_caps_confidence(self):
         result = validate_ai_prediction(sample_prediction_payload(self.baseline, self.evidence), self.case, self.baseline, self.evidence)
-        self.assertIn(result.confidence.level, {"LOW", "VERY_LOW"})
+        self.assertEqual(result.confidence.level, "INSUFFICIENT")
 
 
 class PipelineAndApiTests(unittest.IsolatedAsyncioTestCase):
@@ -274,9 +275,9 @@ class PipelineAndApiTests(unittest.IsolatedAsyncioTestCase):
         baseline = calculate_legal_baseline(sample_case())
         evidence = retrieve_enforcement_evidence(sample_case(), baseline, precedent_adapter=NoPrecedents)
         async def provider(_):
-            return sample_prediction_payload(baseline, evidence)
+            self.fail("An outcome estimate without comparable outcomes must not call the provider")
         prediction = await predict_enforcement_outcome(sample_case(), baseline, evidence, provider=provider)
-        self.assertEqual(prediction.status, "LIMITED")
+        self.assertEqual(prediction.failure_category, "insufficient_evidence")
 
 
 class ApiContractTests(unittest.TestCase):

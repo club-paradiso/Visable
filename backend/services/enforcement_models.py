@@ -287,6 +287,7 @@ class EnforcementPrediction(EnforcementModel):
     engine_version: Literal["enforcement-prediction-v1"] = "enforcement-prediction-v1"
     prompt_version: Literal["enforcement-prediction-prompt-v1"] = "enforcement-prediction-prompt-v1"
     status: Literal["AVAILABLE", "LIMITED", "UNAVAILABLE"]
+    failure_category: Optional[Literal["insufficient_evidence"]] = None
     monetary_prediction: Optional[MonetaryPrediction] = None
     primary_disposition: Optional[PredictedDisposition] = None
     alternative_dispositions: List[PredictedDisposition] = Field(default_factory=list)

@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
 from datetime import date
 from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
 
 from .enforcement_models import (
     EnforcementEvidencePack,
@@ -30,7 +31,7 @@ _VIOLATION_SIMILARITY_TERMS = {
     "UNAUTHORIZED_EMPLOYMENT_ART18_2": ("지정된 근무처", "지정 근무처", "취업활동"),
     "UNAUTHORIZED_STAY_OR_WORK_ART18_1": ("취업활동 가능한 체류자격", "취업 자격", "불법취업"),
     "UNAUTHORIZED_WORKPLACE_CHANGE_ART21_1": ("근무처 변경", "근무처 추가", "변경허가"),
-    "OVERSTAY_ART25": ("체류기간", "연장허가", "초과체류", "체류기간 연장"),
+    "OVERSTAY_ART25": ("체류기간 초과", "체류기간 연장", "초과체류", "초과 체류"),
 }
 _STATUS_PATTERN = re.compile(r"(?<![A-Z0-9])([A-Z]-?\d{1,2}(?:-\d{1,2})?)(?![A-Z0-9])", re.I)
 _DURATION_PATTERN = re.compile(r"(\d{1,4})\s*(일|개월|달|년)")
@@ -45,15 +46,22 @@ def _contains_forbidden_marker(item: Dict[str, Any]) -> bool:
     return any(marker in blob for marker in _FORBIDDEN_MARKERS)
 
 
-def _query_for_case(case: StructuredCase, baseline: LegalBaseline) -> str:
-    labels = {
-        "STATUS_OUTSIDE_ACTIVITY_ART20": "체류자격외활동허가 출입국관리법",
-        "UNAUTHORIZED_EMPLOYMENT_ART18_2": "지정된 근무처 아닌 곳 근무 출입국관리법",
-        "UNAUTHORIZED_STAY_OR_WORK_ART18_1": "취업활동 가능한 체류자격 없이 취업 출입국관리법",
-        "UNAUTHORIZED_WORKPLACE_CHANGE_ART21_1": "근무처 변경 추가 허가 출입국관리법",
-        "OVERSTAY_ART25": "체류기간 연장허가 출입국관리법",
-    }
-    return labels.get(case.violation_code or "", baseline.violation_label or "출입국 사범")
+_QUERIES = {
+    "STATUS_OUTSIDE_ACTIVITY_ART20": ("체류자격외활동", "체류자격 외 활동"),
+    "UNAUTHORIZED_EMPLOYMENT_ART18_2": ("지정된 근무처", "근무처 외"),
+    "UNAUTHORIZED_STAY_OR_WORK_ART18_1": ("불법취업", "취업활동 체류자격"),
+    "UNAUTHORIZED_WORKPLACE_CHANGE_ART21_1": ("근무처 변경", "근무처 추가"),
+    "OVERSTAY_ART25": ("체류기간 연장", "초과체류"),
+}
+
+
+def _official_url(url: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname or ""
+        return parsed.scheme == "https" and (host == "law.go.kr" or host.endswith(".law.go.kr"))
+    except ValueError:
+        return False
 
 
 def _baseline_evidence(baseline: LegalBaseline) -> list[EvidenceItem]:
@@ -123,7 +131,7 @@ def _precedent_similarity(raw: Dict[str, Any], case: StructuredCase) -> tuple[fl
     differing: list[str] = []
 
     terms = _VIOLATION_SIMILARITY_TERMS.get(case.violation_code or "", ())
-    if terms and any(term.lower() in lowered for term in terms):
+    if terms and any(re.sub(r"\s+", "", term.lower()) in re.sub(r"\s+", "", lowered) for term in terms):
         score += 0.50
         matching.append("동일·유사 법적 쟁점")
 
@@ -172,6 +180,17 @@ def _precedent_similarity(raw: Dict[str, Any], case: StructuredCase) -> tuple[fl
     return round(min(score, 1.0), 3), matching, differing
 
 
+_RECORDED_ORDER = re.compile(r"피고(?:는|가)\s*(?:\d{4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\s*)?원고에게\s*(출국\s*명령|강제\s*퇴거\s*명령)(?:\s*처분)?(?:을|를)\s*(?:하였|했|발령하였|발령했)(?:다|고|으며)")
+
+
+def _recorded_disposition(text: str) -> Optional[str]:
+    """Only recognize an expressly documented order to the plaintiff."""
+    orders = {re.sub(r"\s+", "", order) for order in _RECORDED_ORDER.findall(text)}
+    if len(orders) != 1:
+        return None
+    return "DEPARTURE_ORDER" if "출국명령" in orders else "DEPORTATION"
+
+
 def _convert_precedent_body(raw: Dict[str, Any], case: StructuredCase) -> tuple[Optional[EvidenceItem], Optional[SimilarCaseReference]]:
     if not isinstance(raw, dict) or _contains_forbidden_marker(raw):
         return None, None
@@ -181,7 +200,11 @@ def _convert_precedent_body(raw: Dict[str, Any], case: StructuredCase) -> tuple[
     url = _safe_text(raw.get("sourceUrl") or raw.get("url"), 500)
     title = _safe_text(raw.get("title") or raw.get("caseName"), 240)
     holding = _safe_text(raw.get("holdingSummary") or raw.get("snippet") or raw.get("summary"), 700)
-    if not source_id or not url or not title or not holding or "law.go.kr" not in url:
+    if not source_id or not url or not title or not holding or not _official_url(url):
+        return None, None
+    terms = _VIOLATION_SIMILARITY_TERMS.get(case.violation_code or "", ())
+    focus = re.sub(r"\s+", "", f"{title} {holding}")
+    if not any(re.sub(r"\s+", "", term) in focus for term in terms):
         return None, None
     evidence_id = f"precedent:{source_id}"
     source_date = None
@@ -209,6 +232,7 @@ def _convert_precedent_body(raw: Dict[str, Any], case: StructuredCase) -> tuple[
         matching_factors=matching,
         differing_factors=differing,
         outcome_summary=holding,
+        disposition_outcome=_recorded_disposition(holding),
         source_title=title,
         source_date=source_date,
         source_url=url,
@@ -271,21 +295,29 @@ def retrieve_enforcement_evidence(
     requested_cases = max(1, min(int(max_cases or 1), _MAX_SIMILAR_CASES))
     if precedent_adapter is not None and baseline.status == "AVAILABLE":
         try:
-            # Search one extra candidate (up to three total) so ranking is not
-            # simply the API's first result. Detail requests run concurrently;
-            # with the bounded official-source timeout this preserves roughly
-            # the same network-stage latency budget as the old single-case path.
-            search_limit = min(_MAX_SIMILAR_CASES, requested_cases + 1)
-            search = precedent_adapter.search_precedents(
-                _query_for_case(case, baseline),
-                limit=search_limit,
-                **adapter_kwargs,
-            )
-            source_ids: list[str] = []
-            for candidate in (search.get("items") or [])[:search_limit]:
-                source_id = _candidate_source_id(candidate)
-                if source_id and source_id not in source_ids:
-                    source_ids.append(source_id)
+            queries = _QUERIES.get(case.violation_code or "", ())
+            def find(query):
+                try:
+                    reply = precedent_adapter.search_precedents(query, limit=_MAX_SIMILAR_CASES, **adapter_kwargs)
+                    if reply.get("status") not in {None, "results_found", "no_results"}:
+                        return None
+                    return (reply.get("items") or [])[:_MAX_SIMILAR_CASES]
+                except Exception:
+                    return None
+
+            if queries:
+                with ThreadPoolExecutor(max_workers=len(queries)) as executor:
+                    results = list(executor.map(find, queries))
+            else:
+                results = []
+            if results and any(row is None for row in results):
+                limitations.append("일부 공식 유사사례 검색을 완료하지 못했습니다.")
+            candidates = [row or [] for row in results]
+            source_ids = list(dict.fromkeys(
+                source_id for position in range(_MAX_SIMILAR_CASES)
+                for row in candidates if position < len(row)
+                if (source_id := _candidate_source_id(row[position]))
+            ))[:4]
 
             detail_failures = 0
             if source_ids:
@@ -297,6 +329,9 @@ def retrieve_enforcement_evidence(
                     for future in as_completed(futures):
                         try:
                             detail = future.result()
+                            if detail.get("status") not in {None, "results_found", "no_results"}:
+                                detail_failures += 1
+                                continue
                         except Exception:
                             detail_failures += 1
                             continue
@@ -304,6 +339,7 @@ def retrieve_enforcement_evidence(
                             converted, similar = _convert_precedent_body(body, case)
                             if converted and similar:
                                 similar_pairs.append((converted, similar))
+                                break
 
             if detail_failures:
                 limitations.append("일부 공식 유사사례 본문 조회를 완료하지 못했습니다.")
@@ -315,8 +351,9 @@ def retrieve_enforcement_evidence(
     # Similarity is a deterministic retrieval-relevance heuristic, not an
     # outcome probability. Stable id tie-breaking keeps tests/output repeatable
     # even though detail requests complete concurrently.
-    similar_pairs.sort(key=lambda pair: (-(pair[1].similarity_score or 0.0), pair[1].id))
-    selected = similar_pairs[:requested_cases]
+    selected = list({pair[0].id: pair for pair in similar_pairs}.values())
+    selected.sort(key=lambda pair: (-(pair[1].similarity_score or 0.0), pair[1].id))
+    selected = selected[:requested_cases]
     evidence.extend(pair[0] for pair in selected)
     similar_cases = [pair[1] for pair in selected]
 
