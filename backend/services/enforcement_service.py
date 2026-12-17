@@ -402,7 +402,7 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
     violation_code, violation_candidates, unauthorized, work = _classify_violation(clean, status)
     workplace_change = bool(_WORKPLACE_CHANGE_RE.search(clean))
 
-    prior = prior_count(clean)
+    prior = prior_count(narrative)
     voluntary = disclosure_value(narrative)
     investigation = investigation_value(narrative)
     false_representation = event_value(narrative, r"허위|위조|거짓")

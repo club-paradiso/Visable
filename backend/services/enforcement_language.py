@@ -53,6 +53,8 @@ def event_value(text: str, event: str, *, investigation: bool = False) -> bool |
         if event == _DISCLOSURE_EVENT and re.search(r"(?:친구|동료|지인|사장|남편|아내|부모|가족|자녀|자식|대리인|다른\s*사람)(?:은|는|이|가)\s*(?:(?!저는|제가|나는|내가).)*$", context):
             continue
         if investigation:
+            if re.search(r"(?:과거|예전|이전|지난번)(?:에|에도|에는)?\s*(?:딱\s*)?(?:(?:\d+|[한두세])\s*(?:회|번)\s*)?$", context):
+                continue
             if re.search(r"(?:친구|동료|지인|사장|남편|아내|부모|가족|다른\s*사람)(?:은|는|이|가)(?:(?!저는|제가|나는|내가).)*$", context):
                 continue
             if match[0] == "걸렸" and re.search(r"(?:시간|분|초|일|주|달|개월|년|오래|며칠|하루|이틀|사흘|나흘|닷새|엿새|이레|여드레|아흐레|열흘|보름)(?:이|가)?\s*$", context):
@@ -85,18 +87,22 @@ def disclosure_value(text: str) -> bool | None:
 def prior_count(text: str):
     """A first visit or application does not establish a first violation."""
     history = re.sub(r"(?:방문|입국|신청|연장|알바|근무|취업|상담|신고)(?:이|가|은|는)?\s*(?:이번이\s*)?처음|(?:이번이\s*)?처음(?:으로)?\s*(?:방문|입국|신청|한국|연장|상담|알바|근무|취업|신고)", " ", text)
-    if re.search(r"(?:처음|초범|(?:두|세)\s*번째\s*위반|첫\s*위반|위반\s*(?:이력|전력|기록|횟수))(?:은|이|도|가|는)?\s*(?:인지|인가요|일까|이라면|이면|모르|없나요|없을까|일\s*경우|같|[?？])|위반\s*(?:이력|전력|기록)(?:이|은|도)?\s*없(?:지|진)\s*않", history):
-        return None
-    denied = re.search(r"(?:처음|초범|첫\s*위반|(?:두|세)\s*번째\s*위반)(?:은|이|도)?\s*(?:아니|아닙|아닌|아님)", history)
-    first = re.search(r"처음(?:이고|입니다|이에요|이예요|이에여)|이번이\s*처음|초범|첫\s*(?:번째\s*)?(?:위반|적발)|(?:위반|적발)(?:은|이)?\s*처음|(?:전력|위반\s*(?:이력|전력|기록|경험|경력)|위반\s*한\s*적|적발된\s*적|걸린\s*적|처벌\s*받은\s*적)(?:은|이|도)?\s*(?:한\s*번도|전혀|아예)?\s*(?:없|0회)", history)
-    counts = {int(n) for n in re.findall(r"(?:(?:과거|이전)(?:에)?\s*(?=\d+\s*(?:회|번)\s*(?:위반|적발|처분))|(?:위반(?:한\s*적|\s*전력|\s*이력)?|전력)(?:은|이)?\s*)(\d+)\s*(?:회|번)(?!\s*(?:방문|연장|신청|입국|출국|상담))", history)}
+    counts = set()
     spoken = {"한": 1, "두": 2, "세": 3}
-    counts.update(spoken[w] for w in re.findall(r"(?:과거|예전|이전|지난번)(?:에|에도|에는)?\s*(?:딱\s*)?(한|두|세)\s*번\s*(?:위반|적발|처분)", history))
-    counts.update(spoken[w] - 1 for w in re.findall(r"(?:이번이\s*)?(두|세)\s*번째\s*위반(?!\s*(?:은|이|도)?\s*(?:아니|아닙|아닌|아님))", history))
-    if first and not denied:
-        counts.add(0)
-    if denied and 0 in counts:
-        return None
+    for clause in re.split(r"[,;!。！\n]|(?<=[?？])|(?<=[가-힣])\.|(?<=[았었했됐렸였없있])(?:고|는데)|지만|그러나|그런데|다만|(?<=아니)고|(?<=인)데\s*(?=범칙금|벌금|과태료|얼마)", history):
+        if re.search(r"(?:친구|동료|지인|사장|가족|다른\s*사람)(?:은|는|이|가)(?:(?!저는|제가|나는|내가).)*$", clause):
+            continue
+        if re.search(r"[?？]|모르|모릅|몰라|모름|불확실|기억.{0,6}(?:안|않|없)|(?:인|했는|됐는|되었는|있는|없는)지|인가요|했나요|일까|이라면|이면|라면|한다면|일\s*경우|(?:것|거|인|듯)\s*같|듯(?:해|합|하|요)|(?:라|다)고\s*(?:들었|하던데)|대요|래요|같아|없나요|없을까|없(?:지|진)\s*않", clause):
+            continue
+        denied = re.search(r"(?:처음|초범|첫\s*위반|(?:두|세)\s*번째\s*위반)(?:은|이|도)?\s*(?:아니|아닙|아닌|아님)", clause)
+        if not denied and re.search(r"처음(?:이고|입니다|이에요|이예요|이에여)|이번이\s*처음|초범|첫\s*(?:번째\s*)?(?:위반|적발)|(?:위반|적발)(?:은|이)?\s*처음|(?:전력|위반\s*(?:이력|전력|기록|경험|경력)|위반\s*한\s*적|적발된\s*적|걸린\s*적|처벌\s*받은\s*적)(?:은|이|도)?\s*(?:한\s*번도|전혀|아예)?\s*(?:없|0회)", clause):
+            counts.add(0)
+        if re.search(r"(?:회|번|위반|적발|처분).{0,12}(?:한\s*건|된\s*건|사실이|적이|한\s*것은|된\s*것은)?\s*(?:아니|아닌|아닙|아님|않았|없었)", clause):
+            continue
+        for n in re.findall(r"(?:(?:과거|예전|이전|지난번)(?:에|에도|에는)?\s*(?:딱\s*)?(?=(?:\d+|[한두세])\s*(?:회|번)\s*(?:위반|적발|처분))|(?:위반(?:한\s*적|\s*전력|\s*이력)?|전력)(?:은|이)?\s*)(\d+|[한두세])\s*(?:회|번)(?!도|째|\s*(?:방문|연장|신청|입국|출국|상담))", clause):
+            counts.add(spoken[n] if n in spoken else int(n))
+        if not denied:
+            counts.update(spoken[w] - 1 for w in re.findall(r"(두|세)\s*번째\s*위반", clause))
     return next(iter(counts)) if len(counts) == 1 else None
 
 

@@ -644,7 +644,7 @@ function startAccuracySession(text, caseData) {
   deferredAccuracy.clear();
   // Only defer if the user explicitly says they don't know this particular fact.
   const topics = [
-    ['priorViolations', /위반\s*(?:이력|전력|횟수|기록|경력)|과거\s*위반|초범/],
+    ['priorViolations', /위반\s*(?:이력|전력|횟수|기록|경력)|과거\s*위반|초범|(?:과거|예전|이전|지난번)(?:에|에도|에는)?\s*(?:딱\s*)?(?:[한두세]|\d+)\s*(?:번|회)\s*(?:위반|적발|처분)/],
     ['voluntaryDisclosure', /자진\s*(?:신고|방문|출석)/],
     ['investigationStarted', /조사|단속|적발/],
   ];
@@ -652,6 +652,7 @@ function startAccuracySession(text, caseData) {
     for (const [key, pattern] of topics) {
       const match = clause.match(pattern);
       if (!match || caseData[key] != null) continue;
+      if (key === 'investigationStarted' && /(?:과거|예전|이전|지난번)/.test(clause.slice(0, match.index))) continue;
       const tail = clause.slice(match.index + match[0].length).replace(/\s/g, '');
       if (/^(?:시작|개시|진행|받았|했|됐|되었|된|인지|여부|는지|이|가|은|는|도|를|을|잘|아직|정확히){0,10}(?:모르|모릅|몰라|모름|기억이?안)/.test(tail))
         deferredAccuracy.add(key);

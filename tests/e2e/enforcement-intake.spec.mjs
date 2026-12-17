@@ -157,4 +157,12 @@ test('optional facts are asked once across confirmation, results and unchanged r
   await expect(choices).toContainText('1개');
   await expect(optional.locator('.accuracy-question')).toContainText('예전에');
   await expect(page.locator('#accuracy-reset')).toBeHidden();
+  await back.click();
+  await input.fill('F4 체류기간 8일 초과. 과거에 한 번 위반했는지 모르겠어요.');
+  await submit.click();
+  await expect(summary).not.toContainText('과거 위반 전력');
+  await expect(choices).toContainText('2개');
+  await expect(optional.locator('[data-accuracy-key="priorViolations"]')).toHaveCount(0);
+  await page.locator('#accuracy-reset').click();
+  await expect(choices).toContainText('3개');
 });
