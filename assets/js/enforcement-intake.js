@@ -80,7 +80,13 @@
       .replace(/\s+/g,' ').trim();
     if(/(?:여권|passport).{0,8}(?:만료|expired)/i.test(text)&&!/체류기간|초과체류/.test(text))
       return {block:'여권 만료일로는 초과체류를 판단할 수 없어요. 허가된 체류기간의 마지막 날을 확인해 주세요.'};
-    if(/(?:위반|초과체류|불법체류|무허가|허가 없이).{0,9}(?:아니|아닌|아닙|않았)|아직.{0,6}(?:일하지|근무하지|시작하지)|(?:만료|끝나)기\s*전/.test(text)&&!/하지 않았지만/.test(text))
+    // Check denial of the current event separately from a disputed count
+    // in a prior-history sentence. Keep the original for extraction.
+    const priorDenial=/^\s*(?:과거|예전|이전|지난번)에?\s*(?:\d+|[한두세])\s*(?:회|번)\s*위반한\s*(?:건|것은)\s*(?:아니에요|아닙니다|아님)\s*$/;
+    const incident=text.split(/[.!?]/).filter(sentence=>!priorDenial.test(sentence)).join('.')
+      .replace(/첫\s*(?:번째\s*)?위반(?:은|이)?\s*아니고(?=\s*(?:이전|과거|예전|지난번))/g,' ');
+    const currentEvent=/체류기간|초과체류|불법체류|허가 없이|무허가/.test(incident)?incident:text;
+    if(/(?:위반|초과체류|불법체류|무허가|허가 없이).{0,9}(?:아니|아닌|아닙|않았)|아직.{0,6}(?:일하지|근무하지|시작하지)|(?:만료|끝나)기\s*전/.test(currentEvent)&&!/하지 않았지만/.test(text))
       return {block:'위반이 있었다고 단정하기 어려워요. 실제로 있었던 일과 기간만 따로 적어 주세요.'};
     const shorthand=/(?:^|[^a-z0-9])[A-HM]\s*-?\s*\d{1,2}(?:-\d{1,2})?\s*(?:인데|인데요|가|로)?\s*만료(?:된\s*지|\s*후|되고|됐)/i.test(text);
     if(shorthand&&!/체류기간|초과체류/.test(text))text+=' 초과체류';
@@ -90,7 +96,9 @@
     const end=/(?:체류기간|비자)(?:이|가|은|는)?\s*(?:아직\s*)?(?:안\s*(?:지나|지났|끝)|남|만료되지\s*않)|(?:알바|일|근무)(?:를|은|는)?\s*(?:안\s*했|하지\s*않|한\s*적.{0,3}없)|(?:만료|초과|알바|취업|근무|일)(?:가|이)?\s*(?:하면|되면|됐다면|한다면|할\s*예정|할\s*계획|해도|할\s*수)|\b(?:if i|did not|never|plan to|haven't|didn't)\b/i;
     if(end.test(text)&&!/(?:안\s*지났|남았).{0,25}허가 없이.{0,18}(?:일했|알바했)/.test(text))
       return {block:'이미 일어난 일만 계산할 수 있어요. 앞으로 할 일이나 하지 않은 일은 빼고, 실제로 있었던 일과 기간을 적어 주세요.'};
-    if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(text))
+    // A visit to apply does not establish that an application was filed.
+    const filingText=text.replace(/신청(?:을\s*)?하러\s*(?:방문했|왔|찾아왔)/g,' ');
+    if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(filingText))
       return {block:'연장·변경 신청의 접수일과 처리 결과를 먼저 확인하세요. 심사 중인 기간을 자동으로 초과체류에 넣지 않아요.'};
     // Weekly hours need no day-count conversion. Keep the work facts and
     // ask about authorization and the overall period in the normal flow.

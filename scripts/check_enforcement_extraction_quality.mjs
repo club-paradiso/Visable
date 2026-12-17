@@ -19,7 +19,7 @@ const fixture = JSON.parse(fs.readFileSync(
 ));
 const { assessmentDate, ambiguousWorkCodes, workplaceOverlapCodes, cases } = fixture;
 
-for (const { name, text, expect, confirmInvestigation } of cases) {
+for (const { name, text, expect, confirmInvestigation, checkOptional } of cases) {
   const result = extractStructuredCaseV2(text, assessmentDate);
   for (const [key, expected] of Object.entries(expect)) {
     const value = expected === 'AMBIGUOUS'
@@ -27,8 +27,8 @@ for (const { name, text, expect, confirmInvestigation } of cases) {
       : expected === 'WORKPLACE_OVERLAP' ? workplaceOverlapCodes : expected;
     assert.deepEqual(result[key] ?? null, value, `${name}: ${key}`);
   }
-  if (confirmInvestigation !== undefined) {
-    assert.equal(result.unknownFacts.includes('사범조사 시작 여부'), confirmInvestigation, `${name}: investigation confirmation`);
+  if (confirmInvestigation !== undefined || checkOptional) {
+    if (confirmInvestigation !== undefined) assert.equal(result.unknownFacts.includes('사범조사 시작 여부'), confirmInvestigation, `${name}: investigation confirmation`);
     const response = {
       setHeader() {},
       status(code) { this.statusCode = code; return this; },
@@ -37,8 +37,17 @@ for (const { name, text, expect, confirmInvestigation } of cases) {
     await handleExtract({ method: 'POST', body: { text, assessmentDate } }, response);
     assert.equal(response.statusCode, 200, `${name}: POST extract status`);
     const apiCase = response.body.case;
-    assert.equal(apiCase.investigationStarted ?? null, expect.investigationStarted, `${name}: POST investigation`);
-    assert.equal(apiCase.unknownFacts.includes('사범조사 시작 여부'), confirmInvestigation, `${name}: POST investigation confirmation`);
+    if (confirmInvestigation !== undefined) {
+      assert.equal(apiCase.investigationStarted ?? null, expect.investigationStarted, `${name}: POST investigation`);
+      assert.equal(apiCase.unknownFacts.includes('사범조사 시작 여부'), confirmInvestigation, `${name}: POST investigation confirmation`);
+    }
+    if (checkOptional) {
+      const labels = { priorViolations: '과거 위반 전력', voluntaryDisclosure: '자진신고 여부', investigationStarted: '사범조사 시작 여부' };
+      for (const [key, value] of Object.entries(expect)) {
+        assert.equal(apiCase[key] ?? null, value, name + ': POST ' + key);
+        assert.equal(apiCase.unknownFacts.includes(labels[key]), value === null, name + ': missing ' + key);
+      }
+    }
   }
   assert.equal(result.assessmentDate, assessmentDate, `${name}: assessment date is preserved`);
 }

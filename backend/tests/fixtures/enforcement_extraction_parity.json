@@ -867,6 +867,275 @@
         "voluntaryDisclosure": true
       },
       "confirmInvestigation": false
+    },
+    {
+      "name": "all optional facts expressed conversationally",
+      "text": "F4 체류기간 8일 초과. 위반한 적이 한 번도 없어요. 제가 먼저 출입국에 신고했어요. 아직 조사는 안 받았어요.",
+      "expect": {
+        "priorViolations": 0,
+        "voluntaryDisclosure": true,
+        "investigationStarted": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "one prior in words and explicit negative",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반했어요. 자진신고를 안 했어요. 이미 적발됐습니다.",
+      "expect": {
+        "priorViolations": 1,
+        "voluntaryDisclosure": false,
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior count separated from present investigation",
+      "text": "F4 체류기간 8일 초과. 예전에 두 번 위반한 적이 있어요.",
+      "expect": {
+        "priorViolations": 2,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "current ordinal excludes this occurrence",
+      "text": "F4 체류기간 8일 초과. 이번이 두 번째 위반입니다.",
+      "expect": {
+        "priorViolations": 1
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "question about ordinal stays unknown",
+      "text": "F4 체류기간 8일 초과. 이번이 두 번째 위반인가요?",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "denied first plus explicit count",
+      "text": "F4 체류기간 8일 초과. 처음이 아니고 예전에 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": 2
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first offense as a question",
+      "text": "F4 체류기간 8일 초과. 초범인지 잘 모르겠어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "explicit prior absence in plain speech",
+      "text": "F4 체류기간 8일 초과. 위반 기록은 전혀 없어요.",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "first application only",
+      "text": "F4 체류기간 8일 초과. 연장 신청은 이번이 처음이에요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "previous history conflicts with first",
+      "text": "F4 체류기간 8일 초과. 첫 위반이에요. 예전에 한 번 위반했습니다.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "report before detection is not a confirmed investigation",
+      "text": "F4 체류기간 8일 초과. 적발 전에 제가 먼저 신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": true,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "office report in natural word order",
+      "text": "F4 체류기간 8일 초과. 출입국에 먼저 알렸어요.",
+      "expect": {
+        "voluntaryDisclosure": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "explicit independent events",
+      "text": "F4 체류기간 8일 초과. 이미 조사받았고 자진신고도 했습니다.",
+      "expect": {
+        "voluntaryDisclosure": true,
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no evidence from a mere visit",
+      "text": "F4 체류기간 8일 초과. 자녀가 바로 출입국에 연장 신청하러 방문했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "no evidence from a planned visit",
+      "text": "F4 체류기간 8일 초과. 자진 방문을 예약했습니다.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "another person reported",
+      "text": "F4 체류기간 8일 초과. 친구가 자진신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "disclosure explicitly unknown",
+      "text": "F4 체류기간 8일 초과. 자진신고 여부는 모릅니다.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "disclosure negated, investigation explicitly unknown",
+      "text": "F4 체류기간 8일 초과. 자진신고를 하지 않았고 조사 시작 여부는 잘 모르겠어요.",
+      "expect": {
+        "voluntaryDisclosure": false,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior history unknown, negative disclosure",
+      "text": "F4 체류기간 8일 초과. 과거 위반 횟수를 잘 모르겠어요. 자진신고는 안 했어요.",
+      "expect": {
+        "priorViolations": null,
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "a request for information is not a report",
+      "text": "F4 체류기간 8일 초과. 자진신고 방법을 물어봤어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "uncertain spoken prior count",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반했는지 모르겠어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "qualified past detections",
+      "text": "F4 체류기간 8일 초과. 예전에 두 번 적발된 것 같아요.",
+      "expect": {
+        "priorViolations": null,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "past detection is not a current investigation",
+      "text": "F4 체류기간 8일 초과. 예전에 두 번 적발됐어요.",
+      "expect": {
+        "priorViolations": 2,
+        "investigationStarted": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "past detection and separate current investigation",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 적발됐어요. 이번에도 조사가 시작됐습니다.",
+      "expect": {
+        "priorViolations": 1,
+        "investigationStarted": true
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "later unknown does not erase a stated prior count",
+      "text": "F4 체류기간 8일 초과. 예전에 한 번 위반했어요. 자진신고 여부는 몰라요.",
+      "expect": {
+        "priorViolations": 1,
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "uncertain numeric count",
+      "text": "F4 체류기간 8일 초과. 이전에 2회 위반했는지 기억이 안 나요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "denied count",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반한 건 아니에요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "uncertainty in an ordinal",
+      "text": "F4 체류기간 8일 초과. 이번이 두 번째 위반인 것 같아요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "prior record and fee question",
+      "text": "F4 체류기간 8일 초과. 이번이 처음인데 범칙금은 얼마나 나오나요?",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "another person has a prior record",
+      "text": "F4 체류기간 8일 초과. 친구가 예전에 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "zero prior count with additive particle",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번도 위반한 적이 없어요.",
+      "expect": {
+        "priorViolations": 0
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "conflicting spoken counts",
+      "text": "F4 체류기간 8일 초과. 과거에 한 번 위반했습니다. 예전에 두 번 위반했어요.",
+      "expect": {
+        "priorViolations": null
+      },
+      "checkOptional": true
     }
   ]
 }

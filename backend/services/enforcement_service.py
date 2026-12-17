@@ -9,7 +9,7 @@ import re
 from datetime import date, timedelta
 from typing import Any, Callable, Optional
 
-from .enforcement_language import factual_text, event_value, investigation_value, prior_count, relevant_duration_text, without_birth_dates
+from .enforcement_language import factual_text, event_value, investigation_value, disclosure_value, prior_count, relevant_duration_text, without_birth_dates
 from .enforcement_evidence import retrieve_enforcement_evidence
 from .enforcement_models import EnforcementAnalysis, StructuredCase
 from .enforcement_prediction import predict_enforcement_outcome
@@ -402,8 +402,8 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
     violation_code, violation_candidates, unauthorized, work = _classify_violation(clean, status)
     workplace_change = bool(_WORKPLACE_CHANGE_RE.search(clean))
 
-    prior = prior_count(clean)
-    voluntary = event_value(narrative, r"자진\s*(?:신고|출석|출국|방문)|스스로\s*(?:신고|출석|방문)|(?:바로|즉시)\s*(?:출입국|관서).{0,20}(?:방문|찾아)")
+    prior = prior_count(narrative)
+    voluntary = disclosure_value(narrative)
     investigation = investigation_value(narrative)
     false_representation = event_value(narrative, r"허위|위조|거짓")
 
@@ -659,10 +659,10 @@ async def extract_structured_case(
         # A model cannot turn an explicitly denied or merely planned event into
         # an accomplished fact. Preserve deterministic polarity when present.
         merged.investigation_started = fallback.investigation_started
-        for field, event in (("voluntary_disclosure", r"자진|스스로"), ("false_representation", r"허위|위조|거짓")):
-            value = event_value(text, event)
-            if re.search(event, text):
-                setattr(merged, field, value)
+        merged.voluntary_disclosure = fallback.voluntary_disclosure
+        merged.prior_violations = fallback.prior_violations
+        if re.search(r"허위|위조|거짓", text):
+            merged.false_representation = fallback.false_representation
         merged.unknown_facts = _unknown_facts_for(merged)
         return merged
     except Exception:
