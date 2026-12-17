@@ -77,4 +77,22 @@ const ruling={사건번호:'가상',법원명:'시험법원',선고일자:'20261
 const worker={violationCode:'UNAUTHORIZED_STAY_OR_WORK_ART18_1'};
 assert.equal(normalizeBody(ruling,'1',worker),null);
 assert.ok(normalizeBody({...ruling,판시사항:'출입국관리법 제18조 제1항의 취업활동과 체류자격'},'2',worker));
+
+// Background periods and future plans may coexist with a completed incident.
+for (const [text, days, code] of [
+  ['F4 입국한 지 한 달 반 됐어요. 체류기간 만료됐어요.', null, 'OVERSTAY_ART25'],
+  ['F4 입국한 지 한 달 반 됐어요. 체류기간 4일 초과했어요.', 4, 'OVERSTAY_ART25'],
+  ['F4 입국한 지 한 달 하고 이틀 됐어요. 체류기간 4일 초과했어요.', 4, 'OVERSTAY_ART25'],
+  ['F4 요양 기간 두 달 반입니다. 체류기간이 7일 지났어요.', 7, 'OVERSTAY_ART25'],
+  ['F4 한 달 반 동안 입원 중입니다. 체류기간 만료 후 9일 지났어요.', 9, 'OVERSTAY_ART25'],
+  ['D2 허가 없이 5일 알바했어요. 앞으로 알바를 할 생각은 없어요.', 5, 'STATUS_OUTSIDE_ACTIVITY_ART20'],
+  ['D2 허가 없이 5일 알바했고 앞으로는 3일 알바할 계획이에요.', 5, 'STATUS_OUTSIDE_ACTIVITY_ART20'],
+  ['D2 체류기간 4일 초과했어요. 다음 달부터 허가 없이 3주 알바를 할 예정이에요.', 4, 'OVERSTAY_ART25'],
+  ['D2 체류기간이 열흘 남았어요. 허가 없이 6일 일했습니다.', 6, 'STATUS_OUTSIDE_ACTIVITY_ART20'],
+]) {
+  const result = await facts(text);
+  assert.equal(result.durationDays ?? null, days, text);
+  assert.equal(result.violationCode, code, text);
+}
+
 console.log('PASS: informal intake, fact boundaries, duration tiers, precedent relevance');

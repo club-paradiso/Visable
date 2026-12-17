@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {questions, examples, assessmentDate, optionalKeys} from '../tests/fixtures/enforcement-first-question.mjs';
 
 const extract = createRequire(import.meta.url)('../api/enforcement/extract.js');
+const intake = createRequire(import.meta.url)('../assets/js/enforcement-intake.js');
 const labels = ['과거 위반 전력', '자진신고 여부', '사범조사 시작 여부'];
 assert.equal(new Set(questions.map(item => item.text)).size, questions.length);
 const failures = [];
@@ -18,7 +19,11 @@ for (const {text, expect, blocked} of questions) {
     failures.push([text, response.code, response.data?.detail]);
     continue;
   }
-  if (blocked) continue;
+  if (blocked) {
+    const reason = intake.read(text, assessmentDate).block;
+    if (!reason || response.data?.detail !== reason) failures.push([text,'unexpected rejection']);
+    continue;
+  }
   for (const [key,value] of Object.entries(expect)) {
     if ((actual[key] ?? null) !== value) failures.push([text,key,value,actual[key]]);
   }

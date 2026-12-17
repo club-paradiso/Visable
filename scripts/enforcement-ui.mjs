@@ -737,7 +737,7 @@ function renderConfirmation(caseData) {
   const notes = [];
   if(originalMixed)notes.push('체류와 취업은 따로 계산해요. 한 가지 상황만 고르고 해당 기간만 입력하세요.');
   if(caseData.violationStartDate && caseData.violationEndDate)notes.push('계산 기간 '+caseData.violationStartDate+' ~ '+caseData.violationEndDate+' (양 끝 날짜 포함)');
-  if(caseData.durationDays && !caseData.violationStartDate && /(?:\d+|한|두|석|세|네|넉|다섯|여섯|일곱|여덟|아홉|열)\s*(?:개월|달)\s*반/.test(sessionNarrative))
+  if(caseData.durationDays && !caseData.violationStartDate && intake.hasHalfMonth(sessionNarrative))
     notes.push('한 달을 30일, 반달을 15일로 계산한 예상 기간이에요.');
   if(needsStayCheck)notes.push('사증 유효기간과 허가된 체류기간은 다를 수 있어요.');
   if(needsWorkCheck)notes.push('아직 무허가 활동으로 판단하지 않았어요.');

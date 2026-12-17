@@ -1285,6 +1285,66 @@
         "violationCode": null,
         "violationCandidates": "WORKPLACE_OVERLAP"
       }
+    },
+    {
+      "name": "contrast with friend",
+      "text": "G1 체류기간 13일 지났어요. 친구가 먼저 출입국에 신고했어요. 저는 아직 안 했어요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "contrast with colleague",
+      "text": "G1 체류기간 13일 지났어요. 동료는 자진신고했지만 저는 못 했어요.",
+      "expect": {
+        "voluntaryDisclosure": false
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "different verb after contrast",
+      "text": "G1 체류기간 13일 지났어요. 동료는 자진신고했지만 저는 연장 신청을 안 했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "conflict despite contrast",
+      "text": "G1 체류기간 13일 지났어요. 친구가 먼저 출입국에 신고했어요. 저는 아직 안 했어요. 저는 자진신고했어요.",
+      "expect": {
+        "voluntaryDisclosure": null
+      },
+      "checkOptional": true
+    },
+    {
+      "name": "compound background period 1",
+      "text": "F4 입국한 지 한 달 반 됐어요. 체류기간 만료됐어요.",
+      "expect": {
+        "durationDays": null
+      }
+    },
+    {
+      "name": "compound background period 2",
+      "text": "F4 입국한 지 한 달 반 됐어요. 체류기간 4일 초과했어요.",
+      "expect": {
+        "durationDays": 4
+      }
+    },
+    {
+      "name": "compound background period 3",
+      "text": "F4 요양 기간 두 달 반입니다. 체류기간이 7일 지났어요.",
+      "expect": {
+        "durationDays": 7
+      }
+    },
+    {
+      "name": "compound background period 4",
+      "text": "F4 한 달 반 동안 입원 중입니다. 체류기간 만료 후 9일 지났어요.",
+      "expect": {
+        "durationDays": 9
+      }
     }
   ]
 }

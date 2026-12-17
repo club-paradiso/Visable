@@ -183,7 +183,40 @@ ask('D2 허가 없이 열흘 알바하고 비자도 만료 후 4일 지났습니
 ask('E7 체류기간 만료일 2026.12.11 오늘까지, 위반은 이번이 처음이에요.', 'E-7',6,stay,{priorViolations:0});
 for(const text of ['관광객을 일주일 고용했습니다. 사장인데 벌금이 얼마죠?', 'D4 학생이에요. 허가 없이 주말 알바할 계획입니다.', '체류 만료일 2026-11-31 오늘까지입니다.', 'F2로 체류기간 변경 신청하고 결과를 기다리는 중입니다.', 'D2 허가 없이 알바를 할 생각이에요.', '체류기간이 아직 2주 남았는데 벌금이 얼마나 되나요?'])questions.push({group,text,blocked:true});
 
-// Stress only. Do not pool these templated combinations with the 168 messages.
+// New messages tried after the initial fixes.
+group = 'challenge';
+ask('F4인데 아버지 체류기간 끝난 지 2주하고 나흘 지났고 이번이 첫 위반이에요.','F-4',18,stay,{priorViolations:0});
+ask('어머니 F-4 체류기간 만료 후 겨우 이틀 넘었는데 요양원에 계셔서 아들이 대신 왔습니다.','F-4',2,stay);
+ask('체류기간을 열한 달 넘긴 F5입니다.','F-5',330,stay);
+ask('B2 만료된 지 9일쯤이고 출입국은 처음 방문해요.','B-2',9,stay,{required:'stayCheck'});
+ask('에프식스 체류기간 지난 지 한달 반입니다. 조사 아직 안 받았습니다.','F-6',45,stay,{investigationStarted:false});
+ask('D10 체류 기간 2026.11.29 만료, 2026.12.13 출국했어요.','D-10',14,stay);
+ask('D4 체류기간 만료일은 2026년 12월 16일이고 오늘까지 있어요.','D-4',1,stay);
+ask('체류기간이 만료된 지 며칠인지 기억 안 나요.',null,null,stay,{required:'durationDays'});
+ask('저는 E-9이고 체류기간 2일 초과입니다. 입국한 지 9개월 됐어요. 단속에 걸렸습니다.','E-9',2,stay,{investigationStarted:true});
+ask('F4 체류기간을 5일이 아니라 8일 넘겼습니다. 전에 세 번 위반했습니다.','F-4',8,stay,{priorViolations:3});
+ask('D2 허가 없이 하루 3.5시간씩 빵집에서 보름간 일했습니다. 이번이 처음이고, 조사받았습니다.','D-2',15,study,{priorViolations:0,investigationStarted:true});
+ask('D-4 어학연수생입니다. 알바로 약 5주 근무했는데 허가 여부는 모르겠습니다.','D-4',35,null,{required:'workCheck'});
+ask('D-2-1 학생, 허가 없이 이틀 전 식당 알바를 했습니다.','D-2-1',null,study,{required:'durationDays'});
+ask('C-3로 무허가 3주하고 이틀 공장에서 일했는데요. 스스로 신고를 했어요.','C-3',23,work,{voluntaryDisclosure:true});
+ask('D2 주당 16시간씩 두 달 허가 없이 일했어요. 단속은 아직 안 받았어요.','D-2',60,study,{investigationStarted:false});
+ask('디포인데 알바했던 건 사흘이고 허가도 못 받았어요.','D-4',3,study);
+ask('E7 허가 없이 다른 회사에서 5주 일했지만 회사를 옮긴 건 아닙니다.','E-7',35,null,{required:'violationCode'});
+ask('D2로 허가 없이 보름 일했고 체류기간은 3일 초과했어요.','D-2',null,null,{required:'violationCode'});
+for(const [tail,p=null,v=null,i=null,d=[]] of [
+ ['위반 전력이 없는지는 잘 모르겠어요.',null,null,null,['priorViolations']],
+ ['과거에 한번 위반한 건 아니에요.'],['조사를 받을 예정입니다.'],['자진 신고는 안 했고 조사도 안 받았어요.',null,false,false],
+ ['이전에 조사받았어요. 이번 조사는 안 받았습니다.',null,null,false],['동료는 조사받았고 저는 자진신고했어요.',null,true],
+ ['출입국에 먼저 신고했어요. 이번이 두 번째 위반입니다.',1,true],['어제 출입국에 전화로 문의만 했어요.'],
+ ['위반은 처음이고 자진 신고했는데 조사 결과는 아직 모르겠습니다.',0,true],['친구가 먼저 출입국에 신고했어요. 저는 아직 안 했어요.',null,false]
+]) ask('G1 체류기간 13일 지났어요. '+tail,'G-1',13,stay,{priorViolations:p,voluntaryDisclosure:v,investigationStarted:i,defer:d});
+ask('D-2 worked without permission for eleven days. First offence.','D-2',11,study,{priorViolations:0});
+ask('C3 I overstayed for two weeks.','C-3',14,stay);
+ask('F4 逾期居留八天。','F-4',8,stay);
+ask('D2 未经许可打工两周。','D-2',14,study);
+for(const text of ['F4 체류기간이 열흘 남았는데 어떻게 해야 하나요?', 'D2 다음 주부터 허가 없이 3일 근무하려고 해요.', 'D4 허가 없이 아르바이트를 할 예정입니다.', 'F-6 체류기간이 2주 넘으면 어떻게 되나요?'])questions.push({group,text,blocked:true});
+
+// Stress only. Do not pool these templated combinations with the individual messages.
 export const examples = questions.slice();
 group = 'combinations';
 for (const [intro,status,code] of [

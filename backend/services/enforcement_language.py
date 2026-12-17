@@ -85,7 +85,11 @@ def investigation_value(text: str) -> bool | None:
 
 def disclosure_value(text: str) -> bool | None:
     """A visit, a plan or a question alone does not establish disclosure."""
-    return event_value(text, _DISCLOSURE_EVENT)
+    own_report = re.sub(
+        r"(?:친구|동료|지인)(?:가|이|는|은)\s*(?:먼저\s*출입국(?:관서|사무소|청)?에\s*신고|자진\s*신고)(?:를)?\s*했(?:어요|습니다|고|지만)[.,\s]*(?:저는|나는)\s*(?=(?:아직\s*)?(?:안|못)\s*했)",
+        " 저는 자진신고 ", text,
+    )
+    return event_value(own_report, _DISCLOSURE_EVENT)
 
 
 def prior_count(text: str):
@@ -137,10 +141,11 @@ def relevant_duration_text(text: str) -> str:
     text = re.sub(r"(?<![열물른흔쉰순일])((?:열)?(?:한|두|세|네)|석|넉|다섯|여섯|일곱|여덟|아홉|열)\s*(개월|달|주)(?!일?에|마다|씩|민|소|말|택|변)(?:일|간)?",
                   lambda m: str(_COUNTS[m[1]]) + m[2], text)
     text = re.sub(r"(?:서류|증명서|여권)\s*(?:발급|준비|처리)(?:에|이|은|하는\s*데)?\s*\d+\s*(?:일|주|달|개월)(?:이|가)?\s*(?:걸렸|소요)", r" ", text)
-    text = re.sub(r"(\d+)\s*(개월|달)\s*반(?=$|[ .,!?]|이|을|쯤|정도|동안|째|지났|됐|초과)", r"\1\2 15일", text)
-    text = re.sub(r"\d+\s*(?:일|주|년)\s*반(?=$|[ .,!?]|이|을|쯤|정도|동안|째|지났|됐|초과)", r"0일", text)
+    background = r"(?<!\d)\d+\s*(?:년|개월|달|주|일)(?:\s*(?:하고\s*)?\d+\s*(?:년|개월|달|주|일)){0,2}(?:\s*반)?"
+    text = re.sub(r"(?:입국(?:한)?|거주한|한국에?\s*(?:온|들어온|산)|이사한|입원한|입소한)\s*지\s*(?:약\s*)?" + background, " ", text)
+    text = re.sub(background + r"\s*(?:간|동안|째)?\s*(?=살았|살고|거주했|거주하|거주\s*중|합법적으로\s*체류|입원|입소|치료|요양|재학)", " ", text)
+    text = re.sub(r"(?:입원|입소|치료|요양|재학|국내\s*거주)\s*(?:기간)?\s*(?:이|은|:)?\s*" + background, " ", text)
+    text = re.sub(r"(\d+)\s*(개월|달)\s*반(?=$|[ .,!?]|이|입|을|쯤|정도|동안|째|지났|됐|초과)", r"\1\2 15일", text)
+    text = re.sub(r"\d+\s*(?:일|주|년)\s*반(?=$|[ .,!?]|이|입|을|쯤|정도|동안|째|지났|됐|초과)", r"0일", text)
     text = re.sub(r"비자\s*만료\s*후\s*(\d+\s*일)(?=[^.!?\d]{0,18}[.!?,]\s*(?:허가된\s*)?체류기간(?:도|을|이)?\s*\1\s*(?:넘|초과|지났))", r" ", text)
-    text = re.sub(r"(?:입국(?:한)?|거주한|한국에?\s*(?:온|들어온|산)|이사한|입원한|입소한)\s*지\s*(?:약\s*)?\d+\s*(?:년(?:\s*\d+\s*개월)?|개월|달|주|일)", " ", text)
-    text = re.sub(r"\d+\s*(?:년|개월|달|주|일)\s*(?:간|동안|째)?\s*(?=살았|살고|거주했|거주하|거주\s*중|합법적으로\s*체류|입원|입소|치료|요양|재학)", " ", text)
-    text = re.sub(r"(?:입원|입소|치료|요양|재학|국내\s*거주)\s*(?:기간)?\s*(?:이|은|:)?\s*\d+\s*(?:년|개월|달|주|일)", " ", text)
     return re.sub(r"\d+\s*(?:년|개월|달|주|일)\s*전(?!\s*부터)", " ", text)
