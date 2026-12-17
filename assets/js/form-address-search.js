@@ -37,6 +37,9 @@
     'reSearch',
     'apply',
     'formatHint',
+    'lengthStatus',
+    'lengthError',
+    'printError',
   ];
 
   var COPY = {
@@ -55,6 +58,9 @@
       '다시 검색',
       '주소 적용',
       '적용 후에도 입력칸에서 직접 수정할 수 있어요.',
+      "전체 주소: {used} / {max}자",
+      "전체 주소가 입력 한도를 초과했어요. 정확한 상세주소를 확인하거나 다시 검색해 주세요. 기존 주소는 변경되지 않았어요.",
+      "주소가 PDF 칸에 온전히 들어가지 않거나 인쇄할 수 없는 문자가 있어요. 주소를 확인하고 수정한 후 PDF를 내려받아 주세요.",
     ],
     en: [
       'Search Korean address',
@@ -71,6 +77,9 @@
       'Search again',
       'Apply address',
       'You can still edit the address directly after applying.',
+      "Full address: {used} / {max} characters",
+      "The full address exceeds the field limit. Check the detail address or search again. The existing address has not changed.",
+      "An address does not fit its PDF field or contains characters that cannot be printed. Check and correct the address before downloading.",
     ],
     'zh-CN': [
       '查找韩国道路名地址',
@@ -87,6 +96,9 @@
       '重新搜索',
       '应用地址',
       '应用后仍可在输入框中直接修改。',
+      "完整地址：{used} / {max} 字符",
+      "完整地址超出输入限制。请检查详细地址或重新搜索。原地址未更改。",
+      "地址无法完整放入 PDF 栏位，或含有无法打印的字符。请核对并修改地址后再下载。",
     ],
     ja: [
       '韓国の道路名住所を検索',
@@ -103,6 +115,9 @@
       '再検索',
       '住所を反映',
       '反映後も入力欄で直接修正できます。',
+      "住所全体：{used} / {max} 文字",
+      "住所全体が入力上限を超えています。詳細住所を確認するか、再検索してください。元の住所は変更されていません。",
+      "住所が PDF 欄に収まらないか、印刷できない文字があります。住所を確認・修正してからダウンロードしてください。",
     ],
     vi: [
       'Tìm địa chỉ đường Hàn Quốc',
@@ -119,6 +134,9 @@
       'Tìm lại',
       'Áp dụng địa chỉ',
       'Bạn vẫn có thể chỉnh sửa trực tiếp sau khi áp dụng.',
+      "Địa chỉ đầy đủ: {used} / {max} ký tự",
+      "Địa chỉ đầy đủ vượt quá giới hạn. Hãy kiểm tra địa chỉ chi tiết hoặc tìm lại. Địa chỉ cũ chưa thay đổi.",
+      "Địa chỉ không vừa ô PDF hoặc chứa ký tự không thể in. Hãy kiểm tra và sửa địa chỉ trước khi tải xuống.",
     ],
     tl: [
       'Hanapin ang Korean address',
@@ -135,6 +153,9 @@
       'Maghanap muli',
       'Ilagay ang address',
       'Maaari mo pa ring i-edit ang address pagkatapos itong ilagay.',
+      "Buong address: {used} / {max} character",
+      "Lampas sa limitasyon ang buong address. Suriin ang detalye o maghanap muli. Hindi nabago ang dating address.",
+      "Hindi kasya ang address sa PDF o may character na hindi mai-print. Suriin at itama ang address bago i-download.",
     ],
     id: [
       'Cari alamat jalan Korea',
@@ -151,6 +172,9 @@
       'Cari lagi',
       'Terapkan alamat',
       'Anda tetap bisa mengedit alamat langsung setelah diterapkan.',
+      "Alamat lengkap: {used} / {max} karakter",
+      "Alamat lengkap melebihi batas kolom. Periksa detail alamat atau cari lagi. Alamat sebelumnya tidak berubah.",
+      "Alamat tidak muat di kolom PDF atau mengandung karakter yang tidak dapat dicetak. Periksa dan perbaiki alamat sebelum mengunduh.",
     ],
     ru: [
       'Поиск адреса в Корее',
@@ -167,6 +191,9 @@
       'Искать снова',
       'Применить адрес',
       'После применения адрес можно отредактировать вручную.',
+      "Полный адрес: {used} / {max} символов",
+      "Полный адрес превышает ограничение поля. Проверьте уточнение адреса или выполните поиск снова. Прежний адрес не изменён.",
+      "Адрес не помещается в поле PDF или содержит непечатаемые символы. Проверьте и исправьте адрес перед скачиванием.",
     ],
     fr: [
       'Rechercher une adresse coréenne',
@@ -183,6 +210,9 @@
       'Rechercher à nouveau',
       'Appliquer l’adresse',
       'Vous pourrez toujours modifier l’adresse directement après.',
+      "Adresse complète : {used} / {max} caractères",
+      "L’adresse complète dépasse la limite du champ. Vérifiez le complément d’adresse ou relancez la recherche. L’adresse précédente reste inchangée.",
+      "Une adresse ne tient pas dans le champ PDF ou contient des caractères non imprimables. Vérifiez et corrigez l’adresse avant le téléchargement.",
     ],
     es: [
       'Buscar dirección en Corea',
@@ -199,6 +229,9 @@
       'Buscar de nuevo',
       'Aplicar dirección',
       'Aún podrás editar la dirección directamente después de aplicarla.',
+      "Dirección completa: {used} / {max} caracteres",
+      "La dirección completa supera el límite del campo. Comprueba los detalles o busca de nuevo. La dirección anterior no ha cambiado.",
+      "Una dirección no cabe en el campo PDF o contiene caracteres que no se pueden imprimir. Comprueba y corrige la dirección antes de descargar.",
     ],
     ar: [
       'البحث عن عنوان كوري',
@@ -215,6 +248,9 @@
       'البحث مجدداً',
       'تطبيق العنوان',
       'يمكنك تعديل العنوان مباشرة بعد تطبيقه.',
+      "العنوان الكامل: {used} / {max} حرفًا",
+      "يتجاوز العنوان الكامل الحد المسموح به. تحقق من تفاصيل العنوان أو ابحث مجددًا. لم يتغير العنوان السابق.",
+      "لا يتسع حقل PDF للعنوان بالكامل أو يحتوي العنوان على أحرف غير قابلة للطباعة. تحقق من العنوان وصححه قبل التنزيل.",
     ],
     de: [
       'Koreanische Adresse suchen',
@@ -231,6 +267,9 @@
       'Neu suchen',
       'Adresse übernehmen',
       'Sie können die Adresse nach dem Übernehmen weiterhin direkt bearbeiten.',
+      "Vollständige Adresse: {used} / {max} Zeichen",
+      "Die vollständige Adresse überschreitet das Feldlimit. Prüfen Sie den Adresszusatz oder suchen Sie erneut. Die bisherige Adresse bleibt unverändert.",
+      "Eine Adresse passt nicht in das PDF-Feld oder enthält nicht druckbare Zeichen. Prüfen und korrigieren Sie die Adresse vor dem Download.",
     ],
     tr: [
       'Kore adresi ara',
@@ -247,6 +286,9 @@
       'Tekrar ara',
       'Adresi uygula',
       'Uyguladıktan sonra da alanı doğrudan düzenleyebilirsiniz.',
+      "Tam adres: {used} / {max} karakter",
+      "Tam adres alan sınırını aşıyor. Adres detayını kontrol edin veya yeniden arayın. Önceki adres değişmedi.",
+      "Bir adres PDF alanına sığmıyor veya yazdırılamayan karakterler içeriyor. İndirmeden önce adresi kontrol edip düzeltin.",
     ],
     uk: [
       'Пошук адреси в Кореї',
@@ -263,14 +305,18 @@
       'Шукати знову',
       'Застосувати адресу',
       'Після застосування адресу можна відредагувати вручну.',
+      "Повна адреса: {used} / {max} символів",
+      "Повна адреса перевищує обмеження поля. Перевірте додаткову адресу або виконайте пошук знову. Попередню адресу не змінено.",
+      "Адреса не вміщується в поле PDF або містить символи, які неможливо надрукувати. Перевірте й виправте адресу перед завантаженням.",
     ],
   };
 
-  function copy(lang, key) {
+  function copy(lang, key, vars) {
     var locale = lang === 'zh-TW' ? 'zh-CN' : lang;
     var pack = COPY[locale] || COPY.en;
     var idx = KEYS.indexOf(key);
     var str = idx >= 0 ? (pack[idx] || COPY.en[idx] || key) : key;
+    if (vars) Object.keys(vars).forEach(function (k) { str = str.split('{' + k + '}').join(String(vars[k])); });
     if (lang === 'zh-TW' && typeof window !== 'undefined' && window.ParadisoZhT) {
       return window.ParadisoZhT.convert(str);
     }
@@ -314,6 +360,12 @@
     if (detailClean) return base + ', ' + detailClean;
     if (extra) return base + ' ' + extra;
     return base;
+  }
+
+  // Use UTF-16 length, just like maxlength and FormEngine.normalizeValue.
+  // Count the formatted value (including punctuation and reference items), not raw detail.
+  function fitsLimit(address, maxLen) {
+    return !Number.isInteger(maxLen) || maxLen <= 0 || address.length <= maxLen;
   }
 
   function getPostcodeCtor() {
@@ -404,6 +456,7 @@
     var lang = opts.lang || 'ko';
     var onApply = typeof opts.onApply === 'function' ? opts.onApply : function () {};
     var returnFocus = opts.triggerEl || null;
+    var maxLen = opts.maxLen;
 
     close();
 
@@ -413,7 +466,13 @@
         new Postcode({
           theme: darkThemeOptions(),
           oncomplete: function (data) {
-            onApply(formatAddress(data, ''));
+            var combined = formatAddress(data, '');
+            if (!fitsLimit(combined, maxLen)) {
+              window.alert(copy(lang, 'lengthStatus', { used: combined.length, max: maxLen }) + '\n' + copy(lang, 'lengthError'));
+              if (returnFocus && returnFocus.isConnected) returnFocus.focus();
+              return;
+            }
+            onApply(combined, data);
           },
         }).open();
       }).catch(function () {});
@@ -494,23 +553,49 @@
         id: 'fhAddrDetail',
         'class': 'fh-addr-detail-input',
         autocomplete: 'off',
-        maxlength: '80',
+        'aria-describedby': 'fhAddrLength fhAddrLengthError fhAddrFormatHint',
         placeholder: copy(lang, 'detailPlaceholder'),
       });
+
+      var count = el('p', { 'class': 'fh-help', id: 'fhAddrLength', dir: 'auto', role: 'status', 'aria-live': 'polite' });
+      var error = el('p', { 'class': 'fh-field-issue', id: 'fhAddrLengthError', role: 'alert' });
+      var applyBtn = el('button', {
+        type: 'submit',
+        'class': 'fh-btn fh-btn-primary',
+        id: 'fhAddrApply',
+        text: copy(lang, 'apply'),
+      });
+
+      function updateLength() {
+        var combined = formatAddress(data, detailInput.value);
+        var ok = fitsLimit(combined, maxLen);
+        var hasLimit = Number.isInteger(maxLen) && maxLen > 0;
+        count.hidden = !hasLimit;
+        count.textContent = hasLimit ? copy(lang, 'lengthStatus', { used: combined.length, max: maxLen }) : '';
+        error.textContent = ok ? '' : copy(lang, 'lengthError');
+        detailInput.setAttribute('aria-invalid', String(!ok));
+        applyBtn.disabled = !ok;
+        return combined;
+      }
+      detailInput.addEventListener('input', updateLength);
 
       var formEl = el('form', {
         'class': 'fh-addr-detail-form',
         onsubmit: function (ev) {
           ev.preventDefault();
-          var combined = formatAddress(data, detailInput.value);
+          var combined = updateLength();
+          // Guard submission too (Enter, requestSubmit and programmatic events).
+          if (!fitsLimit(combined, maxLen)) { detailInput.focus(); return; }
+          if (onApply(combined, data) === false) return;
           close();
-          onApply(combined, data);
         },
       }, [
         card,
         el('label', { 'class': 'fh-addr-detail-label', 'for': 'fhAddrDetail', text: copy(lang, 'detailLabel') }),
         detailInput,
-        el('p', { 'class': 'fh-help', text: copy(lang, 'formatHint') }),
+        count,
+        error,
+        el('p', { 'class': 'fh-help', id: 'fhAddrFormatHint', text: copy(lang, 'formatHint') }),
         el('div', { 'class': 'fh-addr-detail-actions' }, [
           el('button', {
             type: 'button',
@@ -522,16 +607,12 @@
               mountEmbed();
             },
           }),
-          el('button', {
-            type: 'submit',
-            'class': 'fh-btn fh-btn-primary',
-            id: 'fhAddrApply',
-            text: copy(lang, 'apply'),
-          }),
+          applyBtn,
         ]),
       ]);
 
       detailBox.appendChild(formEl);
+      updateLength();
       detailInput.focus();
     }
 
@@ -610,7 +691,7 @@
     return svg;
   }
 
-  function button(lang, onApply) {
+  function button(lang, onApply, maxLen) {
     var btn = el('button', {
       type: 'button',
       'class': 'fh-btn fh-btn-secondary fh-btn-small fh-addr-search-btn',
@@ -620,7 +701,7 @@
       el('span', { text: copy(lang, 'openBtn') }),
     ]);
     btn.addEventListener('click', function () {
-      open({ lang: lang, onApply: onApply, triggerEl: btn });
+      open({ lang: lang, onApply: onApply, triggerEl: btn, maxLen: maxLen });
     });
     return btn;
   }
@@ -633,6 +714,7 @@
     copy: copy,
     supports: supports,
     formatAddress: formatAddress,
+    fitsLimit: fitsLimit,
     open: open,
     close: close,
     button: button,

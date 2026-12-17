@@ -2,12 +2,13 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const formEngine = require('../../assets/js/form-engine.js');
 const read = name => fs.readFileSync('assets/js/'+name+'.js','utf8');
 const listeners = {}, revoked = [];
 let camera = 0, docs = 0, confirmed = false, clicked = 0, complete;
 const window = {
   addEventListener(name,fn){listeners[name]=fn}, confirm:()=>confirmed,
-  VisableFormEngine:{filename:()=> 'sample.pdf'},
+  VisableFormEngine:formEngine,
   VisableCardScan:{close(){camera++}}, VisableFormDocuments:{reset(){docs++}},
   VisableFormPDF:()=>new Promise(resolve=>complete=resolve)
 };
@@ -21,20 +22,36 @@ const document={readyState:'loading',addEventListener(){},createElement:node,bod
 const context={window,document,location:{search:''},URLSearchParams,AbortController,Blob,setTimeout,clearTimeout,
   URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:u=>revoked.push(u)}};
 vm.runInNewContext(read('form-helper-app').replace('  window.VisableFormHelper = app;',`
-  form = spec = edition = values = function(){return {}};
   go = function(){};
   window.test = {app,els,finishSession};
 `),context);
 const {app,els,finishSession}=window.test, st=app.state;
-app.data.defs={};
+app.data.defs = { forms: { F01: {
+  schema: 'synthetic',
+  steps: [{ id: 'details' }],
+  fields: [{ key: 'surname', step: 'details', type: 'text', map: 'surname', label: 'Surname' }]
+} } };
+app.data.schemas = { forms: { synthetic: {
+  pdf: 'synthetic.pdf',
+  overlay: { surname: { x: 10, y: 10, maxWidth: 100 } }
+} } };
+function startSyntheticForm(record) {
+  st.formId = 'F01';
+  st.values = { F01: record };
+  st.measure = (text, size) => text.length * size;
+}
 for(const name of 'home explain edit review preview sheet exportDialog resetDialog finishStatus'.split(' ')) els[name]=node();
 async function check(){
   const record={surname:'sample'};
-  st.values={F01:record,F04:{addr:'sample'}}; st.query='sample'; st.formId='F01';
+  startSyntheticForm(record);
+  st.values.F04 = { addr: 'sample' };
+  st.query = 'sample';
   st.ops.push({text:'sample'}); st.validation.push('sample'); st.issues.push('sample');
   finishSession();
   assert.equal(record.surname,'sample'); assert.equal(docs,0);
   const task=app.exportPdf();
+  assert.equal(typeof complete, 'function');
+  assert.equal(st.ops[0].text, 'sample');
   confirmed=true; finishSession();
   const bytes=new Uint8Array([1,2,3]); complete(bytes); await task;
   assert.equal(clicked,0); assert.ok(bytes.every(n=>!n));
@@ -45,7 +62,11 @@ async function check(){
   for(const panel of [els.edit,els.review,els.preview,els.sheet]){
     assert.ok(panel.empty);assert.equal(panel.input.value,'');assert.equal(panel.canvas.width,0);
   }
-  const normal=app.exportPdf();bytes.fill(2);complete(bytes);await normal;
+  startSyntheticForm({ surname: 'sample' });
+  complete = undefined;
+  const normal=app.exportPdf();
+  assert.equal(typeof complete, 'function');
+  bytes.fill(2);complete(bytes);await normal;
   assert.equal(clicked,1);assert.ok(bytes.every(n=>!n));assert.ok(app.lastExport);
   listeners.pagehide();listeners.pagehide();
   assert.deepEqual(revoked,['blob:test']);assert.equal(app.lastExport,undefined);

@@ -517,11 +517,13 @@ dialog.fh-addr-dialog { width: min(560px, 94vw); max-width: none; padding: 0; bo
 .fh-addr-error { padding: 16px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-row); display: grid; gap: 12px; }
 .fh-addr-error p { margin: 0; font-size: 14px; line-height: 1.55; }
 .fh-addr-error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.fh-addr-detail-form { display: grid; gap: 10px; }
+.fh-addr-detail-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.fh-addr-detail-form .fh-field-issue { overflow-wrap: anywhere; }
+.fh-addr-detail-input[aria-invalid="true"] { border-color: currentColor; }
 .fh-addr-picked { border: 1px solid var(--cs-line); border-radius: 12px; padding: 12px 14px; background: var(--cs-row); display: grid; gap: 4px; }
 .fh-addr-picked-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fh-addr-picked-label { font-size: 12px; font-weight: 750; color: var(--cs-green); }
-.fh-addr-picked-ko { margin: 2px 0 0; font-size: 16px; font-weight: 750; color: var(--cs-ink); word-break: keep-all; }
+.fh-addr-picked-ko { overflow-wrap: anywhere; margin: 2px 0 0; font-size: 16px; font-weight: 750; color: var(--cs-ink); word-break: keep-all; }
 .fh-addr-picked-en { margin: 0; font-size: 13px; color: var(--cs-muted); overflow-wrap: anywhere; }
 .fh-addr-detail-label { font-size: 14px; font-weight: 750; margin-top: 4px; }
 .fh-addr-detail-input { width: 100%; min-height: 48px; border: 1px solid #b9c5c2; border-radius: 10px; padding: 10px 12px; background: var(--cs-bg); font-size: 16px; }

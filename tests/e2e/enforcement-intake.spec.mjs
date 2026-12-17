@@ -95,6 +95,15 @@ test('optional facts are asked once across confirmation, results and unchanged r
   const optional=page.locator('#accuracy-card');
   const summary=page.locator('#confirmation-summary');
   const back=page.locator('#confirm-form [data-back="1"]');
+  async function editNarrative(text) {
+    await back.click();
+    // Step navigation moves focus in requestAnimationFrame. Wait for it
+    // before WebKit focuses and selects the textarea for the replacement.
+    await expect(page.locator('#input-title')).toBeFocused();
+    await input.fill(text);
+    await expect(input).toHaveValue(text);
+    await submit.click();
+  }
   const choices=page.locator('#accuracy-title');
   const result=page.locator('#result-accuracy');
   const original='F4 체류기간 8일 초과. 위반한 적이 한 번도 없어요.';
@@ -139,9 +148,7 @@ test('optional facts are asked once across confirmation, results and unchanged r
   expect(analyses.at(-1).investigationStarted==null).toBe(true);
   expect(analyses.at(-1).unknownFacts).toEqual(expect.arrayContaining(['자진신고 여부','사범조사 시작 여부']));
   await page.locator('[data-back="2"]').click();
-  await back.click();
-  await input.fill('F4 체류기간 8일 초과. 과거에 한 번 위반했습니다. 제가 먼저 출입국에 신고했어요. 조사 시작 여부는 잘 모르겠어요.');
-  await submit.click();
+  await editNarrative('F4 체류기간 8일 초과. 과거에 한 번 위반했습니다. 제가 먼저 출입국에 신고했어요. 조사 시작 여부는 잘 모르겠어요.');
   await expect(summary).toContainText('1회');
   await expect(summary).toContainText('자진신고나 자진 방문');
   await expect(optional).toBeHidden();
@@ -149,17 +156,13 @@ test('optional facts are asked once across confirmation, results and unchanged r
   await page.locator('#accuracy-reset').click();
   await expect(choices).toContainText('1개');
   await expect(optional.locator('.accuracy-question')).toContainText('이미 단속에 적발됐거나 사범조사가 실제로 시작됐나요?');
-  await back.click();
-  await input.fill('F4 체류기간 9일 초과. 이미 조사받았고 자진신고도 했습니다.');
-  await submit.click();
+  await editNarrative('F4 체류기간 9일 초과. 이미 조사받았고 자진신고도 했습니다.');
   await expect(summary).toContainText('조사가 시작됐어요');
   await expect(summary).toContainText('자진신고나 자진 방문');
   await expect(choices).toContainText('1개');
   await expect(optional.locator('.accuracy-question')).toContainText('예전에');
   await expect(page.locator('#accuracy-reset')).toBeHidden();
-  await back.click();
-  await input.fill('F4 체류기간 8일 초과. 과거에 한 번 위반했는지 모르겠어요.');
-  await submit.click();
+  await editNarrative('F4 체류기간 8일 초과. 과거에 한 번 위반했는지 모르겠어요.');
   await expect(summary).not.toContainText('과거 위반 전력');
   await expect(choices).toContainText('2개');
   await expect(optional.locator('[data-accuracy-key="priorViolations"]')).toHaveCount(0);
