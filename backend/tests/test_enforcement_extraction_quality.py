@@ -154,6 +154,17 @@ class EnforcementExtractionQualityTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(case.investigation_started, expected)
                 self.assertEqual("사범조사 시작 여부" in case.unknown_facts, expected is None)
 
+    async def test_ai_cannot_supply_missing_optional_answers(self):
+        def provider(_prompt: str):
+            return {"ok": True, "answer": '{"priorViolations": 0, "voluntaryDisclosure": true}'}
+
+        case = await extract_structured_case("초범인지 몰라요. 자진신고는 내일 할 생각입니다.", provider=provider)
+        self.assertFalse(case.extraction_warnings)
+        self.assertIsNone(case.prior_violations)
+        self.assertIsNone(case.voluntary_disclosure)
+        self.assertIn("과거 위반 전력", case.unknown_facts)
+        self.assertIn("자진신고 여부", case.unknown_facts)
+
     async def test_ai_failure_falls_back_with_visible_confirmation_warning(self):
         async def broken(_prompt: str):
             raise RuntimeError("provider unavailable")

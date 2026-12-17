@@ -90,7 +90,9 @@
     const end=/(?:체류기간|비자)(?:이|가|은|는)?\s*(?:아직\s*)?(?:안\s*(?:지나|지났|끝)|남|만료되지\s*않)|(?:알바|일|근무)(?:를|은|는)?\s*(?:안\s*했|하지\s*않|한\s*적.{0,3}없)|(?:만료|초과|알바|취업|근무|일)(?:가|이)?\s*(?:하면|되면|됐다면|한다면|할\s*예정|할\s*계획|해도|할\s*수)|\b(?:if i|did not|never|plan to|haven't|didn't)\b/i;
     if(end.test(text)&&!/(?:안\s*지났|남았).{0,25}허가 없이.{0,18}(?:일했|알바했)/.test(text))
       return {block:'이미 일어난 일만 계산할 수 있어요. 앞으로 할 일이나 하지 않은 일은 빼고, 실제로 있었던 일과 기간을 적어 주세요.'};
-    if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(text))
+    // A visit to apply does not establish that an application was filed.
+    const filingText=text.replace(/신청(?:을\s*)?하러\s*(?:방문했|왔|찾아왔)/g,' ');
+    if(stay&&/(?:연장|변경).{0,14}(?:신청|접수|심사).{0,10}(?:중|대기|기다리|결과|했|완료)/.test(filingText))
       return {block:'연장·변경 신청의 접수일과 처리 결과를 먼저 확인하세요. 심사 중인 기간을 자동으로 초과체류에 넣지 않아요.'};
     // Weekly hours need no day-count conversion. Keep the work facts and
     // ask about authorization and the overall period in the normal flow.

@@ -11,6 +11,9 @@ let analysisSequence = 0;
 let sessionNarrative = '';
 let sessionLocale = 'ko-KR';
 const skippedClarifications = new Set();
+// Session-only. Deferring an answer must never set a prediction field to false.
+const deferredAccuracy = new Set();
+const manualAccuracy = new Set();
 const analysisCache = new Map();
 
 const violationLabels = {
@@ -206,7 +209,7 @@ function extractionText(text) {
 
 function visitContext(text) {
   const notes = [];
-  const family = /(자녀|자식|아들|딸|가족|보호자|대리인)(?:\s*(두\s*명|두\s*분|둘))?(?:이|가|은|는|들이|들)?\s*(?:대신\s*)?/;
+  const family = /(자녀|자식|아들|딸|가족|보호자|대리인)(?:\s*(두\s*명|두\s*분|둘))?(?:이|가|은|는|들이|들)?\s*(?:대신\s*)?(?:바로\s*)?(?:출입국(?:관서|사무소|청)?에\s*)?/;
   const extension = /(?:체류\s*(?:기간\s*)?)?연장(?:\s*신청)?(?:을)?\s*(?:위해|하려고|하러|차)?\s*/;
   const arrived = /(?:출입국(?:관서|사무소)?에?\s*)?(?:방문했|방문하셨|왔|오셨|찾아왔)(?!다는\s*게\s*아니)/;
   const visit = text.match(new RegExp(family.source + extension.source + arrived.source));
@@ -241,8 +244,10 @@ function deterministicSummary(caseData) {
     }
     if (caseData.priorViolations === 0) parts.push('this is your first violation');
     else if (Number(caseData.priorViolations) > 0) parts.push(`you reported ${Number(caseData.priorViolations)} previous violation(s)`);
+    if (caseData.voluntaryDisclosure === false) parts.push('you did not report voluntarily');
+    if (caseData.investigationStarted === false) parts.push('you reported no enforcement or investigation yet');
     if (caseData.voluntaryDisclosure === true) parts.push('you reported or visited the immigration office voluntarily');
-    if (caseData.investigationStarted === true && caseData.voluntaryDisclosure !== true) parts.push('an investigation or enforcement contact has already started');
+    if (caseData.investigationStarted === true) parts.push('an investigation or enforcement contact has already started');
     return parts.length ? `${parts.join(', ')}.` : 'I could only identify part of the situation you described.';
   }
 
@@ -266,12 +271,12 @@ function deterministicSummary(caseData) {
   }
 
   if (caseData.priorViolations === 0) sentences.push('이번이 첫 위반이에요.');
-  else if (Number(caseData.priorViolations) > 0) sentences.push(`과거 위반 전력이 ${Number(caseData.priorViolations)}회 있어요.`);
+  else if (Number(caseData.priorViolations) > 0) sentences.push(`과거 위반 전력이 ${Number(caseData.priorViolations)}회${caseData.priorViolations === 2 && manualAccuracy.has('priorViolations') ? ' 이상' : ''} 있어요.`);
   if (caseData.violationCode === 'OVERSTAY_ART25') sentences.push(...visitContext(sessionNarrative).notes);
   if (caseData.voluntaryDisclosure === false) sentences.push('자진신고를 하지 않았다고 적으셨어요.');
   if (caseData.investigationStarted === false) sentences.push('단속이나 조사 여부는 ‘아직 아니요’로 이해했어요.');
-  if (caseData.voluntaryDisclosure === true) sentences.push('본인이 먼저 신고하거나 출입국관서에 자진 방문했어요.');
-  if (caseData.investigationStarted === true && caseData.voluntaryDisclosure !== true) sentences.push('이미 적발되었거나 조사가 시작됐어요.');
+  if (caseData.voluntaryDisclosure === true) sentences.push('자진신고나 자진 방문을 했다고 적으셨어요.');
+  if (caseData.investigationStarted === true) sentences.push('이미 적발되었거나 조사가 시작됐어요.');
 
   if (!sentences.length) return '입력한 내용 중 일부 사실만 확인할 수 있었어요. 아래 질문에 답해 주세요.';
   return sentences.join(' ');
@@ -294,17 +299,16 @@ function renderFactList(caseData) {
     ...(caseData.workplaceChangeType ? [['근무처 변경 방식', { CHANGE: '이전 회사를 그만두고 옮김', ADDITION: '다니면서 추가', SAME_EMPLOYER_SITE_ONLY: '같은 회사에서 장소만 바뀜' }[caseData.workplaceChangeType] || caseData.workplaceChangeType]] : []),
     ...(caseData.occupationCode ? [['직종코드', caseData.occupationCode]] : []),
     ...(caseData.previousEmploymentEndReason && caseData.previousEmploymentEndReason !== 'NOT_ENDED' ? [['이전 고용 종료', { CONTRACT_EXPIRED: '계약 만료', RESIGNED_MID_CONTRACT: '본인이 중도 퇴사', DISMISSED_OWN_FAULT: '본인 귀책 해고', DISMISSED_NO_OWN_FAULT: '회사 사정', EMPLOYER_CLOSED: '회사 폐업', OTHER: '기타', UNKNOWN: '확인되지 않음' }[caseData.previousEmploymentEndReason] || caseData.previousEmploymentEndReason]] : []),
-    ...(caseData.procedureStatus ? [['출입국 절차', { PERMIT_GRANTED: '허가를 받음', REPORT_FILED: '신고함', APPLIED_PENDING: '신청·신고 후 대기 중', NONE: '아무것도 하지 않음', UNKNOWN: '확인되지 않음' }[caseData.procedureStatus] || caseData.procedureStatus]] : []),
-    ['과거 위반', caseData.priorViolations == null ? '확인되지 않음' : (Number(caseData.priorViolations) === 0 ? '첫 위반으로 입력됨' : `${Number(caseData.priorViolations)}회${Number(caseData.priorViolations) >= 2 ? ' 이상' : ''}`)],
-    ['자진신고·자진방문', caseData.voluntaryDisclosure == null ? '확인되지 않음' : (caseData.voluntaryDisclosure ? '예' : '아니요')],
-    ['적발·사범조사 시작', caseData.investigationStarted == null ? '확인되지 않음' : (caseData.investigationStarted ? '예' : '아니요')],
-  ];
+    ...(caseData.procedureStatus && caseData.violationCode !== 'OVERSTAY_ART25' ? [['출입국 절차', { PERMIT_GRANTED: '허가를 받음', REPORT_FILED: '신고함', APPLIED_PENDING: '신청·신고 후 대기 중', NONE: '아무것도 하지 않음', UNKNOWN: '확인되지 않음' }[caseData.procedureStatus] || caseData.procedureStatus]] : []),
+  ].filter(([, value]) => value !== '확인되지 않음');
   $('#confirmed-facts').innerHTML = facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
 }
 
 function renderConfirmationNotes(caseData) {
   const warnings = caseData.extractionWarnings || [];
-  const unknown = caseData.unknownFacts || [];
+  // The summary presents answered facts. Optional questions are not omissions.
+  const unknown = (caseData.unknownFacts || []).filter(label =>
+    !accuracyQuestions.some(item => item.unknown === label));
   const notes = [];
   if (warnings.length) notes.push(`<strong>확인이 필요한 해석</strong><ul>${warnings.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
   if (unknown.length) notes.push(`<strong>아직 확인되지 않은 정보</strong><ul>${unknown.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
@@ -635,8 +639,29 @@ const accuracyQuestions = [
   { key: 'investigationStarted', unknown: '사범조사 시작 여부', question: '이미 단속에 적발됐거나 사범조사가 실제로 시작됐나요?', options: [[true, '네'], [false, '아직 아니에요']] },
 ];
 
+function startAccuracySession(text, caseData) {
+  manualAccuracy.clear();
+  deferredAccuracy.clear();
+  // Only defer if the user explicitly says they don't know this particular fact.
+  const topics = [
+    ['priorViolations', /위반\s*(?:이력|전력|횟수|기록|경력)|과거\s*위반|초범/],
+    ['voluntaryDisclosure', /자진\s*(?:신고|방문|출석)/],
+    ['investigationStarted', /조사|단속|적발/],
+  ];
+  for (const clause of text.split(/[,.!?。！？\n]|지만|는데|없고|했고/)) {
+    for (const [key, pattern] of topics) {
+      const match = clause.match(pattern);
+      if (!match || caseData[key] != null) continue;
+      const tail = clause.slice(match.index + match[0].length).replace(/\s/g, '');
+      if (/^(?:시작|개시|진행|받았|했|됐|되었|된|인지|여부|는지|이|가|은|는|도|를|을|잘|아직|정확히){0,10}(?:모르|모릅|몰라|모름|기억이?안)/.test(tail))
+        deferredAccuracy.add(key);
+    }
+  }
+}
+
 function openAccuracyQuestions(caseData) {
-  const open = accuracyQuestions.filter((item) => caseData?.[item.key] === null || caseData?.[item.key] === undefined);
+  const open = accuracyQuestions.filter((item) =>
+    !deferredAccuracy.has(item.key) && (caseData?.[item.key] === null || caseData?.[item.key] === undefined));
   if (caseData.violationCode !== 'OVERSTAY_ART25' || !visitContext(sessionNarrative).visit) return open;
   return open.map(item => item.key === 'voluntaryDisclosure' ? {
     ...item, question: '적발 전에 당사자가 체류기간을 넘긴 사실을 직접 알렸나요?',
@@ -644,11 +669,13 @@ function openAccuracyQuestions(caseData) {
   } : item);
 }
 
-function accuracyQuestionsHtml(questions) {
+function accuracyQuestionsHtml(questions, allowSkip = false) {
   return questions.map((item) => `
     <div class="accuracy-question" role="group" aria-label="${escapeHtml(item.question)}">
       <p>${escapeHtml(item.question)}</p>
-      <div class="clarification-chips">${item.options.map(([value, label]) => `<button type="button" class="clarification-chip" data-accuracy-key="${item.key}" data-accuracy-value="${escapeHtml(JSON.stringify(value))}">${escapeHtml(label)}</button>`).join('')}</div>
+      <div class="clarification-chips">${item.options.map(([value, label]) => `<button type="button" class="clarification-chip" data-accuracy-key="${item.key}" data-accuracy-value="${escapeHtml(JSON.stringify(value))}">${escapeHtml(label)}</button>`).join('')}
+        ${allowSkip ? `<button type="button" class="clarification-chip" data-defer="${item.key}">잘 모르겠어요</button>` : ''}
+      </div>
     </div>`).join('');
 }
 
@@ -658,6 +685,7 @@ function applyAccuracyAnswer(caseData, key, rawValue) {
   let value;
   try { value = JSON.parse(rawValue); } catch { return caseData; }
   if (!question.options.some(([allowed]) => allowed === value)) return caseData;
+  manualAccuracy.add(key);
   const next = { ...caseData, [key]: value };
   next.unknownFacts = (next.unknownFacts || []).filter((item) => item !== question.unknown);
   return next;
@@ -673,16 +701,35 @@ function renderAccuracyCard(caseData) {
   const card = $('#accuracy-card');
   if (!card) return;
   const questions = openAccuracyQuestions(caseData);
-  const html = accuracyQuestionsHtml(questions);
+  const html = accuracyQuestionsHtml(questions, true);
+  $('#accuracy-reset').hidden = !manualAccuracy.size && !deferredAccuracy.size;
   const count = questions.length;
   $('#accuracy-title').textContent = '추가 질문 ' + count + '개 (선택)';
   card.hidden = !html;
   $('#accuracy-questions').innerHTML = html;
+  $$('[data-defer]', card).forEach(button => button.addEventListener('click', () => {
+    deferredAccuracy.add(button.dataset.defer);
+    renderAccuracyCard(structuredCase);
+  }));
   wireAccuracyButtons(card, (key, value) => {
     structuredCase = applyAccuracyAnswer(structuredCase, key, value);
     renderConfirmation(structuredCase);
   });
 }
+
+$('#accuracy-reset').addEventListener('click', () => {
+  // Only reopen manual choices. Never erase facts from the narrative.
+  for (const {key, unknown} of accuracyQuestions) {
+    if (!manualAccuracy.has(key)) continue;
+    delete structuredCase[key];
+    structuredCase.unknownFacts = [...new Set([...(structuredCase.unknownFacts || []), unknown])];
+  }
+  deferredAccuracy.clear();
+  manualAccuracy.clear();
+  renderConfirmation(structuredCase);
+  $('#accuracy-card').open = true;
+  $('#accuracy-title').focus();
+});
 
 function renderConfirmation(caseData) {
   const hint=$('#review-hint');
@@ -955,12 +1002,10 @@ function verdictSentence(baseline, prediction, grounding) {
 function accuracyBoostCard(caseData) {
   const html = accuracyQuestionsHtml(openAccuracyQuestions(caseData));
   if (!html) return '';
-  return `<section class="accuracy-card accuracy-card--result" id="result-accuracy" aria-labelledby="result-accuracy-title">
-    <p class="card-kicker">예상 정확도 올리기</p>
-    <h3 id="result-accuracy-title">아래에 답하면 바로 다시 계산해요.</h3>
-    <p class="subtle">모르는 사실은 “모름”으로 남겨 두고, 그만큼 신뢰도를 낮춰 계산하고 있어요.</p>
+  return `<details class="accuracy-card accuracy-card--result" id="result-accuracy">
+    <summary>정보를 더 입력해 다시 계산하기 (선택)</summary>
     ${html}
-  </section>`;
+  </details>`;
 }
 
 function resultNotice(className, title, body) {
@@ -1086,7 +1131,8 @@ function renderResult(data) {
     : null;
 
   const showVerdict = !data.analysisPending && baselineReady;
-  const caseForQuestions = data.case || structuredCase;
+  // A partial analysis response must not erase the user's confirmed answers.
+  const caseForQuestions = structuredCase || data.case;
   const stayImpact = (prediction.stayImpact || []).filter(Boolean);
   const moneyReasons = monetary?.rationale || [];
 
@@ -1243,7 +1289,8 @@ async function analyzeCase(caseData, { form, errorTarget } = {}) {
       const note = document.createElement('p'); note.className = 'prediction-degraded-note'; note.setAttribute('role', 'status');
       note.textContent = error.message; $('#result-root').append(note); addAnalysisRetry();
     } else {
-      if (errorTarget) setError(errorTarget, error.message);
+      renderConfirmation(structuredCase);
+      setError(errorTarget || $('#confirm-error'), error.message);
       showStep(2);
     }
   } finally {
@@ -1270,16 +1317,29 @@ $('#case-form').addEventListener('submit', async (event) => {
     if (!text) throw new Error('사례 설명을 입력해 주세요.');
     const parsed=intake.read(text,resolveAssessmentDate());
     if(parsed.block)throw new Error(parsed.block);
+    const assessmentDate = resolveAssessmentDate();
+    setError($('#confirm-error'));
+    const unchanged = structuredCase && sessionNarrative === text && structuredCase.assessmentDate === assessmentDate;
+    if (unchanged) {
+      $('#case-text').value = '';
+      updateCount();
+      renderConfirmation(structuredCase);
+      showStep(2);
+      return;
+    }
+    const response = await request('/api/enforcement/extract', {
+      text: extractionText(text),
+      assessmentDate,
+    }, { timeoutMs: 15000 });
+    if (!response.case) throw new Error('입력한 내용을 다시 확인해 주세요.');
     $('#accuracy-card').open = false;
+    $('#case-details').open = false;
     sessionNarrative = text;
     sessionLocale = detectLocale(text);
     skippedClarifications.clear();
-
-    const response = await request('/api/enforcement/extract', {
-      text: extractionText(text),
-      assessmentDate: resolveAssessmentDate(),
-    }, { timeoutMs: 15000 });
+    analysisCache.clear();
     structuredCase = response.case;
+    startAccuracySession(text, structuredCase);
     const codes=structuredCase.violationCandidates||[];
     originalMixed=codes.length>1 && codes.includes('OVERSTAY_ART25');
     needsStayCheck=parsed.visaOnly && codes.includes('OVERSTAY_ART25');
@@ -1392,6 +1452,12 @@ $('#restart').addEventListener('click', () => {
   sessionNarrative = '';
   sessionLocale = 'ko-KR';
   skippedClarifications.clear();
+  deferredAccuracy.clear();
+  manualAccuracy.clear();
+  $('#accuracy-questions').replaceChildren();
+  $('#confirmation-notes').replaceChildren();
+  $('#review-hint').textContent = '';
+  $('#clarification-answers').replaceChildren();
   $('#case-form').reset();
   $('#confirm-form').reset();
   $('#result-root').innerHTML = '';

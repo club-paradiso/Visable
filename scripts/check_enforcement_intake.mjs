@@ -60,6 +60,8 @@ assert.ok(read('D2 주 3일 허가 없이 일했어요.').block);
 assert.equal((await facts('F4 만료된지보름이 지났어요.')).durationDays,15);
 assert.ok((await facts('D2 허가 없이 3일 일함. 과거에 2번 병원에 갔어요.')).priorViolations==null);
 assert.equal(period('2주 3일'),17);
+assert.ok(read('F4 체류기간 8일 초과. 연장 신청하러 방문했고 접수 완료됐어요.').block);
+assert.ok(read('F4 체류기간 8일 초과. 연장 신청했고 심사 중입니다.').block);
 assert.equal(period('3주'),21);
 assert.equal(period('이틀'),2);
 assert.equal(period('0'),null);
