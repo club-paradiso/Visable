@@ -90,8 +90,8 @@ Rules for the JSON contract:
 - Do NOT output schemaVersion, engineVersion, promptVersion, evidence, similarCases, or modelId; the server supplies them.
 - Do NOT add summary, reasoning, probability, percentage, score, recommendation, statute, or any other extra field.
 - Use only evidence ids that appear in INPUT_JSON.evidence.evidence.
-- If there is no direct evidence for a disposition, primaryDisposition MUST be null.
-- When legalBaseline.status is AVAILABLE and legalRange exists, prefer a conservative LOW-confidence monetaryPrediction over null: predictedLikelyRange may equal the full legalRange when public evidence supports nothing narrower. Keep pointEstimateKrw null unless evidence supports a representative amount.
+- Cite a comparable case with an explicit recorded dispositionOutcome matching the predicted type. Merely citing a statute or related judgment is insufficient.
+- Return monetaryPrediction only for a narrower range supported by a cited comparable case with a recorded administrative monetaryOutcomeKrw. Do not reuse the legalRange as a forecast or invent a representative amount.
 - Never copy numbers from this template. Monetary values must come only from INPUT_JSON legalBaseline and must remain inside the legal range.
 - A known first violation may be described only as a possible mitigating-direction factor, not as proof that the authority will mitigate the amount.
 """.strip()
@@ -118,11 +118,9 @@ amounts and ranges are authoritative and may not be changed. Use only supplied
 EVIDENCE ids. Distinguish SUPPORTED, INFERRED and UNKNOWN. Do not invent a case,
 citation, statute, percentage or numeric probability. Qualitative likelihood only.
 If public evidence cannot distinguish dispositions, set primaryDisposition to null.
-For an AVAILABLE statutory money range, it is useful to return a conservative
-LOW-confidence predicted range even when it is no narrower than the legal range;
-do not invent a point estimate merely to appear precise. A point estimate is
-optional and must be inside predictedLikelyRange; the predicted range must be
-inside legalRange.
+If a comparable official administrative outcome does not support a narrower range,
+set monetaryPrediction to null. The statutory adjustment range is already shown.
+Never use a criminal fine from a court case as an administrative monetary outcome.
 
 OUTPUT_JSON_CONTRACT:
 {_PREDICTION_OUTPUT_CONTRACT}
@@ -166,11 +164,66 @@ def _parse_provider_output(raw: Any) -> tuple[Dict[str, Any], Optional[str]]:
     return raw, model_id
 
 
+_INSUFFICIENT_OUTCOMES = "공개 자료에서 비교 가능한 실제 처분이나 범칙금 결과를 확인하지 못했습니다."
+_MONEY_SOURCES = {"ADMINISTRATIVE_DECISION", "OFFICIAL_CASE"}
+
+
+def _outcome_cases(evidence: EnforcementEvidencePack):
+    direct = {
+        item.id: item.source_type for item in evidence.evidence
+        if item.result_kind == "BODY_RESULT" and item.citation_grade == "DIRECT" and item.applicable
+    }
+    return [
+        item for item in evidence.similar_cases
+        if item.matching_factors and direct.get(item.evidence_id) == item.source_type
+        and (item.disposition_outcome or (
+            item.source_type in _MONEY_SOURCES and item.monetary_outcome_krw is not None
+        ))
+    ]
+
+
+def _gate_outcomes(prediction: EnforcementPrediction, baseline: LegalBaseline, evidence: EnforcementEvidencePack):
+    cases = _outcome_cases(evidence)
+    monetary = prediction.monetary_prediction
+    if monetary:
+        likely = monetary.predicted_likely_range
+        ids = {ref for factor in monetary.rationale for ref in factor.evidence_ids}
+        amounts = {
+            item.monetary_outcome_krw for item in cases
+            if item.evidence_id in ids and item.source_type in _MONEY_SOURCES
+            and item.monetary_outcome_krw is not None and likely
+            and likely.minimum_krw <= item.monetary_outcome_krw <= likely.maximum_krw
+        }
+        if not amounts or likely == monetary.legal_range or monetary.confidence.level == "INSUFFICIENT":
+            prediction.monetary_prediction = None
+        elif monetary.point_estimate_krw not in amounts:
+            monetary.point_estimate_krw = None
+
+    def supported(item):
+        return item and item.confidence.level != "INSUFFICIENT" and any(
+            case.evidence_id in item.supporting_evidence and case.disposition_outcome == item.type
+            for case in cases
+        ) and item.type in baseline.legally_available_dispositions
+
+    if not supported(prediction.primary_disposition):
+        prediction.primary_disposition = None
+    prediction.alternative_dispositions = [
+        item for item in prediction.alternative_dispositions if supported(item)
+    ] if prediction.primary_disposition else []
+    if not prediction.primary_disposition:
+        prediction.stay_impact = []
+    if not prediction.monetary_prediction and not prediction.primary_disposition:
+        held = unavailable_prediction(baseline, evidence, reason=_INSUFFICIENT_OUTCOMES, insufficient_evidence=True)
+        held.model_id = prediction.model_id
+        return held
+    return prediction
+
+
 def _confidence_cap(case: StructuredCase, baseline: LegalBaseline, evidence: EnforcementEvidencePack) -> str:
     if baseline.status != "AVAILABLE":
         return "INSUFFICIENT"
     material_unknowns = len(case.unknown_facts)
-    direct_bodies = sum(1 for item in evidence.evidence if item.result_kind == "BODY_RESULT" and item.citation_grade == "DIRECT")
+    direct_bodies = len({item.evidence_id for item in _outcome_cases(evidence)})
     if direct_bodies >= 2 and material_unknowns == 0:
         return "HIGH"  # administrative discretion prevents VERY_HIGH
     if direct_bodies >= 1 and material_unknowns <= 1:
@@ -325,14 +378,14 @@ def validate_ai_prediction(
         monetary["legalRange"] = baseline.legally_adjustable_range.public_dict()
 
     cap = _confidence_cap(case, baseline, evidence)
-    reasons = ["법령 기준 금액과 예상 범위를 나눠서 보여드립니다."]
+    reasons: list[str] = []
     if not evidence.similar_cases:
         reasons.append("실제 처분을 비교할 공개 유사사례가 제한적입니다.")
     if case.unknown_facts:
         reasons.append("결과에 영향을 줄 수 있는 미확인 사실이 있습니다.")
     _apply_confidence_cap(payload, cap, reasons)
     try:
-        return EnforcementPrediction.model_validate(payload)
+        return _gate_outcomes(EnforcementPrediction.model_validate(payload), baseline, evidence)
     except ValidationError as exc:
         raise PredictionValidationError("prediction schema validation failed") from exc
 
@@ -342,14 +395,16 @@ def unavailable_prediction(
     evidence: EnforcementEvidencePack,
     *,
     reason: str = "현재 AI 예상 처분을 생성하지 못했습니다.",
+    insufficient_evidence: bool = False,
 ) -> EnforcementPrediction:
     return EnforcementPrediction(
         status="UNAVAILABLE",
+        failure_category="insufficient_evidence" if insufficient_evidence else None,
         evidence=evidence.evidence,
         similar_cases=evidence.similar_cases,
         confidence=PredictionConfidence(
             level="INSUFFICIENT",
-            reasons=["AI 예상 결과는 이번 분석에서 제시하지 않습니다. 법령상 기준은 그대로 확인할 수 있습니다."],
+            reasons=[reason],
         ),
         limitations=list(dict.fromkeys([*evidence.limitations, reason])),
     )
@@ -364,6 +419,8 @@ async def predict_enforcement_outcome(
 ) -> EnforcementPrediction:
     if baseline.status != "AVAILABLE" or not baseline.legally_adjustable_range:
         return unavailable_prediction(baseline, evidence, reason="검증된 법령상 기준이 없어 예측을 생성하지 않았습니다.")
+    if not _outcome_cases(evidence):
+        return unavailable_prediction(baseline, evidence, reason=_INSUFFICIENT_OUTCOMES, insufficient_evidence=True)
     if provider is None:
         return unavailable_prediction(baseline, evidence)
     prompt = build_prediction_prompt(case, baseline, evidence)

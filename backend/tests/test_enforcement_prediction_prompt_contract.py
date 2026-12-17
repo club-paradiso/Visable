@@ -89,9 +89,10 @@ class EnforcementPredictionPromptContractTests(unittest.TestCase):
 
         prediction = validate_ai_prediction(wrapped, case, baseline, evidence)
 
-        self.assertEqual(prediction.status, "LIMITED")
+        self.assertEqual(prediction.status, "UNAVAILABLE")
+        self.assertEqual(prediction.failure_category, "insufficient_evidence")
         self.assertEqual(prediction.model_id, "google/gemma-4-26b-a4b-it:free")
-        self.assertEqual(prediction.confidence.level, "LOW")
+        self.assertEqual(prediction.confidence.level, "INSUFFICIENT")
         self.assertEqual(prediction.evidence, [])
         self.assertEqual(prediction.similar_cases, [])
 

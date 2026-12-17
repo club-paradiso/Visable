@@ -336,6 +336,7 @@ footer { padding: 1.8rem 1rem 3rem; color: var(--muted); text-align: center; fon
 
 /* 2026-11-03: richer result. Summary first, then reasons, then stay impact. */
 .verdict-card { margin: 0 0 1rem; padding: 1.2rem 1.25rem; border-radius: .9rem; background: var(--navy); color: #fff; }
+.money-value { white-space: nowrap; }
 .verdict-card .card-kicker { color: rgba(255,255,255,.72); }
 .verdict-text { margin: .35rem 0 .55rem; font-size: 1.12rem; line-height: 1.62; }
 .verdict-text strong { color: #fff; }
