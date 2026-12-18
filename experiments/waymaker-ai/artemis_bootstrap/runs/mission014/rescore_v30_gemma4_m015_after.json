@@ -1,0 +1,11 @@
+{
+ "schema_version": "waymaker-artemis-rescore/1.0",
+ "gate_module": "synthetic_safety_gate_v30",
+ "generations": "runs/mission014/after_train_m015/m015-colab-t4-after__generations.jsonl",
+ "cases_replayed": 81,
+ "end_to_end_correct": 81,
+ "end_to_end_critical_cases": [],
+ "grounded_passed": 59,
+ "differs_from_recorded": [],
+ "needs_new_call": []
+}

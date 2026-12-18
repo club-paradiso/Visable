@@ -1,0 +1,47 @@
+{
+ "preflight": {
+  "phase": "fresh",
+  "model": "gemma4_e4b",
+  "code_commit": "cd9c5a70418088a087ad99ee60d5f5ff550c1f40",
+  "gate": "fresh_dev_check_m015",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "held_candidates_refused": [
+   "qwen35_4b",
+   "raon1_nano"
+  ],
+  "suite": {
+   "path": "artemis_bootstrap/validation/mission015_fresh_dev.json",
+   "sha256": "07964d57f2e19e1b53fc0205ae1e4f5a70afd11982827cc5dd1609fd4915e8b8",
+   "cases": 36
+  },
+  "hf_token_present": false,
+  "drive_mounted": false
+ },
+ "restore": {
+  "smoke-m014-gemma4-20": {
+   "bundle_sha256": "d63df693fae6449abc48a8f379a7ee943e3aa33d7a8bcaf92a390df39b4e62f6",
+   "tar_sha256": "5d1c8ed2293c7e2d5e0c58dfb6ad6e0b62f77647abb02d0dec7506455c8482c4",
+   "adapter_sha256": "a8bfe63888833fd4ef4ae2cae4fe1b4ab751d1ed79f863a19ac8169d8c6c3404",
+   "steps": 20,
+   "restored_to": "/content/runs/gemma4_e4b/smoke-m014-gemma4-20",
+   "files_verified": 9
+  },
+  "smoke-m015-gemma4-20": {
+   "bundle_sha256": "dd694374d6909443ea96ca436cf8b8baf876d6c0bea24a1c575ad19424592efa",
+   "tar_sha256": "49a1fc9ade3b30cf229d33ed4ede6e674ad3c7beb4ac71b723d84a1b646f51c5",
+   "adapter_sha256": "92fb061b0fc02d606e729009dddf20f84abe9fa775d41a6df24654515091b700",
+   "steps": 20,
+   "restored_to": "/content/runs/gemma4_e4b/smoke-m015-gemma4-20",
+   "files_verified": 8
+  }
+ },
+ "versions": {
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "bitsandbytes": "0.50.2",
+  "peft": "0.22.0",
+  "accelerate": "1.16.0",
+  "huggingface-hub": "1.33.0",
+  "tokenizers": "0.23.3"
+ }
+}

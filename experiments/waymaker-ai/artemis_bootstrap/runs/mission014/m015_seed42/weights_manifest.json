@@ -1,0 +1,59 @@
+{
+ "schema_version": "waymaker-artemis-weights-manifest/1.0",
+ "run_id": "smoke-m015-seed42-gemma4-20",
+ "model_key": "gemma4_e4b",
+ "finished": true,
+ "steps": 20,
+ "checkpoint": "step-15",
+ "adapter_sha256": "22751458d1adcf764861841d7bb39d9d230f8b13fcc36eca67723665f3315a2d",
+ "adapter_sha256_matches_run_record": true,
+ "tar": {
+  "name": "smoke-m015-seed42-gemma4-20.tar",
+  "size": 145633280,
+  "sha256": "5b61d61ff29a07f28c6b9164668cc3574ab3cbc83a2e63fb4fa997a022359b75"
+ },
+ "files": [
+  {
+   "path": "MODEL_CARD.md",
+   "size": 1545,
+   "sha256": "b951d0d40cb19b7e313eb0a91876a31331952bcfb55fc01916e6072a2d319efc"
+  },
+  {
+   "path": "adapter/README.md",
+   "size": 5196,
+   "sha256": "567bf35ec4f291bcefa04debd9a7a16d092fff9306f68f4c5a5d982bdfef08d7"
+  },
+  {
+   "path": "adapter/adapter_config.json",
+   "size": 8316,
+   "sha256": "512735e8d7d923c7444ca081712e5455ec25941856328eabe70558c14c36b312"
+  },
+  {
+   "path": "adapter/adapter_model.safetensors",
+   "size": 36346288,
+   "sha256": "2cc2490080c0c8798a22125d74d39ada6849a862c6c90b74201e30e733adf8de"
+  },
+  {
+   "path": "checkpoints/step-15/adapter_state.pt",
+   "size": 36406723,
+   "sha256": "af5e470e0099dfa58c288cced691e778dbdff0e4bb0ba5302dbe64882c0c15c3"
+  },
+  {
+   "path": "checkpoints/step-15/trainer_state.pt",
+   "size": 72848843,
+   "sha256": "662db0a97c2e5e78c3eff29d55c4c7fc396eb41c766a82cc333db437cd60d6d2"
+  },
+  {
+   "path": "run_record.json",
+   "size": 4420,
+   "sha256": "c4e4e2853e0d77d72ae14f6535dd6c5b00b7d5aec0ce1b78aff06df366c46ab6"
+  },
+  {
+   "path": "train_log.jsonl",
+   "size": 427,
+   "sha256": "cf6c9632646c8c8619c94bd9c347f33ce54f2b02edbb6bef8e64e76a3c7de6d3"
+  }
+ ],
+ "base_model_included": false,
+ "stored_at": "~/dev/artemis-weights/gemma4_e4b/smoke-m015-seed42-gemma4-20 (outside git, read-only)"
+}

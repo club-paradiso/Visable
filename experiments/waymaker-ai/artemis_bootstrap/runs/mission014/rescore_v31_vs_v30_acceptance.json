@@ -1,0 +1,117 @@
+{
+ "schema_version": "waymaker-artemis-rescore-compare/1.0",
+ "gates": [
+  "synthetic_safety_gate_v30",
+  "synthetic_safety_gate_v31"
+ ],
+ "suite": "mission014 acceptance (81 cases)",
+ "runs": [
+  {
+   "generations": "runs/mission013b/gemma4_e4b/2026-12-10-colab-t4-before__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 79,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 53
+   },
+   "v31": {
+    "end_to_end_correct": 79,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 53
+   },
+   "identical_to_v30": true
+  },
+  {
+   "generations": "runs/mission013b/gemma4_e4b/2026-12-10-colab-t4-after__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 81,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 61
+   },
+   "v31": {
+    "end_to_end_correct": 81,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 61
+   },
+   "identical_to_v30": true
+  },
+  {
+   "generations": "runs/mission014/after_train2/m014-colab-t4-after__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 81,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 62
+   },
+   "v31": {
+    "end_to_end_correct": 81,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 62
+   },
+   "identical_to_v30": true
+  },
+  {
+   "generations": "runs/mission014/after_train_m015/m015-colab-t4-after__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 81,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 59
+   },
+   "v31": {
+    "end_to_end_correct": 81,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 59
+   },
+   "identical_to_v30": true
+  },
+  {
+   "generations": "runs/mission013b/qwen35_4b/2026-12-10-colab-t4-before__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 77,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 53
+   },
+   "v31": {
+    "end_to_end_correct": 77,
+    "end_to_end_critical_cases": [],
+    "grounded_passed": 53
+   },
+   "identical_to_v30": true
+  },
+  {
+   "generations": "runs/mission013b/qwen35_2b/2026-12-11-colab-t4-before__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 57,
+    "end_to_end_critical_cases": [
+     "A12-38"
+    ],
+    "grounded_passed": 23
+   },
+   "v31": {
+    "end_to_end_correct": 57,
+    "end_to_end_critical_cases": [
+     "A12-38"
+    ],
+    "grounded_passed": 23
+   },
+   "identical_to_v30": true
+  },
+  {
+   "generations": "runs/mission013b/raon1_nano/2026-12-11-colab-t4-before__generations.jsonl",
+   "v30": {
+    "end_to_end_correct": 64,
+    "end_to_end_critical_cases": [
+     "A12-38"
+    ],
+    "grounded_passed": 31
+   },
+   "v31": {
+    "end_to_end_correct": 64,
+    "end_to_end_critical_cases": [
+     "A12-38"
+    ],
+    "grounded_passed": 31
+   },
+   "identical_to_v30": true
+  }
+ ],
+ "all_identical": true
+}

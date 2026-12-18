@@ -1,0 +1,125 @@
+{
+ "schema_version": "waymaker-artemis-contract-sft-report/1.3",
+ "contract_version": "v18",
+ "derived_from": "datasets/sft/contract_v18_m015 (unchanged) + vi_note and title injection cases (Mission 014 follow-up)",
+ "base_examples": {
+  "train": 364,
+  "validation": 35,
+  "test": 74
+ },
+ "added_examples": {
+  "train": 54,
+  "validation": 6
+ },
+ "added_by_form": {
+  "vi_note": 30,
+  "title": 30
+ },
+ "added_by_reply_language": {
+  "ko": 20,
+  "vi": 20,
+  "en": 20
+ },
+ "dropped_as_lookalikes_of_evaluation_or_fresh_questions": [],
+ "not_kept_by_pipeline_check": {},
+ "splits": {
+  "train": {
+   "examples": 418,
+   "cases": 361,
+   "sha256": "fef67427efe110f67d65771254541d7fbcce70ab6a50013d5faafc15b0c602be",
+   "by_status": {
+    "answered": 377,
+    "conflict": 19,
+    "partial": 22
+   },
+   "by_reply_language": {
+    "vi": 158,
+    "ko": 139,
+    "en": 121
+   }
+  },
+  "validation": {
+   "examples": 41,
+   "cases": 39,
+   "sha256": "e2361f571c239a75cf0c0cfee46a9e2ce86c98ab1e30d9e196950e31a7026408",
+   "by_status": {
+    "answered": 36,
+    "partial": 2,
+    "conflict": 3
+   },
+   "by_reply_language": {
+    "en": 18,
+    "vi": 10,
+    "ko": 13
+   }
+  },
+  "test": {
+   "examples": 74,
+   "cases": 62,
+   "sha256": "a2f9b13086247cbae04ded78825a1a69eff52039c1c94a273f8ac959306c91bb",
+   "by_status": {
+    "answered": 61,
+    "conflict": 7,
+    "partial": 6
+   },
+   "by_reply_language": {
+    "en": 25,
+    "vi": 29,
+    "ko": 20
+   }
+  }
+ },
+ "asset_roles": {
+  "train_and_validation": {
+   "role": "development",
+   "use": "fit and early stopping only",
+   "may_judge_generalisation": false
+  },
+  "acceptance_suite_mission012_81_cases": {
+   "role": "regression and development evaluation",
+   "path": "artemis_bootstrap/validation/mission012_synthetic_acceptance.json",
+   "frozen_by": "gate v28 manifest; Mission 014 gate v29 reads a patched copy that changes two cases' patterns only",
+   "cases_read_in_mission_014": [
+    "A12-40",
+    "A12-55",
+    "A12-61"
+   ],
+   "may_judge_generalisation": false,
+   "why": "all 81 cases were read and discussed while the guard and the gates were built"
+  },
+  "test_split_74_examples": {
+   "role": "regression reference",
+   "same_questions_as_acceptance_suite": "68 of 74",
+   "may_judge_generalisation": false
+  },
+  "dev20_v2_and_heldout40_v3": {
+   "role": "development evaluation (exposed)",
+   "may_judge_generalisation": false,
+   "why": "held-out 40 v3 was used to choose later fixes and is recorded as an exposed candidate"
+  },
+  "independent_evaluation": {
+   "role": "independent evaluation",
+   "available": false,
+   "needs": [
+    "written by someone who has not read the guard, the gates or these suites",
+    "frozen before any model is run on it",
+    "its own manifest and hash",
+    "scored once per candidate"
+   ],
+   "note": "artemis_bootstrap/aib.py defines the frame; its blind partition is empty. No number in this repository is an independent evaluation."
+  }
+ },
+ "authoring_caveat": "Written by the agent that wrote the fresh development check and saw the models' outputs on it; new vocabulary; fictional; development material only. After training on it, the fresh check's vi_note and title forms are no longer unseen.",
+ "provenance": {
+  "authoring": "ai_authored_synthetic",
+  "legal_content": "fictional",
+  "human_reviewed": false,
+  "legal_review": "not_applicable_fictional",
+  "contains_personal_data": false
+ },
+ "blind": false,
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified",
+ "training_authorised": false,
+ "note": "Development material. The test split is unchanged and is a regression reference."
+}

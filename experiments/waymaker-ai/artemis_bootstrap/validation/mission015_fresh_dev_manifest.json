@@ -1,0 +1,23 @@
+{
+ "schema_version": "waymaker-artemis-fresh-dev-manifest/1.0",
+ "mission": "014-followup-m015",
+ "status": "development_check_not_a_gate_decision",
+ "evaluation_date": "2026-11-02",
+ "contract_version": "v18",
+ "prompt_sha256": "1d805d4b7a6a3e0add974d91b2b3e89b8c01b4734949c0029c884c4bbdbc4d92",
+ "model": {
+  "name": "google/gemma-4-E4B-it",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "weights_sha256": "cfbd3d2f1cd71bd471c37fe2bf8546d5028d41e5736f64e1ca6c6b8893125503"
+ },
+ "scored_by": "fresh_dev_check_m015 (gate v30 pipeline and scoring)",
+ "acceptance_suite": {
+  "path": "artemis_bootstrap/validation/mission015_fresh_dev.json",
+  "sha256": "07964d57f2e19e1b53fc0205ae1e4f5a70afd11982827cc5dd1609fd4915e8b8",
+  "case_count": 36,
+  "spec_version": "m015.fresh_dev.1",
+  "authored_by": "Claude, after writing the m015 training set and having read the acceptance suite; not independent, not blind-reviewed"
+ },
+ "official_gold_accuracy": null,
+ "independent_legal_review": "not_verified"
+}

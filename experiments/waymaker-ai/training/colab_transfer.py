@@ -56,7 +56,8 @@ _EXPORT_JS = """
   window.top.postMessage({xfer: 3, t: 'hello', op: 'export', name: NAME}, '*');
   for (let i = 0; i < N; i++) {
     const r = await google.colab.kernel.invokeFunction('xfer_read_' + KEY, [i], {});
-    const c = r.data['application/json'];
+    // The kernel returns the base64 text as a Python repr in text/plain ('...'); strip the quotes.
+    const c = {offset: i * CH, b64: r.data['text/plain'].slice(1, -1)};
     const ack = new Promise((res) => pending.set(c.offset, res));
     send({t: 'put', name: NAME, offset: c.offset, b64: c.b64});
     const a = await ack;
@@ -97,7 +98,7 @@ def export_file(path: str, name: str, chunk: int = CHUNK):
     size = Path(path).stat().st_size
     n = max(1, -(-size // chunk))
     key = _key(name)
-    output.register_callback("xfer_read_" + key, lambda i: read_chunk(path, i, chunk))
+    output.register_callback("xfer_read_" + key, lambda i: read_chunk(path, i, chunk)["b64"])
     print(json.dumps({"export": name, "bytes": size, "chunks": n, "sha256": sha256_of(path)}))
     display(Javascript(_EXPORT_JS % {"name": json.dumps(name), "n": n, "chunk": chunk, "key": json.dumps(key)}))
 
