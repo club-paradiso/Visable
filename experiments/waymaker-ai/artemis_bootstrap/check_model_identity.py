@@ -42,6 +42,7 @@ EXCEPTIONS = {
     "artemis_bootstrap/runs/mission014/after_train2/summary.json": "Mission 014 train2 Colab summary embedding the preflight record that names the refused held candidates (selects nothing)",
     "artemis_bootstrap/runs/mission014/after_train_m015/summary.json": "Mission 014 m015 Colab summary embedding the preflight record that names the refused held candidates (selects nothing)",
     "artemis_bootstrap/runs/mission014/after_train_m016/summary.json": "Mission 014 m016 Colab summary embedding the preflight record that names the refused held candidates (selects nothing)",
+    "artemis_bootstrap/runs/mission014/seed42_m015/summary.json": "Mission 014 seed-repeat m015 seed 42 Colab summary embedding the preflight record that names the refused held candidates (selects nothing)",
     "artemis_bootstrap/runs/mission014/fresh_m015/fresh-base/session.json": "Mission 014 fresh-check session record embedding the preflight that names the refused held candidates (selects nothing)",
     "artemis_bootstrap/runs/mission014/fresh_m015/fresh-m014/session.json": "Mission 014 fresh-check session record embedding the preflight that names the refused held candidates (selects nothing)",
     "artemis_bootstrap/runs/mission014/fresh_m015/fresh-m015/session.json": "Mission 014 fresh-check session record embedding the preflight that names the refused held candidates (selects nothing)",
