@@ -367,11 +367,12 @@ const sources = {
       hash: fixtureHash('keta_program.json'),
       scope: 'K-ETA 제도(비자 아님)·수수료·한시 면제국',
       confidence: 'medium',
-      notes: '제도 세부(수수료·유효기간)는 실시간 조회 불가로 저장 사본 기준(medium). K-ETA 한시 면제 2026-12-31 연장은 2026-06-13 외부 공식 출처(법무부·재외공관 K-ETA 면제 연장 공지)로 교차확인됨.',
-      crossCheckedAt: '2026-06-13',
+      notes: '제도 세부(수수료·유효기간·연령 조건)와 국가 목록은 저장 사본 기준(medium). 2026-12-20에 확인한 법무부 결정 및 재외공관 공지에 따라 기존 대상 국가·지역의 한시 면제 종료일만 2027-12-31(한국시간)로 갱신.',
+      crossCheckedAt: '2026-12-20',
       crossCheckUrls: [
-        'https://www.mofa.go.kr/ca-en/brd/m_5231/view.do?seq=761797',
-        'https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=251923'
+        'https://www.k-eta.go.kr/portal/board/viewboarddetail.do?bbsSn=332883&esntlPnotiMtYn=Y',
+        'https://www.mofa.go.kr/dk-en/brd/m_7038/view.do?seq=761383',
+        'https://www.mofa.go.kr/us-hagatna-en/brd/m_5521/view.do?seq=761718'
       ]
     },
     {

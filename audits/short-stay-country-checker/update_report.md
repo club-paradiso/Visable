@@ -1,6 +1,6 @@
 # Short-stay rules update report
 
-- Generated: 2026-10-01T13:52:08Z
+- Generated: 2026-12-20T03:24:35Z
 - Mode: --from-fixtures
 - Live fetch result: not used — --from-fixtures flag
 - sourceStatus: **needs_refresh**

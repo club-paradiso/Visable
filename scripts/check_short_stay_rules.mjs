@@ -152,6 +152,18 @@ function scenario(nameKo, passport, purpose, destination, stayDays) {
   const c = api.resolveCountryAlias(nameKo, rules).country;
   return api.getShortStayEntryOptions({ country: c, passportType: passport, purpose, destination, stayDays }, rules);
 }
+const dkMain = scenario('덴마크', 'ordinary', 'tourism', 'mainland', 30);
+const dkKetaStep = dkMain.steps.find(step => step.includes('K-ETA')) || '';
+ok(dkMain.primary.path.includes('B-1') && dkKetaStep.includes('2027-12-31까지')
+  && dkKetaStep.includes('신청하지 않아도 됩니다'), 'DK mainland → existing waiver through 2027-12-31');
+ok(dkKetaStep.includes('2027-12-31 이후') && dkKetaStep.includes('공식 누리집에서 확인'),
+  'DK mainland → official recheck remains after the confirmed window');
+const myMain = scenario('말레이시아', 'ordinary', 'tourism', 'mainland', 30);
+ok(myMain.steps.some(step => step.includes('전자여행허가를 신청하세요')) && !myMain.steps.some(step => step.includes('한시 면제')),
+  'MY mainland → no new K-ETA temporary exemption');
+const ketaSource = sources.sources.find(source => source.id === 'k_eta_eligible_countries');
+ok(ketaSource?.crossCheckUrls?.some(url => url.includes('mofa.go.kr/dk-en/') && url.includes('seq=761383')),
+  'K-ETA source metadata links the official 2027 extension');
 const vnJeju = scenario('베트남', 'ordinary', 'tourism', 'jeju_only', 30);
 ok(vnJeju.primary.path.includes('제주 무사증(B-2-2)'), 'VN jeju_only → Jeju B-2-2 check path');
 ok(vnJeju.primary.explanation.join(' ').includes('포함되어 있지 않습니다'), 'VN jeju_only → deterministic not-in-denial wording');
