@@ -1,0 +1,9 @@
+; Include this file in extensions.conf only on your isolated pilot PBX.
+; Authenticated test extension or carrier's inbound-only context.
+[artemis-voice-inbound]
+exten => s,1,Answer()
+ same => n,Set(TIMEOUT(absolute)=600)
+ same => n,AGI(artemis_voice.py)
+ same => n,Hangup()
+; Restrict the carrier's incoming destination to its assigned DID instead of using a catch-all.
+exten => 7000,1,Goto(s,1)
