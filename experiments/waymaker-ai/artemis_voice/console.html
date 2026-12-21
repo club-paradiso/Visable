@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artemis Voice · 로컬 통화 시험</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#142f28;font:16px/1.55 system-ui,sans-serif}
+main{max-width:750px;margin:auto;padding:36px 20px}header,section{border-bottom:1px solid #a9bdb1;padding:18px 0}
+header,form,.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}header{justify-content:space-between;font-weight:700}
+h1{font-size:clamp(26px,5vw,42px);letter-spacing:-.045em;line-height:1.25;margin:12px 0}
+h2{font-size:18px}p{margin:10px 0}small,footer{color:#455d54;font-size:14px}footer{padding:20px 0}
+input,button,select{font:inherit;border:1px solid #577266;border-radius:8px;padding:10px 14px;background:white;color:inherit}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}
+input{flex:1;min-width:100px}button.primary{background:#12553f;color:white}button.active{background:#9b351d}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:14px}dt{font-size:14px}
+dd{margin:0;font:600 26px/1.5 ui-monospace,monospace}#state{min-height:28px;font-weight:600}
+output{display:block;color:#96401c;margin:14px 0}audio{display:block;width:100%;margin:14px 0}
+[hidden]{display:none!important}
+</style>
+<main>
+<header><span>Visable / Artemis Voice</span><span id="mode">연결 전</span></header>
+<section>
+<h1>로컬 통화 시험</h1>
+<p>독립 AI 안내 서비스입니다. 정부 기관이 아닙니다. 가상 질문만 사용하고 이름·여권번호 등 개인정보는 말하지 마세요.</p>
+<form><input id="token" type="password" aria-label="로컬 서비스 토큰" placeholder="로컬 서비스 토큰" required autocomplete="off">
+<button class="primary">연결</button></form>
+<output id="error" role="alert"></output>
+<div id="controls" hidden>
+<div class="row">
+<select id="lang" aria-label="상담 언어"><option value="ko">한국어</option><option value="en">English</option><option value="vi">Tiếng Việt</option></select>
+<button id="talk" class="primary">말하기</button><button id="cancel">통화 종료</button>
+</div>
+<p id="state" role="status"></p>
+<audio id="player" controls controlslist="nodownload"></audio>
+<div class="row" hidden id="confirm"><button id="yes">1 · 코드 맞음</button><button id="no">2 · 다시 말하기</button></div>
+<small>안내 중 말하기를 누르면 재생이 멈춥니다. 말한 뒤 1초간 조용하면 전송합니다. 최대 녹음 시간은 15초입니다.</small>
+</div>
+</section>
+<section><div class="row"><h2>서버 상태</h2><button id="refresh" disabled>새로고침</button></div>
+<dl id="stats"></dl><small>서버 시작 이후 누적 요청입니다. 코드 재확인도 별도 요청으로 셉니다.</small></section>
+<footer>127.0.0.1 · 브라우저 마이크와 서버 사이의 시험입니다. 내선 7000이나 공중전화망에 연결되지 않습니다.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), say=s=>$('state').textContent=s;
+let secret='', epoch=0, stream, context, timer, recording=false, sending=false, clip, proof='', follow='', url, controller;
+function resetPlayer(){
+  $('player').pause(); $('player').removeAttribute('src'); $('player').load();
+  if(url) URL.revokeObjectURL(url); url=null;
+}
+function endMic(){
+  clearInterval(timer); stream?.getTracks().forEach(t=>t.stop()); stream=null;
+  context?.close(); context=null; recording=false;
+  $('talk').textContent='말하기'; $('talk').classList.remove('active');
+}
+function clearClip(){clip=null; proof=''; $('confirm').hidden=true}
+function end(){
+  epoch++; controller?.abort(); endMic(); resetPlayer(); clearClip(); follow=''; sending=false;
+  $('talk').disabled=false; $('lang').disabled=false; $('error').textContent=''; say('통화를 종료했습니다.');
+}
+async function request(path, opts={}, key=secret){
+  const r=await fetch(path,{...opts,cache:'no-store',redirect:'error',headers:{...opts.headers,Authorization:'Bearer '+key}});
+  if(!r.ok) throw Error('request failed');return r;
+}
+async function health(k){
+  const version=epoch, data=await (await request('/health',{},k)).json();
+  if(version!==epoch)return;
+  secret=k; $('token').value=''; $('controls').hidden=false; $('refresh').disabled=false;
+  $('mode').textContent=(data.mode==='demo'?'데모 · 실제 답변 없음':'검토용 시험')+(data.busy?' · 처리 중':' · 대기');
+  $('stats').replaceChildren();
+  for(const [key,label] of Object.entries({requests:'요청',confirmations:'코드 확인',released:'응답',withhold:'보류',repeat:'재질문',errors:'오류',busy:'혼잡',late:'시간 초과',topic_extension:'연장',topic_change:'변경'})){
+    const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=label;dd.textContent=data.counters[key]||0;div.append(dt,dd);$('stats').append(div);
+  }
+}
+function failed(){end();$('error').textContent='요청에 실패했습니다. 토큰, 마이크 권한과 로컬 서버를 확인하세요.'}
+document.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();end();secret='';$('controls').hidden=true;
+  try{await health($('token').value);say('언어를 선택하고 말하기를 누르세요.')}catch{failed()}
+};
+$('refresh').onclick=()=>health(secret).catch(failed);$('cancel').onclick=end;$('lang').onchange=end;
+window.addEventListener('pagehide',()=>{end();secret='';$('token').value=''});
+async function submit(){
+  const version=epoch;
+  sending=true;$('confirm').hidden=true;$('lang').disabled=true;$('talk').disabled=true;say('처리 중입니다.');
+  controller=new AbortController();
+  const ac=controller,timeout=setTimeout(()=>ac.abort(),60000);
+  try{
+    let headers={'Content-Type':'audio/wav'};if(proof)headers['X-Confirm']=proof;if(follow)headers['X-Continue']=follow;
+    const reply=await request('/turn/'+$('lang').value,{method:'POST',body:clip,headers,signal:ac.signal});
+    const audio=await reply.blob();if(version!==epoch)return;
+    proof=reply.headers.get('X-Confirm')||'';
+    if(!proof){follow=reply.headers.get('X-Continue')||'';clearClip()}
+    $('confirm').hidden=!proof;resetPlayer();url=URL.createObjectURL(audio);$('player').src=url;
+    say(proof?'체류자격 코드를 듣고 확인해 주세요.':'답변이 도착했습니다.');
+    $('player').play().catch(()=>{});health(secret).catch(()=>{});
+  }catch{if(version===epoch)failed()}finally{
+    clearTimeout(timeout);if(version===epoch){sending=false;$('lang').disabled=!!proof;$('talk').disabled=!!proof}
+  }
+}
+$('yes').onclick=()=>{if(!sending&&proof){resetPlayer();submit()}};
+$('no').onclick=()=>{end();say('정확한 코드를 포함해 다시 말씀해 주세요.')};
+function wav(samples){
+  const buffer=new ArrayBuffer(44+2*samples.length),v=new DataView(buffer);
+  const str=(n,t)=>[...t].forEach((c,i)=>v.setUint8(n+i,c.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,buffer.byteLength-8,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,2*samples.length,true);
+  samples.forEach((x,i)=>v.setInt16(44+2*i,Math.max(-32768,Math.min(32767,x*32768)),true));
+  return new Blob([buffer],{type:'audio/wav'});
+}
+let finish;
+$('talk').onclick=async()=>{
+  if(sending)return;if(recording){finish();return}
+  const version=++epoch;resetPlayer();$('talk').disabled=true;$('lang').disabled=true;
+  try{
+    const input=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(version!==epoch){input.getTracks().forEach(t=>t.stop());return}
+    stream=input;context=new AudioContext();await context.resume();if(version!==epoch)return;
+    const mic=context.createMediaStreamSource(stream), meter=context.createAnalyser(), rec=new MediaRecorder(stream);
+    meter.fftSize=1024;mic.connect(meter);
+    const parts=[],samples=new Float32Array(meter.fftSize);
+    rec.ondataavailable=e=>parts.push(e.data);
+    rec.onstop=async()=>{
+      if(version!==epoch)return;
+      try{
+        const offline=new OfflineAudioContext(1,1,8000);
+        const decoded=await offline.decodeAudioData(await new Blob(parts,{type:rec.mimeType}).arrayBuffer());
+        if(version!==epoch)return;
+        clip=wav(decoded.getChannelData(0).subarray(0,120000));await submit();
+      }catch{if(version===epoch)failed()}
+    };
+    finish=()=>{if(!recording)return;rec.stop();endMic();$('talk').disabled=true};
+    rec.start();recording=true;$('talk').disabled=false;$('talk').classList.add('active');$('talk').textContent='전송';
+    say('듣고 있습니다.');let last=0;const start=performance.now();
+    timer=setInterval(()=>{
+      meter.getFloatTimeDomainData(samples);const now=performance.now();
+      if(Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length)>.025)last=now;
+      if(now-start>15000||(last&&now-last>1000))finish();
+    },60);
+  }catch{if(version===epoch)failed()}
+};
+</script>
+</html>

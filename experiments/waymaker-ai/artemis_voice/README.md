@@ -9,12 +9,12 @@ Inbound telephone pilot for Visable: Asterisk/PJSIP → AGI/8 kHz WAV → local 
 - Default demo mode accepts calls but explicitly does not answer immigration questions. No unapproved research adapter is deployed.
 - Reviewed pilot mode loads **only** the existing pinned foundation using the existing adapter. Every spoken substantive response must come from the guard's released answer, valid citations and admissible source IDs. Partial response notices are spoken in full; excessive length is withheld rather than truncated.
 - No audio files in the inference server, no caller IDs or transcripts in application logs; transient AGI audio in private tmpfs, deleted at end of scope. Crashes may leave tmpfs files until reboot or operator cleanup. Disable PBX recording/CDR/CEL persistence as appropriate before inviting callers and document retention/consent. The simple number/email heuristic is not complete PII detection.
-- Calls are stateless between questions; for a clarification, ask the original full question again with the extra detail. No assessment of individual legal eligibility or official decisions. No SMS, transfer, outbound dialing or multilingual expansion yet.
+- The default pilot is stateless. The optional Core path can retain one pending topic for a single follow-up. No assessment of individual legal eligibility or official decisions. No SMS, transfer, outbound dialing or multilingual expansion yet.
 - This is an independent, non-governmental pilot. Legal content review, independent evaluation, phone audio/ASR accuracy, security review, load testing and actual carrier test are release blockers.
 
 ## Local installation (Linux test host)
 
-Install supported Asterisk with PJSIP/AGI modules, espeak-ng (ensure ko/en/vi voices), ffmpeg, Python 3.10+. Use a private host or LAN/VPN for testing; do not open SIP/RTP publicly for the sample extension. Install the existing Artemis CUDA runtime separately in a GPU-capable environment for reviewed pilot mode; use the repository's pinned model/runtime requirements. Install faster-whisper in that environment and provision a reviewed local multilingual model directory (no model download at runtime). The demo needs only Python, Asterisk, eSpeak NG and FFmpeg.
+Install supported Asterisk with PJSIP/AGI modules, espeak-ng (ensure ko/en/vi voices), ffmpeg, Python 3.10+. Use a private host or LAN/VPN for testing; do not open SIP/RTP publicly for the sample extension. Install the existing Artemis CUDA runtime separately in a GPU-capable environment for reviewed pilot mode; use the repository's pinned model/runtime requirements. Install faster-whisper in that environment and provision a reviewed local multilingual model directory (no model download at runtime). The dial-in demo needs Python, Asterisk, eSpeak NG and FFmpeg. The local browser demo needs no PBX.
 
 1. Generate an alphanumeric shared token (e.g. python -c 'import secrets; print(secrets.token_hex(32))'). Configure ARTEMIS_VOICE_TOKEN in both the voice service and Asterisk service environment, not in the repository or dialplan. Restrict the environment file to service admins.
 2. Create private tmpfs /run/artemis-voice with owner asterisk, mode 0700; set up a systemd tmpfiles rule (d /run/artemis-voice 0700 asterisk asterisk -). Install agi.py as executable /var/lib/asterisk/agi-bin/artemis_voice.py (adjust agi-bin to PBX config). Use a separate isolated PBX. Include the sample dialplan and local endpoint after replacing password placeholder and verifying an appropriate existing PJSIP transport. Reload configuration; use a SIP softphone over LAN/VPN, authenticate as artemis-local-test and dial 7000.
@@ -24,6 +24,81 @@ Install supported Asterisk with PJSIP/AGI modules, espeak-ng (ensure ko/en/vi vo
 
 ## Checks
 
-From this directory: python -m unittest -v test_voice.py. No GPU or paid API needed for those contract tests. They do not prove live call interoperability, model accuracy, speech recognition or provider availability. Real phone tests should include hangup, silence, noisy/low-quality codecs, language, ASR visa-code transcription, injected instructions, expired evidence, denied evidence, timeout, PII, and simultaneous calls; measure first response latency and exact answer fidelity.
+From this directory: python -m unittest -v test_voice.py test_turns.py. No GPU or paid API needed for those contract tests. They do not prove live call interoperability, model accuracy, speech recognition or provider availability. Real phone tests should include hangup, silence, noisy/low-quality codecs, language, ASR visa-code transcription, injected instructions, expired evidence, denied evidence, timeout, PII, and simultaneous calls; measure first response latency and exact answer fidelity.
 
 Sources: https://docs.asterisk.org/Latest_API/API_Documentation/AGI_Commands/record_file/ ; https://docs.asterisk.org/Asterisk_23_Documentation/API_Documentation/AGI_Commands/get_data/ ; https://github.com/SYSTRAN/faster-whisper ; https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md .
+
+## Local operator console and controls
+
+Use a disposable random ARTEMIS_VOICE_TOKEN in the environment. Start
+`python voice.py --mode demo --console` and open http://127.0.0.1:8765/console
+on that same host. Keep the token off the command line and out of links. The
+console is opt-in and serves a static shell without secrets. It asks for the
+token in memory. Health counts and all audio endpoints require it. This is a
+trusted operator tool. Never give an operator token to public callers.
+
+The console uses microphone permission only after pressing Talk. Its local
+energy meter ends recording after about 1 s of silence following speech or
+15 s total. Press Talk during playback to interrupt. The browser decodes to
+mono PCM16 at 8 kHz. Pending audio is retained in memory until a code check
+is completed, cancelled or the page is closed. The PBX uses its own 2 s
+silence detector. During answer playback # skips, 9 replays up to twice and
+* ends. This is manual interruption. No acoustic barge-in or streaming ASR/TTS
+is claimed. Fixed prompts are cached, caller answers are not.
+
+A recognized canonical status code requires readback. 1 resends the same WAV
+with a short-lived HMAC bound to the recognized text, language, topic token
+and audio. 2 or timeout discards the turn. The proof is valid for 90 seconds
+and is not a caller credential or a single-use nonce. Changed text on the
+second ASR pass is refused. The service vetoes an answer naming a code absent
+from the transcript. Missed codes, ambiguous speech, natural-language amounts
+and names still require independent evaluation. With --detect-language a
+reviewed Whisper pilot also requires the detected language to match the menu
+at confidence >= 0.80. This threshold has not been calibrated on real audio.
+
+The authenticated /health endpoint returns in-memory request and topic
+counts only. Counts include confirmation passes. No per-call timeline is
+kept. The model worker is serialized and busy calls hear the fallback. Four
+concurrent HTTP turns can enter synthesis. Late answers after 50 s are
+withheld. AGI times out at 60 s. A stalled native call needs external process
+supervision. On error AGI removes the recording and can take the next turn.
+Use the private tmpfs and a supervised process as described above.
+
+When both research branches are installed together, --use-core loads the
+sibling artemis_service package in process. Both reviewed-pilot flags are
+required, including ARTEMIS_CORE_REVIEWED_PILOT=yes. It uses the same offline
+foundation and requires approved evidence. A missing dependency fails startup.
+The standalone branch works in demo or its original reviewed mode without Core.
+
+Only route a future registered 070 line, authorized trunk or forwarded DID
+through the assigned inbound destination. A WebRTC softphone needs a separate
+authenticated WSS/DTLS-SRTP endpoint restricted to this context. The browser
+console does not register with SIP. There is no outbound leg or automatic
+transfer. Fallback asks the caller to contact the responsible office.
+
+## Reproduce the development checks
+
+Use Python 3.11 or 3.12 on Linux. The optional shared library path uses
+espeakng-loader 0.2.4 with ARTEMIS_ESPEAK_LIBRARY=1 instead of the eSpeak
+CLI. FFmpeg remains required. Run `python phone_bench.py` for audio only.
+Use `--asr-model /absolute/local/directory` to measure a provisioned
+multilingual faster-whisper model. No automatic download or fallback.
+`python browser_check.py` uses Playwright and a Chromium fake microphone
+(optional ARTEMIS_TEST_CHROMIUM executable path). No PBX traffic is generated.
+
+On 2026-12-21 the shared library and FFmpeg produced 18 valid clips from 3
+synthetic phrases per language under two channel conditions. A separate
+`python phone_bench.py --english-control` run with PocketSphinx 5.0.4
+failed exact code recognition in all six English clips. Character edit
+counts after removing punctuation and whitespace were 60/79 for µ-law
+and 66/79 for A-law with nominal 15 dB noise. These conditions change
+codec and noise together. The reference uses spoken numbers while identifier
+scoring requires the exact canonical hyphenated code. This small control
+does not measure the selected multilingual recognizer and must not replace it.
+
+Chromium fake microphone demo playback was verified in all three languages.
+The scripted AGI test uses actual local HTTP with a synthetic ASR stub.
+No live extension, PSTN call, production model, real microphone, latency SLA,
+or independent safety review was tested. A 1–2 second first substantive
+audio target remains unmeasured. Test endpoint-to-first-verified-audio
+separately from wait prompts and menu playback.

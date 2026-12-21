@@ -61,6 +61,17 @@ class TestTurns(unittest.TestCase):
         self.assertEqual(self.p.turn("en", audio())[1], MESSAGES["en"]["repeat"])
         self.assertEqual(release_text(record(released_provenance="system_clarification"), "en"), MESSAGES["en"]["withhold"])
 
+    def test_detected_language_must_agree(self):
+        self.p.detect = True
+        for lang, probability in [("vi", .99), ("en", .45), ("ru", .99)]:
+            def recognize(*args, **kwargs):
+                self.assertIsNone(kwargs["language"])
+                return [], SimpleNamespace(language=lang, language_probability=probability)
+            self.asr.transcribe = recognize
+            self.assertEqual(self.p.turn("en", audio())[1], MESSAGES["en"]["repeat"])
+        self.assertEqual(self.p.health()["counters"]["language_uncertain"], 3)
+        self.assertFalse(self.received)
+
     def test_cache_and_busy(self):
         self.p.busy.acquire()
         try:

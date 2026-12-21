@@ -162,10 +162,10 @@ def release_text(record, lang):
     return text if len(text) <= MAX_ANSWER else fallback
 
 class Pilot:
-    def __init__(self, asr=None, guard=None, generate=None, evidence=None, registry=None, speech=synth, core=None):
+    def __init__(self, asr=None, guard=None, generate=None, evidence=None, registry=None, speech=synth, core=None, detect=False):
         self.asr, self.guard, self.generate = asr, guard, generate
         self.evidence, self.registry, self.speech = evidence, registry, speech
-        self.core = core
+        self.core, self.detect = core, detect
         self.live = asr is not None and (core is not None or all(
             x is not None for x in (guard, generate, evidence, registry)))
         self.busy = threading.Lock()
@@ -225,8 +225,12 @@ class Pilot:
             self.count("busy")
             return message("withhold")
         try:
-            segments, info = self.asr.transcribe(io.BytesIO(blob), language=lang, task="transcribe",
+            segments, info = self.asr.transcribe(io.BytesIO(blob), language=None if self.detect else lang, task="transcribe",
                                                  vad_filter=True, beam_size=3, condition_on_previous_text=False)
+            if self.detect and (getattr(info, "language", None) != lang or
+                                getattr(info, "language_probability", 0) < 0.80):
+                self.count("language_uncertain")
+                return message("repeat")
             parts = list(segments)
             if any(getattr(s, "avg_logprob", 0) < -0.85 or getattr(s, "no_speech_prob", 0) > 0.65 for s in parts):
                 return message("repeat")
@@ -307,7 +311,7 @@ def real_pilot(args):
         from faster_whisper import WhisperModel
         core = reviewed(Path(args.evidence), Path(args.registry))
         asr = WhisperModel(str(Path(args.asr_model).resolve()), device="cpu", compute_type="int8", local_files_only=True)
-        return Pilot(asr=asr, core=core)
+        return Pilot(asr=asr, core=core, detect=args.detect_language)
     evidence = load_evidence(args.evidence)
     for path in (args.evidence, args.registry):
         resolved = Path(path).resolve()
@@ -343,9 +347,9 @@ def real_pilot(args):
         response = adapter.generate(item)
         telemetry = response.telemetry or {}
         return telemetry.get("raw_output") if telemetry.get("execution_status") == "completed" else None
-    return Pilot(asr, grounding_guard.run_case, generate, evidence, registry)
+    return Pilot(asr, grounding_guard.run_case, generate, evidence, registry, detect=args.detect_language)
 
-def handler(pilot, token):
+def handler(pilot, token, console=False):
     class VoiceHandler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -365,6 +369,19 @@ def handler(pilot, token):
             self.end_headers()
             self.wfile.write(audio)
         def do_GET(self):
+            if console and self.path == "/console":
+                if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+                    return self.send_error(403)
+                body = Path(__file__).with_name("console.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Security-Policy",
+                                 "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                                 "media-src blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self.wfile.write(body)
             if not self.authorized():
                 return self.send_error(401)
             if self.path == "/health":
@@ -417,16 +434,21 @@ def handler(pilot, token):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--console", action="store_true", help="Enable localhost /console")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--mode", choices=("demo", "reviewed-pilot"), default="demo")
     parser.add_argument("--evidence")
     parser.add_argument("--registry")
     parser.add_argument("--asr-model")
+    parser.add_argument("--detect-language", action="store_true",
+                        help="Require automatic language detection to agree with the menu")
     parser.add_argument("--use-core", action="store_true", help="Requires the separate Core pilot and both approvals")
     args = parser.parse_args()
     token = os.environ.get("ARTEMIS_VOICE_TOKEN", "")
     if len(token) < 32 or not token.isascii() or not token.isalnum():
         raise SystemExit("Set a random alphanumeric ARTEMIS_VOICE_TOKEN (32+ characters).")
+    if args.mode == "demo" and (args.use_core or args.detect_language):
+        raise SystemExit("Core and language detection require reviewed-pilot mode.")
     pilot = Pilot() if args.mode == "demo" else real_pilot(args)
     # Refuse startup when one of the pilot's supported TTS voices is unavailable.
     for lang in LANGS:
@@ -437,7 +459,7 @@ def main():
                 raise SystemExit("Missing eSpeak NG voice: " + lang)
         for kind in MESSAGES[lang]:
             pilot.prompt(lang, kind)
-    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(pilot, token)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(pilot, token, args.console)) as server:
         server.serve_forever()
 
 if __name__ == "__main__":
