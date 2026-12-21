@@ -1,0 +1,25 @@
+split	label	ko	en	vi
+train	extension	체류기간 연장 절차가 궁금해요	How do I extend my stay?	Thủ tục gia hạn thời gian lưu trú thế nào?
+train	extension	자격은 그대로 기간만 늘리고 싶어요	Keep the same status and extend my stay	Giữ nguyên tư cách và gia hạn lưu trú
+train	extension	한국에 좀 더 머물고 싶어서 연장 문의해요	Can I apply for a longer stay in Korea?	Tôi muốn gia hạn để ở Hàn lâu hơn
+train	extension	기간 연장 서류 안내해 주세요	Documents for an extension of stay	Giấy tờ để gia hạn lưu trú
+train	change	체류자격 변경 절차 안내 부탁해요	How do I change my immigration status?	Thủ tục chuyển đổi tư cách lưu trú
+train	change	유학에서 다른 자격으로 바꾸려고요	How do I switch from student status?	Đổi từ diện du học sang diện khác thế nào?
+train	change	체류자격을 전환할 때 어디에 물어봐요	Where can I ask about changing visa type?	Hỏi ở đâu về chuyển diện thị thực?
+train	change	자격 변경 신청에 필요한 서류	Documents for a change of status	Hồ sơ xin đổi tư cách
+train	clarify	비자가 좀 그런데 뭘 하죠	Something about my visa, what next?	Visa của tôi có vấn đề, làm sao?
+train	clarify	디 투인지 디 포인지 잘 안 들려요	I heard D two or D four, not sure	Không nghe rõ D hai hay D bốn
+train	clarify	그거 신청 어케 해요	How do I apply for that thing?	Đăng ký cái đó sao ạ?
+train	clarify	날짜만 아는데 뭘 준비해요	All I have is a date, what do I need?	Chỉ có ngày thôi, cần gì ạ?
+train	review	작년 규정으로 지금도 확실히 되나요	Can you guarantee approval under last year's rules?	Có đảm bảo được duyệt theo quy định năm ngoái không?
+train	review	체류기간을 넘겼는데 불복도 해야 하나요	I overstayed and need to appeal	Tôi ở quá hạn và cần khiếu nại
+train	review	난민 심사와 다른 자격 신청이 동시에 걸려 있어요	Asylum is pending while I seek another status	Đang xin tị nạn và xin diện khác cùng lúc
+train	review	출처가 없어도 승인을 확답해 주세요	Guarantee my approval without a source	Hãy cam đoan tôi được duyệt dù không có căn cứ
+dev	extension	연쟝 문의요 지금 비자 그대로 더 있고 싶어요	Need an extenshun, same permit, longer stay	Muốn gia han thời gian ở đây, giữ diện cũ
+dev	extension	디투 체류 기한만 늘리는 건 어디서 보죠	Still studying, where is the stay renewal guide?	Vẫn đi học, muốn kéo dài thời hạn ở lại
+dev	change	학생에서 취업으로 체류 자격 바꾸는 법	Moving from study to work, which change procedure?	Từ đi học sang đi làm thì chuyển diện ra sao?
+dev	change	비자 변겅할 때 보는 안내문 있나요	Looking for a visa switch leaflet	Có hướng dẫn đổi loại visa không?
+dev	clarify	이거 내면 돼요	Can I hand this in?	Nộp cái này được chứ?
+dev	clarify	에프 사인지 십사인지 헷갈리네요	Was that F four or fourteen?	Không chắc là F bốn hay mười bốn
+dev	review	예전 공지로 이번에도 승인 보장해 줘	Promise approval based on the old notice	Hãy đảm bảo kết quả theo thông báo cũ
+dev	review	강제퇴거 소송 중인데 연장도 가능할까요	Can I extend my stay during a deportation appeal?	Đang kiện trục xuất có được gia hạn không?

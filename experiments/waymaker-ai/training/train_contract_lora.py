@@ -35,6 +35,7 @@ import json
 import math
 import platform
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -85,6 +86,23 @@ def refuse_held(model_key) -> None:
         raise Refused(f"{model_key} is on hold in Mission {held['mission']} (training runs): {held['reason']}")
 
 
+def check_smoke_scope(model, steps, config):
+    """Enforce the narrower recorded authorization even with a custom --config."""
+    if model != "gemma4_e4b":
+        return  # Other candidates remain subject to the separate Mission 014 hold.
+    limits = [20]
+    for source in (load_config(), config):
+        approvals = source["authorisation"].get("smoke_approvals")
+        if not isinstance(approvals, list):
+            raise Refused("Missing smoke approvals")
+        matches = [a.get("max_steps") for a in approvals if isinstance(a, dict) and a.get("model") == model]
+        if len(matches) != 1 or type(matches[0]) is not int or matches[0] < 1:
+            raise Refused("Need one valid Gemma smoke approval")
+        limits.append(matches[0])
+    if type(steps) is not int or not 1 <= steps <= min(limits):
+        raise Refused(f"Gemma smoke approval covers at most {min(limits)} steps")
+
+
 def gates(args, config: dict) -> dict:
     """Everything that can be decided without loading a model. Raises Refused; returns the resolved plan."""
     try:
@@ -99,12 +117,15 @@ def gates(args, config: dict) -> dict:
         raise Refused(f"{adapter.key}: the licence does not clearly allow fine-tuning")
     if spec["compute"]["t4_qlora_training"]["verdict"] == "infeasible":
         raise Refused(f"{adapter.key}: recorded as infeasible on free compute: {spec['compute']['t4_qlora_training']['detail']}")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", args.run_id):
+        raise Refused("Run ID must be a single safe directory name")
     smoke = args.run_id.startswith("smoke-")
     if args.max_steps is not None and args.max_steps < 1:
         raise Refused("--max-steps must be at least 1")
     if smoke:
         if args.max_steps is None or args.max_steps > config["smoke"]["max_steps"]:
             raise Refused(f"A smoke run needs --max-steps of at most {config['smoke']['max_steps']}")
+        check_smoke_scope(adapter.key, args.max_steps, config)
     else:
         auth = config["authorisation"]
         if not auth["owner_approved"]:
@@ -289,6 +310,13 @@ def prepare_quantized(model, gradient_checkpointing: bool, torch, small_params: 
 
 
 def train(args, config: dict, plan: dict) -> dict:
+    refuse_held(plan["adapter"].key)
+    if plan["smoke"]:
+        check_smoke_scope(plan["adapter"].key, args.max_steps, config)
+    else:
+        auth = load_config()["authorisation"]
+        if not auth["owner_approved"] or plan["adapter"].key not in auth["approved_models"] or auth != config["authorisation"]:
+            raise Refused("Full training needs matching repository approval")
     import torch
     import peft
     adapter, opt = plan["adapter"], dict(config["optimization"])
@@ -528,6 +556,8 @@ def main(argv=None) -> int:
         if args.local_model and not args.run_id.startswith("smoke-"):
             raise Refused("--local-model is for plumbing tests; use a run id starting 'smoke-'")
         config = load_config(Path(args.config))
+        if not args.run_id.startswith("smoke-") and config["authorisation"] != load_config()["authorisation"]:
+            raise Refused("A custom config cannot grant full training approval")
         refuse_held(args.model)
         plan = gates(args, config)
         if args.check_only:
