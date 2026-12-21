@@ -248,6 +248,13 @@ try {
   const partial = await lookup();
   assert.equal(partial.failureCategory, 'timeout');
   assert.equal(partial.similarCases.length, 1);
+  let errorSignal;
+  globalThis.fetch = async (_url, options) => {
+    errorSignal = options.signal;
+    return new Response(new ReadableStream({ start() {} }), { status: 503 });
+  };
+  assert.equal((await lookup()).failureCategory, 'network_error');
+  assert.equal(errorSignal.aborted, true);
   let cancelled = false;
   globalThis.fetch = async () => new Response(new ReadableStream({
     start(controller) { controller.enqueue(new Uint8Array(2000001).fill(65)); },
