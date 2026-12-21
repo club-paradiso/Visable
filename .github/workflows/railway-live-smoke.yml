@@ -440,12 +440,32 @@ jobs:
               and bool(prediction.get("modelId"))
               and bool(prediction.get("monetaryPrediction"))
           )
+          # An evidence-policy hold is different from a broken prediction path.
+          # Only accept a pre-inference hold with explicit empty comparable cases,
+          # insufficient confidence and no released forecast. A missing category,
+          # unavailable official sources or a contradictory result remains a failure.
+          evidence_hold = (
+              prediction.get("status") == "UNAVAILABLE"
+              and prediction.get("failureCategory") == "insufficient_evidence"
+              and prediction.get("similarCases") == []
+              and (prediction.get("confidence") or {}).get("level") == "INSUFFICIENT"
+              and not prediction.get("modelId")
+              and not prediction.get("monetaryPrediction")
+              and not prediction.get("primaryDisposition")
+              and not prediction.get("alternativeDispositions")
+              and not prediction.get("stayImpact")
+              and not any("조회" in str(item) and "완료하지 못" in str(item)
+                          or "검색" in str(item) and "완료하지 못" in str(item)
+                          for item in prediction.get("limitations") or [])
+          )
           enforcement_summary = {
               "http_status": enforcement_status,
               "elapsed_ms": elapsed_ms,
               "baseline_status": baseline.get("status"),
               "baseline_amount_krw": baseline.get("baselineAmountKrw"),
               "prediction_status": prediction.get("status"),
+              "prediction_failure_category": prediction.get("failureCategory"),
+              "expected_evidence_hold": evidence_hold,
               "prediction_model": prediction.get("modelId") or None,
               "monetary_prediction_present": bool(prediction.get("monetaryPrediction")),
               "structured_prediction_live": prediction_live,
@@ -458,6 +478,35 @@ jobs:
           if baseline.get("status") != "AVAILABLE" or baseline.get("baselineAmountKrw") != 2_000_000:
               print("Production enforcement deterministic baseline is incorrect for the synthetic D-2 fixture." + unverified_note, file=sys.stderr)
               sys.exit(1)
+
+          # A typed evidence hold that does not satisfy the contract, or a
+          # source outage, is independently a failure. Upstream AI cooldown
+          # must not turn either one into a passing smoke check.
+          if prediction.get("failureCategory") in {"insufficient_evidence", "source_unavailable"} and not evidence_hold:
+              print("Invalid or unavailable enforcement evidence hold." + unverified_note, file=sys.stderr)
+              sys.exit(1)
+
+          if evidence_hold:
+              # A safe hold is not proof official search is healthy. Probe a broad,
+              # fixed public query known to have results via Railway; no user data.
+              try:
+                  precedent_status, precedent_result = request_json(
+                      "/api/legal/precedents/search?q=" + urllib.parse.quote("출입국관리법"),
+                      timeout=law_search_timeout,
+                  )
+                  precedent_ok = (
+                      precedent_status == 200 and precedent_result.get("ok") is True
+                      and int(precedent_result.get("count") or 0) > 0
+                  )
+              except (TypeError, ValueError, OSError):
+                  precedent_status, precedent_ok = None, False
+              print("ENFORCEMENT_PRECEDENT_SOURCE_HEALTH: " + json.dumps({
+                  "http_status": precedent_status, "ok": precedent_ok,
+              }, sort_keys=True), flush=True)
+              if not precedent_ok:
+                  print("Official precedent search is unavailable; cannot verify the evidence hold."
+                        + unverified_note, file=sys.stderr)
+                  sys.exit(1)
 
           if prediction_live:
               # Do not issue a second model generation after the complete
@@ -519,13 +568,20 @@ jobs:
                       )
                       sys.exit(1)
 
-              if probe.get("ok") is True:
+              if probe.get("ok") is True and not evidence_hold:
                   print(
                       "Production enforcement analysis still degraded to an unavailable AI prediction."
                       + unverified_note,
                       file=sys.stderr,
                   )
                   sys.exit(1)
+              if evidence_hold:
+                  print(
+                      "ENFORCEMENT_EVIDENCE_HOLD: public analysis correctly withheld a forecast "
+                      "because no comparable verified outcomes were available; the legal baseline "
+                      "remains live. Provider health is reported separately.",
+                      flush=True,
+                  )
 
           print(
               "Railway live smoke passed: backend, law grounding, Waymaker public contract, and deterministic enforcement baseline are live; model-health degradation is reported separately."
