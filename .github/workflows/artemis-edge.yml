@@ -1,0 +1,40 @@
+name: Artemis Edge lab
+on:
+  pull_request:
+    paths:
+      - 'experiments/waymaker-ai/artemis_edge/**'
+      - '.github/workflows/artemis-edge.yml'
+permissions:
+  contents: read
+jobs:
+  edge:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: experiments/waymaker-ai/artemis_edge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: experiments/waymaker-ai/artemis_edge
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline contracts
+        run: |
+          python -m unittest -v test_bridge
+          node --test local.test.mjs
+          node --check web/app.mjs
+          node --check web/sw.js
+          node --check web/pcm.js
+          python -m py_compile lab.py make_clips.py browser_check.py
+      - name: Check iPhone SDK types without signing or installing
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.4 -typecheck ios/EdgeLab.swift
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.4 -typecheck -D EDGE_LLAMA -import-objc-header ios/Probe.h ios/EdgeLab.swift
