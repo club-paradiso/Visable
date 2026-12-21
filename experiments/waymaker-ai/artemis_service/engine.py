@@ -22,9 +22,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "artemis_bootstrap")]
 import grounding_guard
 import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
-from waymaker_ai.evidence_admissibility import question_context
+from waymaker_ai.evidence_admissibility import ITEM_COVER, question_context
 from waymaker_ai.response_contract import parse_response
-from . import time_claims, references
+from . import extension, fees, time_claims, references
 from .references import CODE
 
 LANGS = ("ko", "en", "vi")
@@ -45,6 +45,9 @@ ASK = ("체류자격 코드를 확인해 주세요. 이름이나 여권번호는
 CHECK = ("질문 전체와 정확한 체류자격 코드를 다시 알려 주세요.",
          "Please repeat the full question with the exact status code.",
          "Xin nhắc lại câu hỏi đầy đủ kèm mã tư cách lưu trú chính xác.")
+CONFLICT = ("확인한 자료마다 안내가 달라 답변을 보류합니다. 담당 기관에 적용 기준을 확인해 주세요.",
+            "The sources disagree. Please ask the responsible office which rule applies.",
+            "Các nguồn có thông tin khác nhau. Vui lòng hỏi cơ quan phụ trách quy định nào được áp dụng.")
 HOLD = ("확인된 근거가 부족해 답변을 보류합니다. 담당 기관에 문의해 주세요.",
         "I cannot verify an answer. Please contact the responsible office.",
         "Chưa đủ căn cứ để trả lời. Vui lòng liên hệ cơ quan có thẩm quyền.")
@@ -129,7 +132,7 @@ def approved_answer(record, lang, docs):
     answer, cites, notice = released.get("answer"), released.get("citations"), released.get("system_notice")
     if (not isinstance(answer, str) or not answer.strip() or not isinstance(cites, list)
             or not cites or not all(isinstance(c, str) and c in docs for c in cites)
-            or not set(cites) <= set(record.get("admissible_ids") or [])
+            or len(set(cites)) != len(cites) or not set(cites) <= set(record.get("admissible_ids") or [])
             or (notice is not None and not isinstance(notice, str))
             or provenance.endswith("notice") and not (notice or "").strip()):
         return None
@@ -156,6 +159,8 @@ def approved_answer(record, lang, docs):
             return None
     if not time_claims.compatible(answer, (docs[c]["text"] for c in cites)):
         return None
+    if not fees.compatible(answer, (docs[c]["text"] for c in cites), lang):
+        return None
     support = "\n".join(docs[c]["text"] for c in cites)
     # Code-only lists are not a resolution. Numeric support is an extra veto,
     # never a substitute for scope, polarity and branch checks in the guard.
@@ -178,6 +183,27 @@ class Engine:
         self.pending = {}
         self.lock = threading.Lock()
         self.busy = threading.Lock()
+
+    def extension_options(self):
+        today = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+        return extension.options(self.docs, self.registry, today)
+
+    def ask_extension(self, code, topic, lang):
+        if lang not in LANGS or topic not in extension.QUESTIONS or code not in self.extension_options():
+            raise ValueError("Unavailable menu selection")
+        result = self.ask(extension.QUESTIONS[topic][lang].format(code=code), lang)
+        if result["route"] == "artemis":
+            answer = result["answer"]
+            if (result["status"] != "answered" or not ITEM_COVER[topic].search(answer)
+                    or set(CODE.findall(answer.upper())) != {code}
+                    or topic == "fee" and not fees.has_price(answer, lang)):
+                return {**result, "route": "withhold", "status": "insufficient_evidence",
+                        "answer": HOLD[LANGS.index(lang)], "citations": []}
+        return result
+
+    @staticmethod
+    def is_topic(text, lang):
+        return any(text.casefold().strip(" ?!.") == names[LANGS.index(lang)] for names in TOPICS.values())
 
     def resolve_codes(self, text, lang):
         # Voice uses the same decision before prompting for keypad confirmation.
@@ -270,6 +296,10 @@ class Engine:
         record = grounding_guard.run_case(q, None, list(self.docs.values()), self.registry, today, bounded)
         if record.get("released_provenance") == "system_clarification":
             return fallback("restart", CHECK)
+        # A conflict message is fixed copy. Require a verifiable contradiction
+        # between admitted sources, not just a model assertion of disagreement.
+        if grounding_guard.conflict_records([self.docs[k] for k in record.get("admissible_ids", [])]):
+            return {**fallback("source_conflict"), "answer": CONFLICT[LANGS.index(lang)]}
         safe = approved_answer(record, lang, self.docs)
         if safe:
             safe = references.format_release(safe, lang, q, *selection, references.manuals(self.docs, self.registry))
