@@ -111,3 +111,27 @@ def test_timed_out_generation_cannot_release_or_overlap():
 def test_uncertain_asr_is_never_autocorrected():
     for q in ("D2 연장", "D 2 visa", "디 투 신청", "F-1-D 변경"):
         assert engine.Engine().ask(q, "ko")["route"] == "restart"
+
+
+def test_vietnamese_thousands_are_currency_scoped():
+    assert engine.values("12,500 KRW입니다", "ko") == engine.values("12,500 KRW", "en")
+    assert engine.values("Phí 34.000 won", "vi") == engine.values("34,000원", "ko")
+    assert engine.values("₩12.500", "vi") == engine.values("12,500원", "ko")
+    assert engine.values("12.500 ngày", "vi") != engine.values("12,500원", "ko")
+    assert engine.values("1.2345 won", "vi") != engine.values("12,345원", "ko")
+    assert engine.values("12.500 won", "en") != engine.values("12,500원", "ko")
+
+
+def test_exact_partial_suffix_requires_verified_missing_items():
+    docs = {"a": {"text": "fee 34,000원"}}
+    record = {"reply_language": {"language": "en"}, "released_provenance": "model_generated",
+              "admissible_ids": ["a"], "guard": {"decision": "release"},
+              "uncovered_items": ["fee"], "released": {"answer": "Verified sample.",
+              "status": "partial", "citations": ["a"]}}
+    assert engine.approved_answer(record, "en", docs) is None
+    label = engine.grounding_guard.ITEM_LABELS["fee"]["en"]
+    record["released"]["answer"] += " " + engine.grounding_guard.UNCOVERED_SENTENCE["en"].format(items=label)
+    safe = engine.approved_answer(record, "en", docs)
+    assert safe["answer"].endswith(engine.grounding_guard.NOTICE["en"].format(items=label))
+    record["uncovered_items"] = []
+    assert engine.approved_answer(record, "en", docs) is None

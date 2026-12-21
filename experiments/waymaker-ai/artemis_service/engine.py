@@ -97,6 +97,25 @@ def reviewed(bundle, registry_path):
     return Engine(docs, registry, generate)
 
 
+# Normalize only explicit KRW amounts. A dot in a duration or decimal is not
+# interchangeable with a comma. Compare currency values separately from dates.
+_AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d+)"
+_DOTTED = r"\d{1,3}(?:\.\d{3})+"
+_WON = r"(?:₩|KRW(?![a-zA-Z])|won(?![a-zA-Z])|원)"
+
+
+def values(s, lang):
+    s = CODE.sub("", s)
+    if lang == "vi":
+        s = re.sub(rf"(?:₩\s*|KRW\s+)({_DOTTED})(?!\d|[.,]\d)|"
+                   rf"(?<![\d.,])({_DOTTED})(?=\s*{_WON})",
+                   lambda m: m[0].replace(".", ","), s, flags=re.I)
+    amounts = re.findall(rf"(?:₩\s*|KRW\s+)({_AMOUNT})(?!\d|[.,]\d)|"
+                         rf"(?<![\d.,])({_AMOUNT})(?=\s*{_WON})", s, flags=re.I)
+    tokens = set(re.findall(r"\d+(?:\.\d+)?", s.replace(",", "")))
+    return tokens, {(a or b).replace(",", "") for a, b in amounts}
+
+
 def approved_answer(record, lang, docs):
     """Second boundary after the frozen guard. Preserve the entire verified notice."""
     released = record.get("released") or {}
@@ -111,8 +130,20 @@ def approved_answer(record, lang, docs):
             or not cites or not all(isinstance(c, str) and c in docs for c in cites)
             or not set(cites) <= set(record.get("admissible_ids") or [])
             or (notice is not None and not isinstance(notice, str))
-            or (released["status"] == "partial" or provenance.endswith("notice")) and not (notice or "").strip()):
+            or provenance.endswith("notice") and not (notice or "").strip()):
         return None
+    if released["status"] == "partial" and not (notice or "").strip():
+        # v18 can embed the complete uncovered sentence instead of returning a
+        # separate notice. Only expand an exact suffix for the guard's own keys.
+        keys = record.get("uncovered_items")
+        if not keys or any(k not in grounding_guard.ITEM_LABELS for k in keys):
+            return None
+        items = ", ".join(grounding_guard.ITEM_LABELS[k][lang] for k in keys)
+        suffix = grounding_guard.UNCOVERED_SENTENCE[lang].format(items=items)
+        if not answer.endswith(suffix) or not answer[:-len(suffix)].strip():
+            return None
+        answer = answer[:-len(suffix)].strip()
+        notice = grounding_guard.NOTICE[lang].format(items=items)
     text = " ".join(x for x in [answer, notice] if x)
     if len(text) > 900 or PRIVATE.search(text) or INSTRUCTION.search(text):
         return None
@@ -123,9 +154,9 @@ def approved_answer(record, lang, docs):
         return None
     if not set(CODE.findall(answer.upper())) <= set(CODE.findall(support.upper())):
         return None
-    def numbers(s):
-        return set(re.findall(r"\d+(?:\.\d+)?", CODE.sub("", s).replace(",", "")))
-    if not numbers(answer) <= numbers(support):
+    tokens, won = values(answer, lang)
+    evidence_tokens, evidence_won = values(support, lang)
+    if not tokens <= evidence_tokens or not won <= evidence_won:
         return None
     return dict(status=released["status"], answer=text, citations=cites, route="artemis")
 
