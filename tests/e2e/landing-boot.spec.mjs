@@ -219,13 +219,29 @@ test.describe('Waymaker and New Home entries', () => {
     await expect(page.locator('.cs-tools-core .cs-tool strong')).toHaveText(['신청서 작성', '체류 기한 계산·알림', '방문예약 안내', '관할 출입국 찾기', '직업신고 코드 찾기']);
     await expect(page.locator('.cs-directory')).not.toHaveAttribute('open', /.*/);
     const phone = page.viewportSize().width <= 680;
-    const waymaker = page.locator(phone ? '#csTools .cs-service[href="ai.html"]' : '.cs-waymaker-entry');
-    const newHome = page.locator('.cs-directory a[href="new-home.html"]');
-    const forms = page.locator(phone ? '#csTools a[href="form-helper.html"]' : '.cs-tools-core .cs-tool[data-cs-tool="forms"]');
-    if (phone) await expect(waymaker).toBeHidden();
-    else await expect(waymaker).toBeVisible();
+    const quickAI = page.locator('.cs-waymaker-entry');
+    const quickForms = page.locator('.cs-tools-core .cs-tool[data-cs-tool="forms"]');
+    const waymaker = page.locator('#csTools .cs-service[href="ai.html"]');
+    const newHome = page.locator('#csTools a[href="new-home.html"]');
+    const forms = page.locator('#csTools a[href="form-helper.html"]');
+    await expect(waymaker).toBeHidden();
+    await expect(forms).toBeHidden();
+    if (phone) {
+      await expect(quickAI).toBeHidden();
+      await expect(quickForms).toBeHidden();
+    } else {
+      await expect(quickAI).toHaveAttribute('href', 'ai.html');
+      await expect(quickAI.locator('small')).not.toHaveText('');
+      for (const shortcut of [quickAI, quickForms]) {
+        await expect(shortcut).toBeVisible();
+        expect((await shortcut.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+    }
     await expect(page.locator("#civicQuery")).toBeInViewport();
     await page.locator('.cs-directory summary').click();
+    // The open directory is the only visible copy of the same actions on every screen.
+    await expect(quickAI).toBeHidden();
+    await expect(page.locator('.cs-tools-core')).toBeHidden();
     await expect(page.locator('.cs-tools-core [data-cs-tool="checklists"]')).toHaveCount(0);
     await expect(page.locator('.cs-directory a[href="immigration-checklists.html"]')).toBeVisible();
     for (const el of [waymaker, newHome, forms]) {
@@ -243,13 +259,20 @@ test.describe('Waymaker and New Home entries', () => {
     // search stays the primary control: it is in the first screen, above every tool, and its headline is larger
     const sizes = await page.evaluate(() => {
       const bar = document.querySelector('.cs-searchbar').getBoundingClientRect();
-      const tools = [...document.querySelectorAll(innerWidth <= 680 ? '#csTools .cs-service' : '.cs-tools .cs-tool')].map((t) => t.getBoundingClientRect());
+      const tools = [...document.querySelectorAll('#csTools .cs-service')].map((t) => t.getBoundingClientRect());
       return { search: parseFloat(getComputedStyle(document.querySelector('.cs-hero h1')).fontSize), tool: parseFloat(getComputedStyle(document.querySelector('.cs-tools-core .cs-tool strong')).fontSize), barAbove: tools.every((t) => bar.bottom <= t.top), barInFirstScreen: bar.bottom <= innerHeight };
     });
     if (phone) expect(sizes.search).toBeGreaterThanOrEqual(16);
     else expect(sizes.search).toBeGreaterThan(sizes.tool);
     expect(sizes.barAbove).toBe(true);
     expect(sizes.barInFirstScreen).toBe(true);
+    await page.locator('#csTools summary').click();
+    await expect(waymaker).toBeHidden();
+    await expect(forms).toBeHidden();
+    if (!phone) {
+      await expect(quickAI).toBeVisible();
+      await expect(quickForms).toBeVisible();
+    }
   });
 
   test('Waymaker opens the Waymaker workspace and Back restores the landing', async ({ page }) => {
