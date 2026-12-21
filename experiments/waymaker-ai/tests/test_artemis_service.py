@@ -87,3 +87,27 @@ def test_local_api_auth_stream_limits_and_no_client_evidence():
         finally:
             http.shutdown()
             worker.join()
+
+
+def test_timed_out_generation_cannot_release_or_overlap():
+    case = example()
+    unblock = threading.Event()
+    start = threading.Event()
+    def delayed(_):
+        start.set()
+        unblock.wait(5)
+        return "unverified output"
+    service = engine.Engine(case["evidence"], synthetic_registry(case["registry"], "test"), delayed, timeout=.05)
+    try:
+        assert service.ask(case["question"], "en")["route"] == "timeout"
+        assert start.wait(1)
+        assert service.ask(case["question"], "en")["route"] == "busy"
+    finally:
+        unblock.set()
+    assert service.busy.acquire(timeout=2)
+    service.busy.release()
+
+
+def test_uncertain_asr_is_never_autocorrected():
+    for q in ("D2 연장", "D 2 visa", "디 투 신청", "F-1-D 변경"):
+        assert engine.Engine().ask(q, "ko")["route"] == "restart"

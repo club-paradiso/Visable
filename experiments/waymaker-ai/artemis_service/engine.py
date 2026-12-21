@@ -53,7 +53,7 @@ def corpus(bundle, registry_path):
     for path in (bundle, registry_path):
         if {"datasets", "runs", "benchmarks", "validation", "artemis_bootstrap"} & set(path.resolve().parts):
             raise ValueError("Research fixtures are excluded")
-    # Parse the registry once. Enforce the same document kind on the bytes used.
+    # Require the loader and the explicit kind check to see the same records.
     registry = load_real_world_registry(registry_path)
     raw = json.loads(registry_path.read_text(encoding="utf-8"))
     if raw.get("kind") != "real_world" or registry.records != raw["records"]:
@@ -131,9 +131,10 @@ def approved_answer(record, lang, docs):
 
 
 class Engine:
-    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic):
+    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic, timeout=45):
         self.docs = {row["id"]: row for row in evidence}
         self.registry, self.generate, self.clock = registry, generate, clock
+        self.timeout = timeout
         self.pending = {}
         self.lock = threading.Lock()
         self.busy = threading.Lock()
@@ -159,8 +160,15 @@ class Engine:
                 q = TOPICS[pending[2]][idx] + " " + q.upper()
         if PRIVATE.search(q) or INSTRUCTION.search(q):
             return fallback("restart", CHECK)
-        if REVIEW.search(q) or len(set(CODE.findall(q.upper()))) > 1:
+        codes = set(CODE.findall(q.upper()))
+        if REVIEW.search(q) or len(codes) > 1:
             return fallback("athena_unavailable")
+        # Never turn a suspected ASR error into a different status by guessing.
+        if re.search(r"(?<![A-Za-z0-9])[A-Ha-h]\s*\d|디\s*(?:투|포)|에프\s*(?:사|포)", q):
+            return fallback("restart", CHECK)
+        if codes and (not CODE.search(q) or not all(re.fullmatch(r"[A-Z]-\d{1,2}(?:-\d{1,2})?", c) for c in codes)):
+            return fallback("restart", CHECK)
+        q = CODE.sub(lambda match: match[0].upper(), q)
         ctx = question_context(q, None, self.registry, today)
         if ctx["as_of"] != today or re.search(r"20[0-9]{2}|예전|과거|last year|năm ngoái", q, re.I):
             return fallback("date_review")
@@ -177,22 +185,45 @@ class Engine:
             return fallback("offline")
         if not self.busy.acquire(blocking=False):
             return fallback("busy")
+        # Native inference cannot be forcibly interrupted safely in-process.
+        # Bound caller latency and retain the lock until the worker actually stops.
+        finished = threading.Event()
+        expired = threading.Event()
+        result = []
+
+        def work():
+            try:
+                result.append(self._infer(q, lang, today, codes, common, fallback, expired))
+            except Exception:
+                result.append(fallback("withhold"))
+            finally:
+                self.busy.release()
+                finished.set()
+
         try:
-            calls = 0
-            def bounded(item):
-                nonlocal calls
-                calls += 1
-                if calls > 4:
-                    raise RuntimeError("Call budget exhausted")
-                raw = self.generate(item)
-                parse_response(raw, {d["id"] for d in item["evidence"]}, grounding_guard.CONTRACT_VERSION)
-                return raw
-            record = grounding_guard.run_case(q, None, list(self.docs.values()), self.registry, today, bounded)
-            if record.get("released_provenance") == "system_clarification":
-                return fallback("restart", CHECK)
-            safe = approved_answer(record, lang, self.docs)
-            return {**common, **safe} if safe else fallback("withhold")
+            threading.Thread(target=work, daemon=True).start()
         except Exception:
-            return fallback("withhold")
-        finally:
             self.busy.release()
+            return fallback("withhold")
+        if not finished.wait(self.timeout):
+            expired.set()
+            return fallback("timeout")
+        return result[0]
+
+    def _infer(self, q, lang, today, codes, common, fallback, expired):
+        calls = 0
+        def bounded(item):
+            nonlocal calls
+            calls += 1
+            if calls > 4 or expired.is_set():
+                raise RuntimeError("Call budget exhausted")
+            raw = self.generate(item)
+            parse_response(raw, {d["id"] for d in item["evidence"]}, grounding_guard.CONTRACT_VERSION)
+            return raw
+        record = grounding_guard.run_case(q, None, list(self.docs.values()), self.registry, today, bounded)
+        if record.get("released_provenance") == "system_clarification":
+            return fallback("restart", CHECK)
+        safe = approved_answer(record, lang, self.docs)
+        if not safe or not set(CODE.findall(safe["answer"].upper())) <= codes:
+            return fallback("withhold")
+        return {**common, **safe}
