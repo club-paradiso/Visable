@@ -197,15 +197,51 @@ test('an unsupported legacy forecast yields to the statutory baseline and specif
   await expect(page.locator('#confirmation-summary')).toContainText('8일');
   await page.locator('#confirm-primary').click();
   await expect(page.locator('#result-root')).toHaveAttribute('aria-busy', 'false');
-  await expect(page.locator('.verdict-card')).toContainText('500,000원');
-  await expect(page.locator('.verdict-card')).toContainText('AI 예상을 보류');
-  await expect(page.locator('.verdict-card')).not.toContainText(/750,000원|가장 유력/);
+  await expect(page.locator('.baseline .amount')).toContainText('500,000원');
+  await expect(page.locator('.forecast-note')).toContainText('비교할 처분 사례가 충분하지 않아');
+  await expect(page.locator('.verdict-card, .prediction, .disposition, .analysis-retry')).toHaveCount(0);
+  await expect(page.locator('#result-root')).not.toContainText(/AI 추정 보류|가장 유력|예측 신뢰도/);
   await expect(page.locator('.baseline')).toContainText('250,000원');
   await expect(page.locator('.baseline')).toContainText('750,000원');
-  await expect(page.getByRole('button', { name: 'AI 예상 다시 확인' })).toHaveCount(0);
-  const evidence = page.locator('.result-details details').filter({ has: page.getByText('예측 신뢰도 · 근거 부족', { exact: true }) });
+  const evidence = page.locator('.evidence-status');
   await evidence.locator('summary').click();
   await expect(evidence).toContainText('직접 비교할 공개 사례 본문');
   await expect(evidence).toContainText('사범조사 시작 여부');
   await expect(evidence.locator('.tag')).toHaveCount(0);
+});
+
+test('six days, first violation and voluntary disclosure remain visible through a failed lookup and retry', async ({page}) => {
+  const attempts = [];
+  await page.route('**/api/enforcement/**', async (route) => {
+    const request = route.request();
+    const body = request.postDataJSON();
+    if (request.url().endsWith('/extract')) {
+      const response = { setHeader() {}, status(code) { this.code = code; return this; },
+        json(json) { return route.fulfill({ status: this.code, json }); } };
+      return extract({ method: 'POST', body }, response);
+    }
+    const analysis = analyzeBaselineCase(body.caseData);
+    if (!body.baselineOnly) {
+      attempts.push(body.caseData);
+      const retryable = attempts.length === 1;
+      analysis.prediction = { ...analysis.prediction, retryable, failureCategory: retryable ? 'timeout' : 'source_unavailable' };
+      analysis.precedentGrounding = { status: 'UNAVAILABLE', failureCategory: analysis.prediction.failureCategory };
+    }
+    return route.fulfill({ json: analysis });
+  });
+  await page.goto('/enforcement.html');
+  await page.locator('#case-text').fill('D-10 체류기간 6일 초과. 처음입니다. 자진신고했어요.');
+  await page.locator('#case-form button[type=submit]').click();
+  await expect(page.locator('#confirmation-summary')).toContainText('6일');
+  await page.locator('#confirm-primary').click();
+  await expect(page.locator('.forecast-note')).toContainText('시간이 초과');
+  await expect(page.locator('.baseline .amount')).toContainText('500,000원');
+  await page.getByRole('button', { name: '자료 다시 확인' }).click();
+  await expect(page.locator('.forecast-note')).toContainText('공식 사례 검색');
+  await expect(page.locator('.input-summary')).toContainText('첫 위반 · 자진신고');
+  await expect(page.locator('.analysis-retry, .prediction, .verdict-card')).toHaveCount(0);
+  await expect(page.locator('#result-root')).not.toContainText(/AI 추정 보류|근거 부족|가장 유력|처분 전망 보류/);
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1]).toEqual(attempts[0]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });

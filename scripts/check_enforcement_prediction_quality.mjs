@@ -131,7 +131,8 @@ try {
   };
   const held = await analyzeGroundedCase(caseData, { timeoutMs: 20000 });
   assert.deepEqual(asked, []);
-  assert.equal(held.prediction.failureCategory, 'insufficient_evidence');
+  assert.equal(held.prediction.failureCategory, 'network_error');
+  assert.equal(held.prediction.retryable, true);
   assert.equal(held.legalBaseline.baselineAmountKrw, baseline.baselineAmountKrw);
   serveCases = true;
   const result = await analyzeGroundedCase(caseData, { timeoutMs: 20000 });
@@ -147,3 +148,78 @@ try {
 }
 
 console.log('Enforcement prediction shape-unwrap and retry checks passed.');
+
+// HTTP 200 is not evidence that a lookup ran. All records below are synthetic.
+const sixDays = {
+  schemaVersion: '1', statusOfStay: 'D-10', violationCode: 'OVERSTAY_ART25',
+  durationDays: 6, priorViolations: 0, voluntaryDisclosure: true, assessmentDate: '2026-12-21',
+};
+const { retrieveOfficialPrecedents } = require('../lib/enforcement-precedent-grounding.js');
+const sixBaseline = analyzeBaselineCase(sixDays).legalBaseline;
+const reply = (data) => ({ ok: true, text: async () => JSON.stringify(data) });
+try {
+  process.env.LAW_API_OC = 'synthetic-only';
+  process.env.LAW_GROUNDING_MODE = 'disabled';
+  let unexpectedCalls = 0;
+  function respondWith(handler) {
+    globalThis.fetch = async (url) => {
+      const u = new URL(url);
+      if (u.host !== 'www.law.go.kr') { unexpectedCalls++; return { ok: false, status: 503 }; }
+      return handler(u.searchParams);
+    };
+  }
+  respondWith(() => reply({ result: 'error', msg: '사용자 정보 검증에 실패하였습니다. 도메인 등록 필요' }));
+  const denied = await analyzeGroundedCase(sixDays);
+  assert.equal(denied.legalBaseline.baselineAmountKrw, 500000);
+  assert.equal(denied.precedentGrounding.status, 'UNAVAILABLE');
+  assert.equal(denied.prediction.failureCategory, 'source_unavailable');
+  assert.equal(denied.prediction.retryable, false);
+  assert.equal(denied.prediction.monetaryPrediction, null);
+  assert.equal(denied.prediction.primaryDisposition, null);
+  assert.equal(denied.prediction.similarCases.length, 0);
+  assert.ok(denied.precedentGrounding.reference.sourceUrl.startsWith('https://www.law.go.kr/'));
+  assert.deepEqual(denied.prediction.mitigatingFactors.map((x) => x.code), ['FIRST_OFFENSE', 'VOLUNTARY_DISCLOSURE']);
+  assert.ok(!/synthetic-only|도메인 등록|현재 AI 예상 처분/.test(JSON.stringify(denied)));
+  respondWith(() => reply({ totalCnt: '0' }));
+  const empty = await analyzeGroundedCase(sixDays);
+  assert.equal(empty.prediction.failureCategory, 'insufficient_evidence');
+  assert.equal(empty.prediction.retryable, false);
+  assert.equal(empty.precedentGrounding.status, 'LIMITED');
+  respondWith(async () => { await new Promise((resolve) => setTimeout(resolve, 15)); return reply({ totalCnt: 0 }); });
+  const late = await analyzeGroundedCase(sixDays, { timeoutMs: 1 });
+  assert.equal(late.prediction.failureCategory, 'timeout');
+  assert.equal(late.prediction.retryable, true);
+  assert.equal(late.legalBaseline.baselineAmountKrw, 500000);
+  assert.equal(unexpectedCalls, 0);
+
+  const record = {
+    행정심판례일련번호: '791', 사건번호: '가상-0001', 사건명: '가상 체류기간 사건', 재결청: '가상 기관',
+    의결일자: '20261201', 처분일자: '20261101', 주문: '청구인의 청구를 기각한다.',
+    이유: '4. 인정사실 구직(D-10) 위반기간: 2026.10.01~2026.10.06(6일) 피청구인은 청구인에게 출입국관리법 제25조제1항 위반으로 범칙금 40만원을 통고하였다. 5. 판단',
+  };
+  respondWith((params) => params.get('target') !== 'decc' ? reply({ totalCnt: 0 })
+    : params.has('ID') ? reply({ DeccService: record }) : reply({ DeccSearch: { decc: [{ 행정심판재결례일련번호: '791' }] } }));
+  const lookup = () => retrieveOfficialPrecedents(sixDays, sixBaseline);
+  const matched = await lookup();
+  assert.equal(matched.similarCases[0].monetaryOutcomeKrw, 400000);
+  assert.equal(matched.evidence[0].sourceType, 'ADMINISTRATIVE_DECISION');
+  assert.equal(matched.similarCases[0].dispositionOutcome, undefined);
+  const findings = record.이유;
+  for (const [a, b] of [
+    ['제25조제1항', '제25조제1항 및 제24조'], ['제25조제1항', '제25조제1항과 제2항'],
+    ['제25조제1항', '제25조의2'], ['5. 판단', '제24조 금액도 합산. 5. 판단'],
+    ['2026.10.01~2026.10.06', '2025.10.01~2025.10.06'],
+    ['2026.10.01~2026.10.06', '2026.01.20~2026.01.25'],
+    ['2026.10.01~2026.10.06', '2026.11.01~2026.11.06'],
+    ['2026.10.01~2026.10.06', '날짜 미상'], ['2026.10.01', '2026.10.02'],
+    ['6일', '90일'], ['구직', '과거 범법사실 1건 구직'], ['구직', '단속에 적발된 구직'], ['D-10', 'D-2'], ['제25조', '제20조'], ['청구인에게', '고용주에게'],
+    ['범칙금', '벌금'], ['통고하였다', '통고하지 않았다'], ['40만원', '400만원'], ['5. 판단', '별도 범칙금 10만원 5. 판단']]) {
+    record.이유 = findings.replace(a, b);
+    assert.equal((await lookup()).similarCases.length, 0, b);
+  }
+} finally {
+  globalThis.fetch = realFetch;
+  for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+  Object.assign(process.env, saved);
+}
+console.log('Enforcement lookup status and administrative decision checks passed.');

@@ -323,8 +323,15 @@ footer { padding: 1.8rem 1rem 3rem; color: var(--muted); text-align: center; fon
 .date-range-form input { min-height: 48px; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .65rem; background: #fff; color: var(--ink); width: 100%; }
 .date-range-form input:focus-visible { outline: 3px solid rgba(33,102,209,.42); outline-offset: 2px; }
 .date-range-form .primary-button { min-height: 48px; }
-.result-summary--blocked .result-card { opacity: .78; }
-.result-summary--blocked .result-card .amount { font-size: 1.35rem; }
+.result-summary--single { grid-template-columns: minmax(0, 1fr); }
+.result-summary--single .baseline { background: #fff; border-color: var(--line); }
+.baseline .input-summary { margin: 1rem 0; padding-top: .9rem; border-top: 1px solid var(--line); }
+.baseline .input-summary p { margin: .25rem 0; }
+.baseline .forecast-note { margin: .9rem 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.baseline .analysis-retry { min-height: 44px; margin-top: .7rem; }
+.result-details .reference-only a { overflow-wrap: anywhere; text-underline-offset: .15em; }
+.result-summary--single .amount { font-variant-numeric: tabular-nums; }
+.result-details details, .result-summary > * { min-width: 0; }
 .clarification-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .4rem; }
 .clarification-chip { min-height: 44px; padding: .45rem .85rem; border: 1px solid #d7c47f; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 700; }
 .clarification-chip:hover { border-color: var(--amber); background: #fffdf6; }

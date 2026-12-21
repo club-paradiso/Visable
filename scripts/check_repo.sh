@@ -471,6 +471,7 @@ if command -v node >/dev/null 2>&1; then
   node scripts/check_enforcement_calendar_boundary.mjs
   node scripts/check_enforcement_provider_reliability.mjs
   node scripts/check_enforcement_law_validity.mjs
+  node scripts/check_enforcement_prediction_quality.mjs
 else
   echo "INFO: Node.js not found; skipping enforcement contract validation."
 fi
