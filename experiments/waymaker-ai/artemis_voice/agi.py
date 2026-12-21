@@ -26,24 +26,45 @@ def command(line):
         raise Hangup()
     return match[1]
 
-def fetch(path, target, body=None):
+def fetch(path, target, body=None, *, proof='', continuation=''):
     token = os.environ["ARTEMIS_VOICE_TOKEN"]
     headers = {"Authorization": "Bearer " + token}
+    if proof:
+        headers["X-Confirm"] = proof
+    if continuation:
+        headers["X-Continue"] = continuation
     if body is not None:
         headers["Content-Type"] = "audio/wav"
     with urlopen(Request(SERVER + path, data=body, headers=headers), timeout=60) as response:
         if response.headers.get_content_type() != "audio/wav":
             raise ValueError("unexpected voice response")
         blob = response.read(MAX_RESPONSE + 1)
+        challenge = response.headers.get("X-Confirm", "")
+        follow = response.headers.get("X-Continue", "")
     if not 44 < len(blob) <= MAX_RESPONSE or blob[:4] != b"RIFF" or blob[8:12] != b"WAVE":
         raise ValueError("invalid voice response")
     target.write_bytes(blob)
+    return challenge, follow
 
 def base(path):
     return str(path.with_suffix(""))
 
 def stream(path):
     return command('STREAM FILE ' + base(path) + ' "*"')
+
+def playback(path):
+    # ASCII 57 = 9, 35 = #, 42 = *. Never play a stale answer on retry.
+    for _ in range(3):
+        digit = command('STREAM FILE ' + base(path) + ' "*#9"')
+        if digit != "57":
+            return digit
+    return "0"
+
+
+def confirm(path):
+    digit = command('STREAM FILE ' + base(path) + ' "*12"')
+    return command("WAIT FOR DIGIT 6000") if digit == "0" else digit
+
 
 def run():
     # Asterisk sends an AGI environment terminated by a blank line.
@@ -64,10 +85,11 @@ def run():
         if lang is None:
             # No implicit language fallback.
             return
-        for kind in ("greeting", "wait", "goodbye"):
+        for kind in ("greeting", "wait", "goodbye", "repeat", "withhold"):
             fetch("/prompt/" + lang + "/" + kind, root / (kind + ".wav"))
         if stream(root / "greeting.wav") == "42":
             return
+        continuation = ""
         for _ in range(8):
             recorded.unlink(missing_ok=True)
             # 15 seconds maximum, two seconds of silence, # submit and * end.
@@ -79,10 +101,30 @@ def run():
             try:
                 with recorded.open("rb") as audio:
                     blob = audio.read(512001)
-                fetch("/turn/" + lang, prompt, blob)
+                challenge, follow = fetch("/turn/" + lang, prompt, blob, continuation=continuation)
+                if challenge:
+                    digit = confirm(prompt)
+                    if digit == "42":
+                        break
+                    if digit != "49":
+                        continuation = ""
+                        if stream(root / "repeat.wav") == "42":
+                            break
+                        continue
+                    challenge, follow = fetch("/turn/" + lang, prompt, blob, proof=challenge,
+                                              continuation=continuation)
+                    if challenge:
+                        raise ValueError("Repeated challenge")
+                continuation = follow
+            except (OSError, ValueError):
+                continuation = ""
+                if stream(root / "withhold.wav") == "42":
+                    break
+                continue
             finally:
                 recorded.unlink(missing_ok=True)
-            if stream(prompt) == "42":
+                blob = None
+            if playback(prompt) == "42":
                 break
             prompt.unlink(missing_ok=True)
         stream(root / "goodbye.wav")

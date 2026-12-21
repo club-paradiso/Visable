@@ -12,6 +12,9 @@ import re
 import subprocess
 import sys
 import threading
+import time
+import unicodedata
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 import wave
@@ -52,6 +55,23 @@ MESSAGES = {
     }
 }
 
+STATUS = re.compile(r"(?<![A-Z0-9])([A-Z]-\d{1,2}(?:-[A-Z0-9]{1,3})?)(?![A-Z0-9-])")
+UNCERTAIN_CODE = re.compile(r"\b[A-H]\s*\d|(?:디|에프|이)\s*(?:투|포|세븐)|\b(?:dee|eff|ee)\s+(?:two|four|seven)\b", re.I)
+HIGH_RISK = re.compile(r"소송|강제퇴거|불법체류|난민|행정심판|appeal|deport|asylum|overstay|trục xuất|tị nạn|quá hạn", re.I)
+CONFIRM = {
+    "ko": "체류자격을 {code} 로 들었습니다. 맞으면 일 번, 다시 말씀하시려면 이 번을 눌러 주세요.",
+    "en": "I heard {code}. Press one to confirm, or two to say your question again.",
+    "vi": "Tôi nghe thấy {code}. Bấm một để xác nhận, hoặc bấm hai để nói lại.",
+}
+CONTROLS = {
+    "ko": "안내 중 우물정자를 누르면 다음 질문으로 넘어갑니다. 다시 들으려면 구 번을 누르세요.",
+    "en": "During an answer press pound to interrupt or nine to repeat.",
+    "vi": "Khi nghe trả lời, bấm phím thăng để ngắt hoặc bấm chín để nghe lại.",
+}
+for _lang in LANGS:
+    MESSAGES[_lang]["greeting"] += " " + CONTROLS[_lang]
+
+
 def validate_wav(blob):
     if not 44 < len(blob) <= MAX_WAV:
         raise ValueError("invalid audio length")
@@ -74,10 +94,13 @@ def wav_bytes(pcm):
 def synth(lang, text):
     if lang not in LANGS or not isinstance(text, str) or not 0 < len(text) <= 1300:
         raise ValueError("invalid speech input")
-    speech = subprocess.run(["espeak-ng", "-v", lang, "-s", "155", "--stdout", "--stdin"],
-                            input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            timeout=10, check=True).stdout
-    pcm = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", "pipe:0",
+    library = os.getenv("ARTEMIS_ESPEAK_LIBRARY") == "1"
+    command = ([sys.executable, str(Path(__file__).with_name("local_speech.py")), lang] if library else
+               ["espeak-ng", "-v", lang, "-s", "155", "--stdout", "--stdin"])
+    speech = subprocess.run(command, input=text.encode(), stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, timeout=10, check=True).stdout
+    fmt = ["-f", "s16le", "-ar", "22050", "-ac", "1"] if library else []
+    pcm = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", *fmt, "-i", "pipe:0",
                           "-f", "s16le", "-ac", "1", "-ar", "8000", "pipe:1"],
                          input=speech, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                          timeout=10, check=True).stdout
@@ -87,7 +110,7 @@ def synth(lang, text):
 
 def private_number(text):
     # Narrow, conservative heuristic, not a complete PII detector. No text is persisted.
-    return bool(re.search(r"\d(?:[\s-]*\d){6,}|[\w.+-]+@[\w.-]+\.\w+", text))
+    return bool(re.search(r"\d(?:[\s()+.-]*\d){6,}|@|[A-Za-z]\d{3}[A-Za-z]\d{4}", text))
 
 def load_evidence(path):
     obj = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -116,6 +139,8 @@ def release_text(record, lang):
     status = release.get("status")
     if status not in {"answered", "partial", "clarify"}:
         return fallback
+    if provenance == "system_clarification" and status != "clarify":
+        return fallback
     if provenance.startswith("model_generated"):
         if (record.get("guard") or {}).get("decision") != "release":
             return fallback
@@ -128,21 +153,47 @@ def release_text(record, lang):
     answer, notice = release.get("answer"), release.get("system_notice")
     if not isinstance(answer, str) or not answer.strip() or (notice is not None and not isinstance(notice, str)):
         return fallback
-    if status == "partial" and not notice:
+    if STATUS.search(answer.upper()) and not re.search(r"[A-Za-z가-힣À-ỹ]", STATUS.sub("", answer.upper())):
+        return fallback
+    if (status == "partial" or provenance.endswith("notice")) and not (notice or "").strip():
         return fallback
     text = " ".join(x for x in (answer, notice, MESSAGES[lang]["clarify"] if status == "clarify" else None) if x)
     # Do not truncate a legal answer or omit a system notice.
     return text if len(text) <= MAX_ANSWER else fallback
 
 class Pilot:
-    def __init__(self, asr=None, guard=None, generate=None, evidence=None, registry=None, speech=synth):
+    def __init__(self, asr=None, guard=None, generate=None, evidence=None, registry=None, speech=synth, core=None):
         self.asr, self.guard, self.generate = asr, guard, generate
         self.evidence, self.registry, self.speech = evidence, registry, speech
-        self.live = all(x is not None for x in (asr, guard, generate, evidence, registry))
+        self.core = core
+        self.live = asr is not None and (core is not None or all(
+            x is not None for x in (guard, generate, evidence, registry)))
         self.busy = threading.Lock()
+        self.lock = threading.Lock()
+        self.metrics = Counter()
+        self.cache = {}
+        self.key = os.urandom(32)
+        self.admission = threading.BoundedSemaphore(4)
+
+    def count(self, event, n=1):
+        with self.lock:
+            self.metrics[event] += n
+
+    def health(self):
+        with self.lock:
+            return dict(mode="reviewed" if self.live else "demo", busy=self.busy.locked(),
+                        counters=dict(self.metrics))
 
     def prompt(self, lang, kind):
-        return self.speech(lang, MESSAGES[lang][kind])
+        # Only fixed, finite public messages. Never cache answers or caller audio.
+        text = MESSAGES[lang][kind]
+        key = (lang, kind)
+        with self.lock:
+            if key in self.cache:
+                return self.cache[key]
+        audio = self.speech(lang, text)
+        with self.lock:
+            return self.cache.setdefault(key, audio)
 
     def menu(self):
         frames = []
@@ -152,34 +203,96 @@ class Pilot:
                 frames.append(b"\x00" * 4000)
         return wav_bytes(b"".join(frames))
 
+    def _proof(self, lang, text, blob, stamp, continuation):
+        # Bind readback to this audio, language, exact ASR text and topic. No transcript store.
+        body = json.dumps([lang, text, stamp, continuation], ensure_ascii=False).encode() + blob
+        return stamp + "." + hmac.digest(self.key, body, "sha256").hex()
+
     def turn(self, lang, blob):
+        return self.process(lang, blob)[0]
+
+    def process(self, lang, blob, proof="", continuation=""):
         validate_wav(blob)
+        started = time.monotonic()
+        self.count("requests")
+        self.count("language_" + lang)
+        def message(kind):
+            self.count(kind)
+            return self.prompt(lang, kind), {}
         if not self.live:
-            return self.prompt(lang, "demo")
+            return message("demo")
         if not self.busy.acquire(blocking=False):
-            return self.prompt(lang, "withhold")
+            self.count("busy")
+            return message("withhold")
         try:
-            segments, _ = self.asr.transcribe(io.BytesIO(blob), language=lang, task="transcribe",
-                                              vad_filter=True, beam_size=3, condition_on_previous_text=False)
-            text = " ".join(s.text.strip() for s in segments).strip()
+            segments, info = self.asr.transcribe(io.BytesIO(blob), language=lang, task="transcribe",
+                                                 vad_filter=True, beam_size=3, condition_on_previous_text=False)
+            parts = list(segments)
+            if any(getattr(s, "avg_logprob", 0) < -0.85 or getattr(s, "no_speech_prob", 0) > 0.65 for s in parts):
+                return message("repeat")
+            text = unicodedata.normalize("NFKC", " ".join(s.text.strip() for s in parts)).strip()
             if not text or len(text) > 500 or private_number(text):
-                return self.prompt(lang, "repeat")
-            # Pilot turns are intentionally stateless. No caller ID, audio, transcript or raw generation
-            # is logged or added to the existing evaluation record.
-            today = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
-            calls = 0
-            def bounded(item):
-                nonlocal calls
-                calls += 1
-                if calls > 4:
-                    return None
-                return self.generate(item)
-            result = self.guard(text, None, self.evidence, self.registry, today, bounded)
-            return self.speech(lang, release_text(result, lang))
+                return message("repeat")
+            codes = set(STATUS.findall(text.upper()))
+            if re.search(r"연장|extend|extension|gia hạn", text, re.I):
+                self.count("topic_extension")
+            elif re.search(r"자격.*변경|change.*status|chuyển đổi", text, re.I):
+                self.count("topic_change")
+            else:
+                self.count("topic_other")
+            if (len(codes) > 1 or HIGH_RISK.search(text)
+                    or (not codes and UNCERTAIN_CODE.search(text))):
+                return message("withhold")
+            now = int(time.monotonic())
+            if proof:
+                stamp = proof.split(".", 1)[0]
+                if (not codes or not stamp.isdigit() or not 0 <= now - int(stamp) < 90 or not proof.isascii()
+                        or not hmac.compare_digest(proof, self._proof(lang, text, blob, stamp, continuation))):
+                    return message("repeat")
+            elif codes:
+                code = next(iter(codes))
+                self.count("confirmations")
+                return (self.speech(lang, CONFIRM[lang].format(code=code.replace("-", " "))),
+                        {"X-Confirm": self._proof(lang, text, blob, str(now), continuation)})
+            if self.core is not None:
+                result = self.core.ask(text, lang, continuation or None)
+                if result["route"] == "clarify":
+                    return self.speech(lang, result["answer"]), {"X-Continue": result["continuation"]}
+                if result["route"] != "artemis":
+                    return message("repeat" if result["status"] == "clarify" else "withhold")
+                answer = result["answer"]
+            else:
+                today = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+                calls = 0
+                def bounded(item):
+                    nonlocal calls
+                    calls += 1
+                    if calls > 4:
+                        raise RuntimeError("Call budget")
+                    return self.generate(item)
+                result = self.guard(text, None, self.evidence, self.registry, today, bounded)
+                answer = release_text(result, lang)
+                if answer == MESSAGES[lang]["withhold"]:
+                    return message("withhold")
+            # ASR can omit a code entirely. Never introduce or silently change it.
+            if not set(STATUS.findall(answer.upper())) <= codes:
+                self.count("identifier_veto")
+                return message("withhold")
+            if private_number(answer) or len(answer) > MAX_ANSWER:
+                return message("withhold")
+            audio = self.speech(lang, answer)
+            if time.monotonic() - started >= 50:
+                self.count("late")
+                return message("withhold")
+            self.count("released")
+            return audio, {}
         except Exception:
-            return self.prompt(lang, "withhold")
+            self.count("errors")
+            return message("withhold")
         finally:
+            self.count("processing_ms", int(1000 * (time.monotonic() - started)))
             self.busy.release()
+
 
 def real_pilot(args):
     # Research models and training fixtures must not be promoted by the voice service.
@@ -187,6 +300,14 @@ def real_pilot(args):
         raise SystemExit("Real model mode requires explicit reviewed-pilot authorization.")
     if not all((args.evidence, args.registry, args.asr_model)):
         raise SystemExit("Explicit evidence, registry and local ASR model paths are required.")
+    if args.use_core:
+        parent = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(parent))
+        from artemis_service.engine import reviewed
+        from faster_whisper import WhisperModel
+        core = reviewed(Path(args.evidence), Path(args.registry))
+        asr = WhisperModel(str(Path(args.asr_model).resolve()), device="cpu", compute_type="int8", local_files_only=True)
+        return Pilot(asr=asr, core=core)
     evidence = load_evidence(args.evidence)
     for path in (args.evidence, args.registry):
         resolved = Path(path).resolve()
@@ -232,9 +353,12 @@ def handler(pilot, token):
         def log_message(self, *_):
             pass
         def authorized(self):
-            return hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token)
-        def send_audio(self, audio):
+            value = self.headers.get("Authorization", "")
+            return value.isascii() and hmac.compare_digest(value, "Bearer " + token)
+        def send_audio(self, audio, headers=None):
             self.send_response(200)
+            for key, value in (headers or {}).items():
+                self.send_header(key, value)
             self.send_header("Content-Type", "audio/wav")
             self.send_header("Content-Length", str(len(audio)))
             self.send_header("Cache-Control", "no-store")
@@ -243,6 +367,14 @@ def handler(pilot, token):
         def do_GET(self):
             if not self.authorized():
                 return self.send_error(401)
+            if self.path == "/health":
+                body = json.dumps(pilot.health()).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return self.wfile.write(body)
             parts = self.path.split("/")
             try:
                 if self.path == "/menu":
@@ -260,13 +392,23 @@ def handler(pilot, token):
                 return self.send_error(404)
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 44 < length <= MAX_WAV or self.headers.get("Content-Type") != "audio/wav":
+                if (not 44 < length <= MAX_WAV or self.headers.get("Content-Type") != "audio/wav"
+                        or self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length")) != 1):
                     return self.send_error(400)
                 blob = self.rfile.read(length)
                 if len(blob) != length:
                     return self.send_error(400)
-                audio = pilot.turn(parts[2], blob)
-                return self.send_audio(audio)
+                proof, follow = self.headers.get("X-Confirm", ""), self.headers.get("X-Continue", "")
+                if (proof and not re.fullmatch(r"[0-9]{1,16}[.][a-f0-9]{64}", proof)
+                        or follow and not re.fullmatch("[A-Za-z0-9_-]{32}", follow)):
+                    return self.send_error(400)
+                if not pilot.admission.acquire(blocking=False):
+                    return self.send_error(429)
+                try:
+                    audio, headers = pilot.process(parts[2], blob, proof, follow)
+                    return self.send_audio(audio, headers)
+                finally:
+                    pilot.admission.release()
             except (ValueError, wave.Error, EOFError):
                 return self.send_error(400)
             except Exception:
@@ -280,6 +422,7 @@ def main():
     parser.add_argument("--evidence")
     parser.add_argument("--registry")
     parser.add_argument("--asr-model")
+    parser.add_argument("--use-core", action="store_true", help="Requires the separate Core pilot and both approvals")
     args = parser.parse_args()
     token = os.environ.get("ARTEMIS_VOICE_TOKEN", "")
     if len(token) < 32 or not token.isascii() or not token.isalnum():
@@ -287,10 +430,13 @@ def main():
     pilot = Pilot() if args.mode == "demo" else real_pilot(args)
     # Refuse startup when one of the pilot's supported TTS voices is unavailable.
     for lang in LANGS:
-        voices = subprocess.run(["espeak-ng", "--voices=" + lang], capture_output=True, text=True, check=True).stdout
-        if not any(line.split()[1:2] == [lang] for line in voices.splitlines()[1:]):
-            raise SystemExit("Missing eSpeak NG voice: " + lang)
-        pilot.prompt(lang, "greeting")
+        if os.getenv("ARTEMIS_ESPEAK_LIBRARY") != "1":
+            voices = subprocess.run(["espeak-ng", "--voices=" + lang], capture_output=True,
+                                    text=True, timeout=10, check=True).stdout
+            if not any(line.split()[1:2] == [lang] for line in voices.splitlines()[1:]):
+                raise SystemExit("Missing eSpeak NG voice: " + lang)
+        for kind in MESSAGES[lang]:
+            pilot.prompt(lang, kind)
     with ThreadingHTTPServer(("127.0.0.1", args.port), handler(pilot, token)) as server:
         server.serve_forever()
 

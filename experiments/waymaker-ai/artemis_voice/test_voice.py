@@ -78,7 +78,11 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual(p.turn("en", audio()), ("en", MESSAGES["en"]["repeat"]))
         self.assertEqual(received, [])
         asr.text = "D-2 visa"
-        self.assertEqual(p.turn("en", audio()), ("en", "Verified sample."))
+        prompt, headers = p.process("en", audio())
+        self.assertIn("D 2", prompt[1])
+        self.assertEqual(received, [])
+        proof = headers["X-Confirm"]
+        self.assertEqual(p.process("en", audio(), proof)[0], ("en", "Verified sample."))
         self.assertEqual(received, ["D-2 visa"])
 
     def test_loopback_http_auth_and_turn(self):
