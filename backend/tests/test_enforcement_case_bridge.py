@@ -1,3 +1,4 @@
+import io
 import json
 import unittest
 from urllib.parse import parse_qs, urlparse
@@ -7,7 +8,7 @@ from services.enforcement_case_bridge import (
     QUERIES, cached_official_case_bodies, retrieve_official_case_bodies, _cache,
 )
 from services.grounding_config import GroundingConfig
-from services.law_tools import LawHttpResponse
+from services.law_tools import LawHttpResponse, _http_get_once
 
 CODE = 'OVERSTAY_ART25'
 SECRET = 'synthetic-bridge-secret'
@@ -99,3 +100,27 @@ class BridgeTests(unittest.TestCase):
                 fetch.assert_called_once_with(CODE)
         finally:
             _cache.clear()
+
+    def test_production_transport_limits_read_before_decode(self):
+        class Oversized(io.BytesIO):
+            status = 200
+            def read(self, n=-1):
+                self.requested = n
+                return super().read(n)
+        upstream = Oversized(b'x' * 32)
+        with patch('services.law_tools._build_law_opener') as opener:
+            opener.return_value.open.return_value = upstream
+            result = _http_get_once('https://www.law.go.kr/DRF/lawService.do', 1, max_response_bytes=8)
+        self.assertEqual(upstream.requested, 9)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.error_type, 'response_too_large')
+        self.assertEqual(result.text, '')
+
+    def test_bridge_default_transport_applies_size_cap(self):
+        with patch('services.enforcement_case_bridge.law._http_get_once',
+                   return_value=response({'totalCnt': 0})) as transport:
+            result = retrieve_official_case_bodies(CODE, config=self.cfg)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(transport.call_count, 3)
+        for args in transport.call_args_list:
+            self.assertEqual(args.kwargs, {'max_response_bytes': 2_000_000})

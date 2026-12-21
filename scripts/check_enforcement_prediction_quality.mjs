@@ -232,7 +232,7 @@ try {
       assert.equal(u.pathname, '/api/enforcement/official-cases');
       assert.deepEqual([...u.searchParams.entries()], [['violation_code', sixDays.violationCode]]);
       assert.equal(options.redirect, 'error');
-      return reply(data);
+      return new Response(JSON.stringify(data));
     };
   }
   bridge(envelope);
@@ -248,6 +248,13 @@ try {
   const partial = await lookup();
   assert.equal(partial.failureCategory, 'timeout');
   assert.equal(partial.similarCases.length, 1);
+  let cancelled = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(2000001).fill(65)); },
+    cancel() { cancelled = true; },
+  }));
+  assert.equal((await lookup()).failureCategory, 'network_error');
+  assert.equal(cancelled, true);
   for (const invalid of [
     { ...envelope, schemaVersion: 2 },
     { ...envelope, source: 'example.invalid' },

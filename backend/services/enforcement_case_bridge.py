@@ -35,6 +35,7 @@ _FIELDS = {
     "decc": {"사건번호": 200, "사건명": 500, "재결청": 200, "의결일자": 30, "처분일자": 30,
              "주문": 4000, "이유": 120000},
 }
+_MAX_RESPONSE_BYTES = 2_000_000
 _MAX_RESPONSE_CHARS = 2_000_000
 _MAX_ID = re.compile(r"^[0-9]{1,20}$")
 _TIMEOUT_SECONDS = 4.0
@@ -148,7 +149,8 @@ def retrieve_official_case_bodies(code: str, *, config: GroundingConfig | None =
     cfg = config or load_grounding_config()
     if not cfg.law_api_configured:
         return _result(code, [], ["access"])
-    sender = transport or law._http_get_once
+    sender = transport or (lambda url, timeout: law._http_get_once(
+        url, timeout, max_response_bytes=_MAX_RESPONSE_BYTES))
     first, second = QUERIES[code]
     tasks = [("prec", first), ("prec", second), ("decc", first + " 범칙금")]
     with ThreadPoolExecutor(max_workers=3) as pool:

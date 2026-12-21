@@ -258,10 +258,11 @@ def _build_law_opener() -> urllib.request.OpenerDirector:
     return urllib.request.build_opener(_LawRedirectHandler())
 
 
-def _http_get_once(url: str, timeout: float) -> LawHttpResponse:
+def _http_get_once(url: str, timeout: float, *, max_response_bytes: int | None = None) -> LawHttpResponse:
     """Single urllib GET (no scheme fallback). The URL is never logged here.
 
     Redirects are followed only within law.go.kr (``_redirect_allowed``).
+    A caller-provided byte limit is enforced before decoding or parsing.
     """
     import socket
     import urllib.error
@@ -275,7 +276,9 @@ def _http_get_once(url: str, timeout: float) -> LawHttpResponse:
     )
     try:
         with _build_law_opener().open(request, timeout=timeout) as resp:  # noqa: S310
-            raw = resp.read()
+            raw = resp.read() if max_response_bytes is None else resp.read(max_response_bytes + 1)
+            if max_response_bytes is not None and len(raw) > max_response_bytes:
+                return LawHttpResponse(ok=False, error_type="response_too_large")
             text = raw.decode("utf-8", errors="replace")
             status = getattr(resp, "status", None) or getattr(resp, "code", 200) or 200
             return LawHttpResponse(ok=True, status_code=int(status), text=text)
