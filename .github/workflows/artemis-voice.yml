@@ -26,5 +26,5 @@ jobs:
           python-version: '3.11'
       - name: Compile and run offline contract tests
         run: |
-          python -m py_compile voice.py agi.py test_voice.py
-          python -m unittest -v test_voice.py
+          python -m py_compile voice.py agi.py test_voice.py test_turns.py phone_bench.py local_speech.py browser_check.py sip_loopback.py keypad.py asterisk_check.py
+          python -m unittest -v test_voice.py test_turns.py
