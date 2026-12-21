@@ -10,7 +10,7 @@ const scope={
 }
 const label={extension:'연장',change:'변경',documents:'서류',complex:'복합 질문',unknown:'분류 불가'}
 const show = s=>{$('result').textContent=s}
-let epoch=0, stream, recorder, controller, timer, clip, proof, url, expiry
+let epoch=0, stream, recorder, context, controller, timer, clip, proof, url, expiry
 function clearAudio(){
   player.pause(); player.removeAttribute('src'); player.load(); player.hidden=true
   if(url) URL.revokeObjectURL(url)
@@ -19,7 +19,8 @@ function clearAudio(){
 function stopMic(){
   clearTimeout(timer)
   stream?.getTracks().forEach(t=>t.stop())
-  stream=recorder=null
+  if(context)context.close().catch(()=>{})
+  stream=recorder=context=null
 }
 function reset(){
   ++epoch
@@ -80,33 +81,44 @@ $('yes').onclick=()=>{
   clearTimeout(expiry);clearAudio();submit(epoch)
 }
 async function record(id){
+  const audio=new AudioContext()
+  context=audio
+  await audio.resume()
+  if(id!==epoch)return
+  await audio.audioWorklet.addModule('/pcm.js')
+  if(id!==epoch)return
   const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
   if(id!==epoch){mic.getTracks().forEach(t=>t.stop());return}
   stream=mic
-  const parts=[], rec=new MediaRecorder(mic)
-  recorder=rec
-  rec.ondataavailable=e=>{if(id===epoch)parts.push(e.data)}
-  rec.onerror=()=>fail(id)
-  rec.onstop=async()=>{
-    if(id!==epoch)return
-    stopMic();go.disabled=true
+  const source=audio.createMediaStreamSource(mic)
+  const node=new AudioWorkletNode(audio,'edge-pcm',{channelCount:1,channelCountMode:'explicit'})
+  const parts=[],rate=audio.sampleRate
+  node.port.onmessage=e=>{if(id===epoch && stream===mic)parts.push(e.data)}
+  source.connect(node).connect(audio.destination)
+  recorder=async()=>{
+    if(id!==epoch || !recorder)return
+    go.disabled=true
+    node.port.close();source.disconnect();node.disconnect();stopMic()
     try{
-      const raw=await new Blob(parts,{type:rec.mimeType}).arrayBuffer()
-      const audio=await new OfflineAudioContext(1,1,8000).decodeAudioData(raw)
+      const frames=parts.reduce((n,p)=>n+p.length,0)
+      if(frames<rate*0.15)throw Error()
+      const render=new OfflineAudioContext(1,Math.min(120000,Math.ceil(frames*8000/rate)),8000)
+      const pcm=render.createBuffer(1,frames,rate)
+      let offset=0
+      for(const part of parts){pcm.copyToChannel(part,0,offset);offset+=part.length}
+      const input=render.createBufferSource()
+      input.buffer=pcm;input.connect(render.destination);input.start()
+      const decoded=await render.startRendering()
       if(id!==epoch)return
-      clip=wav(audio.getChannelData(0))
+      clip=wav(decoded.getChannelData(0))
       await submit(id)
     }catch{fail(id)}
   }
-  rec.start()
-  timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},15000)
+  timer=setTimeout(recorder,15000)
   go.disabled=false;go.textContent='끝내고 전송';show('녹음 중 · 중단하면 폐기합니다.')
 }
 go.onclick=async()=>{
-  if(recorder){
-    if(recorder.state==='recording'){go.disabled=true;recorder.stop()}
-    return
-  }
+  if(recorder)return recorder()
   const id=++epoch
   clearAudio()
   const l=lang.value, text=$('text').value
@@ -134,6 +146,16 @@ $('bench').onclick=()=>{
   }
   $('metrics').textContent=pass+' / 1200 · '+(performance.now()-start).toFixed(1)+' ms · 규칙 일치'
 }
+// A native lab link preselects a fixture. It cannot supply credentials or submit.
+function selectExample(){
+  const handoff=/^#extension-(ko|en|vi)$/.exec(location.hash)
+  if(!handoff)return
+  mode.value='hybrid';lang.value=handoff[1];sample.value='extension'
+  history.replaceState(null,'','/')
+  leave()
+}
+window.addEventListener('hashchange',selectExample)
+selectExample()
 reset();$('bench').disabled=false
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready)

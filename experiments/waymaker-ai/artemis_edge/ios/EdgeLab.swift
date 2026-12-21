@@ -38,6 +38,30 @@ final class EdgeLab: ObservableObject {
     @Published var index = 0
     @Published var repeatCount = 1
     @Published var offlineTest = false
+    @Published private(set) var handoff: URL?
+    private var hybridText: String?
+    private func loadExample() -> String? {
+        guard let url = Bundle.main.url(forResource: "profile", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let profile = try? JSONDecoder().decode([String:[String:String]].self, from: data) else { return nil }
+        return profile[String(sample.0.prefix(2))]?["extension"]
+    }
+    private func allowHandoff(_ text: String) {
+        // The fragment contains an enumerated sample selector only. No inference or
+        // submission occurs until the operator checks the text and enters a lab key.
+        guard let expected = hybridText, kind == "hybrid", !offlineTest,
+              let origin = Bundle.main.object(forInfoDictionaryKey: "EdgeLabOrigin") as? String,
+              let url = URLComponents(string: origin), url.scheme == "https", url.port == 8443,
+              let host = url.host, host.range(of: "^[a-zA-Z0-9-]+[.]local$", options: .regularExpression) != nil,
+              url.user == nil, url.password == nil, url.path.isEmpty, url.query == nil, url.fragment == nil
+        else { return }
+        func normalize(_ s: String) -> String {
+            s.precomposedStringWithCanonicalMapping.lowercased()
+                .trimmingCharacters(in: CharacterSet(charactersIn: " .?!"))
+        }
+        guard normalize(text) == normalize(expected) else { return }
+        handoff = URL(string: "https://\(host):8443/#extension-\(sample.0.prefix(2))")
+    }
     private var tts = AVSpeechSynthesizer()
     private var recognition: SFSpeechRecognitionTask?
     private var recognizer: SFSpeechRecognizer?
@@ -56,15 +80,15 @@ final class EdgeLab: ObservableObject {
     private var voice: AVSpeechSynthesisVoice? {
         AVSpeechSynthesisVoice.speechVoices().first { $0.language == sample.0 }
     }
-    private func phrase(_ voice: AVSpeechSynthesisVoice) -> AVSpeechUtterance {
-        let u = AVSpeechUtterance(string: sample.1)
+    private func phrase(_ voice: AVSpeechSynthesisVoice, _ text: String) -> AVSpeechUtterance {
+        let u = AVSpeechUtterance(string: text)
         u.voice = voice
         return u
     }
     func listen(_ apple: Bool) {
         player?.stop()
         tts.stopSpeaking(at: .immediate)
-        if apple, let v = voice { tts.speak(phrase(v)) }
+        if apple, let v = voice { tts.speak(phrase(v, sample.1)) }
         else if !apple, let url = Bundle.main.url(forResource: sample.0, withExtension: "wav"),
                 let audio = try? AVAudioPlayer(contentsOf: url) {
             player = audio
@@ -76,6 +100,9 @@ final class EdgeLab: ObservableObject {
         player?.stop()
         tts.stopSpeaking(at: .immediate)
         tts = AVSpeechSynthesizer()
+        handoff = nil
+        hybridText = mode == "hybrid" ? loadExample() : nil
+        if mode == "hybrid" && hybridText == nil { log = "profile.json missing"; return }
         kind = mode
         busy = true
         failed = 0
@@ -130,7 +157,7 @@ final class EdgeLab: ObservableObject {
             self.tts.stopSpeaking(at: .immediate)
             self.complete(false, "timeout")
         }
-        if kind != "apple" {
+        if kind != "apple" && kind != "hybrid" {
             let name = sample.0 + (kind == "espeak" ? "" : "-" + kind)
             guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else {
                 complete(false, "missing synthetic WAV"); return
@@ -140,7 +167,7 @@ final class EdgeLab: ObservableObject {
         }
         guard let v = voice else { complete(false, "voice unavailable"); return }
         log += "voice=\(v.identifier) "
-        tts.write(phrase(v)) { [weak self] buffer in
+        tts.write(phrase(v, hybridText ?? sample.1)) { [weak self] buffer in
             let pcm = buffer as? AVAudioPCMBuffer
             let end = pcm?.frameLength == 0
             let chunk = end ? nil : pcm.flatMap(copyPCM)
@@ -175,7 +202,8 @@ final class EdgeLab: ObservableObject {
                 guard let self = self, self.phase == id else { return }
                 guard error == nil, let text = text else { self.complete(false,"local STT error"); return }
                 let fold: (String) -> String = { $0.lowercased().filter { $0.isLetter || $0.isNumber } }
-                let exact = fold(text) == fold(self.sample.1)
+                let exact = fold(text) == fold(self.hybridText ?? self.sample.1)
+                if self.remaining == 1 { self.allowHandoff(text) }
                 let pattern = "(?<![A-Z0-9-])D-2(?![A-Z0-9-])"
                 let code = text.uppercased().range(of: pattern, options: .regularExpression) != nil
                 self.complete(true,"sttMs=\(number(clockMS()-t)) phraseMatch=\(exact) canonicalD2Present=\(code)")
@@ -223,6 +251,11 @@ struct ContentView: View {
                 Text(samples[lab.index].1)
                 Button("Apple 듣기") { lab.listen(true) }
                 Button("eSpeak NG 8 kHz 듣기") { lab.listen(false) }
+                Button("Hybrid · D-2 합성 예문 인식") { lab.begin("hybrid") }
+                if !lab.offlineTest, let target = lab.handoff,
+                   target.fragment == "extension-" + String(samples[lab.index].0.prefix(2)) {
+                    Link("일치한 예문을 브라우저에서 확인", destination: target)
+                }
                 Button("Apple 합성 → 기기 내 인식") { lab.begin("apple") }
                 ForEach(["espeak","mulaw","alaw"], id: \.self) { kind in
                     Button("\(kind) → 기기 내 인식") { lab.begin(kind) }

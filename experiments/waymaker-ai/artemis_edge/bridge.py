@@ -11,7 +11,7 @@ from pathlib import Path
 
 WEB = Path(__file__).parent / "web"
 PROFILE = json.loads((WEB / "profile.json").read_text(encoding="utf8"))
-ASSETS = {"/": "text/html", "/app.mjs": "text/javascript", "/sw.js": "text/javascript",
+ASSETS = {"/": "text/html", "/app.mjs": "text/javascript", "/sw.js": "text/javascript", "/pcm.js": "text/javascript",
           "/local.mjs": "text/javascript", "/profile.json": "application/json",
           "/style.css": "text/css", "/manifest.webmanifest": "application/manifest+json"}
 SCENARIOS = ("extension", "change", "documents", "complex")
@@ -81,6 +81,13 @@ def handler(edge_key, core_key="", voice_key="", core_port=8770, voice_port=8765
         def setup(self):
             super().setup()
             self.connection.settimeout(8)
+
+        def handle(self):
+            try:
+                super().handle()
+            except (ConnectionError, TimeoutError):
+                # The phone can leave during a response. Do not log peer addresses.
+                pass
 
         def log_message(self, *_):
             pass
