@@ -208,6 +208,10 @@ def real_pilot(args):
             rec["review_state"] not in ("approved", "not_required") or
             rec["authority"] != "official" or rec["verification"]["result"] != "verified"):
             raise SystemExit("Every pilot document must match its verified registry record.")
+        # Registry-controlled titles, not self-declared document titles, enter the prompt.
+        if not isinstance(rec["source_locator"], str) or not rec["source_locator"].strip():
+            raise SystemExit("Verified registry record is missing its source locator.")
+        e["title"] = rec["source_locator"]
     asr = WhisperModel(str(Path(args.asr_model).resolve()), device="cpu", compute_type="int8", local_files_only=True)
     adapter = CudaTransformersAdapter(max_tokens=256, verify_weights=True,
                                      contract_version=grounding_guard.CONTRACT_VERSION)
