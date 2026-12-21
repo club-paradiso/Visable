@@ -102,3 +102,31 @@ No live extension, PSTN call, production model, real microphone, latency SLA,
 or independent safety review was tested. A 1–2 second first substantive
 audio target remains unmeasured. Test endpoint-to-first-verified-audio
 separately from wait prompts and menu playback.
+
+### Isolated SIP and RTP check
+
+On a disposable Linux host with private tmpfs at /dev/shm, run
+`python sip_loopback.py` from this directory. The optional local check used
+Python 3.12, pjsua2-python 2.15.1.post1, NumPy 2.3.5, FFmpeg and the eSpeak NG
+library option above. These dependencies are isolated from the running pilot.
+CI compiles the script. Running it requires a local PJSIP environment.
+
+It calls sip:7000 on an ephemeral loopback UDP socket, using two call legs of
+one local endpoint with no registrar, hardware microphone or external route.
+A synthetic prompt goes over RTP to the receiver. The receiver uses the
+digit received over the call and the AGI HTTP client to submit the received
+WAV to a temporary demo server. The returned audio must match the selected
+demo message before going back over RTP. The check requires a normalized
+waveform correlation of at least 0.70 in each direction. This is a transport
+sanity check only. Audio stays in a temporary directory in memory and is
+cleaned on exit. Run only on a trusted local test host.
+
+This does not execute Asterisk's dialplan, the full AGI command loop, a
+carrier, ASR or the model. The separate scripted AGI test and this test
+cannot establish live PBX interoperability, intelligibility or real
+consultation latency.
+
+On 2026-12-21 all six loopback calls passed. In Korean, English and Vietnamese
+order, PCMU input correlations were 0.942, 0.928 and 0.930. PCMA values
+were 0.942, 0.925 and 0.930. Response correlations rounded to 1.000 at
+three decimal places. All six DTMF language selections matched.
