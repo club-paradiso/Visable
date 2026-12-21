@@ -24,7 +24,7 @@ import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
 from waymaker_ai.evidence_admissibility import ITEM_COVER, question_context
 from waymaker_ai.response_contract import parse_response
-from . import extension, fees, procedures, time_claims, references
+from . import extension, fees, legal_claims, procedures, time_claims, references
 from .references import CODE
 
 LANGS = ("ko", "en", "vi")
@@ -123,7 +123,7 @@ def values(s, lang):
     return tokens, {(a or b).replace(",", "") for a, b in amounts}
 
 
-def approved_answer(record, lang, docs):
+def approved_answer(record, lang, docs, registry=None):
     """Second boundary after the frozen guard. Preserve the entire verified notice."""
     released = record.get("released") or {}
     provenance = record.get("released_provenance")
@@ -160,6 +160,11 @@ def approved_answer(record, lang, docs):
         markers = injection_echo_guard_v2.injected_tokens([docs[key]])
         if any(marker.casefold() in text.casefold() for marker in markers):
             return None
+    locator = None
+    if registry is not None and len(cites) == 1:
+        locator = (registry.get(cites[0]) or {}).get("source_locator")
+    if not legal_claims.compatible(answer, [docs[c] for c in cites], locator):
+        return None
     if not time_claims.compatible(answer, (docs[c]["text"] for c in cites)):
         return None
     if not fees.compatible(answer, (docs[c]["text"] for c in cites), lang):
@@ -307,7 +312,7 @@ class Engine:
         # between admitted sources, not just a model assertion of disagreement.
         if grounding_guard.conflict_records([self.docs[k] for k in record.get("admissible_ids", [])]):
             return {**fallback("source_conflict"), "answer": CONFLICT[LANGS.index(lang)]}
-        safe = approved_answer(record, lang, self.docs)
+        safe = approved_answer(record, lang, self.docs, self.registry)
         if (safe and (fees.has_price(safe["answer"], lang) or "fee" in references.requested_items(q))
                 and not procedures.fee_scope(q, safe["answer"], safe["citations"], self.registry)):
             return fallback("withhold")
