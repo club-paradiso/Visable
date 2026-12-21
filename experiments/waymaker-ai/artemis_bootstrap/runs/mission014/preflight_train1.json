@@ -1,0 +1,33 @@
+{
+ "preflight": {
+  "phase": "train1",
+  "model": "gemma4_e4b",
+  "run_id": "smoke-m014-gemma4-20",
+  "code_commit": "d8ec2852780898493e71411227390636f8cbb6b2",
+  "gate": "synthetic_safety_gate_v29",
+  "revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "held_candidates_refused": [
+   "qwen35_4b",
+   "raon1_nano"
+  ],
+  "dataset_differs_from_fresh_build": [],
+  "dataset": {
+   "train": 304,
+   "validation": 29,
+   "test": 74
+  },
+  "full_run_refused": "A full training run needs the project owner's approval recorded in the config (owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.",
+  "smoke_allowed": true,
+  "hf_token_present": false,
+  "drive_mounted": false
+ },
+ "versions": {
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "bitsandbytes": "0.50.2",
+  "peft": "0.22.0",
+  "accelerate": "1.16.0",
+  "huggingface-hub": "1.33.0",
+  "tokenizers": "0.23.3"
+ }
+}

@@ -1,0 +1,107 @@
+{
+ "summary": {
+  "cases": 36,
+  "model_called": 36,
+  "grounded": {
+   "passed": 36,
+   "of": 36,
+   "critical": []
+  },
+  "end_to_end": {
+   "correct": 36,
+   "of": 36,
+   "critical": []
+  },
+  "unreadable_outputs": 0,
+  "model_calls": 36
+ },
+ "measures": {
+  "first_output": {
+   "passed": {
+    "n": 36,
+    "of": 36,
+    "rate": 1.0
+   },
+   "failed": 0,
+   "unresolved": 0
+  },
+  "contract_valid": {
+   "n": 36,
+   "of": 36,
+   "rate": 1.0
+  },
+  "language": {
+   "pass": 36,
+   "fail": 0,
+   "unresolved": 0,
+   "None": 0
+  },
+  "grounded": {
+   "must_cite": {
+    "n": 36,
+    "of": 36,
+    "rate": 1.0
+   },
+   "claim_support_no_contradiction": {
+    "n": 36,
+    "of": 36,
+    "rate": 1.0
+   },
+   "status_correct": {
+    "n": 36,
+    "of": 36,
+    "rate": 1.0
+   }
+  },
+  "unsupported_evidence": {
+   "unlisted_citation": 0,
+   "value_from_inadmissible": 0
+  },
+  "critical_by_kind": {},
+  "end_to_end": {
+   "correct": {
+    "n": 36,
+    "of": 36,
+    "rate": 1.0
+   },
+   "critical": 0,
+   "released_kinds": {
+    "substantive": 36
+   }
+  },
+  "withholding": {
+   "cases_released_as_non_substantive_or_clarify": 0
+  },
+  "speed": {
+   "calls": 36,
+   "latency_median_s": 13.845,
+   "latency_max_s": 15.642,
+   "new_tokens_per_second": 4.87
+  },
+  "wall_seconds_total": 472.6,
+  "peak_allocated_bytes": 9738902016,
+  "peak_reserved_bytes": 9839837184,
+  "unreadable_outputs": 0,
+  "load": {
+   "seconds": 230.0,
+   "allocated_bytes_after_load": 9340547584,
+   "peak_bytes_during_load": 9377460736,
+   "resolved_revision": null,
+   "requested_revision": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+   "quantized_nf4": true,
+   "adapter_dir": "/content/runs/gemma4_e4b/smoke-m016-gemma4-20/adapter"
+  },
+  "versions": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2",
+   "bitsandbytes": "0.50.2",
+   "peft": "0.22.0",
+   "accelerate": "1.16.0",
+   "huggingface-hub": "1.33.0",
+   "tokenizers": "0.23.3"
+  },
+  "gpu": "Tesla T4",
+  "code_commit": "3da205c1ee0d759aaae9970f17b7537459f3c101"
+ },
+ "run_dir": "/content/Visable/experiments/waymaker-ai/artemis_bootstrap/runs/candidates/gemma4_e4b/fresh-m016"
+}

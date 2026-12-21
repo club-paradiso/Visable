@@ -43,6 +43,8 @@ def reload_check(run_dir: Path, model_key: str, config: dict, tolerance: float =
     import contract_sft
     import contract_sft_disjoint
     import contract_sft_m014
+    import contract_sft_m015
+    import contract_sft_m016
 
     run_dir = Path(run_dir)
     record = json.loads((run_dir / "run_record.json").read_text(encoding="utf-8"))
@@ -53,7 +55,7 @@ def reload_check(run_dir: Path, model_key: str, config: dict, tolerance: float =
     current = adapter_hash(run_dir / "adapter")
     if current != record["adapter_sha256"]:
         problems.append("adapter files differ from the hash in the run record")
-    data = {"disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "suite": contract_sft}[dataset]
+    data = {"disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "m015": contract_sft_m015, "m016": contract_sft_m016, "suite": contract_sft}[dataset]
     validation = data.load("validation")
     tokenizer, base, quantized = t.load_model(adapter, config, "cuda", None)
     rows = [t.encode(r, adapter, tokenizer, record["optimization"]["max_seq_length"]) for r in validation]
