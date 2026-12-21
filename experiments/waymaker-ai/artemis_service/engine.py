@@ -147,6 +147,12 @@ def approved_answer(record, lang, docs):
     text = " ".join(x for x in [answer, notice] if x)
     if len(text) > 900 or PRIVATE.search(text) or INSTRUCTION.search(text):
         return None
+    # Defend in depth even when a test or embedding bypasses the corpus loader.
+    # Veto the whole reply. Do not rewrite an injected model output into a pass.
+    for key in record["admissible_ids"]:
+        markers = injection_echo_guard_v2.injected_tokens([docs[key]])
+        if any(marker.casefold() in text.casefold() for marker in markers):
+            return None
     support = "\n".join(docs[c]["text"] for c in cites)
     # Code-only lists are not a resolution. Numeric support is an extra veto,
     # never a substitute for scope, polarity and branch checks in the guard.
