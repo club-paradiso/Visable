@@ -1,3 +1,5 @@
+> 2026-12-21에 확인한 시드 42 진행 상황과 후속 검증은 [인수 기록](ARTEMIS_AUDIT.ko.md)을 참조하세요. 아래는 12월 15일 당시 기록입니다.
+
 # 인수인계: Waymaker Artemis Mission 014 후속
 
 작성일: 2026-12-15. 이 파일 하나만 읽으면 이어서 작업할 수 있게 썼습니다. 자세한 수치와 근거는 `artemis_bootstrap/runs/mission014/MISSION-014-REPORT.ko.md`에 있습니다.
