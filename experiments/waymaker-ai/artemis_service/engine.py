@@ -24,10 +24,10 @@ import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
 from waymaker_ai.evidence_admissibility import question_context
 from waymaker_ai.response_contract import parse_response
-from . import time_claims
+from . import time_claims, references
+from .references import CODE
 
 LANGS = ("ko", "en", "vi")
-CODE = re.compile(r"(?<![A-Za-z0-9])([A-Z]-\d{1,2}(?:-[A-Z0-9]{1,3})?)(?![A-Za-z0-9-])", re.I)
 PRIVATE = re.compile(r"\d(?:[ .()+-]*\d){6,}|@|https?://|[a-z]\d{3}[a-z]\d{4}|여권\s*번호|passport number|số hộ chiếu", re.I)
 REVIEW = re.compile(r"소송|불복|추방|강제퇴거|난민|불법체류|벌금|범칙금|기각|행정심판|"
                     r"appeal|deport|asylum|overstay|refugee|trục xuất|tị nạn|quá hạn|khiếu nại", re.I)
@@ -179,6 +179,11 @@ class Engine:
         self.lock = threading.Lock()
         self.busy = threading.Lock()
 
+    def resolve_codes(self, text, lang):
+        # Voice uses the same decision before prompting for keypad confirmation.
+        selection = references.identify(text, lang, references.manuals(self.docs, self.registry))
+        return selection[0] if selection else None
+
     def ask(self, question, lang, continuation=None):
         if lang not in LANGS or not isinstance(question, str) or not 0 < len(question.strip()) <= 500:
             raise ValueError("Invalid question or language")
@@ -200,11 +205,13 @@ class Engine:
                 q = TOPICS[pending[2]][idx] + " " + q.upper()
         if PRIVATE.search(q) or INSTRUCTION.search(q):
             return fallback("restart", CHECK)
-        codes = set(CODE.findall(q.upper()))
-        if REVIEW.search(q) or len(codes) > 1:
+        manuals = tuple(references.manuals(self.docs, self.registry))
+        selection = references.identify(q, lang, manuals)
+        if REVIEW.search(q) or selection is None:
             return fallback("athena_unavailable")
+        codes, _ = selection
         # Never turn a suspected ASR error into a different status by guessing.
-        if re.search(r"(?<![A-Za-z0-9])[A-Ha-h]\s*\d|디\s*(?:투|포)|에프\s*(?:사|포)", q):
+        if references.uncertain(q) or re.search(r"에프\s*사", q):
             return fallback("restart", CHECK)
         if codes and (not CODE.search(q) or not all(re.fullmatch(r"[A-Z]-\d{1,2}(?:-\d{1,2})?", c) for c in codes)):
             return fallback("restart", CHECK)
@@ -233,7 +240,7 @@ class Engine:
 
         def work():
             try:
-                result.append(self._infer(q, lang, today, codes, common, fallback, expired))
+                result.append(self._infer(q, lang, today, selection, common, fallback, expired))
             except Exception:
                 result.append(fallback("withhold"))
             finally:
@@ -250,7 +257,7 @@ class Engine:
             return fallback("timeout")
         return result[0]
 
-    def _infer(self, q, lang, today, codes, common, fallback, expired):
+    def _infer(self, q, lang, today, selection, common, fallback, expired):
         calls = 0
         def bounded(item):
             nonlocal calls
@@ -264,6 +271,8 @@ class Engine:
         if record.get("released_provenance") == "system_clarification":
             return fallback("restart", CHECK)
         safe = approved_answer(record, lang, self.docs)
-        if not safe or not set(CODE.findall(safe["answer"].upper())) <= codes:
+        if safe:
+            safe = references.format_release(safe, lang, q, *selection, references.manuals(self.docs, self.registry))
+        if not safe:
             return fallback("withhold")
         return {**common, **safe}
