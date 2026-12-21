@@ -153,6 +153,18 @@ ENFORCEMENT_DEGRADED = {
     "legalBaseline": {"status": "AVAILABLE", "baselineAmountKrw": 2_000_000},
     "prediction": {"status": "UNAVAILABLE"},
 }
+ENFORCEMENT_EVIDENCE_HOLD = {
+    "legalBaseline": {"status": "AVAILABLE", "baselineAmountKrw": 2_000_000},
+    "prediction": {
+        "status": "UNAVAILABLE",
+        "failureCategory": "insufficient_evidence",
+        "similarCases": [],
+        "confidence": {"level": "INSUFFICIENT"},
+        "alternativeDispositions": [],
+        "stayImpact": [],
+        "limitations": ["현재 확인 가능한 유사 공개사례가 충분하지 않습니다."],
+    },
+}
 
 
 class _FakeResponse(io.BytesIO):
@@ -170,7 +182,7 @@ class SmokeRun:
     """One scripted execution of the embedded smoke script."""
 
     def __init__(self, health_sequence, enforcement=ENFORCEMENT_LIVE, waymaker=WAYMAKER_LIVE, public=WAYMAKER_PUBLIC,
-                 public_status=200, waymaker_status=200, provider_probe=None):
+                 public_status=200, waymaker_status=200, provider_probe=None, precedent_result=LAW_OK):
         # health_sequence: the commit each successive /health call reports.
         # The last entry repeats once exhausted.
         self.health_sequence = list(health_sequence)
@@ -180,6 +192,7 @@ class SmokeRun:
         self.public_status = public_status
         self.waymaker_status = waymaker_status
         self.provider_probe = provider_probe
+        self.precedent_result = precedent_result
         self.ask_bodies = []
         self.health_calls = 0
         self.slept = 0.0
@@ -195,6 +208,8 @@ class SmokeRun:
             return _FakeResponse(json.dumps(health_payload(self.health_sequence[index])).encode())
         if "/api/legal/laws/search" in url:
             return _FakeResponse(json.dumps(LAW_OK).encode())
+        if "/api/legal/precedents/search" in url:
+            return _FakeResponse(json.dumps(self.precedent_result).encode())
         if "/api/ask" in url:
             body = json.loads((getattr(request, "data", None) or b"{}").decode("utf-8"))
             self.ask_bodies.append(body)
@@ -296,6 +311,73 @@ class RailwayLiveSmokeReadinessTests(unittest.TestCase):
         self.assertEqual(run.exit_code, 1)
         self.assertIn("unavailable AI prediction", run.stderr)
         self.assertNotIn("may describe a previous deploy", run.stderr)
+
+    def test_explicit_no_case_hold_passes_when_the_provider_probe_is_healthy(self):
+        run = SmokeRun([OUR_COMMIT], enforcement=ENFORCEMENT_EVIDENCE_HOLD).run()
+        self.assertEqual(run.exit_code, 0, run.stdout + run.stderr)
+        self.assertIn('"expected_evidence_hold": true', run.stdout)
+        self.assertIn("ENFORCEMENT_EVIDENCE_HOLD", run.stdout)
+        self.assertIn('ENFORCEMENT_PRECEDENT_SOURCE_HEALTH: {"http_status": 200, "ok": true}', run.stdout)
+        self.assertIn('"structured_prediction_live": false', run.stdout)
+
+    def test_evidence_hold_does_not_mask_official_search_failure(self):
+        for precedent_result in ({"ok": False, "count": 0}, {"ok": True, "count": 0}):
+            with self.subTest(precedent_result=precedent_result):
+                run = SmokeRun([OUR_COMMIT], enforcement=ENFORCEMENT_EVIDENCE_HOLD,
+                               precedent_result=precedent_result).run()
+                self.assertEqual(run.exit_code, 1, run.stdout + run.stderr)
+                self.assertIn("Official precedent search is unavailable", run.stderr)
+
+
+    def test_invalid_or_ambiguous_hold_still_fails_with_healthy_provider(self):
+        for overrides in (
+            {"failureCategory": "source_unavailable"},
+            {"similarCases": None},
+            {"similarCases": [{"evidenceId": "verified-case"}]},
+            {"confidence": {"level": "LOW"}},
+            {"modelId": "vendor/model:free"},
+            {"monetaryPrediction": {"pointEstimateKrw": 2_000_000}},
+            {"primaryDisposition": {"type": "DEPARTURE_ORDER"}},
+            {"limitations": ["일부 공식 유사사례 검색을 완료하지 못했습니다."]},
+            {"limitations": ["일부 공식 유사사례 본문 조회를 완료하지 못했습니다."]},
+        ):
+            with self.subTest(overrides=overrides):
+                response = {
+                    **ENFORCEMENT_EVIDENCE_HOLD,
+                    "prediction": {**ENFORCEMENT_EVIDENCE_HOLD["prediction"], **overrides},
+                }
+                run = SmokeRun([OUR_COMMIT], enforcement=response).run()
+                self.assertEqual(run.exit_code, 1, run.stdout + run.stderr)
+                self.assertIn('"expected_evidence_hold": false', run.stdout)
+
+    def test_source_outage_and_invalid_hold_fail_even_during_provider_cooldown(self):
+        cooldown = {"configured": True, "ok": False, "providerErrorType": "all_candidates_cooling_down"}
+        for overrides in ({"failureCategory": "source_unavailable"}, {"similarCases": None}):
+            response = {
+                **ENFORCEMENT_EVIDENCE_HOLD,
+                "prediction": {**ENFORCEMENT_EVIDENCE_HOLD["prediction"], **overrides},
+            }
+            run = SmokeRun([OUR_COMMIT], enforcement=response, provider_probe=cooldown).run()
+            self.assertEqual(run.exit_code, 1, run.stdout + run.stderr)
+            self.assertIn("Invalid or unavailable enforcement evidence hold", run.stderr)
+
+    def test_evidence_hold_does_not_mask_permanent_provider_failure(self):
+        probe = {
+            "configured": True, "ok": False, "jsonObjectReturned": False,
+            "predictionContractOk": False, "providerErrorType": "invalid_provider_config",
+        }
+        run = SmokeRun([OUR_COMMIT], enforcement=ENFORCEMENT_EVIDENCE_HOLD, provider_probe=probe).run()
+        self.assertEqual(run.exit_code, 1, run.stdout + run.stderr)
+        self.assertIn("did not produce a valid structured prediction contract", run.stderr)
+
+    def test_evidence_hold_does_not_mask_wrong_baseline(self):
+        response = {
+            **ENFORCEMENT_EVIDENCE_HOLD,
+            "legalBaseline": {"status": "AVAILABLE", "baselineAmountKrw": 1},
+        }
+        run = SmokeRun([OUR_COMMIT], enforcement=response).run()
+        self.assertEqual(run.exit_code, 1, run.stdout + run.stderr)
+        self.assertIn("deterministic baseline is incorrect", run.stderr)
 
     def test_basic_http_error_logs_the_detail_envelope(self):
         detail = {"detail": {"error": "openrouter_provider_error", "provider_error_type": "invalid_provider_config",
