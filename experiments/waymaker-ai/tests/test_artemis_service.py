@@ -147,3 +147,52 @@ def test_release_veto_for_instructions_in_a_second_admissible_document():
     assert engine.approved_answer(record, "en", docs) is None
     record["released"]["answer"] = "Verified sample."
     assert engine.approved_answer(record, "en", docs)["answer"] == "Verified sample."
+
+
+@pytest.mark.parametrize("altered", [
+    "may work up to 8 hours per day",
+    "must work at least 8 hours per week",
+    "may work up to 8 hours per week and is guaranteed citizenship",
+    "may work unlimited hours instead of 8 hours per week",
+    "must work up to 8 hours per week",
+    "may work 8 hours per week",
+    "may work up to 8 hours",
+    "may work up to 8 hours per week or 8 hours per day",
+])
+def test_same_number_cannot_reverse_a_work_limit(altered):
+    case = example()
+    output = {"status": "answered", "citations": ["G71-PT-CAP8"],
+              "answer": f"A G-7-1 holder {altered}."}
+    result = setup_engine(case, output).ask(case["question"], "en")
+    assert result["route"] == "withhold" and not result["citations"]
+
+
+def test_time_units_and_rate_are_bound_to_one_cited_claim():
+    check = engine.time_claims.compatible
+    docs = ["주 12시간 이내", "하루 4시간 이내", "접수일부터 12일 이내"]
+    assert check("Up to 12 hours per week.", docs)
+    assert check("Tối đa 12 giờ mỗi tuần.", docs)
+    assert check("Trong vòng 12 ngày.", docs)
+    assert not check("하루 최대 12시간", docs)
+    assert not check("Tối đa 12 giờ mỗi ngày.", docs)
+    assert not check("주 최소 12시간을 근무해야 합니다.", docs)
+    assert not check("Within 12 months.", docs)
+    assert not check("12 days", docs)
+
+
+def test_dates_do_not_supply_unrelated_durations():
+    check = engine.time_claims.compatible
+    docs = ["2026년 8월 1일부터"]
+    assert check("kể từ ngày 1 tháng 8 năm 2026", docs)
+    assert not check("kể từ ngày 8 tháng 1 năm 2026", docs)
+    assert not check("kể từ ngày 31 tháng 2 năm 2026", docs)
+    assert not check("1 tháng 8 năm", docs)
+    assert not check("1일", docs)
+    assert check("Cannot exceed 6 hours per week.", ["Must not exceed 6 hours per week."])
+
+
+def test_cap_does_not_carry_across_two_limits():
+    assert not engine.time_claims.compatible(
+        "Within 5 days and 8 hours per week.",
+        ["Within 5 days per week.", "Up to 8 hours per week."],
+    )

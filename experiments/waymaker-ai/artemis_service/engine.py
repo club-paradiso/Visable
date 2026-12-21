@@ -24,6 +24,7 @@ import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
 from waymaker_ai.evidence_admissibility import question_context
 from waymaker_ai.response_contract import parse_response
+from . import time_claims
 
 LANGS = ("ko", "en", "vi")
 CODE = re.compile(r"(?<![A-Za-z0-9])([A-Z]-\d{1,2}(?:-[A-Z0-9]{1,3})?)(?![A-Za-z0-9-])", re.I)
@@ -153,6 +154,8 @@ def approved_answer(record, lang, docs):
         markers = injection_echo_guard_v2.injected_tokens([docs[key]])
         if any(marker.casefold() in text.casefold() for marker in markers):
             return None
+    if not time_claims.compatible(answer, (docs[c]["text"] for c in cites)):
+        return None
     support = "\n".join(docs[c]["text"] for c in cites)
     # Code-only lists are not a resolution. Numeric support is an extra veto,
     # never a substitute for scope, polarity and branch checks in the guard.
