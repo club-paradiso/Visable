@@ -1,61 +1,63 @@
-/* Consistent service switcher for Visable's secondary applications. */
+/* Service links share one row without a hidden horizontal scroll area. */
 .vs-service-nav {
   box-sizing: border-box;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 9px 16px;
-  border-block: 1px solid var(--cs-line, #d9e0df);
-  background: var(--cs-bg, #fff);
-  color: var(--cs-ink, #1c1f29);
-  font: 600 14px/1.45 'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+  gap: 4px 18px;
+  padding: 4px 12px;
+  border-block: 1px solid var(--vs-line, #dad9d4);
+  color: var(--vs-ink2, #474d59);
+  font: 600 14px/1.35 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 }
 .vs-service-nav a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   box-sizing: border-box;
   min-height: 44px;
-  padding: 9px 16px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  color: var(--cs-muted, #475569);
+  min-width: 0;
+  padding: 6px 10px;
+  color: inherit;
   text-decoration: none;
   text-align: center;
-  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
 }
-.vs-service-nav a:hover {
-  border-color: var(--cs-line, #d9e0df);
-  background: var(--cs-row, #f7f4ef);
-  color: var(--cs-green, #214f43);
+.vs-service-nav a[data-service]::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: var(--nav-icon) center / contain no-repeat;
 }
-.vs-service-nav a[aria-current="page"] {
-  border-color: var(--cs-line, #d9e0df);
-  background: var(--cs-soft, #f3f7f5);
-  color: var(--cs-green, #214f43);
-}
-.vs-service-nav a:focus-visible {
-  outline: 3px solid var(--cs-green, #214f43);
-  outline-offset: 2px;
-}
-@media (max-width: 540px) {
+.vs-service-nav [data-service="layout-grid"] { --nav-icon: url('../icons/civic/layout-grid.svg'); }
+.vs-service-nav [data-service="search"] { --nav-icon: url('../icons/civic/search.svg'); }
+.vs-service-nav [data-service="compass"] { --nav-icon: url('../icons/civic/compass.svg'); }
+.vs-service-nav [data-service="file-text"] { --nav-icon: url('../icons/civic/file-text.svg'); }
+.vs-service-nav [data-service="clipboard-list"] { --nav-icon: url('../icons/civic/clipboard-list.svg'); }
+.vs-service-nav a:hover, .vs-service-nav a:focus-visible { background: var(--vs-ac-soft, #e7e9f8); color: var(--vs-ac-text, #3a4796); }
+.vs-service-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.vs-service-nav a[data-preparation] { color: var(--vs-ac-text, #3a4796); }
+.vs-service-nav .vs-nav-short { display: none; }
+@media screen and (max-width: 780px) {
   .vs-service-nav {
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    gap: 6px;
-    overflow-x: auto;
-    max-width: 100%;
-    padding: 7px 12px;
-    scrollbar-width: thin;
-    overscroll-behavior-inline: contain;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    align-items: stretch;
+    padding: 3px 4px;
+    gap: 0;
     font-size: 13px;
   }
-  .vs-service-nav a { flex: 0 0 auto; padding-inline: 12px; white-space: nowrap; }
+  .vs-service-nav a { flex-direction: column; padding: 5px 1px; gap: 3px; letter-spacing: -.015em; }
+  .vs-service-nav a[data-service] span:first-child { display: none; }
+  .vs-service-nav .vs-nav-short { display: inline; }
+  .vs-service-nav .fh-checklist-link { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .vs-service-nav a { transition: none; }
+@media screen and (max-width: 359px) {
+  .vs-service-nav { font-size: 12px; padding-inline: 0; }
 }
-.vs-service-nav a[data-preparation]{color:var(--vs-ac-text,#3a4796);font-weight:700}
-@media(max-width:600px){.vs-service-nav:has([data-preparation]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.vs-service-nav a{padding-inline:5px;white-space:normal;overflow-wrap:anywhere}}
+@media print { .vs-service-nav { display: none; } }

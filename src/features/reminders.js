@@ -59,6 +59,8 @@ import "../../assets/js/preparation-calendar.js";
   function resetEditState() {
     editingId = null;
     form.reset();
+    errorEl.hidden = true;
+    updateDatePreview();
     if (submitEl) submitEl.textContent = rtx('reminderSubmit', 'Save reminder');
     if (cancelEditEl) cancelEditEl.hidden = true;
   }
@@ -77,6 +79,18 @@ import "../../assets/js/preparation-calendar.js";
 
   const {daysUntil, ddayLabel, localDay, downloadIcs, googleCalUrl} =
     window.VisableCalendar.create(typeLabel, rtx);
+  // Use the same local calendar day as the saved reminder and the banner.
+  var preview = document.getElementById('reminderDatePreview');
+  function updateDatePreview() {
+    var date = dateEl.value;
+    var days = date ? daysUntil(date) : NaN;
+    var valid = Number.isFinite(days) && dateEl.validity.valid;
+    preview.textContent = !valid ? '' : days < 0 ? ddayLabel(days)
+      : days === 0 ? rtx('reminderBannerToday', 'Today')
+      : rtx('reminderBannerDaysLeft', '{days} days left').replace('{days}', days);
+  }
+  dateEl.addEventListener('input', updateDatePreview);
+  document.getElementById('reminderDialog').addEventListener('toggle', updateDatePreview);
   function formatReminderDate(isoDate) {
     var d = new Date(isoDate + 'T00:00:00');
     try {
@@ -164,6 +178,8 @@ import "../../assets/js/preparation-calendar.js";
           editingId = item.id;
           typeEl.value = item.type;
           dateEl.value = item.date;
+          errorEl.hidden = true;
+          updateDatePreview();
           memoEl.value = item.memo || '';
           if (submitEl) submitEl.textContent = rtx('reminderUpdateBtn', 'Save changes');
           if (cancelEditEl) cancelEditEl.hidden = false;
@@ -252,6 +268,7 @@ import "../../assets/js/preparation-calendar.js";
 
   window.addEventListener('paradiso-language-applied', function () {
     if (submitEl) submitEl.textContent = editingId ? rtx('reminderUpdateBtn', 'Save changes') : rtx('reminderSubmit', 'Save reminder');
+    updateDatePreview();
     if (cancelEditEl) cancelEditEl.textContent = rtx('reminderCancelEdit', 'Cancel edit');
     render();
   });

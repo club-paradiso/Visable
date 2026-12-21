@@ -55,7 +55,7 @@ function tokenMatch(query, regionName, haystack) {
   const PAGE_SIZE = 12;
   let filteredAgencies = [];
   let visibleCount = 0;
-  let selectedJejuCity = '';
+  const clearBtn = document.getElementById('agentFinderClear');
 
   function escapeText(s) {
     return String(s == null ? '' : s)
@@ -138,7 +138,8 @@ function tokenMatch(query, regionName, haystack) {
     if (!dataset.agencies.length) return;
     const region = regionSel.value;
     const kw = (keywordIn.value || '').trim().toLowerCase();
-    const hasSearch = !!(region || kw || selectedJejuCity);
+    const hasSearch = !!(region || kw);
+    clearBtn.hidden = !hasSearch;
     if (!hasSearch) {
       promptEl.hidden = false;
       listEl.innerHTML = '';
@@ -150,7 +151,6 @@ function tokenMatch(query, regionName, haystack) {
     promptEl.hidden = true;
     filteredAgencies = dataset.agencies.filter(function (a) {
       if (region && regionKey(a.region1 || a.province) !== regionKey(region)) return false;
-      if (selectedJejuCity && (a.region2 || a.city_or_district) !== selectedJejuCity) return false;
       if (!kw) return true;
       const hay = (a.normalized_search_text || ((a.name || '') + ' ' + (a.address || '') + ' ' + (a.phone || '') + ' ' + (a.display_phone || '') + ' ' + (a.region1 || '') + ' ' + (a.region2 || '')));
       return tokenMatch(kw, a.region1 || a.province, hay);
@@ -205,25 +205,15 @@ function tokenMatch(query, regionName, haystack) {
   regionSel.addEventListener('change', applyFilter);
   keywordIn.addEventListener('input', applyFilter);
   window.addEventListener('paradiso-language-applied', applyFilter);
-  const jejuFilterEl = document.getElementById('jejuRegionFilter');
-  if (jejuFilterEl) {
-    jejuFilterEl.addEventListener('click', function (ev) {
-      const pill = ev.target.closest('.jeju-region-pill');
-      if (!pill) return;
-      const province = pill.dataset.region || '';
-      selectedJejuCity = '';
-      regionSel.value = province;
-      jejuFilterEl.querySelectorAll('.jeju-region-pill').forEach(function (p) {
-        p.classList.toggle('jeju-pill-active', p === pill);
-        p.setAttribute('aria-pressed', p === pill ? 'true' : 'false');
-      });
-      applyFilter();
-    });
-  }
+  clearBtn.addEventListener('click', function () {
+    regionSel.value = '';
+    keywordIn.value = '';
+    applyFilter();
+    keywordIn.focus();
+  });
 
   function loadDataset() {
     regionSel.hidden = true;
-    jejuFilterEl?.querySelectorAll('button').forEach(button => { button.disabled = true; });
     loadingEl.hidden = false;
     promptEl.hidden = true;
     errorEl.hidden = true;
@@ -238,7 +228,6 @@ function tokenMatch(query, regionName, haystack) {
         dataset.agencies = Array.isArray(json && json.agencies) ? json.agencies : [];
         populateRegions(dataset.regions);
         regionSel.hidden = false;
-        jejuFilterEl?.querySelectorAll('button').forEach(button => { button.disabled = false; });
         window.updateAgentFinderLanguage();
         applyFilter();
       })
@@ -407,6 +396,7 @@ function tokenMatch(query, regionName, haystack) {
     clearBtn.addEventListener('click', function () {
       keywordIn.value = '';
       setActiveChip('');
+      keywordIn.focus();
     });
   }
   listEl.addEventListener('click', function (ev) {
