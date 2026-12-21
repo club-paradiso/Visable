@@ -1,0 +1,493 @@
+{
+  "clips_per_run": 36,
+  "code_match": "one exact canonical hyphenated identifier",
+  "date_kst": "2026-12-21",
+  "dependencies": {
+    "av": "16.1.0",
+    "ctranslate2": "4.9.4",
+    "faster-whisper": "1.2.1",
+    "onnxruntime": "1.32.0"
+  },
+  "language": "selected",
+  "mode": "offline_cpu_int8",
+  "notes": [
+    "First run times local ASR. Repeat times include replay of decoded segments through both turn gates.",
+    "Each repeat before_* row uses Voice d16fe210. after_* rows use the missing-code veto.",
+    "passed_to_guard counts entries to a dummy guard. No confirmation is simulated, no answer model runs and no speech is released.",
+    "No real caller samples or independent verification. No model selection."
+  ],
+  "runs": {
+    "base": {
+      "first": {
+        "en/alaw/15": {
+          "asr_ms": 3347,
+          "cer": 0.5823,
+          "characters": 79,
+          "edits": 46,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/alaw/None": {
+          "asr_ms": 2073,
+          "cer": 0.3544,
+          "characters": 79,
+          "edits": 28,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/15": {
+          "asr_ms": 3226,
+          "cer": 0.5823,
+          "characters": 79,
+          "edits": 46,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/None": {
+          "asr_ms": 2156,
+          "cer": 0.3924,
+          "characters": 79,
+          "edits": 31,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/15": {
+          "asr_ms": 14274,
+          "cer": 0.9,
+          "characters": 40,
+          "edits": 36,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/None": {
+          "asr_ms": 18372,
+          "cer": 1.2,
+          "characters": 40,
+          "edits": 48,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/15": {
+          "asr_ms": 8799,
+          "cer": 0.925,
+          "characters": 40,
+          "edits": 37,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/None": {
+          "asr_ms": 11646,
+          "cer": 0.8,
+          "characters": 40,
+          "edits": 32,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/15": {
+          "asr_ms": 6203,
+          "cer": 1.5323,
+          "characters": 62,
+          "edits": 95,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/None": {
+          "asr_ms": 8228,
+          "cer": 0.4839,
+          "characters": 62,
+          "edits": 30,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/15": {
+          "asr_ms": 8107,
+          "cer": 0.8548,
+          "characters": 62,
+          "edits": 53,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/None": {
+          "asr_ms": 6484,
+          "cer": 0.5161,
+          "characters": 62,
+          "edits": 32,
+          "exact_codes": 0,
+          "samples": 3
+        }
+      },
+      "model": "Systran/faster-whisper-base",
+      "model_sha256": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+      "repeat": {
+        "en/alaw/15": {
+          "asr_ms": 3240,
+          "cer": 0.5949,
+          "characters": 79,
+          "edits": 47,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/alaw/None": {
+          "asr_ms": 1816,
+          "cer": 0.3544,
+          "characters": 79,
+          "edits": 28,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/15": {
+          "asr_ms": 3703,
+          "cer": 0.5823,
+          "characters": 79,
+          "edits": 46,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/None": {
+          "asr_ms": 2088,
+          "cer": 0.3924,
+          "characters": 79,
+          "edits": 31,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/15": {
+          "asr_ms": 15365,
+          "cer": 0.9,
+          "characters": 40,
+          "edits": 36,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/None": {
+          "asr_ms": 11653,
+          "cer": 0.9,
+          "characters": 40,
+          "edits": 36,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/15": {
+          "asr_ms": 6819,
+          "cer": 0.925,
+          "characters": 40,
+          "edits": 37,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/None": {
+          "asr_ms": 18575,
+          "cer": 0.85,
+          "characters": 40,
+          "edits": 34,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/15": {
+          "asr_ms": 6603,
+          "cer": 0.8065,
+          "characters": 62,
+          "edits": 50,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/None": {
+          "asr_ms": 6323,
+          "cer": 0.5484,
+          "characters": 62,
+          "edits": 34,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/15": {
+          "asr_ms": 8462,
+          "cer": 0.8065,
+          "characters": 62,
+          "edits": 50,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/None": {
+          "asr_ms": 6409,
+          "cer": 0.5161,
+          "characters": 62,
+          "edits": 32,
+          "exact_codes": 0,
+          "samples": 3
+        }
+      },
+      "repeat_first_turn_probe": {
+        "after_en": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "after_ko": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "after_vi": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "before_en": {
+          "errors": 0,
+          "passed_to_guard": 5,
+          "proof": 0,
+          "released": 0
+        },
+        "before_ko": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "before_vi": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        }
+      },
+      "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
+    },
+    "tiny": {
+      "first": {
+        "en/alaw/15": {
+          "asr_ms": 896,
+          "cer": 0.5316,
+          "characters": 79,
+          "edits": 42,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/alaw/None": {
+          "asr_ms": 797,
+          "cer": 0.3544,
+          "characters": 79,
+          "edits": 28,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/15": {
+          "asr_ms": 817,
+          "cer": 0.4557,
+          "characters": 79,
+          "edits": 36,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/None": {
+          "asr_ms": 899,
+          "cer": 0.3671,
+          "characters": 79,
+          "edits": 29,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/15": {
+          "asr_ms": 9514,
+          "cer": 1.35,
+          "characters": 40,
+          "edits": 54,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/None": {
+          "asr_ms": 6549,
+          "cer": 1.1,
+          "characters": 40,
+          "edits": 44,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/15": {
+          "asr_ms": 9749,
+          "cer": 1.0,
+          "characters": 40,
+          "edits": 40,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/None": {
+          "asr_ms": 9514,
+          "cer": 0.975,
+          "characters": 40,
+          "edits": 39,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/15": {
+          "asr_ms": 8868,
+          "cer": 0.7419,
+          "characters": 62,
+          "edits": 46,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/None": {
+          "asr_ms": 2589,
+          "cer": 0.5968,
+          "characters": 62,
+          "edits": 37,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/15": {
+          "asr_ms": 9623,
+          "cer": 0.9677,
+          "characters": 62,
+          "edits": 60,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/None": {
+          "asr_ms": 3347,
+          "cer": 0.629,
+          "characters": 62,
+          "edits": 39,
+          "exact_codes": 0,
+          "samples": 3
+        }
+      },
+      "model": "Systran/faster-whisper-tiny",
+      "model_sha256": "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1",
+      "repeat": {
+        "en/alaw/15": {
+          "asr_ms": 880,
+          "cer": 0.5316,
+          "characters": 79,
+          "edits": 42,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/alaw/None": {
+          "asr_ms": 786,
+          "cer": 0.3544,
+          "characters": 79,
+          "edits": 28,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/15": {
+          "asr_ms": 1086,
+          "cer": 0.4557,
+          "characters": 79,
+          "edits": 36,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "en/mulaw/None": {
+          "asr_ms": 898,
+          "cer": 0.3671,
+          "characters": 79,
+          "edits": 29,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/15": {
+          "asr_ms": 9438,
+          "cer": 1.0,
+          "characters": 40,
+          "edits": 40,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/alaw/None": {
+          "asr_ms": 9755,
+          "cer": 0.95,
+          "characters": 40,
+          "edits": 38,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/15": {
+          "asr_ms": 10578,
+          "cer": 1.6,
+          "characters": 40,
+          "edits": 64,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "ko/mulaw/None": {
+          "asr_ms": 11503,
+          "cer": 1.0,
+          "characters": 40,
+          "edits": 40,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/15": {
+          "asr_ms": 10797,
+          "cer": 0.7419,
+          "characters": 62,
+          "edits": 46,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/alaw/None": {
+          "asr_ms": 3892,
+          "cer": 0.6129,
+          "characters": 62,
+          "edits": 38,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/15": {
+          "asr_ms": 7926,
+          "cer": 0.7419,
+          "characters": 62,
+          "edits": 46,
+          "exact_codes": 0,
+          "samples": 3
+        },
+        "vi/mulaw/None": {
+          "asr_ms": 3672,
+          "cer": 0.629,
+          "characters": 62,
+          "edits": 39,
+          "exact_codes": 0,
+          "samples": 3
+        }
+      },
+      "repeat_first_turn_probe": {
+        "after_en": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "after_ko": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "after_vi": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "before_en": {
+          "errors": 0,
+          "passed_to_guard": 7,
+          "proof": 0,
+          "released": 0
+        },
+        "before_ko": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        },
+        "before_vi": {
+          "errors": 0,
+          "proof": 0,
+          "released": 0
+        }
+      },
+      "revision": "d90ca5fe260221311c53c58e660288d3deb8d356"
+    }
+  },
+  "scope": "synthetic_development_only",
+  "synthetic_generator": "espeakng-loader 0.2.4",
+  "telephony": false,
+  "unique_sentences": 9
+}

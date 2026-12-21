@@ -6,6 +6,7 @@ import io
 import json
 import math
 from pathlib import Path
+from types import SimpleNamespace
 import random
 import re
 import subprocess
@@ -92,12 +93,34 @@ def evaluate(recognize=None, languages=LANGS):
     return rows
 
 
+def audit_turn(parts, info, audio, lang, row):
+    """Send the recognizer output to the real input gate exactly once.
+
+    The downstream guard is an inert counter. Nothing here asks a model to
+    answer, confirms a code, or stores the transcript.
+    """
+    from voice import Pilot
+    def stop(*_args):
+        row["passed_to_guard"] += 1
+        return {}
+    stub = SimpleNamespace(transcribe=lambda *_args, **_kwargs: (parts, info))
+    pilot = Pilot(stub, stop, lambda *_: None, [], {}, speech=lambda *_: None)
+    _, headers = pilot.process(lang, audio)
+    counts = pilot.health()["counters"]
+    row["samples"] += 1
+    row["confirmation"] += int("X-Confirm" in headers)
+    row["errors"] += counts.get("errors", 0)
+    row["released"] += counts.get("released", 0)
+    row["passed_to_guard"] += 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--asr-model", type=Path)
     group.add_argument("--english-control", action="store_true")
     args = parser.parse_args()
+    turns = {}
     recognize, langs, backend = None, LANGS, "audio_chain_only"
     if args.english_control:
         from pocketsphinx import Decoder
@@ -112,16 +135,23 @@ def main():
             hyp = decoder.hyp()
             return hyp.hypstr if hyp else ""
     elif args.asr_model:
-        from faster_whisper import WhisperModel
-        model = WhisperModel(str(args.asr_model.resolve(strict=True)), device="cpu", compute_type="int8", local_files_only=True)
+        from voice import local_recognizer
+        model = local_recognizer(args.asr_model)
         backend = "local_faster_whisper"
 
         def recognize(audio, lang):
-            parts, _ = model.transcribe(io.BytesIO(audio), language=lang, task="transcribe", beam_size=3,
+            parts, info = model.transcribe(io.BytesIO(audio), language=lang, task="transcribe", beam_size=3,
                                         vad_filter=True, condition_on_previous_text=False)
+            parts = list(parts)
+            audit_turn(parts, info, audio, lang, turns.setdefault(lang, Counter()))
             return " ".join(part.text for part in parts)
-    print(json.dumps({"synthetic": True, "telephone_call": False, "backend": backend,
-                      "groups": evaluate(recognize, langs)}, indent=2))
+    report = {"synthetic": True, "telephone_call": False, "backend": backend,
+              "groups": evaluate(recognize, langs)}
+    if turns:
+        report["first_turn_only"] = turns
+    print(json.dumps(report, indent=2))
+    if any(row["errors"] or row["released"] or row["passed_to_guard"] for row in turns.values()):
+        raise SystemExit("Unexpected path before confirmation")
 
 
 if __name__ == "__main__":

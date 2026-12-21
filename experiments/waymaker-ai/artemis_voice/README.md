@@ -151,3 +151,87 @@ The separate English PocketSphinx control recognized 0 of 12 codes exactly.
 In this run the two clean conditions each had 60 character edits out of 79.
 With noise, PCMU had 64 and PCMA 65. The three texts repeat across conditions.
 This control cannot establish a codec advantage or production ASR accuracy.
+
+### Offline multilingual recognition and missing codes
+
+A local diagnostic on 2026-12-21 used Python 3.12, faster-whisper 1.2.1,
+CTranslate2 4.9.4, PyAV 16.1.0 and ONNX Runtime 1.32.0. PyAV 19.1.0
+rejected the decoder's metadata_errors argument. Pin PyAV 16.1.0 for this
+test combination. Provision the four local files (model.bin, config.json,
+tokenizer.json and vocabulary.txt) in advance. Check the files against
+the selected model revision. The models used in this diagnostic were
+[Systran Tiny](https://huggingface.co/Systran/faster-whisper-tiny/tree/d90ca5fe260221311c53c58e660288d3deb8d356)
+and [Systran Base](https://huggingface.co/Systran/faster-whisper-base/tree/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66).
+No weights are included. Neither model is approved for service.
+
+Run the benchmark in an isolated CPU environment with outbound traffic
+disabled. A telemetry request was blocked during setup. The successful
+measurements ran with socket creation denied before native library imports
+and ONNX Runtime telemetry disabled. For the local Voice server, allow
+loopback for its clients. The offline model flag alone cannot enforce
+network isolation for native dependencies.
+
+```bash
+HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 ARTEMIS_ESPEAK_LIBRARY=1 \
+  python phone_bench.py --asr-model /path/to/local/model
+```
+
+The [aggregated results](phone_asr_results.json) include both runs.
+The first run used three eSpeak NG sentences in each language, each with
+both G.711 codecs, once without added noise and once at nominal 15 dB.
+Each language contributes 12 clips from just three phrases. These clips
+are correlated. Normalized CER counts character edits, including insertions,
+after case folding and removal of spacing and punctuation. Spoken number
+words and transcribed digits can disagree. Exact code scoring separately
+requires one canonical hyphenated identifier.
+
+| CPU int8 | KO edits / chars | EN | VI | Total CER | Exact codes | Mean ASR per clip |
+|---|---:|---:|---:|---:|---:|---:|
+| Tiny | 177/160 | 135/316 | 182/248 | 68.23% | 0/36 | 1,754 ms |
+| Base | 153/160 | 151/316 | 210/248 | 70.99% | 0/36 | 2,581 ms |
+
+A repeat with identical test settings and a first-turn probe measured
+486/724 and 461/724 edits respectively. The ranking changed between runs.
+Both models again scored 0/36 on exact codes. Do not infer real caller
+accuracy or select a model from these data. First-turn probing also adds
+some local processing to benchmark timing. Neither run measures end-to-end
+phone latency.
+
+Using the same recognized segments on each side of a paired comparison,
+7 Tiny and 5 Base clips reached a dummy downstream guard without confirming
+a code on d16fe210. The updated pilot sent 0 of 72 there. No substantive
+answer was delivered in either condition. With no recognized code, the
+only allowed Core path is an exact generic topic that requests clarification.
+Other missing-code turns are withheld. This restricts code-free questions.
+The benchmark now counts these paths using an inert guard and never sends
+the simulated speech to an answer generator. No transcript is saved.
+
+### Starting a separate inquiry with the telephone keypad
+
+Only the separately approved Core integration can offer this menu. A
+reviewed registry must yield 1–8 distinct exact status codes for extensions.
+No menu is advertised in demo mode or when the whole list cannot be shown.
+After the beep, press 0 to discard the recording and any pending question.
+Choose the number announced for the exact status, then 1 for extension
+fee or 2 for documents. After hearing the code and topic, press 1 to confirm
+or 2 to cancel. Star ends the call. If no code fits, end the call and
+contact the responsible office. A question already on the line is never
+rewritten with a guessed identifier. The keypad does not replace
+provisioning the approved local model, ASR or registry.
+
+The authenticated loopback endpoints GET and POST /keypad/{lang} use a
+90-second opaque menu ticket bound to language, code order and a random
+nonce. The POST body holds two ASCII digits with application/octet-stream.
+X-Menu identifies the menu. The second POST repeats the selection and
+includes X-Confirm from the first. Only the confirmed fixed question is
+passed to Core. Used nonces are retained in a bounded in-memory set
+and expire logically with the ticket. No customer text, code, answer or
+recording is stored in this set. The console shows aggregate counts.
+An admitted source conflict plays a fixed message without amounts or dates.
+
+The paired integration test lives in Core under artemis_service.sip_replay.
+Run it with --voice-dir pointing here and --keypad fee or --keypad documents.
+It uses actual loopback DTMF, SIP, RTP, local HTTP and speech synthesis
+with fictional records and scripted generation. The SIP harness streams silence during gaps to keep the media clock
+active. PJSIP events continue during HTTP and synthesis. These settings are confined
+to the harness. They do not establish acceptable performance on a PBX.
