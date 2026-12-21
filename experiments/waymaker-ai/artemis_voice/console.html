@@ -68,7 +68,7 @@ async function health(k){
   secret=k; $('token').value=''; $('controls').hidden=false; $('refresh').disabled=false;
   $('mode').textContent=(data.mode==='demo'?'데모 · 실제 답변 없음':'검토용 시험')+(data.busy?' · 처리 중':' · 대기');
   $('stats').replaceChildren();
-  for(const [key,label] of Object.entries({requests:'요청',confirmations:'코드 확인',released:'응답',withhold:'보류',repeat:'재질문',errors:'오류',busy:'혼잡',late:'시간 초과',topic_extension:'연장',topic_change:'변경'})){
+  for(const [key,label] of Object.entries({requests:'요청',confirmations:'코드 확인',manual_reference:'문서명 구분',ambiguous:'자격 불명확',uncertain_identifier:'코드 인식 불확실',released:'응답',withhold:'보류',repeat:'재질문',errors:'오류',busy:'혼잡',late:'시간 초과',topic_extension:'연장',topic_change:'변경'})){
     const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
     dt.textContent=label;dd.textContent=data.counters[key]||0;div.append(dt,dd);$('stats').append(div);
   }

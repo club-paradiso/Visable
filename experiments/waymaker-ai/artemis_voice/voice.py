@@ -28,6 +28,7 @@ MESSAGES = {
         "greeting": "안녕하세요. 비저블의 독립적인 AI 시험 안내 서비스입니다. 정부 기관이 아닙니다. 일반 정보만 안내합니다. 여권번호나 등록번호, 이름은 말씀하지 마세요. 질문 전체를 말씀해 주세요. 별표를 누르면 종료됩니다.",
         "wait": "확인하고 있습니다.",
         "repeat": "잘 듣지 못했습니다. 개인정보 없이 질문 전체를 다시 말씀해 주세요.",
+        "ambiguous": "체류자격을 하나로 확인하기 어렵습니다. 현재 본인의 체류자격과 질문을 다시 말씀해 주세요. 여러 자격의 비교는 담당 기관에 문의해 주세요.",
         "withhold": "확인된 답변을 제공하기 어렵습니다. 담당 기관에 직접 문의해 주세요.",
         "demo": "현재는 시험 통화 모드로, 실제 출입국 답변을 제공하지 않습니다.",
         "clarify": "앞의 질문과 추가 정보를 함께 말씀해 주세요.",
@@ -38,6 +39,7 @@ MESSAGES = {
         "greeting": "Welcome to Visable, an independent AI pilot, not a government office. We provide general information only. Do not share names, passport numbers or registration numbers. Please ask your complete question. Press star to end.",
         "wait": "I am checking.",
         "repeat": "I did not hear that clearly. Please repeat the whole question without personal information.",
+        "ambiguous": "I could not confirm a single status. Please repeat your own current status and question. Contact the responsible office for a comparison.",
         "withhold": "I cannot provide a verified answer. Please contact the responsible office.",
         "demo": "This is a test call only, not a live immigration consultation.",
         "clarify": "Please repeat your original question together with the additional information.",
@@ -48,6 +50,7 @@ MESSAGES = {
         "greeting": "Xin chào. Đây là dịch vụ AI thử nghiệm độc lập của Visable, không phải cơ quan nhà nước. Chỉ cung cấp thông tin chung. Không cung cấp tên hoặc số hộ chiếu hay số đăng ký. Vui lòng nói đầy đủ câu hỏi. Bấm phím sao để kết thúc.",
         "wait": "Tôi đang kiểm tra.",
         "repeat": "Tôi chưa nghe rõ. Vui lòng nói lại đầy đủ câu hỏi, không nêu thông tin cá nhân.",
+        "ambiguous": "Tôi chưa xác định được một tư cách lưu trú cụ thể. Xin nhắc lại tư cách hiện tại của bạn và câu hỏi. Nếu cần so sánh, hãy liên hệ cơ quan có thẩm quyền.",
         "withhold": "Không thể cung cấp câu trả lời đã xác minh. Vui lòng liên hệ cơ quan phụ trách.",
         "demo": "Đây chỉ là cuộc gọi thử nghiệm, không phải tư vấn xuất nhập cảnh thực tế.",
         "clarify": "Vui lòng nói lại câu hỏi ban đầu cùng thông tin bổ sung.",
@@ -107,6 +110,14 @@ def synth(lang, text):
     if not pcm or len(pcm) > 1_920_000:
         raise ValueError("invalid synthesized speech")
     return wav_bytes(pcm)
+
+def uncertain_identifier(text):
+    residual = STATUS.sub(" ", unicodedata.normalize("NFKC", text).upper())
+    residual = re.sub(r"\bA (?=\d{1,3}(?:[.,]\d{3})+\s*(?:KRW|WON)\b)", "", residual)
+    return bool(UNCERTAIN_CODE.search(residual) or re.search(
+        r"(?<!\w)(?:[A-H]\s*[-–—−]\s*\d|[DEF]\s+(?:two|four|seven|hai|bốn|bảy)\b)",
+        residual, re.I))
+
 
 def private_number(text):
     # Narrow, conservative heuristic, not a complete PII detector. No text is persisted.
@@ -203,9 +214,9 @@ class Pilot:
                 frames.append(b"\x00" * 4000)
         return wav_bytes(b"".join(frames))
 
-    def _proof(self, lang, text, blob, stamp, continuation):
+    def _proof(self, lang, text, blob, stamp, continuation, codes):
         # Bind readback to this audio, language, exact ASR text and topic. No transcript store.
-        body = json.dumps([lang, text, stamp, continuation], ensure_ascii=False).encode() + blob
+        body = json.dumps([lang, text, stamp, continuation, sorted(codes)], ensure_ascii=False).encode() + blob
         return stamp + "." + hmac.digest(self.key, body, "sha256").hex()
 
     def turn(self, lang, blob):
@@ -238,26 +249,43 @@ class Pilot:
             if not text or len(text) > 500 or private_number(text):
                 return message("repeat")
             codes = set(STATUS.findall(text.upper()))
+            # A recognized code does not make a second garbled code safe.
+            if uncertain_identifier(text):
+                self.count("uncertain_identifier")
+                return message("withhold")
+            resolve = getattr(self.core, "resolve_codes", None)
+            if resolve and codes:
+                resolved = resolve(text, lang)
+                # Never invent a code, skip readback or choose between two subtypes.
+                if not resolved or len(resolved) != 1 or not resolved <= codes:
+                    self.count("withhold")
+                    return message("ambiguous")
+                if resolved != codes:
+                    child = next(iter(resolved))
+                    if not re.fullmatch(r"[A-Z]-[0-9]{1,2}-[0-9]{1,2}", child) or codes != {
+                            child, child.rsplit("-", 1)[0]}:
+                        return message("withhold")
+                    self.count("manual_reference")
+                codes = resolved
             if re.search(r"연장|extend|extension|gia hạn", text, re.I):
                 self.count("topic_extension")
             elif re.search(r"자격.*변경|change.*status|chuyển đổi", text, re.I):
                 self.count("topic_change")
             else:
                 self.count("topic_other")
-            if (len(codes) > 1 or HIGH_RISK.search(text)
-                    or (not codes and UNCERTAIN_CODE.search(text))):
+            if len(codes) > 1 or HIGH_RISK.search(text):
                 return message("withhold")
             now = int(time.monotonic())
             if proof:
                 stamp = proof.split(".", 1)[0]
                 if (not codes or not stamp.isdigit() or not 0 <= now - int(stamp) < 90 or not proof.isascii()
-                        or not hmac.compare_digest(proof, self._proof(lang, text, blob, stamp, continuation))):
+                        or not hmac.compare_digest(proof, self._proof(lang, text, blob, stamp, continuation, codes))):
                     return message("repeat")
             elif codes:
                 code = next(iter(codes))
                 self.count("confirmations")
                 return (self.speech(lang, CONFIRM[lang].format(code=code.replace("-", " "))),
-                        {"X-Confirm": self._proof(lang, text, blob, str(now), continuation)})
+                        {"X-Confirm": self._proof(lang, text, blob, str(now), continuation, codes)})
             if self.core is not None:
                 result = self.core.ask(text, lang, continuation or None)
                 if result["route"] == "clarify":
@@ -279,7 +307,8 @@ class Pilot:
                 if answer == MESSAGES[lang]["withhold"]:
                     return message("withhold")
             # ASR can omit a code entirely. Never introduce or silently change it.
-            if not set(STATUS.findall(answer.upper())) <= codes:
+            if (uncertain_identifier(answer) or not set(
+                    STATUS.findall(unicodedata.normalize("NFKC", answer).upper())) <= codes):
                 self.count("identifier_veto")
                 return message("withhold")
             if private_number(answer) or len(answer) > MAX_ANSWER:
