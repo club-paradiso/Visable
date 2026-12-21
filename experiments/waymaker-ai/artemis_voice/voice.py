@@ -19,11 +19,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 import wave
 
+import keypad
+
 LANGS = ("ko", "en", "vi")  # grounding_guard v18 supports only these languages
 MAX_WAV = 512_000
 MAX_ANSWER = 900
 MESSAGES = {
     "ko": {
+        "conflict": "자료마다 안내가 달라 답변을 보류합니다. 담당 기관에 적용 기준을 확인해 주세요.",
+        "extension_menu": keypad.COPY["ko"][3],
         "menu": "한국어는 일 번을 눌러 주세요.",
         "greeting": "안녕하세요. 비저블의 독립적인 AI 시험 안내 서비스입니다. 정부 기관이 아닙니다. 일반 정보만 안내합니다. 여권번호나 등록번호, 이름은 말씀하지 마세요. 질문 전체를 말씀해 주세요. 별표를 누르면 종료됩니다.",
         "wait": "확인하고 있습니다.",
@@ -35,6 +39,8 @@ MESSAGES = {
         "goodbye": "이용해 주셔서 감사합니다."
     },
     "en": {
+        "conflict": "The sources disagree. Please ask the responsible office which rule applies.",
+        "extension_menu": keypad.COPY["en"][3],
         "menu": "For English, press two.",
         "greeting": "Welcome to Visable, an independent AI pilot, not a government office. We provide general information only. Do not share names, passport numbers or registration numbers. Please ask your complete question. Press star to end.",
         "wait": "I am checking.",
@@ -46,6 +52,8 @@ MESSAGES = {
         "goodbye": "Thank you for calling."
     },
     "vi": {
+        "conflict": "Các nguồn có thông tin khác nhau. Vui lòng hỏi cơ quan phụ trách quy định nào được áp dụng.",
+        "extension_menu": keypad.COPY["vi"][3],
         "menu": "Tiếng Việt, bấm phím ba.",
         "greeting": "Xin chào. Đây là dịch vụ AI thử nghiệm độc lập của Visable, không phải cơ quan nhà nước. Chỉ cung cấp thông tin chung. Không cung cấp tên hoặc số hộ chiếu hay số đăng ký. Vui lòng nói đầy đủ câu hỏi. Bấm phím sao để kết thúc.",
         "wait": "Tôi đang kiểm tra.",
@@ -182,6 +190,7 @@ class Pilot:
         self.busy = threading.Lock()
         self.lock = threading.Lock()
         self.metrics = Counter()
+        self.spent = {}
         self.cache = {}
         self.key = os.urandom(32)
         self.admission = threading.BoundedSemaphore(4)
@@ -202,6 +211,8 @@ class Pilot:
         with self.lock:
             if key in self.cache:
                 return self.cache[key]
+        if kind == "greeting" and keypad.available(self):
+            return self.speech(lang, text + " " + keypad.COPY[lang][0])
         audio = self.speech(lang, text)
         with self.lock:
             return self.cache.setdefault(key, audio)
@@ -221,6 +232,29 @@ class Pilot:
 
     def turn(self, lang, blob):
         return self.process(lang, blob)[0]
+
+    def fixed(self, lang, kind):
+        self.count(kind)
+        return self.prompt(lang, kind), {}
+
+    def conflict(self, lang):
+        self.count("withhold")
+        return self.fixed(lang, "conflict")
+
+    def deliver(self, lang, answer, codes, started, require_code=False):
+        # No new or silently changed status identifier, including after NFKC.
+        found = set(STATUS.findall(unicodedata.normalize("NFKC", answer).upper()))
+        if uncertain_identifier(answer) or not found <= codes or (require_code and found != codes):
+            self.count("identifier_veto")
+            return self.fixed(lang, "withhold")
+        if not answer.strip() or private_number(answer) or len(answer) > MAX_ANSWER:
+            return self.fixed(lang, "withhold")
+        audio = self.speech(lang, answer)
+        if time.monotonic() - started >= 50:
+            self.count("late")
+            return self.fixed(lang, "withhold")
+        self.count("released")
+        return audio, {}
 
     def process(self, lang, blob, proof="", continuation=""):
         validate_wav(blob)
@@ -286,10 +320,23 @@ class Pilot:
                 self.count("confirmations")
                 return (self.speech(lang, CONFIRM[lang].format(code=code.replace("-", " "))),
                         {"X-Confirm": self._proof(lang, text, blob, str(now), continuation, codes)})
+            if not codes:
+                # Whisper can drop the entire identifier. Only a generic topic
+                # may ask for more information without explicit code readback.
+                topic = getattr(self.core, "is_topic", None)
+                if not topic or not topic(text, lang) or continuation:
+                    self.count("identifier_veto")
+                    return message("withhold")
+                result = self.core.ask(text, lang)
+                if result["route"] != "clarify":
+                    return message("withhold")
+                return self.speech(lang, result["answer"]), {"X-Continue": result["continuation"]}
             if self.core is not None:
                 result = self.core.ask(text, lang, continuation or None)
                 if result["route"] == "clarify":
                     return self.speech(lang, result["answer"]), {"X-Continue": result["continuation"]}
+                if result["route"] == "source_conflict":
+                    return self.conflict(lang)
                 if result["route"] != "artemis":
                     return message("repeat" if result["status"] == "clarify" else "withhold")
                 answer = result["answer"]
@@ -306,25 +353,23 @@ class Pilot:
                 answer = release_text(result, lang)
                 if answer == MESSAGES[lang]["withhold"]:
                     return message("withhold")
-            # ASR can omit a code entirely. Never introduce or silently change it.
-            if (uncertain_identifier(answer) or not set(
-                    STATUS.findall(unicodedata.normalize("NFKC", answer).upper())) <= codes):
-                self.count("identifier_veto")
-                return message("withhold")
-            if private_number(answer) or len(answer) > MAX_ANSWER:
-                return message("withhold")
-            audio = self.speech(lang, answer)
-            if time.monotonic() - started >= 50:
-                self.count("late")
-                return message("withhold")
-            self.count("released")
-            return audio, {}
+            return self.deliver(lang, answer, codes, started)
         except Exception:
             self.count("errors")
             return message("withhold")
         finally:
             self.count("processing_ms", int(1000 * (time.monotonic() - started)))
             self.busy.release()
+
+
+def local_recognizer(path):
+    folder = Path(path).resolve(strict=True)
+    if not all((folder / name).is_file() for name in ("config.json", "model.bin", "tokenizer.json")):
+        raise ValueError("Incomplete local ASR model")
+    import onnxruntime
+    onnxruntime.disable_telemetry_events()
+    from faster_whisper import WhisperModel
+    return WhisperModel(str(folder), device="cpu", compute_type="int8", local_files_only=True)
 
 
 def real_pilot(args):
@@ -337,9 +382,8 @@ def real_pilot(args):
         parent = Path(__file__).resolve().parent.parent
         sys.path.insert(0, str(parent))
         from artemis_service.engine import reviewed
-        from faster_whisper import WhisperModel
         core = reviewed(Path(args.evidence), Path(args.registry))
-        asr = WhisperModel(str(Path(args.asr_model).resolve()), device="cpu", compute_type="int8", local_files_only=True)
+        asr = local_recognizer(args.asr_model)
         return Pilot(asr=asr, core=core, detect=args.detect_language)
     evidence = load_evidence(args.evidence)
     for path in (args.evidence, args.registry):
@@ -354,7 +398,6 @@ def real_pilot(args):
     from waymaker_ai.evidence_registry import load_real_world_registry, content_sha256
     from artemis_runner import CudaTransformersAdapter
     import grounding_guard
-    from faster_whisper import WhisperModel
     registry = load_real_world_registry(Path(args.registry))
     for e in evidence:
         rec = registry.get(e["id"])
@@ -366,7 +409,7 @@ def real_pilot(args):
         if not isinstance(rec["source_locator"], str) or not rec["source_locator"].strip():
             raise SystemExit("Verified registry record is missing its source locator.")
         e["title"] = rec["source_locator"]
-    asr = WhisperModel(str(Path(args.asr_model).resolve()), device="cpu", compute_type="int8", local_files_only=True)
+    asr = local_recognizer(args.asr_model)
     adapter = CudaTransformersAdapter(max_tokens=256, verify_weights=True,
                                      contract_version=grounding_guard.CONTRACT_VERSION)
     ready, _ = adapter.check_availability()
@@ -423,6 +466,13 @@ def handler(pilot, token, console=False):
                 return self.wfile.write(body)
             parts = self.path.split("/")
             try:
+                if len(parts) == 3 and parts[1] == "keypad" and parts[2] in LANGS:
+                    if not pilot.admission.acquire(blocking=False):
+                        return self.send_error(429)
+                    try:
+                        return self.send_audio(*keypad.menu(pilot, parts[2]))
+                    finally:
+                        pilot.admission.release()
                 if self.path == "/menu":
                     return self.send_audio(pilot.menu())
                 if len(parts) == 4 and parts[1] == "prompt" and parts[2] in LANGS and parts[3] in MESSAGES[parts[2]]:
@@ -434,11 +484,14 @@ def handler(pilot, token, console=False):
             if not self.authorized():
                 return self.send_error(401)
             parts = self.path.split("/")
-            if len(parts) != 3 or parts[1] != "turn" or parts[2] not in LANGS:
+            if len(parts) != 3 or parts[1] not in ("turn", "keypad") or parts[2] not in LANGS:
                 return self.send_error(404)
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if (not 44 < length <= MAX_WAV or self.headers.get("Content-Type") != "audio/wav"
+                manual = parts[1] == "keypad"
+                mime = "application/octet-stream" if manual else "audio/wav"
+                size_ok = length == 2 if manual else 44 < length <= MAX_WAV
+                if (not size_ok or self.headers.get("Content-Type") != mime
                         or self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length")) != 1):
                     return self.send_error(400)
                 blob = self.rfile.read(length)
@@ -451,6 +504,11 @@ def handler(pilot, token, console=False):
                 if not pilot.admission.acquire(blocking=False):
                     return self.send_error(429)
                 try:
+                    if manual:
+                        if follow or len(self.headers.get_all("X-Menu", [])) != 1:
+                            return self.send_error(400)
+                        pilot.count("requests")
+                        return self.send_audio(*keypad.select(pilot, parts[2], blob, self.headers["X-Menu"], proof))
                     audio, headers = pilot.process(parts[2], blob, proof, follow)
                     return self.send_audio(audio, headers)
                 finally:

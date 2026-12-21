@@ -26,21 +26,23 @@ def command(line):
         raise Hangup()
     return match[1]
 
-def fetch(path, target, body=None, *, proof='', continuation=''):
+def fetch(path, target, body=None, *, proof='', continuation='', menu_token=''):
     token = os.environ["ARTEMIS_VOICE_TOKEN"]
     headers = {"Authorization": "Bearer " + token}
     if proof:
         headers["X-Confirm"] = proof
     if continuation:
         headers["X-Continue"] = continuation
+    if menu_token:
+        headers["X-Menu"] = menu_token
     if body is not None:
-        headers["Content-Type"] = "audio/wav"
+        headers["Content-Type"] = "application/octet-stream" if menu_token else "audio/wav"
     with urlopen(Request(SERVER + path, data=body, headers=headers), timeout=60) as response:
         if response.headers.get_content_type() != "audio/wav":
             raise ValueError("unexpected voice response")
         blob = response.read(MAX_RESPONSE + 1)
         challenge = response.headers.get("X-Confirm", "")
-        follow = response.headers.get("X-Continue", "")
+        follow = response.headers.get("X-Menu" if path.startswith("/keypad/") else "X-Continue", "")
     if not 44 < len(blob) <= MAX_RESPONSE or blob[:4] != b"RIFF" or blob[8:12] != b"WAVE":
         raise ValueError("invalid voice response")
     target.write_bytes(blob)
@@ -64,6 +66,45 @@ def playback(path):
 def confirm(path):
     digit = command('STREAM FILE ' + base(path) + ' "*12"')
     return command("WAIT FOR DIGIT 6000") if digit == "0" else digit
+
+
+def choose(path, allowed):
+    digit = command('STREAM FILE ' + base(path) + ' "*' + allowed + '"')
+    if digit == "0":
+        digit = command("WAIT FOR DIGIT 8000")
+    if digit == "42":
+        raise Hangup()
+    return next((c for c in allowed if digit == str(ord(c))), None)
+
+
+def extension_menu(lang, prompt, root):
+    # Start over with a fixed question. No recorded speech or previous topic.
+    path = "/keypad/" + lang
+    _, ticket = fetch(path, prompt)
+    if not ticket:
+        return playback(prompt)
+    code = choose(prompt, "12345678")
+    if not code:
+        return stream(root / "repeat.wav")
+    fetch("/prompt/" + lang + "/extension_menu", prompt)
+    topic = choose(prompt, "12")
+    if not topic:
+        return stream(root / "repeat.wav")
+    selection = (code + topic).encode("ascii")
+    proof, _ = fetch(path, prompt, selection, menu_token=ticket)
+    if not proof:
+        return playback(prompt)
+    digit = confirm(prompt)
+    if digit == "42":
+        return digit
+    if digit != "49":
+        return stream(root / "repeat.wav")
+    if stream(root / "wait.wav") == "42":
+        return "42"
+    proof, _ = fetch(path, prompt, selection, menu_token=ticket, proof=proof)
+    if proof:
+        raise ValueError("Repeated challenge")
+    return playback(prompt)
 
 
 def run():
@@ -93,9 +134,21 @@ def run():
         for _ in range(8):
             recorded.unlink(missing_ok=True)
             # 15 seconds maximum, two seconds of silence, # submit and * end.
-            digit = command('RECORD FILE ' + base(recorded) + ' wav "*#" 15000 0 BEEP s=2')
+            digit = command('RECORD FILE ' + base(recorded) + ' wav "*#0" 15000 0 BEEP s=2')
             if digit == "42":
                 break
+            if digit == "48":
+                continuation = ""
+                recorded.unlink(missing_ok=True)
+                try:
+                    if extension_menu(lang, prompt, root) == "42":
+                        break
+                except (OSError, ValueError):
+                    if stream(root / "withhold.wav") == "42":
+                        break
+                finally:
+                    prompt.unlink(missing_ok=True)
+                continue
             if stream(root / "wait.wav") == "42":
                 break
             try:
