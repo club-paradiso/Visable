@@ -1,0 +1,26 @@
+{
+  "ko": {
+    "extension": "D-2 체류기간 연장에 필요한 서류는 무엇인가요?",
+    "change": "F-4 체류자격 변경에 대해 알고 싶어요.",
+    "documents": "E-7 신청 서류를 알려 주세요.",
+    "complex": "D-2에서 F-4로 변경할 수 있나요?",
+    "hold": "검증된 답변이 없어 안내를 보류합니다.",
+    "help": "언어를 고른 뒤 예문으로 시험하세요. 이름이나 여권번호를 입력하지 마세요."
+  },
+  "en": {
+    "extension": "Which documents do I need to extend my D-2 visa?",
+    "change": "I want to change my status to F-4.",
+    "documents": "Which documents do I need for E-7?",
+    "complex": "Can I change from D-2 to F-4?",
+    "hold": "No verified answer is available.",
+    "help": "Choose a language and use a sample. Omit names and passport numbers."
+  },
+  "vi": {
+    "extension": "Cần giấy tờ gì để gia hạn thị thực D-2?",
+    "change": "Tôi muốn chuyển đổi tư cách lưu trú sang F-4.",
+    "documents": "Cần giấy tờ gì cho E-7?",
+    "complex": "Tôi có thể chuyển từ D-2 sang F-4 không?",
+    "hold": "Chưa có câu trả lời được xác minh.",
+    "help": "Chọn ngôn ngữ và dùng câu mẫu. Không nhập tên hoặc số hộ chiếu."
+  }
+}
