@@ -1,12 +1,18 @@
 """Dependency-free checks of the pilot's safety and audio boundaries."""
 import io
+from http.server import ThreadingHTTPServer
+import threading
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from unittest.mock import patch
+import agi
 import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
 import wave
-from voice import LANGS, MESSAGES, Pilot, load_evidence, private_number, release_text, validate_wav, wav_bytes
+from voice import LANGS, MESSAGES, Pilot, load_evidence, private_number, release_text, validate_wav, wav_bytes, handler
 
 def audio():
     return wav_bytes(b"\0" * 16000)
@@ -74,6 +80,46 @@ class VoiceTests(unittest.TestCase):
         asr.text = "D-2 visa"
         self.assertEqual(p.turn("en", audio()), ("en", "Verified sample."))
         self.assertEqual(received, ["D-2 visa"])
+
+    def test_loopback_http_auth_and_turn(self):
+        token = "a" * 32
+        p = Pilot(speech=lambda _lang, _text: audio())
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler(p, token))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = "http://127.0.0.1:" + str(server.server_port)
+        def request(path, body=None, authorized=True):
+            headers = {"Authorization": "Bearer " + token} if authorized else {}
+            if body is not None:
+                headers["Content-Type"] = "audio/wav"
+            return urlopen(Request(url + path, data=body, headers=headers), timeout=3)
+        try:
+            with self.assertRaises(HTTPError) as error:
+                request("/menu", authorized=False)
+            self.assertEqual(error.exception.code, 401)
+            for lang in LANGS:
+                with request("/turn/" + lang, audio()) as response:
+                    self.assertEqual(response.headers.get_content_type(), "audio/wav")
+                    self.assertEqual(response.read(), audio())
+            with self.assertRaises(HTTPError) as error:
+                request("/turn/en", b"bad audio")
+            self.assertEqual(error.exception.code, 400)
+            with self.assertRaises(HTTPError) as error:
+                request("/turn/unknown", audio())
+            self.assertEqual(error.exception.code, 404)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
+    def test_agi_command_and_hangup(self):
+        with patch("sys.stdin", io.StringIO("200 result=42\n")), patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(agi.command('STREAM FILE prompt "*"'), "42")
+            self.assertEqual(out.getvalue(), 'STREAM FILE prompt "*"\n')
+        for result in ("200 result=-1\n", "", "510 Invalid or unknown command\n"):
+            with patch("sys.stdin", io.StringIO(result)), patch("sys.stdout", io.StringIO()):
+                with self.assertRaises(agi.Hangup):
+                    agi.command("RECORD FILE test wav # 15000")
 
     def test_bundle_rejects_review_fields_and_duplicate_ids(self):
         with tempfile.TemporaryDirectory() as root:
