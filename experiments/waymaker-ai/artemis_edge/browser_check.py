@@ -1,4 +1,4 @@
-"""Optional, local only. Give PYTHONPATH the waymaker-ai root of PR 838."""
+"""Optional, local only. Give PYTHONPATH the experiments/waymaker-ai root that holds artemis_service."""
 import os
 import secrets
 import sys

@@ -7,15 +7,12 @@ SIM, 공중전화번호, 유료 개발자 가입이 필요 없다. 기기의 iOS
 컴퓨터에 Python 3.11 이상, FFmpeg, eSpeak NG를 준비한다. Mac에 이미 Homebrew가 있다면 `brew install ffmpeg espeak-ng`로 준비할 수 있다. eSpeak NG 실행 파일 대신 별도 가상환경에 `python3 -m pip install espeakng-loader==0.2.4`를 설치하고 `export ARTEMIS_ESPEAK_LIBRARY=1`을 설정해도 된다. 저장소를 새 위치에 받아 기존 작업 트리를 그대로 둔다.
 
 ```sh
-git clone --depth 1 --branch research/artemis-edge-iphone12 https://github.com/club-paradiso/Visable.git visable-edge
-cd visable-edge
-git fetch --depth 1 origin research/artemis-core-replay-service
-git worktree add --detach ../visable-core FETCH_HEAD
-cd experiments/waymaker-ai/artemis_edge
-python3 lab.py --core-root ../../../../visable-core/experiments/waymaker-ai
+git clone --depth 1 https://github.com/club-paradiso/Visable.git visable-edge
+cd visable-edge/experiments/waymaker-ai/artemis_edge
+python3 lab.py --core-root ..
 ```
 
-1. 개인 터미널에 표시된 주소를 **같은 컴퓨터**에서 연다. Local은 키가 필요 없다. Hybrid와 Server에서는 화면의 연구 단말 키에 그 터미널의 임시 실험 세션 키를 넣는다. 프로세스 종료 시 무효화되며 요청마다 소진되는 키는 아니다. 명령 기록이나 스크린샷에 남기지 않는다. Core 작업 트리가 없으면 `python3 lab.py`로 Local과 Voice 데모만 쓸 수 있다.
+1. 개인 터미널에 표시된 주소를 **같은 컴퓨터**에서 연다. Local은 키가 필요 없다. Hybrid와 Server에서는 화면의 연구 단말 키에 그 터미널의 임시 실험 세션 키를 넣는다. 프로세스 종료 시 무효화되며 요청마다 소진되는 키는 아니다. 명령 기록이나 스크린샷에 남기지 않는다. `--core-root` 없이 `python3 lab.py`로 실행하면 Local과 Voice 데모만 쓸 수 있다.
 2. iPhone의 localhost는 컴퓨터가 아니다. 해당 호스트의 **사설 인터페이스에만** 전용 HTTPS 역방향 프록시를 열고 방화벽에서 iPhone만 허용한다. 기존에 신뢰한 개인 인증서가 있으면 아래 Caddy 예시의 이름·주소·인증서 경로를 실제 값으로 바꾼다. 기본 사이트와 포트를 공유하지 않는다. DNS 또는 mDNS로 호스트 이름을 확인한다. 접근 로그·본문 기록·라우터 포트 포워딩을 끈다.
 3. Safari에서 개인 HTTPS 주소를 열고 ‘홈 화면에 추가’를 선택한다. 설치된 앱을 한 번 온라인으로 열어 ‘오프라인 준비됨’을 확인한다. 비행기 모드에서 Wi-Fi까지 끈 뒤 재실행하고 도움말과 분류 검사를 실행한다. 다시 Wi-Fi를 연결하고 Hybrid 예문을 확인한다. Server는 녹음 시작, 예문 낭독, 끝내고 전송 순이다. 마이크 권한은 이때만 필요하다. 재생이 차단되면 오디오 컨트롤을 누른다.
 
@@ -50,7 +47,7 @@ protocol=udp
 bind=10.8.0.1:5060
 ```
 
-4. `lab.py`는 SIP용 서버를 열지 않는다. 별도 터미널에서 `cd ../artemis_voice` 후 `python3 voice.py --mode demo`를 실행한다. Asterisk 재시작 후 관리자 콘솔에서 `pjsip show endpoint artemis-local-test`, `dialplan show 7000@artemis-voice-inbound`를 확인한다. 웹과 함께 고정 포트를 쓰려면 동일 호스트에서 세 개의 서로 다른 토큰을 지정하고 데모 실행기 대신 `python3 bridge.py`와 [Core](https://github.com/club-paradiso/Visable/pull/838)의 `python3 -m artemis_service.server`를 별도 실행한다.
+4. `lab.py`는 SIP용 서버를 열지 않는다. 별도 터미널에서 `cd ../artemis_voice` 후 `python3 voice.py --mode demo`를 실행한다. Asterisk 재시작 후 관리자 콘솔에서 `pjsip show endpoint artemis-local-test`, `dialplan show 7000@artemis-voice-inbound`를 확인한다. 웹과 함께 고정 포트를 쓰려면 동일 호스트에서 세 개의 서로 다른 토큰을 지정하고 데모 실행기 대신 `python3 bridge.py`와 상위 `experiments/waymaker-ai`에서 Core의 `python3 -m artemis_service.server`를 별도 실행한다.
 5. iPhone에 무료 [Linphone](https://apps.apple.com/kr/app/linphone/id360065638)을 설치한다. 확인한 한국 스토어 최소 버전은 iOS 15다. 타사 SIP 계정 추가에서 사용자와 인증 ID를 `artemis-local-test`, 도메인과 프록시를 개인 PBX 주소, 비밀번호를 SIP 전용 값으로 설정한다. 전송 방식은 서버와 맞춘다. 외부 STUN·TURN·푸시·연락처 동기화를 사용하지 않는다. PCMU/PCMA 및 RTP 이벤트 DTMF(RFC 4733)를 선택한다. 마이크와 로컬 네트워크 접근을 허용하고 앱을 전면에 유지한다.
 6. `pjsip show contacts`에서 등록을 확인한 뒤 `sip:7000@10.8.0.1`의 주소를 실제 사설 IP로 바꿔 건다. 1 한국어, 2 영어, 3 베트남어. 예문만 말하고 #으로 제출한다. 답변 중 #은 건너뛰기, 9는 재생, *는 종료다. 검토 모드에서 자격 코드 확인이 나오면 1은 확인, 2는 폐기다. 데모는 실제 인식이나 자격 판정을 하지 않는다.
 7. 3개 언어 × 2개 코덱을 각 3회 시험한다. 연결 후 한 번은 Wi-Fi를 끊고 복귀해 재등록·재발신한다. 실패한 시도도 분모에 넣는다. 종료 후 단말 계정을 삭제하고 개인 테스트 리스너와 임시 키를 폐기한다. 웹에서 WebRTC 전화로 확장하려면 별도 인증 WSS와 DTLS-SRTP를 갖춘 [Asterisk WebRTC 구성](https://docs.asterisk.org/Configuration/WebRTC/Configuring-Asterisk-for-WebRTC-Clients/)이 필요하다. 현재 WAV 경로와 호환된다고 가정하지 않는다.

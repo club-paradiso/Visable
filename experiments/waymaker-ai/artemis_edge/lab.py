@@ -38,7 +38,7 @@ def demo(core_root=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--core-root", type=Path, help="Trusted #838 experiments/waymaker-ai directory")
+    parser.add_argument("--core-root", type=Path, help="Trusted experiments/waymaker-ai directory that holds artemis_service")
     args = parser.parse_args()
     if not sys.stdout.isatty():
         raise SystemExit("Run in a private interactive terminal. Do not log the session.")

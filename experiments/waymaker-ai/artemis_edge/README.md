@@ -6,7 +6,7 @@
 
 ## 구성과 선택
 
-- **Core** [#838](https://github.com/club-paradiso/Visable/pull/838)의 `artemis_service`가 근거, 공개 여부와 언어를 결정한다. Gemma 4 E4B, 학습 승인, 기존 평가셋과 게이트는 그대로다. 미승인 어댑터를 사용하지 않는다. 검토된 근거와 승인 없는 기본 모드에서는 실질 답변을 기대하지 않는다.
+- **Core** main의 `artemis_service`([#841](https://github.com/club-paradiso/Visable/pull/841))가 근거, 공개 여부와 언어를 결정한다. Gemma 4 E4B, 학습 승인, 기존 평가셋과 게이트는 그대로다. 미승인 어댑터를 사용하지 않는다. 검토된 근거와 승인 없는 기본 모드에서는 실질 답변을 기대하지 않는다.
 - **Voice** [#839](https://github.com/club-paradiso/Visable/pull/839)의 기존 AGI와 Voice 서버가 SIP, 음성인식, 자격 코드 확인과 TTS를 맡는다. 실제 모델 경로는 기존 승인과 로컬 자원이 모두 있어야 한다. 데모는 고정 문장만 들려준다.
 - **Edge**는 독립 실행하는 로컬 웹 앱과 선택형 iOS 측정 코드다. `bridge.py`는 전용 루프백 포트만 연다. 웹 자산과 데이터는 Visable 운영 빌드에 등록하지 않는다. iPhone에서 SIP는 Linphone으로 연결한다. 브라우저 녹음은 한 차례씩 WAV를 주고받는다. SIP 등록, WebRTC 미디어 서버, 상시 백그라운드 실행은 구현 범위 밖이다.
 
