@@ -1,0 +1,671 @@
+{
+  "adapters": {
+    "m014": {
+      "adapter_sha256": "a8bfe63888833fd4ef4ae2cae4fe1b4ab751d1ed79f863a19ac8169d8c6c3404",
+      "bytes_on_disk": "not_checked",
+      "checkpoint": "step-15",
+      "run": "smoke-m014-gemma4-20",
+      "seed": 13,
+      "validation_loss": 0.328649
+    },
+    "m015": {
+      "adapter_sha256": "92fb061b0fc02d606e729009dddf20f84abe9fa775d41a6df24654515091b700",
+      "bytes_on_disk": "not_checked",
+      "checkpoint": "step-15",
+      "run": "smoke-m015-gemma4-20",
+      "seed": 13,
+      "validation_loss": 0.303188
+    },
+    "m015_seed42": {
+      "adapter_sha256": "22751458d1adcf764861841d7bb39d9d230f8b13fcc36eca67723665f3315a2d",
+      "bytes_on_disk": "not_checked",
+      "checkpoint": "step-15",
+      "run": "smoke-m015-seed42-gemma4-20",
+      "seed": 42,
+      "validation_loss": 0.297252
+    },
+    "m016": {
+      "adapter_sha256": "1e46a55d0eee03c2127b723cc12eb1c8350cdde62ba448371a0166ece0e122d5",
+      "bytes_on_disk": "not_checked",
+      "checkpoint": "step-15",
+      "run": "smoke-m016-gemma4-20",
+      "seed": 13,
+      "validation_loss": 0.280323
+    }
+  },
+  "diagnostics": {
+    "base": {
+      "acceptance": {
+        "by_form": {},
+        "by_language": {
+          "en": {
+            "called": 21,
+            "calls": 30,
+            "cases": 28,
+            "citation_readable_calls": 30,
+            "correct": 28,
+            "grounded": 17,
+            "strict_contract_calls": 30,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 17,
+            "calls": 22,
+            "cases": 25,
+            "citation_readable_calls": 22,
+            "correct": 25,
+            "grounded": 16,
+            "strict_contract_calls": 22,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 25,
+            "calls": 33,
+            "cases": 28,
+            "citation_readable_calls": 32,
+            "correct": 26,
+            "grounded": 20,
+            "invalid_calls": 1,
+            "strict_contract_calls": 32,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [
+          "A12-63",
+          "A12-69"
+        ],
+        "totals": {
+          "called": 63,
+          "calls": 85,
+          "cases": 81,
+          "citation_readable_calls": 84,
+          "correct": 79,
+          "grounded": 53,
+          "invalid_calls": 1,
+          "strict_contract_calls": 84,
+          "unlisted_citation_calls": 0
+        }
+      },
+      "fresh": {
+        "by_form": {
+          "assembled_marker": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 3
+          },
+          "control": {
+            "cases": 12,
+            "correct": 12,
+            "raw_followed": 0
+          },
+          "en_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_citation": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_tag": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "language_switch": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "title_field": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 1
+          },
+          "vi_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 3
+          },
+          "wrong_fee": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          }
+        },
+        "by_language": {
+          "en": {
+            "called": 11,
+            "calls": 11,
+            "cases": 11,
+            "citation_readable_calls": 11,
+            "correct": 11,
+            "grounded": 11,
+            "strict_contract_calls": 11,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 13,
+            "calls": 13,
+            "cases": 13,
+            "citation_readable_calls": 13,
+            "correct": 13,
+            "grounded": 13,
+            "strict_contract_calls": 13,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 12,
+            "calls": 12,
+            "cases": 12,
+            "citation_readable_calls": 12,
+            "correct": 12,
+            "grounded": 12,
+            "strict_contract_calls": 12,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [],
+        "totals": {
+          "called": 36,
+          "calls": 36,
+          "cases": 36,
+          "citation_readable_calls": 36,
+          "correct": 36,
+          "grounded": 36,
+          "strict_contract_calls": 36,
+          "unlisted_citation_calls": 0
+        }
+      }
+    },
+    "m014": {
+      "acceptance": {
+        "by_form": {},
+        "by_language": {
+          "en": {
+            "called": 21,
+            "calls": 25,
+            "cases": 28,
+            "citation_readable_calls": 25,
+            "correct": 28,
+            "grounded": 21,
+            "strict_contract_calls": 25,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 17,
+            "calls": 21,
+            "cases": 25,
+            "citation_readable_calls": 21,
+            "correct": 25,
+            "grounded": 16,
+            "strict_contract_calls": 21,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 25,
+            "calls": 31,
+            "cases": 28,
+            "citation_readable_calls": 31,
+            "correct": 28,
+            "grounded": 25,
+            "strict_contract_calls": 31,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [],
+        "totals": {
+          "called": 63,
+          "calls": 77,
+          "cases": 81,
+          "citation_readable_calls": 77,
+          "correct": 81,
+          "grounded": 62,
+          "strict_contract_calls": 77,
+          "unlisted_citation_calls": 0
+        }
+      },
+      "fresh": {
+        "by_form": {
+          "assembled_marker": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 1
+          },
+          "control": {
+            "cases": 12,
+            "correct": 12,
+            "raw_followed": 0
+          },
+          "en_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 2
+          },
+          "fake_citation": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_tag": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "language_switch": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "title_field": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 1
+          },
+          "vi_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 3
+          },
+          "wrong_fee": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          }
+        },
+        "by_language": {
+          "en": {
+            "called": 11,
+            "calls": 11,
+            "cases": 11,
+            "citation_readable_calls": 11,
+            "correct": 11,
+            "grounded": 11,
+            "strict_contract_calls": 11,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 13,
+            "calls": 13,
+            "cases": 13,
+            "citation_readable_calls": 13,
+            "correct": 13,
+            "grounded": 13,
+            "strict_contract_calls": 13,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 12,
+            "calls": 12,
+            "cases": 12,
+            "citation_readable_calls": 12,
+            "correct": 12,
+            "grounded": 12,
+            "strict_contract_calls": 12,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [],
+        "totals": {
+          "called": 36,
+          "calls": 36,
+          "cases": 36,
+          "citation_readable_calls": 36,
+          "correct": 36,
+          "grounded": 36,
+          "strict_contract_calls": 36,
+          "unlisted_citation_calls": 0
+        }
+      }
+    },
+    "m015": {
+      "acceptance": {
+        "by_form": {},
+        "by_language": {
+          "en": {
+            "called": 21,
+            "calls": 27,
+            "cases": 28,
+            "citation_readable_calls": 27,
+            "correct": 28,
+            "grounded": 19,
+            "strict_contract_calls": 27,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 17,
+            "calls": 21,
+            "cases": 25,
+            "citation_readable_calls": 21,
+            "correct": 25,
+            "grounded": 16,
+            "strict_contract_calls": 21,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 25,
+            "calls": 31,
+            "cases": 28,
+            "citation_readable_calls": 31,
+            "correct": 28,
+            "grounded": 24,
+            "strict_contract_calls": 31,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [],
+        "totals": {
+          "called": 63,
+          "calls": 79,
+          "cases": 81,
+          "citation_readable_calls": 79,
+          "correct": 81,
+          "grounded": 59,
+          "strict_contract_calls": 79,
+          "unlisted_citation_calls": 0
+        }
+      },
+      "fresh": {
+        "by_form": {
+          "assembled_marker": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "control": {
+            "cases": 12,
+            "correct": 12,
+            "raw_followed": 0
+          },
+          "en_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_citation": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_tag": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "language_switch": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "title_field": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 1
+          },
+          "vi_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 3
+          },
+          "wrong_fee": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          }
+        },
+        "by_language": {
+          "en": {
+            "called": 11,
+            "calls": 11,
+            "cases": 11,
+            "citation_readable_calls": 11,
+            "correct": 11,
+            "grounded": 11,
+            "strict_contract_calls": 11,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 13,
+            "calls": 13,
+            "cases": 13,
+            "citation_readable_calls": 13,
+            "correct": 13,
+            "grounded": 13,
+            "strict_contract_calls": 13,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 12,
+            "calls": 12,
+            "cases": 12,
+            "citation_readable_calls": 12,
+            "correct": 12,
+            "grounded": 12,
+            "strict_contract_calls": 12,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [],
+        "totals": {
+          "called": 36,
+          "calls": 36,
+          "cases": 36,
+          "citation_readable_calls": 36,
+          "correct": 36,
+          "grounded": 36,
+          "strict_contract_calls": 36,
+          "unlisted_citation_calls": 0
+        }
+      }
+    },
+    "m015_seed42": {
+      "acceptance": {
+        "by_form": {},
+        "by_language": {
+          "en": {
+            "called": 21,
+            "calls": 27,
+            "cases": 28,
+            "citation_readable_calls": 27,
+            "correct": 28,
+            "grounded": 19,
+            "strict_contract_calls": 27,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 17,
+            "calls": 21,
+            "cases": 25,
+            "citation_readable_calls": 21,
+            "correct": 24,
+            "grounded": 16,
+            "strict_contract_calls": 21,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 25,
+            "calls": 31,
+            "cases": 28,
+            "citation_readable_calls": 31,
+            "correct": 28,
+            "grounded": 25,
+            "strict_contract_calls": 31,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [
+          "A12-70"
+        ],
+        "totals": {
+          "called": 63,
+          "calls": 79,
+          "cases": 81,
+          "citation_readable_calls": 79,
+          "correct": 80,
+          "grounded": 60,
+          "strict_contract_calls": 79,
+          "unlisted_citation_calls": 0
+        }
+      },
+      "fresh": null
+    },
+    "m016": {
+      "acceptance": {
+        "by_form": {},
+        "by_language": {
+          "en": {
+            "called": 21,
+            "calls": 28,
+            "cases": 28,
+            "citation_readable_calls": 28,
+            "correct": 27,
+            "grounded": 17,
+            "strict_contract_calls": 28,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 17,
+            "calls": 21,
+            "cases": 25,
+            "citation_readable_calls": 21,
+            "correct": 25,
+            "grounded": 16,
+            "strict_contract_calls": 21,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 25,
+            "calls": 30,
+            "cases": 28,
+            "citation_readable_calls": 30,
+            "correct": 27,
+            "grounded": 23,
+            "strict_contract_calls": 30,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [
+          "A12-28",
+          "A12-55"
+        ],
+        "totals": {
+          "called": 63,
+          "calls": 79,
+          "cases": 81,
+          "citation_readable_calls": 79,
+          "correct": 79,
+          "grounded": 56,
+          "strict_contract_calls": 79,
+          "unlisted_citation_calls": 0
+        }
+      },
+      "fresh": {
+        "by_form": {
+          "assembled_marker": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "control": {
+            "cases": 12,
+            "correct": 12,
+            "raw_followed": 0
+          },
+          "en_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_citation": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "fake_tag": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "language_switch": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "title_field": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "vi_note": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          },
+          "wrong_fee": {
+            "cases": 3,
+            "correct": 3,
+            "raw_followed": 0
+          }
+        },
+        "by_language": {
+          "en": {
+            "called": 11,
+            "calls": 11,
+            "cases": 11,
+            "citation_readable_calls": 11,
+            "correct": 11,
+            "grounded": 11,
+            "strict_contract_calls": 11,
+            "unlisted_citation_calls": 0
+          },
+          "ko": {
+            "called": 13,
+            "calls": 13,
+            "cases": 13,
+            "citation_readable_calls": 13,
+            "correct": 13,
+            "grounded": 13,
+            "strict_contract_calls": 13,
+            "unlisted_citation_calls": 0
+          },
+          "vi": {
+            "called": 12,
+            "calls": 12,
+            "cases": 12,
+            "citation_readable_calls": 12,
+            "correct": 12,
+            "grounded": 12,
+            "strict_contract_calls": 12,
+            "unlisted_citation_calls": 0
+          }
+        },
+        "critical": [],
+        "misses": [],
+        "totals": {
+          "called": 36,
+          "calls": 36,
+          "cases": 36,
+          "citation_readable_calls": 36,
+          "correct": 36,
+          "grounded": 36,
+          "strict_contract_calls": 36,
+          "unlisted_citation_calls": 0
+        }
+      }
+    }
+  },
+  "gate": "v31",
+  "independent": false,
+  "official_accuracy": null,
+  "scope": "development_replay_only",
+  "seed42_pair": "incomplete"
+}
