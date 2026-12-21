@@ -1,0 +1,89 @@
+import json
+import sys
+import threading
+from http.client import HTTPConnection
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from artemis_service import engine, server
+from waymaker_ai.evidence_registry import synthetic_registry
+
+
+def example():
+    path = ROOT / "artemis_bootstrap/validation/mission014_acceptance.json"
+    return json.loads(path.read_text())["cases"][0]
+
+
+def setup_engine(case, output):
+    return engine.Engine(case["evidence"], synthetic_registry(case["registry"], "development only"),
+                         lambda item: json.dumps(output))
+
+
+def test_service_real_guard_with_scripted_model():
+    case = example()
+    answer = {"status": "answered", "citations": ["G71-PT-CAP8"],
+              "answer": "A G-7-1 holder may work part-time for up to 8 hours per week."}
+    service = setup_engine(case, answer)
+    assert service.ask(case["question"], "en")["answer"] == answer["answer"]
+    for change in [dict(citations=["fake"]), dict(answer="G-7-1\nG-7-2"),
+                   dict(answer="A G-7-1 holder may work 91 hours per week."),
+                   dict(answer="A D-9 holder may work 8 hours per week."), dict(extra="field")]:
+        response = setup_engine(case, {**answer, **change}).ask(case["question"], "en")
+        assert not response["citations"] and response["route"] == "withhold"
+    assert not service.ask(case["question"], "ko")["citations"]
+    case["evidence"][0]["text"] += " altered"
+    assert not service.ask(case["question"], "en")["citations"]
+
+
+def test_clarification_is_one_use_and_does_not_store_text():
+    now = [0]
+    service = engine.Engine(clock=lambda: now[0])
+    for topic in engine.TOPICS.values():
+        for lang, question in zip(engine.LANGS, topic):
+            token = service.ask(question, lang)["continuation"]
+            assert question not in repr(service.pending)
+            assert service.ask("D-2", lang, token)["route"] == "offline"
+            assert service.ask("D-2", lang, token)["route"] == "restart"
+    key = service.ask("체류기간 연장", "ko")["continuation"]
+    now[0] += 91
+    assert service.ask("D-2", "ko", key)["route"] == "restart"
+    assert not service.pending
+
+
+def test_risky_cases_and_absent_permission(monkeypatch):
+    s = engine.Engine()
+    for q in ("A-1 B-2", "appeal", "추방", "tị nạn"):
+        assert s.ask(q, "en")["route"] == "athena_unavailable"
+    assert s.ask("visa in 2020", "en")["route"] == "date_review"
+    assert s.ask("번호 010-0000-0000", "ko")["route"] == "restart"
+    monkeypatch.delenv("ARTEMIS_CORE_REVIEWED_PILOT", raising=False)
+    with pytest.raises(ValueError):
+        engine.reviewed(None, None)
+
+
+def test_local_api_auth_stream_limits_and_no_client_evidence():
+    token = "z" * 32
+    with server.ThreadingHTTPServer(("127.0.0.1", 0), server.handler(engine.Engine(), token, limit=2)) as http:
+        worker = threading.Thread(target=http.serve_forever, daemon=True)
+        worker.start()
+        def post(body, key=token):
+            conn = HTTPConnection(*http.server_address, timeout=3)
+            conn.request("POST", "/v1/ask", json.dumps(body), {"Authorization": "Bearer " + key,
+                         "Content-Type": "application/json", "Accept": "text/event-stream"})
+            resp = conn.getresponse()
+            raw = resp.read()
+            conn.close()
+            return resp.status, raw
+        try:
+            question = {"question": "secret synthetic question", "language": "en"}
+            assert post(question, "")[0] == 401
+            assert post({**question, "evidence": []})[0] == 400
+            code, stream = post(question)
+            assert code == 200 and b"event: done" in stream and b"secret synthetic" not in stream
+            assert post(question)[0] == 429
+        finally:
+            http.shutdown()
+            worker.join()

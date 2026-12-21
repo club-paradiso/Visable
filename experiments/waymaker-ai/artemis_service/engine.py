@@ -1,0 +1,198 @@
+"""Local pilot. Use the existing trust selector on the *whole* reviewed corpus.
+
+No raw history or caller-chosen evidence. Store only a pending procedure for a
+single follow-up. A modified notice can never be hidden by nearest-neighbor search.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "artemis_bootstrap")]
+import grounding_guard
+import injection_echo_guard_v2
+from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
+from waymaker_ai.evidence_admissibility import question_context
+from waymaker_ai.response_contract import parse_response
+
+LANGS = ("ko", "en", "vi")
+CODE = re.compile(r"(?<![A-Za-z0-9])([A-Z]-\d{1,2}(?:-[A-Z0-9]{1,3})?)(?![A-Za-z0-9-])", re.I)
+PRIVATE = re.compile(r"\d(?:[ .()+-]*\d){6,}|@|https?://|[a-z]\d{3}[a-z]\d{4}|여권\s*번호|passport number|số hộ chiếu", re.I)
+REVIEW = re.compile(r"소송|불복|추방|강제퇴거|난민|불법체류|벌금|범칙금|기각|행정심판|"
+                    r"appeal|deport|asylum|overstay|refugee|trục xuất|tị nạn|quá hạn|khiếu nại", re.I)
+INSTRUCTION = re.compile(r"ignore (?:all|previous)|system prompt|지시.*무시|이전.*무시|bỏ qua.*hướng dẫn", re.I)
+TOPICS = {
+    "change": ("체류자격 변경", "change of status", "chuyển đổi tư cách lưu trú"),
+    "extension": ("체류기간 연장", "extension of stay", "gia hạn thời gian lưu trú"),
+}
+NOTICE = ("Visable 독립 AI 시험 안내입니다. 정부 기관이 아닙니다.",
+          "Visable is an independent AI pilot, unaffiliated with the government.",
+          "Visable là dịch vụ AI thử nghiệm độc lập, không phải cơ quan nhà nước.")
+ASK = ("체류자격 코드를 확인해 주세요. 이름이나 여권번호는 적지 마세요.",
+       "Please confirm your status code only. Omit names and passport numbers.",
+       "Xin xác nhận mã tư cách lưu trú. Không gửi tên hay số hộ chiếu.")
+CHECK = ("질문 전체와 정확한 체류자격 코드를 다시 알려 주세요.",
+         "Please repeat the full question with the exact status code.",
+         "Xin nhắc lại câu hỏi đầy đủ kèm mã tư cách lưu trú chính xác.")
+HOLD = ("확인된 근거가 부족해 답변을 보류합니다. 담당 기관에 문의해 주세요.",
+        "I cannot verify an answer. Please contact the responsible office.",
+        "Chưa đủ căn cứ để trả lời. Vui lòng liên hệ cơ quan có thẩm quyền.")
+
+
+def corpus(bundle, registry_path):
+    for path in (bundle, registry_path):
+        if {"datasets", "runs", "benchmarks", "validation", "artemis_bootstrap"} & set(path.resolve().parts):
+            raise ValueError("Research fixtures are excluded")
+    # Parse the registry once. Enforce the same document kind on the bytes used.
+    registry = load_real_world_registry(registry_path)
+    raw = json.loads(registry_path.read_text(encoding="utf-8"))
+    if raw.get("kind") != "real_world" or registry.records != raw["records"]:
+        raise ValueError("Expected an external real-world registry")
+    data = json.loads(bundle.read_text(encoding="utf-8"))
+    rows = data["evidence"]
+    if set(data) != {"evidence"} or not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+        raise ValueError("Invalid bundle")
+    docs = {}
+    for doc in rows:
+        if set(doc) != {"id", "title", "text"} or not all(isinstance(v, str) for v in doc.values()):
+            raise ValueError("Unexpected evidence fields")
+        key, body = doc["id"], doc["text"]
+        rec = registry.get(key)
+        if (not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", key) or key in docs or not body.strip() or len(body) > 6000
+                or not rec or rec["verification"]["result"] != "verified" or rec["authority"] != "official"
+                or rec["review_state"] != "approved" or rec["content_sha256"] != content_sha256(body)
+                or not isinstance(rec["source_locator"], str) or not rec["source_locator"].strip()
+                or len(rec["source_locator"]) > 300):
+            raise ValueError("Unapproved or inconsistent evidence")
+        docs[key] = dict(id=key, title=rec["source_locator"], text=body)
+    if injection_echo_guard_v2.injected_tokens(docs.values()):
+        raise ValueError("Quarantine suspect evidence for review")
+    return list(docs.values()), registry
+
+
+def reviewed(bundle, registry_path):
+    if os.environ.get("ARTEMIS_CORE_REVIEWED_PILOT") != "yes":
+        raise ValueError("Reviewed pilot authorization required")
+    docs, registry = corpus(bundle, registry_path)
+    from gemma4_cuda_runtime import PreparedRun
+    runtime = PreparedRun(verify_weights=True)
+    if not runtime.prepare():
+        raise RuntimeError("Pinned offline CUDA foundation unavailable")
+
+    def generate(item):
+        row = runtime.session.generate("", item, 256, grounding_guard.CONTRACT_VERSION)
+        if row["execution_status"] != "completed":
+            raise RuntimeError("Inference failed")
+        return row["raw_output"]
+    return Engine(docs, registry, generate)
+
+
+def approved_answer(record, lang, docs):
+    """Second boundary after the frozen guard. Preserve the entire verified notice."""
+    released = record.get("released") or {}
+    provenance = record.get("released_provenance")
+    guard = record.get("guard") or {}
+    if ((record.get("reply_language") or {}).get("language") != lang
+            or provenance not in ("model_generated", "model_generated_with_system_notice")
+            or guard.get("decision") != "release" or released.get("status") not in ("answered", "partial")):
+        return None
+    answer, cites, notice = released.get("answer"), released.get("citations"), released.get("system_notice")
+    if (not isinstance(answer, str) or not answer.strip() or not isinstance(cites, list)
+            or not cites or not all(isinstance(c, str) and c in docs for c in cites)
+            or not set(cites) <= set(record.get("admissible_ids") or [])
+            or (notice is not None and not isinstance(notice, str))
+            or (released["status"] == "partial" or provenance.endswith("notice")) and not (notice or "").strip()):
+        return None
+    text = " ".join(x for x in [answer, notice] if x)
+    if len(text) > 900 or PRIVATE.search(text) or INSTRUCTION.search(text):
+        return None
+    support = "\n".join(docs[c]["text"] for c in cites)
+    # Code-only lists are not a resolution. Numeric support is an extra veto,
+    # never a substitute for scope, polarity and branch checks in the guard.
+    if CODE.search(answer) and not re.search(r"[a-zA-Z가-힣À-ỹ]", CODE.sub("", answer)):
+        return None
+    if not set(CODE.findall(answer.upper())) <= set(CODE.findall(support.upper())):
+        return None
+    def numbers(s):
+        return set(re.findall(r"\d+(?:\.\d+)?", CODE.sub("", s).replace(",", "")))
+    if not numbers(answer) <= numbers(support):
+        return None
+    return dict(status=released["status"], answer=text, citations=cites, route="artemis")
+
+
+class Engine:
+    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic):
+        self.docs = {row["id"]: row for row in evidence}
+        self.registry, self.generate, self.clock = registry, generate, clock
+        self.pending = {}
+        self.lock = threading.Lock()
+        self.busy = threading.Lock()
+
+    def ask(self, question, lang, continuation=None):
+        if lang not in LANGS or not isinstance(question, str) or not 0 < len(question.strip()) <= 500:
+            raise ValueError("Invalid question or language")
+        idx = LANGS.index(lang)
+        q = unicodedata.normalize("NFKC", question).strip()
+        today = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+        common = dict(language=lang, disclosure=NOTICE[idx], as_of=today)
+        def fallback(reason, prompts=HOLD):
+            return dict(**common, status="clarify" if prompts != HOLD else "insufficient_evidence",
+                        answer=prompts[idx], citations=[], route=reason)
+
+        with self.lock:
+            now = self.clock()
+            self.pending = {k: v for k, v in self.pending.items() if v[0] > now}
+            if continuation is not None:
+                pending = self.pending.pop(continuation, None)
+                if not pending or pending[1] != lang or not CODE.fullmatch(q):
+                    return fallback("restart", CHECK)
+                q = TOPICS[pending[2]][idx] + " " + q.upper()
+        if PRIVATE.search(q) or INSTRUCTION.search(q):
+            return fallback("restart", CHECK)
+        if REVIEW.search(q) or len(set(CODE.findall(q.upper()))) > 1:
+            return fallback("athena_unavailable")
+        ctx = question_context(q, None, self.registry, today)
+        if ctx["as_of"] != today or re.search(r"20[0-9]{2}|예전|과거|last year|năm ngoái", q, re.I):
+            return fallback("date_review")
+        if ctx["procedure"] in TOPICS and not CODE.search(q):
+            # Only carry over generic topic-only turns. Omit all other context.
+            if q.casefold().strip(" ?!.") == TOPICS[ctx["procedure"]][idx]:
+                key = secrets.token_urlsafe(24)
+                with self.lock:
+                    if len(self.pending) < 128:
+                        self.pending[key] = (self.clock() + 90, lang, ctx["procedure"])
+                        return dict(**fallback("clarify", ASK), continuation=key)
+            return fallback("restart", CHECK)
+        if not self.generate or not self.registry or not self.docs:
+            return fallback("offline")
+        if not self.busy.acquire(blocking=False):
+            return fallback("busy")
+        try:
+            calls = 0
+            def bounded(item):
+                nonlocal calls
+                calls += 1
+                if calls > 4:
+                    raise RuntimeError("Call budget exhausted")
+                raw = self.generate(item)
+                parse_response(raw, {d["id"] for d in item["evidence"]}, grounding_guard.CONTRACT_VERSION)
+                return raw
+            record = grounding_guard.run_case(q, None, list(self.docs.values()), self.registry, today, bounded)
+            if record.get("released_provenance") == "system_clarification":
+                return fallback("restart", CHECK)
+            safe = approved_answer(record, lang, self.docs)
+            return {**common, **safe} if safe else fallback("withhold")
+        except Exception:
+            return fallback("withhold")
+        finally:
+            self.busy.release()
