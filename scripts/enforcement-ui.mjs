@@ -796,7 +796,8 @@ const providerReasonLabels = {
 };
 function plainLimitation(text) {
   const value = String(text || '').trim();
-  if (/법령.*API 조회 실패|no_exact_law_match|실시간 법령 API에서 인용 가능한 조문|law_api|LAW_API_OC|historical_version_unavailable|upstream_authorization_or_registration_error/i.test(value)) {
+  if (/^실시간 법령 원문 대조가 완료되지 않았습니다/.test(value)) return '실시간 법령 원문 대조가 완료되지 않았습니다. 저장된 기준과 최신 공식 법령을 비교해 주세요.';
+  if (/API 조회 실패|upstream_application_error|no_exact_law_match|실시간 법령 API에서 인용 가능한 조문|law_api|LAW_API_OC|historical_version_unavailable|upstream_authorization_or_registration_error/i.test(value)) {
     return '실시간 법령 원문 대조가 완료되지 않았습니다. 저장된 기준과 최신 공식 법령을 비교해 주세요.';
   }
   if (/정확한 위반 시작일·종료일|사건 당시 법령과 현재/.test(value)) {
@@ -960,21 +961,13 @@ function disposition(item, primary = false) {
 
 // When there is no AI disposition, say why, and show what the law allows for this
 // violation (repo rule data, not a ranking) instead of an empty box.
-function emptyDispositionHtml(baseline, prediction) {
+function emptyDispositionHtml(baseline) {
   const allowed = baseline.legallyAvailableDispositions || [];
-  const reason = baseline.status !== 'AVAILABLE'
-    ? (needsExactDates(baseline) ? '위 “다음 단계”에서 날짜를 넣으면 처분 예상도 함께 계산해요.' : '위반 유형과 기간이 정해지면 처분 예상도 함께 계산해요.')
-    : prediction.failureCategory === 'insufficient_evidence'
-      ? '비교할 수 있는 실제 처분 결과를 확인하지 못해 순위를 표시하지 않아요.'
-      : prediction.status === 'UNAVAILABLE'
-      ? 'AI 예상을 이번에 받지 못해 처분 가능성 순위는 비워 두었어요. 아래 “AI 예상 다시 확인”으로 다시 시도할 수 있어요.'
-      : '이 사실관계만으로는 가장 유력한 처분을 하나로 좁히기 어려웠어요.';
-  return `<p class="subtle">${escapeHtml(reason)}</p>
-    ${allowed.length ? `<div class="legal-dispositions">
-      <strong>이 위반에 법령상 가능한 처분</strong>
+  return allowed.length ? `<div class="legal-dispositions">
+      <strong>법령상 가능한 처분</strong>
       <ul>${allowed.map((type) => `<li><b>${escapeHtml(dispositionLabels[type] || type)}</b> · ${escapeHtml(dispositionHelp[type] || '')}</li>`).join('')}</ul>
-      <p class="subtle">가능성 순위가 아니라, 법령상 선택될 수 있는 처분의 범위예요.</p>
-    </div>` : ''}`;
+      <p class="subtle">목록의 순서는 처분 가능성과 무관해요.</p>
+    </div>` : '';
 }
 
 function dispositionHtml(item, primary = false) {
@@ -1000,9 +993,6 @@ function verdictSentence(baseline, prediction, grounding) {
   }
   const primary = prediction.primaryDisposition;
   if (primary) parts.push(`가장 유력한 처분은 <strong>${escapeHtml(dispositionLabels[primary.type] || primary.type)}</strong>(가능성 ${escapeHtml(likelihoodLabels[primary.likelihood] || '특정 어려움')})이에요.`);
-  if (!money && !primary) parts.push(prediction.failureCategory === 'insufficient_evidence'
-    ? '비교할 실제 처분 자료가 부족해 AI 예상을 보류했어요.'
-    : 'AI 예상은 일시적으로 불러오지 못해, 법령 기준만 보여드려요.');
   return parts.join(' ');
 }
 
@@ -1087,14 +1077,55 @@ function ruleExplanation(baseline) {
     <p>제86조 제2항에 따라 나이·환경, 동기·결과, 부담 능력과 위반 횟수 등에 따라 기준액의 절반 범위에서 조정할 수 있어요. 제3항에 따른 별도 승인 등 예외도 있어요. 형사 판결의 벌금은 범칙금 계산에 넣지 않아요.</p></details>`;
 }
 
+// A failed lookup says nothing about the number of matching decisions.
+// Keep the calculation usable, with one explanation next to it.
+function forecastNote(prediction, pending) {
+  if (pending) return '공식 사례를 확인하고 있어요.';
+  if (prediction.primaryDisposition) return '비교 가능한 범칙금이 확인되지 않아 처분 전망만 표시해요.';
+  switch (prediction.failureCategory) {
+    case 'source_unavailable': return '공식 사례 검색에 연결되지 않아 개별 금액과 처분 순위는 표시하지 않아요.';
+    case 'insufficient_evidence': return '비교할 처분 사례가 충분하지 않아 개별 금액과 처분 순위는 표시하지 않아요.';
+    case 'timeout': return '자료 조회 시간이 초과됐어요. 입력을 유지한 채 다시 확인할 수 있어요.';
+    case 'network_error': return '자료를 불러오지 못했어요. 입력을 유지한 채 다시 확인할 수 있어요.';
+    default: return '일시적으로 분석을 불러오지 못했습니다. 법령 기준 결과는 그대로 확인할 수 있습니다.';
+  }
+}
+
+function inputSummary(facts) {
+  const labels = [];
+  if (facts.priorViolations === 0) labels.push('첫 위반');
+  if (facts.priorViolations > 0) labels.push(facts.priorViolations === 1 ? '과거 위반 1회' : '과거 위반 2회 이상');
+  if (facts.voluntaryDisclosure === true) labels.push('자진신고·자진출석');
+  if (facts.voluntaryDisclosure === false) labels.push('자진신고 없음');
+  if (facts.investigationStarted === true) labels.push('적발·조사 시작');
+  if (facts.investigationStarted === false) labels.push('적발·조사 전');
+  if (facts.falseRepresentation === true) labels.push('허위·위조 관련 사실 있음');
+  if (!labels.length) return '';
+  return `<div class="input-summary"><strong>확인한 내용</strong>
+    <p>${labels.join(' · ')}</p>
+    <p class="subtle">이 내용은 개별 심사에서 고려될 수 있어요. 계산한 기준액에 감경이나 가중을 미리 적용하지 않았어요.</p></div>`;
+}
+
+function relatedReading(reference) {
+  if (!/^https:\/\/www\.law\.go\.kr\/LSW\/deccInfoP\.do\?deccSeq=\d+$/.test(reference?.sourceUrl || '')) return '';
+  return `<details class="reference-only">
+    <summary>관련 행정심판례 읽기</summary>
+    <div class="detail-body">
+      <p>${escapeHtml(reference.summary)}</p>
+      <p class="subtle">사실관계가 달라 내 예상 금액이나 처분 순위에 반영하지 않았어요.</p>
+      <a href="${escapeHtml(reference.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(reference.sourceTitle)} ↗</a>
+    </div>
+  </details>`;
+}
+
 function renderResult(data) {
   $('#result-root').setAttribute('aria-busy', String(Boolean(data.analysisPending)));
   const baseline = data.legalBaseline || {};
   const rawPrediction = data.prediction || {};
-  const legacyOverclaim = rawPrediction.confidence?.level === 'INSUFFICIENT'
+  const legacyOverclaim = (rawPrediction.confidence?.level === 'INSUFFICIENT' || rawPrediction.status === 'UNAVAILABLE')
     && (rawPrediction.monetaryPrediction || rawPrediction.primaryDisposition);
   const prediction = legacyOverclaim ? {
-    ...rawPrediction, failureCategory: 'insufficient_evidence', status: 'UNAVAILABLE',
+    ...rawPrediction, failureCategory: rawPrediction.failureCategory || 'insufficient_evidence', status: 'UNAVAILABLE',
     monetaryPrediction: null, primaryDisposition: null, alternativeDispositions: [], stayImpact: [],
   } : rawPrediction;
   const grounding = data.lawGrounding || {};
@@ -1102,29 +1133,15 @@ function renderResult(data) {
   const confidence = prediction.confidence || { level: 'INSUFFICIENT', reasons: [] };
   const sources = prediction.evidence || [];
   const similar = prediction.similarCases || [];
-  const limitations = prediction.limitations || [];
+  const hasForecast = Boolean(monetary || prediction.primaryDisposition);
+  const reference = data.precedentGrounding?.reference;
+  // For a baseline-only result the status is shown inline. Preserve the
+  // separate legal caveats without repeating outcome or provider warnings.
+  const limitations = hasForecast ? prediction.limitations || [] : grounding.limitations || [];
   const displayLimitations = [...new Set(limitations.map(plainLimitation).filter(Boolean))];
   const groundingLabel = groundingLabels[grounding.status] || '실시간 검증 없음 · 저장된 법령 기준';
   const baselineReady = baseline.status === 'AVAILABLE';
-  // Failure categories are internal codes. Whatever the cause, the user
-  // sees one calm message: retry later, and the legal baseline still stands.
-  // Internal ops state (provider config, API keys, validation details) is
-  // never shown to end users.
-  const failureMessages = {
-    insufficient_evidence: ['비교할 처분 자료 부족', '공개 자료로 예상 범위를 좁히기 어려워요. 법령상 기준액과 일반 조정 범위를 확인해 주세요.'],
-    provider_rate_limit: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    timeout: ['일시적으로 분석을 불러오지 못했습니다', '응답이 늦어지고 있습니다. 잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    network_error: ['일시적으로 분석을 불러오지 못했습니다', '연결이 원활하지 않습니다. 잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    invalid_structured_prediction: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    openrouter_not_configured: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    no_compatible_endpoint: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    http_404: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    provider_auth_error: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-    empty_response: ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'],
-  };
-  const failureNotice = failureMessages[prediction.failureCategory || (!monetary && prediction.primaryDisposition ? 'insufficient_evidence' : '')]
-    || ['일시적으로 분석을 불러오지 못했습니다', '잠시 후 다시 시도해 주세요. 법령 기준 결과는 그대로 확인할 수 있습니다.'];
-  const modelLabel = data.analysisPending ? '처분 전망 분석 중' : prediction.status === 'UNAVAILABLE' ? '처분 전망 보류' : 'AI 보조 분석 · 최종 처분 아님';
+  const statusNote = !monetary && baselineReady ? forecastNote(prediction, data.analysisPending) : '';
   const durationDays = Number(data.case?.durationDays ?? structuredCase?.durationDays);
   // When the next-step card asks for dates, it already carries this explanation.
   const datesRequested = !data.analysisPending && !baselineReady && needsExactDates(baseline);
@@ -1132,18 +1149,6 @@ function renderResult(data) {
   const boundaryNotice = durationDays === 30 && !exactDates && !datesRequested
     ? resultNotice('baseline-boundary-note', '30일은 월 단위 경계에 걸릴 수 있습니다', '별표 7은 “개월” 단위 기준을 사용합니다. 정확한 시작일·종료일을 적으면 경계 판단이 더 정확해집니다.')
     : '';
-  const degradedNotice = data.analysisPending
-    ? resultNotice('prediction-degraded-note', '법령 기준을 먼저 확인하세요', 'AI 예상은 확인 중입니다. 검증이 끝나면 이 화면에서 이어서 표시해요.')
-    : monetary
-    ? ''
-    : resultNotice('prediction-degraded-note',
-      baselineReady ? failureNotice[0] : '법령 기준 산출에 필요한 사실 부족',
-      baselineReady ? failureNotice[1] : '먼저 위반 유형과 정확한 시작·종료일을 확인해 주세요. 검증되지 않은 범칙금은 표시하지 않습니다.');
-
-  const aiBody = !baselineReady && !data.analysisPending
-    ? '법령 기준이 정해지면 AI 예상도 이어서 계산합니다. 위 “다음 단계”를 먼저 진행해 주세요.'
-    : null;
-
   const showVerdict = !data.analysisPending && baselineReady;
   // A partial analysis response must not erase the user's confirmed answers.
   const caseForQuestions = structuredCase || data.case;
@@ -1156,47 +1161,44 @@ function renderResult(data) {
   $('#result-root').innerHTML = `
     ${data.analysisPending ? '' : nextStepCard(baseline)}
     ${data.analysisPending ? '' : determinationCard(data)}
-    ${showVerdict ? `<section class="verdict-card" aria-labelledby="verdict-title">
+    ${showVerdict && hasForecast ? `<section class="verdict-card" aria-labelledby="verdict-title">
       <p class="card-kicker" id="verdict-title">한눈에 보기</p>
       <p class="verdict-text">${verdictSentence(baseline, prediction, grounding)}</p>
       <p class="verdict-confidence">예측 신뢰도 <strong>${escapeHtml(confidenceLabels[confidence.level] || confidence.level)}</strong>${unknownFacts.length ? ` · 미확인 사실 ${unknownFacts.length}개` : ''}</p>
     </section>` : ''}
-    ${!data.analysisPending ? optionalLawDateCard(data.case || structuredCase, baseline, grounding) : ''}
-    <div class="result-summary${baselineReady ? '' : ' result-summary--blocked'}">
+    ${baselineReady ? `<div class="result-summary${monetary ? '' : ' result-summary--single'}">
       <article class="result-card baseline">
-        <p class="card-kicker">법령 기준 · 계산식으로 산출</p>
-        <h3>법령 기준</h3>
-        <p class="subtle">법령상 기준 범칙금</p>
+        <p class="card-kicker">${escapeHtml(groundingLabel)} · ${escapeHtml(baseline.durationDays)}일</p>
+        <h3>법령상 기준 범칙금</h3>
         <p class="amount">${won(baseline.baselineAmountKrw)}</p>
+        <p>일반 조정 범위 <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
+        <p class="subtle">실제 부과액은 개별 심사에서 정해져요.</p>
         ${ruleExplanation(baseline)}
-        <p>제86조 제2항 일반 조정 범위: <strong>${range(baseline.legallyAdjustableRange)}</strong></p>
         ${baseline.violationLabel ? `<p class="subtle">적용 기준: ${escapeHtml(baseline.violationLabel)}</p>` : ''}
-        <p><span class="tag">${escapeHtml(groundingLabel)}</span></p>
+        ${!hasForecast ? inputSummary(caseForQuestions || {}) : ''}
         ${(baseline.missingFacts || []).length && !datesRequested ? `<div class="baseline-boundary-note" role="status"><strong>추가 확인 필요</strong><ul>${baseline.missingFacts.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}
         ${(baseline.assumptions || []).length ? `<ul class="baseline-assumptions">${baseline.assumptions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
         ${boundaryNotice}
+        ${statusNote ? `<p class="forecast-note" role="status">${escapeHtml(statusNote)}</p>` : ''}
       </article>
-      <article class="result-card prediction">
-        <p class="card-kicker">AI 보조 분석 · 법정 범위 안에서만</p>
+      ${monetary ? `<article class="result-card prediction">
+        <p class="card-kicker">AI 보조 분석 · 최종 처분 아님</p>
         <h3>처분 전망</h3>
         <p class="subtle">예상 범칙금 범위</p>
-        <p class="amount">${data.analysisPending ? '확인 중' : monetary ? range(monetary.predictedLikelyRange) : aiBody ? '대기 중' : 'AI 추정 보류'}</p>
-        <p>${aiBody ? aiBody : data.analysisPending ? '법령 기준은 먼저 확인할 수 있어요. AI 예상은 준비되는 대로 표시해요.' : monetary?.pointEstimateKrw != null ? `대표 추정액: <strong>${won(monetary.pointEstimateKrw)}</strong>` : monetary ? '근거가 충분하지 않아 대표 추정액을 표시하지 않습니다.' : '제시할 수 있는 예상 근거가 충분하지 않아 금액을 임의로 만들지 않았습니다.'}</p>
+        <p class="amount">${range(monetary.predictedLikelyRange)}</p>
+        ${monetary.pointEstimateKrw != null ? `<p>대표 추정액 <strong>${won(monetary.pointEstimateKrw)}</strong></p>` : ''}
         ${monetary && directionLabels[monetary.predictedDirection] ? `<p><span class="tag tag--direction" data-direction="${escapeHtml(monetary.predictedDirection)}">${escapeHtml(directionLabels[monetary.predictedDirection])}</span></p>` : ''}
         ${moneyReasons.length ? `<div class="money-reasons"><strong>이 범위인 이유</strong>${factors(moneyReasons)}</div>` : ''}
-        <p class="subtle">${escapeHtml(modelLabel)}</p>
-        ${aiBody ? '' : degradedNotice}
-      </article>
-    </div>
-
+      </article>` : ''}
+    </div>` : ''}
+    ${showVerdict ? optionalLawDateCard(caseForQuestions, baseline, grounding) : ''}
     ${showVerdict ? accuracyBoostCard(caseForQuestions) : ''}
 
-    <article class="result-lead">
-      <p class="card-kicker">가능한 결과</p>
+    ${showVerdict && prediction.primaryDisposition ? `<article class="result-lead">
       <h3>행정처분 전망</h3>
-      ${data.analysisPending ? '<p class="subtle">AI 예상 결과를 확인하고 있어요.</p>' : prediction.primaryDisposition ? disposition(prediction.primaryDisposition, true) : emptyDispositionHtml(baseline, prediction)}
+      ${disposition(prediction.primaryDisposition, true)}
       ${(prediction.alternativeDispositions || []).map((item) => disposition(item)).join('')}
-    </article>
+    </article>` : ''}
 
     ${!data.analysisPending && stayImpact.length ? `<article class="result-lead stay-impact">
       <p class="card-kicker">체류에 미치는 영향 · AI 예상</p>
@@ -1206,38 +1208,39 @@ function renderResult(data) {
     </article>` : ''}
 
     <div class="result-details">
-      <details>
-        <summary>예측 신뢰도 · ${data.analysisPending ? '분석 중' : escapeHtml(confidenceLabels[confidence.level] || confidence.level)}</summary>
+      ${showVerdict && !prediction.primaryDisposition && baseline.legallyAvailableDispositions?.length ? `<details>
+        <summary>가능한 행정처분</summary>
+        <div class="detail-body">${emptyDispositionHtml(baseline)}</div>
+      </details>` : ''}
+      ${showVerdict ? `<details class="evidence-status">
+        <summary>${hasForecast ? '예측 신뢰도 · ' + escapeHtml(confidenceLabels[confidence.level] || confidence.level) : '계산 근거와 확인 범위'}</summary>
         <div class="detail-body">
-          <h3>예측 신뢰도</h3>
           <ul>
             <li>법령 근거 · ${escapeHtml(groundingLabel)}</li>
-            <li>직접 비교할 공개 사례 본문 · ${directCases ? `${directCases}건` : '확인된 본문 없음'}</li>
+            <li>직접 비교할 공개 사례 본문 · ${directCases ? `${directCases}건` : data.precedentGrounding?.failureCategory || prediction.failureCategory === 'source_unavailable' || prediction.retryable ? '조회 미완료' : '확인된 본문 없음'}</li>
             ${unknownFacts.length ? `<li>미확인 사실 · ${escapeHtml(unknownFacts.join(' · '))}</li>` : ''}
           </ul>
-          ${prediction.failureCategory === 'insufficient_evidence' ? '<p>법령상 일반 조정 범위는 아래위로 조정할 수 있는 기준이에요. 실제 처분을 관측한 범위와는 달라요.</p>' : ''}
+          ${displayLimitations.length ? `<ul class="subtle">${displayLimitations.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
         </div>
-      </details>
+      </details>` : ''}
 
-      <details${showVerdict ? ' open' : ''}>
+      ${showVerdict && hasForecast ? `<details open>
         <summary>예상 근거</summary>
         <div class="detail-body">
-          <p class="card-kicker">처분 전망</p>
-          <h3>예상 근거</h3>
           <div class="result-grid">
             ${(prediction.aggravatingFactors || []).length ? `<div><strong>가중 방향 요인</strong>${factors(prediction.aggravatingFactors)}</div>` : ''}
             ${(prediction.mitigatingFactors || []).length ? `<div><strong>감경 방향 요인</strong>${factors(prediction.mitigatingFactors)}</div>` : ''}
             ${(prediction.unresolvedFactors || []).length ? `<div><strong>추가 확인이 필요한 정보</strong>${factors(prediction.unresolvedFactors)}</div>` : ''}
-            ${displayLimitations.length ? `<div><strong>분석 시 참고할 사항</strong><ul>${displayLimitations.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>` : ''}
           </div>
         </div>
-      </details>
+      </details>` : ''}
 
+      ${showVerdict && !similar.some((item) => item.sourceUrl === reference?.sourceUrl) ? relatedReading(reference) : ''}
       ${similar.length ? `<details>
         <summary>공개된 관련 사례 (${similar.length})</summary>
         <div class="detail-body">
           <h3>유사사례</h3>
-          <p class="subtle">판결문에서 확인한 관련 사실이에요. 재판 결과와 출입국관서의 처분은 별도로 봐야 해요.</p>
+          <p class="subtle">공개 원문에서 확인한 관련 사실이에요. 다른 사건의 결과와 이번 심사 결과는 다를 수 있어요.</p>
           ${similar.length
             ? `<div class="evidence-list">${similar.map((item) => `<a class="evidence-item" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(item.sourceTitle || item.id)}</strong><br><span class="subtle">${escapeHtml(item.outcomeSummary)}</span></a>`).join('')}</div>`
             : '<p class="subtle">현재 확인 가능한 유사 공개사례가 충분하지 않습니다.</p>'}
@@ -1298,20 +1301,20 @@ async function analyzeCase(caseData, { form, errorTarget } = {}) {
     if (generation !== analysisSequence) return;
     if (!response.legalBaseline) throw new Error('분석 응답이 비어 있습니다. 다시 시도해 주세요.');
     // Do not cache transient provider failures, so another attempt really retries.
-    if (response.prediction?.status && response.prediction.status !== 'UNAVAILABLE') analysisCache.set(fingerprint, response);
+    const validForecast = response.prediction?.confidence?.level !== 'INSUFFICIENT'
+      && (response.prediction?.monetaryPrediction || response.prediction?.primaryDisposition);
+    if (validForecast && response.prediction.status !== 'UNAVAILABLE') analysisCache.set(fingerprint, response);
     renderResult(response);
-    if (response.legalBaseline?.status === 'AVAILABLE' && (!response.prediction?.status || response.prediction.status === 'UNAVAILABLE')
-      && response.prediction?.failureCategory !== 'insufficient_evidence') addAnalysisRetry();
+    if (!validForecast && response.prediction?.retryable === true) addAnalysisRetry();
   } catch (error) {
     if (generation !== analysisSequence) return;
     if (baselineResponse) {
       renderResult({
         ...baselineResponse,
         analysisPending: false,
-        prediction: { ...(baselineResponse.prediction || {}), failureCategory: 'timeout', status: 'UNAVAILABLE' },
+        prediction: { ...(baselineResponse.prediction || {}), failureCategory: /시간/.test(error.message) ? 'timeout' : 'network_error', retryable: true, status: 'UNAVAILABLE' },
       });
-      const note = document.createElement('p'); note.className = 'prediction-degraded-note'; note.setAttribute('role', 'status');
-      note.textContent = error.message; $('#result-root').append(note); addAnalysisRetry();
+      addAnalysisRetry();
     } else {
       renderConfirmation(structuredCase);
       setError(errorTarget || $('#confirm-error'), error.message);
@@ -1324,9 +1327,9 @@ async function analyzeCase(caseData, { form, errorTarget } = {}) {
 
 function addAnalysisRetry() {
   const button = document.createElement('button');
-  button.type = 'button'; button.className = 'secondary-button analysis-retry'; button.textContent = 'AI 예상 다시 확인';
+  button.type = 'button'; button.className = 'secondary-button analysis-retry'; button.textContent = '자료 다시 확인';
   button.addEventListener('click', () => { button.disabled = true; analyzeCase(structuredCase); }, { once: true });
-  $('#result-root').append(button);
+  ($('#result-root .baseline') || $('#result-root')).append(button);
 }
 
 $('#case-form').addEventListener('submit', async (event) => {

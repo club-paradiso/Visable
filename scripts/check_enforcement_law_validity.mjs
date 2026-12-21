@@ -168,9 +168,14 @@ try {
   // unrelated immigration ruling to a "similar case".
   const { retrieveOfficialPrecedents } = require('../lib/enforcement-precedent-grounding.js');
   const precedentQueries = [];
+  const appealQueries = [];
   globalThis.fetch = async (url) => {
     const u = new URL(url);
     if (u.pathname.includes('lawSearch')) {
+      if (u.searchParams.get('target') === 'decc') {
+        appealQueries.push(u.searchParams.get('query'));
+        return { ok: true, text: async () => '{"DeccSearch":{"totalCnt":0}}' };
+      }
       precedentQueries.push(u.searchParams.get('query'));
       const isRelevant = u.searchParams.get('query') === '근무처 추가';
       return { ok: true, text: async () => JSON.stringify({
@@ -193,6 +198,7 @@ try {
     violationCode: 'UNAUTHORIZED_WORKPLACE_CHANGE_ART21_1', statusOfStay: 'E-2',
   }, baseline);
   assert.equal(precedentQueries.length, 2);
+  assert.deepEqual(appealQueries, ['근무처 변경 범칙금']);
   assert.equal(precedentResult.similarCases.length, 1);
   assert.equal(precedentResult.similarCases[0].id, 'similar:MATCH-21');
 } finally {
