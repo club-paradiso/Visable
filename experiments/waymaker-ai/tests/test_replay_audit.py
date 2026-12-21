@@ -40,3 +40,25 @@ def test_call_drift_rejected_and_absent_store_is_not_proof(tmp_path):
     calls["A12-01"][0]["part"] = 3
     with pytest.raises(ValueError, match="order"):
         audit.align(cases, results, calls, ref["run"])
+
+
+def test_repeat_cannot_reuse_the_old_seed_or_another_adapter():
+    for folder in ("after_train_m016", "seed42_m015"):
+        with pytest.raises(ValueError, match="registered"):
+            audit.verify_pair(audit.RUNS / folder)
+
+
+def test_optional_store_reads_registered_archive(tmp_path, monkeypatch):
+    folder = audit.RUNS / "seed42_m015"
+    path = audit.RUNS / "m015_seed42/weights_manifest.json"
+    manifest = audit.read(path)
+    directory = tmp_path / manifest["model_key"] / manifest["run_id"]
+    directory.mkdir(parents=True)
+    archive = directory / manifest["tar"]["name"]
+    archive.touch()
+    def verify(actual, record):
+        assert actual == archive and record == manifest
+        return ["bad digest"]
+    monkeypatch.setattr(audit.weights_store, "verify", verify)
+    with pytest.raises(ValueError, match="archive differs"):
+        audit.check_adapter(folder, path, 42, tmp_path)

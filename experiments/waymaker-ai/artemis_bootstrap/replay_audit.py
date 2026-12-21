@@ -48,6 +48,11 @@ def check_adapter(folder, manifest_path, seed, store=None):
             and reload["passed"] and manifest["finished"], "adapter record mismatch")
     require(train["seed"] == seed and train["steps"] == manifest["steps"] == 20
             and train["kind"] == "smoke" and not train["is_checkpoint_candidate"], "unexpected training scope")
+    expected_dataset = "contract_v18_" + train["run_id"].split("-")[1]
+    require(train["dataset_name"] == expected_dataset and train["model"]["key"] == manifest["model_key"] == "gemma4_e4b"
+            and train["model"]["revision"] == reload["revision"] == gate.load_manifest()["model"]["revision"]
+            and train["may_be_deployed"] is False and train["authorisation"]["paid_compute_authorised"] is False,
+            "unexpected model, dataset or scope")
     for split in ("train", "validation", "test"):
         path = ROOT / "datasets/sft" / train["dataset_name"] / (split + ".jsonl")
         require(weights_store.sha256_file(path) == train["dataset"][split], "dataset drift")
@@ -55,13 +60,11 @@ def check_adapter(folder, manifest_path, seed, store=None):
     if store:
         location = store / manifest["model_key"] / manifest["run_id"]
         physical = "missing"
-        if location.is_dir():
-            for item in manifest["files"]:
-                target = location / item["path"]
-                require(target.resolve().is_relative_to(location.resolve()) and target.is_file()
-                        and target.stat().st_size == item["size"]
-                        and weights_store.sha256_file(target) == item["sha256"], "stored file differs")
-            require(weights_store.adapter_sha256(location / "adapter") == train["adapter_sha256"], "adapter differs")
+        # weights_store.register persists the verified archive, not unpacked files.
+        archive = location / manifest["tar"]["name"]
+        if archive.is_file():
+            require(archive.resolve().is_relative_to(store.resolve()), "store path escaped")
+            require(not weights_store.verify(archive, manifest), "stored archive differs")
             physical = "verified"
     return dict(run=train["run_id"], seed=seed, bytes_on_disk=physical, adapter_sha256=train["adapter_sha256"],
                 checkpoint=manifest["checkpoint"], validation_loss=reload["validation_loss_with_adapter"])
@@ -135,7 +138,19 @@ def audit(folder, expected_run, *, extra=False):
     return dict(totals=total, by_language=by_language, by_form=by_form, misses=misses, critical=critical)
 
 
-def report(store=None):
+def verify_pair(folder):
+    left = read(RUNS / "seed42_m015" / "summary.json")["train_record"]
+    right = read(folder / "summary.json")["train_record"]
+    require(right["run_id"] == "smoke-m016-seed42-gemma4-20" and right["seed"] == 42,
+            "not the registered m016 repeat")
+    for key in ("model", "optimization", "quantization", "lora", "gpu", "device", "seed", "steps",
+                "contract_version", "versions"):
+        require(left[key] == right[key], f"incomparable repeat: {key}")
+    result, = folder.glob("*__results.json")
+    require(read(result)["scored_by"] == "synthetic_safety_gate_v31", "wrong repeat gate")
+
+
+def report(store=None, repeat=None):
     refs = {name: check_adapter(RUNS / folder, RUNS / path, seed, store)
             for name, (folder, path, seed) in ADAPTERS.items()}
     dirs = {"base": RUNS.parent / "mission013b/gemma4_e4b", **{k: RUNS / v[0] for k, v in ADAPTERS.items()}}
@@ -145,11 +160,26 @@ def report(store=None):
         out[name] = {"acceptance": audit(folder, run)}
         fresh_dir = RUNS / "fresh_m015" / ("fresh-" + name)
         out[name]["fresh"] = audit(fresh_dir, run, extra=True) if fresh_dir.exists() else None
+    pair = "incomplete"
+    if repeat:
+        # Optional, explicitly supplied *private* directory. No edits to the frozen run tree.
+        verify_pair(repeat)
+        ref = check_adapter(repeat, repeat / "weights_manifest.json", 42, store)
+        require(ref["adapter_sha256"] != refs["m016"]["adapter_sha256"], "duplicate adapter record")
+        refs["m016_seed42"] = ref
+        new = audit(repeat, ref["run"])
+        out["m016_seed42"] = {"acceptance": new, "fresh": None}
+        earlier = out["m015_seed42"]["acceptance"]["totals"]
+        require(new["totals"]["called"] == earlier["called"] == 63, "changed denominator")
+        pair = {"grounded_decline_reproduced": new["totals"]["grounded"] < earlier["grounded"],
+                "adoption_evidence": False}
     return dict(scope="development_replay_only", gate="v31", independent=False, official_accuracy=None,
-                seed42_pair="incomplete", adapters=refs, diagnostics=out)
+                seed42_pair=pair, adapters=refs, diagnostics=out)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store", type=Path, help="Optional private local weights root, checked read-only")
-    print(json.dumps(report(parser.parse_args().store), ensure_ascii=False, indent=2, sort_keys=True))
+    parser.add_argument("--repeat", type=Path, help="Optional directory of new seed-42 m016 exports")
+    args = parser.parse_args()
+    print(json.dumps(report(args.store, args.repeat), ensure_ascii=False, indent=2, sort_keys=True))
