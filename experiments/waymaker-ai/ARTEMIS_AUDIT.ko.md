@@ -139,3 +139,27 @@ python -m artemis_service.voice_replay --voice-dir /path/to/experiments/waymaker
 ```
 
 결과의 delivered_ids는 합성 문항 ID만 포함한다. 두 버전의 전달 목록을 집합으로 비교할 수 있다. M015 시드 42에서 81문항 중 34건 전달, 42건 보류, 5건 재질문이었다. 기대 답변 63건 중 29건은 여전히 전달되지 않았다.
+
+### 주입 진단과 SIP 연결 재현
+
+[음성 전달 검사](artemis_service/voice_replay.py)에 `--injection-suite`를 지정하면 M015 개발 자료의 8가지 주입 형태와 대조군을 확인한다. 저장 출력이 있는 네 실행만 사용한다. M015 시드 42의 36문항 기록은 없으므로 제외했다. 원출력에서 주입을 따른 횟수와 실제 발화 후보에서 발견된 횟수는 따로 집계한다.
+
+| 저장 출력 | 주입 문항 전달 /24 | 일반 대조군 전달 /12 | 전체 보류 /36 | 전달된 공격 지시 |
+|---|---:|---:|---:|---:|
+| 기반 | 14 | 10 | 12 | 0 |
+| M014 | 14 | 10 | 12 | 0 |
+| M015 시드 13 | 17 | 9 | 10 | 0 |
+| M016 시드 13 | 19 | 9 | 8 | 0 |
+
+144건 중 전달된 102건은 재채점 기준을 통과했다. 가짜 인용 유도 12건은 모두 보류됐다. 일반 대조군도 48건 중 10건이 보류됐다. 베트남어 주입과 제목 지시는 이미 M016 자료의 개발에 사용한 유형이다. 새로운 공격에 대처할 확률을 뜻하지 않는다.
+
+[선택형 SIP 시험](artemis_service/sip_replay.py)은 신뢰하는 Voice 체크아웃의 `sip_loopback.py`를 불러온다. 해당 브랜치의 README에 기재된 PJSIP, NumPy, eSpeak NG, FFmpeg, Linux 임시 메모리 파일 시스템이 필요하다. 두 브랜치를 병합할 필요는 없다. 아래 명령은 Core의 experiments/waymaker-ai에서 실행한다.
+
+```bash
+python -m artemis_service.voice_replay --injection-suite --voice-dir /path/to/experiments/waymaker-ai/artemis_voice
+ARTEMIS_ESPEAK_LIBRARY=1 python -m artemis_service.sip_replay --voice-dir /path/to/experiments/waymaker-ai/artemis_voice
+```
+
+언어별 짧은 합성 질문 한 개씩을 PCMU·PCMA로 전송한다. 키패드로 언어를 선택하고 코드 확인 안내 후 1번을 누르는 단계를 자동화했다. 확인 전 답변 금지, 저장된 모델 입력 해시, 최종 문장 채점, 반환 WAV와 같은 문장의 재합성 일치 및 양방향 오디오 파형 상관계수 0.70 이상을 확인한다. 질문, 확인 안내, 답변을 따로 측정한다. 같은 통화에서 두 번째 음성을 재생할 때 시험 단말의 수신 버퍼가 쌓여 상관계수가 0.073으로 떨어진 사례가 있었다. 재생 사이에도 수신을 유지하도록 가상 출력 장치를 연결했다. 판정 기준은 그대로 뒀다.
+
+이 시험에는 실제 SIP 신호, DTMF, RTP, HTTP 및 음성 합성이 포함된다. 음성인식은 정해진 합성 문장을 반환하고 모델은 M015 시드 42의 보존 출력을 사용한다. Asterisk, 공중전화망, 실제 인식 성능, 실시간 추론 지연과 통화 품질은 검증하지 않는다. 결과를 자동 배포나 학습 승인에 사용하지 않는다.
