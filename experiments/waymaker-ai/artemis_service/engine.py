@@ -24,7 +24,7 @@ import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
 from waymaker_ai.evidence_admissibility import ITEM_COVER, question_context
 from waymaker_ai.response_contract import parse_response
-from . import extension, fees, time_claims, references
+from . import extension, fees, procedures, time_claims, references
 from .references import CODE
 
 LANGS = ("ko", "en", "vi")
@@ -45,6 +45,9 @@ ASK = ("체류자격 코드를 확인해 주세요. 이름이나 여권번호는
 CHECK = ("질문 전체와 정확한 체류자격 코드를 다시 알려 주세요.",
          "Please repeat the full question with the exact status code.",
          "Xin nhắc lại câu hỏi đầy đủ kèm mã tư cách lưu trú chính xác.")
+ONE_PROCEDURE = ("체류기간 연장이나 체류자격 변경 등 한 번에 한 가지 절차만 질문해 주세요.",
+                 "Please ask about one procedure at a time, such as an extension or a change of status.",
+                 "Vui lòng hỏi từng thủ tục riêng, chẳng hạn gia hạn hoặc chuyển đổi tư cách lưu trú.")
 CONFLICT = ("확인한 자료마다 안내가 달라 답변을 보류합니다. 담당 기관에 적용 기준을 확인해 주세요.",
             "The sources disagree. Please ask the responsible office which rule applies.",
             "Các nguồn có thông tin khác nhau. Vui lòng hỏi cơ quan phụ trách quy định nào được áp dụng.")
@@ -242,6 +245,10 @@ class Engine:
         if codes and (not CODE.search(q) or not all(re.fullmatch(r"[A-Z]-\d{1,2}(?:-\d{1,2})?", c) for c in codes)):
             return fallback("restart", CHECK)
         q = CODE.sub(lambda match: match[0].upper(), q)
+        # question_context uses None for both no match and multiple matches.
+        # Stop before a missing procedure can disable the other_procedure filter.
+        if len(procedures.mentioned(q)) > 1:
+            return {**fallback("athena_unavailable"), "answer": ONE_PROCEDURE[idx]}
         ctx = question_context(q, None, self.registry, today)
         if ctx["as_of"] != today or re.search(r"20[0-9]{2}|예전|과거|last year|năm ngoái", q, re.I):
             return fallback("date_review")
@@ -301,6 +308,9 @@ class Engine:
         if grounding_guard.conflict_records([self.docs[k] for k in record.get("admissible_ids", [])]):
             return {**fallback("source_conflict"), "answer": CONFLICT[LANGS.index(lang)]}
         safe = approved_answer(record, lang, self.docs)
+        if (safe and (fees.has_price(safe["answer"], lang) or "fee" in references.requested_items(q))
+                and not procedures.fee_scope(q, safe["answer"], safe["citations"], self.registry)):
+            return fallback("withhold")
         if safe:
             safe = references.format_release(safe, lang, q, *selection, references.manuals(self.docs, self.registry))
         if not safe:

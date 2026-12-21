@@ -98,3 +98,36 @@ def test_menu_documents_are_distinct_from_prices(lang):
     result = service.ask_extension("X-8-3", "documents", lang)
     assert result["route"] == "artemis" and result["answer"] == response["answer"] and len(calls) == 1
     assert service.ask_extension("X-8-3", "fee", lang)["route"] != "artemis"
+
+
+@pytest.mark.parametrize("lang,q", [
+    ("en", "How much are the extension of stay fee and change of status fee for X-8-3?"),
+    ("en", "X-8-3 extension and change-of-status fees?"),
+    ("en", "Can I extend X-8-3 and change my status?"),
+    ("ko", "X-8-3 체류기간 연장과 체류자격 변경 수수료는요?"),
+    ("vi", "Gia hạn và chuyển đổi tư cách lưu trú X-8-3 hết bao nhiêu?"),
+    ("vi", "Gia hạn X-8-3 và đăng ký người nước ngoài?"),
+])
+def test_multiple_procedures_never_reach_inference(lang, q):
+    service, calls, response = service_for("23,000 won")
+    response["answer"] = "An X-8-3 holder pays a fee of 23,000 won for a change of status."
+    result = service.ask(q, lang)
+    assert not calls
+    assert result["route"] == "athena_unavailable" and not result["citations"]
+    assert result["answer"] == engine.ONE_PROCEDURE[engine.LANGS.index(lang)]
+
+
+@pytest.mark.parametrize("question", ["What is the extension fee for X-8-3?", "What is the fee for X-8-3?"])
+def test_right_amount_wrong_procedure_cannot_be_spoken(question):
+    service, calls, response = service_for("23,000 won")
+    response["answer"] = "An X-8-3 holder pays a fee of 23,000 won for a change of status."
+    result = service.ask(question, "en")
+    assert result["route"] == "withhold" and not result["citations"]
+    assert "23,000" not in result["answer"]
+
+
+def test_no_aggregation_across_procedures_for_equal_prices():
+    service, _, _ = service_for("23,000 won", "23,000 won")
+    service.registry.records["doc1"]["procedures"] = ["change"]
+    assert not engine.procedures.fee_scope("Which fees?", "23,000 won", ["doc0", "doc1"], service.registry)
+    assert engine.procedures.fee_scope("Extension?", "23,000 won", ["doc0"], service.registry)
