@@ -216,3 +216,103 @@ test('old skin choices stay dormant on home, tools and Waymaker without being ov
     expect(await page.evaluate(() => [window.flashes, localStorage.getItem('visable:theme'), localStorage.getItem('paradiso:editorial-theme'), localStorage.getItem('paradiso:brightness')])).toEqual([[], 'neon', 'archive_diary', 'dark']);
   }
 });
+
+test.describe('using the tools directory', () => {
+  test('finds a match in another group without losing the query, then restores keyboard focus', async ({ page }) => {
+    await page.goto('/#csTools');
+    await hydrated(page);
+    const dir = page.locator('#csTools');
+    const rows = dir.locator('.cs-service:visible');
+    const input = dir.locator('[data-cs-tool-filter]');
+    const prep = dir.locator('[data-cs-tool-group="prepare"]');
+    await expect(rows).toHaveCount(17);
+    await prep.click();
+    await expect(rows).toHaveCount(8);
+    await input.fill('병원');
+    await expect(rows).toHaveCount(0);
+    await dir.locator('[data-cs-show-matches]').click();
+    await expect(input).toHaveValue('병원');
+    await expect(dir.locator('[data-action="open-med-finder"]')).toBeFocused();
+    await input.fill('우편 번호');
+    await prep.click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveAttribute('href', 'address-helper.html');
+    await dir.locator('[data-cs-clear-filter]').click();
+    await expect(prep).toHaveAttribute('aria-pressed', 'true');
+    await expect(rows).toHaveCount(8);
+    await expect(input).toBeFocused();
+    await input.press('ArrowDown');
+    await expect(rows.first()).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toBeFocused();
+    await dir.locator('[data-cs-collapse]').click();
+    await expect(dir).toHaveJSProperty('open', false);
+    await expect(dir.locator('summary')).toBeFocused();
+  });
+
+  test('one action clears the agency region, words and stale results', async ({ page }) => {
+    await page.goto('/#csTools');
+    await hydrated(page);
+    await page.locator('#csTools [data-action="open-agent-finder"]').click();
+    const region = page.locator('#agentFinderRegion');
+    const keyword = page.locator('#agentFinderKeyword');
+    await region.selectOption('제주특별자치도');
+    await keyword.fill('제주');
+    await expect(page.locator('#agentFinderList li').first()).toBeVisible();
+    await page.locator('#agentFinderClear').click();
+    await expect(region).toHaveValue('');
+    await expect(keyword).toHaveValue('');
+    await expect(keyword).toBeFocused();
+    await expect(page.locator('#agentFinderList li')).toHaveCount(0);
+    await expect(page.locator('#agentFinderPrompt')).toBeVisible();
+    await expect(page.locator('#agentFinderClear')).toBeHidden();
+  });
+
+  test('the date preview tracks changes, save, edit and cancel in local calendar days', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2031-05-03T10:00:00Z'));
+    await page.goto('/#csTools');
+    await hydrated(page);
+    await page.locator('#csTools [data-target="reminderSection"]').click();
+    const date = page.locator('#reminderDate');
+    const preview = page.locator('#reminderDatePreview');
+    const today = await page.evaluate(() => {
+      const d = new Date();
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    });
+    await page.locator('#reminderType').selectOption('visa');
+    await date.fill(today);
+    await expect(preview).toHaveText('오늘이에요');
+    const nextWeek = new Date(today);
+    nextWeek.setUTCDate(nextWeek.getUTCDate() + 7);
+    await date.fill(nextWeek.toISOString().slice(0, 10));
+    await expect(preview).toHaveText('7일 남았어요');
+    await page.locator('#reminderDialog .p-reminder-submit').click();
+    await expect(preview).toBeEmpty();
+    await page.locator('#reminderItems').getByRole('button', { name: '수정', exact: true }).click();
+    await expect(preview).toHaveText('7일 남았어요');
+    await page.locator('#reminderCancelEdit').click();
+    await expect(preview).toBeEmpty();
+  });
+});
+
+test('shared navigation keeps every action on screen and returns to the selected language', async ({ page }) => {
+  await page.goto('/e7-guide.html?lang=en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const nav = page.locator('[data-vs-service-nav]');
+  const links = nav.locator('a');
+  await expect(links).toHaveCount(4);
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const link of await links.all()) {
+      const box = await link.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect((await link.getAttribute('aria-label')).toLowerCase()).toContain((await link.innerText()).toLowerCase());
+    }
+  }
+  await nav.locator('[data-service="layout-grid"]').click();
+  await hydrated(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#csTools')).toHaveJSProperty('open', true);
+});

@@ -11,8 +11,8 @@
    * scripts/check_landing_shell.mjs asserts ko/en here == ko/en packs. */
   var copy = {
     ko: {
-      checklists: "내게 필요한 서류", checklistsSub: '상황별 질문에 답하고 필요한 체류 서류를 확인해요.',
-      directoryIntro: "필요한 일을 고르면, 바로 시작할 수 있어요.", toolSearch: "도구 이름이나 필요한 일을 검색하세요", groupPrepare: "신청·서류", groupStay: "체류·생활", groupHelp: "상담·기관", toolEmpty: "맞는 도구가 없어요. 다른 단어로 검색하거나 전체를 선택해 보세요.", toolClear: "검색 지우기", toolAskWaymaker: "Waymaker에게 물어보기", browseSub: "체류자격과 업무를 골라 필요한 안내를 찾아요.", shortSub: "단기 방문의 목적에 맞는 입국 경로를 살펴봐요.", agenciesSub: "가까운 등록 민원대행기관을 찾아요.", hospitalsSub: "법무부 지정 의료기관과 위치를 확인해요.", jobsSub: "실제 하는 일을 입력하고 직업·산업분류 코드 후보를 확인해요.", pathwaysSub: "한국 생활에서 필요한 절차를 상황별로 살펴봐요.", remindersSub: "체류 관련 날짜를 계산하고 알림을 준비해요.", enforcementSub: "사실을 확인한 뒤 법령 기준과 AI 예상을 구분해 살펴봐요.",
+      checklists: "내게 필요한 서류", checklistsSub: '몇 가지 질문에 답하면 준비할 서류를 알려드려요.',
+      directoryIntro: "필요한 일을 고르면, 바로 시작할 수 있어요.", toolSearch: "도구 이름이나 할 일 검색", groupPrepare: "신청·서류", groupStay: "체류·생활", groupHelp: "상담·기관", toolEmpty: "맞는 도구가 없어요. 다른 단어로 검색하거나 전체를 선택해 보세요.", toolClear: "검색 지우기", toolAskWaymaker: "Waymaker에게 물어보기", browseSub: "체류자격과 업무를 골라 필요한 안내를 찾아요.", shortSub: "단기 방문의 목적에 맞는 입국 경로를 살펴봐요.", agenciesSub: "가까운 등록 민원대행기관을 찾아요.", hospitalsSub: "법무부 지정 의료기관과 위치를 확인해요.", jobsSub: "실제 하는 일을 입력하고 직업·산업분류 코드 후보를 확인해요.", pathwaysSub: "유학, 취업, 결혼 등 상황별 절차를 살펴봐요.", remindersSub: "만료일까지 남은 날을 보고 캘린더에 저장해요.", enforcementSub: "사실을 확인한 뒤 법령 기준과 AI 예상을 구분해 살펴봐요.",
       search: '비자·체류 검색', forms: '서류 작성', about: '이용 안내', submit: '검색', preparing: '검색을 준비하고 있습니다.', unavailable: '안내 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.',
       title: "비자와 체류 <em>안내</em>", prepTitle: "내 준비", prepSub: "서류와 일정을 한곳에서 확인하세요.", prepExtension: "체류기간 연장", prepResume: "이어서 준비하기", prepAction: "내 준비에서 체크하기", dictate: "이 기기에서 음성 입력", dictationError: "음성을 인식하지 못했어요. 직접 입력해 주세요.", speak: "이 기기에서 읽기", stopSpeech: "중지", changeStatus: "체류자격 변경", lostCard: "외국인등록증 분실 재발급", changePassport: "여권 변경 신고", partTime: "시간제취업",
       sub: '비자 코드, 절차 이름, 지금 상황을 그대로 입력하세요.',
@@ -21,14 +21,14 @@
       waymakerPrompt: "어떤 절차부터 해야 할지 모르겠나요? 상황을 설명해 주세요.",
       officialResources: "공식 자료 확인",
       coreTools: '바로 쓰는 도구',
-      paperwork: "신청서 작성", paperworkSub: '통합신청서 등 공식 서식을 단계별로 채우고 PDF로 내려받아요.',
-      address: "주소 도우미", addressSub: '서류 사진을 읽고 공식 도로명주소와 대조해 한글·영문 주소를 옮겨 적어요.', e7guide: "E-7 취업비자 길잡이", e7guideSub: '직종을 고르고 E-7·E-7-4 요건, 고용허용 인원, 서류 체크리스트를 확인해요.',
-      waymaker: 'Waymaker', waymakerSub: '복잡한 상황을 설명하면 필요한 절차와 근거를 단계별로 정리하는 AI 안내예요.',
+      paperwork: "신청서 작성", paperworkSub: '통합신청서 등을 작성하고 PDF로 받아요.',
+      address: "주소 도우미", addressSub: '사진이나 건물명으로 한글·영문 주소를 찾아요.', e7guide: "E-7 취업비자 길잡이", e7guideSub: '직종별 요건, 고용 한도와 준비 서류를 확인해요.',
+      waymaker: 'Waymaker', waymakerSub: '상황을 적으면 AI가 절차와 근거를 정리해요.',
       newHome: 'New Home', newHomeSub: '국적·귀화와 한국 정착 준비를 한곳에서 안내해요.',
-      reservation: '방문예약 안내', reservationSub: '하이코리아 방문예약 방법과 준비사항을 확인하세요.',
+      reservation: '방문예약 안내', reservationSub: '하이코리아 예약 방법과 준비물을 확인해요.',
       manuals: '공식 원문 찾기', manualsSub: '사증발급·외국인체류 공식 안내 원문에서 필요한 구절을 찾아보세요.',
-      reader: '매뉴얼 원문 읽기', readerSub: '사증발급·외국인체류 매뉴얼 원문을 체류자격·업무별로 나눠 읽어요.', readerOpen: '이 자격·업무의 원문 읽기',
-      officeSub: '내 주소지를 담당하는 출입국·외국인관서를 확인하세요.',
+      reader: '매뉴얼 원문 읽기', readerSub: '비자와 업무별로 공식 매뉴얼을 읽어요.', readerOpen: '이 자격·업무의 원문 읽기',
+      officeSub: '거주지 주소로 담당 출입국과 위치를 찾아요.',
       visa: '사증 안내', stay: '체류 안내', original: '원문 보기', sourceLabel: '체류자격별 매뉴얼',
       language: '언어', languageTitle: '언어 선택', languageSearch: '언어 검색', languageNone: '일치하는 언어가 없어요.',
       disclaimer: 'Visable은 공식 정부 서비스가 아닙니다. 제공 정보는 참고용이며 법적 효력이 없습니다. 최종 판단은 HiKorea·1345·관할 출입국·외국인관서에서 확인하세요.',
@@ -298,60 +298,78 @@
     });
   }
   function directoryHtml(T) {
-    // Synonyms are discovery metadata that sit next to the tile they describe
-    // (not a positional list), so reordering tiles can never mislabel one.
-    function tile(key, sub, ico, attrs, group, kw) {
+    var groups = [['prepare','groupPrepare'], ['stay','groupStay'], ['help','groupHelp']];
+    var entries = [
+      ['paperwork','paperworkSub','file-text','href="form-helper.html"','prepare', '서류 양식 pdf 신청서 통합신청서 외국인등록증 등록 연장 변경 신고 paperwork form document application'],
+      ['address','addressSub','house','href="address-helper.html"','prepare', '주소 도로명 우편번호 영문주소 사진 인식 이사 체류지 변경 신고 address road name zip postal ocr photo jusoyuno'],
+      ['e7guide','e7guideSub','briefcase','href="e7-guide.html"','prepare', '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 서류 work visa employment skilled worker hiring cap checklist'],
+      ['checklists','checklistsSub','clipboard-list','href="immigration-checklists.html"','prepare', '비자 준비서류 필요서류 체류기간 연장 자격변경 등록 외국인등록증 재발급 visa checklist documents extension residence card arc'],
+      ['browse','browseSub','layout-grid','data-action="reveal-home-section" data-target="visaManualSection" aria-controls="civicBrowsePanel" aria-expanded="false"','prepare', '목적별 비자 유학 취업 결혼 이민 체류자격 browse visa status'],
+      ['short','shortSub','plane','data-action="open-short-stay"','prepare', '단기체류 무사증 입국 자격 여행 비자 short stay visa waiver tourist entry'],
+      ['reservation','reservationSub','calendar-check','data-action="open-hikorea-guide"','prepare', '방문 예약 하이코리아 출입국 사무소 hikorea booking appointment reservation'],
+      ['reader','readerSub','book-open','href="manual.html"','prepare', '매뉴얼 원문 법무부 규정 사증 체류 안내 manual official source pdf'],
+      ['office','officeSub','landmark','data-action="open-jurisdiction-modal"','help', '관할 출입국 사무소 청 위치 주소 찾기 immigration office jurisdiction'],
+      ['agencies','agenciesSub','users','data-action="open-agent-finder"','help', '행정사 대행 민원 대행기관 agency agent representative'],
+      ['hospitals','hospitalsSub','hospital','data-action="open-med-finder"','help', '병원 의료기관 진료 결핵 건강검진 법무부지정 hospital medical'],
+      ['jobs','jobsSub','briefcase','data-action="open-jobcode-modal"','stay', '직업신고 직종코드 직업분류 산업분류 고용 비자 e7 근무처 work job occupation code'],
+      ['pathways','pathwaysSub','route','data-action="reveal-home-section" data-target="pathwaySection"','stay', '체류자격 전환 진로 경로 생활 유학 취업 결혼 visa pathway life'],
+      ['reminders','remindersSub','calendar-days','data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog"','stay', '체류기간 만료 기한 계산 일정 알림 연장 비자 reminder expiration deadline calculator'],
+      ['naturalization','newHomeSub','flag','href="new-home.html"','stay', '귀화 국적 국적회복 시험 면접 정착 naturalization citizenship'],
+      ['enforcement','enforcementSub','scale','href="enforcement.html"','help', '사범 처분 위반 불법체류 과태료 벌금 출국명령 enforcement violation overstay fine'],
+      ['waymaker','waymakerSub','compass','href="ai.html"','help', '상담 ai 복잡한 질문 상담사 상황 설명 절차 waymaker assistant chat']
+    ];
+    function tile(entry) {
+      var key = entry[0], sub = entry[1], ico = entry[2], attrs = entry[3], group = entry[4], kw = entry[5];
       var link = attrs.indexOf('href=') === 0, tag = link ? 'a' : 'button';
       return '<' + tag + (link ? ' ' : ' type="button" ') + attrs + ' class="cs-service" data-service-group="' + group + '" data-search-keywords="' + esc(kw) + '"><span class="cs-service-icon">' + icon(ico) + '</span><span><strong>' + esc(T(key)) + '</strong><small>' + esc(T(sub)) + '</small></span>' + icon('chevron-right') + '</' + tag + '>';
     }
-    return '<details id="csTools" class="cs-directory"><summary>' + esc(T('allTools')) + '<span>' + esc(T('directoryIntro')) + '</span>' + icon('chevron-down') + '</summary><div class="cs-directory-content">' +
-      '<div class="cs-directory-controls"><label class="cs-tool-search">' + icon('search') + '<span class="cs-sr">' + esc(T('toolSearch')) + '</span><input type="search" data-cs-tool-filter placeholder="' + esc(T('toolSearch')) + '" autocomplete="off"></label><div class="cs-tool-tabs" role="group" aria-label="' + esc(T('allTools')) + '">' +
-      [['all','all'],['prepare','groupPrepare'],['stay','groupStay'],['help','groupHelp']].map(function (x) { return '<button type="button" data-cs-tool-group="' + x[0] + '" aria-pressed="' + (x[0] === 'all') + '">' + esc(T(x[1])) + '</button>'; }).join('') + '</div></div>' +
-      '<div class="cs-service-grid">' +
-      tile('paperwork','paperworkSub','file-text','href="form-helper.html"','prepare', '서류 양식 pdf 신청서 통합신청서 외국인등록증 등록 연장 변경 신고 paperwork form document application') +
-      tile('address','addressSub','house','href="address-helper.html"','prepare', '주소 도로명 우편번호 영문주소 사진 인식 체류지 변경 신고 address road name zip postal ocr photo jusoyuno') +
-      tile('e7guide','e7guideSub','briefcase','href="e7-guide.html"','prepare', '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 서류 work visa employment skilled worker hiring cap checklist') +
-      tile('checklists','checklistsSub','clipboard-list','href="immigration-checklists.html"','prepare', '비자 준비서류 필요서류 체류기간 연장 자격변경 등록 외국인등록증 재발급 visa checklist documents extension residence card arc') +
-      tile('browse','browseSub','layout-grid','data-action="reveal-home-section" data-target="visaManualSection" aria-controls="civicBrowsePanel" aria-expanded="false"','prepare', '목적별 비자 유학 취업 결혼 이민 체류자격 browse visa status') +
-      tile('short','shortSub','plane','data-action="open-short-stay"','prepare', '단기체류 무사증 입국 자격 여행 비자 short stay visa waiver tourist entry') +
-      tile('reservation','reservationSub','calendar-check','data-action="open-hikorea-guide"','prepare', '방문 예약 하이코리아 출입국 사무소 hikorea booking appointment reservation') +
-      tile('reader','readerSub','book-open','href="manual.html"','prepare', '매뉴얼 원문 법무부 규정 사증 체류 안내 manual official source pdf') +
-      tile('office','officeSub','landmark','data-action="open-jurisdiction-modal"','help', '관할 출입국 사무소 청 위치 주소 찾기 immigration office jurisdiction') +
-      tile('agencies','agenciesSub','users','data-action="open-agent-finder"','help', '행정사 대행 민원 대행기관 agency agent representative') +
-      tile('hospitals','hospitalsSub','hospital','data-action="open-med-finder"','help', '병원 의료기관 진료 결핵 건강검진 법무부지정 hospital medical') +
-      tile('jobs','jobsSub','briefcase','data-action="open-jobcode-modal"','stay', '직업신고 직종코드 직업분류 산업분류 고용 비자 e7 근무처 work job occupation code') +
-      tile('pathways','pathwaysSub','route','data-action="reveal-home-section" data-target="pathwaySection"','stay', '체류자격 전환 진로 경로 생활 유학 취업 결혼 visa pathway life') +
-      tile('reminders','remindersSub','calendar-days','data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog"','stay', '체류기간 만료 기한 계산 일정 알림 연장 비자 reminder expiration deadline calculator') +
-      tile('naturalization','newHomeSub','flag','href="new-home.html"','stay', '귀화 국적 국적회복 시험 면접 정착 naturalization citizenship') +
-      tile('enforcement','enforcementSub','scale','href="enforcement.html"','help', '사범 처분 위반 불법체류 과태료 벌금 출국명령 enforcement violation overstay fine') +
-      tile('waymaker','waymakerSub','compass','href="ai.html"','help', '상담 ai 복잡한 질문 상담사 상황 설명 절차 waymaker assistant chat') +
-      '</div><div class="cs-tool-empty" hidden><p>' + esc(T('toolEmpty')) + '</p><div class="cs-tool-empty-actions"><button type="button" data-cs-tool-reset>' + esc(T('toolClear')) + '</button><a href="ai.html">' + esc(T('toolAskWaymaker')) + '</a></div></div><p class="cs-sr" data-cs-tool-status role="status" aria-live="polite"></p>' +
-      '<div class="cs-tool-settings"><button type="button" data-action="toggle-easy-mode" aria-pressed="' + easyModeOn() + '">' + esc(T('easyModeEasy')) + '</button></div></div></details>';
+    // The three headings, filter order and keyboard order share one definition.
+    var sections = groups.map(function (g) {
+      var rows = entries.filter(function (item) { return item[4] === g[0]; });
+      return '<section class="cs-tool-section" aria-labelledby="cs-group-' + g[0] + '"><h2 id="cs-group-' + g[0] + '">' +
+        esc(T(g[1])) + '</h2><div class="cs-service-grid">' + rows.map(tile).join('') + '</div></section>';
+    });
+    var tabs = [['all','all']].concat(groups).map(function (g) {
+      return '<button type="button" data-cs-tool-group="' + g[0] + '" aria-pressed="' + (g[0] === 'all') + '">' + esc(T(g[1])) + '</button>';
+    });
+    return '<details id="csTools" class="cs-directory"><summary>' + icon('layout-grid') + esc(T('allTools')) + icon('chevron-down') + '</summary><div class="cs-directory-content">' +
+      '<div class="cs-directory-controls"><div class="cs-tool-search">' + icon('search') +
+      '<input type="search" data-cs-tool-filter maxlength="80" aria-label="' + esc(T('toolSearch')) + '" placeholder="' + esc(T('toolSearch')) + '" autocomplete="off" enterkeyhint="search" autocapitalize="off" spellcheck="false">' +
+      '<button type="button" data-cs-clear-filter aria-label="' + esc(T('clear')) + '" hidden>' + icon('x') + '</button></div>' +
+      '<div class="cs-tool-tabs" role="group" aria-label="' + esc(T('allTools')) + '">' + tabs.join('') + '</div>' +
+      '<p class="cs-result-count" data-cs-tool-status role="status" aria-live="polite"></p></div>' + sections.join('') +
+      '<div class="cs-tool-empty" hidden><p>' + esc(T('toolEmpty')) + '</p><div class="cs-tool-empty-actions">' +
+      '<button type="button" data-cs-show-matches hidden></button><button type="button" class="cs-reset-tools" data-cs-tool-reset>' + esc(T('toolClear')) + '</button>' +
+      '<a href="ai.html">' + esc(T('toolAskWaymaker')) + '</a></div></div>' +
+      '<div class="cs-tool-settings"><button type="button" data-action="toggle-easy-mode" aria-pressed="' + easyModeOn() + '">' + esc(T('easyModeEasy')) + '</button>' +
+      '<button type="button" data-cs-collapse>' + esc(T('close')) + icon('chevron-down') + '</button></div></div></details>';
   }
   function bindDirectory() {
     var directory = root.querySelector('.cs-directory');
     if (!directory) return;
     var input = directory.querySelector('[data-cs-tool-filter]'), group = 'all';
-    var counter = document.createElement('p');
-    counter.className = 'cs-result-count';
-    directory.querySelector('.cs-directory-controls').appendChild(counter);
+    var sections = directory.querySelectorAll('.cs-tool-section');
+    var tabs = directory.querySelectorAll('[data-cs-tool-group]');
+    var clear = directory.querySelector('[data-cs-clear-filter]');
+    var showMatches = directory.querySelector('[data-cs-show-matches]');
+    var resetButton = directory.querySelector('[data-cs-tool-reset]');
     var status = directory.querySelector('[data-cs-tool-status]');
     // Synonyms are metadata for discovery, never a substitute for the actual tools.
     var keywords = {
-      'form-helper': '서류 양식 pdf 신청서 paperwork form document 통합신청서 서식 다운로드 application 表格',
+      'form-helper': '서류 양식 pdf 신청서 paperwork form document 통합신청서 서식 다운로드 application 表格 작성 출력 인쇄 프린트',
       'address-helper': '주소 도로명 우편번호 영문주소 사진 인식 address road name zip postal ocr photo jusoyuno 우편 번호 翻译 地址',
       'e7-guide': '취업비자 특정활동 e-7 e7 e-7-4 숙련기능 점수제 고용허용 인원 직종 요건 work visa employment skilled worker hiring cap checklist 이칠 E74 特定活动',
       'immigration-checklists': '준비서류 체류기간 연장 자격변경 등록 checklist documents 구비서류 체크리스트 清单',
       'visaManualSection': '목적별 비자 유학 취업 결혼 이민 browse visa 자격별 目的',
       'open-short-stay': '단기체류 무사증 입국 자격 여행 short stay visa waiver 무비자 제주 visa free 免签',
-      'open-hikorea-guide': '방문 예약 하이코리아 hikorea booking appointment 하이코리아 예약하기 预约',
+      'open-hikorea-guide': '방문 예약 하이코리아 hikorea booking appointment 하이코리아 예약하기 预约 예약변경 예약취소 예약확인',
       'manual': '매뉴얼 원문 법무부 규정 manual official source pdf 지침 안내서 手册',
-      'open-jurisdiction-modal': '관할 출입국 사무소 청 위치 찾기 immigration office 관할청 출입국관리사무소 办事处',
+      'open-jurisdiction-modal': '관할 출입국 사무소 청 위치 찾기 immigration office 관할청 출입국관리사무소 办事处 어디로가야 관할사무소',
       'open-agent-finder': '행정사 대행 agency agent representative 대행사 사무소 代理',
-      'open-med-finder': '병원 의료기관 진료 hospital medical 건강검진 결핵 医院',
+      'open-med-finder': '병원 의료기관 진료 hospital medical 건강검진 결핵 医院 신체검사 검진기관',
       'open-jobcode-modal': '직종코드 고용 비자 e7 work job occupation 직업신고 산업분류 职业',
       'pathwaySection': '체류자격 전환 진로 경로 visa pathway 생활 정착 生活',
-      'reminderSection': '체류기간 만료 일정 알림 reminder expiration 만료일 달력 캘린더 체류기한 到期',
+      'reminderSection': '체류기간 만료 일정 알림 만료일계산 언제까지 며칠남았 남은기간 reminder expiration 만료일 달력 캘린더 체류기한 到期 디데이 남은날짜 며칠 dday',
       'new-home': '귀화 국적 국적회복 naturalization citizenship 시민권 归化',
       'enforcement': '사범 처분 위반 enforcement violation 범칙금 벌금 违规',
       'ai': '상담 ai 복잡한 질문 상담사 waymaker assistant 웨이메이커 챗봇 咨询'
@@ -367,55 +385,70 @@
       return normalized(tile.textContent + ' ' + (tile.dataset.searchKeywords || '') + ' ' + (keywords[id] || ''));
     });
     var empty = directory.querySelector('.cs-tool-empty');
-    var resetAllButton = document.createElement('button');
-    resetAllButton.type = 'button';
-    resetAllButton.className = 'cs-reset-tools';
-    resetAllButton.textContent = '↺ ' + t('allTools');
-    empty.after(resetAllButton);
     var STORE = 'visable.tools-directory';
     function save() {
       try { sessionStorage.setItem(STORE, JSON.stringify({ open: directory.open, q: input.value, g: group })); } catch (e) {}
     }
     function filter() {
       var words = input.value.trim().split(/\s+/).map(normalized).filter(Boolean);
-      var compact = words.join(''), count = 0;
+      var compact = words.join(''), count = 0, total = 0;
       tiles.forEach(function (tile, i) {
-        var match = (group === 'all' || tile.dataset.serviceGroup === group) &&
-          (!compact || index[i].includes(compact) || words.every(function (word) { return index[i].includes(word); }));
-        tile.hidden = !match;
-        if (match) count++;
+        var match = !compact || index[i].includes(compact) || words.every(function (word) { return index[i].includes(word); });
+        if (match) total++;
+        tile.hidden = !match || (group !== 'all' && tile.dataset.serviceGroup !== group);
+        if (!tile.hidden) count++;
       });
+      sections.forEach(function (section) {
+        section.hidden = !section.querySelector('.cs-service:not([hidden])');
+      });
+      directory.classList.toggle('cs-filtered', group !== 'all' || !!compact);
+      clear.hidden = !input.value;
       empty.hidden = count > 0;
-      resetAllButton.hidden = !compact && group === 'all';
-      var countText = lang() === 'ko' ? count + '개 도구' : count + ' services';
-      counter.textContent = countText;
-      status.textContent = countText;
+      showMatches.hidden = count > 0 || !total;
+      // Do not discard a useful search when it only matched in another group.
+      showMatches.textContent = t('allTools') + ' (' + total + ')';
+      status.textContent = uiLang() === 'ko' ? count + '개 도구' : t('kindTool') + ' · ' + count;
       save();
     }
     function visibleTiles() { return tiles.filter(function (tile) { return !tile.hidden; }); }
+    function chooseGroup(next) {
+      group = next;
+      tabs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.csToolGroup === group)); });
+      filter();
+    }
     function resetTools() {
       input.value = '';
-      group = 'all';
-      directory.querySelectorAll('[data-cs-tool-group]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.csToolGroup === 'all')); });
+      chooseGroup('all');
+      input.focus();
+    }
+    function clearQuery() {
+      input.value = '';
       filter();
       input.focus();
     }
-    resetAllButton.addEventListener('click', resetTools);
-    var resetButton = directory.querySelector('[data-cs-tool-reset]');
-    if (resetButton) resetButton.addEventListener('click', resetTools);
+    directory.querySelector('[data-cs-collapse]').addEventListener('click', function () {
+      directory.open = false;
+      directory.querySelector('summary').focus();
+    });
+    clear.addEventListener('click', clearQuery);
+    resetButton.addEventListener('click', resetTools);
+    showMatches.addEventListener('click', function () {
+      chooseGroup('all');
+      visibleTiles()[0].focus();
+    });
     input.addEventListener('input', filter);
     input.addEventListener('keydown', function (event) {
       if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Enter') {
         var found = visibleTiles();
-        if (!found.length) return;
         event.preventDefault();
+        if (!found.length) { (showMatches.hidden ? resetButton : showMatches).focus(); return; }
         // One match: Enter opens it. Several: the first one takes focus.
         if (found.length === 1) found[0].click(); else found[0].focus();
       } else if (event.key === 'ArrowDown') {
         var first = visibleTiles()[0];
         event.preventDefault();
-        (first || (!resetAllButton.hidden ? resetAllButton : resetButton) || input).focus();
+        (first || (showMatches.hidden ? resetButton : showMatches)).focus();
       } else if (event.key === 'Escape' && input.value) {
         event.preventDefault();
         input.value = '';
@@ -423,14 +456,15 @@
         event.stopPropagation();
       }
     });
-    directory.querySelectorAll('[data-cs-tool-group]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        group = button.dataset.csToolGroup;
-        directory.querySelectorAll('[data-cs-tool-group]').forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b === button));
-        });
-        filter();
-      });
+    tabs.forEach(function (button) {
+      button.addEventListener('click', function () { chooseGroup(button.dataset.csToolGroup); });
+    });
+    directory.addEventListener('keydown', function (event) {
+      if (!event.target.matches('.cs-service') || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      var rows = visibleTiles(), i = rows.indexOf(event.target);
+      event.preventDefault();
+      (event.key === 'ArrowUp' ? (rows[i - 1] || input) : (rows[i + 1] || event.target)).focus();
     });
     // The directory is a native <details> that starts closed. Its own
     // summary, a catalogue search or a direct #csTools link opens it.
@@ -655,9 +689,9 @@
       '<section class="cs-tools cs-tools-core" aria-labelledby="csCoreTitle"><h2 id="csCoreTitle">' + esc(T('coreTools')) + '</h2><div class="cs-tool-grid">' +
       toolLink(T, 'form-helper.html', 'file-text', 'paperwork', 'paperworkSub', ' data-cs-tool="forms"') +
       toolButton(T, 'data-action="reveal-home-section" data-target="reminderSection" aria-haspopup="dialog" aria-controls="reminderDialog" data-cs-tool="reminders"', 'calendar-days', 'reminders', 'remindersSub') +
-      toolButton(T, 'data-action="open-hikorea-guide" data-cs-tool="reservation"', 'calendar-days', 'reservation', 'reservationSub') +
+      toolButton(T, 'data-action="open-hikorea-guide" data-cs-tool="reservation"', 'calendar-check', 'reservation', 'reservationSub') +
       toolButton(T, 'data-action="open-jurisdiction-modal" data-cs-tool="office"', 'landmark', 'office', 'officeSub') +
-      toolButton(T, 'data-action="open-jobcode-modal" data-cs-tool="jobs"', 'search', 'jobs', 'jobsSub') + '</div></section>' +
+      toolButton(T, 'data-action="open-jobcode-modal" data-cs-tool="jobs"', 'briefcase', 'jobs', 'jobsSub') + '</div></section>' +
       '<a class="cs-waymaker-entry" href="ai.html" data-cs-tool="waymaker"><span class="cs-icon-circle">' + icon('compass') + '</span><span class="cs-tool-body"><strong>' + esc(T('waymakerPrompt')) + '</strong><small>Waymaker · ' + esc(T('waymakerSub')) + '</small></span>' + icon('chevron-right') + '</a>' +
       '<section class="cs-references" aria-labelledby="csReferenceTitle"><h2 id="csReferenceTitle">' + esc(T('officialResources')) + '</h2><div class="cs-reference-links">' +
       '<button type="button" data-cs-focus data-cs-manual data-cs-tool="manuals">' + icon('search') + '<span>' + esc(T('manuals')) + '</span>' + icon('chevron-right') + '</button>' +
@@ -843,8 +877,7 @@
     closeSheet();
     var dir = el('#csTools');
     dir.open = true;
-    var reset = dir.querySelector('.cs-reset-tools');
-    if (reset && !reset.hidden) reset.click();
+    if (dir.classList.contains('cs-filtered')) dir.querySelector('[data-cs-tool-reset]').click();
     dir.querySelector('summary').focus({ preventScroll: true });
     dir.scrollIntoView({ block: 'start' });
   }

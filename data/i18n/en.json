@@ -86,8 +86,8 @@
     "<strong>Occupation and industry code access</strong><span lang=\"en\">Employment reporting codes</span>",
     "<strong>Results with source-checking guidance</strong><span lang=\"en\">Check the basis together</span>"
   ],
-  "pathwayTitle": "The order of checks changes with your purpose and timing.",
-  "pathwayCopy": "The same residence status can require a different order of checks depending on purpose and timing. These pathways lead into the existing search results safely.",
+  "pathwayTitle": "What are your plans in Korea?",
+  "pathwayCopy": "Choose a goal to see related visa types and next steps.",
   "pathwayAria": "Residence pathways by purpose",
   "pathwayTitles": [
     "Study and training <span>Study</span>",
@@ -1173,8 +1173,8 @@
   "heroMarquee": "Life in Korea, made simpler   ·   39 residence statuses   ·   Based on official manuals   ·   No login   ·   Reference only · Confirm with HiKorea·1345   ·   ",
   "brandHeroKicker": "Status-of-stay categories",
   "reminderKicker": "Deadline reminders",
-  "reminderSectionTitle": "We help you stay ahead of important dates.",
-  "reminderSectionCopy": "Save a date and we'll show the days remaining each time you visit, and you can export it to your phone's calendar for reminders.",
+  "reminderSectionTitle": "How many days are left?",
+  "reminderSectionCopy": "Pick a date to see the countdown. Save it to check again on your next visit or add it to your calendar.",
   "reminderTypeQuestion": "What kind of deadline?",
   "reminderTypePlaceholder": "Select",
   "reminderTypeVisa": "Stay expiry date",

@@ -35,7 +35,14 @@ assert.ok(!/\/api\/handwriting|cloudRun|cloudConsent|cloudPanel|handwritingEnabl
 /* ---- 2. civic registration ----------------------------------------------- */
 const civic = read('assets/js/civic-search.js');
 assert.equal((civic.match(/address-helper\.html/g) || []).length, 1, 'directory links the tool exactly once');
-assert.ok(/tile\('address','addressSub','house','href="address-helper\.html"','prepare'(, '[^']*')?\)/.test(civic), 'directory tile registered in prepare');
+const shell = new JSDOM(read('index.html')).window.document;
+const links = shell.querySelectorAll('#csTools a[href="address-helper.html"]');
+assert.equal(links.length, 1, 'the rendered directory links the tool exactly once');
+assert.equal(links[0].dataset.serviceGroup, 'prepare', 'directory tile registered in prepare');
+const addressPack = JSON.parse(read('data/i18n/ko.json')).civic;
+assert.equal(links[0].querySelector('strong').textContent, addressPack.address);
+assert.equal(links[0].querySelector('small').textContent, addressPack.addressSub);
+assert.ok(links[0].querySelector('.cs-service-icon img[src$="/house.svg"]'), 'address tool carries its icon');
 for (const loc of ['ko', 'en']) {
   const pack = JSON.parse(read('data/i18n/' + loc + '.json')).civic;
   assert.ok(pack.address && pack.addressSub, loc + ' pack carries address keys');

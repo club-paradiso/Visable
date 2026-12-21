@@ -208,9 +208,11 @@ footer{border-top:1px solid var(--cs-line);padding:26px 0 48px;color:var(--cs-mu
   .split>.card:first-child{position:static}
   .card{padding:18px;border-radius:16px}
   .score{grid-template-columns:repeat(3,1fr)}
-  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
-  .tabs::-webkit-scrollbar{display:none}
-  .tabs a{flex:0 0 auto;scroll-snap-align:start}
+  /* Keep all seven tasks in view. A multi-line menu must scroll away. */
+  .tabs-bar{position:static}
+  .tabs{gap:4px;padding:8px 0}
+  .tabs a{flex:1 1 auto;justify-content:center;white-space:normal;overflow-wrap:anywhere;
+    padding:6px 8px;font-size:13px;border-radius:8px;text-align:center}
   .cl{padding:16px}.cl .meta{grid-template-columns:1fr}
   .e7-body th[scope=row]{width:38%}
   .e7-body th,.e7-body td{padding:8px 9px}

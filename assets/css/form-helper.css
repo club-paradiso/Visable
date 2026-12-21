@@ -539,15 +539,6 @@ dialog.fh-addr-dialog { width: min(560px, 94vw); max-width: none; padding: 0; bo
 @media print { .fh-addr-bar, .fh-addr-dialog { display: none !important; } }
 /* Mobile picker polish: one-row chrome, search first, list-style cards. */
 @media screen and (max-width:900px) {
-  body.fh-body .vs-service-nav:has([data-preparation]) {
-    display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
-    gap:2px; padding-inline:var(--fh-edge); border-bottom:1px solid var(--cs-line);
-  }
-  body.fh-body .vs-service-nav::-webkit-scrollbar { display:none; }
-  body.fh-body .vs-service-nav a {
-    flex:0 0 auto; white-space:nowrap; min-height:44px;
-    display:inline-flex; align-items:center; padding-inline:12px;
-  }
   .fh-body .fh-hero { padding:20px 0 4px; }
   .fh-body .fh-hero .fh-kicker { display:none; }
   .fh-body .fh-lead { font-size:16px; line-height:1.55; }

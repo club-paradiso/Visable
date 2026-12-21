@@ -62,9 +62,6 @@ function localizeRegion(koName) {
     return (entry && entry[code]) || name;
 }
 function localizeFinderRegions() {
-    document.querySelectorAll('#jejuRegionFilter .jeju-region-pill').forEach((p) => {
-        p.textContent = localizeRegion(p.dataset.region || '전체');
-    });
     document.querySelectorAll('#medFinderChips .p-med-finder__chip').forEach((c) => {
         if (c.dataset.medRegion) c.textContent = localizeRegion(c.dataset.medRegion);
     });
@@ -512,7 +509,13 @@ async function onDomReady() {
                     if (!open) return;
                     if (actionBtn.dataset.journeyTrack === 'pre' && typeof startPreEntryTrack === 'function') startPreEntryTrack();
                     if (actionBtn.dataset.journeyTrack === 'in' && typeof startInKoreaTrack === 'function') startInKoreaTrack();
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (targetId === 'pathwaySection') {
+                        // Tab should reach the first pathway instead of the next tool behind it.
+                        target.tabIndex = -1;
+                        target.focus({ preventScroll: true });
+                    }
+                    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
                 },
                 'search-jobcode-ai': () => searchJobcodeWithAI(),
                 'jobcode-back': () => jcGoBackToAsk(),

@@ -18,24 +18,58 @@
     tl: ['Lahat ng serbisyo', 'Visa at pananatili', 'Magtanong sa Waymaker']
   };
   const prep = {ko:'내 준비',en:'My preparation','zh-CN':'我的准备','zh-TW':'我的準備',ja:'準備中の手続き',vi:'Việc của tôi',ar:'تحضيراتي',id:'Persiapan saya',fr:'Mes démarches',es:'Mis trámites',de:'Meine Vorbereitung',ru:'Мои задачи',uk:'Мої справи',tr:'Hazırlıklarım',tl:'Paghahanda ko'};
-  document.querySelectorAll('[data-vs-service-nav]').forEach(nav => {
+  // Short visible labels on phones, descriptive names for assistive technology.
+  // The address page links directly to forms in place of My preparation.
+  const compact = {
+    ko: ['전체 도구','검색','내 준비','서류 작성'], en: ['All tools','Search','My tasks','Forms'],
+    'zh-CN': ['全部工具','搜索','我的准备','填写表格'], 'zh-TW': ['全部工具','搜尋','我的準備','填寫表格'],
+    ja: ['ツール','検索','準備中','書類'], vi: ['Công cụ','Tìm kiếm','Việc của tôi','Biểu mẫu'],
+    id: ['Alat','Cari','Persiapan','Formulir'], ar: ['الأدوات','بحث','تحضيراتي','النماذج'],
+    fr: ['Outils','Recherche','Démarches','Formulaires'], es: ['Herramientas','Buscar','Mis trámites','Formularios'],
+    de: ['Dienste','Suche','Aufgaben','Formulare'], ru: ['Сервисы','Поиск','Мои дела','Бланки'],
+    tr: ['Araçlar','Ara','Hazırlık','Formlar'], uk: ['Сервіси','Пошук','Мої справи','Форми'],
+    tl: ['Mga tool','Hanapin','Paghahanda','Form'], hi: ['सभी टूल','खोजें','मेरे काम','फ़ॉर्म']
+  };
+  const navs = document.querySelectorAll('[data-vs-service-nav]');
+  navs.forEach(nav => {
+    if (nav.querySelector('a[href="form-helper.html"]')) return;
     const a = document.createElement('a');
     a.href = 'prepare.html';
     a.dataset.preparation = '';
     nav.appendChild(a);
   });
   function update() {
-    var text = labels[document.documentElement.lang] || labels.en;
-    document.querySelectorAll('[data-vs-service-nav] a').forEach(function (link, i) { if (link.hasAttribute('data-preparation')) { const lang = document.documentElement.lang;link.textContent = prep[lang]||prep.en;link.href = 'prepare.html?lang='+encodeURIComponent(lang); } else if(text[i]) link.textContent = text[i]; });
+    const current = document.documentElement.lang;
+    const lang = current === 'zh' ? 'zh-CN' : current;
+    const short = compact[lang] || compact.en;
+    const names = labels[lang] || (lang === 'hi' ? [short[0], short[1], 'Waymaker'] : labels.en);
+    const items = {
+      'index.html#csTools': ['layout-grid', names[0], short[0]],
+      'index.html': ['search', names[1], short[1]],
+      'ai.html': ['compass', names[2], 'Waymaker'],
+      'prepare.html': ['clipboard-list', prep[lang] || prep.en, short[2]],
+      'form-helper.html': ['file-text', short[3], short[3]]
+    };
+    navs.forEach(nav => nav.querySelectorAll('a').forEach(link => {
+      const path = link.pathname.split('/').pop();
+      const item = items[path + link.hash];
+      if (!item) return; // Task-specific links keep their own wording and destination.
+      const [icon, name, caption] = item;
+      link.dataset.service = icon;
+      // Keep the visible words in the accessible name at either breakpoint.
+      // The longer description remains available on phones and for voice input.
+      link.setAttribute('aria-label', name.toLowerCase().includes(caption.toLowerCase()) ? name : caption + ' · ' + name);
+      const full = document.createElement('span');
+      full.textContent = name;
+      const mobile = document.createElement('span');
+      mobile.className = 'vs-nav-short';
+      mobile.textContent = caption;
+      link.replaceChildren(full, mobile);
+      const query = lang !== 'ko' && labels[lang] ? '?lang=' + encodeURIComponent(lang) : '';
+      link.setAttribute('href', path + query + link.hash);
+    }));
   }
   update();
-
-  // Keep active product visible in the shared service switcher.
-  var current = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  document.querySelectorAll('[data-vs-service-nav] a').forEach(function (link) {
-    var path = (link.getAttribute('href') || '').split('#')[0].toLowerCase();
-    if (path === current && path !== 'index.html') link.setAttribute('aria-current', 'page');
-  });
   new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   document.addEventListener('paradiso-language-applied', update);
 })();

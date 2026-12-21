@@ -168,3 +168,208 @@ body .hero p#hero-copy, body .hero .hero-meta .meta-badge, body .hero .hero-meta
 body .hero div.hero-meta span.meta-badge, body .hero div.hero-meta span.meta-badge strong { color: var(--vs-text-muted) !important; }
 :root[data-vt][data-vt-page="immigration-checklists"] .hero :is(strong, span, em, b, i, p, h1, h2) { color: var(--vs-text) !important; }
 :root[data-vt][data-vt-page="immigration-checklists"] .hero :is(p, span) { color: var(--vs-text-muted) !important; }
+
+/* Directory dialogs share a compact heading and a full touch target. */
+:is(#agentFinderModalOverlay, #medFinderModalOverlay, #jurisdictionModalOverlay, #shortStayModalOverlay, #hikoreaGuideOverlay) .modal-header {
+  align-items: center;
+  min-height: 0;
+  gap: 12px;
+  padding: 10px 16px 10px 20px;
+}
+:is(#agentFinderModalOverlay, #medFinderModalOverlay, #jurisdictionModalOverlay, #shortStayModalOverlay, #hikoreaGuideOverlay) .modal-close {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+:is(#agentFinderModalOverlay, #medFinderModalOverlay, #jurisdictionModalOverlay, #shortStayModalOverlay) .modal-title {
+  font-size: 18px;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(#agentFinder, #medFinder, #jurisdictionModalOverlay, #shortStayChecker, #reminderDialog) :is(input, select) {
+  font-size: var(--vs-input-font);
+  min-width: 0;
+  min-height: var(--vs-control-min);
+  border-radius: var(--vs-radius-sm);
+  color: var(--vs-ink);
+  background-color: var(--vs-surface);
+  border-color: var(--vs-line2);
+}
+:is(#agentFinder, #medFinder, #jurisdictionModalOverlay, #shortStayChecker, #reminderDialog) :is(a, input, select, button):focus-visible {
+  outline: 2px solid var(--vs-ac-text);
+  outline-offset: 2px;
+}
+
+/* A single region + keyword pair for agents. A search never pushes its
+   own clear button onto a separate line, even with a long translation. */
+:is(#agentFinder, #medFinder) { gap: 12px; overflow-wrap: anywhere; }
+:is(#agentFinder, #medFinder) .p-section-copy { margin: 0; font-size: 15px; line-height: 1.55; }
+#agentFinder .p-agent-finder__controls { grid-template-columns: minmax(150px,1fr) minmax(0,2fr) auto; gap: 8px; }
+#agentFinderKeyword { grid-column: 2 / -1; }
+#agentFinder .p-agent-finder__controls:has(#agentFinderClear:not([hidden])) #agentFinderKeyword { grid-column-end: 3; }
+:is(#medFinderClear,#agentFinderClear):not([hidden]) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 48px;
+  cursor: pointer;
+  background: var(--vs-bg);
+  color: var(--vs-ink);
+  border: 0;
+  border-radius: var(--vs-radius-sm);
+  padding: 0;
+}
+:is(#medFinderKeyword,#agentFinderKeyword)::-webkit-search-cancel-button { display: none; }
+:is(#agentFinderPrompt, #medFinderPrompt, #agentFinderSourceNote, #medFinderSourceNote, #agentFinderDisclaimer, #medFinderDisclaimer) {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--vs-ink2);
+  background: none;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#agentFinderSourceNote, #medFinderSourceNote { color: var(--vs-ink3); font-size: 13px; }
+#medFinderE2Update { margin: 0; padding: 0; border: 0; border-radius: 0; font-size: 14px; }
+#medFinderE2Update > summary { padding-block: 6px; }
+#medFinderChips {
+  display: grid;
+  grid-template-columns: repeat(8,minmax(0,1fr));
+  gap: 4px;
+}
+#medFinderChips button {
+  min-width: 0;
+  padding: 6px 3px;
+  min-height: 44px;
+  font-size: 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#medFinderChips button[aria-pressed="true"] {
+  background: var(--vs-ac);
+  color: var(--vs-ac-ink);
+  border-color: var(--vs-ac);
+}
+:is(#agentFinderList, #medFinderList) {
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+}
+:is(#agentFinderList, #medFinderList) li {
+  border: 0;
+  border-top: 1px solid var(--vs-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 0;
+}
+:is(#agentFinderList, #medFinderList) h3 { font-size: 17px; color: var(--vs-ink); }
+:is(#agentFinderList, #medFinderList) address { font-size: 14px; line-height: 1.55; color: var(--vs-ink2); }
+:is(#agentFinderList, #medFinderList) :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--vs-line);
+  border-radius: 9px;
+  color: var(--vs-ac-text);
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  #medFinderChips { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #agentFinder .p-agent-finder__controls { grid-template-columns: minmax(0,1fr) auto; }
+  #agentFinderRegion, #agentFinderKeyword { grid-column: 1 / -1; }
+  #agentFinder .p-agent-finder__controls:has(#agentFinderClear:not([hidden])) #agentFinderKeyword { grid-column-end: 2; }
+  :is(#agentFinderList, #medFinderList) :is(.p-agent-finder__actions,.p-med-finder__actions) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+  }
+  :is(#agentFinderList, #medFinderList) :is(a,button) { padding-inline: 4px; white-space: normal; }
+}
+
+/* Keep the address choice and the returned office together. */
+#jurisdictionModalOverlay .jur-search-box { border: 0; padding: 0; margin: 0; background: none; }
+#jurisdictionModalOverlay .jur-select-group { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 12px; margin: 14px 0 0; }
+#jurisdictionModalOverlay .jur-field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+#jurisdictionModalOverlay .jur-select { width: 100%; font-weight: 500; }
+#jurisdictionModalOverlay .jur-section { background: transparent; padding: 16px 0; border-radius: 0; border: 0; border-top: 1px solid var(--vs-line); margin: 0; }
+#jurisdictionModalOverlay .jur-big { display: inline-flex; align-items: center; min-height: 44px; font-size: 24px; color: var(--vs-ac-text); text-underline-offset: 5px; }
+#jurisdictionModalOverlay .jur-sub { color: var(--vs-ink2); font-size: 14px; line-height: 1.55; }
+#jurResultCard { margin-top: 16px; padding: 16px; overflow-wrap: anywhere; }
+#jurResultCard .jur-office-name { color: var(--vs-ac-text); }
+#jurResultCard .jur-map-btns { flex-wrap: wrap; }
+#jurResultCard .jur-map-btn { min-height: 44px; flex: 1 1 100px; }
+
+/* A date shows its distance from today before the user decides to save. */
+#reminderDialog .p-kicker, #reminderDatePreview:empty,
+#reminderDatePreview:not(:empty) + .p-reminder-help { display: none; }
+#reminderDatePreview { font-size: 15px; font-weight: 700; color: var(--vs-ac-text); font-variant-numeric: tabular-nums; }
+#reminderDialog #pReminderTitle { max-width: none; text-wrap: pretty; }
+#reminderDialog .p-section-head { margin-bottom: 18px; }
+#reminderDialog .p-section-copy { font-size: 15px; line-height: 1.55; margin-top: 8px; }
+#reminderDialog .p-reminder-field:has(#reminderMemo) { grid-column: 1 / -1; }
+#reminderDialog :is(.p-reminder-form,.p-reminder-saved) {
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+#reminderDialog .p-reminder-saved { margin-top: 24px; }
+#reminderDialog .p-reminder-item__btn { min-height: 44px; }
+
+/* Booking and short stays keep their official source notes in view. */
+#hikoreaGuideOverlay #hikoreaGuideBody .prh-hero { padding: 4px 0; border: 0; background: transparent; box-shadow: none; }
+#hikoreaGuideOverlay #hikoreaGuideBody .prh-hero-kicker { display: none; }
+#hikoreaGuideOverlay #hikoreaGuideBody .prh-flow-preview li { background: transparent; padding: 4px 0; }
+#hikoreaGuideOverlay #hikoreaGuideBody .prh-hero-actions .prh-btn { min-height: 48px; }
+#hikoreaGuideOverlay #hikoreaGuideBody .prh-tab { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+#shortStayChecker .ssc-field { min-width: 0; }
+#shortStayChecker .ssc-field > span:first-child { font-size: 14px; }
+#shortStayChecker .ssc-actions .ssc-btn { min-height: 48px; }
+#shortStayChecker .ssc-actions [type="submit"] { flex: 1; }
+#shortStayChecker .ssc-sug button { min-height: 44px; }
+@media (min-width: 360px) {
+  #shortStayChecker .ssc-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #shortStayChecker .ssc-field:last-child { grid-column: 1 / -1; }
+}
+
+/* Show the eight pathways before the secondary entry and reminder links. */
+#pathwaySection.is-home-revealed { scroll-margin-top: 0; }
+#pathwaySection .p-kicker { display: none; }
+#pathwaySection #pPathwayTitle { max-width: none; text-wrap: balance; }
+#pathwaySection .p-section-head { margin-bottom: 16px; }
+#pathwaySection .p-pathway-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 28px;
+  border: 0;
+}
+#pathwaySection .p-pathway-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 6px 12px;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--vs-line);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  text-align: start;
+  padding: 16px 4px;
+  overflow-wrap: anywhere;
+}
+#pathwaySection .p-pathway-card:hover { background: var(--vs-ac-soft); }
+#pathwaySection .p-pathway-index { font-size: 14px; color: var(--vs-ac-text); letter-spacing: 0; }
+#pathwaySection .p-pathway-title { font-size: 17px; }
+#pathwaySection .p-pathway-title span { display: inline; margin-inline-start: 4px; font-weight: 500; }
+#pathwaySection :is(.p-pathway-desc,.p-pathway-codes) { grid-column: 2; }
+#pathwaySection .p-journey-entry-grid { margin-block: 28px 0; }
+#pathwaySection .p-journey-entry { text-align: start; min-height: 0; gap: 6px; padding: 16px; }
+#pathwaySection .p-journey-entry small { display: none; }
+#pathwaySection .p-journey-entry strong { font-size: 17px; }
+#pathwaySection .p-journey-entry b { background: transparent; color: var(--vs-ac-text); justify-content: start; }
