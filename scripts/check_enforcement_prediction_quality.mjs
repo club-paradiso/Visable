@@ -217,6 +217,50 @@ try {
     record.이유 = findings.replace(a, b);
     assert.equal((await lookup()).similarCases.length, 0, b);
   }
+  // Production uses the first-party Railway bridge, without sending any case
+  // attributes except the fixed violation taxonomy. Re-run the same local gate.
+  record.이유 = findings;
+  process.env.ENFORCEMENT_OFFICIAL_CASES_VIA_RAILWAY = 'true';
+  delete process.env.LAW_API_OC;
+  const doc = { target: 'decc', id: '791', body: record };
+  const envelope = { schemaVersion: 1, violationCode: sixDays.violationCode, source: 'law.go.kr',
+    status: 'ok', failures: [], documents: [doc] };
+  function bridge(data) {
+    globalThis.fetch = async (url, options) => {
+      const u = new URL(url);
+      assert.equal(u.origin, 'https://web-production-14f9a.up.railway.app');
+      assert.equal(u.pathname, '/api/enforcement/official-cases');
+      assert.deepEqual([...u.searchParams.entries()], [['violation_code', sixDays.violationCode]]);
+      assert.equal(options.redirect, 'error');
+      return reply(data);
+    };
+  }
+  bridge(envelope);
+  assert.equal((await lookup()).similarCases[0].monetaryOutcomeKrw, 400000);
+  record.이유 = findings.replace('D-10', 'D-2');
+  assert.equal((await lookup()).similarCases.length, 0);
+  record.이유 = findings;
+  bridge({ ...envelope, documents: [] });
+  assert.equal((await lookup()).status, 'LIMITED');
+  bridge({ ...envelope, status: 'unavailable', failures: ['access'], documents: [] });
+  assert.equal((await lookup()).failureCategory, 'source_unavailable');
+  bridge({ ...envelope, status: 'partial', failures: ['timeout'] });
+  const partial = await lookup();
+  assert.equal(partial.failureCategory, 'timeout');
+  assert.equal(partial.similarCases.length, 1);
+  for (const invalid of [
+    { ...envelope, schemaVersion: 2 },
+    { ...envelope, source: 'example.invalid' },
+    { ...envelope, violationCode: 'STATUS_OUTSIDE_ACTIVITY_ART20' },
+    { ...envelope, documents: [{ ...doc, id: '792' }] },
+    { ...envelope, documents: [doc, doc] },
+    { ...envelope, status: 'ok', failures: ['access'] },
+  ]) {
+    bridge(invalid);
+    const rejected = await lookup();
+    assert.equal(rejected.similarCases.length, 0);
+    assert.equal(rejected.failureCategory, 'network_error');
+  }
 } finally {
   globalThis.fetch = realFetch;
   for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];

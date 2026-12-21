@@ -2204,6 +2204,47 @@
      "summary": "Enforcement Extract"
     }
    },
+   "/api/enforcement/official-cases": {
+    "get": {
+     "description": "Cached public official bodies for a fixed violation taxonomy; no case input.",
+     "operationId": "enforcement_official_cases_api_enforcement_official_cases_get",
+     "parameters": [
+      {
+       "in": "query",
+       "name": "violation_code",
+       "required": false,
+       "schema": {
+        "default": "",
+        "title": "Violation Code",
+        "type": "string"
+       }
+      }
+     ],
+     "responses": {
+      "200": {
+       "content": {
+        "application/json; charset=utf-8": {
+         "schema": {
+          "title": "Response Enforcement Official Cases Api Enforcement Official Cases Get"
+         }
+        }
+       },
+       "description": "Successful Response"
+      },
+      "422": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+         }
+        }
+       },
+       "description": "Validation Error"
+      }
+     },
+     "summary": "Enforcement Official Cases"
+    }
+   },
    "/api/enforcement/provider-probe": {
     "get": {
      "description": "Fixed synthetic probe. Accepts no case input and never returns model text.",
@@ -4836,6 +4877,15 @@
    ],
    "name": "enforcement_provider_probe",
    "path": "/api/enforcement/provider-probe"
+  },
+  {
+   "endpoint": "enforcement_official_cases",
+   "include_in_schema": true,
+   "methods": [
+    "GET"
+   ],
+   "name": "enforcement_official_cases",
+   "path": "/api/enforcement/official-cases"
   },
   {
    "endpoint": "enforcement_extract",

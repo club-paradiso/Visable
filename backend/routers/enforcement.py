@@ -8,8 +8,10 @@ No ``from __future__ import annotations`` here on purpose: FastAPI must see the 
 objects (``pb.X`` is a closure variable of the factory, not a module global).
 """
 
+import asyncio
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
+from services.enforcement_case_bridge import QUERIES, cached_official_case_bodies
 
 
 def build_router(pb) -> APIRouter:
@@ -32,6 +34,16 @@ def build_router(pb) -> APIRouter:
             }
         return await pb._run_enforcement_provider_probe()
 
+
+    @router.get(
+        "/api/enforcement/official-cases",
+        dependencies=[Depends(pb.rate_limit("enforcement_official_cases", per_minute=30, per_day=500))],
+    )
+    async def enforcement_official_cases(violation_code: str = "") -> Any:
+        """Cached public official bodies for a fixed violation taxonomy; no case input."""
+        if violation_code not in QUERIES:
+            raise HTTPException(status_code=400, detail="unsupported violation code")
+        return await asyncio.to_thread(cached_official_case_bodies, violation_code)
 
     @router.post(
         "/api/enforcement/extract",
