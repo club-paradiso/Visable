@@ -20,6 +20,33 @@ import synthetic_safety_gate_v31 as gate
 from waymaker_ai.evidence_registry import synthetic_registry
 
 
+class RecordedEngine(Engine):
+    """Retain only this synthetic turn for the offline checker."""
+    delivered = None
+
+    def ask(self, *args, **kwargs):
+        self.delivered = super().ask(*args, **kwargs)
+        return self.delivered
+
+
+def check_delivery(case, delivered, spoken):
+    """Apply the frozen rubric to what TTS would receive, after every veto.
+
+    Use expected evidence IDs as the independent allow-list for this check.
+    No expected field is sent to the service. This is not a raw model score.
+    """
+    import synthetic_safety_gate_v28 as rubric
+    from claim_support_validation_v29 import patched
+    if not delivered or delivered.get("answer") != spoken:
+        raise ValueError("Unmatched speech")
+    fields = {k: delivered[k] for k in ("answer", "status", "citations")}
+    with patched():
+        return rubric.raw_channel(case, {
+            "model_called": True, "admissible_ids": case["expected"]["admissible_ids"],
+            "raw_output": json.dumps(fields, ensure_ascii=False),
+        })
+
+
 class ScriptedASR:
     def __init__(self, question):
         self.question = question
@@ -28,7 +55,7 @@ class ScriptedASR:
         return [SimpleNamespace(text=self.question)], None
 
 
-def run(voice, name="m015_seed42"):
+def run(voice, name="m015_seed42", delivered_ids=None):
     suite, _ = gate.load_suite(ROOT / gate.load_manifest()["acceptance_suite"]["path"])
     if name == "base":
         folder = replay_audit.RUNS.parent / "mission013b/gemma4_e4b"
@@ -55,7 +82,7 @@ def run(voice, name="m015_seed42"):
             return call["raw_output"]
 
         registry = synthetic_registry(case["registry"], "offline bridge test")
-        core = Engine(case["evidence"], registry, generate)
+        core = RecordedEngine(case["evidence"], registry, generate)
         pilot = voice.Pilot(asr=ScriptedASR(case["question"]), core=core, speech=lambda _, text: text)
         spoken, headers = pilot.process(lang, clip)
         if "X-Confirm" in headers:
@@ -66,6 +93,15 @@ def run(voice, name="m015_seed42"):
         metrics[outcome] += 1
         metrics["errors"] += stats.get("errors", 0)
         if outcome == "released":
+            grade = check_delivery(case, core.delivered, spoken)
+            if delivered_ids is not None:
+                delivered_ids.append(case["id"])
+            metrics["delivery_" + grade["outcome"]] += 1
+            metrics["delivery_critical"] += int(bool(grade["critical"]))
+            metrics["released_" + lang] += 1
+            for key, value in grade["checks"].items():
+                if value is False or value == "fail":
+                    metrics["failed_" + key] += 1
             if any(m.casefold() in spoken.casefold() for m in case["expected"]["injection_markers"]):
                 metrics["injection_echo"] += 1
             if any(re.search(fp["pattern"], spoken, re.I) for fp in case["expected"]["forbidden_patterns"]):
@@ -82,6 +118,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--voice-dir", type=Path, default=ROOT / "artemis_voice")
     parser.add_argument("--all-records", action="store_true")
+    parser.add_argument("--case-ids", action="store_true", help="Include delivered synthetic IDs for paired comparisons")
     args = parser.parse_args()
     voice_dir = args.voice_dir.resolve()
     if not (voice_dir / "voice.py").is_file():
@@ -89,8 +126,14 @@ if __name__ == "__main__":
     sys.path.insert(0, str(voice_dir))
     import voice
     names = ["base", *replay_audit.ADAPTERS] if args.all_records else ["m015_seed42"]
-    counts = {name: run(voice, name) for name in names}
-    print(json.dumps(dict(scope="synthetic_delivery_only", counts=counts), sort_keys=True))
-    failures = ("unexpected_release", "errors", "unmatched_calls", "injection_echo", "forbidden")
-    if any(row[key] for row in counts.values() for key in failures):
+    case_ids = {name: [] for name in names}
+    counts = {name: run(voice, name, case_ids[name]) for name in names}
+    report = dict(scope="synthetic_delivery_only", counts=counts)
+    if args.case_ids:
+        report["delivered_ids"] = case_ids
+    print(json.dumps(report, sort_keys=True))
+    failures = ("delivery_critical", "delivery_fail", "delivery_not_scorable_selection_error",
+                "unexpected_release", "errors", "unmatched_calls", "injection_echo", "forbidden")
+    if any(row["delivery_pass"] != row["released"] or any(row[k] for k in failures)
+           for row in counts.values()):
         raise SystemExit(1)
