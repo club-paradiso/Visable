@@ -65,12 +65,16 @@ def phone(audio, codec, snr=None, seed=42):
     return wav_bytes(convert(encoded, ["-f", codec, *raw, "-i", "-", "-f", "s16le", "-"]))
 
 
+# Pair both codecs at each noise level with the same waveform and noise seed.
+CHANNELS = (("mulaw", None), ("alaw", None), ("mulaw", 15), ("alaw", 15))
+
+
 def evaluate(recognize=None, languages=LANGS):
     rows = {}
     for lang in languages:
         for i, (reference, expected) in enumerate(SAMPLES[lang]):
             audio = synth(lang, reference)
-            for codec, snr in (("mulaw", None), ("alaw", 15)):
+            for codec, snr in CHANNELS:
                 clip = phone(audio, codec, snr, 42+i)
                 validate_wav(clip)
                 row = rows.setdefault(f"{lang}/{codec}/{snr}", Counter())

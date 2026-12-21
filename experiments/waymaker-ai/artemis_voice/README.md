@@ -130,3 +130,24 @@ On 2026-12-21 all six loopback calls passed. In Korean, English and Vietnamese
 order, PCMU input correlations were 0.942, 0.928 and 0.930. PCMA values
 were 0.942, 0.925 and 0.930. Response correlations rounded to 1.000 at
 three decimal places. All six DTMF language selections matched.
+
+### Manual references and matched phone conditions
+
+When the sibling Core exports resolve_codes, it can distinguish an exact
+reviewed manual title from the caller's own subcategory. Voice permits
+only one confirmed child already in the transcript and its own parent.
+Other multi-code questions stay blocked. The original utterance and the
+selected identifier are bound to the readback. A second pass with a changed
+identifier cannot confirm the first pass. The opt-in console shows counts
+of ambiguous or garbled identifiers and manual references. These include
+recognition passes. The older Core and standalone pilot retain their
+multi-code veto. Earlier in-flight confirmations must be repeated after
+an upgrade.
+
+The current phone_bench.py pairs PCMU and PCMA at both clean and nominal
+15 dB noise using the same source and noise seed. This supersedes the earlier
+two-condition run above. The local synthetic check produced 36 valid WAVs.
+The separate English PocketSphinx control recognized 0 of 12 codes exactly.
+In this run the two clean conditions each had 60 character edits out of 79.
+With noise, PCMU had 64 and PCMA 65. The three texts repeat across conditions.
+This control cannot establish a codec advantage or production ASR accuracy.

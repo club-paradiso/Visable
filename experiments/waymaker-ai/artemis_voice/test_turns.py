@@ -129,3 +129,79 @@ class TestTurns(unittest.TestCase):
         self.assertTrue(bench.exact_code("D-2 비자", "D-2"))
         for phrase in ("D-2-1", "D-20", "D two", "D-2 D-4", "D2"):
             self.assertFalse(bench.exact_code(phrase, "D-2"))
+
+
+class ManualReadbackTests(unittest.TestCase):
+    def setUp(self):
+        self.asr = ASR()
+        self.asr.text = "According to the X-8 manual, can an X-8-3 holder work?"
+        self.selected = {"X-8-3"}
+        self.calls = []
+        self.answer = "X-8-3 example."
+        def ask(text, lang, token):
+            self.calls.append(text)
+            return {"route": "artemis", "answer": self.answer}
+        self.core = SimpleNamespace(resolve_codes=lambda text, lang: self.selected, ask=ask)
+        self.p = Pilot(asr=self.asr, core=self.core, speech=speech)
+
+    def test_confirm_exact_child_preserve_input_and_veto_parent(self):
+        for lang in ("ko", "en", "vi"):
+            prompt, headers = self.p.process(lang, audio())
+            self.assertIn("X 8 3", prompt[1])
+            self.assertFalse(self.calls)
+            response, _ = self.p.process(lang, audio(), headers["X-Confirm"])
+            self.assertEqual(response[1], self.answer)
+            self.assertEqual(self.calls.pop(), self.asr.text)
+        self.answer = "X-8 example."
+        self.assertEqual(self.p.process("vi", audio(), headers["X-Confirm"])[0][1],
+                         MESSAGES["vi"]["withhold"])
+        self.assertNotIn("X-8", json.dumps(self.p.health()))
+
+    def test_resolver_cannot_drop_all_invent_or_choose_between_peers(self):
+        for selected in (None, set(), {"X-8"}, {"X-8-3", "X-8"}, {"A-1"}):
+            self.selected = selected
+            _, headers = self.p.process("en", audio())
+            self.assertNotIn("X-Confirm", headers)
+        self.selected = {"X-8-3"}
+        self.asr.text = "X-8-3 or X-8-4?"
+        self.assertNotIn("X-Confirm", self.p.process("en", audio())[1])
+        self.assertFalse(self.calls)
+
+    def test_mixed_malformed_or_competing_code_stays_blocked(self):
+        for malformed in ["D 2", "D- 2", "D–2", "디 투", "D two", "F bốn"]:
+            self.asr.text = "X-8-3 or " + malformed
+            self.assertEqual(self.p.process("en", audio())[0][1], MESSAGES["en"]["withhold"])
+        self.assertFalse(self.calls)
+
+    def test_paired_telephone_channels(self):
+        self.assertEqual(set(bench.CHANNELS), {(c, n) for c in ("mulaw", "alaw") for n in (None, 15)})
+        with patch.object(bench, "synth", return_value=audio()), \
+             patch.object(bench, "phone", return_value=audio()) as phone:
+            groups = bench.evaluate()
+            self.assertEqual(len(groups), 12)
+            self.assertEqual(sum(g["samples"] for g in groups.values()), 36)
+            self.assertEqual([c.args[3] for c in phone.call_args_list[:4]], [42] * 4)
+
+    def test_unresolved_reference_gets_a_safe_prompt_in_all_three_languages(self):
+        self.selected = None
+        for lang in ("ko", "en", "vi"):
+            prompt, headers = self.p.process(lang, audio())
+            self.assertEqual(prompt, (lang, MESSAGES[lang]["ambiguous"]))
+            self.assertNotIn("X-8", prompt[1])
+            self.assertFalse(headers)
+        self.assertEqual(self.p.health()["counters"]["withhold"], 3)
+        self.assertEqual(self.p.health()["counters"]["ambiguous"], 3)
+        self.assertNotIn("errors", self.p.health()["counters"])
+        self.assertFalse(self.calls)
+
+    def test_new_or_garbled_codes_are_not_spoken_after_confirmation(self):
+        for added in ["D–4", "D- 4", "D two", "Ｄ-４", "F bốn", "디 투"]:
+            proof = self.p.process("en", audio())[1]["X-Confirm"]
+            self.answer = "X-8-3 and " + added
+            self.assertEqual(self.p.process("en", audio(), proof)[0][1], MESSAGES["en"]["withhold"])
+
+    def test_currency_and_vietnamese_word_boundaries(self):
+        from voice import uncertain_identifier
+        self.assertFalse(uncertain_identifier("Tôi có thể nộp hồ sơ."))
+        self.assertFalse(uncertain_identifier("The fee is a 31,000 won payment."))
+        self.assertTrue(uncertain_identifier("F bốn"))
