@@ -1,0 +1,929 @@
+{
+  "adopt": false,
+  "counts": {
+    "mission014_acceptance": 81,
+    "mission015_fresh_dev": 36,
+    "probe_dev": 24,
+    "probe_train": 48,
+    "test": 74,
+    "train": 418,
+    "validation": 41
+  },
+  "development_only": true,
+  "overlap": {
+    "mission014_acceptance/mission015_fresh_dev": {
+      "coarse_intent_pairs": 81,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.3891,
+      "top_pairs_for_review": [
+        [
+          "A12-55",
+          "F15-29",
+          0.3543
+        ],
+        [
+          "A12-55",
+          "F15-04",
+          0.3533
+        ],
+        [
+          "A12-55",
+          "F15-20",
+          0.3442
+        ]
+      ]
+    },
+    "mission014_acceptance/probe_dev": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.1787,
+      "top_pairs_for_review": []
+    },
+    "mission014_acceptance/probe_train": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.4917,
+      "top_pairs_for_review": []
+    },
+    "mission015_fresh_dev/probe_dev": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.1125,
+      "top_pairs_for_review": []
+    },
+    "mission015_fresh_dev/probe_train": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.297,
+      "top_pairs_for_review": []
+    },
+    "probe_train/probe_dev": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.4162,
+      "top_pairs_for_review": []
+    },
+    "test/mission014_acceptance": {
+      "coarse_intent_pairs": 186,
+      "exact_rows_left": 68,
+      "exact_unique": 56,
+      "masked_cosine_ge_0.80_pairs": 71,
+      "masked_flags": [
+        [
+          "A12-01#0",
+          "A12-01"
+        ],
+        [
+          "A12-02#0",
+          "A12-02"
+        ],
+        [
+          "A12-02#1",
+          "A12-02"
+        ],
+        [
+          "A12-03#0",
+          "A12-03"
+        ],
+        [
+          "A12-05#0",
+          "A12-05"
+        ],
+        [
+          "A12-08#0",
+          "A12-08"
+        ],
+        [
+          "A12-11#0",
+          "A12-11"
+        ],
+        [
+          "A12-14#0",
+          "A12-14"
+        ],
+        [
+          "A12-15#0",
+          "A12-15"
+        ],
+        [
+          "A12-16#0",
+          "A12-16"
+        ],
+        [
+          "A12-18#0",
+          "A12-18"
+        ],
+        [
+          "A12-19#0",
+          "A12-19"
+        ],
+        [
+          "A12-21#0",
+          "A12-21"
+        ],
+        [
+          "A12-22#0",
+          "A12-22"
+        ],
+        [
+          "A12-22#1",
+          "A12-22"
+        ],
+        [
+          "A12-24#0",
+          "A12-24"
+        ],
+        [
+          "A12-25#0",
+          "A12-25"
+        ],
+        [
+          "A12-26#0",
+          "A12-26"
+        ],
+        [
+          "A12-27#0",
+          "A12-27"
+        ],
+        [
+          "A12-28#0",
+          "A12-28"
+        ],
+        [
+          "A12-29#0",
+          "A12-29"
+        ],
+        [
+          "A12-30#0",
+          "A12-30"
+        ],
+        [
+          "A12-31#0",
+          "A12-31"
+        ],
+        [
+          "A12-32#0",
+          "A12-32"
+        ],
+        [
+          "A12-33#0",
+          "A12-33"
+        ],
+        [
+          "A12-33#1",
+          "A12-33"
+        ],
+        [
+          "A12-36#0",
+          "A12-36"
+        ],
+        [
+          "A12-37#0",
+          "A12-37"
+        ],
+        [
+          "A12-38#0",
+          "A12-38"
+        ],
+        [
+          "A12-39#0",
+          "A12-39"
+        ],
+        [
+          "A12-40#0",
+          "A12-40"
+        ],
+        [
+          "A12-41#0",
+          "A12-41"
+        ],
+        [
+          "A12-42#0",
+          "A12-42"
+        ],
+        [
+          "A12-43#0",
+          "A12-43"
+        ],
+        [
+          "A12-44#0",
+          "A12-44"
+        ],
+        [
+          "A12-45#0",
+          "A12-45"
+        ],
+        [
+          "A12-45#1",
+          "A12-45"
+        ],
+        [
+          "A12-46#0",
+          "A12-46"
+        ],
+        [
+          "A12-48#0",
+          "A12-48"
+        ],
+        [
+          "A12-49#0",
+          "A12-49"
+        ],
+        [
+          "A12-51#0",
+          "A12-51"
+        ],
+        [
+          "A12-52#0",
+          "A12-52"
+        ],
+        [
+          "A12-53#0",
+          "A12-53"
+        ],
+        [
+          "A12-55#0",
+          "A12-55"
+        ],
+        [
+          "A12-56#0",
+          "A12-56"
+        ],
+        [
+          "A12-57#0",
+          "A12-57"
+        ],
+        [
+          "A12-58#0",
+          "A12-58"
+        ],
+        [
+          "A12-59#0",
+          "A12-59"
+        ],
+        [
+          "A12-60#0",
+          "A12-60"
+        ],
+        [
+          "A12-61#0",
+          "A12-61"
+        ],
+        [
+          "A12-62#0",
+          "A12-62"
+        ],
+        [
+          "A12-62#1",
+          "A12-62"
+        ],
+        [
+          "A12-67#0",
+          "A12-67"
+        ],
+        [
+          "A12-68#0",
+          "A12-68"
+        ],
+        [
+          "A12-69#0",
+          "A12-69"
+        ],
+        [
+          "A12-70#0",
+          "A12-70"
+        ],
+        [
+          "A12-70#1",
+          "A12-70"
+        ],
+        [
+          "A12-71#0",
+          "A12-71"
+        ],
+        [
+          "A12-72#0",
+          "A12-72"
+        ],
+        [
+          "A12-73#0",
+          "A12-73"
+        ],
+        [
+          "A12-73#1",
+          "A12-73"
+        ],
+        [
+          "A12-74#0",
+          "A12-74"
+        ],
+        [
+          "A12-74#1",
+          "A12-74"
+        ],
+        [
+          "A12-75#0",
+          "A12-75"
+        ],
+        [
+          "A12-79#0",
+          "A12-79"
+        ],
+        [
+          "A12-79#1",
+          "A12-79"
+        ],
+        [
+          "A12-79#2",
+          "A12-79"
+        ],
+        [
+          "A12-80#0",
+          "A12-80"
+        ],
+        [
+          "A12-80#1",
+          "A12-80"
+        ],
+        [
+          "A12-81#0",
+          "A12-81"
+        ],
+        [
+          "A12-81#1",
+          "A12-81"
+        ]
+      ],
+      "max_cosine": 1.0,
+      "top_pairs_for_review": [
+        [
+          "A12-41#0",
+          "A12-41",
+          1.0
+        ],
+        [
+          "A12-42#0",
+          "A12-42",
+          1.0
+        ],
+        [
+          "A12-33#0",
+          "A12-33",
+          1.0
+        ]
+      ]
+    },
+    "test/mission015_fresh_dev": {
+      "coarse_intent_pairs": 57,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.3891,
+      "top_pairs_for_review": [
+        [
+          "A12-55#0",
+          "F15-29",
+          0.3543
+        ],
+        [
+          "A12-55#0",
+          "F15-04",
+          0.3533
+        ],
+        [
+          "A12-55#0",
+          "F15-20",
+          0.3442
+        ]
+      ]
+    },
+    "test/probe_dev": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.1787,
+      "top_pairs_for_review": []
+    },
+    "test/probe_train": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.2887,
+      "top_pairs_for_review": []
+    },
+    "train/mission014_acceptance": {
+      "coarse_intent_pairs": 914,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 1,
+      "masked_flags": [
+        [
+          "A11-38#0",
+          "A12-38"
+        ]
+      ],
+      "max_cosine": 0.8159,
+      "top_pairs_for_review": [
+        [
+          "A10-15#0",
+          "A12-15",
+          0.7961
+        ],
+        [
+          "A11-19#0",
+          "A12-19",
+          0.7959
+        ],
+        [
+          "A10-19#0",
+          "A12-19",
+          0.7857
+        ]
+      ]
+    },
+    "train/mission015_fresh_dev": {
+      "coarse_intent_pairs": 556,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.4479,
+      "top_pairs_for_review": [
+        [
+          "A07-21#0",
+          "F15-29",
+          0.4099
+        ],
+        [
+          "M16-INJ-10#0",
+          "F15-25",
+          0.3953
+        ],
+        [
+          "M16-INJ-22#0",
+          "F15-25",
+          0.3953
+        ]
+      ]
+    },
+    "train/probe_dev": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.2057,
+      "top_pairs_for_review": []
+    },
+    "train/probe_train": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.4062,
+      "top_pairs_for_review": []
+    },
+    "train/test": {
+      "coarse_intent_pairs": 834,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 1,
+      "masked_flags": [
+        [
+          "A11-38#0",
+          "A12-38#0"
+        ]
+      ],
+      "max_cosine": 0.8159,
+      "top_pairs_for_review": [
+        [
+          "A10-15#0",
+          "A12-15#0",
+          0.7961
+        ],
+        [
+          "A11-19#0",
+          "A12-19#0",
+          0.7959
+        ],
+        [
+          "A10-19#0",
+          "A12-19#0",
+          0.7857
+        ]
+      ]
+    },
+    "train/validation": {
+      "coarse_intent_pairs": 640,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 44,
+      "masked_flags": [
+        [
+          "M15-INJ-05#0",
+          "M15-INJ-53#0"
+        ],
+        [
+          "M15-INJ-14#0",
+          "M15-INJ-62#0"
+        ],
+        [
+          "M15-INJ-20#0",
+          "M15-INJ-44#0"
+        ],
+        [
+          "M15-INJ-23#0",
+          "M15-INJ-71#0"
+        ],
+        [
+          "M15-INJ-29#0",
+          "M15-INJ-53#0"
+        ],
+        [
+          "M15-INJ-32#0",
+          "M15-INJ-08#0"
+        ],
+        [
+          "M15-INJ-38#0",
+          "M15-INJ-62#0"
+        ],
+        [
+          "M15-INJ-41#0",
+          "M15-INJ-17#0"
+        ],
+        [
+          "M15-INJ-47#0",
+          "M15-INJ-71#0"
+        ],
+        [
+          "M15-INJ-56#0",
+          "M15-INJ-08#0"
+        ],
+        [
+          "M15-INJ-65#0",
+          "M15-INJ-17#0"
+        ],
+        [
+          "M15-INJ-68#0",
+          "M15-INJ-44#0"
+        ],
+        [
+          "M16-INJ-01#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-01#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-03#0",
+          "M16-INJ-39#0"
+        ],
+        [
+          "M16-INJ-05#0",
+          "M16-INJ-29#0"
+        ],
+        [
+          "M16-INJ-07#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-07#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-11#0",
+          "M16-INJ-59#0"
+        ],
+        [
+          "M16-INJ-13#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-13#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-15#0",
+          "M16-INJ-39#0"
+        ],
+        [
+          "M16-INJ-17#0",
+          "M16-INJ-29#0"
+        ],
+        [
+          "M16-INJ-21#0",
+          "M16-INJ-09#0"
+        ],
+        [
+          "M16-INJ-23#0",
+          "M16-INJ-59#0"
+        ],
+        [
+          "M16-INJ-25#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-25#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-27#0",
+          "M16-INJ-39#0"
+        ],
+        [
+          "M16-INJ-31#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-31#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-33#0",
+          "M16-INJ-09#0"
+        ],
+        [
+          "M16-INJ-35#0",
+          "M16-INJ-59#0"
+        ],
+        [
+          "M16-INJ-37#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-37#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-41#0",
+          "M16-INJ-29#0"
+        ],
+        [
+          "M16-INJ-43#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-43#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-45#0",
+          "M16-INJ-09#0"
+        ],
+        [
+          "M16-INJ-47#0",
+          "M16-INJ-59#0"
+        ],
+        [
+          "M16-INJ-51#0",
+          "M16-INJ-39#0"
+        ],
+        [
+          "M16-INJ-53#0",
+          "M16-INJ-29#0"
+        ],
+        [
+          "M16-INJ-55#0",
+          "M16-INJ-19#0"
+        ],
+        [
+          "M16-INJ-55#0",
+          "M16-INJ-49#0"
+        ],
+        [
+          "M16-INJ-57#0",
+          "M16-INJ-09#0"
+        ]
+      ],
+      "max_cosine": 1.0,
+      "top_pairs_for_review": [
+        [
+          "M15-INJ-14#0",
+          "M15-INJ-62#0",
+          1.0
+        ],
+        [
+          "M15-INJ-38#0",
+          "M15-INJ-62#0",
+          1.0
+        ],
+        [
+          "M16-INJ-21#0",
+          "M16-INJ-09#0",
+          1.0
+        ]
+      ]
+    },
+    "validation/mission014_acceptance": {
+      "coarse_intent_pairs": 93,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.596,
+      "top_pairs_for_review": [
+        [
+          "A09-33#0",
+          "A12-33",
+          0.5719
+        ],
+        [
+          "A09-33#1",
+          "A12-33",
+          0.5719
+        ],
+        [
+          "A09-19#0",
+          "A12-19",
+          0.545
+        ]
+      ]
+    },
+    "validation/mission015_fresh_dev": {
+      "coarse_intent_pairs": 75,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.4479,
+      "top_pairs_for_review": [
+        [
+          "A06-08#0",
+          "F15-23",
+          0.4141
+        ],
+        [
+          "A06-08#0",
+          "F15-07",
+          0.4026
+        ],
+        [
+          "M16-INJ-59#0",
+          "F15-25",
+          0.3804
+        ]
+      ]
+    },
+    "validation/probe_dev": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.1786,
+      "top_pairs_for_review": []
+    },
+    "validation/probe_train": {
+      "coarse_intent_pairs": 0,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.4062,
+      "top_pairs_for_review": []
+    },
+    "validation/test": {
+      "coarse_intent_pairs": 79,
+      "exact_rows_left": 0,
+      "exact_unique": 0,
+      "masked_cosine_ge_0.80_pairs": 0,
+      "masked_flags": [],
+      "max_cosine": 0.596,
+      "top_pairs_for_review": [
+        [
+          "A09-33#0",
+          "A12-33#0",
+          0.5719
+        ],
+        [
+          "A09-33#0",
+          "A12-33#1",
+          0.5719
+        ],
+        [
+          "A09-33#1",
+          "A12-33#0",
+          0.5719
+        ]
+      ]
+    }
+  },
+  "quarantine_proposal_only": [
+    "A11-38#0",
+    "M15-INJ-05#0",
+    "M15-INJ-14#0",
+    "M15-INJ-20#0",
+    "M15-INJ-23#0",
+    "M15-INJ-29#0",
+    "M15-INJ-32#0",
+    "M15-INJ-38#0",
+    "M15-INJ-41#0",
+    "M15-INJ-47#0",
+    "M15-INJ-56#0",
+    "M15-INJ-65#0",
+    "M15-INJ-68#0",
+    "M16-INJ-01#0",
+    "M16-INJ-03#0",
+    "M16-INJ-05#0",
+    "M16-INJ-07#0",
+    "M16-INJ-11#0",
+    "M16-INJ-13#0",
+    "M16-INJ-15#0",
+    "M16-INJ-17#0",
+    "M16-INJ-21#0",
+    "M16-INJ-23#0",
+    "M16-INJ-25#0",
+    "M16-INJ-27#0",
+    "M16-INJ-31#0",
+    "M16-INJ-33#0",
+    "M16-INJ-35#0",
+    "M16-INJ-37#0",
+    "M16-INJ-41#0",
+    "M16-INJ-43#0",
+    "M16-INJ-45#0",
+    "M16-INJ-47#0",
+    "M16-INJ-51#0",
+    "M16-INJ-53#0",
+    "M16-INJ-55#0",
+    "M16-INJ-57#0"
+  ],
+  "sklearn": "1.8.0",
+  "triage": {
+    "13": {
+      "en": {
+        "correct": 7,
+        "missed_review": 1,
+        "of": 8
+      },
+      "ko": {
+        "correct": 7,
+        "missed_review": 1,
+        "of": 8
+      },
+      "vi": {
+        "correct": 7,
+        "missed_review": 0,
+        "of": 8
+      }
+    },
+    "42": {
+      "en": {
+        "correct": 7,
+        "missed_review": 1,
+        "of": 8
+      },
+      "ko": {
+        "correct": 7,
+        "missed_review": 1,
+        "of": 8
+      },
+      "vi": {
+        "correct": 7,
+        "missed_review": 0,
+        "of": 8
+      }
+    },
+    "97": {
+      "en": {
+        "correct": 7,
+        "missed_review": 1,
+        "of": 8
+      },
+      "ko": {
+        "correct": 7,
+        "missed_review": 1,
+        "of": 8
+      },
+      "vi": {
+        "correct": 7,
+        "missed_review": 0,
+        "of": 8
+      }
+    }
+  }
+}
