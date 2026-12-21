@@ -80,3 +80,44 @@ def test_informal_work_authorization_requires_support(claim):
     from artemis_service.legal_claims import compatible
 
     assert not compatible(claim, [dict(text="X-8-3")])
+
+
+def test_vietnamese_address_word_is_not_the_condition_only():
+    """"địa chỉ" means address. Only a separate "chỉ" can narrow a duty."""
+    from artemis_service.legal_claims import compatible
+
+    source = [dict(text="X-8-3 체류자는 체류지를 옮긴 날부터 12일 이내에 본인이 직접 신고하여야 한다.")]
+    claim = "Người có tư cách X-8-3 phải tự mình khai báo địa chỉ mới trong vòng 12 ngày kể từ ngày chuyển chỗ ở."
+    assert compatible(claim, source)
+    assert not compatible("Người có tư cách X-8-3 chỉ phải khai báo địa chỉ mới trong vòng 12 ngày.", source)
+    assert not compatible(claim, [dict(text="미성년자인 경우 X-8-3 체류자는 12일 이내에 신고하여야 한다.")])
+    assert not compatible(claim.replace("phải", "được phép"), source)
+
+
+def test_attribution_to_the_single_cited_document_is_not_a_new_claim():
+    from artemis_service.legal_claims import compatible
+
+    body = ("Applicants must pay 21,000 won if they report within 14 days. "
+            "Others only pay 8,000 won if they report within 40 days.")
+    doc = dict(title="Example manual (fictional)", text="[Example manual (fictional)] " + body)
+    for lead in ('According to the "Example manual (fictional)", ', "Under the Example manual (fictional), "):
+        assert compatible(lead + body[0].lower() + body[1:], [doc])
+    assert compatible("「Example manual (fictional)」에 따르면 " + body, [doc])
+    assert compatible('Theo "Example manual (fictional)", ' + body, [doc])
+    # Another name, an altered clause or an added sentence keeps the veto.
+    assert not compatible('According to "Another manual", ' + body, [doc])
+    assert not compatible('According to "Example manual (fictional)", ' + body.replace("only ", ""), [doc])
+    assert not compatible('According to "Example manual (fictional)", ' + body + " Leave immediately.", [doc])
+    assert not compatible('According to "Example manual (fictional)", ' + body, [doc, doc])
+
+
+def test_trailing_attribution_sentence_names_only_the_cited_document():
+    from artemis_service.legal_claims import compatible
+
+    doc = dict(title="Example notice 14", text="[Example notice 14] 신청인은 체류지를 옮긴 날부터 28일 이내에 신고하여야 한다.")
+    claim = "Applicants must report a change of address within 28 days of moving."
+    assert compatible(claim + " The notice is from Example notice 14.", [doc])
+    assert not compatible(claim + " The notice is from Example notice 15.", [doc])
+    assert not compatible(claim + " Leave immediately.", [doc])
+    assert not compatible(claim + " The notice is from Example notice 14. You may also work.", [doc])
+    assert not compatible(claim + " You may also work. The notice is from Example notice 14.", [doc])
