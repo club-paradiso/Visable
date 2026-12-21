@@ -1,0 +1,30 @@
+name: Artemis Voice pilot checks
+on:
+  pull_request:
+    paths:
+      - 'experiments/waymaker-ai/artemis_voice/**'
+      - '.github/workflows/artemis-voice.yml'
+  push:
+    branches:
+      - 'feat/artemis-voice-sip-pilot'
+    paths:
+      - 'experiments/waymaker-ai/artemis_voice/**'
+      - '.github/workflows/artemis-voice.yml'
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: experiments/waymaker-ai/artemis_voice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and run offline contract tests
+        run: |
+          python -m py_compile voice.py agi.py test_voice.py
+          python -m unittest -v test_voice.py
