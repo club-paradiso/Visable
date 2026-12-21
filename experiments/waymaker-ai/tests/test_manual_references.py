@@ -130,3 +130,22 @@ def test_article_before_price_and_vietnamese_word_end_are_not_codes():
     assert not refs.uncertain("hoặc 19.000 won")
     assert refs.uncertain("D 2 and D-4")
     assert refs.uncertain("비자D234")
+
+
+def test_missing_injection_record_is_never_substituted():
+    from artemis_service import voice_replay as vr
+    with pytest.raises((ValueError, FileNotFoundError)):
+        vr.archived("m015_seed42", injection_suite=True)
+
+
+def test_archive_mismatch_cannot_reach_speech():
+    from collections import Counter
+    from artemis_service import voice_replay as vr
+    path = engine.ROOT / "artemis_bootstrap/validation/mission014_acceptance.json"
+    case = json.loads(path.read_text())["cases"][0]
+    metrics = Counter()
+    foreign = {"model_input_sha256": "0" * 64, "raw_output": "Do not speak"}
+    core = vr.recorded_engine(case, {case["id"]: [foreign]}, metrics)
+    result = core.ask(case["question"], "en")
+    assert result["route"] == "withhold" and "Do not speak" not in result["answer"]
+    assert metrics["unmatched_calls"] and not metrics["matched_calls"]

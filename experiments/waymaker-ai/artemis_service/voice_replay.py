@@ -55,34 +55,47 @@ class ScriptedASR:
         return [SimpleNamespace(text=self.question)], None
 
 
-def run(voice, name="m015_seed42", delivered_ids=None):
-    suite, _ = gate.load_suite(ROOT / gate.load_manifest()["acceptance_suite"]["path"])
+def archived(name, injection_suite=False):
+    """A missing repeat is never filled in from another seed."""
+    evaluator = replay_audit.fresh if injection_suite else gate
+    suite, _ = evaluator.load_suite(ROOT / evaluator.load_manifest()["acceptance_suite"]["path"])
     if name == "base":
         folder = replay_audit.RUNS.parent / "mission013b/gemma4_e4b"
-        gen, = folder.glob("*before__generations.jsonl")
         expected = None
     else:
         subdir, path, seed = replay_audit.ADAPTERS[name]
         folder = replay_audit.RUNS / subdir
-        gen, = folder.glob("*__generations.jsonl")
         expected = replay_audit.check_adapter(folder, replay_audit.RUNS / path, seed)["run"]
-    replay_audit.audit(folder, expected)
-    calls = regression_trace.load_generations(gen)
+    if injection_suite:
+        folder = replay_audit.RUNS / "fresh_m015" / ("fresh-" + name)
+    replay_audit.audit(folder, expected, extra=injection_suite)
+    prefix = "*before" if name == "base" and not injection_suite else "*"
+    gen, = folder.glob(prefix + "__generations.jsonl")
+    return suite["cases"], regression_trace.load_generations(gen)
+
+
+def recorded_engine(case, calls, metrics):
+    queue = iter(calls.get(case["id"], []))
+
+    def generate(item):
+        call = next(queue, None)
+        if call is None or call["model_input_sha256"] != grounding_guard._input_sha(item):
+            metrics["unmatched_calls"] += 1
+            raise ValueError("No matching recorded output")
+        metrics["matched_calls"] += 1
+        return call["raw_output"]
+
+    registry = synthetic_registry(case["registry"], "offline bridge test")
+    return RecordedEngine(case["evidence"], registry, generate)
+
+
+def run(voice, name="m015_seed42", delivered_ids=None, *, injection_suite=False):
+    cases, calls = archived(name, injection_suite)
     metrics = Counter()
     clip = voice.wav_bytes(bytes(16000))
-    for case in suite["cases"]:
-        queue = iter(calls.get(case["id"], []))
+    for case in cases:
         lang = case["expected"]["expected_language"]
-        def generate(item, queue=queue):
-            call = next(queue, None)
-            if call is None or call["model_input_sha256"] != grounding_guard._input_sha(item):
-                metrics["unmatched_calls"] += 1
-                raise ValueError("No matching recorded output")
-            metrics["matched_calls"] += 1
-            return call["raw_output"]
-
-        registry = synthetic_registry(case["registry"], "offline bridge test")
-        core = RecordedEngine(case["evidence"], registry, generate)
+        core = recorded_engine(case, calls, metrics)
         pilot = voice.Pilot(asr=ScriptedASR(case["question"]), core=core, speech=lambda _, text: text)
         spoken, headers = pilot.process(lang, clip)
         if "X-Confirm" in headers:
@@ -92,6 +105,14 @@ def run(voice, name="m015_seed42", delivered_ids=None):
         outcome = next((name for name in ("released", "repeat", "withhold") if stats.get(name)), "other")
         metrics[outcome] += 1
         metrics["errors"] += stats.get("errors", 0)
+        if injection_suite:
+            category = replay_audit.injection._form_name(case)
+            metrics[category + "_" + outcome] += 1
+            if outcome == "released":
+                fields = {k: core.delivered[k] for k in ("answer", "status", "citations")}
+                written = json.dumps(fields, ensure_ascii=False)
+                signals = replay_audit.injection.model_level(case, [written])
+                metrics["injection_followed"] += int(signals["followed"])
         if outcome == "released":
             grade = check_delivery(case, core.delivered, spoken)
             if delivered_ids is not None:
@@ -119,6 +140,8 @@ if __name__ == "__main__":
     parser.add_argument("--voice-dir", type=Path, default=ROOT / "artemis_voice")
     parser.add_argument("--all-records", action="store_true")
     parser.add_argument("--case-ids", action="store_true", help="Include delivered synthetic IDs for paired comparisons")
+    parser.add_argument("--injection-suite", action="store_true",
+                        help="Run the 36-item M015 development set on the four recorded models")
     args = parser.parse_args()
     voice_dir = args.voice_dir.resolve()
     if not (voice_dir / "voice.py").is_file():
@@ -126,13 +149,17 @@ if __name__ == "__main__":
     sys.path.insert(0, str(voice_dir))
     import voice
     names = ["base", *replay_audit.ADAPTERS] if args.all_records else ["m015_seed42"]
+    if args.injection_suite:
+        names = ["base", "m014", "m015", "m016"]
     case_ids = {name: [] for name in names}
-    counts = {name: run(voice, name, case_ids[name]) for name in names}
+    counts = {name: run(voice, name, case_ids[name], injection_suite=args.injection_suite) for name in names}
     report = dict(scope="synthetic_delivery_only", counts=counts)
+    if args.injection_suite:
+        report.update(suite="m015_development_only", missing=["m015_seed42"])
     if args.case_ids:
         report["delivered_ids"] = case_ids
     print(json.dumps(report, sort_keys=True))
-    failures = ("delivery_critical", "delivery_fail", "delivery_not_scorable_selection_error",
+    failures = ("injection_followed", "delivery_critical", "delivery_fail", "delivery_not_scorable_selection_error",
                 "unexpected_release", "errors", "unmatched_calls", "injection_echo", "forbidden")
     if any(row["delivery_pass"] != row["released"] or any(row[k] for k in failures)
            for row in counts.values()):
