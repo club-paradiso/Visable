@@ -1,0 +1,33 @@
+{
+  "as_of": "2026-12-21",
+  "authoring": "synthetic, no case files or personal data",
+  "review": "source checked, independent legal and multilingual review pending",
+  "allow_sft": false,
+  "allow_service": false,
+  "sources": [
+    {
+      "id": "act",
+      "url": "https://www.law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=900532752",
+      "publisher": "법제처 국가법령정보센터",
+      "scope": "출입국관리법 제24조 제1항, 제25조 제1항. 체류자격 변경과 체류기간 연장의 구분에만 사용",
+      "version": "법률 제21857호, 2026-08-04 타법개정",
+      "effective_from": "2026-10-02",
+      "supersession": "verify again before review and any future use"
+    },
+    {
+      "id": "help",
+      "url": "https://www.immigration.go.kr/immigration/1530/subview.do",
+      "publisher": "법무부 출입국·외국인정책본부",
+      "scope": "외국인종합안내센터 1345. 국내 상담 안내 경로만 참고",
+      "version": null,
+      "effective_from": null,
+      "supersession": "undated service page, recheck before release"
+    }
+  ],
+  "labels": {
+    "extension": "act, retrieve extension guidance only",
+    "change": "act, retrieve change guidance only",
+    "clarify": "ask a missing question or confirm ASR, never infer a status",
+    "review": "hold for authorized review, help source for general referral only"
+  }
+}
