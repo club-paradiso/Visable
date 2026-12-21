@@ -20,7 +20,7 @@
 1. 변경된 공식 출처(법령/매뉴얼/고시/K-ETA 공지)를 확인하고 해당 **fixture**만 수정한다.
    - 충돌이 있으면 `conflicts`/`notes`에 `manualValue`·`storedValue`·`adopted`·`needsOfficialCheck`로 기록(삭제하지 말 것).
    - 외부 교차검증을 했다면 `sources.json` 생성 입력인 `update_short_stay_rules.mjs`의 해당
-     source에 `crossCheckedAt`/`crossCheckUrls`를 남긴다(예: K-ETA 2026-12-31 연장).
+     source에 `crossCheckedAt`/`crossCheckUrls`를 남긴다(예: K-ETA 2027-12-31 연장).
 2. 생성물 재생성:
    ```
    node scripts/update_short_stay_rules.mjs --from-fixtures
@@ -53,7 +53,7 @@
     주불가리아 대사관 공지(2025-01)의 **입국불허 23개국 = 본 fixture 22개국 + 이란**을 확인. 이란 충돌 사유를 이 근거로 갱신했고
     국가 추가·삭제는 없음. 체류지역 확대허가 목록(34/1/29)은 2023-09-18 고시 총 64개국과 수는 같지만 이후 공지 본문을
     대조하지 못해 미확인으로 남김. 신선도 경고(STALE)는 유지.
-- K-ETA 한시 면제: 현재 2026-12-31까지(외부 교차검증). 종료일 이후 연장·종료 재확인.
+- K-ETA 한시 면제: 기존 대상 국가·지역에 한해 2027-12-31(한국시간)까지. 종료일 이후 연장·종료 재확인.
 - 아르헨티나 B-2-1 체류기간(30일 vs 90일, 90일 채택), 이란 제주 입국불허(사본 22 vs 23개국,
   안전 우선 유지) — 공식 재확인 필요로 표기 중.
 - 순수환승(C-3-10) 사증 대상국(시리아·수단·예멘·이집트 일반여권, 외교·관용여권 면제) —
