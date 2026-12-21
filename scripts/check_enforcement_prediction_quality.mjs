@@ -205,7 +205,7 @@ try {
   assert.equal(matched.evidence[0].sourceType, 'ADMINISTRATIVE_DECISION');
   assert.equal(matched.similarCases[0].dispositionOutcome, undefined);
   const findings = record.이유;
-  for (const [a, b] of [['6일', '90일'], ['D-10', 'D-2'], ['제25조', '제20조'], ['청구인에게', '고용주에게'],
+  for (const [a, b] of [['6일', '90일'], ['구직', '과거 범법사실 1건 구직'], ['구직', '단속에 적발된 구직'], ['D-10', 'D-2'], ['제25조', '제20조'], ['청구인에게', '고용주에게'],
     ['범칙금', '벌금'], ['통고하였다', '통고하지 않았다'], ['40만원', '400만원'], ['5. 판단', '별도 범칙금 10만원 5. 판단']]) {
     record.이유 = findings.replace(a, b);
     assert.equal((await lookup()).similarCases.length, 0, b);

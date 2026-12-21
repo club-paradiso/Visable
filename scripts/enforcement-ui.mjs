@@ -1305,7 +1305,12 @@ async function analyzeCase(caseData, { form, errorTarget } = {}) {
       && (response.prediction?.monetaryPrediction || response.prediction?.primaryDisposition);
     if (validForecast && response.prediction.status !== 'UNAVAILABLE') analysisCache.set(fingerprint, response);
     renderResult(response);
-    if (!validForecast && response.prediction?.retryable === true) addAnalysisRetry();
+    // Older servers only set UNAVAILABLE on an AI outage. A source refusal
+    // or a completed search without matches is not a transient model failure.
+    const { failureCategory, retryable, status } = response.prediction || {};
+    const legacyOutage = retryable == null && !failureCategory && (!status || status === 'UNAVAILABLE');
+    if (!validForecast && response.legalBaseline.status === 'AVAILABLE'
+      && (retryable === true || legacyOutage)) addAnalysisRetry(legacyOutage);
   } catch (error) {
     if (generation !== analysisSequence) return;
     if (baselineResponse) {
@@ -1325,9 +1330,10 @@ async function analyzeCase(caseData, { form, errorTarget } = {}) {
   }
 }
 
-function addAnalysisRetry() {
+function addAnalysisRetry(legacyOutage = false) {
   const button = document.createElement('button');
-  button.type = 'button'; button.className = 'secondary-button analysis-retry'; button.textContent = '자료 다시 확인';
+  button.type = 'button'; button.className = 'secondary-button analysis-retry';
+  button.textContent = legacyOutage ? 'AI 예상 다시 확인' : '자료 다시 확인';
   button.addEventListener('click', () => { button.disabled = true; analyzeCase(structuredCase); }, { once: true });
   ($('#result-root .baseline') || $('#result-root')).append(button);
 }
