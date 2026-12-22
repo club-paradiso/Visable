@@ -284,7 +284,7 @@ class Pilot:
             if self.detect and (getattr(info, "language", None) != lang or
                                 getattr(info, "language_probability", 0) < 0.80):
                 self.count("language_uncertain")
-                return message("repeat")
+                return unclear("repeat")
             parts = list(segments)
             if any(getattr(s, "avg_logprob", 0) < -0.85 or getattr(s, "no_speech_prob", 0) > 0.65 for s in parts):
                 return unclear("repeat")

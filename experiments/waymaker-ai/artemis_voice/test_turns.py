@@ -275,6 +275,16 @@ class KeypadTests(unittest.TestCase):
         self.assertTrue(all(args[1] == "documents" for args in self.calls))
         self.assertNotIn("released", self.pilot.health()["counters"])
 
+    def test_uncertain_language_offers_manual_restart_without_selecting_a_code(self):
+        self.pilot.detect = True
+        for lang in ("ko", "en", "vi"):
+            reply, headers = self.pilot.process(lang, audio(), phone=True)
+            self.assertFalse(headers)
+            self.assertIn(self.keys.COPY[lang][0], reply[1])
+            self.assertNotIn("D-2", reply[1])
+            self.assertNotIn(self.keys.COPY[lang][0], self.pilot.turn(lang, audio())[1])
+        self.assertFalse(self.calls)
+
     def test_recover_with_a_new_menu_only_on_the_phone(self):
         for lang in ("ko", "en", "vi"):
             hint = self.keys.COPY[lang][0]

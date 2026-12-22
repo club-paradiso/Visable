@@ -1,7 +1,9 @@
-"""Optional cross-branch PCMU/PCMA replay. No hardware, PBX or live ASR/LLM.
+"""Optional cross-branch PCMU/PCMA replay. No hardware, PBX or live LLM.
 
 Use a disposable Linux host. The Voice checkout is trusted executable code.
-A ScriptedASR returns a fixed synthetic question, regardless of the waveform.
+By default a ScriptedASR returns a fixed synthetic question, regardless of the waveform.
+With --keypad and --asr-model, transcribe the received RTP audio locally,
+then start over via explicit DTMF regardless of recognition or language.
 Media integrity, confirmation and actual TTS are checked independently.
 """
 import argparse
@@ -84,14 +86,17 @@ def keypad_call(ep, sip, caller, peer, source, dest, reply, outgoing, lang, pilo
                 keypad=peer.digit, confirmed_to_wav_ms=elapsed, **scores)
 
 
-def call(ep, account, uri, root, digit, lang, *, cases, calls, sip, topic=None):
+def call(ep, account, uri, root, digit, lang, *, cases, calls, sip, topic=None, asr=None):
     voice, agi = sip.voice, sip.agi
     question, inbound, reply, outgoing = [root / (n + ".wav") for n in ("q", "in", "r", "out")]
     if cases is None:
         from .keypad_fixture import service_for
         price = {"en": "23,000 won", "ko": "23,000원", "vi": "23.000 won"}[lang]
         core, requests, expected = service_for(price, lang=lang, documents=topic == "documents")
-        pilot = voice.Pilot(asr=object(), core=core)  # fails if speech recognition is invoked
+        pilot = voice.Pilot(asr=asr if asr is not None else object(), core=core, detect=asr is not None)
+        if asr is not None:
+            from artemis_research.recovery_call import QUESTIONS
+            question.write_bytes(voice.synth(lang, QUESTIONS[lang][int(topic == "documents")]))
     else:
         case = cases[EXAMPLES[lang]]
         require(case["expected"]["expected_language"] == lang, "Fixture language")
@@ -133,8 +138,20 @@ def call(ep, account, uri, root, digit, lang, *, cases, calls, sip, topic=None):
             silence.startTransmit(dest)
             sip.pump(ep, 1)
             if cases is None:
-                return keypad_call(ep, sip, caller, peer, source, dest, reply, outgoing,
-                                   agi.LANGS[peer.digit], pilot, (requests, expected, topic))
+                first = {}
+                if asr is not None:
+                    up = sip.exchange(ep, source, dest, question, inbound)
+                    media_request(ep, sip, agi.fetch, "/turn/" + lang, reply, inbound.read_bytes())
+                    counters = pilot.health()["counters"]
+                    require(not requests and not counters.get("released") and not counters.get("errors")
+                            and counters.get("requests") == 1, "ASR bypassed confirmation or failed")
+                    first = dict(input_correlation=up, prompt_correlation=sip.exchange(
+                        ep, dest, source, reply, outgoing),
+                        language_uncertain=counters.get("language_uncertain", 0),
+                        keypad_offered=counters.get("keypad_offered", 0))
+                result = keypad_call(ep, sip, caller, peer, source, dest, reply, outgoing,
+                                     agi.LANGS[peer.digit], pilot, (requests, expected, topic))
+                return {**first, **result}
             up = sip.exchange(ep, source, dest, question, inbound)
             path = "/turn/" + agi.LANGS[peer.digit]
             blob = inbound.read_bytes()
@@ -166,15 +183,19 @@ def call(ep, account, uri, root, digit, lang, *, cases, calls, sip, topic=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--voice-dir", type=Path, required=True)
-    parser.add_argument("--keypad", choices=("fee", "documents"), help="Fixed menu answer, no ASR or model")
+    parser.add_argument("--keypad", choices=("fee", "documents"), help="Fixed menu answer, no answer model")
+    parser.add_argument("--asr-model", type=Path, help="Optional local first-turn ASR before keypad reset")
     args = parser.parse_args()
+    if args.asr_model and not args.keypad:
+        parser.error("local ASR requires explicit keypad restart")
     folder = args.voice_dir.resolve(strict=True)
     if not all((folder / f).is_file() for f in ("voice.py", "agi.py", "sip_loopback.py")):
         parser.error("Provide the trusted Voice source directory")
     sys.path.insert(0, str(folder))
     import sip_loopback as sip
     if args.keypad:
-        exercise = partial(call, cases=None, calls=None, sip=sip, topic=args.keypad)
+        asr = sip.voice.local_recognizer(args.asr_model) if args.asr_model else None
+        exercise = partial(call, cases=None, calls=None, sip=sip, topic=args.keypad, asr=asr)
     else:
         cases, calls = vr.archived("m015_seed42")
         exercise = partial(call, cases={c["id"]: c for c in cases}, calls=calls, sip=sip)
@@ -184,7 +205,7 @@ def main():
     expected = {(lang, codec) for lang in EXAMPLES for codec in ("PCMU", "PCMA")}
     require(len(results) == 6 and {(r["lang"], r["codec"]) for r in results} == expected,
             "Incomplete SIP matrix")
-    print(json.dumps({"scope": "synthetic_keypad_" + args.keypad if args.keypad else "synthetic_sip_replay", "results": results}))
+    print(json.dumps({"local_asr": bool(args.asr_model), "live_generation": False, "scope": "synthetic_keypad_" + args.keypad if args.keypad else "synthetic_sip_replay", "results": results}))
 
 
 if __name__ == "__main__":
