@@ -40,3 +40,17 @@ def test_no_unverified_conversion(tmp_path):
     config.write_text('{"architectures":["Gemma4ForConditionalGeneration"]}')
     with pytest.raises(ValueError):
         architecture(config, config, config)
+
+
+def test_gguf_probe_does_not_accept_an_unverified_model_or_train_split(tmp_path):
+    from artemis_research import gguf_probe as probe
+    model = tmp_path / "fake.gguf"
+    model.write_bytes(b"GGUF")
+    with pytest.raises(ValueError):
+        probe.run(None, model)
+    with pytest.raises(ValueError):
+        probe.example(next(probe.clean_pilot.generate("train")))
+    for row in probe.clean_pilot.load("validation"):
+        prompt, target = probe.example(row)
+        assert target.isdigit() and len(target) == 2
+        assert row["model_item"]["question"] in prompt and row["source_id"] not in prompt
