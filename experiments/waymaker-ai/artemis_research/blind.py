@@ -12,6 +12,7 @@ from waymaker_ai.distillation.leakage import word_ngrams, jaccard
 from .preservation import ROOT, BOOT, read, SPLITS
 
 LIMIT = 0.30  # M014 residual look-alike rule
+MAX_BATCH = 1000
 COUNT = 100  # BLIND-EVALUATION-PROTOCOL section 3
 PRIVATE = re.compile(r"@|https?://|\d(?:[.() +\-]*\d){6,}|[A-Z]\d{3}[A-Z]\d{4}", re.I)
 
@@ -40,7 +41,7 @@ def grams(text):
 
 def projection(rows):
     # Narrow protocol profile. Do not accept arbitrary metadata or nested free text.
-    if not isinstance(rows, list) or not 1 <= len(rows) <= COUNT:
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_BATCH:
         raise ValueError("invalid batch size")
     seen = set()
     for row in rows:
@@ -63,7 +64,32 @@ def projection(rows):
     return rows
 
 
-def screen(rows, references):
+# Conservative cross-language candidate retrieval. This can flag a paraphrase
+# for review but cannot certify two questions semantically different.
+INTENT = {
+    "extension": r"연장|extend|extension|gia hạn",
+    "registration": r"등록|registr|register|đăng ký",
+    "workplace": r"근무처|사업장|workplace|nơi làm việc",
+    "report": r"신고|report|notify|khai báo",
+    "address": r"주소|체류지|address|địa chỉ",
+    "fee": r"수수료|fee|cost|lệ phí",
+    "change": r"자격 변경|chang(?:e|ing) (?:of )?status|chuyển.*tư cách",
+    "visit": r"방문예약|appointment|lịch hẹn",
+    "refugee": r"난민|asylum|refugee|tị nạn",
+}
+KEY_HINT = re.compile(r"""(?:정답|모범\s*답안|answer(?: key)?|đáp án|gold_label|expected_answer)\s*["'’]?\s*[:=]""", re.I)
+
+
+def signature(q):
+    q = unicodedata.normalize("NFKC", q).casefold()
+    codes = tuple(sorted(set(re.findall(r"(?<![a-z0-9-])[a-z]-[0-9]{1,2}(?:-[0-9]{1,2})?(?![a-z0-9-])", q))))
+    intent = tuple(k for k, pattern in INTENT.items() if re.search(pattern, q))
+    return (codes, intent) if codes and intent else None
+
+
+def screen(rows, references, target=COUNT):
+    if not COUNT <= target <= MAX_BATCH:
+        raise ValueError("target below protocol or over resource limit")
     projection(rows)
     docs = {k: [grams(q) for q in group] for k, group in references.items()}
     if not docs or any(not group or not all(group) for group in docs.values()):
@@ -71,7 +97,22 @@ def screen(rows, references):
     questions = [grams(row["question"]) for row in rows]
     flags = Counter()
     blocked = set()
+    semantic = {signature(q) for group in references.values() for q in group}
+    by_intent = {}
     for i, q in enumerate(questions):
+        raw = rows[i]["question"]
+        if KEY_HINT.search(unicodedata.normalize("NFKC", raw)):
+            flags["answer_key_hint"] += 1
+            blocked.add(i)
+        sig = signature(raw)
+        if sig and sig in semantic:
+            flags["same_code_and_intent"] += 1
+            blocked.add(i)
+        if sig and sig in by_intent:
+            flags["within_batch_intent"] += 1
+            blocked.update((i, by_intent[sig]))
+        if sig:
+            by_intent[sig] = i
         for name, group in docs.items():
             if any(jaccard(q, other) > LIMIT for other in group):
                 flags[name] += 1
@@ -80,12 +121,12 @@ def screen(rows, references):
             if jaccard(q, questions[j]) > LIMIT:
                 flags["within_batch_pairs"] += 1
                 blocked.update((i, j))
-    return dict(scope="question_3grams_only", batch_sha256=compute_sha256(rows),
+    return dict(scope="question_3grams_intent_and_key_hints", batch_sha256=compute_sha256(rows),
                 reference_sha256=compute_sha256(references), threshold=LIMIT,
                 coverage={k: len(v) for k, v in docs.items()}, items=len(rows),
                 languages=dict(Counter(r["user_context"]["language"] for r in rows)),
                 flagged=len(blocked), overlaps=dict(flags),
-                ready_for_external_review=(len(rows) == COUNT and not blocked),
+                ready_for_external_review=(len(rows) == target and not blocked),
                 independent=False, official_accuracy=None, **isolation_verification_policy())
 
 
@@ -98,13 +139,21 @@ def unique_object(pairs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("projection", type=Path)
+    parser.add_argument("--target", type=int, default=COUNT)
     args = parser.parse_args()
     try:
         path = args.projection.resolve(strict=True)
         if not path.is_file() or path.stat().st_size > 1_000_000 or path.is_relative_to(ROOT.parents[1]):
             raise ValueError("use a separate private directory")
         rows = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-        report = screen(rows, corpus())
+        from .development import questions
+        from training import clean_pilot
+        if clean_pilot.check():
+            raise ValueError("unverified clean corpus")
+        refs = corpus()
+        refs["developer_questions"] = [r["question"] for r in questions()]
+        refs["clean_desk"] = [r["model_item"]["question"] for s in SPLITS for r in clean_pilot.load(s)]
+        report = screen(rows, refs, args.target)
     except (ValueError, OSError, KeyError, RecursionError):
         parser.error("invalid private projection or reference corpus, no content logged")
     print(json.dumps(report, indent=2))
