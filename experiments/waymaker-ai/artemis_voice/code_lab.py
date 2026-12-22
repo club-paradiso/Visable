@@ -81,6 +81,10 @@ def partition(lang, settings, training, seen, *, stress=False):
         raise ValueError("stress controls are evaluation only")
     phrases = NEAR_MISSES[lang] if stress else PHRASES[lang] + (() if training else NOVEL[lang])
     seed = 30000 if stress else 10000 if training else 20000
+    return render_set(lang, settings, phrases, seen, seed, () if stress else CODES)
+
+
+def render_set(lang, settings, phrases, seen, seed, codes):
     items = [(lang, word, rate, pitch) for rate, pitch in settings for word in phrases]
     xs, ys = [], []
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -93,7 +97,7 @@ def partition(lang, settings, training, seen, *, stress=False):
             for j, (codec, snr) in enumerate(CHANNELS):
                 processed = phone(clip, codec, snr, seed + len(CHANNELS)*i + j)
                 xs.append(features(processed))
-                ys.append(CODES[label] if not stress and label < len(CODES) else REJECT)
+                ys.append(codes[label] if label < len(codes) else REJECT)
     return np.stack(xs), ys
 
 
@@ -111,14 +115,14 @@ def score(labels, guesses):
     return dict(metrics)
 
 
-def limits(x, labels):
+def limits(x, labels, codes=CODES):
     """Calibrate on training audio only. Exclude every channel of the same source."""
     distance = cdist(x, x, metric="cosine")
     labels = np.asarray(labels)
     source_ids = np.arange(len(x)) // len(CHANNELS)
     distance[source_ids[:, None] == source_ids[None, :]] = np.inf
     limits = {}
-    for code in CODES:
+    for code in codes:
         own = labels == code
         genuine = distance[own][:, own].min(axis=1)
         impostor = distance[~own][:, own].min()

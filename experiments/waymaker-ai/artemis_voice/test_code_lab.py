@@ -44,3 +44,21 @@ class CodeLabTests(unittest.TestCase):
                            ["D-2", lab.REJECT, "F-5", lab.REJECT, "E-7"])
         self.assertEqual(scores, dict(known=3, correct=1, withheld=1, wrong_code=1,
                                       control=2, false_accept=1))
+
+    def test_new_inventory_excludes_unseen_and_does_not_relabel_original(self):
+        import subtype_lab as extra
+        for lang in extra.ADDITIONAL:
+            words = extra.phrases(lang)
+            self.assertEqual(len(set(words)), len(words))
+            self.assertFalse(set(words) & set(extra.UNSEEN[lang]))
+            self.assertEqual(extra.CODES[6:], ("D-2-1", "D-2-2", "F-4-2", "E-7-1"))
+            self.assertEqual(len(self.lab.CODES), 6)
+
+    def test_suffix_can_only_reject(self):
+        import suffix_lab
+        lab = self.lab
+        origin = lab.np.eye(2, 64)
+        x = lab.np.repeat(origin, 8, axis=0)
+        labels = ["D-2"] * 8 + ["F-4"] * 8
+        self.assertEqual(suffix_lab.suffix_veto(x, labels, origin, ["F-4", lab.REJECT], ["D-2", "F-4"]),
+                         [lab.REJECT, lab.REJECT])
