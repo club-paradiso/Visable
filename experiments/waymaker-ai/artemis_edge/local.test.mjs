@@ -44,3 +44,15 @@ test('benchmark counts exact code drift and exports aggregates only',()=>{
   assert.equal(result.device_reported,'unknown')
   assert.ok(!JSON.stringify(result).includes('D-4'))
 })
+
+import {deviceReadings} from './web/local.mjs'
+test('manual readings cannot contain a prompt and do not invent absent metrics',()=>{
+  const r=deviceReadings({batteryDrop:'0',asrMs:'71.5',other:'secret'})
+  assert.equal(r.batteryDrop,0)
+  assert.equal(r.asrMs,71.5)
+  assert.equal(r.firstTokenMs,null)
+  assert.ok(!JSON.stringify(r).includes('secret'))
+  for (const entry of [{thermalPeak:'4'},{peakMiB:'010-1234-5678'},{correctOutOf12:'12.5'}]) {
+    assert.throws(()=>deviceReadings(entry),RangeError)
+  }
+})

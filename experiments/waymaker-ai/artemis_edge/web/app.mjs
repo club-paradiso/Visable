@@ -1,4 +1,4 @@
-import {inspect,wav,benchmark} from './local.mjs'
+import {inspect,wav,benchmark,deviceReadings} from './local.mjs'
 const $ = id=>document.getElementById(id)
 const mode=$('mode'), lang=$('lang'), sample=$('sample'), go=$('go'), player=$('player')
 const profile=await (await fetch('/profile.json')).json()
@@ -139,12 +139,15 @@ go.onclick=async()=>{
 }
 let report
 $('device').onchange=()=>{
+  $('readings').reset()
   report=null
   $('metrics').textContent=''
   $('export').disabled=true
 }
 $('bench').onclick=()=>{
   report=benchmark(profile,$('device').value)
+  report.offlineAtRun = !navigator.onLine
+  report.cacheControlled = Boolean(navigator.serviceWorker?.controller)
   const {pass,total,code_errors,batch_ms}=report
   const format=ms=>ms===0?'시계 분해능 미만':ms+' ms'
   $('metrics').textContent=pass+' / '+total+' · 코드 오류 '+code_errors+'건 · 12문장 처리 시간 중앙값 '+format(batch_ms.p50)+' · 95백분위 '+format(batch_ms.p95)
@@ -152,6 +155,12 @@ $('bench').onclick=()=>{
 }
 $('export').onclick=()=>{
   if(!report)return
+  try {
+    report.manualReadings=deviceReadings(Object.fromEntries(new FormData($('readings'))))
+  } catch {
+    $('metrics').textContent='실측값의 단위와 범위를 확인하세요.'
+    return
+  }
   const link=document.createElement('a')
   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
   link.href=url

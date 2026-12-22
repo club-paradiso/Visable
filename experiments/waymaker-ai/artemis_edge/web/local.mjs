@@ -49,3 +49,21 @@ export function benchmark(profile, device='unknown', clock=()=>performance.now()
     batch_ms:{p50:Number(durations[49].toFixed(3)),p95:Number(durations[94].toFixed(3))}
   }
 }
+
+// Copy only bounded readings from the native harness. Never include prompts,
+// microphone data, server addresses, device identifiers or a free-text log.
+export function deviceReadings(fields) {
+  const limits = {peakMiB:8192,coldStartMs:600000,firstTokenMs:600000,tokensPerSecond:10000,
+    asrMs:600000,batteryDrop:100,thermalPeak:3,correctOutOf12:12}
+  const result = {}
+  for (const [name,max] of Object.entries(limits)) {
+    const raw=fields[name]
+    if(raw === '' || raw === undefined){result[name]=null;continue}
+    if(!/^\d{1,6}(?:\.\d{1,3})?$/.test(raw) || Number(raw)>max ||
+       (['thermalPeak','correctOutOf12'].includes(name) && !Number.isInteger(Number(raw)))) {
+      throw new RangeError('Invalid reading')
+    }
+    result[name]=Number(raw)
+  }
+  return result
+}
