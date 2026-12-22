@@ -26,8 +26,11 @@
 </section>
 <details><summary>오프라인 분류 검사</summary>
 <p>3개 언어의 예문 12개를 100회 반복합니다. 기기와 시뮬레이터는 직접 구분해 기록하세요.</p>
+<label>시험 기기<select id="device"><option value="unknown">미지정</option><option value="iphone12">iPhone 12 실기기</option><option value="simulator">시뮬레이터</option><option value="other">기타 기기</option></select></label>
 <button class="alt" id="bench" disabled>1,200회 실행</button>
-<output id="metrics"></output></details>
+<output id="metrics" role="status"></output>
+<button class="alt" id="export" disabled>검사 결과 저장 (.json)</button>
+<p>기기 선택과 규칙 검사 집계만 저장합니다. 입력한 문장과 음성은 포함되지 않습니다.</p></details>
 <footer>독립 연구용 · 법률 상담 및 긴급 통화 불가</footer>
 </main>
 <script type="module" src="/app.mjs"></script>

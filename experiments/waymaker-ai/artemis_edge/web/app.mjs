@@ -1,4 +1,4 @@
-import {inspect,wav} from './local.mjs'
+import {inspect,wav,benchmark} from './local.mjs'
 const $ = id=>document.getElementById(id)
 const mode=$('mode'), lang=$('lang'), sample=$('sample'), go=$('go'), player=$('player')
 const profile=await (await fetch('/profile.json')).json()
@@ -137,14 +137,29 @@ go.onclick=async()=>{
   }
   try{await record(id)}catch{fail(id)}
 }
+let report
+$('device').onchange=()=>{
+  report=null
+  $('metrics').textContent=''
+  $('export').disabled=true
+}
 $('bench').onclick=()=>{
-  const start=performance.now()
-  let pass=0
-  for(let i=0;i<100;i++)for(const l of Object.keys(profile))for(const opt of sample.options){
-    const result=inspect(profile[l][opt.value])
-    if(result.language===l && result.intent===opt.value)pass++
-  }
-  $('metrics').textContent=pass+' / 1200 · '+(performance.now()-start).toFixed(1)+' ms · 규칙 일치'
+  report=benchmark(profile,$('device').value)
+  const {pass,total,code_errors,batch_ms}=report
+  const format=ms=>ms===0?'시계 분해능 미만':ms+' ms'
+  $('metrics').textContent=pass+' / '+total+' · 코드 오류 '+code_errors+'건 · 12문장 처리 시간 중앙값 '+format(batch_ms.p50)+' · 95백분위 '+format(batch_ms.p95)
+  $('export').disabled=false
+}
+$('export').onclick=()=>{
+  if(!report)return
+  const link=document.createElement('a')
+  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
+  link.href=url
+  link.download='artemis-edge-rules.json'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 // A native lab link preselects a fixture. It cannot supply credentials or submit.
 function selectExample(){

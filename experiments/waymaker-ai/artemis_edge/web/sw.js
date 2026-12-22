@@ -1,5 +1,5 @@
 // Dedicated lab origin. Never cache requests, credentials or audio from the pilot.
-const name = 'artemis-edge-v3'
+const name = 'artemis-edge-v4'
 const shell = ['/', '/style.css', '/app.mjs', '/pcm.js', '/local.mjs', '/manifest.webmanifest', '/profile.json']
 self.addEventListener('install', e => e.waitUntil(caches.open(name).then(c=>c.addAll(shell))))
 self.addEventListener('activate', e => e.waitUntil((async()=>{

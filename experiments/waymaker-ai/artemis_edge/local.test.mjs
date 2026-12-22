@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {inspect,wav} from './web/local.mjs'
+import {inspect,wav,benchmark} from './web/local.mjs'
 const profile=JSON.parse(readFileSync(new URL('./web/profile.json',import.meta.url)))
 for (const [language,items] of Object.entries(profile)) {
   test(language+' profile',()=>{
@@ -28,4 +28,19 @@ test('15 seconds PCM16 maximum', async()=>{
   assert.equal(view.getInt16(44,true),-32768)
   assert.equal(view.getInt16(46,true),32767)
   assert.equal(wav(new Float32Array(150000)).size,240044)
+})
+test('benchmark counts exact code drift and exports aggregates only',()=>{
+  let n=0
+  const clock=()=>++n
+  assert.deepEqual(benchmark(profile,'iphone12',clock),{
+    schema:'artemis-edge-rules/1',device_reported:'iphone12',
+    total:1200,pass:1200,code_errors:0,batch_size:12,batch_ms:{p50:1,p95:1}
+  })
+  const edited=JSON.parse(JSON.stringify(profile))
+  edited.en.extension=edited.en.extension.replace('D-2','D-4')
+  const result=benchmark(edited,'user@example.invalid',clock)
+  assert.equal(result.pass,1100)
+  assert.equal(result.code_errors,100)
+  assert.equal(result.device_reported,'unknown')
+  assert.ok(!JSON.stringify(result).includes('D-4'))
 })

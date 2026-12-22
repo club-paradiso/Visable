@@ -27,3 +27,25 @@ export function wav(samples) {
   for (let i=0;i<n;i++) v.setInt16(44+i*2,Math.max(-32768,Math.min(32767,samples[i]*32768)),true)
   return new Blob([buffer],{type:'audio/wav'})
 }
+
+// Time batches to tolerate coarse browser clocks. Fixed samples only.
+export function benchmark(profile, device='unknown', clock=()=>performance.now()) {
+  const expected={extension:'D-2',change:'F-4',documents:'E-7',complex:'D-2,F-4'}
+  const durations=[]
+  let pass=0, codeErrors=0
+  for(let i=0;i<100;i++){
+    const start=clock()
+    for(const lang of ['ko','en','vi'])for(const [intent,codes] of Object.entries(expected)){
+      const result=inspect(profile[lang][intent])
+      if(result.codes.join(',')!==codes)codeErrors++
+      else if(result.language===lang && result.intent===intent)pass++
+    }
+    durations.push(clock()-start)
+  }
+  durations.sort((a,b)=>a-b)
+  return {
+    schema:'artemis-edge-rules/1',device_reported:['iphone12','simulator','other'].includes(device)?device:'unknown',
+    total:1200,pass,code_errors:codeErrors,batch_size:12,
+    batch_ms:{p50:Number(durations[49].toFixed(3)),p95:Number(durations[94].toFixed(3))}
+  }
+}
