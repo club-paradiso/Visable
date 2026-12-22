@@ -38,6 +38,7 @@ import random
 import re
 import sys
 import time
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +50,7 @@ import contract_sft_disjoint
 import contract_sft_m014
 import contract_sft_m015
 import contract_sft_m016
+import clean_pilot
 import model_adapters
 from waymaker_ai import candidates
 
@@ -133,7 +135,12 @@ def gates(args, config: dict) -> dict:
                           "(owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.")
         if adapter.key not in auth["approved_models"]:
             raise Refused(f"The recorded approval does not cover {adapter.key}")
-    data = {"disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "m015": contract_sft_m015, "m016": contract_sft_m016, "suite": contract_sft}[getattr(args, "dataset", "disjoint")]
+    if getattr(args, "dataset", None) == "clean":
+        if not smoke or not args.run_id.startswith("smoke-clean-"):
+            raise Refused("The fictional desk dataset is reserved for separate smoke-clean- runs")
+    elif args.run_id.startswith("smoke-clean-"):
+        raise Refused("A clean run cannot use historical targets")
+    data = {"clean": clean_pilot, "disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "m015": contract_sft_m015, "m016": contract_sft_m016, "suite": contract_sft}[getattr(args, "dataset", "disjoint")]
     different = data.check()
     if different:
         raise Refused(f"Dataset files differ from a fresh build: {different}. Rebuild with the dataset's build command.")
@@ -273,6 +280,16 @@ def _versions() -> dict:
     return out
 
 
+def checkpoint_digests(folder):
+    return {name: hashlib.sha256((folder / name).read_bytes()).hexdigest()
+            for name in ("trainer_state.pt", "adapter_state.pt")}
+
+
+def verify_checkpoint(folder):
+    if checkpoint_digests(folder) != json.loads((folder / "digests.json").read_text()):
+        raise Refused("Checkpoint SHA-256 mismatch")
+
+
 def _latest_checkpoint(run_dir: Path):
     found = sorted((run_dir / "checkpoints").glob("step-*"), key=lambda p: int(p.name.split("-")[1]))
     return found[-1] if found else None
@@ -362,13 +379,21 @@ def train(args, config: dict, plan: dict) -> dict:
     total_steps = args.max_steps or steps_per_epoch * opt["num_train_epochs"]
     step, order_rng, log_path = 0, random.Random(seed), run_dir / "train_log.jsonl"
     run_dir.mkdir(parents=True, exist_ok=True)
+    clean = plan["dataset_name"] == clean_pilot.OUT_DIR.name
+    queue = []
     resumed_from, restored_state, resume_check = None, None, None
     if args.resume and _latest_checkpoint(run_dir):
         checkpoint = _latest_checkpoint(run_dir)
-        state = torch.load(checkpoint / "trainer_state.pt", map_location="cpu", weights_only=False)
+        if clean:
+            verify_checkpoint(checkpoint)
+        state = torch.load(checkpoint / "trainer_state.pt", map_location="cpu", weights_only=True)
         if state["dataset"] != plan["dataset"] or state["model"] != [adapter.key, adapter.spec["revision"]] or state["seed"] != seed:
             raise Refused("The checkpoint was made with another dataset, model or seed")
-        peft.set_peft_model_state_dict(model, torch.load(checkpoint / "adapter_state.pt", map_location="cpu"))
+        if clean and (state.get("recipe") != [opt, total_steps, config["lora"], config["quantization"]]
+                      or state.get("step") != int(checkpoint.name.split("-")[1]) or "queue" not in state):
+            raise Refused("Incompatible checkpoint or missing shuffle state")
+        queue = state.get("queue", [])
+        peft.set_peft_model_state_dict(model, torch.load(checkpoint / "adapter_state.pt", map_location="cpu", weights_only=True))
         optimizer.load_state_dict(state["optimizer"])
         step, resumed_from = state["step"], checkpoint.name
         order_rng.setstate(state["order_rng"])
@@ -388,13 +413,23 @@ def train(args, config: dict, plan: dict) -> dict:
         return sum(losses) / len(losses)
 
     def save_checkpoint(validation=None) -> None:
-        target = run_dir / "checkpoints" / f"step-{step}"
-        target.mkdir(parents=True, exist_ok=True)
+        parent = run_dir / "checkpoints"
+        parent.mkdir(parents=True, exist_ok=True)
+        final = parent / f"step-{step}"
+        if final.exists():
+            raise Refused("Cannot overwrite a saved checkpoint")
+        target = Path(tempfile.mkdtemp(prefix=".pending-", dir=parent))
         torch.save(peft.get_peft_model_state_dict(model), target / "adapter_state.pt")
-        torch.save({"step": step, "optimizer": optimizer.state_dict(), "order_rng": order_rng.getstate(),
+        torch.save({"step": step, "queue": queue, "recipe": [opt, total_steps, config["lora"], config["quantization"]],
+                    "optimizer": optimizer.state_dict(), "order_rng": order_rng.getstate(),
                     "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state() if device == "cuda" else None,
                     "validation_loss": validation, "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "seed": seed,
                     "model": [adapter.key, adapter.spec["revision"]]}, target / "trainer_state.pt")
+        (target / "digests.json").write_text(json.dumps(checkpoint_digests(target)))
+        verify_checkpoint(target)
+        target.rename(final)
+        if clean:
+            return  # Preserve each milestone of the private 20-step pilot.
         for old in sorted((run_dir / "checkpoints").glob("step-*"), key=lambda p: int(p.name.split("-")[1]))[:-config["optimization"]["keep_checkpoints"]]:
             for f in old.iterdir():
                 f.unlink()
@@ -421,10 +456,11 @@ def train(args, config: dict, plan: dict) -> dict:
     first_val = validation_loss() if step == 0 else None
     if first_val is not None:
         log({"step": 0, "validation_loss": first_val})
-    queue: list = []
     last_loss = None
     while step < total_steps:
         running = 0.0
+        step_tokens = 0
+        step_start = time.perf_counter()
         optimizer.zero_grad()
         for _ in range(accumulate):
             if len(queue) < batch:
@@ -433,10 +469,11 @@ def train(args, config: dict, plan: dict) -> dict:
                 queue.extend(epoch_order)
             picked, queue = queue[:batch], queue[batch:]
             ids, mask, labels = (t.to(device) for t in collate([train_rows[i] for i in picked], pad_id, torch))
+            step_tokens += sum(len(train_rows[i]["input_ids"]) for i in picked)
             loss = completion_loss(model, ids, mask, labels, torch) / accumulate
             loss.backward()
             running += float(loss.detach())
-        torch.nn.utils.clip_grad_norm_(params, opt["max_grad_norm"])
+        norm = torch.nn.utils.clip_grad_norm_(params, opt["max_grad_norm"], error_if_nonfinite=True)
         for group in optimizer.param_groups:
             group["lr"] = lr_at(step, total_steps, opt["learning_rate"], opt["warmup_ratio"])
         optimizer.step()
@@ -446,12 +483,12 @@ def train(args, config: dict, plan: dict) -> dict:
             raise RuntimeError(f"Loss is not finite at step {step}")
         entry = {"step": step, "train_loss": round(running, 6), "lr": optimizer.param_groups[0]["lr"],
                  "seconds": round(time.time() - started, 1)}
-        if step % opt["eval_every"] == 0 or step == total_steps:
+        entry.update(gradient_norm=float(norm), tokens=step_tokens,
+                     tokens_per_second=step_tokens / max(1e-9, time.perf_counter() - step_start))
+        if step % opt["eval_every"] == 0 or step == total_steps or (clean and step % opt["save_every"] == 0):
             entry["validation_loss"] = validation_loss()
-        if step % opt["log_every"] == 0 or "validation_loss" in entry:
+        if clean or step % opt["log_every"] == 0 or "validation_loss" in entry:
             log(entry)
-        if step % opt["save_every"] == 0 and step < total_steps:
-            save_checkpoint(entry.get("validation_loss"))
         if args.stop_after and step >= args.stop_after:       # for tests of --resume: stop as a cut-off session would
             cut_val = entry.get("validation_loss")
             if cut_val is None:
@@ -459,6 +496,8 @@ def train(args, config: dict, plan: dict) -> dict:
             log({"step": step, "checkpoint_validation_loss": cut_val})
             save_checkpoint(cut_val)
             return {"stopped_at": step, "run_dir": str(run_dir)}
+        if step % opt["save_every"] == 0 and step < total_steps:
+            save_checkpoint(entry.get("validation_loss"))
 
     final_val = validation_loss()
     if first_val is None and log_path.exists():        # a resumed run: the value measured before step 1 is in the log
@@ -490,6 +529,7 @@ def train(args, config: dict, plan: dict) -> dict:
         "peak_memory_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,
         "loss": {"validation_before": first_val, "validation_after": final_val, "last_train": last_loss},
         "adapter_sha256": adapter_hash.hexdigest(), "versions": _versions(),
+        "adapter_bytes": sum(p.stat().st_size for p in (run_dir / "adapter").iterdir()),
         "authorisation": config["authorisation"],
         "official_gold_accuracy": None, "independent_legal_review": "not_verified",
         "safety_gate_after_training": "not_run", "regression_evaluation": "not_run",
@@ -546,8 +586,8 @@ def main(argv=None) -> int:
     parser.add_argument("--stop-after", type=int, help="stop after this step as a cut-off session would (tests of --resume)")
     parser.add_argument("--paid-endpoint", help="always refused")
     parser.add_argument("--save-every", type=int, help="override the config's checkpoint interval (a 20-step smoke run needs one below 20)")
-    parser.add_argument("--dataset", default="disjoint", choices=("disjoint", "m014", "m015", "m016", "suite"),
-                        help="disjoint: no question family in two splits (default); m014: also without look-alikes of the evaluation "
+    parser.add_argument("--dataset", default="disjoint", choices=("clean", "disjoint", "m014", "m015", "m016", "suite"),
+                        help="clean: fictional desk pilot only; disjoint: no question family in two splits (default); m014: also without look-alikes of the evaluation "
                              "questions (Mission 014); m015: m014 plus injection cases (Mission 014 follow-up); m016: m015 plus vi_note and title injection cases; suite: the v18 split by suite")
     args = parser.parse_args(argv)
     try:
