@@ -48,6 +48,27 @@ _ACTIONS = (
 )
 
 
+# A matching verb alone must not turn one group's duty into another's,
+# or a notification of a new address into a workplace report.
+_SCOPE_PATTERNS = {
+    "minor": r"미성년|아동|어린이|\b(?:minors?|child(?:ren)?|juveniles?|trẻ em|vị thành niên)\b",
+    "adult": r"(?<!미)성년|성인|\b(?:adults?|người trưởng thành)\b",
+    "student": r"학생|\b(?:students?|sinh viên|học sinh)\b",
+    "sponsor": r"초청인|보증인|\b(?:sponsors?|guarantors?|người bảo lãnh)\b",
+    "employer": r"고용주|사업주|\b(?:employers?|người sử dụng lao động)\b",
+    "parent": r"부모|보호자|\b(?:parents?|guardians?|cha mẹ|người giám hộ)\b",
+    "spouse": r"배우자|\b(?:spouse|spouses|husband|wife|vợ|chồng)\b",
+    "address": r"주소|체류지|거주지|\b(?:address(?:es)?|place of residence|địa chỉ|nơi cư trú|chỗ ở)\b",
+    "workplace": r"근무처|사업장|직장|\b(?:workplaces?|places? of (?:work|employment)|nơi làm việc)\b",
+}
+_SCOPE = {key: re.compile(value) for key, value in _SCOPE_PATTERNS.items()}
+_BLANKET = re.compile(r"관계없이|상관없이|불문하고|\b(?:regardless|irrespective|without exception|bất kể)\b")
+
+
+def _scope(text):
+    return {key for key, regex in _SCOPE.items() if regex.search(text)}
+
+
 def _normalized(text):
     return " ".join(unicodedata.normalize("NFKC", text).split())
 
@@ -92,7 +113,7 @@ def compatible(answer, cited, locator=None):
         return False
     strict = _SENSITIVE.search(folded) or _EXTRA_DUTY.search(folded)
     signals = _signals(folded)
-    if not (strict or signals):
+    if not (strict or signals or _BLANKET.search(folded)):
         return True
     if len(cited) != 1:
         return False
@@ -110,6 +131,13 @@ def compatible(answer, cited, locator=None):
     folded = _without_attribution(folded, title)
     if folded == source.casefold():
         return True
+    if _BLANKET.search(folded) or _BLANKET.search(source.casefold()):
+        # A universal qualifier may not be introduced, removed or moved.
+        # Compare the complete sentence, allowing only final Korean politeness.
+        quoted = folded
+        if source.endswith("할 수 없다.") and candidate.startswith("아니요, "):
+            quoted = _without_attribution(candidate.removeprefix("아니요, ").casefold(), title)
+        return re.sub(r"(있|없)습니다[.]$", r"\1다.", quoted) == source.casefold()
     signals = _signals(folded)
     # Permit a translation or paraphrase only for a single recognizable action
     # with matching permission/duty. Time limits are checked separately.
@@ -120,4 +148,5 @@ def compatible(answer, cited, locator=None):
         return False
     actions = _actions(folded)
     return (len(actions) == 1 and actions == _actions(source.casefold())
+            and _scope(folded) == _scope(source.casefold())
             and signals == _signals(source.casefold()))
