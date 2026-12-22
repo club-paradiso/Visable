@@ -29,6 +29,8 @@ def command(line):
 def fetch(path, target, body=None, *, proof='', continuation='', menu_token=''):
     token = os.environ["ARTEMIS_VOICE_TOKEN"]
     headers = {"Authorization": "Bearer " + token}
+    if path.startswith("/turn/"):
+        headers["X-Artemis-Phone"] = "agi"
     if proof:
         headers["X-Confirm"] = proof
     if continuation:

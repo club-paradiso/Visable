@@ -1,0 +1,38 @@
+{
+  "cutoff": 0.8,
+  "independent": false,
+  "languages": {
+    "en": {
+      "control": 56,
+      "correct": 48,
+      "false_accept": 0,
+      "known": 48,
+      "test": 104,
+      "train": 160,
+      "withheld": 0,
+      "wrong_code": 0
+    },
+    "ko": {
+      "control": 56,
+      "correct": 48,
+      "false_accept": 0,
+      "known": 48,
+      "test": 104,
+      "train": 160,
+      "withheld": 0,
+      "wrong_code": 0
+    },
+    "vi": {
+      "control": 56,
+      "correct": 48,
+      "false_accept": 0,
+      "known": 48,
+      "test": 104,
+      "train": 160,
+      "withheld": 0,
+      "wrong_code": 0
+    }
+  },
+  "live": false,
+  "scope": "isolated_synthetic_same_engine"
+}

@@ -79,7 +79,7 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(received, [])
         asr.text = "D-2 visa"
         prompt, headers = p.process("en", audio())
-        self.assertIn("D 2", prompt[1])
+        self.assertIn("D dash 2", prompt[1])
         self.assertEqual(received, [])
         proof = headers["X-Confirm"]
         self.assertEqual(p.process("en", audio(), proof)[0], ("en", "Verified sample."))

@@ -191,6 +191,7 @@ class Pilot:
         self.lock = threading.Lock()
         self.metrics = Counter()
         self.spent = {}
+        self.challenges = {}
         self.cache = {}
         self.key = os.urandom(32)
         self.admission = threading.BoundedSemaphore(4)
@@ -256,7 +257,7 @@ class Pilot:
         self.count("released")
         return audio, {}
 
-    def process(self, lang, blob, proof="", continuation=""):
+    def process(self, lang, blob, proof="", continuation="", *, phone=False):
         validate_wav(blob)
         started = time.monotonic()
         self.count("requests")
@@ -264,6 +265,14 @@ class Pilot:
         def message(kind):
             self.count(kind)
             return self.prompt(lang, kind), {}
+        def unclear(kind):
+            # The next turn must start over. No ASR text is promoted to a code.
+            if phone and not proof and not continuation and keypad.available(self):
+                self.count(kind)
+                self.count("keypad_offered")
+                return self.speech(lang, MESSAGES[lang][kind] + " " + keypad.COPY[lang][0]), {}
+            return message(kind)
+
         if not self.live:
             return message("demo")
         if not self.busy.acquire(blocking=False):
@@ -278,15 +287,17 @@ class Pilot:
                 return message("repeat")
             parts = list(segments)
             if any(getattr(s, "avg_logprob", 0) < -0.85 or getattr(s, "no_speech_prob", 0) > 0.65 for s in parts):
-                return message("repeat")
+                return unclear("repeat")
             text = unicodedata.normalize("NFKC", " ".join(s.text.strip() for s in parts)).strip()
-            if not text or len(text) > 500 or private_number(text):
+            if not text:
+                return unclear("repeat")
+            if len(text) > 500 or private_number(text):
                 return message("repeat")
             codes = set(STATUS.findall(text.upper()))
             # A recognized code does not make a second garbled code safe.
             if uncertain_identifier(text):
                 self.count("uncertain_identifier")
-                return message("withhold")
+                return unclear("withhold")
             resolve = getattr(self.core, "resolve_codes", None)
             if resolve and codes:
                 resolved = resolve(text, lang)
@@ -310,23 +321,34 @@ class Pilot:
             if len(codes) > 1 or HIGH_RISK.search(text):
                 return message("withhold")
             now = int(time.monotonic())
+            # Each fresh readback receives an opaque one-use handle, even if
+            # two clips are byte-identical in the same second. Keep only the
+            # binding and expiry in memory. The pilot busy lock covers this turn.
+            self.challenges = {k: v for k, v in self.challenges.items() if v[0] > now}
             if proof:
-                stamp = proof.split(".", 1)[0]
-                if (not codes or not stamp.isdigit() or not 0 <= now - int(stamp) < 90 or not proof.isascii()
-                        or not hmac.compare_digest(proof, self._proof(lang, text, blob, stamp, continuation, codes))):
+                pending = self.challenges.get(proof)
+                if not pending or not codes:
                     return message("repeat")
+                expected = self._proof(lang, text, blob, proof.split(".", 1)[0], continuation, codes)
+                if not hmac.compare_digest(pending[1], expected):
+                    return message("repeat")
+                del self.challenges[proof]
             elif codes:
+                if len(self.challenges) >= 128:
+                    return message("withhold")
                 code = next(iter(codes))
+                prompt = self.speech(lang, CONFIRM[lang].format(code=keypad.spoken(code, lang)))
+                ticket = str(now) + "." + os.urandom(32).hex()
+                self.challenges[ticket] = (now + 90, self._proof(lang, text, blob, str(now), continuation, codes))
                 self.count("confirmations")
-                return (self.speech(lang, CONFIRM[lang].format(code=code.replace("-", " "))),
-                        {"X-Confirm": self._proof(lang, text, blob, str(now), continuation, codes)})
+                return prompt, {"X-Confirm": ticket}
             if not codes:
                 # Whisper can drop the entire identifier. Only a generic topic
                 # may ask for more information without explicit code readback.
                 topic = getattr(self.core, "is_topic", None)
                 if not topic or not topic(text, lang) or continuation:
                     self.count("identifier_veto")
-                    return message("withhold")
+                    return unclear("withhold")
                 result = self.core.ask(text, lang)
                 if result["route"] != "clarify":
                     return message("withhold")
@@ -509,7 +531,8 @@ def handler(pilot, token, console=False):
                             return self.send_error(400)
                         pilot.count("requests")
                         return self.send_audio(*keypad.select(pilot, parts[2], blob, self.headers["X-Menu"], proof))
-                    audio, headers = pilot.process(parts[2], blob, proof, follow)
+                    options = {"phone": True} if self.headers.get("X-Artemis-Phone") == "agi" else {}
+                    audio, headers = pilot.process(parts[2], blob, proof, follow, **options)
                     return self.send_audio(audio, headers)
                 finally:
                     pilot.admission.release()
