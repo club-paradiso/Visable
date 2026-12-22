@@ -86,13 +86,14 @@ def keypad_call(ep, sip, caller, peer, source, dest, reply, outgoing, lang, pilo
                 keypad=peer.digit, confirmed_to_wav_ms=elapsed, **scores)
 
 
-def call(ep, account, uri, root, digit, lang, *, cases, calls, sip, topic=None, asr=None):
+def call(ep, account, uri, root, digit, lang, *, cases, calls, sip, topic=None, asr=None, fixture_factory=None):
     voice, agi = sip.voice, sip.agi
     question, inbound, reply, outgoing = [root / (n + ".wav") for n in ("q", "in", "r", "out")]
     if cases is None:
         from .keypad_fixture import service_for
         price = {"en": "23,000 won", "ko": "23,000원", "vi": "23.000 won"}[lang]
-        core, requests, expected = service_for(price, lang=lang, documents=topic == "documents")
+        factory = service_for if fixture_factory is None else fixture_factory
+        core, requests, expected = factory(price, lang=lang, documents=topic == "documents")
         pilot = voice.Pilot(asr=asr if asr is not None else object(), core=core, detect=asr is not None)
         if asr is not None:
             from artemis_research.recovery_call import QUESTIONS

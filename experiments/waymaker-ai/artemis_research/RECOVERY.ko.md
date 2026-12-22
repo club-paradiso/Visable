@@ -85,3 +85,17 @@ Edge는 Chromium 156 가상 마이크에서 오프라인 1,200회, 재연결, Co
 - M028~029는 기존 Core의 복합 사안 보류와 단회 문맥을 유지한다. Athena 연결과 장기 대화는 미완료다.
 - M030의 `python -m artemis_research.gguf_probe "$LLAMA_COMPLETION" "$QAT_GGUF"`는 [Google 공개 QAT 파일](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/tree/4b4a2c1d584be7264f87aac328a1bc739ce81b6c)의 크기·해시를 검사한다. 텍스트 CPU 시험만 지원하며 5,154,941,280바이트 모델을 iPhone에 싣지 않는다.
 - M031은 테스트 경로만 수정했다. 실제 Visable 서비스·인증·운영 배포는 변경하지 않았다.
+
+### M024·030 · 공개 모델 실측 추가
+
+llama.cpp `ca717f3052fc52acb9c0849df901ced6dab34150`의 CPU 빌드와 공개 QAT Q4_0 파일(SHA-256 `676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee`)로 가상 안내표 한 줄에서 두 자리 창구 번호를 읽는 검증 30건이 일치했다. 언어별 10건이다. 문항마다 프로세스를 다시 실행했다. 같은 모델로 v18 시스템 지시문만 사전 처리하고 Core에서 별도 가상 연장 수수료·서류 문항을 실행했을 때 세 언어 6건의 첫 생성 JSON, 최종 답변과 인용이 일치했다. 가상 근거가 주어져 있어 검색 정확도는 측정하지 않았다. 기존 어댑터 적용, NF4 반복, 실사용 정확도는 이 기록에서 제외한다.
+
+```sh
+python -m artemis_research.gguf_probe "$LLAMA_COMPLETION" "$QAT_GGUF"
+python -m artemis_research.qat_core "$LLAMA_COMPLETION" "$QAT_GGUF"
+# PJSIP, 로컬 Whisper, eSpeak NG가 설치된 리눅스에서만 실행
+ARTEMIS_ESPEAK_LIBRARY=1 HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1 \
+  python -m artemis_research.qat_core "$LLAMA_COMPLETION" "$QAT_GGUF" --sip-asr "$LOCAL_ASR"
+```
+
+마지막 명령은 같은 가상 근거로 음성·키패드 경로를 시험한다. 합성 음성을 전송한 후 명시적으로 키패드에서 다시 시작하고 확인을 받는다. 일반 경로의 보류·인용·통화 검사를 그대로 적용한다. 모델 오류 시 고정 답변으로 대체하지 않는다. 소요 시간에는 프로세스 시작이 포함되며 언어별 음성이 다르다. 호출자 음성이나 외부 트렁크를 사용하지 않는다.
