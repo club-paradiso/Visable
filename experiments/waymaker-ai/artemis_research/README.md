@@ -117,3 +117,8 @@ python -m artemis_service.sip_replay --voice-dir artemis_voice --keypad document
 SIP 검사는 Linux, /dev/shm, pjsua2-python 2.15.1.post1이 필요하다. 녹음 장치 대신 내부 루프백을 쓰고 ASR은 대본 또는 키패드로 대체한다.
 세 언어와 두 코덱 각각에서 대본 기반 음성 6건, 키패드 수수료 6건, 키패드 제출 서류 6건이 모두 통과했다. 이는 로컬에서 음성의 왕복과 확인 절차를 검사한 결과다.
 실제 전화번호, 통신사, 실사용 발신자, 실제 Gemma 응답을 한 경로로 연결한 시험은 남아 있다.
+
+## 2026-12-22 후속 인수
+
+[복원·재개 시험과 사용 범위](RECOVERY.ko.md)에 PR #848의 후속 실행을 구분해 기록했다.
+M016의 학습 데이터는 계속 격리한다. [무료 T4 노트북](free_t4.ipynb)은 별도 가상 창구 자료만 사용한다.

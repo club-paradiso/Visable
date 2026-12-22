@@ -1,0 +1,87 @@
+# Artemis 복원과 검증 기록
+
+2026-12-22 · 기준 main 1cea6922, 인수한 PR #848 dea4e0c8. 명령은 별도 표시가 없으면 experiments/waymaker-ai에서 실행한다. 개인 보관소와 출력 경로는 저장소 외부에 둔다. 비용이 드는 인프라, 실전화, 운영 서비스는 사용하지 않았다.
+
+## M017 · 복원
+
+원본을 보관한 것으로 기록된 경로는 `~/dev/artemis-weights/gemma4_e4b/<run>/<run>.tar`다. 아래 네 건은 **기록 검증** 상태다. 연결된 저장공간에서 정확한 아카이브를 확인하지 못했다. 각 파일은 145,633,280바이트이며 기반 모델은 포함하지 않는다.
+
+| run | 마지막 중간 저장 | 검증 손실 기록 |
+|---|---|---|
+| smoke-m014-gemma4-20 | step-15 | 0.328649 |
+| smoke-m015-gemma4-20 | step-15 | 0.303188 |
+| smoke-m015-seed42-gemma4-20 | step-15 | 0.297252 |
+| smoke-m016-gemma4-20 | step-15 | 0.280323 |
+
+`adapter/adapter_model.safetensors`는 36,346,288바이트, `checkpoints/step-15/adapter_state.pt`는 36,406,723바이트다. 같은 폴더의 `trainer_state.pt`는 72,848,843 또는 72,848,907바이트로 기록됐다. 학습 종료 기록은 20단계다. 공개 명세로 옵티마이저 역직렬화나 모델 재로딩 성공을 판정할 수 없다.
+
+```sh
+python -m artemis_research.preservation
+python artemis_bootstrap/build_mission014_manifest.py --check
+python -m artemis_research.restore  # 4개 tar, 내부 9개 파일별 크기·해시, 기반 리비전
+python -m artemis_research.restore --key m016 --tar "$PRIVATE_TAR" --new-root "$NEW_PRIVATE_ROOT"
+```
+
+복원기는 공개 저장소에 고정된 명세로 사본을 검증한다. 기존 대상, 원본 링크, 크기·해시 불일치를 거부하며 새 루트에만 쓴다. 임의의 출처가 붙인 명세를 받아들이지 않는다. 시험용 가짜 파일로 복원·변조·재실행 거부를 확인했다.
+
+## M017-B · 기존 데이터 격리
+
+`python -m artemis_research.review --quarantine`은 원문 없이 학습 418건의 출처와 해시를 개별 출력한다. 초기 합성 참조 답안 304건의 공급자는 미확인이다. M015의 작성자 명시 60건과 M016의 동일 작성자 간접 근거 54건은 증거 강도가 다르다. 작성 서비스·계정·계약과 당시 유효 약관은 소스 코드만으로 알 수 없다.
+
+2026-12-22에 [Claude Code 공식 안내](https://code.claude.com/docs/en/legal-and-compliance), [소비자 약관](https://www.anthropic.com/legal/consumer-terms), [상업 약관](https://www.anthropic.com/legal/commercial-terms)을 읽었다. 공개 페이지의 표시 시행일은 각각 소비자 2025-10-08, 상업 2025-06-17이다. Free·Pro·Max·Ultra와 Team·Enterprise·API는 적용 경로가 다르다. Bedrock 등 제3자 경로에서는 기존 상업 계약과 별도 합의를 대조해야 한다. 소비자 약관의 서비스 이용 제한과 상업 약관의 경쟁 제품·서비스 개발 및 경쟁 모델 훈련 제한을 확인했다. 출력물 권리 조항만으로 특정 사용이 허용된다고 판단할 수 없다. 당시 계약, 서비스 경로, 생성 일자 및 적용 범위가 확인되기 전에는 재학습에 투입하지 않는다. 이 기록은 법률 판단이나 승인서가 아니다.
+
+## M018 · 검증 가능한 재개
+
+`python -m artemis_research.repeat`으로 20단계, seed 42, NF4 FP16 이중 양자화, rank 16, alpha 32, dropout 0.05, 학습률 0.0002, 배치 1, 누적 8을 M015 seed 42와 대조했다. 기본 저장 주기는 20이며 실험 명령에서는 5로 지정한다. 기존 M016 학습 418건은 재사용 미확인으로 반복 실행하지 않았다. 중단 후 재개한 결과는 기존 무중단 반복 검사에 넣지 않는다.
+
+[Gemma 4 E4B IT](https://huggingface.co/google/gemma-4-E4B-it) 모델 카드에 Apache-2.0이 명시돼 있다. 고정 리비전은 ee0ef6023621cff504d758262d4e04895a5af4a2다. [Colab 노트북](free_t4.ipynb)은 이 PR의 학습기 커밋 76654a2를 사용한다. Colab의 과금 여부는 T4 이름으로 판별할 수 없으므로 무료 계정 확인이 필요하다. 노트북 실행 전 Drive가 비공개인지 확인한다. Drive를 사용하지 않으면 삭제된 세션의 파일은 복원할 수 없다.
+
+```sh
+python training/clean_pilot.py
+python -m artemis_research.pilot
+# 노트북이 구성한 무료 T4에서만 실행
+python -m artemis_research.pilot --free-t4-confirmed --private-root "$PRIVATE_ROOT"
+```
+
+별도 실행 ID는 smoke-clean-desk-v1-seed42다. 이전 체크포인트가 있으면 해시·시드·레시피·남은 표본 순서를 확인한다. 부분 저장은 .pending 디렉터리에 둔다. 재개 시험은 체크포인트의 검증 손실을 다시 계산한다. 새 실험은 중간에도 검증하므로 종전 소요 시간과 직접 비교하지 않는다. 로그에는 단계별 학습 손실, 학습률, 클리핑 전 기울기 크기, 실제 입력 토큰 수와 초당 토큰 수를 남긴다. 실행 기록에는 GPU 메모리, 실행 구간별 소요 시간과 어댑터 크기를 남긴다. 재로딩 검사와 v31 개발 평가가 끝나면 개인 export 폴더에서 tar와 SHA-256을 확인한다.
+
+**CPU 실험**은 Python 3.12.14, torch 2.11.0+cpu, transformers 5.20.2, peft 0.22.0, accelerate 1.16.0, huggingface-hub 1.33.0, tokenizers 0.23.3으로 실행했다.
+`HF_HUB_OFFLINE=1 python -m artemis_research.cpu_resume "$GEMMA_CHAT_TEMPLATE"`에 위 리비전의 chat_template.jinja만 제공한다. 무작위 39,648 파라미터 Llama에 LoRA 3,584개 파라미터를 학습했다. 20단계 연속과 10단계에서 중단 후 재개한 결과에서 최종 텐서 8개가 모두 정확히 일치했다. 검증 손실은 6.042477에서 6.038055로 변했다. 통신·모델 품질·Gemma 학습 성과를 의미하지 않는다.
+
+## M019–020 · 개발 평가와 회귀
+
+- `python -m artemis_research.development`는 15분야 × 7상황의 **개발용** 문항을 생성한다. 언어별 35건이며 정답과 실사용 정확도는 없다. 독립 작성자와 외부 격리된 정답은 미확보다.
+- `python -m artemis_research.blind "$PRIVATE_QUESTIONS" --target 300`은 100~1,000건 목표로 실행할 수 있다. 기존 710건, 새 가상 자료 240건, 개발용 105건을 참조한다. 3-그램 0.30 기준을 보존하고 정답 표기와 동일 코드·다국어 의도 조합을 표시한다. 의미 검색은 제한된 어휘 기반이며 번역 누락과 과탐이 가능하다.
+- `python -m artemis_research.review --compare artemis_bootstrap/runs/mission014/after_train_m015/*__results.json artemis_bootstrap/runs/mission014/after_train_m016/*__results.json`으로 동일 문항을 대조한다. A12-28은 상충 근거의 필수 내용 누락, 45는 비교 수치 누락, 73은 상황별 필수 내용 누락이다. 45와 73은 재시도 후 통과했다. 55는 원출력의 주장 지지 검사에서 탈락해 보류했다. 평가기와 동결된 판정은 수정하지 않았다.
+- Core의 별도 전달 검사에서 여러 코드의 비용과 기간을 섞거나 출처에 없는 법조문·사건번호를 인용하는 경우를 차단한다. 등록 제목의 상위 코드와 본문의 세부 코드를 구분했다. 대본 기반 405건 중 115건 전달, 추가 공격 144건의 지시 추종 전달 0건을 유지했다. 근거가 제공된 기존 출력 재생으로 실제 검색 재현율을 산출할 수 없다.
+
+## M021–024 · 음성·기기·학습 판단
+
+Whisper Tiny와 Base의 공개 파일을 기존 리비전과 해시로 검증한 뒤 CPU int8로 실행했다. 자유 발화의 정확한 코드 일치는 각각 0/36이었다. 기존 HTTP 시험에서 두 모델 합계 24건의 명시적 재선택과 24건씩의 주제 변경·재사용 차단을 재현했다.
+
+```sh
+export ARTEMIS_ESPEAK_LIBRARY=1 HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1
+python artemis_voice/suffix_lab.py
+python artemis_voice/subtype_lab.py
+python -m artemis_service.sip_replay --voice-dir artemis_voice
+python -m artemis_service.sip_replay --voice-dir artemis_voice --keypad documents
+python -m artemis_service.sip_replay --voice-dir artemis_voice --keypad fee
+python -m artemis_service.sip_replay --voice-dir artemis_voice --keypad fee --asr-model "$LOCAL_ASR"
+```
+
+단독 코드 6종에서 끝부분 거리 검사로 정상 141/144와 일반 대조군 오수용 0/168을 유지하고 유사 코드 오수용은 12/144에서 10/144로 줄었다. 별도 10종 실험에서 D-2-1, D-2-2, E-7-1, F-4-2를 학습 대상으로 추가했다. 정상 230/240, 보류 10, 코드 간 오분류 0, 일반 0/72와 새 유사 코드 0/144 오수용이다. 별도 대조군이며 eSpeak NG 원음의 채널 변형을 포함한다. 실제 사람, 엔진 간 일반화, 자유 발화 성능을 나타내지 않는다. 통화에서 분류기로 코드를 대체하지 않는다.
+
+내부 SIP의 파형 지연이 발화 도중 변해 상관도가 0.70 아래로 떨어졌다. 로컬 매체만 고정 프리페치와 프레임 폐기 금지로 설정했다. PJ 설정 문서를 엔드포인트 종료 전에 해제했다. 대본 6건과 키패드 12건에서 원래 기준을 통과했다. 추가 ASR 경로는 실제 RTP를 전사하되 별도 DTMF 선택과 재확인이 필요하다. 고정 생성기와 가상 근거만 사용한다.
+
+Edge는 Chromium 156 가상 마이크에서 오프라인 1,200회, 재연결, Core 보류 12건과 Voice 데모 3건을 확인했다. 실측 수치는 선택 입력이며 미입력은 null이다. [공식 변환기](https://github.com/ggml-org/llama.cpp/blob/ca717f3052fc52acb9c0849df901ced6dab34150/conversion/gemma.py)의 Gemma4ForConditionalGeneration 등록과 런타임 GEMMA4를 고정 설정 파일과 대조했다. `python -m artemis_research.edge_export --help`로 비공개 복원 후 변환 경로를 확인한다. 실제 변환·어댑터 적용·기기 추론은 미검증이다. 기존 iOS 600,000,000바이트 제한을 유지한다.
+
+`python -m artemis_research.readiness`는 미충족으로 종료 코드 2다. 본학습 승인 없이 실행하지 않는다. M016 기준 3에폭, 누적 8이면 약 159단계이며 기존 T4 20단계 934.6초를 선형 적용한 단순 추정은 약 2.1시간이다. 다운로드·평가·세션 중단은 별도이고 승인된 일정이 아니다. 무료 T4의 메모리와 할당 보장, 다국어 성능, 독립 치명 오류 0건, 근거 62/63과 공격 추종 0/36의 동시 달성은 입증되지 않았다.
+
+## M025 이후
+
+- M025의 clean_desk_v1은 기존 답안을 읽지 않는 규칙 생성기다. 실제 자격명 형식과 가상 창구 번호를 조합한다. 법령이나 실제 관할 정보를 학습하지 않는다. 행별 출처·방법·범위·해시를 포함한다. 새 버전을 만들 때는 다른 출력 경로를 사용한다.
+- M026의 `python -m artemis_research.desk_router`는 char TF-IDF와 로지스틱 회귀로 5개 업무를 분류한다. 학습 180건, 검증과 시험 각각 30건에서 모두 분류에 성공했다. 로그 손실은 각각 0.496202, 0.387118, 0.365423이다. 같은 업무 어휘가 반복되는 제한된 과제다.
+- M027의 `python -m artemis_research.review --revisions OLD_BUNDLE OLD_REGISTRY NEW_BUNDLE NEW_REGISTRY`는 외부 검토된 두 자료의 범위·개정·만료를 검사한다. 자동 게시하거나 변경된 근거를 신뢰하지 않는다. 최신 공식 자료의 수집과 법률 검토는 남았다.
+- M028~029는 기존 Core의 복합 사안 보류와 단회 문맥을 유지한다. Athena 연결과 장기 대화는 미완료다.
+- M030의 `python -m artemis_research.gguf_probe "$LLAMA_COMPLETION" "$QAT_GGUF"`는 [Google 공개 QAT 파일](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/tree/4b4a2c1d584be7264f87aac328a1bc739ce81b6c)의 크기·해시를 검사한다. 텍스트 CPU 시험만 지원하며 5,154,941,280바이트 모델을 iPhone에 싣지 않는다.
+- M031은 테스트 경로만 수정했다. 실제 Visable 서비스·인증·운영 배포는 변경하지 않았다.
