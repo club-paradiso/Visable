@@ -158,3 +158,56 @@ def compatible(answer, cited, locator=None):
     return (len(actions) == 1 and actions == _actions(source.casefold())
             and scope == _scope(source.casefold())
             and signals == _signals(source.casefold()))
+
+
+# Do not validate invented legal locators just because all the numbers appear
+# somewhere in the snippets. These are vetoes after admission, not a law lookup.
+_LOCATOR = re.compile(
+    r"(?:[가-힣]+(?:법|령|규칙)\s*)?제\s*\d+\s*조(?:의\d+)?(?:\s*제?\d+항)?|"
+    r"(?:대법원\s*)?\d{4}\s*[가-힣]{1,3}\s*\d{2,}|"
+    r"\b(?:article|điều|section|case no\.?|bản án số)\s*\d+(?:[./-]\d+|\(\d+\))*", re.I)
+
+
+def scoped_values(answer, bodies, lang, names=()):
+    """Bind each fee and period to its subtype when evidence spans several codes."""
+    from . import fees, time_claims
+    from .references import CODE
+
+    texts = [_normalized(body) for body in bodies]
+    text = _normalized(answer)
+    def locators(s):
+        return {re.sub(r"\s+", "", m[0].casefold()) for m in _LOCATOR.finditer(s)}
+    if not locators(text) <= set().union(*(locators(s) for s in texts)):
+        return False
+    # Only registry-supplied attribution can be removed for subject matching.
+    # The main release guard still examines the full answer and all titles.
+    if names:
+        texts = [body.removeprefix("[" + _normalized(name) + "]") if name else body
+                 for body, name in zip(texts, names, strict=True)]
+        if len(names) == 1 and names[0]:
+            text = _without_attribution(text.casefold(), names[0])
+    codes = set(CODE.findall(" ".join(texts).upper()))
+    if len(codes) < 2:
+        return True
+    def clauses(s):
+        return re.split(r"[!?。;]|\.(?!\d)|,\s*(?=trừ trường hợp|except for|다만)", s, flags=re.I)
+    for clause in clauses(text):
+        if not fees.has_price(clause, lang) and not list(time_claims._claims(time_claims._normalize(clause))):
+            continue
+        subjects = set(CODE.findall(clause.upper()))
+        if len(subjects) != 1:
+            return False
+        spans = []
+        for body in texts:
+            for part in clauses(body):
+                mentioned = set(CODE.findall(part.upper()))
+                # A single joint Korean deadline ("like ...") can apply to both.
+                joint = (subjects <= mentioned and len(mentioned) == 2
+                         and re.search(r"(?:과|와) 같이 ", part) and not fees.has_price(part, lang)
+                         and len(list(time_claims._claims(time_claims._normalize(part)))) == 1)
+                if mentioned == subjects or joint:
+                    spans.append(part)
+        if not any(fees.compatible(clause, [part], lang) and time_claims.compatible(clause, [part])
+                   for part in spans):
+            return False
+    return True

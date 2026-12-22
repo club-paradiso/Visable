@@ -53,3 +53,26 @@ class ScopeTests(unittest.TestCase):
         for altered in (text.replace("]", "」"), text + " See X-8.", text.replace("X-8-3", "X-8-1"),
                         text.replace("handbook", "manual"), text.replace("handbook", "handbook only")):
             self.assertIsNone(render(altered))
+
+
+class ScopedValuesTests(unittest.TestCase):
+    def test_cannot_swap_charges_or_durations_across_statuses(self):
+        for lang, a, b in [("ko", "수수료는 5,000원", "수수료는 9,000원"),
+                           ("en", "fee is 5,000 won", "fee is 9,000 won"),
+                           ("vi", "lệ phí 5.000 won", "lệ phí 9.000 won"),
+                           ("en", "processing takes 3 days", "processing takes 9 days")]:
+            body = f"D-2-1 {a}. D-2-2 {b}."
+            self.assertTrue(legal_claims.scoped_values("D-2-1 " + a, [body], lang))
+            self.assertFalse(legal_claims.scoped_values("D-2-1 " + b, [body], lang))
+            self.assertFalse(legal_claims.scoped_values("D-2 " + a, [body], lang))
+
+    def test_legal_locator_requires_support(self):
+        for cited in ["Article 27", "제27조", "Điều 27", "대법원 2024두1234"]:
+            self.assertFalse(legal_claims.scoped_values(cited, ["27 days, 2024, 1234"], "en"))
+            self.assertTrue(legal_claims.scoped_values(cited, [cited], "en"))
+
+    def test_registry_title_and_explicit_exception(self):
+        source = "[D-2 manual] D-2-1 pays 5,000 won, except for D-2-2 which pays 9,000 won."
+        prefix = "According to the D-2 manual, D-2-1 pays "
+        self.assertTrue(legal_claims.scoped_values(prefix+"5,000 won.", [source], "en", ["D-2 manual"]))
+        self.assertFalse(legal_claims.scoped_values(prefix+"9,000 won.", [source], "en", ["D-2 manual"]))

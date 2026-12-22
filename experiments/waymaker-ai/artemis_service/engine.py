@@ -165,6 +165,9 @@ def approved_answer(record, lang, docs, registry=None):
         locator = (registry.get(cites[0]) or {}).get("source_locator")
     if not legal_claims.compatible(answer, [docs[c] for c in cites], locator):
         return None
+    names = [(registry.get(c) or {}).get("source_locator") if registry is not None else None for c in cites]
+    if not legal_claims.scoped_values(answer, [docs[c]["text"] for c in cites], lang, names):
+        return None
     if not time_claims.compatible(answer, (docs[c]["text"] for c in cites)):
         return None
     if not fees.compatible(answer, (docs[c]["text"] for c in cites), lang):
