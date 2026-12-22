@@ -53,6 +53,9 @@ _ACTIONS = (
 _SCOPE_PATTERNS = {
     "minor": r"미성년|아동|어린이|\b(?:minors?|child(?:ren)?|juveniles?|trẻ em|vị thành niên)\b",
     "adult": r"(?<!미)성년|성인|\b(?:adults?|người trưởng thành)\b",
+    "applicant": r"신청인|신청자|\b(?:applicants?|người nộp đơn|người nộp hồ sơ)\b",
+    "employee": r"근로자|직원|피고용인|\b(?:employees?|workers?|người lao động|nhân viên)\b",
+    "sibling": r"형제|자매|\b(?:siblings?|brothers?|sisters?|anh chị em)\b",
     "student": r"학생|\b(?:students?|sinh viên|học sinh)\b",
     "sponsor": r"초청인|보증인|\b(?:sponsors?|guarantors?|người bảo lãnh)\b",
     "employer": r"고용주|사업주|\b(?:employers?|người sử dụng lao động)\b",
@@ -146,7 +149,12 @@ def compatible(answer, cited, locator=None):
         return False
     if source.startswith("["):
         return False
+    scope = _scope(folded)
+    # Two participants can swap roles while keeping the same set of words.
+    # Such passages need the exact attribution-stripped match above.
+    if len(scope - {"address", "workplace"}) > 1 or {"address", "workplace"} <= scope:
+        return False
     actions = _actions(folded)
     return (len(actions) == 1 and actions == _actions(source.casefold())
-            and _scope(folded) == _scope(source.casefold())
+            and scope == _scope(source.casefold())
             and signals == _signals(source.casefold()))

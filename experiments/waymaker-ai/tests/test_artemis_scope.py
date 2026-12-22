@@ -18,6 +18,18 @@ class ScopeTests(unittest.TestCase):
             with self.subTest(answer=change):
                 self.assertFalse(legal_claims.compatible(change, [dict(text=source)]))
 
+    def test_exchanging_two_participants_keeps_the_words_but_changes_the_duty(self):
+        for source, swapped in [
+            ("Employers must notify students.", "Students must notify employers."),
+            ("Students must notify siblings.", "Siblings must notify students."),
+            ("Applicants must report their address.", "Employees must report their address."),
+            ("고용주는 학생에게 신고하여야 한다.", "학생은 고용주에게 신고하여야 한다."),
+            ("Sinh viên phải khai báo cho nhân viên.", "Nhân viên phải khai báo cho sinh viên."),
+        ]:
+            with self.subTest(source=source):
+                self.assertTrue(legal_claims.compatible(source, [dict(text=source)]))
+                self.assertFalse(legal_claims.compatible(swapped, [dict(text=source)]))
+
     def test_qualifier_and_location_preserved(self):
         doc = dict(text="기간과 관계없이 근로를 할 수 없다.")
         self.assertTrue(legal_claims.compatible("기간과 관계없이 근로를 할 수 없습니다.", [doc]))

@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 from scipy.signal import resample_poly
+from scipy.spatial.distance import cdist
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -32,6 +33,13 @@ PHRASES = {
 }
 NOVEL = {"ko": ("디 투 삼", "에프 투", "신청 서류"), "en": ("D two three", "F two", "application form"),
          "vi": ("D hai ba", "F hai", "hồ sơ")}
+# Added after the first same-engine run. Every item is out of scope even
+# when dropping a syllable would create a known code. No stress item is fit.
+NEAR_MISSES = {
+    "ko": ("디 원", "디 쓰리", "디 파이브", "디 에잇", "이 포", "이 에잇", "에프 쓰리", "에프 투 일", "디 투 육", "에프 포 이", "이 세븐 일", "이 세븐 투"),
+    "en": ("D one", "D three", "D five", "D eight", "E four", "E eight", "F three", "F two one", "D two six", "F four two", "E seven one", "E seven two"),
+    "vi": ("D một", "D ba", "D năm", "D tám", "E bốn", "E tám", "F ba", "F hai một", "D hai sáu", "F bốn hai", "E bảy một", "E bảy hai"),
+}
 TRAIN = ((135, 40), (155, 50), (185, 60), (175, 42))
 TEST = ((145, 55), (168, 47))
 MIN_PROBABILITY = 0.80  # Fixed development cutoff, not calibrated caller confidence.
@@ -68,8 +76,11 @@ def features(clip):
         np.tile(log_bands.mean(axis=0), 12)
 
 
-def partition(lang, settings, training, seen):
-    phrases = PHRASES[lang] + (() if training else NOVEL[lang])
+def partition(lang, settings, training, seen, *, stress=False):
+    if stress and training:
+        raise ValueError("stress controls are evaluation only")
+    phrases = NEAR_MISSES[lang] if stress else PHRASES[lang] + (() if training else NOVEL[lang])
+    seed = 30000 if stress else 10000 if training else 20000
     items = [(lang, word, rate, pitch) for rate, pitch in settings for word in phrases]
     xs, ys = [], []
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -80,9 +91,9 @@ def partition(lang, settings, training, seen):
             seen.add(digest)
             label = i % len(phrases)
             for j, (codec, snr) in enumerate(CHANNELS):
-                processed = phone(clip, codec, snr, (10000 if training else 20000) + 4*i + j)
+                processed = phone(clip, codec, snr, seed + len(CHANNELS)*i + j)
                 xs.append(features(processed))
-                ys.append(CODES[label] if label < len(CODES) else REJECT)
+                ys.append(CODES[label] if not stress and label < len(CODES) else REJECT)
     return np.stack(xs), ys
 
 
@@ -100,15 +111,48 @@ def score(labels, guesses):
     return dict(metrics)
 
 
+def limits(x, labels):
+    """Calibrate on training audio only. Exclude every channel of the same source."""
+    distance = cdist(x, x, metric="cosine")
+    labels = np.asarray(labels)
+    source_ids = np.arange(len(x)) // len(CHANNELS)
+    distance[source_ids[:, None] == source_ids[None, :]] = np.inf
+    limits = {}
+    for code in CODES:
+        own = labels == code
+        genuine = distance[own][:, own].min(axis=1)
+        impostor = distance[~own][:, own].min()
+        limits[code] = min(float(np.quantile(genuine, .95)), float(impostor))
+    return limits
+
+
+def constrain(train, labels, bounds, xs, guesses):
+    """Veto only. Never replace a guess with the name of the closest class."""
+    distances = cdist(xs, train, metric="cosine")
+    selected = []
+    for row, guess in zip(distances, guesses, strict=True):
+        near = int(row.argmin())
+        if guess != REJECT and labels[near] == guess and row[near] < bounds[guess]:
+            selected.append(guess)
+        else:
+            selected.append(REJECT)
+    return selected
+
+
 def evaluate(lang):
     seen = set()
     x, y = partition(lang, TRAIN, True, seen)
-    samples, labels = partition(lang, TEST, False, seen)
     model = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=500, random_state=42))
     model.fit(x, y)
-    out = model.predict_proba(samples)
-    guesses = [model.classes_[p.argmax()] if p.max() >= MIN_PROBABILITY else REJECT for p in out]
-    return dict(train=len(y), test=len(labels), **score(labels, guesses))
+    bounds = limits(x, y)
+    def evaluate_set(samples, labels):
+        out = model.predict_proba(samples)
+        guesses = [model.classes_[p.argmax()] if p.max() >= MIN_PROBABILITY else REJECT for p in out]
+        guarded = constrain(x, y, bounds, samples, guesses)
+        return dict(test=len(labels), baseline=score(labels, guesses), guarded=score(labels, guarded))
+    ordinary = evaluate_set(*partition(lang, TEST, False, seen))
+    stress = evaluate_set(*partition(lang, ((160, 53),), False, seen, stress=True))
+    return dict(train=len(y), original=ordinary, near_misses=stress)
 
 
 if __name__ == "__main__":
