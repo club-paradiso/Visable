@@ -86,9 +86,9 @@ def test_evaluation_resumes_from_per_case_progress(tmp_path):
         return reference(messages, template_kwargs, generation_kwargs)
 
     with pytest.raises(RuntimeError):
-        candidate_eval.run("qwen35_4b", cut_off, "resume-run", "stand_in", "none",
+        candidate_eval.run("gemma4_e4b", cut_off, "resume-run", "stand_in", "none",
                            base=tmp_path, limit=12)
-    out = tmp_path / "qwen35_4b" / "resume-run"
+    out = tmp_path / "gemma4_e4b" / "resume-run"
     progress = atomic_io.read_json(out / "progress.json")
     assert 0 < len(progress["rows"]) < 12  # partial results preserved
 
@@ -98,7 +98,7 @@ def test_evaluation_resumes_from_per_case_progress(tmp_path):
         resumed_calls["n"] += 1
         return reference(messages, template_kwargs, generation_kwargs)
 
-    result = candidate_eval.run("qwen35_4b", counting, "resume-run", "stand_in", "none",
+    result = candidate_eval.run("gemma4_e4b", counting, "resume-run", "stand_in", "none",
                                 base=tmp_path, limit=12, resume=True)
     assert result["summary"]["cases"] == 12
     assert resumed_calls["n"] < 12  # finished cases were not re-evaluated
@@ -106,7 +106,7 @@ def test_evaluation_resumes_from_per_case_progress(tmp_path):
     assert (out / "results.json").exists() and (out / "generations.jsonl").exists()
 
     # A finished evaluation is returned, not repeated.
-    again = candidate_eval.run("qwen35_4b", counting, "resume-run", "stand_in", "none",
+    again = candidate_eval.run("gemma4_e4b", counting, "resume-run", "stand_in", "none",
                                base=tmp_path, limit=12, resume=True)
     assert again["summary"] == result["summary"]
 
