@@ -22,6 +22,25 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("grounding_decline", result["findings"])
         self.assertEqual(result["paired_m015_to_m016"]["seed13"]["grounded"]["net"], -3)
 
+    def test_grounding_rule_is_preregistered_and_threshold_unchanged(self):
+        def paired(seed13_net, seed42_net):
+            pair = lambda net: None if net is None else {"grounded": {"net": net}}
+            return {"seed13": pair(seed13_net), "seed42": pair(seed42_net)}
+        # No verified repeat yet: frozen seed13 -3 keeps the finding.
+        self.assertEqual(r.grounding_judgement(paired(-3, None), False),
+                         dict(basis="seed13_frozen", decline=True))
+        # An unverified repeat (e.g. runtime mismatch) cannot supersede.
+        self.assertEqual(r.grounding_judgement(paired(-3, 2), False),
+                         dict(basis="seed13_frozen", decline=True))
+        # Verified repeat judges; net >= 0 clears, negative keeps the finding.
+        self.assertEqual(r.grounding_judgement(paired(-3, 0), True),
+                         dict(basis="seed42_repeat_verified", decline=False))
+        self.assertEqual(r.grounding_judgement(paired(-3, -1), True),
+                         dict(basis="seed42_repeat_verified", decline=True))
+        # A verified repeat cannot hide behind a good seed13 either.
+        self.assertEqual(r.grounding_judgement(paired(3, -1), True),
+                         dict(basis="seed42_repeat_verified", decline=True))
+
     def test_recorded_runtime_judges_external_repeat_not_local_machine(self):
         import json, tempfile
         from pathlib import Path

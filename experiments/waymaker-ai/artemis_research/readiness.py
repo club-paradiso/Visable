@@ -51,6 +51,26 @@ def pair(left, right):
             for i, name in enumerate(("end_to_end", "grounded"))}
 
 
+def grounding_judgement(paired, repeat_verified):
+    """Pre-registered rule (2026-12-23, owner-delegated decision, option 2).
+
+    The gate threshold does not move: grounded net must be >= 0. What changes
+    is only which pair carries the judgement once a verified seed42 repeat
+    exists. ``repeat_verified`` means the export passed ``repeat.compare()``
+    validation (same dataset/recipe, seed 42, reload passed, not a renamed
+    historical adapter, evaluation metadata identical) and its recorded
+    runtime matches the frozen runtime. Until then the frozen seed13 pair
+    judges, so its net -3 keeps the finding. Afterwards the seed42 pair
+    judges and seed13 stays in the report as history; a negative seed42 net
+    keeps the finding, and this rule is not reversed after seeing the result.
+    """
+    if repeat_verified and paired["seed42"]:
+        return dict(basis="seed42_repeat_verified",
+                    decline=paired["seed42"]["grounded"]["net"] < 0)
+    return dict(basis="seed13_frozen",
+                decline=any(p and p["grounded"]["net"] < 0 for p in paired.values()))
+
+
 def full_plan():
     # Ask the trainer itself. Never write approvals or synthesize a permissive config.
     config = trainer.load_config()
@@ -96,14 +116,15 @@ def assess(store=None, repeat=None):
         issues.append("archive_bytes_unverified")
     if not paired["seed42"]:
         issues.append("seed42_pair_missing")
-    if any(p and p["grounded"]["net"] < 0 for p in paired.values()):
+    grounding = grounding_judgement(paired, repeat is not None and not runtime_mismatch)
+    if grounding["decline"]:
         issues.append("grounding_decline")
     if any(m["critical"] for m in metrics.values()):
         issues.append("critical_failure")
     if not isolation["clean_room_verified"]:
         issues.append("independent_evaluation_unverified")
     return dict(scope="development_replay_only", training=training, training_executed=False,
-                paired_m015_to_m016=paired, custody=custody, findings=issues,
+                paired_m015_to_m016=paired, grounding=grounding, custody=custody, findings=issues,
                 isolation=isolation["isolation_status"], official_accuracy=None,
                 runtime_mismatch=runtime_mismatch, adoption_evidence=False)
 

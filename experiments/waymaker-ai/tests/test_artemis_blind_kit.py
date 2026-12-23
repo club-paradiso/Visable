@@ -107,7 +107,9 @@ def test_sealed_template_is_rejected_by_blind_and_joins_intake():
 
 def test_kit_documents_cover_required_parts_without_claiming_isolation():
     expected = ["README.ko.md", "ALLOCATION.ko.md", "SUBMISSION-FORM.ko.md",
-                "REVIEW-FORM.ko.md", "SEALING.ko.md", "allocation.json",
+                "REVIEW-FORM.ko.md", "SEALING.ko.md", "RECRUITMENT.ko.md",
+                "APPLICATION-FORM.ko.md", "SELECTION-CHECKLIST.ko.md",
+                "allocation.json",
                 "templates/blind-projection.template.json",
                 "templates/sealed-key.template.json"]
     for name in expected:

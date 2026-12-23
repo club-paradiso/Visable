@@ -15,6 +15,9 @@
 | `templates/sealed-key.template.json` | 정답 봉인 파일 양식(가짜 예시) | 작성자, 감사관 |
 | `REVIEW-FORM.ko.md` | 검수 양식 | 검수자(작성자와 다른 사람) |
 | `SEALING.ko.md` | 정답 격리·봉인 절차 | 전 역할 |
+| `RECRUITMENT.ko.md` | 작성자·검수자·감사관 모집 문안 | 코디네이터, 지원자 |
+| `APPLICATION-FORM.ko.md` | 지원 양식 | 지원자 |
+| `SELECTION-CHECKLIST.ko.md` | 선정 체크리스트 | 코디네이터 |
 
 양식 예시의 `PLACEHOLDER` 문장은 양식 확인용 가짜이며 실제 평가 문항·정답이 아니다.
 예시를 고쳐 쓰는 방식으로 문항을 만들지 않는다.

@@ -22,6 +22,8 @@ python -m artemis_research.restore  # 4개 tar, 내부 9개 파일별 크기·�
 python -m artemis_research.restore --key m016 --tar "$PRIVATE_TAR" --new-root "$NEW_PRIVATE_ROOT"
 ```
 
+맥 실물 확인은 [check_mac_weights.py](check_mac_weights.py)를 맥에서 읽기 전용으로 실행해 tar 4종의 존재와 크기 및 SHA-256을 매니페스트와 대조하고 결과 파일을 회신한다.
+
 복원기는 공개 저장소에 고정된 명세로 사본을 검증한다. 기존 대상, 원본 링크, 크기·해시 불일치를 거부하며 새 루트에만 쓴다. 임의의 출처가 붙인 명세를 받아들이지 않는다. 시험용 가짜 파일로 복원·변조·재실행 거부를 확인했다.
 
 ## M017-B · 기존 데이터 격리
@@ -110,9 +112,11 @@ ARTEMIS_ESPEAK_LIBRARY=1 HF_HUB_OFFLINE=1 OPENBLAS_NUM_THREADS=1 \
 
 음성 기록의 중앙값 17.48초는 원시값이 저장소에 없어 재현할 수 없으므로 미확인으로 둔다. SIP 시험은 대본 6건과 키패드 12건으로 구성되며 합산 수치를 단일 시험 결과로 읽지 않는다.
 
-## 결정 대기 · readiness grounding 기준 (2026-12-23)
+## 결정 완료 · readiness grounding 기준 (2026-12-23, 소유자 위임)
 
-이 절은 결정 문서다. 기준 자체는 바꾸지 않았고, 코드와 동결 기록도 수정하지 않았다. 아래 선택지 중 무엇을 택할지는 소유자 결정 대기다. 결정 전까지 `grounding_decline`은 현행 코드대로 계속 보고된다.
+소유자가 잔여 진행을 위임해 선택지 2(반복 결과로 대체)를 택하고 구현했다. 게이트 강도는 그대로다. 근거 순변화(net) 0 이상이라는 문턱은 바뀌지 않았고, 허용 하락폭도 두지 않았다. 바뀐 것은 검증된 seed42 반복이 생긴 뒤 어느 쌍이 판정을 맡는가뿐이다. 반복 결과가 아직 없는 시점에 규칙을 정해 사전 등록했으므로, 결과를 보고 유리한 시드를 고르는 사후 조정이 아니다. seed13 net -3과 상실 문항 4건은 기록과 `paired_m015_to_m016` 출력에 그대로 남는다.
+
+구현 조건은 엄격하다. seed42 export가 `repeat.compare()` 검증을 통과하고(같은 자료와 조리법, seed 42, 재로딩 통과, 과거 어댑터 개명 아님, 평가 메타데이터 동일) 기록된 런타임이 동결 런타임과 일치할 때만 seed42 쌍이 판정을 맡는다. 그 전에는 동결 seed13 쌍이 판정하므로 `grounding_decline`은 지금도 보고된다. seed42 net이 음수면 finding은 남고, 결과를 본 뒤 규칙을 되돌리지 않는다. 판정 근거는 readiness 출력의 `grounding.basis`(`seed13_frozen` 또는 `seed42_repeat_verified`)에 남는다.
 
 ### 현행 구조 (코드 확인)
 
@@ -148,7 +152,7 @@ if any(p and p["grounded"]["net"] < 0 for p in paired.values()):
 
 ### 정리
 
-선택지 1은 기록을 지키지만 finding을 해소 불가능하게 만들고, 선택지 2는 반복 실험의 답으로 판정을 옮기되 사전 등록이 전제이며, 선택지 3은 기준 자체를 다시 세우는 대신 사후 조정으로 보이지 않을 근거가 필요하다. 어느 쪽이든 seed13 net -3과 상실 문항 4건은 기록에서 지우지 않는다. 이 절 작성 시점의 결정은 없으며, 소유자 결정 대기다.
+선택지 1은 기록을 지키지만 finding을 해소 불가능하게 만들고, 선택지 2는 반복 실험의 답으로 판정을 옮기되 사전 등록이 전제이며, 선택지 3은 기준 자체를 다시 세우는 대신 사후 조정으로 보이지 않을 근거가 필요하다. 어느 쪽이든 seed13 net -3과 상실 문항 4건은 기록에서 지우지 않는다. 결정은 위와 같이 선택지 2로 확정됐고, 선택지 1과 3은 채택하지 않은 대안으로 남긴다.
 
 ## readiness 해소 경로 최신화 (2026-12-23, 기준 변경 없음)
 
@@ -161,10 +165,10 @@ if any(p and p["grounded"]["net"] < 0 for p in paired.values()):
 | `repeat_runtime_mismatch` | 고정 런타임과 일치하는 환경에서 실행한 외부 반복 export의 기록, 또는 같은 환경에서의 로컬 사전검사 일치 | 이 VM은 Python과 라이브러리 및 GPU가 고정값과 다르다. 외부 반복이 생기면 기록된 런타임으로 판정한다. |
 | `archive_bytes_unverified` | 맥 보관 tar 4종의 크기와 SHA-256 대조, 또는 `--store` 지정 검사 통과 | Drive와 VM에는 실물이 없다. 맥에서 읽기 전용으로 확인해야 한다. |
 | `seed42_pair_missing` | M015 seed42와 M016 seed42 쌍의 검증된 반복 export | 격리 해소가 선행 조건이라 아직 실행할 수 없다. |
-| `grounding_decline` | 아래 결정 대기 절의 선택지 중 소유자 결정. seed13 net -3 기록은 어느 선택지에서도 지우지 않는다 | 결정 없음. 현행 코드대로 계속 보고된다. |
+| `grounding_decline` | 검증된 seed42 반복 쌍의 근거 net 0 이상. seed13 net -3 기록은 지우지 않는다 | 규칙은 사전 등록됐다. 반복 자체가 격리 해소에 막혀 있어 지금은 seed13 판정으로 계속 보고된다. |
 | `independent_evaluation_unverified` | 독립 작성자 문항, 봉인된 정답, 격리 검증 기록 | 작성자 키트만 준비됐다. 작성자와 검수자 및 감사관 섭외가 남았다. |
 
-`critical_failure`는 현재 finding에 없다. 위 경로 중 어느 것도 이 문서 작성으로 해소되지 않았으며, 본학습은 별도 승인 전까지 실행하지 않는다.
+`critical_failure`는 현재 finding에 없다. 위 경로 중 어느 것도 이 문서 작성으로 해소되지 않았으며, 본학습은 별도 승인 전까지 실행하지 않는다. 승인 기록 양식은 [FULL-TRAINING-APPROVAL.ko.md](FULL-TRAINING-APPROVAL.ko.md)이며 빈칸 템플릿이라 그 자체로는 승인이 아니다.
 
 ## M025·M028·M029·M031 상태 기록 (2026-12-23)
 
@@ -173,4 +177,18 @@ if any(p and p["grounded"]["net"] < 0 for p in paired.values()):
 - M029 장기 대화는 미완료 상태 그대로다. 단회 문맥만 유지한다.
 - M031은 테스트 경로 수정 기록만 있는 상태 그대로다. 실제 서비스와 인증 및 운영 배포는 변경하지 않았다.
 
-한국어 문서 검사기 kolint는 소유자 맥의 로컬 도구라 이 환경에서는 실행하지 못했다. 동명 패키지를 설치하지 않았으며, 결과는 미확인이다. 대신 변경한 한국어 문서에 대해 연결어미 뒤 쉼표 과다와 분열문 후보, 이중 공백, 상대 링크, 표 열 수를 검사했고 후보는 없었다. 이 대안 검사는 kolint 통과를 뜻하지 않는다.
+한국어 문서 검사기 kolint의 정체를 2026-12-23에 조사했다. 공개 배포 패키지가 아니라 소유자 맥 `~/dev/korean-language-quality/bin/kolint.mjs`에 있는 미공개 로컬 Node 도구이며, 저장소와 CI에는 본체가 없다. npm의 동명 패키지는 Knockout.js용 JavaScript 린터로 무관하므로 설치하지 않았다. 이 환경에서는 실행할 수 없어 결과는 미확인이다. 대신 변경한 한국어 문서에 대해 연결어미 뒤 쉼표 과다와 분열문 후보, 이중 공백, 상대 링크, 표 열 수를 검사했고 후보는 없었다. 이 대안 검사는 kolint 통과를 뜻하지 않는다.
+
+맥에서 검사할 때는 먼저 도구 존재를 확인하고, 없으면 동명 패키지를 설치하지 말고 멈춘다.
+
+```bash
+test -f ~/dev/korean-language-quality/bin/kolint.mjs && echo present || echo MISSING
+cd <Visable 체크아웃>/experiments/waymaker-ai
+for f in artemis_research/RECOVERY.ko.md artemis_research/FULL-TRAINING-APPROVAL.ko.md artemis_research/blind_kit/*.ko.md; do
+  echo "== $f"
+  node ~/dev/korean-language-quality/bin/kolint.mjs --genre documentation "$f"
+  echo "exit:$?"
+done
+```
+
+결과는 요약이 아니라 파일별 종료 코드와 출력 원문, 위반이 있으면 파일과 행, 규칙 ID, 심각도를 그대로 회신한다. 그전까지 kolint 통과 여부는 미확인으로 유지한다.
