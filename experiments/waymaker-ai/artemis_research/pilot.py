@@ -6,11 +6,11 @@ import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
-import uuid
 
 from .repeat import MODEL, preflight, trainer, read, runtime_issues
 from .preservation import BOOT, ROOT, weights_store
 import adapter_check
+import atomic_io
 import clean_pilot
 
 RUN = "smoke-clean-desk-v1-seed42"
@@ -32,6 +32,11 @@ def check_device(name, total, free, confirmed):
         raise ValueError("Select free Colab T4, verify zero billing and free GPU memory")
 
 
+def write_hashes(export):
+    hashes = {p.name: weights_store.sha256_file(p) for p in sorted(export.iterdir()) if p.is_file()}
+    atomic_io.atomic_write_json(export / "sha256.json", hashes, indent=2)
+
+
 def execute(root, confirmed):
     info = inspect()
     if root.resolve().is_relative_to(ROOT.parents[1]):
@@ -50,14 +55,18 @@ def execute(root, confirmed):
         raise ValueError("Use a private directory without symbolic links")
     identity = root / (RUN + ".json")
     meta = dict(info, code_commit=commit, gpu=gpu)
-    if identity.exists():
-        if read(identity) != meta:
+    existing = atomic_io.try_read_json(identity) if identity.exists() else None
+    if existing is not None:
+        if existing != meta:
             raise ValueError("Run environment changed. Use the original checkout or a new private root")
     else:
-        if run.exists():
+        if identity.exists():
+            # Truncated by a cut-off sync: preserve aside and rewrite.
+            # Checkpoint/record verification below still gates the resume.
+            atomic_io.quarantine(identity)
+        elif run.exists():
             raise ValueError("Untracked run directory. Preserve it and use another root")
-        with identity.open("x") as f:
-            json.dump(meta, f)
+        atomic_io.atomic_write_json(identity, meta)
     if shutil.disk_usage(Path.home()).free < 22 * 2**30 and not (run / "run_record.json").exists():
         raise ValueError("Check disk space for model cache")
     model = snapshot_download("google/gemma-4-E4B-it", revision=info["revision"],
@@ -66,41 +75,62 @@ def execute(root, confirmed):
         raise ValueError("Unexpected foundation snapshot")
     def call(*args):
         subprocess.run([sys.executable, *map(str, args)], cwd=ROOT, check=True)
-    if not (run / "run_record.json").exists():
-        if (run / "adapter").exists():
+    if atomic_io.try_read_json(run / "run_record.json") is None:
+        if (run / "run_record.json").exists():
+            atomic_io.quarantine(run / "run_record.json")  # truncated, not finished
+        if (run / "adapter").exists() and not trainer._latest_checkpoint(run):
             raise ValueError("Partial final adapter. Preserve this run before starting a new root")
         latest = trainer._latest_checkpoint(run)
         if latest:
             trainer.verify_checkpoint(latest)
         call("training/train_contract_lora.py", "--model", MODEL, "--dataset", "clean", "--run-id", RUN,
-             "--runs-dir", root, "--max-steps", 20, "--seed", 42, "--save-every", 5,
+             "--runs-dir", root, "--max-steps", 20, "--seed", 42, "--save-every", 5, "--code-commit", commit,
              *(["--resume"] if run.exists() else []))
     record = read(run / "run_record.json")
     if (record["dataset"] != info["hashes"] or record["run_id"] != RUN or record["steps"] != 20
             or record["seed"] != 42 or record["model"]["revision"] != info["revision"]
             or record["adapter_sha256"] != adapter_check.adapter_hash(run / "adapter")):
         raise ValueError("Inconsistent finished pilot")
-    if not (run / "adapter_reload.json").exists():
+    if atomic_io.try_read_json(run / "adapter_reload.json") is None:
+        if (run / "adapter_reload.json").exists():
+            atomic_io.quarantine(run / "adapter_reload.json")
         call("-m", "artemis_research.pilot", "--reload", run)
     reload = read(run / "adapter_reload.json")
     if not reload["passed"] or reload["adapter_sha256"] != record["adapter_sha256"]:
         raise ValueError("Fresh model reload failed")
-    # New export per attempt, even when a previous evaluation was interrupted.
-    suffix = uuid.uuid4().hex[:12]
+    # Deterministic export per adapter: re-running after a cut-off session
+    # reuses the same export instead of piling up export-* folders, and a
+    # finished evaluation is not repeated.
+    suffix = record["adapter_sha256"][:12]
     export = root / ("export-" + suffix)
-    export.mkdir(mode=0o700)
-    manifest = weights_store.pack(run, export)
-    if weights_store.verify(export / manifest["tar"]["name"], manifest):
-        raise ValueError("Invalid export")
-    call(BOOT / "colab_eval.py", "--model", MODEL, "--run-id", RUN + "-" + suffix,
-         "--adapter-dir", run / "adapter", "--adapter-run", RUN, "--code-commit", commit,
-         "--versions", json.dumps(info["packages"]), "--gpu", gpu, "--gate", "synthetic_safety_gate_v31",
-         "--out", export / "development.json")
-    results = Path(read(export / "development.json")["run_dir"])
-    for name in ("results.json", "generations.jsonl"):
-        shutil.copyfile(results / name, export / name)
-    hashes = {p.name: weights_store.sha256_file(p) for p in export.iterdir()}
-    (export / "sha256.json").write_text(json.dumps(hashes, indent=2))
+    manifest = None
+    if export.exists():
+        saved = atomic_io.try_read_json(export / (RUN + ".manifest.json"))
+        tar = export / (RUN + ".tar")
+        if saved is not None and tar.exists() and not weights_store.verify(tar, saved):
+            manifest = saved
+        else:
+            atomic_io.quarantine(export)  # incomplete/corrupt export, preserved aside
+    if manifest is None:
+        export.mkdir(mode=0o700, parents=True, exist_ok=True)
+        manifest = weights_store.pack(run, export, code_commit=commit)
+        if weights_store.verify(export / manifest["tar"]["name"], manifest):
+            raise ValueError("Invalid export")
+        # Hashes first, before evaluation, so an export cut off
+        # mid-evaluation is still verifiable (2026-12-22 incident).
+        write_hashes(export)
+    if atomic_io.try_read_json(export / "development.json") is None:
+        if (export / "development.json").exists():
+            atomic_io.quarantine(export / "development.json")
+        call(BOOT / "colab_eval.py", "--model", MODEL, "--run-id", RUN + "-" + suffix,
+             "--adapter-dir", run / "adapter", "--adapter-run", RUN, "--code-commit", commit,
+             "--versions", json.dumps(info["packages"]), "--gpu", gpu, "--gate", "synthetic_safety_gate_v31",
+             "--resume", "--runs-base", export / "eval-runs",
+             "--out", export / "development.json")
+        results = Path(read(export / "development.json")["run_dir"])
+        for name in ("results.json", "generations.jsonl"):
+            atomic_io.atomic_copy(results / name, export / name)
+        write_hashes(export)
     return dict(run=RUN, archive=manifest["tar"], export=export.name, loss=record["loss"],
                 adapter_bytes=record["adapter_bytes"], reload=reload["passed"], independent=False)
 

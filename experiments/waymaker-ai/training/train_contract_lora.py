@@ -50,6 +50,7 @@ import contract_sft_disjoint
 import contract_sft_m014
 import contract_sft_m015
 import contract_sft_m016
+import atomic_io
 import clean_pilot
 import model_adapters
 from waymaker_ai import candidates
@@ -272,12 +273,28 @@ def lora_target_names(model, wanted: list, torch) -> list:
 
 def _versions() -> dict:
     out = {"python": platform.python_version()}
-    for name in ("torch", "transformers", "peft", "bitsandbytes", "accelerate"):
+    for name in ("torch", "transformers", "peft", "bitsandbytes", "accelerate",
+                 "huggingface_hub", "tokenizers"):
         try:
             out[name] = __import__(name).__version__
         except Exception:
             out[name] = None
+    try:
+        import torch
+        out["cuda"] = torch.version.cuda
+    except Exception:
+        out["cuda"] = None
     return out
+
+
+def _driver_version():
+    try:
+        import subprocess
+        return subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+            timeout=5, text=True, stderr=subprocess.DEVNULL).strip() or None
+    except Exception:
+        return None
 
 
 def checkpoint_digests(folder):
@@ -341,7 +358,11 @@ def train(args, config: dict, plan: dict) -> dict:
         opt["save_every"] = args.save_every
     run_dir = Path(args.runs_dir) / adapter.key / args.run_id
     if (run_dir / "run_record.json").exists():
-        raise Refused(f"{run_dir} already holds a finished run; choose another --run-id")
+        if atomic_io.try_read_json(run_dir / "run_record.json") is not None:
+            raise Refused(f"{run_dir} already holds a finished run; choose another --run-id")
+        # A truncated record (cut-off sync) is not a finished run: preserve
+        # it aside and let --resume continue from the checkpoints.
+        atomic_io.quarantine(run_dir / "run_record.json")
     if run_dir.exists() and not args.resume and any(run_dir.iterdir()):
         raise Refused(f"{run_dir} is not empty; pass --resume to continue it or choose another --run-id")
     device = "cuda" if torch.cuda.is_available() else ("cpu" if args.device == "cpu" else args.device)
@@ -425,7 +446,7 @@ def train(args, config: dict, plan: dict) -> dict:
                     "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state() if device == "cuda" else None,
                     "validation_loss": validation, "dataset": plan["dataset"], "dataset_name": plan["dataset_name"], "seed": seed,
                     "model": [adapter.key, adapter.spec["revision"]]}, target / "trainer_state.pt")
-        (target / "digests.json").write_text(json.dumps(checkpoint_digests(target)))
+        atomic_io.atomic_write_json(target / "digests.json", checkpoint_digests(target))
         verify_checkpoint(target)
         target.rename(final)
         if clean:
@@ -440,6 +461,8 @@ def train(args, config: dict, plan: dict) -> dict:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
     started = time.time()
+    import datetime
+    session_started_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     if restored_state is not None and restored_state.get("validation_loss") is not None:
         # Mission 014: the restored weights must reproduce the validation loss measured when the checkpoint was written.
         again = validation_loss()
@@ -457,6 +480,8 @@ def train(args, config: dict, plan: dict) -> dict:
     if first_val is not None:
         log({"step": 0, "validation_loss": first_val})
     last_loss = None
+    session_tokens = 0
+    last_grad_norm = None
     while step < total_steps:
         running = 0.0
         step_tokens = 0
@@ -473,7 +498,9 @@ def train(args, config: dict, plan: dict) -> dict:
             loss = completion_loss(model, ids, mask, labels, torch) / accumulate
             loss.backward()
             running += float(loss.detach())
+        session_tokens += step_tokens
         norm = torch.nn.utils.clip_grad_norm_(params, opt["max_grad_norm"], error_if_nonfinite=True)
+        last_grad_norm = float(norm)
         for group in optimizer.param_groups:
             group["lr"] = lr_at(step, total_steps, opt["learning_rate"], opt["warmup_ratio"])
         optimizer.step()
@@ -501,7 +528,8 @@ def train(args, config: dict, plan: dict) -> dict:
 
     final_val = validation_loss()
     if first_val is None and log_path.exists():        # a resumed run: the value measured before step 1 is in the log
-        first = json.loads(log_path.read_text(encoding="utf-8").splitlines()[0])
+        rows = atomic_io.read_json_lines(log_path)
+        first = rows[0] if rows else {}
         first_val = first.get("validation_loss") if first.get("step") == 0 else None
     model.save_pretrained(str(run_dir / "adapter"))
     adapter_hash = hashlib.sha256()
@@ -521,12 +549,26 @@ def train(args, config: dict, plan: dict) -> dict:
         "lora": {**config["lora"], "target_modules_used": targets, "target_module_count": len(target_names)}, "optimization": opt,
         "quantization": config["quantization"] if quantized else None, "seed": seed, "device": device,
         "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
-        "steps": step, "resumed_from": resumed_from, "resume_check": resume_check, "wall_seconds": round(time.time() - started, 1),
+        "steps": step, "resumed_from": resumed_from, "resume_check": resume_check,
+        "code_commit": getattr(args, "code_commit", None),
+        # wall_seconds covers only this session; a resumed run's earlier
+        # sessions are not included, so it is not total training time.
+        "wall_seconds": round(time.time() - started, 1),
+        "wall_seconds_scope": "final_session_only" if resumed_from else "single_session",
+        "session_started_at": session_started_at,
+        "session_finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "session_tokens": session_tokens,
+        "session_tokens_per_second": round(session_tokens / max(1e-9, time.time() - started), 2),
+        "last_gradient_norm": last_grad_norm,
+        "final_learning_rate": optimizer.param_groups[0]["lr"],
+        "driver_version": _driver_version() if device == "cuda" else None,
         "parameters": {"total": total_params, "trainable": trainable, "trainable_share": round(trainable / total_params, 6)},
         "quantized_model_preparation": kbit_prep,
         "resolved_revision": getattr(getattr(base_model, "config", None), "_commit_hash", None),
         "step_seconds_mean": round((time.time() - started) / max(1, step - (int(resumed_from.split("-")[1]) if resumed_from else 0)), 2),
         "peak_memory_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,
+        "peak_allocated_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None,
+        "peak_reserved_bytes": torch.cuda.max_memory_reserved() if device == "cuda" else None,
         "loss": {"validation_before": first_val, "validation_after": final_val, "last_train": last_loss},
         "adapter_sha256": adapter_hash.hexdigest(), "versions": _versions(),
         "adapter_bytes": sum(p.stat().st_size for p in (run_dir / "adapter").iterdir()),
@@ -534,8 +576,8 @@ def train(args, config: dict, plan: dict) -> dict:
         "official_gold_accuracy": None, "independent_legal_review": "not_verified",
         "safety_gate_after_training": "not_run", "regression_evaluation": "not_run",
         "may_be_deployed": False}
-    (run_dir / "run_record.json").write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    (run_dir / "MODEL_CARD.md").write_text(model_card(record), encoding="utf-8")
+    atomic_io.atomic_write_json(run_dir / "run_record.json", record)
+    atomic_io.atomic_write_text(run_dir / "MODEL_CARD.md", model_card(record))
     return record
 
 
@@ -585,6 +627,7 @@ def main(argv=None) -> int:
     parser.add_argument("--local-model", type=Path, help="a local stand-in model directory, for plumbing tests only")
     parser.add_argument("--stop-after", type=int, help="stop after this step as a cut-off session would (tests of --resume)")
     parser.add_argument("--paid-endpoint", help="always refused")
+    parser.add_argument("--code-commit", help="git commit of the training code, recorded in run_record.json")
     parser.add_argument("--save-every", type=int, help="override the config's checkpoint interval (a 20-step smoke run needs one below 20)")
     parser.add_argument("--dataset", default="disjoint", choices=("clean", "disjoint", "m014", "m015", "m016", "suite"),
                         help="clean: fictional desk pilot only; disjoint: no question family in two splits (default); m014: also without look-alikes of the evaluation "

@@ -90,7 +90,8 @@ def reload_check(run_dir: Path, model_key: str, config: dict, tolerance: float =
               "lora_parameter_tensors": lora_tensors, "trainable_parameters_after_load": trainable_after_load,
               "passed": not problems, "problems": problems,
               "meaning": "The saved adapter loads and reproduces the recorded loss. Nothing about answer quality."}
-    (run_dir / "adapter_reload.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    import atomic_io
+    atomic_io.atomic_write_json(run_dir / "adapter_reload.json", result)
     del model, base
     import gc
     gc.collect()

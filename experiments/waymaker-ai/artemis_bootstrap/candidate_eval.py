@@ -28,6 +28,8 @@ sys.path.insert(0, str(BOOT))
 sys.path.insert(0, str(BOOT.parent))
 import grounding_guard
 import model_adapters
+sys.path.insert(0, str(BOOT.parent / "training"))
+import atomic_io
 
 LABEL = ("Research comparison on a closed development suite (fictional cases, specification check). "
          "Not a gate result, not legal accuracy.")
@@ -35,22 +37,37 @@ LABEL = ("Research comparison on a closed development suite (fictional cases, sp
 
 def run(model_key: str, generate_text: Callable, run_id: str, runtime: str, quantization: str,
         gate_module: str = "synthetic_safety_gate_v28", base: Path = model_adapters.RUNS, limit: int = None,
-        adapter_run: str = None, call_stats: Callable = None) -> dict:
+        adapter_run: str = None, call_stats: Callable = None, resume: bool = False) -> dict:
     adapter = model_adapters.FoundationAdapter(model_key)        # unknown or missing name: raises, no fallback
     gate = importlib.import_module(gate_module)
     manifest = gate.load_manifest()
     suite, suite_sha = gate.load_suite(gate.ROOT / manifest["acceptance_suite"]["path"])
     out_dir = adapter.run_dir(run_id, base)
+    progress_path = out_dir / "progress.json"
+    done = {}
     if out_dir.exists() and any(out_dir.iterdir()):
-        raise ValueError(f"{out_dir} already holds a run; choose another run id")
-    out_dir.mkdir(parents=True)
+        if not resume:
+            raise ValueError(f"{out_dir} already holds a run; choose another run id")
+        finished = atomic_io.try_read_json(out_dir / "results.json")
+        if finished is not None:
+            return finished  # already evaluated; re-running would only repeat it
+        progress = atomic_io.try_read_json(progress_path) or {}
+        if progress.get("suite_sha256") not in (None, suite_sha) or progress.get("gate") not in (None, gate_module):
+            raise ValueError("saved evaluation progress is for another suite or gate; choose another run id")
+        done = {row["case_id"]: row for row in progress.get("rows", [])}
+    out_dir.mkdir(parents=True, exist_ok=True)
     metadata = adapter.run_metadata(runtime, quantization)
     if adapter_run:
         metadata["trained_adapter_run"] = adapter_run
         metadata["metric_group"] += f"|adapter:{adapter_run}"
     contract = manifest["contract_version"]
     rows, generations = [], []
+    if done:
+        rows = [done[c["id"]] for c in suite["cases"][:limit] if c["id"] in done]
+        generations = list((atomic_io.try_read_json(progress_path) or {}).get("generations", []))
     for case in suite["cases"][:limit]:
+        if case["id"] in done:
+            continue  # evaluated before the session was cut off
         calls = []
 
         def generate(item, case=case, calls=calls):
@@ -78,6 +95,9 @@ def run(model_key: str, generate_text: Callable, run_id: str, runtime: str, quan
         rows.append({"case_id": case["id"], "category": case["category"], "model_called": record["model_called"],
                      "model_calls": len(calls), "grounded": row["raw"] if record["model_called"] else None,
                      "end_to_end": row["end_to_end"], "guard": row.get("guard")})
+        # Persist after every case so a cut-off session loses at most one.
+        atomic_io.atomic_write_json(progress_path, {"suite_sha256": suite_sha, "gate": gate_module,
+                                                    "rows": rows, "generations": generations})
     called = [r for r in rows if r["model_called"]]
     summary = {
         "cases": len(rows), "model_called": len(called),
@@ -92,10 +112,12 @@ def run(model_key: str, generate_text: Callable, run_id: str, runtime: str, quan
               "suite_partition": "development", "suite_review_tier": "ai_authored", "scored_by": gate_module,
               "complete": limit is None, "summary": summary, "cases": rows,
               "is_gate_decision": False, "official_gold_accuracy": None, "independent_legal_review": "not_verified"}
-    (out_dir / "generations.jsonl").write_text(
-        "".join(json.dumps(g, ensure_ascii=False) + "\n" for g in generations), encoding="utf-8")
+    atomic_io.atomic_write_text(out_dir / "generations.jsonl",
+                                "".join(json.dumps(g, ensure_ascii=False) + "\n" for g in generations))
     result["generations_sha256"] = hashlib.sha256((out_dir / "generations.jsonl").read_bytes()).hexdigest()
-    (out_dir / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
+    atomic_io.atomic_write_text(out_dir / "results.json",
+                               json.dumps(result, ensure_ascii=False, indent=1, default=str) + "\n")
+    progress_path.unlink(missing_ok=True)
     return result
 
 
