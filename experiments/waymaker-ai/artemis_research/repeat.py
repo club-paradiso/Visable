@@ -89,6 +89,21 @@ def validate_export(folder):
             and results["suite_sha256"] == old["suite_sha256"], "evaluation mismatch")
 
 
+def recorded_runtime_issues(folder, expected):
+    """Judge a completed external repeat by its own recorded runtime.
+
+    The local machine running this check is not the machine that trained, so
+    its Python/packages/GPU must not keep the finding alive forever. Missing
+    or differing recorded values still count as mismatches.
+    """
+    body = read(Path(folder) / "summary.json")
+    recorded = {**body["train_record"].get("versions", {}), **body.get("versions", {})}
+    issues = [name for name, wanted in expected.items() if recorded.get(name) != wanted]
+    if body["train_record"].get("gpu") != "Tesla T4":
+        issues.append("Tesla T4")
+    return issues
+
+
 def compare(folder=None, store=None):
     if folder is not None:
         validate_export(folder)

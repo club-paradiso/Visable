@@ -21,3 +21,19 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("target_reuse_unresolved", result["findings"])
         self.assertIn("grounding_decline", result["findings"])
         self.assertEqual(result["paired_m015_to_m016"]["seed13"]["grounded"]["net"], -3)
+
+    def test_recorded_runtime_judges_external_repeat_not_local_machine(self):
+        import json, tempfile
+        from pathlib import Path
+        from artemis_research import repeat
+        expected = {"python": "3.13.18", "torch": "2.11.0+cu130"}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "summary.json").write_text(json.dumps({
+                "versions": {"torch": "2.11.0+cu130"},
+                "train_record": {"gpu": "Tesla T4", "versions": {"python": "3.13.18"}}}))
+            self.assertEqual(repeat.recorded_runtime_issues(folder, expected), [])
+            body = json.loads((folder / "summary.json").read_text())
+            body["train_record"]["gpu"] = "A100"
+            (folder / "summary.json").write_text(json.dumps(body))
+            self.assertEqual(repeat.recorded_runtime_issues(folder, expected), ["Tesla T4"])

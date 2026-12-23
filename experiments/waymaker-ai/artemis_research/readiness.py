@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from .blind import isolation_verification_policy
 from .preservation import audit, require, archive_state, read
-from .repeat import preflight, compare, trainer, MODEL, replay
+from .repeat import preflight, compare, trainer, MODEL, replay, recorded_runtime_issues
 
 
 def grades(folder, expected):
@@ -86,7 +86,11 @@ def assess(store=None, repeat=None):
         issues.append("full_training_refused")
     if safety["targets"]["reuse_review_required"]:
         issues.append("target_reuse_unresolved")
-    if rehearsal["runtime_mismatch"]:
+    # A completed external repeat is judged by its recorded runtime, not by
+    # this machine; without one, the local preflight mismatch stands.
+    runtime_mismatch = (recorded_runtime_issues(repeat, rehearsal["expected"])
+                        if repeat is not None else rehearsal["runtime_mismatch"])
+    if runtime_mismatch:
         issues.append("repeat_runtime_mismatch")
     if any(value != "verified" for value in custody.values()):
         issues.append("archive_bytes_unverified")
@@ -101,7 +105,7 @@ def assess(store=None, repeat=None):
     return dict(scope="development_replay_only", training=training, training_executed=False,
                 paired_m015_to_m016=paired, custody=custody, findings=issues,
                 isolation=isolation["isolation_status"], official_accuracy=None,
-                runtime_mismatch=rehearsal["runtime_mismatch"], adoption_evidence=False)
+                runtime_mismatch=runtime_mismatch, adoption_evidence=False)
 
 
 if __name__ == "__main__":
