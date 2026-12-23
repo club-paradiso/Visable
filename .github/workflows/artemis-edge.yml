@@ -27,10 +27,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Offline contracts
+      - name: Offline contracts (Python)
+        run: python -m unittest -v test_bridge || { echo "::error title=edge-python::test_bridge failed"; exit 1; }
+      - name: Offline contracts (Node)
         run: |
-          python -m unittest -v test_bridge
-          node --test local.test.mjs
+          node --test local.test.mjs || { echo "::error title=edge-node::local.test.mjs failed"; exit 1; }
           node --check web/app.mjs
           node --check web/sw.js
           node --check web/pcm.js
@@ -38,5 +39,5 @@ jobs:
       - name: Check iPhone SDK types without signing or installing
         run: |
           xcodebuild -version
-          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.4 -typecheck ios/EdgeLab.swift
-          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.4 -typecheck -D EDGE_LLAMA -import-objc-header ios/Probe.h ios/EdgeLab.swift
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.4 -typecheck ios/EdgeLab.swift || { echo "::error title=edge-swift::EdgeLab typecheck failed"; exit 1; }
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios16.4 -typecheck -D EDGE_LLAMA -import-objc-header ios/Probe.h ios/EdgeLab.swift || { echo "::error title=edge-swift-llama::EdgeLab EDGE_LLAMA typecheck failed"; exit 1; }
