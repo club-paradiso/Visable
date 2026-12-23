@@ -62,3 +62,42 @@ class CodeLabTests(unittest.TestCase):
         labels = ["D-2"] * 8 + ["F-4"] * 8
         self.assertEqual(suffix_lab.suffix_veto(x, labels, origin, ["F-4", lab.REJECT], ["D-2", "F-4"]),
                          [lab.REJECT, lab.REJECT])
+
+    def test_suffix_radius_is_capped_by_nearest_impostor(self):
+        import suffix_lab
+        lab = self.lab
+        # D-2 suffixes spread over eight source recordings (one CHANNELS
+        # block each) make the genuine radius wide (cosine distance 1),
+        # while F-4 sits almost on top of one D-2 suffix. A suffix
+        # identical to F-4 must not pass as D-2 just because the genuine
+        # radius is wide; a genuine D-2 suffix still passes.
+        basis = lab.np.eye(64)
+        impostor = basis[0] + 0.01 * basis[1]
+        rows, labels = [], []
+        for i in range(8):
+            rows += [basis[i]] * len(lab.CHANNELS)
+            labels += ["D-2"] * len(lab.CHANNELS)
+        for _ in range(8):
+            rows += [impostor] * len(lab.CHANNELS)
+            labels += ["F-4"] * len(lab.CHANNELS)
+        samples = lab.np.stack([impostor, basis[3]])
+        self.assertEqual(
+            suffix_lab.suffix_veto(lab.np.stack(rows), labels, samples,
+                                   ["D-2", "D-2"], ["D-2", "F-4"]),
+            [lab.REJECT, "D-2"])
+
+    def test_suffix_without_cross_recording_evidence_rejects(self):
+        import suffix_lab
+        lab = self.lab
+        # One source recording per class: every genuine distance is masked,
+        # so there is nothing to calibrate a radius from and the veto
+        # fails closed. A class with no training suffix at all must also
+        # reject instead of raising.
+        origin = lab.np.eye(2, 64)
+        x = lab.np.repeat(origin, len(lab.CHANNELS), axis=0)
+        labels = ["D-2"] * len(lab.CHANNELS) + ["F-4"] * len(lab.CHANNELS)
+        samples = lab.np.stack([origin[1], origin[0], origin[0]])
+        self.assertEqual(
+            suffix_lab.suffix_veto(x, labels, samples, ["D-2", "D-2", "E-7"],
+                                   ["D-2", "F-4", "E-7"]),
+            [lab.REJECT, lab.REJECT, lab.REJECT])

@@ -17,9 +17,26 @@ def suffix_veto(x, labels, samples, guesses, codes=lab.CODES):
     origins = np.arange(len(train)) // len(lab.CHANNELS)
     distances[origins[:, None] == origins[None, :]] = np.inf
     indices = {code: np.asarray(labels) == code for code in codes}
-    radii = {code: np.quantile(distances[m][:, m].min(axis=1), .95) for code, m in indices.items()}
+    # Cap each radius at the nearest impostor suffix, as code_lab.limits
+    # does for the full utterance. Without a cap a diverse class gets a
+    # radius wider than the gap to another class, so a suffix identical
+    # to an impostor still passes the veto.
+    radii, caps = {}, {}
+    for code, m in indices.items():
+        if not m.any():
+            continue
+        genuine = distances[m][:, m].min(axis=1)
+        genuine = genuine[np.isfinite(genuine)]
+        if not len(genuine):
+            # No cross-recording genuine pair to calibrate from (a single
+            # source, or only masked distances): fail closed, as the NaN
+            # radius in code_lab.limits does, instead of accepting all.
+            continue
+        caps[code] = distances[~m][:, m].min() if (~m).any() else np.inf
+        radii[code] = min(np.quantile(genuine, .95), caps[code])
     incoming = lab.cdist(samples[:, -64:], train, metric="cosine")
-    return [code if code in indices and row[indices[code]].min() <= radii[code] else lab.REJECT
+    return [code if code in radii and row[indices[code]].min() <= radii[code]
+            and row[indices[code]].min() < caps[code] else lab.REJECT
             for row, code in zip(incoming, guesses, strict=True)]
 
 

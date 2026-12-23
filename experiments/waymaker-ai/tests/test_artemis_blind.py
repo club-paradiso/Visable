@@ -1,5 +1,10 @@
+import contextlib
+import io
 import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from artemis_research import blind
 
@@ -19,6 +24,42 @@ class BlindTests(unittest.TestCase):
             json.loads('{"question":"x","question":"y"}', object_pairs_hook=blind.unique_object)
         with self.assertRaises(ValueError):
             blind.projection([self.item, self.item])
+
+    def test_answer_hint_delimiters(self):
+        leaked = ["answer: x", "answer = x", "answer - x", "(answer) x", "answer is x",
+                  "answer_key: x", "answer-key: x", "정답: x", "정답은 x", "정답 - x",
+                  "모범 답안 - x", "đáp án: x", "đáp án là x", "gold_label: x",
+                  "expected_answer = x", "answer\nx"]
+        for text in leaked:
+            self.assertTrue(blind.KEY_HINT.search(text), text)
+        # A bare mention of an answer is not a leaked key.
+        for text in ["What answer should I expect for D-2?", "Please answer my question",
+                      "정답을 알려 주세요", "answers: several"]:
+            self.assertFalse(blind.KEY_HINT.search(text), text)
+        row = dict(self.item, question="Synthetic alpha beta gamma? answer - hidden")
+        out = blind.screen([row], {"train": ["Synthetic unrelated material"]})
+        self.assertEqual(out["overlaps"]["answer_key_hint"], 1)
+        self.assertNotIn("hidden", json.dumps(out))
+
+    def test_signature_parses_every_accepted_category_shape(self):
+        # projection() accepts an alphanumeric suffix; signature() must see
+        # the same code instead of dropping it from the same-code check.
+        self.assertEqual(blind.signature("extend E-7-1K"), (("e-7-1k",), ("extension",)))
+        self.assertEqual(blind.signature("extend D-02"), blind.signature("extend D-2"))
+        self.assertEqual(blind.signature("extend D-2-01"), blind.signature("extend D-2-1"))
+        self.assertNotEqual(blind.signature("extend D-2-1"), blind.signature("extend D-2-2"))
+
+    def test_main_type_error_is_not_logged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "projection.json"
+            path.write_text(json.dumps([self.item]), encoding="utf-8")
+            stderr = io.StringIO()
+            with mock.patch.object(blind, "screen", side_effect=TypeError("hidden detail")), \
+                    mock.patch("sys.argv", ["blind", str(path)]), \
+                    contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit) as err:
+                blind.main()
+        self.assertEqual(err.exception.code, 2)
+        self.assertNotIn("hidden detail", stderr.getvalue())
 
     def test_detect_copies_and_near_matches(self):
         data = [self.item, dict(self.item, submission_id="NEXT", question="Synthetic alpha beta gamma epsilon")]

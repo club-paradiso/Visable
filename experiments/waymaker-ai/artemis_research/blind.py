@@ -77,12 +77,25 @@ INTENT = {
     "visit": r"방문예약|appointment|lịch hẹn",
     "refugee": r"난민|asylum|refugee|tị nạn",
 }
-KEY_HINT = re.compile(r"""(?:정답|모범\s*답안|answer(?: key)?|đáp án|gold_label|expected_answer)\s*["'’]?\s*[:=]""", re.I)
+# A hint noun alone is a mention, not a leak; require a delimiter after it.
+# Cover the punctuation and copula forms a leaked key actually arrives in
+# ("answer - x", "(answer) x", "answer is x", "정답은 x", "đáp án là x"),
+# not only ":" and "=".
+KEY_HINT = re.compile(
+    r"""(?:정답|모범\s*답안|answer(?:[ _-]key)?|đáp án|gold[_ ]label|expected[_ ]answer)"""
+    r"""(?:\s*["'’]?\s*[:=)>|]|\s+-\s|\s*[–—]\s*|\s+(?:is|là)\b|\s*(?:은|는)(?=\s)|\s*\n)""",
+    re.I)
 
 
 def signature(q):
     q = unicodedata.normalize("NFKC", q).casefold()
-    codes = tuple(sorted(set(re.findall(r"(?<![a-z0-9-])[a-z]-[0-9]{1,2}(?:-[0-9]{1,2})?(?![a-z0-9-])", q))))
+    # Parse the same category shape projection() accepts, including an
+    # alphanumeric suffix, and canonicalize zero padding ("D-02" is D-2);
+    # otherwise such a code silently drops out of the same-code check.
+    codes = tuple(sorted({
+        f"{letter}-{int(number)}" + (f"-{int(suffix) if suffix.isdigit() else suffix}" if suffix else "")
+        for letter, number, suffix in re.findall(
+            r"(?<![a-z0-9-])([a-z])-([0-9]{1,2})(?:-([a-z0-9]{1,3}))?(?![a-z0-9-])", q)}))
     intent = tuple(k for k, pattern in INTENT.items() if re.search(pattern, q))
     return (codes, intent) if codes and intent else None
 
@@ -154,7 +167,7 @@ def main():
         refs["developer_questions"] = [r["question"] for r in questions()]
         refs["clean_desk"] = [r["model_item"]["question"] for s in SPLITS for r in clean_pilot.load(s)]
         report = screen(rows, refs, args.target)
-    except (ValueError, OSError, KeyError, RecursionError):
+    except (ValueError, OSError, KeyError, RecursionError, TypeError):
         parser.error("invalid private projection or reference corpus, no content logged")
     print(json.dumps(report, indent=2))
     return 0 if report["ready_for_external_review"] else 2

@@ -6,12 +6,14 @@ from .pilot import clean_pilot as data
 
 
 def benchmark():
+    # Provenance first: a bad corpus fails closed even where the optional
+    # sklearn dependency is not installed.
+    if data.check():
+        raise ValueError("invalid provenance")
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import log_loss
     from sklearn.pipeline import make_pipeline
-    if data.check():
-        raise ValueError("invalid provenance")
     model = make_pipeline(TfidfVectorizer(analyzer="char", ngram_range=(2, 5), sublinear_tf=True),
                           LogisticRegression(random_state=42, max_iter=500))
     report = dict(run="cpu-desk-intent-v1-42", independent=False, generator=False, splits={})
