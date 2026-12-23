@@ -56,3 +56,37 @@ test('manual readings cannot contain a prompt and do not invent absent metrics',
     assert.throws(()=>deviceReadings(entry),RangeError)
   }
 })
+
+import {environmentFields,evaluateReport,validateReport} from './web/local.mjs'
+test('environment fields are bounded and absent stays unmeasured',()=>{
+  const env=environmentFields({iosVersion:'26.1',freeStorageMiB:'40960',batteryHealthPercent:'91',network:'offline',engine:'safari'})
+  assert.deepEqual(env,{charging:'unknown',lowPowerMode:'unknown',network:'offline',engine:'safari',
+    iosVersion:'26.1',freeStorageMiB:40960,batteryHealthPercent:91})
+  assert.equal(environmentFields({}).iosVersion,null)
+  for (const entry of [{iosVersion:'26.1; rm'},{batteryHealthPercent:'101'},{network:'lte'},{freeStorageMiB:'-1'}]) {
+    assert.throws(()=>environmentFields(entry),RangeError)
+  }
+})
+test('export validator and criteria never call missing readings a pass',()=>{
+  let n=0
+  const report=benchmark(profile,'iphone12',()=>++n)
+  report.manualReadings=deviceReadings({})
+  report.environment=environmentFields({})
+  report.verdict=evaluateReport(report)
+  assert.equal(report.verdict.overall,'incomplete')
+  assert.deepEqual(validateReport(report),{ok:true,problems:[]})
+  const full={...report,
+    manualReadings:deviceReadings({peakMiB:'100',coldStartMs:'1',firstTokenMs:'1',tokensPerSecond:'1',
+      asrMs:'1',batteryDrop:'1',thermalPeak:'1',correctOutOf12:'12'}),
+    environment:environmentFields({iosVersion:'26.1',freeStorageMiB:'1',batteryHealthPercent:'90'})}
+  full.verdict=evaluateReport(full)
+  assert.equal(full.verdict.overall,'pass')
+  assert.equal(validateReport(full).ok,true)
+  assert.equal(validateReport({...full,prompt:'secret'}).ok,false)
+  assert.equal(validateReport({...full,pass:1201}).ok,false)
+  assert.equal(validateReport({...full,verdict:{...full.verdict,overall:'pass',rules:'fail'}}).ok,false)
+  const drifted={...full,code_errors:1}
+  drifted.verdict=evaluateReport(drifted)
+  assert.equal(drifted.verdict.overall,'fail')
+  assert.equal(validateReport(drifted).ok,true)
+})

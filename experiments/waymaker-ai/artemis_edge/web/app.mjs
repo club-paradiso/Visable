@@ -1,4 +1,4 @@
-import {inspect,wav,benchmark,deviceReadings} from './local.mjs'
+import {inspect,wav,benchmark,deviceReadings,environmentFields,evaluateReport,validateReport} from './local.mjs'
 const $ = id=>document.getElementById(id)
 const mode=$('mode'), lang=$('lang'), sample=$('sample'), go=$('go'), player=$('player')
 const profile=await (await fetch('/profile.json')).json()
@@ -140,6 +140,7 @@ go.onclick=async()=>{
 let report
 $('device').onchange=()=>{
   $('readings').reset()
+  $('environment').reset()
   report=null
   $('metrics').textContent=''
   $('export').disabled=true
@@ -157,8 +158,11 @@ $('export').onclick=()=>{
   if(!report)return
   try {
     report.manualReadings=deviceReadings(Object.fromEntries(new FormData($('readings'))))
+    report.environment=environmentFields(Object.fromEntries(new FormData($('environment'))))
+    report.verdict=evaluateReport(report)
+    if(!validateReport(report).ok)throw new RangeError('invalid report')
   } catch {
-    $('metrics').textContent='실측값의 단위와 범위를 확인하세요.'
+    $('metrics').textContent='실측값과 실행 환경의 단위와 범위를 확인하세요.'
     return
   }
   const link=document.createElement('a')

@@ -45,6 +45,22 @@
 <label>최고 열 상태 (0~3)<input name="thermalPeak" inputmode="numeric"></label>
 <label>기기 모델 정답 수 (12문항)<input name="correctOutOf12" inputmode="numeric"></label>
 </form>
+<p>실행 환경 (먼저 기록)</p>
+<form id="environment" autocomplete="off">
+<div class="row">
+<label>iOS 버전<input name="iosVersion" inputmode="decimal" placeholder="예: 26.1"></label>
+<label>여유 저장 용량 (MiB)<input name="freeStorageMiB" inputmode="numeric"></label>
+</div>
+<div class="row">
+<label>배터리 성능 상태 (%)<input name="batteryHealthPercent" inputmode="numeric"></label>
+<label>충전 중<select name="charging"><option value="unknown">미지정</option><option value="yes">예</option><option value="no">아니요</option></select></label>
+</div>
+<div class="row">
+<label>저전력 모드<select name="lowPowerMode"><option value="unknown">미지정</option><option value="yes">켜짐</option><option value="no">꺼짐</option></select></label>
+<label>네트워크<select name="network"><option value="unknown">미지정</option><option value="offline">오프라인</option><option value="wifi">Wi-Fi</option><option value="other">기타</option></select></label>
+</div>
+<label>실행 엔진<select name="engine"><option value="unknown">미지정</option><option value="safari">Safari</option><option value="chromium">Chromium</option><option value="webkit">WebKit</option><option value="other">기타</option></select></label>
+</form>
 </details>
 <button class="alt" id="export" disabled>검사 결과 저장 (.json)</button>
 <p>기기 선택, 수치 기록, 규칙 검사 집계만 저장합니다. 입력한 문장과 음성은 포함되지 않습니다.</p></details>

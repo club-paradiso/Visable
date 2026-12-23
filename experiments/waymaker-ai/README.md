@@ -11,7 +11,7 @@ any page a user sees.
   recorded or synthetic source bundles. The existing backend is measured
   against a fake law.go.kr in a child process with sockets disabled. No API key
   is read.
-- **Standard library only** for the package itself. The backend baselines run
+- **Standard library only** for the package itself; the offline research labs' optional numpy/scipy/scikit-learn pins live in `requirements-optional.txt` and are installed in CI only, never by the backend. The backend baselines run
   the backend in child processes, so a full run needs the backend's
   dependencies (`backend/requirements-dev.txt`) and Node for the JS baseline.
 - **Not legal advice.** A label states what specs
