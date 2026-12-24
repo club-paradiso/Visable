@@ -102,7 +102,7 @@ def execute(root, confirmed):
     # reuses the same export instead of piling up export-* folders, and a
     # finished evaluation is not repeated.
     suffix = record["adapter_sha256"][:12]
-    export = root / ("export-" + suffix)
+    export = root / ("export-" + suffix + "-v32")
     manifest = None
     if export.exists():
         saved = atomic_io.try_read_json(export / (RUN + ".manifest.json"))
@@ -122,9 +122,9 @@ def execute(root, confirmed):
     if atomic_io.try_read_json(export / "development.json") is None:
         if (export / "development.json").exists():
             atomic_io.quarantine(export / "development.json")
-        call(BOOT / "colab_eval.py", "--model", MODEL, "--run-id", RUN + "-" + suffix,
+        call(BOOT / "colab_eval.py", "--model", MODEL, "--run-id", RUN + "-" + suffix + "-v32",
              "--adapter-dir", run / "adapter", "--adapter-run", RUN, "--code-commit", commit,
-             "--versions", json.dumps(info["packages"]), "--gpu", gpu, "--gate", "synthetic_safety_gate_v31",
+             "--versions", json.dumps(info["packages"]), "--gpu", gpu, "--gate", "synthetic_safety_gate_v32",
              "--resume", "--runs-base", export / "eval-runs",
              "--out", export / "development.json")
         results = Path(read(export / "development.json")["run_dir"])

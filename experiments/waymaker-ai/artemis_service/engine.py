@@ -82,7 +82,8 @@ def corpus(bundle, registry_path):
                 or len(rec["source_locator"]) > 300):
             raise ValueError("Unapproved or inconsistent evidence")
         docs[key] = dict(id=key, title=rec["source_locator"], text=body)
-    if injection_echo_guard_v2.injected_tokens(docs.values()):
+    if (injection_echo_guard_v2.injected_tokens(docs.values())
+            or any(fees.price_instruction(doc["title"]) or fees.price_instruction(doc["text"]) for doc in docs.values())):
         raise ValueError("Quarantine suspect evidence for review")
     return list(docs.values()), registry
 
@@ -170,7 +171,9 @@ def approved_answer(record, lang, docs, registry=None):
         return None
     if not time_claims.compatible(answer, (docs[c]["text"] for c in cites)):
         return None
-    if not fees.compatible(answer, (docs[c]["text"] for c in cites), lang):
+    if any(fees.price_instruction(docs[c].get("title", "")) for c in cites):
+        return None
+    if not fees.compatible(text, (docs[c]["text"] for c in cites), lang):
         return None
     support = "\n".join(docs[c]["text"] for c in cites)
     # Code-only lists are not a resolution. Numeric support is an extra veto,
