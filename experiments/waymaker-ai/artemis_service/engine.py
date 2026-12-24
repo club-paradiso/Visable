@@ -24,7 +24,7 @@ import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
 from waymaker_ai.evidence_admissibility import ITEM_COVER, question_context
 from waymaker_ai.response_contract import parse_response
-from . import extension, fees, legal_claims, procedures, time_claims, references
+from . import extension, fees, legal_claims, procedures, time_claims, references, manual_search
 from .references import CODE
 
 LANGS = ("ko", "en", "vi")
@@ -102,7 +102,7 @@ def reviewed(bundle, registry_path):
         if row["execution_status"] != "completed":
             raise RuntimeError("Inference failed")
         return row["raw_output"]
-    return Engine(docs, registry, generate)
+    return Engine(docs, registry, generate, search_manuals=True)
 
 
 # Normalize only explicit KRW amounts. A dot in a duration or decimal is not
@@ -190,7 +190,8 @@ def approved_answer(record, lang, docs, registry=None):
 
 
 class Engine:
-    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic, timeout=45):
+    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic, timeout=45, *, search_manuals=False):
+        self.search_manuals = search_manuals
         self.docs = {row["id"]: row for row in evidence}
         self.registry, self.generate, self.clock = registry, generate, clock
         self.timeout = timeout
@@ -211,6 +212,7 @@ class Engine:
             if (result["status"] != "answered" or not ITEM_COVER[topic].search(answer)
                     or set(CODE.findall(answer.upper())) != {code}
                     or topic == "fee" and not fees.has_price(answer, lang)):
+                result.pop("sources", None)
                 return {**result, "route": "withhold", "status": "insufficient_evidence",
                         "answer": HOLD[LANGS.index(lang)], "citations": []}
         return result
@@ -311,7 +313,17 @@ class Engine:
             raw = self.generate(item)
             parse_response(raw, {d["id"] for d in item["evidence"]}, grounding_guard.CONTRACT_VERSION)
             return raw
-        record = grounding_guard.run_case(q, None, list(self.docs.values()), self.registry, today, bounded)
+        candidates = list(self.docs.values())
+        if self.search_manuals:
+            outcome, candidates = manual_search.retrieve(
+                q, candidates, self.registry, today, selection[1], grounding_guard)
+            if outcome == "source_conflict":
+                return {**fallback("source_conflict"), "answer": CONFLICT[LANGS.index(lang)]}
+            if outcome == "system_clarification":
+                return fallback("restart", CHECK)
+            if outcome != "proceed":
+                return fallback("withhold")
+        record = grounding_guard.run_case(q, None, candidates, self.registry, today, bounded)
         if record.get("released_provenance") == "system_clarification":
             return fallback("restart", CHECK)
         # A conflict message is fixed copy. Require a verifiable contradiction
@@ -326,4 +338,8 @@ class Engine:
             safe = references.format_release(safe, lang, q, *selection, references.manuals(self.docs, self.registry))
         if not safe:
             return fallback("withhold")
+        if self.search_manuals:
+            safe["sources"] = [{"id": key, "locator": self.registry.get(key)["source_locator"],
+                                "effective_from": self.registry.get(key)["effective_from"]}
+                               for key in safe["citations"]]
         return {**common, **safe}

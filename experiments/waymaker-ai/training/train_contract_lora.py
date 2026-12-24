@@ -46,12 +46,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "artemis_bootstrap"))
 sys.path.insert(0, str(ROOT / "training"))
 import contract_sft
-import contract_sft_disjoint
-import contract_sft_m014
-import contract_sft_m015
-import contract_sft_m016
 import atomic_io
-import clean_pilot
 import model_adapters
 from waymaker_ai import candidates
 
@@ -106,7 +101,7 @@ def check_smoke_scope(model, steps, config):
         raise Refused(f"Gemma smoke approval covers at most {min(limits)} steps")
 
 
-def gates(args, config: dict) -> dict:
+def model_gates(args, config: dict):
     """Everything that can be decided without loading a model. Raises Refused; returns the resolved plan."""
     try:
         adapter = model_adapters.FoundationAdapter(args.model)
@@ -136,11 +131,22 @@ def gates(args, config: dict) -> dict:
                           "(owner_approved, approved_by, approved_on, approved_models). Smoke runs: run id 'smoke-…'.")
         if adapter.key not in auth["approved_models"]:
             raise Refused(f"The recorded approval does not cover {adapter.key}")
+    return adapter, smoke
+
+
+def gates(args, config: dict) -> dict:
+    adapter, smoke = model_gates(args, config)
     if getattr(args, "dataset", None) == "clean":
         if not smoke or not args.run_id.startswith("smoke-clean-"):
             raise Refused("The fictional desk dataset is reserved for separate smoke-clean- runs")
     elif args.run_id.startswith("smoke-clean-"):
         raise Refused("A clean run cannot use historical targets")
+    # Clean research probes can import model checks without historical generators.
+    import clean_pilot
+    import contract_sft_disjoint
+    import contract_sft_m014
+    import contract_sft_m015
+    import contract_sft_m016
     data = {"clean": clean_pilot, "disjoint": contract_sft_disjoint, "m014": contract_sft_m014, "m015": contract_sft_m015, "m016": contract_sft_m016, "suite": contract_sft}[getattr(args, "dataset", "disjoint")]
     different = data.check()
     if different:
@@ -400,6 +406,7 @@ def train(args, config: dict, plan: dict) -> dict:
     total_steps = args.max_steps or steps_per_epoch * opt["num_train_epochs"]
     step, order_rng, log_path = 0, random.Random(seed), run_dir / "train_log.jsonl"
     run_dir.mkdir(parents=True, exist_ok=True)
+    import clean_pilot
     clean = plan["dataset_name"] == clean_pilot.OUT_DIR.name
     queue = []
     resumed_from, restored_state, resume_check = None, None, None
