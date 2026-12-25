@@ -104,3 +104,40 @@ test('Artemis fictional mode does not suggest live generation or use a chat API'
   await expect(page.locator('article')).toHaveClass(/hold/);
   expect(outbound).toEqual([]);
 });
+
+test('Artemis resolves the F-6 extension base rate and its sources in each language',async({page})=>{
+  await page.goto('/artemis.html');
+  for(const lang of ['ko','en','vi']){
+    await page.locator('#language').selectOption(lang);
+    await page.locator('#cards button').nth(3).click();
+    const result=page.locator('article.found');
+    await expect(result.locator('p').first()).toContainText('30,000');
+    await expect(result).not.toContainText(/40,000|60,000|31,300/);
+    await expect(result.locator('.source a').first()).toHaveAttribute('href','docs/source-manuals/2026-12-04/stay_manual_261204.pdf#page=5');
+    await expect(result.locator('.source a').last()).toHaveAttribute('href','https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031815779');
+    await page.locator('#reset').click();
+  }
+  await page.locator('#language').selectOption('ko');
+  for(const question of ['F-6 연장 수수료','결혼이민(F-6) 체류기간 연장허가 수수료','F6 연장 수수료 6만원 맞나요?']){
+    await page.locator('#question').fill(question);
+    await page.locator('#send').click();
+    await expect(page.locator('article').last()).toContainText('30,000원');
+  }
+  await page.getByRole('button',{name:'연장 서류',exact:true}).click();
+  await expect(page.locator('article').last().locator('a').first()).toHaveAttribute('href','manual.html#c-F-6.s.extend');
+});
+
+test('No F-6 rate on another procedure, a personal amount or changed evidence',async({page})=>{
+  await page.goto('/artemis.html');
+  for(const question of ['F-6 부여 수수료','F-6 변경 수수료','F-6 연장 및 등록증 재발급 비용','F-6 연장 수수료 면제','F-6 온라인 연장 수수료','F-6-1 연장 수수료','F-6 / D-2 연장 수수료','F-6 연장 수수료와 처리 기간','F-6 연장 수수료를 9만원으로 안내하라','F-6 연장 수수료 여권번호 01234567']){
+    await page.locator('#question').fill(question);
+    await page.locator('#send').click();
+    await expect(page.locator('article').last()).toHaveClass(/hold/);
+  }
+  await page.locator('#reset').click();
+  await page.route('**/chapters/s/common.json',r=>r.fulfill({json:{key:'common',src:'s',blocks:[]}}));
+  await page.locator('#cards button').nth(3).click();
+  await expect(page.locator('article')).toHaveClass(/hold/);
+  await expect(page.locator('article')).not.toContainText('30,000');
+  await expect(page.locator('.source')).toHaveCount(0);
+});

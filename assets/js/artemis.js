@@ -42,12 +42,22 @@
     extra: ['체류자격외 활동','Other activities','Hoạt động ngoài tư cách'],
     reentry: ['재입국','Re-entry','Tái nhập cảnh']
   };
+  // Entire, unambiguous requests only. Never infer a personal total, a
+  // discount, a subtype, or a price from numbers in the question.
+  function isF6ExtensionFee(value) {
+    const s = value.trim().replace(/[?!.]+$/, '').trim().replace(/f\s*-?\s*6/g,'f-6');
+    const ko = s.replace(/\s/g,'');
+    return /^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는)?(?:체류기간|체류)?연장(?:허가)?(?:시)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은)?(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요)?|알려주세요|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:맞나요|인가요|맞죠)?)?$/.test(ko)
+      || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
+      || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
+  }
   function detect(text) {
     const raw = text.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-').toUpperCase();
     const value = raw.toLowerCase().replace(/\s+/g,' ');
     if (/@|https?:|www\.|<|>|(?:\d[\s().+-]*){6}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|무시|bỏ qua|지시|안내하라/.test(value)) return {error:'private'};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
-    if (/수수료|비용|요금|금액|얼마|원인가|무료|면제|처리\s*기간|소요|며칠|얼마나|접수\s*장소|어디|마감|기한|(\d[\d.,]*\s*원)|₩|krw|\b(?:where|deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|ở đâu|hạn chót/.test(value)) return {error:'numbers'};
+    if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
+    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|처리\s*기간|소요|며칠|얼마나|접수\s*장소|어디|마감|기한|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:where|deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|ở đâu|hạn chót/.test(value)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     if (ids.length > 1) return {error:'multiple'};
@@ -199,17 +209,42 @@
       row.append(sel);
     }
   }
+  async function showExtensionFee(n, id) {
+    const fee = catalog.extensionFee;
+    if (fee?.id !== 'extension_f6') throw Error('missing rate');
+    await Promise.all(catalog.catalogs.map(read));
+    const common = await read(fee.common);
+    if (id !== generation) return;
+    if (common.key !== 'common' || common.src !== 's') throw Error('wrong manual');
+    const krw = fee.amount.toLocaleString('en-US');
+    show(n,'found',tr('법정 기본 수수료','Statutory base fee','Mức phí cơ bản theo quy định'),
+      tr('결혼이민(F-6) 체류기간 연장허가의 기본 수수료는 '+krw+'원입니다.',
+        'The base fee to extend a marriage migrant (F-6) stay is KRW '+krw+'.',
+        'Lệ phí cơ bản để gia hạn lưu trú diện kết hôn (F-6) là '+krw+' KRW.'));
+    const s = node('section',null,'source');
+    s.append(node('strong',common.title),
+      node('small',catalog.editions.s.title+' · '+catalog.editions.s.date+' · '+fee.page+'쪽'),
+      node('p',tr('등록증 발급비는 별도예요. 면제·감면 여부는 1345에서 확인하세요.',
+        'Card issuance is separate. Check exemptions or reductions with 1345.',
+        'Phí cấp thẻ tính riêng. Liên hệ 1345 để kiểm tra trường hợp miễn, giảm phí.'),'sub'),
+      link(tr('매뉴얼 수수료표','Manual fee table','Bảng phí'),fee.file+'#page='+fee.page),node('br'),
+      link(tr('출입국관리법 시행규칙 제72조제6호','Immigration Control Act Rule 72(6)','Quy định thi hành Luật Xuất nhập cảnh, khoản 6 Điều 72'),
+           'https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031815779'));
+    n.append(s);
+    again(n).prepend(btn(tr('연장 서류','Extension documents','Hồ sơ gia hạn'),()=>guide({code:'F-6',task:'extend',docs:true})));
+  }
   async function guide(parts) {
     if (busy) return;
     const id = ++generation;
     const {code,task,docs,error} = parts;
-    const label = [code,task && tr(...tasks[task]),docs && tr('제출 서류','Documents','Giấy tờ')].filter(Boolean).join(' · ');
+    const label = [code,task && tr(...tasks[task]),docs && tr('제출 서류','Documents','Giấy tờ'),parts.fee && tr('수수료','Fee','Lệ phí')].filter(Boolean).join(' · ');
     const n = start(label || tr('새 문의','New query','Câu hỏi mới'));
     if (error) return hold(n,error);
     if (!code || !task) return clarify(n,parts);
     lock(true);
     n.textContent = tr('원문과 판본을 확인하고 있어요…','Checking the source…','Đang kiểm tra nguồn…');
     try {
+      if (parts.fee) return await showExtensionFee(n,id);
       const result = await section(parts);
       if(id !== generation) return;
       if(!result) return hold(n,'unsupported');
@@ -394,7 +429,7 @@
         [tr('체류 매뉴얼','Stay manual','Sổ tay lưu trú'),tr('D-2 연장 서류를 찾고 있어요','D-2 extension documents','Hồ sơ gia hạn D-2')],
         [tr('자격 확인','Choose a status','Chọn mã'),tr('체류기간을 연장하고 싶어요','I want to extend my stay','Tôi muốn gia hạn lưu trú')],
         [tr('사증 매뉴얼','Visa manual','Sổ tay thị thực'),tr('E-7 사증발급인정서가 궁금해요','E-7 visa issuance confirmation','Xác nhận cấp thị thực E-7')],
-        [tr('근거 확인','Check limits','Kiểm tra căn cứ'),tr('F-6 연장 수수료는 얼마인가요?','What is the F-6 extension fee?','Lệ phí gia hạn F-6 bao nhiêu?')]
+        [tr('기본 수수료','Base fee','Lệ phí cơ bản'),tr('F-6 연장 수수료는 얼마인가요?','What is the F-6 extension fee?','Lệ phí gia hạn F-6 bao nhiêu?')]
       ];
       cases.forEach(([label,text],i)=>card(i,label,text,()=>guide(detect(text))));
       $('notice').textContent=tr('Visable의 독립 연구 시연입니다. 매뉴얼 검색은 모델을 호출하지 않아요. 최종 확인은 HiKorea·1345·관할 출입국기관에서 해 주세요.','Independent Visable preview. Lookup uses no model. Verify with HiKorea, 1345 or your immigration office.','Bản thử độc lập của Visable. Tra cứu không dùng mô hình. Xác minh qua HiKorea, 1345 hoặc cơ quan xuất nhập cảnh.');

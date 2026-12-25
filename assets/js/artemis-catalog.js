@@ -47,6 +47,13 @@ window.ArtemisCatalog = {
       "title": "사증발급 안내매뉴얼"
     }
   },
+  "extensionFee": {
+    "id": "extension_f6",
+    "amount": 30000,
+    "page": 5,
+    "file": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
+    "common": "data/manual-reader/chapters/s/common.json"
+  },
   "checks": {
     "data/manual-reader/catalog.json": "fb02cc84d64d2f1b8a28edc64bda745b7721701d4082ed98ef4e4b8b6a9e6776",
     "data/manual-corpus/catalog.json": "c4bd93ab97142406cc6e0c723022b903ee897e053f46dd44c66f29cb19bff903",
@@ -120,7 +127,8 @@ window.ArtemisCatalog = {
     "data/manual-reader/chapters/s/G-1.json": "e96adeb49b7a1b7a440dd21629e562c823dc7f6317c748a101640307c34c9fff",
     "data/manual-reader/chapters/v/G-1.json": "c6c13e27d5d2126bdd4a62a5afb85f854059f3406f5657ea698656b6ea978bfe",
     "data/manual-reader/chapters/s/H-1.json": "efa31fe0a9726e1bc6f3856ab2d4d70a6c934f521960651852e9517db7be57a3",
-    "data/manual-reader/chapters/v/H-1.json": "4ece589f52a4cc19caf2f6f862077fdfe984f191aad4506cab5a969aac30dc84"
+    "data/manual-reader/chapters/v/H-1.json": "4ece589f52a4cc19caf2f6f862077fdfe984f191aad4506cab5a969aac30dc84",
+    "data/manual-reader/chapters/s/common.json": "db7f62e22e26187be896545bc8f6a7258176355123736913c77df26bccc2ea70"
   },
   "catalogs": [
     "data/manual-reader/catalog.json",
