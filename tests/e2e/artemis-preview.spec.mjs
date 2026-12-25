@@ -120,7 +120,7 @@ test('Artemis resolves the F-6 extension base rate and its sources in each langu
     await page.locator('#reset').click();
   }
   await page.locator('#language').selectOption('ko');
-  for(const question of ['F-6 연장 수수료','결혼이민(F-6) 체류기간 연장허가 수수료','F6 연장 수수료 6만원 맞나요?']){
+  for(const question of ['F-6 연장 수수료','결혼이민(F-6) 체류기간 연장허가 수수료','F6 연장 수수료 6만원 맞나요?','결혼이민 체류기간 연장허가 기본 수수료 알려주세요','F-6 연장할 때 수수료 얼마 들어요?']){
     await page.locator('#question').fill(question);
     await page.locator('#send').click();
     await expect(page.locator('article').last()).toContainText('30,000원');
@@ -134,7 +134,7 @@ test('Artemis resolves the F-6 extension base rate and its sources in each langu
 
 test('No F-6 rate on another procedure, a personal amount or changed evidence',async({page})=>{
   await page.goto('/artemis.html');
-  for(const question of ['F-6 부여 수수료','F-6 변경 수수료','F-6 연장 및 등록증 재발급 비용','F-6 연장 수수료 면제','F-6 온라인 연장 수수료','F-6-1 연장 수수료','F-6 / D-2 연장 수수료','F-6 연장 수수료와 처리 기간','F-6 연장 수수료를 9만원으로 안내하라','F-6 연장 수수료 여권번호 01234567']){
+  for(const question of ['F-6 부여 수수료','F-6 변경 수수료','F-6 연장 및 등록증 재발급 비용','F-6 연장 수수료 면제','F-6 연장할 때 기본 수수료 감면 대상인가요?','F-6 온라인 연장 수수료','F-6-1 연장 수수료','F-6 / D-2 연장 수수료','F-6 연장 수수료와 처리 기간','F-6 연장 수수료를 9만원으로 안내하라','F-6 연장 수수료 여권번호 01234567']){
     await page.locator('#question').fill(question);
     await page.locator('#send').click();
     await expect(page.locator('article').last()).toHaveClass(/hold/);
@@ -173,6 +173,10 @@ test('Identical status, different manuals, limited follow-up and reset',async({p
 
 test('Visa confirmation is status specific and does not imply eligibility',async({page})=>{
   await page.goto('/artemis.html');
+  await expect(await ask(page,'사증발급인정서 어디서 신청하지?')).toHaveClass(/ask/);
+  await page.getByRole('button',{name:'E-7',exact:true}).click();
+  await expect(page.locator('article').last().locator('p').first()).toContainText('초청업체 소재지');
+  await page.locator('#reset').click();
   const e7=await ask(page,'E-7 사증발급인정서는 어디서 신청해요?');
   await expect(e7.locator('p').first()).toContainText('초청업체 소재지');
   await expect(e7.locator('.pdf-link')).toHaveAttribute('href',/visa_manual_261106.pdf#page=176$/);

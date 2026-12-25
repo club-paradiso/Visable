@@ -11,6 +11,10 @@
     ['F-4',/재외동포|overseas korean|kiều bào/],
     ['E-7',/특정활동/],['C-3-9',/일반관광/],['F-5',/영주자격|영주권/]
   ];
+  function locationSupported(code,task){
+    const routes={cert:['E-7','D-2'],consul:['D-2','D-4-1'],evisa:['D-2']};
+    return Boolean(routes[task] && (!code || routes[task].includes(code)));
+  }
   function interpret(value, ids, codes) {
     const mentions=codeAliases.filter(([,rx])=>rx.test(value)).map(([c])=>c);
     if(ids.length>1 || (!ids.length && mentions.length>1))return {error:'multiple'};
@@ -49,7 +53,7 @@
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
     if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
     const task=keys[0];
-    if(location && !(task==='cert' && ['E-7','D-2'].includes(code) || task==='consul' && ['D-2','D-4-1'].includes(code) || task==='evisa' && code==='D-2')) return {error:'numbers'};
+    if(location && !locationSupported(code,task)) return {error:'numbers'};
     if(!code && !task && !docs && !visa && !/체류|stay|lưu trú/.test(value))return {error:'unsupported'};
     if (/이혼|별거|사별|사망|혼인단절|실종|가정폭력|거부|불허/.test(value))return {error:'risk'};
     const first=/최초|처음|첫\s*연장|first extension|lần đầu/.test(value);
@@ -161,5 +165,5 @@
     if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));
     return p.docs ? lines.findIndex(x=>/제출\s*서류|첨부\s*서류|구비\s*서류|신청\s*서류/.test(x)) : 0;
   }
-  window.ArtemisManual = {snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
+  window.ArtemisManual = {locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
 })();

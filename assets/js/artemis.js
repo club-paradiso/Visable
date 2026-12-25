@@ -56,7 +56,11 @@
   function isF6ExtensionFee(value) {
     const s = value.trim().replace(/[?!.]+$/, '').trim().replace(/f\s*-?\s*6/g,'f-6');
     const ko = s.replace(/\s/g,'');
-    return /^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는)?(?:체류기간|체류)?연장(?:허가)?(?:시)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은)?(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요)?|알려주세요|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:맞나요|인가요|맞죠)?)?$/.test(ko)
+    // Match the full question. Do not discard extra words about discounts,
+    // additional services or issuing/reissuing a card.
+    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
+    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
+    return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
   }
@@ -334,6 +338,7 @@
     const n = start(label || tr('새 문의','New query','Câu hỏi mới'));
     if (error) return hold(n,error,parts.lookup);
     if (!code || !task) return clarify(n,parts);
+    if (parts.location && !manual.locationSupported(code,task))return hold(n,'numbers');
     if (!parts.fee && distinguish(n,parts))return;
     lock(true);
     n.textContent = tr('원문과 판본을 확인하고 있어요…','Checking the source…','Đang kiểm tra nguồn…');
