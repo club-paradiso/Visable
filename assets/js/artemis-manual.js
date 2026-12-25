@@ -47,15 +47,16 @@
     if(!code && !visa && /여권\s*(잔여\s*)?유효\s*기간/.test(value))return {code:'common',task:'passport'};
     if(!keys.length && /활동\s*범위|자격\s*해당자/.test(value))keys.push('scope');
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
-    if(!keys.length && visa && docs && !/국내|체류중|체류 중/.test(value))keys.push('consul');
+    if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
     const task=keys[0];
-    if(location && !(task==='cert' && ['E-7','D-2'].includes(code) || task==='consul' && code==='D-2' || task==='evisa' && code==='D-2')) return {error:'numbers'};
+    if(location && !(task==='cert' && ['E-7','D-2'].includes(code) || task==='consul' && ['D-2','D-4-1'].includes(code) || task==='evisa' && code==='D-2')) return {error:'numbers'};
     if(!code && !task && !docs && !visa && !/체류|stay|lưu trú/.test(value))return {error:'unsupported'};
     if (/이혼|별거|사별|사망|혼인단절|실종|가정폭력|거부|불허/.test(value))return {error:'risk'};
     const first=/최초|처음|첫\s*연장|first extension|lần đầu/.test(value);
     const regular=/재연장|일반\s*연장|두\s*번째|이미\s*등록|regular extension|lần sau/.test(value);
     const stage=first===regular?null:first?'first':'regular';
-    const topic = code==='D-2' && task==='extend' ? [
+    const bankQuestion=['consul','cert'].includes(task) && /잔고\s*증명/.test(value) && !location;
+    const topic = bankQuestion ? [['bank']] : code==='D-2' && task==='extend' ? [
       ['housing',/기숙사|숙소|체류지|임대차|거주지/],
       ['leave',/휴학|학업\s*중단/],
       ['finance',/재정|잔고|학점|인증대학/]
@@ -68,7 +69,8 @@
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){
     const key=refKey(p);
-    if(p.docs && [ 'v:D-2:cert','v:D-2:evisa' ].includes(key))return null;
+    if(p.docs && key==='v:D-2:evisa')return null;
+    if(p.topic && !bank[key+':'+p.topic])return null;
     for (const k of [p.topic&&key+':'+p.topic,p.stage&&key+':'+p.stage,p.docs&&key+':docs',key]) {
       if(k && bank[k])return k;
     }
@@ -87,7 +89,7 @@
   }
   function choose(chapter,p){
     let matches=chapter.blocks.filter(b=>b.t==='sec' && b.k===p.task);
-    if(p.code==='D-2' && p.task==='consul' && (p.docs||p.focus))
+    if(p.code==='D-2' && ['consul','cert'].includes(p.task) && (p.docs||p.focus))
       matches=chapter.blocks.filter(b=>b.l==='사증발급 일반');
     if(p.task==='part')matches=chapter.blocks.filter(b=>/시간제\s*취업/.test(b.l||''));
     if(p.task==='evisa'&&!matches.length)matches=chapter.blocks.filter(b=>/전자\s*(비자|사증)/.test(b.l||''));
@@ -114,25 +116,43 @@
     }
     return [...scores.entries()].filter(([,n])=>n>=17).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([page])=>page).sort((a,b)=>a-b);
   }
+  // Keep punctuation around status codes. Removing it would collapse
+  // "F-6) 3만원" into F63, or turn "D-1" into a match for "D-10".
   function pageSearch(pages,query){
-    const tokens=[...new Set(query.trim().split(/\s+/).map(compact).filter(Boolean))];
+    const words=[...new Set(query.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(w=>compact(w)))];
+    const tokens=words.map(compact);
     if(!tokens.length||tokens.length>8||tokens.join('').length<2)return [];
-    const terms=tokens.map(x=>/^[a-h]\d{1,3}$/.test(x)?new RegExp(x+'(?![0-9])'):null);
+    const terms=words.map((word,i)=>{
+      const code=word.match(/^([a-h])-?(\d{1,2})(?:-([0-9a-z]{1,3}))?$/);
+      if(!code)return (_,normalized)=>normalized.includes(tokens[i]);
+      const gap='[ \\t]*[-\\u00ad‐‑‒–—−][ \\t]*';
+      const re=new RegExp('(?:^|[^a-z0-9])'+code[1]+'(?:'+gap+')?'+code[2]+(code[3]?gap+code[3]:'')+'(?![a-z0-9])','i');
+      return raw=>re.test(raw);
+    });
     const phrase=tokens.join('');
     const results=[];
     for(const p of pages){
       const body=compact(p.text);
-      if(!tokens.every((x,i)=>terms[i]?terms[i].test(body):body.includes(x)))continue;
+      if(!terms.every(match=>match(p.text,body)))continue;
       const head=compact(p.heading||'');
       const lines=p.text.split('\n').map(l=>l.replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'').trim()).filter(Boolean);
       let best=-1,row=0;
       lines.forEach((line,i)=>{
         const j=compact(line);
-        const points=tokens.filter(t=>j.includes(t)).length+(j.includes(phrase)?3:0);
+        const context=lines.slice(Math.max(0,i-1),i+2).join(' ');
+        const nearby=compact(context);
+        const points=terms.filter(match=>match(line,j)).length*3+(j.includes(phrase)?3:0)
+          +terms.filter(match=>match(context,nearby)).length;
         if(points>best){best=points;row=i;}
       });
       const snippet=lines.slice(Math.max(0,row-1),row+3).join(' ').slice(0,315);
-      const score=(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0);
+      // Favour a short topical heading and a passage covering the full query.
+      // A status code mentioned far from the other terms is a weaker match.
+      const excerpt=compact(snippet);
+      const complete=terms.every(match=>match(p.heading||'',head)||match(snippet,excerpt));
+      const isFeeTable=tokens.includes('수수료') && head.endsWith('심사수수료') && body.includes('업무명수수료');
+      const score=(isFeeTable?12:0)+(complete?6:0)+(tokens.some(t=>head.endsWith(t))?5:0)+(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0)
+        +tokens.filter(t=>head.includes(t)).length*4+(head.length<15&&head.includes(phrase)?4:0);
       results.push({page:p.page,snippet,score});
     }
     return results.sort((a,b)=>b.score-a.score||a.page-b.page);

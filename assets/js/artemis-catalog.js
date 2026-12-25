@@ -67,7 +67,7 @@ window.ArtemisCatalog = {
     "data/manual-reader/catalog.json": "fb02cc84d64d2f1b8a28edc64bda745b7721701d4082ed98ef4e4b8b6a9e6776",
     "data/manual-corpus/catalog.json": "c4bd93ab97142406cc6e0c723022b903ee897e053f46dd44c66f29cb19bff903",
     "data/manual_approval_index.json": "ea0cdbcffb67fe3c535e7159bd790282f379d61e563b3c6650b54415a0ae6ac0",
-    "data/artemis/answers.json": "4230c07bbdbe369f3d9aefe150556614b4b3141a8b130eddaeaa2dd893d0429f",
+    "data/artemis/answers.json": "9ceb5372a0bf1972ab459fea2bc6982a91b90a555e7dc92b71d6141dba61f108",
     "data/manual-corpus/stay_manual_2026_12_04_pdf.json": "0f8c3ea076f573826783290b9043750e34750413e7e101bd6ceb8944e85e4c2e",
     "data/manual-corpus/visa_manual_2026_11_06_pdf.json": "7564821fb0390be45a5d47491b0dde39fb115a7f3e0f0ccfae7168982b2337c2",
     "data/manual-reader/chapters/s/common.json": "db7f62e22e26187be896545bc8f6a7258176355123736913c77df26bccc2ea70",

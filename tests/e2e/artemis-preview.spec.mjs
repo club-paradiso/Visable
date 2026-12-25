@@ -214,3 +214,18 @@ test('Withhold on altered approval, PDF text or summaries',async({page})=>{
     await page.unroute(path);
   }
 });
+
+test('A status next to an amount keeps its code and an application keeps its own deadline',async({page})=>{
+  await page.goto('/artemis.html');
+  await page.locator('#lookup').click();
+  const hits=await ask(page,'F-6 연장 수수료');
+  await expect(hits.locator('.match a').first()).toHaveAttribute('href',/stay_manual_261204.pdf#page=5$/);
+  await expect(hits.locator('.match').first()).toContainText(/결혼이민\(F-6\)\s*3\s*만원/);
+  await page.locator('#guide').click();
+  const visa=await ask(page,'D-2 비자 신청 잔고증명서 유효기간');
+  await expect(visa.locator('p').first()).toContainText('30일 이내');
+  await expect(visa.locator('.pdf-link').first()).toHaveAttribute('href',/visa_manual_261106.pdf#page=64$/);
+  const stay=await ask(page,'D-2 국내 연장 재정 증빙');
+  await expect(stay.locator('p').first()).not.toContainText('30일 이내');
+  await expect(stay.locator('.pdf-link').first()).toHaveAttribute('href',/stay_manual_261204.pdf#page=43$/);
+});

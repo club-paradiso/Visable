@@ -10,6 +10,11 @@ const read=path=>JSON.parse(readFileSync(new URL('../../'+path,import.meta.url),
 const pages={s:read(cat.editions.s.corpus),v:read(cat.editions.v.corpus)};
 const bank=read(cat.answers);
 const scenarios=[
+  ['D-2 사증발급인정서 서류','v',61,'표준입학허가서'],
+  ['D-2 비자 잔고증명서 유효기간','v',64,'30일 이내'],
+  ['D-2 사증발급인정서 잔고증명','v',64,'신청일'],
+  ['D-4-1 비자 잔고증명서 유효기간','v',72,'가족관계증명서'],
+  ['D-4-1 사증 신청 장소','v',72,'거주국'],
   ['D-2 연장 준비물','s',44,'성적증명서'],
   ['D-2 체류기간 연장','s',42,'연구유학'],
   ['D-2 외국인 등록 서류','s',44,'표준규격사진'],
@@ -59,4 +64,8 @@ const changed=pages.s.slice();
 changed[43]={...changed[43],text:'unrelated'};
 assert.throws(()=>m.answer({code:'D-2',task:'extend',docs:true},bank,changed),/unmatched citation/);
 assert.equal(m.pageSearch([{text:'D-10'}],'D-1').length,0);
+assert.equal(m.pageSearch([{text:'결혼이민(F-6) 1년'}],'F-6-1').length,0);
+assert.equal(m.pageSearch([{text:'결혼이민(F-6) 3만원'}],'F-6').length,1);
+assert.equal(m.pageSearch(pages.s,'F-6 연장 수수료')[0].page,5);
+assert.ok(m.pageSearch(pages.s,'F-6-1 연장').some(r=>r.page===499));
 console.log('Verified '+tested.size+' answer paths, section selection, references and changed evidence.');
