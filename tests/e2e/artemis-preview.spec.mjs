@@ -12,7 +12,14 @@ test('Waymaker opens the separate manual preview; no query in the URL', async ({
   await expect(page.locator('.verbatim')).toBeVisible();
 });
 
-test('Artemis only carries missing fields and keeps procedures separate',async({page})=>{
+test('Artemis only carries missing fields and keeps procedures separate',async({page,context,baseURL})=>{
+  // Reproduce an authenticated preview without changing access to any origin.
+  await context.addCookies([{url:baseURL,name:'preview_test',value:'enabled'}]);
+  await page.route('**/data/manual*/**',async r=>{
+    const cookies=await r.request().headerValue('cookie');
+    if (!cookies?.includes('preview_test=enabled')) return r.fulfill({status:401,body:'login required'});
+    return r.continue();
+  });
   await page.goto('/artemis.html');
   const field=page.locator('#question');
   await field.fill('연장 서류');

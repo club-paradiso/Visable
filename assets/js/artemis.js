@@ -80,7 +80,7 @@
       const abort = new AbortController();
       const timer = setTimeout(() => abort.abort(), 10000);
       try {
-        const res = await fetch(path,{cache:'no-store', credentials:'omit',redirect:'error',signal:abort.signal});
+        const res = await fetch(path,{cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error',signal:abort.signal});
         if (!res.ok) throw Error('source unavailable');
         bytes = await res.arrayBuffer();
       } finally { clearTimeout(timer); }
@@ -161,7 +161,7 @@
     const row = actions(n);
     row.append(btn(tr('다시 시작','Start over','Bắt đầu lại'),reset));
     if (mode === 'guide') row.append(btn(tr('가상 상담 보기','Try a fictional case','Thử tình huống giả định'),()=>switchMode('lab')));
-    else row.append(btn(tr('매뉴얼 찾기','Find a manual','Tra sổ tay'),()=>switchMode('guide')));
+    else if (!live) row.append(btn(tr('매뉴얼 찾기','Find a manual','Tra sổ tay'),()=>switchMode('guide')));
     return row;
   }
   function hold(n, why) {
