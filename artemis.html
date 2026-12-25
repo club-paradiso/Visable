@@ -30,11 +30,12 @@
     <div><div class="eyebrow">WAYMAKER</div><h1>Artemis</h1></div>
     <span class="flag" id="badge"></span>
   </div>
-  <nav id="modes"><button type="button" id="guide"></button><button type="button" id="lab"></button></nav>
+  <nav id="modes"><button type="button" id="guide"></button><button type="button" id="lookup"></button><button type="button" id="lab"></button></nav>
   <section id="intro">
     <h2 id="title"></h2><p id="lead"></p>
   </section>
   <section id="conversation" role="log" aria-live="polite" aria-relevant="additions"></section>
+  <div id="sources" hidden></div>
   <div id="composer">
     <form id="questionForm" autocomplete="off">
       <textarea id="question" maxlength="240" rows="2" spellcheck="false" aria-describedby="privacy" autocapitalize="off"></textarea>
@@ -47,6 +48,7 @@
   <noscript>이 시연은 JavaScript를 지원하는 브라우저에서 열어 주세요.</noscript>
 </main>
 <script src="assets/js/artemis-catalog.js"></script>
+<script src="assets/js/artemis-manual.js"></script>
 <script src="assets/js/artemis.js"></script>
 </body>
 </html>

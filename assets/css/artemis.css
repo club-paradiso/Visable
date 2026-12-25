@@ -97,3 +97,15 @@ body[data-mode=lab] #questionForm,body[data-mode=lab] #privacy{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none}}
 #links button{padding-inline:0;color:var(--deep);text-decoration:underline;text-underline-offset:4px}
 #links span:empty{display:none}
+#sources:not([hidden]),.doc-links{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:9px 0}
+#sources button,.pdf-link{border-radius:10px;padding:7px 13px;background:var(--soft);color:var(--deep)}
+#sources button[aria-pressed=true]{color:var(--card);background:var(--deep)}
+.doc-links a{display:inline-flex;align-items:center;min-height:44px}
+.doc-links a:first-child{margin-right:5px}
+.match{display:flex;align-items:flex-start;gap:12px;margin-top:12px}
+.match a{flex:none;min-height:44px;display:inline-flex;align-items:center}
+.match p{font-size:15px;margin:0}
+.source blockquote.anchors{font-size:14px;line-height:1.7;max-height:none;word-break:normal}
+.source>button{color:var(--deep);text-decoration:underline}
+nav{flex-wrap:wrap}
+@media(max-width:480px){nav{gap:0 14px}nav button{font-size:14px}}

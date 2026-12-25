@@ -7,8 +7,10 @@ test('Waymaker opens the separate manual preview; no query in the URL', async ({
   await page.locator('.wm-artemis-entry').click();
   await expect(page).toHaveURL(/\/artemis\.html$/);
   await page.locator('#cards button').first().click();
-  await expect(page.locator('.source a')).toHaveAttribute('href','manual.html#c-D-2.s.extend');
-  await expect(page.locator('blockquote')).toContainText('제출서류');
+  await expect(page.locator('.source a[href^="manual.html"]')).toHaveAttribute('href','manual.html#c-D-2.s.extend');
+  await expect(page.locator('.source strong')).toContainText('제출서류');
+  await expect(page.locator('blockquote')).toContainText('체류지 입증서류');
+  await expect(page.locator('.pdf-link').first()).toHaveAttribute('href',/stay_manual_261204.pdf#page=44$/);
   await expect(page.locator('.source small')).toContainText('외국인체류');
   await page.locator('.source summary').click();
   await expect(page.locator('.verbatim')).toBeVisible();
@@ -19,7 +21,7 @@ test('Artemis only carries missing fields and keeps procedures separate',async({
   // may not have its network-process cookies yet when a route handler runs.
   const server = createServer(async (req, res) => {
     const path = req.url || '';
-    if (!/^\/(artemis\.html$|data\/manual|assets\/)/.test(path) || path.includes('..')) {
+    if (!/^\/(artemis\.html$|data\/manual|data\/artemis\/|assets\/)/.test(path) || path.includes('..')) {
       return res.writeHead(404).end();
     }
     if (path.startsWith('/data/manual') && !req.headers.cookie?.split('; ').includes('preview_test=enabled')) {
@@ -48,10 +50,10 @@ test('Artemis only carries missing fields and keeps procedures separate',async({
     await field.fill('연장 서류');
     await page.locator('#send').click();
     await page.getByRole('button',{name:'D-2',exact:true}).click();
-    await expect(page.locator('.source a')).toHaveAttribute('href','manual.html#c-D-2.s.extend');
+    await expect(page.locator('.source a[href^="manual.html"]')).toHaveAttribute('href','manual.html#c-D-2.s.extend');
     await field.fill('E-7 사증발급인정서');
     await page.locator('#send').click();
-    await expect(page.locator('.source a').last()).toHaveAttribute('href','manual.html#c-E-7.v.cert');
+    await expect(page.locator('.source a[href^="manual.html"]').last()).toHaveAttribute('href','manual.html#c-E-7.v.cert');
     await page.locator('#reset').click();
     await expect(page.locator('article')).toHaveCount(0);
   } finally {
@@ -124,7 +126,10 @@ test('Artemis resolves the F-6 extension base rate and its sources in each langu
     await expect(page.locator('article').last()).toContainText('30,000원');
   }
   await page.getByRole('button',{name:'연장 서류',exact:true}).click();
+  await page.getByRole('button',{name:/F-6-1/}).click();
+  await page.getByRole('button',{name:'체류 중 일반 연장'}).click();
   await expect(page.locator('article').last().locator('a').first()).toHaveAttribute('href','manual.html#c-F-6.s.extend');
+  await expect(page.locator('.pdf-link').last()).toHaveAttribute('href',/stay_manual_261204.pdf#page=500$/);
 });
 
 test('No F-6 rate on another procedure, a personal amount or changed evidence',async({page})=>{
@@ -140,4 +145,72 @@ test('No F-6 rate on another procedure, a personal amount or changed evidence',a
   await expect(page.locator('article')).toHaveClass(/hold/);
   await expect(page.locator('article')).not.toContainText('30,000');
   await expect(page.locator('.source')).toHaveCount(0);
+});
+
+async function ask(page,text){
+  await page.locator('#question').fill(text);
+  await page.locator('#send').click();
+  await expect(page.locator('#conversation')).toHaveAttribute('aria-busy','false');
+  return page.locator('article').last();
+}
+
+test('Identical status, different manuals, limited follow-up and reset',async({page})=>{
+  await page.goto('/artemis.html');
+  let result=await ask(page,'D-2 비자 신청 서류');
+  await expect(result.locator('p').first()).toContainText('표준입학허가서');
+  await expect(result.locator('.pdf-link').first()).toHaveAttribute('href',/visa_manual_261106.pdf#page=61$/);
+  await expect(result.locator('.pdf-link').last()).toHaveAttribute('href',/visa_manual_261106.pdf#page=64$/);
+  await expect(result.locator('a[href*="stay_manual"]')).toHaveCount(0);
+  result=await ask(page,'그럼 연장 서류는요?');
+  await expect(result.locator('.pdf-link').first()).toHaveAttribute('href',/stay_manual_261204.pdf#page=44$/);
+  await expect(result.locator('a[href*="visa_manual"]')).toHaveCount(0);
+  result=await ask(page,'유학생 휴학 중 연장 가능한가요?');
+  await expect(result.locator('p').first()).toContainText('연장이 제한');
+  await expect(result.locator('.pdf-link')).toHaveAttribute('href',/stay_manual_261204.pdf#page=43$/);
+  await page.locator('#reset').click();
+  await expect(await ask(page,'연장 서류는요?')).toHaveClass(/ask/);
+});
+
+test('Visa confirmation is status specific and does not imply eligibility',async({page})=>{
+  await page.goto('/artemis.html');
+  const e7=await ask(page,'E-7 사증발급인정서는 어디서 신청해요?');
+  await expect(e7.locator('p').first()).toContainText('초청업체 소재지');
+  await expect(e7.locator('.pdf-link')).toHaveAttribute('href',/visa_manual_261106.pdf#page=176$/);
+  await expect((await ask(page,'그럼 서류는요?')).locator('p').first()).toContainText('고용계약서');
+  const f6=await ask(page,'F-6 사증발급인정서');
+  await expect(f6.locator('p').first()).toContainText('발급 대상이 아니');
+  await expect(f6.locator('.pdf-link')).toHaveAttribute('href',/visa_manual_261106.pdf#page=337$/);
+  const f4=await ask(page,'F-4 거소신고 서류');
+  await expect(f4.locator('.pdf-link')).toHaveAttribute('href',/stay_manual_261204.pdf#page=539$/);
+});
+
+test('Keyword search filters approved editions locally and paginates',async({page})=>{
+  const fetches=[];
+  page.on('request',req=>{if(req.resourceType()==='fetch')fetches.push(req.url());});
+  await page.goto('/artemis.html');
+  await page.locator('#lookup').click();
+  await page.locator('#sources button').last().click();
+  const n=await ask(page,'사증발급인정서');
+  await expect(n.locator('.source')).toHaveCount(1);
+  await expect(n.locator('.source small')).toHaveText('2026-11-06');
+  await expect(n.locator('.match')).toHaveCount(4);
+  await n.locator('.source button').click();
+  await expect(n.locator('.match')).toHaveCount(8);
+  await expect(n.locator('a[href*="stay_manual"]')).toHaveCount(0);
+  await page.locator('#sources button').first().click();
+  const combined=await ask(page,'주민등록등본');
+  await expect(combined.locator('.source small')).toHaveText(['2026-12-04','2026-11-06']);
+  expect(fetches.every(url=>!url.includes('?') && !url.includes('%'))).toBe(true);
+  await expect(await ask(page,'여권번호 01234567')).toHaveClass(/hold/);
+});
+
+test('Withhold on altered approval, PDF text or summaries',async({page})=>{
+  await page.goto('/artemis.html');
+  for(const path of ['**/manual_approval_index.json','**/manual-corpus/visa*.json','**/artemis/answers.json']){
+    await page.route(path,r=>r.fulfill({json:[]}));
+    const result=await ask(page,'D-2 비자 신청 서류');
+    await expect(result).toHaveClass(/hold/);
+    await expect(result.locator('.source')).toHaveCount(0);
+    await page.unroute(path);
+  }
 });
