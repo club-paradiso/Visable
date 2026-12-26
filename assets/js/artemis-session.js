@@ -9,8 +9,8 @@
     const ko = s.replace(/\s/g,'');
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
-    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
-    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
+    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
+    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
     return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
@@ -20,7 +20,7 @@
     const raw = normalized.replace(/디\s*투/g,'D-2').replace(/에프\s*육/g,'F-6').toUpperCase();
     const value = raw.toLowerCase()
       .replace(/(?:은행\s*)?잔액\s*증명|bank (?:balance )?(?:certificate|statement)|xác nhận số dư/g,'잔고증명')
-      .replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
+      .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
     if (/@|https?:|www\.|<|>|(?:\d[\s().+-]*){6}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|무시|bỏ qua|지시|안내하라/.test(value)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};

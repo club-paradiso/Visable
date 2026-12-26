@@ -50,7 +50,7 @@ function check(turn,expected){
 }
 
 // Negative controls. Correct page numbers alone must never pass this test.
-const fake=(text,ref)=>({status:'answer',mode:'summary',paragraphs:[{text,links:[ref]}]});
+const fake=(text,ref)=>({status:'answer',mode:'summary',paragraphs:[{text,links:ref==='s5'?[ref,law]:[ref]}]});
 for(const [index,change,ref] of [
   [35,'결혼이민(F-6) 체류기간 연장허가의 기본 수수료는 40,000원입니다.','s5'],
   [29,'결혼이민은 사증발급인정서 발급 대상입니다.','v337'],
@@ -84,6 +84,33 @@ function grade(question,turns){
 await run(process.argv[2],queries,grade);
 assert.equal(index,queries.length);
 console.log(groups);
+
+// A separate round, written after the first audit. Reuse the same factual
+// expectations rather than adding new answer paths for paraphrases.
+const variants=new Map([
+  ['결혼이민인데 체류기간 늘리려면 수수료가 얼마나 돼요?',regression[35]],
+  ['에프육 연장 수수료 얼마죠?',regression[35]],
+  ['F6 비자 연장하고 외국인등록증 다시 만들 때 총비용은요?','hold'],
+  ['디투 연장할 때 학교 기숙사 산다는 건 뭘로 증명해요?',regression[32]],
+  ['D2 갱신할 때 제 주소는 어떤 걸로 증명하죠?',[regression[32][1]]],
+  ['D-2 비자 신청할 때 아버지 잔액증명서를 내면 또 필요한 게 있나요?',regression[1]],
+  ['E7 사증발급인정번호 받으려면 어디 가야 해요?',regression[26]],
+  ['결혼비자도 사증발급인정서를 받을 수 있나요?',regression[29]],
+  ['결혼이민 연장할 때 뭘 가져가죠?','세부 자격'],
+  ['F-6-1 이혼소송 중이에요. 두 번째 연장할 때 준비물은?','hold'],
+  ['어학당 가려고 비자 신청해요. 은행 잔액 증명은 언제 뗀 게 유효해요?',regression[3]],
+  ['D2로 유학 중입니다. 잠깐 출국했다가 들어올 때 재입국 허가가 필요하나요?',regression[8]],
+  ['D-2 갱신하는데 주소가 바뀌면 어디에 신고하나요?', 'hold'],
+  ['D-2 연장 중 체류지 변경 증빙 서류', 'hold'],
+  ['결혼이민인데 체류기간 늘리려면 감면 수수료가 얼마나 돼요?', 'hold'],
+  ['F-6-1 연장하려면 수수료가 얼마나 돼요?', 'hold'],
+]);
+let passed=0;
+await run(process.argv[2],[...variants.keys()],(q,[turn])=>{
+  check(turn,variants.get(q));
+  passed++;
+});
+console.log({variants:passed});
 
 // Recheck the same 35 × 8 procedure matrix in the actual offline browser.
 // An excerpt or a valid deep link can never count as a direct answer.

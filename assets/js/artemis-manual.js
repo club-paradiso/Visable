@@ -53,7 +53,9 @@
     if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
     else if (/자격\s*외|other activities|hoạt động ngoài/.test(value)) keys.push('extra');
     if (keys.length > 1) return {error:'multiple'};
-    if (/재발급|체류지\s*변경|등록사항\s*변경|조건\s*변경|분실|reissue|replacement/.test(value))return {error:'unsupported'};
+    // Address updates are a separate report, not proof of residence.
+    if (/(?:주소지?|체류지|거주지).{0,5}(?:변경|바꾸|바뀌|옮기|이전|신고)|이사(?:하|했|를|로|간|가)/.test(words))return {error:'unsupported'};
+    if (/재발급|등록사항\s*변경|조건\s*변경|분실|reissue|replacement/.test(value))return {error:'unsupported'};
     if(/거소\s*신고/.test(value) && code && code!=='F-4')return {error:'unsupported'};
     if(code==='F-4' && /외국인\s*등록/.test(value))return {error:'unsupported'};
     if(!code && /국내|한국에서|주민등록등본/.test(value) && /서류|등본/.test(value) && /유효\s*기간/.test(value)){
@@ -73,7 +75,7 @@
     const stage=first===regular?null:first?'first':'regular';
     const bankQuestion=['consul','cert'].includes(task) && /잔고\s*증명/.test(value) && !location;
     const topic = bankQuestion ? [['bank']] : code==='D-2' && task==='extend' ? [
-      ['housing',/기숙사|숙소|체류지|임대차|거주지/],
+      ['housing',/기숙사|숙소|체류지|임대차|거주지|(?:주소|사는\s*곳).{0,14}(?:증명|증빙|입증)/],
       ['leave',/휴학|학업\s*중단/],
       ['finance',/재정|잔고|학점|인증대학/]
     ].filter(([,re])=>re.test(value)) : [];
