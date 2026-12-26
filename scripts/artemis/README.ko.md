@@ -41,3 +41,70 @@ python3 -m unittest discover -s tests -p 'test_visable_live.py'
 ### F-6 연장 수수료
 
 2026-12-25에 [시행규칙 제72조제6호](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031815779)와 2026-12-04 체류 매뉴얼 5쪽의 공통 수수료표를 대조했다. 카탈로그를 만들 때 Visable의 `extension_f6` 기본액과 적용 범위를 확인한다. 실행 시 공통 장과 판본 정보를 검증한 뒤 해당 업무만 표시한다. 원문 표를 모델에 넣지 않는다. 개별 면제·감면, 복합 업무, 하위 코드 및 검증하지 않은 수수료는 보류한다. 법령·자료의 검토 상태와 기존 학습 제한은 변경하지 않는다.
+
+## 문장별 근거가 있는 연구 화면
+
+저장소 루트에서 `npm install --no-package-lock` 후 `python3 -m http.server 4173 --bind 127.0.0.1`로 시작한다. [질문 화면](http://127.0.0.1:4173/artemis.html)과 [상태별 예시](http://127.0.0.1:4173/artemis.html#states)를 연다. 정적 웹은 이용자의 질문을 전송하지 않는다. 웹의 ‘생성 승인 대기’는 매뉴얼 검색에 대한 제한이 아니다. 정적 데이터 요청마다 PDF 본문까지 대조하므로 한 판본에 약 7~8MB를 다시 받는다. 오프라인에서는 아래 파일에 포함된 PDF를 대조한다.
+
+```sh
+work=$(mktemp -d)
+python3 scripts/artemis/offline.py "$work/Artemis.html"
+node scripts/artemis/check-offline.mjs "$work/Artemis.html"
+python3 scripts/build_manual_search_index.py --out "$work/manual.sqlite3"
+python3 scripts/build_manual_search_index.py --check --out "$work/manual.sqlite3"
+(cd experiments/waymaker-ai && python -m artemis_research.catalog_probe --index "$work/manual.sqlite3")
+python3 scripts/artemis/catalog.py --check
+node scripts/artemis/check-manual.mjs
+node scripts/artemis/check-pipeline.mjs
+npx playwright test tests/e2e/artemis-preview.spec.mjs
+npx playwright test tests/e2e/artemis-preview.spec.mjs -c playwright.webkit.config.mjs
+```
+
+오프라인 결과 파일을 브라우저에서 직접 연다. 다른 사이트와 법령으로 이동하려면 연결이 필요하다. 검색용 임시 색인이 손상되면 위 명령을 새 임시 폴더에서 다시 실행한다. 운영 색인은 그대로 둔다. 판본이 바뀌면 검사 실패 원인부터 확인한다. 기존 승인 자료를 재작성하지 않는다. PDF·쪽수·추출 자료·요약·인용 연결을 다시 검토한 뒤에만 위의 판본 갱신 절차를 진행한다.
+
+### 교체할 화면과 유지할 경계
+
+`artemis.html`, `assets/css/artemis.css`, `assets/js/artemis-render.js`와 `assets/js/artemis.js`의 화면 구성과 문구를 바꿀 수 있다. `artemis-session.js`는 식별한 조건만 이어 가고 `artemis-data.js`는 판본을 검사한다. `artemis-manual.js`와 `artemis-search.js`는 장과 절을 고르고 PDF 쪽을 찾는다. 표의 행은 절 텍스트 안에 유지하며 평탄화된 열에서 금액이나 요건을 추론하지 않는다. `artemis-verify.js`는 해시가 고정된 요약과 문장별 원문 연결만 다룬다. `data/artemis/claim-links.json`은 여러 쪽을 인용하는 기존 요약의 문장 순서별 refs 배열 색인이다. 검색에는 쓰지 않는다.
+
+`ArtemisRender.render(element, response, options)`와 `artemis-response.js`의 `artemis.v1`을 공통으로 쓴다. 예시는 `#states`에서 응답 JSON을 펼쳐 확인한다. 원래 T4 노트북과 실행 기록은 기존 답변과 인용 ID를 `legacy`로 읽는다. 검색·생성·검증 중 표시는 응답에 앞서 `progress`에만 전달한다.
+
+| 필드 | 형식과 의미 |
+|---|---|
+| version | `artemis.v1` |
+| status | `answer`, `clarify`, `excerpt`, `hold`, `error` |
+| mode | `generated`, `summary`, `excerpt`, `fictional`, `replay`. 보류 시 시도한 경로를 뜻한다. |
+| conclusion | `{text: string, evidenceIds: string[]}` 또는 null |
+| conditions, actions, exceptions | 각각 같은 구조의 문장 배열 |
+| sources | `{id, locator}` 목록. PDF에는 documentId, edition, sha256, page, url과 적용 범위를 추가한다. 브라우저의 ranges는 원문 쪽 안의 UTF-16 시작·끝과 해당 행이다. previous와 next는 인접 쪽이다. 판본의 effectiveFrom은 개별 규정의 시행일을 보증하지 않는다. |
+| followUp | `{question: string, options: {label: string, value: string}[]}` 또는 null |
+| reason | 보류·오류 코드 또는 null. 예를 들어 `source_conflict`, `claim_mismatch`, `approval_pending`, `timeout`이 있다. |
+
+### 무료 CPU에서 가상 문서로 생성하기
+
+`experiments/waymaker-ai`에서 실행한다. 이전 어댑터, 서비스 키, 유료 장치, 터널은 사용하지 않는다. 공개 가중치 약 5.2GB와 C++ 컴파일러, RAM 여유가 필요하다. 실행 파일·가중치·로컬 화면은 저장소에 추가하지 않는다.
+
+```sh
+python -m pytest -q tests/test_artemis_bridge.py tests/test_artemis_manual_search.py tests/test_artemis_catalog_probe.py tests/test_visable_live.py tests/test_verified_reader.py
+CC=gcc CXX=g++ CMAKE_BUILD_PARALLEL_LEVEL=3 CMAKE_ARGS="-DGGML_NATIVE=ON -DLLAMA_CURL=OFF" python -m pip install llama-cpp-python==0.3.38
+work=$(mktemp -d)
+curl -fLsS https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf -o "$work/qat.gguf"
+python -m artemis_research.verified_reader "$work/qat.gguf" --html "$work/result.html"
+```
+
+생성 후 `result.html`을 연다. 기존 파일은 덮어쓰지 않는다. `--number 2 --topic fee`처럼 한 건만 실행할 수 있다. 번호 1~6과 fee, processing_time, both만 허용한다. v18의 답변과 인용을 엄격히 파싱한 뒤 각 주장과 인용 절을 일대일로 맞춘다. 공백, 존댓말 어미와 명확한 원·만원 표기만 정규화한다. 다른 표현으로 바꾼 정답도 보류할 수 있다. 예외 생략, 주체 바뀜, 기산점 변경은 공개하지 않는다. 추론 중 문장과 실패한 출력은 파일에 남기지 않는다.
+
+### 실문서 생성은 승인 대기
+
+검토된 외부 번들과 레지스트리 및 기존 파일럿 허가가 있을 때만 비공개 연구 런타임에서 아래처럼 쓴다. 승인된 외부 절이 없는 상태에서는 호출할 수 없다. `engine.reviewed`의 기존 CUDA 기반 모델 검사와 허가를 그대로 요구한다. 실문서는 CPU 가상 경로에 넣을 수 없다.
+
+```python
+from pathlib import Path
+from artemis_research.reviewed_reader import open_reader
+from artemis_research.verified_reader import html
+from IPython.display import HTML, display
+turn = open_reader(Path(bundle_path), Path(registry_path))
+result = turn("D-2", "extend", "documents")
+display(HTML(html([result], fictional=False)))
+```
+
+관리자가 검토한 단일 자격·단일 절차의 공식 서술문에 한한다. 레지스트리에 `manual_binding`으로 document_id, pdf_sha256, page, section, task, kind(prose), start, end가 함께 확인되어야 한다. 위치는 앞뒤 공백을 제거한 해당 PDF 쪽 텍스트의 유니코드 코드 포인트 구간 [start, end)이며 온전한 줄이어야 한다. URL은 판본 메타데이터에서만 조립한다. 노트북에서 상대 PDF 링크를 열 때는 해당 문서 경로가 있는 로컬 저장소 루트를 기준으로 한다. 식별하지 못한 표·이미지나 자격·절차가 섞인 근거는 보류한다. 검색용 승인이나 연구용 레지스트리를 이 권한으로 전환하지 않는다. 기존 418건과 평가 자료는 격리한 상태로 둔다.

@@ -109,3 +109,7 @@ body[data-mode=lab] #questionForm,body[data-mode=lab] #privacy{display:none}
 .source>button{color:var(--deep);text-decoration:underline}
 nav{flex-wrap:wrap}
 @media(max-width:480px){nav{gap:0 14px}nav button{font-size:14px}}
+.reply .citation{font-size:.83em;white-space:nowrap;display:inline-block;line-height:1.55;text-underline-offset:3px}
+.reply .meta a{margin-left:auto}
+#states article{margin:14px 0}
+#states pre{white-space:pre-wrap;word-break:break-all}#states summary{cursor:pointer;padding-block:10px}

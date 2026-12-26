@@ -346,7 +346,7 @@ def build(out_path: Path) -> Dict[str, Any]:
         tmp_path.unlink(missing_ok=True)
         raise
 
-    stats["out"] = str(out_path.relative_to(REPO_ROOT))
+    stats["out"] = str(out_path.relative_to(REPO_ROOT) if out_path.is_relative_to(REPO_ROOT) else out_path)
     return stats
 
 

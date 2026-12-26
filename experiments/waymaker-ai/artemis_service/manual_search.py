@@ -73,6 +73,8 @@ def retrieve(question, candidates, registry, today, required, guard):
     docs = [doc for _, doc in sorted(ranked)]
     again = guard.prepare(question, None, docs, registry, today)
     other = again["selection"]
+    if guard.conflict_records(other["admissible"]):
+        return "source_conflict", []
     for field in ("context", "context_question", "outcome", "uncovered_items", "clarify_on"):
         if selection[field] != other[field]:
             return "withhold", []
