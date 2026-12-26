@@ -313,6 +313,36 @@ try {
       for (const failure of fhReport.failures) report.failures.push(`${profile.name}/search-first+form-helper: ${failure}`);
     }
     {
+      // A visa Fast turn uses the manual in this browser. Independently test
+      // both the on-device citations and the unchanged server projections below.
+      const local = { name: 'waymaker-artemis', failures: [] };
+      let posts = 0;
+      const rejectRemote = (route) => { posts++; return route.abort(); };
+      await page.route('**/api/ask', rejectRemote);
+      try {
+        await page.goto(`http://127.0.0.1:${PORT}/ai.html`, { waitUntil: 'domcontentloaded' });
+        await page.locator('.ai-mode-btn[data-mode="fast"]').tap();
+        await page.locator('#wmAnswerLanguage').selectOption('ko');
+        await page.fill('#aiQ', 'D-2 연장시 필수 서류');
+        await page.locator('#sendBtn').tap();
+        const answer = page.locator('#wmQuick article[data-status="answer"]');
+        await answer.locator('.conclusion a[href$="#page=44"]').first().waitFor({ timeout: 15000 });
+        const cautions = await answer.locator('.exception:visible').allTextContents();
+        if (!cautions.some(s => s.includes('생략할 수')) || !cautions.some(s => s.includes('제외')))
+          local.failures.push('missing omission criteria or exclusions');
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2))
+          local.failures.push('quick guidance overflows');
+        await answer.screenshot({ path: path.join(OUT, `${profile.name}-waymaker-artemis.png`) });
+      } catch (error) {
+        local.failures.push(`flow error: ${String(error.message || error)}`);
+      } finally {
+        await page.unroute('**/api/ask', rejectRemote);
+      }
+      if (posts) local.failures.push('local mode attempted to call the chat API');
+      profileReport.guidanceFlows = profileReport.guidanceFlows || [];
+      profileReport.guidanceFlows.push(local);
+      for (const failure of local.failures) report.failures.push(`${profile.name}/waymaker-artemis: ${failure}`);
+
       // Waymaker answer card (ai.html) on real WebKit, every iPhone profile: the
       // REAL public /api/ask projection for "D-2 연장시 필수 서류" must render as
       // the structured checklist with no provider/model identity, no raw
@@ -327,14 +357,17 @@ try {
       const wmReport = { name: wmName, failures: [] };
       const fixture = await fs.readFile(path.join(ROOT, 'tests', 'fixtures', 'waymaker', wmFixture), 'utf8');
       try {
-        let requestLanguage = '';
+        let requestLanguage = '', requestMode = '';
         await page.route('**/api/ask', (route) => {
           requestLanguage = route.request().postDataJSON().lang;
+          requestMode = route.request().postDataJSON().answer_mode;
           return route.fulfill({ status: 200, contentType: 'application/json', body: fixture });
         });
         await page.goto(`http://127.0.0.1:${PORT}/ai.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
         await page.waitForSelector('#aiQ', { timeout: 20000 });
-        await page.locator('.ai-mode-btn[data-mode="fast"]').tap();
+        // Only the server lane posts. Its card must report the effective
+        // mode from the fixture (Fast), independently of the requested mode.
+        await page.locator('.ai-mode-btn[data-mode="basic"]').tap();
         // The language-sheet test above persists Arabic on this same device.
         // Pick the reply language of this fixture without changing that UI preference.
         await page.locator('#wmAnswerLanguage').selectOption('ko');
@@ -362,6 +395,7 @@ try {
             sourceCard: Boolean(el.querySelector('.pa-source-card')),
           };
         });
+        if (requestMode !== 'basic') wmReport.failures.push('expected the server lane');
         if (requestLanguage !== 'ko') wmReport.failures.push('Korean fixture requested with unexpected language');
         if (card.commonDocs !== 4) wmReport.failures.push(`expected 4 basic documents, got ${card.commonDocs}`);
         if (card.modeChip !== '빠른 답변') wmReport.failures.push(`mode chip shows "${card.modeChip}"`);
