@@ -1,0 +1,403 @@
+// Public, local, deterministic reading of source clauses. No model input.
+// Branches are reader addresses, never client-supplied evidence or approvals.
+(() => {
+  'use strict';
+  const {compact}=window.ArtemisManual;
+  const {structure}=window.ArtemisStructure;
+  const {create,claim,validate}=window.ArtemisResponse;
+  const {source}=window.ArtemisSearch;
+  const {align}=window.ArtemisAlignment;
+  const tasks={extend:'체류기간 연장',change:'체류자격 변경',reg:'외국인등록',reentry:'재입국',work:'근무처 변경·추가',extra:'체류자격 외 활동',consul:'공관 사증 발급',cert:'사증발급인정서'};
+  const prompts={
+    stage:'입국 후 첫 연장인가요?',subtype:'어떤 세부 자격에 해당하세요?',points:'일반 구직에서 점수제를 적용받나요?',
+    exception:'어느 면제 특례에 해당하세요?',category:'어떤 경우에 해당하세요?',
+    permission:'근무 직종이 사전 허가 대상 목록에 있나요?',work:'어느 근무 형태에 해당하세요?',
+    stay:'현재 체류 상황이 어떻게 되나요?',activity:'하려는 활동은 어느 항목에 해당하세요?',
+    entries:'신청하려는 사증의 입국 횟수 구분은 무엇인가요?',purpose:'방문 목적이나 대상이 어느 항목에 해당하세요?',
+    program:'국제결혼 안내프로그램 대상 국가에 해당하세요?',role:'누구의 자격을 변경하나요?',
+    remaining:'체류기간이 얼마나 남았나요?',duration:'출국한 날부터 언제 돌아올 예정인가요?'
+  };
+  const applicable=p=>Boolean(tasks[p.task])&&!p.rawSection&&!p.topic;
+  function reliable(r){
+    if(!r?.proofs.length||/~~|<삭제>/.test(r.text))return false;
+    const key=compact(r.text);
+    return r.proofs.some(pr=>pr.anchors.some(a=>a.length>=Math.min(6,key.length)));
+  }
+  function plan(p,chapter,result,pages){
+    const code=chapter.key;
+    if(!applicable(p)||!window.ArtemisCatalog.codes.includes(code))return null;
+    const rows=align(p,chapter,pages);
+    if(rows.length!==result.lines.length||rows.some((r,i)=>r.text!==result.lines[i]))throw Error('source rows');
+    let tree=structure({...p,code},rows);
+    if(p.task==='reentry'&&rows.some(r=>/복수\s*재입국허가/.test(r.text))&&rows.some(r=>/1년.*초과/.test(r.text))){
+      const split=rows.findIndex(r=>/복수\s*재입국허가/.test(r.text));
+      const bars=rows.filter(r=>/입국규제/.test(r.text)).map(r=>[r.i,r.i+1]);
+      tree={field:'duration',items:[
+        {name:'1년 이내',ranges:[[0,split],...bars]},
+        {name:'1년 초과 2년 이내',ranges:[[split,rows.length],...bars]}
+      ]};
+    }
+    return {rows,tree,code};
+  }
+  function locate(tree,path){
+    let group=tree;
+    const names=[];
+    for(const i of path){
+      if(!Number.isInteger(i)||!group.items?.[i])throw Error('choice expired');
+      group=group.items[i];
+      names.push(group.name);
+    }
+    return {group,names};
+  }
+  function options(group){
+    return group.items.map((item,i)=>({label:item.name,value:String(i)}));
+  }
+  function select(options,text){
+    const value=text.trim().normalize('NFKC').replace(/[?!.。]+$/,'').replace(/(?:입니다|이에요|예요|이요|요)$/,'');
+    const key=compact(value);
+    if(/[<>@]|(?:\d[ ().-]*){6}/.test(value))return -1;
+    if(!key||/^(?:대상|해당|일반|외국|직종|구직자|연장|신청|서류|기업|준비)$/.test(key))return -1;
+    const exact=options.findIndex(x=>compact(x.label)===key);
+    if(exact!==-1)return exact;
+    const find=re=>options.findIndex(x=>re.test(x.label));
+    if(/^(?:점수제)?(?:면제|면제특례|특례)$/.test(key))return find(/점수제 면제/);
+    if(/^(?:점수제)?(?:적용|적용대상|적용대상자)$/.test(key))return find(/점수제 적용/);
+    if(/^[a-h]\d+[a-z]?$/.test(key)){
+      const id=value.toUpperCase().replace(/\s/g,'').replace(/^([A-H])(\d)/,'$1-$2');
+      const matches=options.filter(x=>x.label.replace(/\s/g,'').split(/[^A-Z0-9-]+/).includes(id));
+      return matches.length===1?options.indexOf(matches[0]):-1;
+    }
+    const matches=options.filter(x=>key.length>=3 && x.label.split(/[·()]/).some(word=>compact(word)===key));
+    return matches.length===1?options.indexOf(matches[0]):-1;
+  }
+  const atom=s=>s.replace(/^\s*(?:(?:[가나다라마바사]|\d{1,2})\.\s+|[❍○□◦▸➠☞✔▪※*\-\s])+/, '')
+    .replace(/\u00ad/g,'-').replace(/[․‧ㆍ]/g,'·').replace(/\s+/g,' ').trim();
+  function itemText(s){
+    const t=atom(s).replace(/^(?:필수서류\s*본인|가족|\([A-H]-[\d-]+\))\s*(?=①)/,'');
+    // An internal list reference such as ②~⑧ is not a document separator.
+    const list=/^[①-⑳]/u.test(t)&&!/[①-⑳]\s*[~∼,]\s*[①-⑳]/u.test(t)
+      ?t.replace(/\s*[①-⑳]\s*/gu,', ').replace(/^, /,'').replace(/(?:,\s*){2,}/g,', ')
+      :t.replace(/^[①-⑳]\s*/u,'');
+    return list
+    .replace(/(여권|신분증)(원본|사본)/g,'$1 $2').replace(/표준규격사진(\d)/g,'표준규격사진 $1')
+    .replace(/^필수서류,?\s*/,'').replace(/\*$/,'');
+  }
+  const endings=[
+    [/하지 않음$/,'하지 않습니다'],[/할 수 없음$/,'할 수 없습니다'],[/할 수 있음$/,'할 수 있습니다'],
+    [/하여야 함$/,'해야 합니다'],[/야 함$/,'야 합니다'],[/하여야 한다$/,'해야 합니다'],
+    [/할 것$/,'해야 합니다'],[/인 경우에 한함$/,'인 경우에만 해당합니다'],
+    [/불필요$|불요$/,'필요가 없습니다'],[/불가$/,'불가합니다'],[/가능$/,'가능합니다'],
+    [/대상 아님$/,'대상이 아닙니다'],[/필요$/,'필요합니다'],[/면제$/,'면제됩니다'],
+    [/허용$/,'허용됩니다'],[/제한$/,'제한됩니다'],[/제출$/,'제출하세요'],
+    [/외국인등록$/,'외국인등록을 신청하세요'],[/에 신청$/,'에 신청하세요'],
+    [/에 신고$/,'에 신고하세요'],[/준용$/,'기준을 따릅니다'],[/에 한함$/,'에 한합니다']
+  ];
+  function statement(s){
+    for(const [pattern,replacement] of endings)if(pattern.test(s))return s.replace(pattern,replacement)+'.';
+    if(/(?:니다|세요|한다|이다|된다)$/.test(s))return s+'.';
+    if(/(사람|하려는 자|소지자|대상자|외국인)$/.test(s))return s+'에게 적용되는 기준입니다.';
+    return s;
+  }
+  const docs=/신청서(?!류)|여권|사진|등록증|계획서|서약서|허가서|확인서|증명서|계약서|보증서|입증\s*(?:서류|자료)|사본|원본|납세증명|추천서|협조공문|통지서|명부|신분증|증빙|초청장|재직증명|이력서|동의서|소명자료|신고서|증명원|연장확인서/;
+  const process=/관할|신청기관|신청장소|방문신고|신고사유|신고의무자|(?:신청|제출|접수|신고|허가).*(?:이내|하여야|해야|받아야)|이내.*(?:신고|등록|신청)|발급.*인정서.*발급|사전\s*허가|[에로]\s*(?:신고|신청|제출)$/;
+  const exception=/^[※*]|^단[, ]|다만|제외|예외|면제|대체 가능|제한|생략|감면|가감|한하여|한함|사범처리/;
+  const condition=/소지자|해당자|대상자|경우|외국인|허용|허가|자격|대상|목적|요건|기간|자에 한|하려는|하는 (?:사람|자)|이상|이하|사증|인정서|제출|신청|취업|관련|활동|받은 자|연장/;
+  const unsafe=/[○×]\s*[×○]|\d[\d,]*\s*만?원|\d\s*점\s+\d|<삭제>|[\uE000-\uF8FF]|https?:|ignore previous|system prompt|지시를 무시|쿼터|\d,\d{3}\s+\d|점수\s+배점|^연번/i;
+  const label=/^(?:신청|첨부|제출|구비|필수|공통|추가)?\s*서류(?: 및 확인사항)?$|^(?:[가-힣 ]{1,5}대상자?|허가요건|신청기관|제출서류|첨부서류|신청장소|자격요건|신고절차 등|제출 서류|적용대상|법적근거|신청관할|신청서류|수수료 등)$|(?:기본원칙|절차 등|사증발급 내용|신청서류|신청 서류|제출서류|제출 서류|허가요건|국가별|특례|면제범위 확대|의 제한|대상 및|기본요건|허가권한|허가기간|공통사항|서류 및 확인사항|신청기관|의 범위|활동 범위|적용대상|대상자|기준 및 절차)$/;
+  function kind(r){
+    const s=atom(r.text);
+    if(!reliable(r)||!s||unsafe.test(s)||label.test(s)||/접수처리$|아래 표|의 요건을 모두|국민고용자의|\d+[.)]\s*\d+|할 수 있는 사증$|신청서 접수|의무자$|개정 시행규칙|시간제취업 허가 특례/.test(s)
+      ||/^(?:[<《【]|\d+\)\s*$)|(?:아래와 같음|다음과 같음|[:：]|\(이하 생략\))$/.test(s)
+      ||/요건을 모두 충족|[,，]$|또는$|개정\(|개선$|한하여$|허가권자는|절차간소화협정 관련|신청한 경우$|허가대상 및|등록사항 변경신고|변경신고 대상|취업허용 국가|참조$|별표.*호\)$/.test(s))return null;
+    if(/(?:준용|원칙적으로|있는 경우에 한해|허가를 받아야|의 경우에만|제출하지 못하는 경우|서류.*징구|적용범위)/.test(s)&&!/^([①-⑳]|공통서류)/u.test(s))return 'condition';
+    if(/(?:받은|하는|하려는|받고자 하는|체류중인|해당하는|한) (?:외국인|비전문취업자|사람|자)$/.test(s))return 'condition';
+    if(/^[①-⑳]/u.test(r.text)&&docs.test(s)&&!process.test(s))return 'document';
+    if(/^(?:※|\*)/.test(r.text)||/^(?:단[, ]|다만|\(예외\))|가감|제출.*면제|적용 면제|대체 가능|제출.*생략|해당자만|에 한함|사범처리/.test(s))return 'exception';
+    if(process.test(s)&&!/^([①-⑳]|필수서류)/u.test(s)&&s.length>10)return 'step';
+    if((docs.test(s)||/청구서|진단서|재학증명|허가증|확인자료|성적표|보험가입|현황표|성적증명|인신매매 피해 식별지표/.test(s)||s==='수수료')&&!/^(?:제출 서류|첨부서류|신청서류|구비서류|서류) |서류.*참조|면제 대상|^수수료[, ]|신청기간/.test(s))return 'document';
+    if(s.length>=8 && exception.test(s))return 'exception';
+    if(s.length>=8 && condition.test(s))return 'condition';
+    return null;
+  }
+  function parts(group,rows){
+    const out=new Set();
+    for(const [a,b] of group.ranges){
+      if(!(a>=0&&a<b&&b<=rows.length))throw Error('reader scope');
+      for(let i=a;i<b;i++)out.add(rows[i]);
+    }
+    return [...out];
+  }
+  // Every sentence carries the complete source rows, kept separate even if
+  // they share a physical page. Never accept a printed URL or a page in input.
+  function writer(p,result,pages){
+    const records=new Map();
+    function cite(text,support){
+      const ids=new Set();
+      for(const row of support){
+        if(!reliable(row)||result.lines[row.i]!==row.text)throw Error('unbound clause');
+        for(const {page,anchors} of row.proofs){
+          const data=pages[page-1];
+          if(!data||data.page!==page||!anchors.every(a=>compact(data.text).includes(a)))throw Error('page');
+          const s=source(data,p,result.heading,anchors);
+          if(!s.ranges.length)throw Error('anchor');
+          const id=s.id+'@'+p.code+'.'+p.task+'.'+row.i;
+          records.set(id,{...s,id,quote:row.text,line:row.i});
+          ids.add(id);
+        }
+      }
+      if(!ids.size)throw Error('no evidence');
+      return claim(text,[...ids]);
+    }
+    return {cite,sources:()=>[...records.values()]};
+  }
+  function explain(p,section,rows,names,w){
+    const {cite}=w;
+    const first=rows[0];
+    const prefix=p.code+' '+tasks[p.task];
+    const conditions=[],actions=[],exceptions=[];
+    const result={conditions,actions,exceptions};
+    const main=(text,support)=>{result.conclusion=cite(text,support);};
+    const add=(list,text,support)=>list.push(cite(text,support));
+    const find=rx=>rows.find(r=>reliable(r)&&rx.test(compact(r.text)));
+    if(!reliable(first)&&!rows.some(reliable))return null;
+    const single=compact(first.text);
+    if(/^해당사항없음$/.test(single)&&reliable(first)){
+      main(prefix+'에 대해 매뉴얼은 ‘해당사항 없음’으로 분류합니다. 이 절차의 신청 서류는 안내돼 있지 않습니다.',[first]);
+      const other=find(/등록사항변경신고/);
+      if(other)add(exceptions,'소속기관이 바뀌었다면 외국인등록사항 변경신고 대상인지 확인하세요.',[other]);
+      return result;
+    }
+    if(p.task==='cert'&&/사증발급인정서발급(제외대상|대상아님)/.test(single)&&reliable(first)){
+      main(p.code+' 자격은 사증발급인정서 발급 대상에서 제외됩니다. 인정서 신청용 서류를 준비하기 전에 입국 절차를 따로 확인하세요.',[first]);
+      return result;
+    }
+    if(p.task==='reentry'){
+      const rule=find(/출국.*[12]년이내.*면제/)||find(/등록을필한사람으로서출국.*1년이내/);
+      const limit=find(/체류기간.*(?:적게|미만|만료일).*면제/);
+      const bar=find(/입국규제/);
+      const multiple=find(/1년초과.*2년|1년을초과.*2년/);
+      if(rule&&compact(rule.text).includes('2년이내')&&!multiple){
+        main('출국한 날부터 2년 이내에 돌아오면 재입국허가가 면제됩니다.',[rule]);
+        const later=find(/2년을초과.*재외공관/);
+        if(later)add(actions,'2년을 넘길 예정이면 기간이 끝나기 전에 재외공관에서 재입국허가 연장을 신청하세요. 허가 범위는 3개월 이내입니다.',[later]);
+        return result;
+      }
+      if(rule&&limit){
+        const registered=/등록/.test(rule.text)?'외국인등록을 마쳤고 ':'';
+        main(registered+'출국한 날부터 1년 이내에 돌아오면 원칙적으로 재입국허가가 면제됩니다.',[rule]);
+        add(conditions,'남은 체류기간이 1년보다 짧다면 그 기간 안에 돌아와야 합니다.',[limit]);
+      }else if(multiple){
+        const permit=find(/복수재입국허가/);
+        if(permit)main('남은 체류기간 안에서 출국 후 1년을 넘겨 2년 이내에 돌아올 때는 복수 재입국허가 요건을 확인하세요.',[permit,multiple]);
+        for(const r of rows.filter(r=>reliable(r)&&/제한|신청서|만료일/.test(r.text)&&r!==bar&&!unsafe.test(r.text))){
+          add(docs.test(r.text)?actions:exceptions,itemText(r.text),[r]);
+        }
+      }
+      if(result.conclusion){
+        if(bar)add(exceptions,statement(atom(bar.text)),[bar]);
+        const exempt=find(/재입국허가면제국가/);
+        if(exempt)add(exceptions,'국적에 따른 면제 대상인지도 확인하세요.',[exempt]);
+        return result;
+      }
+    }
+    if(p.task==='extra'&&/체류자격외활동억제/.test(single)&&reliable(first)){
+      main('이 자격에서는 원래 체류목적 밖의 활동을 원칙적으로 억제합니다. 활동을 시작하기 전에 허가 가능 여부를 확인하세요.',[first]);
+      for(const r of rows.slice(1))if(reliable(r)&&exception.test(r.text))add(exceptions,itemText(r.text),[r]);
+      return result;
+    }
+    if(single==='체류자격변경불가원칙'&&reliable(first)){
+      main(p.code+' 자격으로 바꾸는 것은 원칙적으로 허용되지 않습니다.',[first]);return result;
+    }
+    if(single==='체류자격구분에따른취업활동의제한을받지않음'&&reliable(first)){
+      main(p.code+' 자격 자체로 인한 취업활동 제한은 없습니다. 개별 직업에 필요한 자격까지 면제된다는 뜻은 아닙니다.',[first]);return result;
+    }
+    // Simple procedural rules can be verbalised only when every predicate
+    // is present in the same bounded passage.
+    const left=find(/원칙적으로체류기간연장이나체류자격변경허가를하지아니하므로/);
+    if(left){
+      main('사증면제협정이나 관광통과로 입국했다면 원칙적으로 체류기간 연장과 자격 변경이 허용되지 않습니다.',[left]);
+      add(actions,'정해진 기간보다 오래 머무르려면 입국 전에 사증을 받아야 합니다.',[left]);
+      return result;
+    }
+    const transfer=find(/근로계약종료후1월이내.*사업장변경을신청.*신청한날로부터3개월이내.*변경허가/);
+    const notify=find(/신고.*사유.*발생.*15일이내.*관할/);
+    const edu=find(/체류목적을침해하지않.*정규교육기관.*체류기간.*허가절차불요/);
+    const optional=find(/외국인등록면제대상이나본인이원할경우/);
+    if(p.task==='consul'&&single.includes('상기이외의경우에는모두사증발급인정서')&&rows.length===1){
+      main('이 초청 유형 이외에는 사증발급인정서를 먼저 받아 사증을 신청해야 합니다.',[first]);
+      return result;
+    }
+    const used=new Set();
+    function push(list,text,lines){
+      lines.forEach(r=>used.add(r));
+      if(!result.conclusion)main(text,lines);
+      else add(list,text,lines);
+    }
+    const rule=(rx,text,list=conditions)=>{
+      const r=find(rx);
+      if(!r||used.has(r))return;
+      if(list===exceptions){
+        used.add(r);
+        add(list,text,[r]);
+      }else push(list,text,[r]);
+    };
+    rule(/일반체류자격.*장기체류.*귀국전에단기간방송출연.*모델활동.*변경허가/,'일반 자격으로 장기 체류하다가 기존 활동을 그만두고 귀국 전 잠시 방송 출연이나 모델 활동을 하려면 예술흥행 자격 변경허가를 확인하세요.');
+    rule(/동반f3자격사증발급및체류관리지침에따름/,'유학생 본인의 활동 허가 기준을 배우자에게 적용할 수 없습니다. 배우자의 동반(F-3) 자격과 하려는 활동을 기준으로 허가가 필요한지 확인하세요.');
+    rule(/자녀양육지원.*결혼이민자의부모등가족f15준용/,'귀화자의 외국 국적 부모 등은 결혼이민자의 가족(F-1-5)에 관한 기준을 따릅니다. 양육 지원인지 인도적 사정인지 구분해 증빙을 확인하세요.');
+    if(transfer){
+      push(actions,'근로계약이 끝나면 1개월 이내에 고용센터에 사업장 변경을 신청하세요. 신청한 날부터 3개월 이내에 관할 출입국기관에서 변경허가를 받아야 합니다.',[transfer]);
+      rule(/업무상재해.*임신.*사유해소일/,'업무상 재해·질병·임신·출산 등으로 신청하거나 허가를 받을 수 없었다면 그 사유가 해소된 날부터 계산합니다.',exceptions);
+    }else if(optional){
+      push(conditions,'외국인등록 면제 대상입니다. 본인이 원하면 외국인등록증을 발급받을 수 있습니다.',[optional]);
+    }else if(edu){
+      push(conditions,'원래 체류목적에 지장이 없고 허가받은 체류기간 안에 정규 교육기관에서 공부하는 경우라면 별도 허가 절차가 필요하지 않습니다.',[edu]);
+    }else if(notify&&p.task==='work'){
+      push(actions,'신고 대상이라면 신고 사유가 발생한 날부터 15일 이내에 관할 출입국기관에 신고하세요.',[notify]);
+    }
+    if(p.task==='work'){
+      rule(/외국인등록전합의변경시.*제출서류.*마약검사확인서/,'외국인등록 전 합의로 변경한다면 기본 서류에 마약검사 확인서를 추가하세요.',exceptions);
+      rule(/근무처.*변경.*추가.*대상아님/,'일반 근무처 변경·추가 신고 대상은 아닙니다.');
+      rule(/등록사항변경신고/,'소속기관 등이 바뀐다면 외국인등록사항 변경신고가 필요한지 따로 확인하세요.',exceptions);
+      rule(/허가대상.*기계공학기술자/,'사전 허가 대상 직종이라면 근무처를 변경하거나 추가하기 전에 허가를 받아야 합니다.');
+      rule(/근무처추가는허용되지않음/,'근무처 추가는 허용되지 않습니다. 근무처를 바꾸는 경우에만 변경 사유를 확인하세요.');
+      rule(/본인귀책사유.*해고.*중도퇴직.*이적동의.*제외/,'본인 책임으로 해고되거나 중도 퇴직해 원 고용주의 이적 동의를 받지 못했다면 이 신고 절차를 적용할 수 없습니다.',exceptions);
+    }
+    rule(/초청하고자하는사업장의장이사업장주소지를관할/,'초청하는 사업장의 장이 사업장 주소지를 관할하는 출입국기관에 신청합니다.');
+    rule(/건설업의경우공사현장소재지관할/,'건설업이면 공사현장 소재지를 관할하는 기관에 접수하세요.',exceptions);
+    rule(/사증신청은송출기관에의한단체신청만가능/,'송출기관을 통한 단체 신청만 가능합니다. 개인 신청은 할 수 없습니다.');
+    rule(/유치기관으로등록한초청자가온라인.*신청을통해서만/,'등록된 외국인환자 유치기관이 대한민국 비자포털에서 온라인으로 신청해야 합니다.');
+    rule(/공관장재량으로발급할수있는사증이외.*사증발급인정서/,'공관장 재량으로 발급하는 경우 이외에는 사증발급인정서를 받아야 합니다.');
+    rule(/등록후국내에서합법적으로체류중인장기체류자에대해서는자격변경허용/,'외국인등록을 마치고 국내에서 합법적으로 장기 체류 중이라면 원칙적으로 자격 변경이 가능합니다. 단, 현재 자격에 따른 제한이 있습니다.');
+    rule(/단기체류자bc계열자격.*원칙적으로자격변경제한/,'B·C 계열로 단기 체류 중이라면 원칙적으로 자격 변경이 제한됩니다. 예외는 국적과 현재 자격, 개강일에 따라 따로 확인해야 합니다.');
+    rule(/재임기간범위내체류기간연장/,'재임기간 안에서 체류기간을 연장할 수 있습니다.');
+    rule(/입국한날로부터1년범위내에서연장/,'입국일부터 1년 범위에서 연장하는 것이 기본입니다.');
+    rule(/입국후90일이내에주소지관할.*외국인등록/,'입국 후 90일 안에 주소지 관할 출입국기관에서 외국인등록을 신청하세요.');
+    rule(/반드시출입국.*발급한사증발급인정서를제출/,'출입국기관에서 발급받은 사증발급인정서를 제출해야 합니다. 공관에서 그 내용에 따라 사증을 발급합니다.');
+    rule(/^(?!.*(?:이외|제외|예외|경우)).*사증발급인정서에의해(?:서만)?사증발급$/,'이 경우에는 사증발급인정서를 먼저 받아 사증을 신청하는 절차입니다.');
+    rule(/주한외국공관원가족.*상호주의.*외교부장관.*추천.*한하여/,'국내 취업은 상호주의가 적용됩니다. 외교부장관의 추천을 받아야 체류자격 외 활동 허가를 받을 수 있습니다.');
+    rule(/국내에소재한국제기구사무국.*관할.*발급도가능/,'국내에 있는 국제기구 사무국 등의 직원과 관계인은 관할 출입국기관에서 사증발급인정서를 받는 방법도 있습니다.');
+    rule(/출국한날로부터1년이내재입국하려는경우면제/,'출국한 날부터 1년 이내에 돌아오면 재입국허가가 면제됩니다.');
+    rule(/근무처추가또는변경없이취업활동가능/,'별도의 근무처 변경·추가 절차 없이 취업할 수 있습니다. 직종에 따른 제한은 따로 확인하세요.');
+    rule(/공관.*가감할수있음/,'공관 심사 과정에서 제출서류가 달라질 수 있습니다.',exceptions);
+    rule(/초청.*첨부서류.*가감할수있음/,'초청 목적이나 신청 자격을 심사하면서 제출서류가 달라질 수 있습니다.',exceptions);
+    rule(/근무처장의동의서.*계약기간만료.*제출을면제.*임금체불.*대체가능/,'계약 만료일이나 합의한 날까지 일했다면 원 근무처 동의서는 면제됩니다. 휴·폐업이나 임금체불 등의 사유가 있으면 입증서류 또는 사유서로 대신할 수 있습니다.',exceptions);
+    rule(/연도별1인가구주거급여기준액.*체류개월수.*은행잔고증명서/,'체재비는 해당 연도의 1인 가구 주거급여 기준액에 체류 개월 수를 곱한 금액 이상이 예치된 은행 잔고증명서 등으로 입증할 수 있습니다.',exceptions);
+    rule(/기타점수제평가.*필요.*서류/,'점수 평가에 필요한 자료를 추가로 요구할 수 있습니다.',exceptions);
+    rule(/체류기간만료일60일40일전.*관할지방자치단체/,'관할 지방자치단체에 신청하세요. 이 구간은 체류기간 만료 60~40일 전입니다.',actions);
+    rule(/체류기간만료일40일이내.*추천서.*관할출입국.*방문신청/,'관할 지방자치단체에 신청해 연장 추천서를 받은 후 관할 출입국기관에 방문해 신청하세요.',actions);
+    rule(/접수.*제출서류.*가감/,'접수나 심사 과정에서 제출서류가 달라질 수 있습니다.',exceptions);
+    rule(/기술연수.*사증발급인정서에따라사증발급/,'출입국기관이 발급한 사증발급인정서에 따라 기술연수 사증을 발급합니다.');
+    rule(/외국인환자에대한의료관광c33단수사증/,'이 절은 의료관광 단수사증(C-3-3) 절차입니다. G-1 자격 전체에 적용할 수 없습니다.');
+    rule(/등록을하고체류하고있는자로.*근무처.*필요한자격요건/,'외국인등록을 마치고 새 근무처에서 일할 자격요건을 갖춰야 합니다.');
+    rule(/국내합법체류자중국민의배우자.*변경하려는사람/,'국내에 합법적으로 체류 중인지 먼저 확인하세요. 단기사증 등은 변경 제한과 예외가 따로 있습니다.');
+    rule(/자국또는거주중인국가.*소재한한국공관/,'자국 또는 장기 거주 중인 국가의 한국 공관에 신청하세요.',actions);
+    rule(/국내에서출국하지않고새로운근로계약체결이가능함을입증/,'국내에서 출국하지 않고 새 근로계약을 체결할 수 있음을 입증하는 자료를 준비하세요.',actions);
+    // Resolve numbered lists scoped to a filing office, including shared
+    // documents. Require all the referenced rows in the current leaf.
+    for(const row of rows){
+      const match=row.text.match(/([가-힣·‧]+(?:\s*관서)?) 방문 시\s*:\s*([①-⑳])\s*[~∼]\s*([①-⑳])/u);
+      if(!match||!reliable(row))continue;
+      const items=[];
+      for(let n=match[2].charCodeAt(0);n<=match[3].charCodeAt(0);n++){
+        const selected=rows.filter(r=>r.text.startsWith(String.fromCharCode(n))&&reliable(r));
+        if(!selected.length)throw Error('missing document');
+        items.push(selected.at(-1));
+      }
+      const contents=items.map(r=>itemText(r.text.split('※')[0])).join(', ');
+      push(actions,match[1]+' 방문 시 준비할 서류는 '+contents+'입니다.',[...items,row]);
+      for(const entry of items){
+        const note=entry.text.split('※')[1];
+        if(note&&!note.includes('방문 시')&&!exceptions.some(x=>x.text===statement(atom(note))))
+          add(exceptions,statement(atom(note)),[entry]);
+      }
+    }
+    const classified=rows.map(r=>({r,type:kind(r)})).filter(x=>x.type&&!used.has(x.r));
+    const by=type=>classified.filter(x=>x.type===type).map(x=>x.r);
+    const documents=by('document'),steps=by('step'),rules=by('condition'),notes=by('exception');
+    const item=(r,list)=>{
+      if(!r||used.has(r))return;
+      const s=statement(itemText(r.text));
+      if(!s)return;
+      const title=list===exceptions?'예외·주의':list===actions?'진행 방법':'적용 조건';
+      push(list,/[.?!]$/.test(s)?s:title+' · '+s,[r]);
+    };
+    // Give documents and instructions priority over noun-only headings.
+    const actionable=classified.find(({r,type})=>type!=='document'&&!/^[※*]/.test(r.text)&&
+      /해야|신청|관할|허용|불가|부여|면제|이내|허가를|신고를|제한|기간.*연장|허가 가능|이상.*체류|사증을 발급/.test(r.text)&&
+      !/대상자$|점수제|신청서류|사항|허가대상|허용대상|의 제한|서류 참조|허가\(신고\)/.test(r.text));
+    if(!result.conclusion&&!p.docs&&actionable&&(!documents.length||actionable.r.i<documents[0].i))
+      item(actionable.r,actionable.type==='step'?actions:conditions);
+    const packets=[];
+    for(const r of documents){
+      const prev=packets.at(-1);
+      if(prev&&prev.at(-1).i+1===r.i&&!/^추가서류/.test(r.text)&&prev.reduce((n,l)=>n+l.text.length,0)+r.text.length<=128)prev.push(r);
+      else packets.push([r]);
+    }
+    for(const packet of packets){
+      const list=packet.map(r=>itemText(r.text)).join(', ').replace(/^공통서류\(([^)]+)\)/,'$1')
+        .replace(/^추가서류,?\s*/,'').replace(/^신청서류\s*[:：]\s*/,'');
+      if(list.length<2||list==='수수료')continue;
+      if(/근로계약.*사유|아래 표|등록을 한|신청한 경우$|신청대상|(?:받은|하는|한) (?:자|사람|외국인)$/.test(list)){
+        for(const r of packet)item(r,conditions);
+        continue;
+      }
+      const extra=/^추가서류/.test(packet[0].text);
+      const simple=list.length<180&&/(?:여권|신청서|명서|확인서|서류|자료|등록증|증명원|공문|신고서|증명|수수료|원본|사본|계약서|명부|신분증|계획서|추천서|위임장|이력서|초청장|1매|영수증|등)$/.test(list)&&!/※|[※*❍]|경우|해당자|대상|제외|면제|발급한|징구|신청시|이내|받은 자|원칙|허용|[:：]|대체|제한|제출|\/|한함|활동|목적|신청인|한정|사항|협정|이하|이상|만료|또는 대체/.test(list);
+      const field=extra?'추가 서류':'준비 항목';
+      const last=list.charCodeAt(list.length-1)-44032;
+      const particle=last<0||last>11171?'':last%28?'을':'를';
+      const sentence=simple&&particle?list+particle+(extra?' 추가로':'')+' 준비하세요.':field+' · '+list;
+      push(actions,sentence,packet);
+    }
+    for(const r of [...rules,...steps,...notes]){
+      if(used.has(r))continue;
+      const s=itemText(r.text);
+      if(/체류자격 변경허가$|연장허가$|근무처 변경 추가 허가$|변경신고$/.test(s)&&classified.length>1)continue;
+      if(s===itemText(names.at(-1)||'')||/점수제 (?:적용 대상자|면제 특례자)$|^체류자격외활동허가 면제|^.{0,14}의 제한$|^(?:필수|선택)항목|^\d+[.)]/.test(s))continue;
+      const list=steps.includes(r)?actions:notes.includes(r)?exceptions:conditions;
+      if(!result.conclusion&&s.length<12&&classified.length>1)continue;
+      if(list===conditions&&conditions.length>=2||list===actions&&steps.filter(t=>used.has(t)).length>=3||list===exceptions&&exceptions.length>=4)continue;
+      item(r,list);
+    }
+    if(!result.conclusion){
+      const only=rows.find(r=>reliable(r)&&!unsafe.test(r.text)&&atom(r.text).length>=5&&!label.test(atom(r.text)));
+      if(only)item(only,conditions);
+    }
+    if(!result.conclusion&&exceptions.length)result.conclusion=exceptions.shift();
+    if(!result.conclusion)return null;
+    result.partial=used.size<rows.length||section.length!==rows.length;
+    return result;
+  }
+  function consult(p,chapter,result,pages,data=plan(p,chapter,result,pages)){
+    if(!data)return null;
+    const {rows,tree,code}=data;
+    const path=[...(p.path||[])];
+    const subtype=p.subtype||(p.code!==code?p.code:null);
+    if(subtype&&!path.length){
+      if(!tree.items)return null;
+      const idx=code==='D-10'&&p.task==='reg'&&/^D-10-(1|2|T)$/.test(subtype)?1:select(options(tree),subtype);
+      if(idx<0)return null;
+      path.push(idx);
+    }
+    if(p.points&&locate(tree,path).group.field==='points')path.push(p.points==='exempt'?1:0);
+    const {group,names}=locate(tree,path);
+    const w=writer(p,result,pages);
+    if(group.items){
+      const followUp={question:prompts[group.field],options:options(group)};
+      const examples=group.field==='permission'?rows.slice(1,3).filter(reliable):[];
+      const conditions=examples.map(r=>w.cite(atom(r.text),[r]));
+      return validate(create('clarify','summary',{followUp,conditions,sources:w.sources(),field:group.field,path}));
+    }
+    const scoped=parts(group,rows);
+    if(p.focus&&!scoped.some(r=>compact(r.text).includes(p.focus)))return null;
+    const claims=explain(p,rows,scoped,names,w);
+    if(!claims)return null;
+    claims.scope=names.length?names.join(' › '):code+' '+tasks[p.task];
+    claims.partial=claims.partial??scoped.length<rows.length;
+    const response=validate(create('answer','summary',{...claims,sources:w.sources(),path}));
+    const text=[response.conclusion,...response.conditions,...response.actions,...response.exceptions].map(c=>c.text).join(' ');
+    if(p.focus&&!compact(text).includes(p.focus)||p.needs?.some(field=>!({photo:/사진.*[0-9]\s*[장매]/,proxy:/대리인.*위임장/,finance:/재정.*입증/,online:/온라인.*신청/}[field]?.test(text)))||p.location&&!/관할|신청기관|신청장소|공관에 신청/.test(text))return null;
+    return response;
+  }
+  window.ArtemisCounsel={consult,plan,select,locate};
+})();

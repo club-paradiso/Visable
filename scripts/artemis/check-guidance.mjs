@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {fixed,probes,run} from './read-guidance.mjs';
 import {regression,followUps} from './guidance-rubric.mjs';
 
@@ -128,19 +128,31 @@ if(process.argv.includes('--matrix')){
     ['F-6 사증발급인정서',regression[29]],
   ]);
   const counts={answer:0,excerpt:0,clarify:0,hold:0};
-  let quoted=0,linked=0;
-  await run(process.argv[2],grid,(question,[response])=>{
-    const {status,paragraphs,showsExcerpt}=response;
-    if(status==='answer'||audited.has(question)){
-      assert.ok(audited.has(question),question);
-      check(response,audited.get(question));
+  const records=[];
+  let linked=0;
+  await run(process.argv[2],grid,(question,turns)=>{
+    const first=turns[0],last=turns.at(-1);
+    counts[first.status]++;
+    if(audited.has(question))check(first,audited.get(question));
+    for(const turn of turns){
+      assert.ok(!turn.overflow,question+' overflow');
+      if(turn.status==='clarify')assert.ok(turn.choice,question);
     }
-    counts[status]++;
-    if(status==='excerpt'){
-      if(showsExcerpt)quoted++;
-      if(paragraphs.some(p=>p.links.length))linked++;
-    }
-  });
-  console.log({counts,quoted,linked});
-  assert.deepEqual(counts,{answer:7,excerpt:242,clarify:2,hold:29});
+    if(last.status==='answer'){
+      const side=/공관|사증발급인정서/.test(question)?'v':'s';
+      assert.equal(last.mode,'summary');
+      assert.ok(last.paragraphs.length);
+      for(const part of last.paragraphs){
+        assert.ok(part.links.length&&part.links.every(k=>k[0]===side&&original[k]),question);
+        assert.doesNotMatch(part.text,/해당 절을 찾았|매뉴얼의 해당 쪽|허가가 보장/);
+      }
+      linked++;
+    }else assert.equal(last.status,'hold',question);
+    records.push({question,turns});
+    if(records.length%40===0)console.log('browser',records.length,counts,linked);
+  },true);
+  console.log({counts,linked});
+  if(process.env.ARTEMIS_REPORT)writeFileSync(process.env.ARTEMIS_REPORT,JSON.stringify(records),{flag:'wx'});
+  assert.deepEqual(counts,{answer:141,excerpt:0,clarify:110,hold:29});
+  assert.equal(linked,251);
 }

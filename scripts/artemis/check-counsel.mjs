@@ -1,0 +1,116 @@
+// In-process development checks. No questions, expected answers or evaluation
+// data are part of the web bundle. Follow every option, not just the first.
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+globalThis.window=globalThis;
+for(const name of ['catalog','manual','response','session','search','alignment','structure','counsel','verify'])
+  await import('../../assets/js/artemis-'+name+'.js');
+const {ArtemisCatalog:cat,ArtemisManual:m,ArtemisSession:state,ArtemisSearch:search,ArtemisVerify:verify}=window;
+const file=path=>new URL('../../'+path,import.meta.url);
+const read=path=>JSON.parse(readFileSync(file(path)));
+const pages={s:read(cat.editions.s.corpus),v:read(cat.editions.v.corpus)};
+const bank=read(cat.answers);
+const transcripts=new Map();
+const metrics={roots:0,direct:0,clarified:0,leaves:0,questions:0,claims:0,sources:0};
+const inputs=['체류기간 연장','체류자격 변경','외국인등록','재입국','근무처 변경','체류자격외 활동','공관 사증발급','사증발급인정서'];
+let negative;
+for(const code of cat.codes){
+  for(const task of inputs){
+    const p=state.resolve(code+' '+task);
+    assert.equal(p.code,code);
+    if(state.missing(p))continue;
+    const side=m.sideOf(p),rows=pages[side],path='data/manual-reader/chapters/'+side+'/'+code+'.json';
+    if(!cat.checks[path])continue;
+    const chapter=read(path), result=search.search(p,chapter,rows);
+    const first=verify.manual(p,result,bank,rows,chapter);
+    if(!first||!Array.isArray(first.path))continue;
+    metrics.roots++;
+    metrics[first.status==='clarify'?'clarified':'direct']++;
+    const stack=[[p,first]];
+    while(stack.length){
+      const [intent,response]=stack.pop();
+      const r=response||verify.manual(intent,result,bank,rows,chapter);
+      const key=[code,p.task,...intent.path||[]].join('/');
+      assert.equal(r?.mode,'summary',key);
+      assert.deepEqual(r.path,intent.path||[]);
+      assert.ok(r.path.length<5,key);
+      assert.ok(!r.sources.some(s=>/~~|<삭제>/.test(s.quote)),key);
+      metrics.sources+=r.sources.length;
+      if(r.status==='clarify'){
+        metrics.questions++;
+        assert.equal(r.conclusion,null);
+        assert.equal(r.followUp.question.match(/\?/g)?.length,1);
+        const options=r.followUp.options;
+        assert.ok(options.length>=2&&options.every(o=>o.label.trim()),key);
+        const current={...intent,path:r.path,options};
+        assert.equal(state.resolve('모르겠어요',current).error,'uncertain');
+        options.forEach((o,i)=>stack.push([state.choose(current,i)]));
+        continue;
+      }
+      assert.equal(r.status,'answer',key);
+      assert.ok(r.scope&&!r.followUp&&r.sources.length,key);
+      const parts=[r.conclusion,...r.conditions,...r.actions,...r.exceptions];
+      for(const part of parts){
+        assert.ok(part.evidenceIds.length,key);
+        assert.doesNotMatch(part.text,/해당 절을 찾았|허가가 보장|~~|,\s*~\s*,|,\s*,|<삭제>/,key);
+        metrics.claims++;
+      }
+      assert.ok(!transcripts.has(key));
+      transcripts.set(key,{text:parts.map(c=>m.compact(c.text)).join('|'),pages:r.sources.map(s=>s.page)});
+      metrics.leaves++;
+      if(key==='E-7/work/1')negative=mutate=>{
+        const edited=structuredClone(r);
+        mutate(edited);
+        assert.throws(()=>verify.procedure(intent,result,edited,rows,chapter));
+      };
+    }
+  }
+}
+console.log(metrics);
+assert.deepEqual([metrics.roots,metrics.direct,metrics.clarified,metrics.leaves],[242,134,108,598]);
+for(const mutation of [
+  r=>r.sources[0].documentId=cat.editions.v.id,
+  r=>r.sources[0].edition='old',
+  r=>r.sources[0].page++,
+  r=>r.sources[0].quote='무관한 원문',
+  r=>r.conclusion.evidenceIds=[r.sources.at(-1).id],
+  r=>r.conclusion.text='사업주가 반드시 30,000원을 내세요.',
+  r=>r.conclusion.text=r.conclusion.text.replace('15일','15개월'),
+  r=>r.conditions[0].text='고용주가 신고해야 합니다.',
+  r=>r.path=[0],
+  r=>r.exceptions=[]
+])negative(mutation);
+// Independent positive and negative predicates against actual PDF text.
+const pdf=execFileSync('pdftotext',['-layout',fileURLToPath(file(cat.editions.s.file)),'-'],
+  {encoding:'utf8',maxBuffer:16*1024**2}).split('\f').map(m.compact);
+let facts=0;
+function expect(key,need,avoid,anchors){
+  const entry=transcripts.get(key);
+  for(const phrase of need)assert.ok(entry.text.includes(m.compact(phrase)),key+' missing '+phrase);
+  for(const phrase of avoid)assert.ok(!entry.text.includes(m.compact(phrase)),key+' leaked '+phrase);
+  for(const [page,term] of anchors){
+    assert.ok(entry.pages.includes(page),key+' page '+page);
+    assert.ok(pdf[page-1].includes(m.compact(term)),key+' PDF '+term);
+  }
+  facts++;
+}
+expect('D-10/extend/0/0',['구직활동계획서','체재비 입증서류','은행잔고증명서'],['인턴사원'],[[157,'구직활동계획서'],[158,'은행잔고증명서']]);
+expect('D-10/extend/0/1/0',['구직활동계획서','체류지 입증서류'],['체재비 입증서류'],[[158,'국내 대학 졸업']]);
+expect('D-10/extend/1',['기술창업활동계획서','K-Startup','면제'],['인턴사원'],[[159,'기술창업활동계획서']]);
+expect('D-10/extend/2',['인턴사원','급여지급 내역서'],['기술창업활동계획서'],[[159,'인턴사원']]);
+expect('E-7/work/0',['사전 허가','이적동의서'],['15일 이내'],[[222,'기계공학기술자'],[223,'이적동의서']]);
+expect('E-7/work/1',['15일 이내','관할','동의서','면제','임금체불'],['사전 허가 대상 직종이라면'],[[222,'신고'],[223,'임금체불']]);
+expect('E-8/extend/1',['추천서','지방자치단체 방문','출입국·외국인관서 방문'],['일괄 신청'],[[326,'추천서']]);
+expect('E-8/work/0',['중도 해지'],['마약검사'],[[325,'중도 해지']]);
+expect('E-8/work/1',['마약검사 확인서'],[],[[326,'마약검사']]);
+expect('E-9/extend/0',['고용허가서 사본'],['구직등록필증'],[[330,'고용허가서']]);
+expect('E-9/extend/1',['구직등록필증'],[],[[331,'구직등록필증']]);
+expect('E-9/work/0',['1개월','고용센터','3개월','사유가 해소된 날'],[],[[328,'고용센터']]);
+expect('E-1/reentry/0',['1년','남은 체류기간','입국규제'],['2년 이내'],[[174,'입국규제']]);
+expect('F-5/reentry',['출국한 날부터 2년','재외공관'],['1년 이내'],[[481,'재외공관']]);
+expect('F-3/extend',['배우자 또는 부모의 외국인등록증'],[],[[431,'배우자 또는 부모']]);
+expect('F-6/reg/0',['혼인관계증명서','90일'],[],[[505,'혼인관계증명서']]);
+expect('F-6/reg/1',['기본증명서','자녀'],['한국인 배우자의 혼인관계증명서'],[[506,'기본증명서']]);
+console.log({facts,mutations:10});

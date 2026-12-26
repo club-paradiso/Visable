@@ -17,7 +17,7 @@
     if (offline) {
       const encoded = offline[path];
       if (!encoded) throw Error('missing chapter');
-      const gz = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      const gz = Uint8Array.fromBase64 ? Uint8Array.fromBase64(encoded) : Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
       bytes = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     } else {
       const abort = new AbortController();
@@ -58,10 +58,10 @@
     if(!result)return null;
     checking();
     const bank=await read(catalog.answers);
-    const response=verify.manual(p,result,bank,pages);
+    const response=verify.manual(p,result,bank,pages,chapter);
     if(!response)return null;
-    const answer=response.status==='answer'?bank[window.ArtemisManual.keyFor(p,bank)]:null;
-    return {...result,response,answer,refs:response.sources.map(s=>s.page)};
+    const answer=response.status==='answer'&&!response.path?bank[window.ArtemisManual.keyFor(p,bank)]:null;
+    return {...result,response,answer,refs:[...new Set(response.sources.map(s=>s.page))]};
   }
   window.ArtemisData={read,corpus,section,localUrl};
 })();

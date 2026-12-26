@@ -165,6 +165,7 @@
   }
   function hold(n, why, lookup) {
     const reasons = {
+      uncertain:tr('조건을 확인할 수 없어 다른 대상의 요건을 적용하지 않았어요. 세부 자격이나 해당하는 특례를 1345에 확인해 주세요.','Check your category or exception with 1345 before using another checklist.','Hãy hỏi 1345 về diện hoặc ngoại lệ áp dụng trước khi dùng danh mục khác.'),
       empty:tr('일치하는 원문이 없어요.','No matching page.','Không tìm thấy trang phù hợp.'),
       disconnected:tr('연결이 끊겼어요. 다시 연결한 뒤 시도해 주세요.','Connection lost. Reconnect and try again.','Mất kết nối. Vui lòng thử lại.'),
       keywords:tr('두 글자 이상, 여덟 단어 이내의 핵심어로 다시 찾아보세요. 일치하지 않는 내용은 추측하지 않아요.','Try two or more characters and up to eight keywords.','Hãy thử từ hai ký tự đến tám từ khóa.'),
@@ -269,7 +270,6 @@
     const n = start(label || tr('새 문의','New query','Câu hỏi mới'));
     if (error) return hold(n,error,parts.lookup);
     if (!code || !task) return clarify(n,parts);
-    if (parts.location && !manual.locationSupported(code,task))return hold(n,'numbers');
     if (distinguish(n,parts,window.ArtemisSession.missing(parts)))return;
     lock(true);
     progress(n,'searching',lang);
@@ -279,18 +279,42 @@
       if(parts.fee&&result)return showExtensionFee(n,result);
       if(!result) return hold(n,'unsupported',code==='common'?null:code);
       const {title,heading,lines,edition,url,answer,refs,hit,preview} = result;
+      const response=result.response;
+      const scoped=Array.isArray(response.path);
+      if(response.status==='clarify'){
+        pending={...parts,path:response.path,options:response.followUp.options};
+        const current=pending;
+        const label=tr('한 가지 더 확인할게요','One detail needed · Korean source','Cần làm rõ · nguồn tiếng Hàn');
+        const pass=key=>guide(window.ArtemisSession.choose(current,Number(key)));
+        present(n,label,response,{choose:pass,reader:link(tr('관련 절','Section','Mục'),url)});
+        n.querySelector('.choices').append(btn(tr('해당 없음 · 잘 모르겠어요','Other / unsure','Khác / chưa rõ'),()=>guide({error:'uncertain'})));
+        return;
+      }
       const linked=answer || refs.length;
       const origin=answer?tr('매뉴얼 요약 · 한국어','Manual summary · Korean','Tóm tắt · tiếng Hàn'):manualLabel();
       const message=answer?answer.text:hit<0?tr('서류 목록을 특정하지 못했어요. 관련 절 전체를 열어 확인하세요.','No specific checklist found. Read the full section.','Chưa xác định được danh sách. Hãy đọc toàn mục.'):tr('해당 절을 찾았어요. 아래는 검색한 한국어 원문 일부입니다.','Relevant section found. Korean excerpt below.','Đã tìm thấy mục liên quan. Trích dẫn tiếng Hàn bên dưới.');
-      const response=result.response;
-      if(!answer)response.conclusion=claim(message, response.sources.map(r=>r.id));
-      present(n,origin,response,{reader:link(tr('관련 절','Section','Mục'),url)});
+      if(!answer&&!scoped)response.conclusion=claim(message, response.sources.map(r=>r.id));
+      const adviceLabel=tr('조건별 안내 · 한국어 원문 기준','Procedure guide · Korean source','Hướng dẫn · nguồn tiếng Hàn');
+      present(n,scoped?adviceLabel:origin,response,{reader:link(tr('관련 절','Section','Mục'),url)});
       const s = node('section',null,'source');
       s.append(node('strong',answer?answer.title:title+' · '+heading),node('small',edition.title+' · '+edition.date));
       const details=node('details'),full=node('div',lines.join('\n'),'verbatim');
       full.tabIndex = 0;
       details.append(node('summary',tr('관련 절 전체 텍스트','Full section text','Đọc toàn mục')),full);
-      if(!answer && hit>=0){
+      if(scoped){
+        if(response.partial)s.append(node('p',tr('선택한 조건에서 확인한 주요 항목입니다. 전체 목록과 다른 예외는 아래 원문에서 확인하세요.','Selected requirements only. Check the Korean text for other conditions.','Chỉ gồm các mục đã xác định. Xem nguyên văn tiếng Hàn để biết điều kiện khác.'),'sub'));
+        const quotes=node('details');
+        quotes.append(node('summary',tr('안내에 사용한 원문','Evidence in Korean','Căn cứ tiếng Hàn')));
+        const seen=new Set();
+        for(const source of response.sources){
+          if(seen.has(source.line))continue;
+          seen.add(source.line);
+          const quote=node('blockquote',source.quote);
+          for(const ref of response.sources.filter(r=>r.line===source.line))quote.append(pdfLink(edition,ref.page));
+          quotes.append(quote);
+        }
+        s.append(quotes);
+      }else if(!answer && hit>=0){
         s.append(node('blockquote',(hit>0?'…\n':'')+preview.join('\n')+(hit+preview.length<lines.length?'\n…':'')));
       }else if(answer){
         s.append(node('blockquote',answer.refs.map(r=>r.page+'쪽 · '+r.anchors.join(' / ')).join('\n'),'anchors'));
@@ -302,9 +326,9 @@
       for(const page of refs)links.append(pdfLink(edition,page));
       s.append(node('p',note,'sub'),links,details);
       n.append(s);
-      if(code!=='common')recent={code,task,stage:parts.stage,side:parts.side};
+      if(code!=='common')recent={code,task,stage:parts.stage,side:parts.side,path:response.path};
       const row=again(n);
-      row.prepend(btn(tr('조건 수정','Edit conditions','Sửa điều kiện'),()=>guide({task,docs})));
+      row.prepend(btn(tr('조건 수정','Edit conditions','Sửa điều kiện'),()=>guide(scoped?{code:result.parent,task,docs}:{task,docs})));
       if(recent)row.prepend(btn(tr('다른 업무','Another procedure','Thủ tục khác'),()=>guide({code})));
       if(code==='D-2' && ['extend','consul'].includes(task)){
         const toVisa=task==='extend';

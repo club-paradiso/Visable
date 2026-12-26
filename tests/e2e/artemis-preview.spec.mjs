@@ -305,3 +305,46 @@ test('Reset discards late work and invalid fictional model output is never mount
   expect(consoleMessages.join('')).not.toContain('poison');
   expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
 });
+
+test('Artemis asks for one field at a time and excludes other job-search branches',async({page})=>{
+  await page.goto('/artemis.html');
+  const choose=async label=>{
+    await page.locator('article').last().getByRole('button',{name:label}).click();
+    await expect(page.locator('#conversation')).toHaveAttribute('aria-busy','false');
+    return page.locator('article').last();
+  };
+  let result=await ask(page,'D10 연장하려는데 뭐 내요?');
+  await expect(result).toHaveAttribute('data-status','clarify');
+  await expect(result).toContainText('세부 자격');
+  result=await ask(page,'D-10-1');
+  await expect(result).toContainText('점수제를 적용받나요');
+  result=await choose('점수제 적용');
+  await expect(result.locator(':scope > p')).toContainText([/구직활동계획서/,/은행 잔고증명서/]);
+  await expect(result.locator('a.citation[href$="#page=157"]').first()).toBeVisible();
+  await expect(result.locator('a.citation[href$="#page=158"]').first()).toBeVisible();
+  await choose('조건 수정');
+  await choose('일반 구직');
+  await choose('점수제 면제 특례');
+  result=await choose('국내 대학 졸업');
+  await expect(result.locator(':scope > p').first()).toContainText('구직활동 계획서');
+  expect((await result.locator(':scope > p').allTextContents()).join(' ')).not.toContain('체재비 입증');
+  await expect(result.locator('.scope')).toContainText('면제');
+  await page.locator('#reset').click();
+  await expect(await ask(page,'D10 연장')).toContainText('세부 자격');
+  await expect(await choose('잘 모르겠어요')).toHaveAttribute('data-status','hold');
+});
+
+test('Workplace reporting does not inherit the prior permission procedure',async({page})=>{
+  await page.goto('/artemis.html');
+  const first=await ask(page,'E-7 근무처 변경');
+  await expect(first).toContainText('사전 허가 대상');
+  await first.getByRole('button',{name:/그 외 직종/}).click();
+  const reply=page.locator('article').last();
+  await expect(reply.locator(':scope > p').first()).toContainText('15일 이내');
+  await expect(reply.locator(':scope > p')).toContainText([/임금체불/]);
+  await expect(reply.locator('a.citation[href$="#page=223"]').first()).toBeVisible();
+  await reply.getByText('안내에 사용한 원문',{exact:true}).click();
+  await expect(reply.locator('blockquote').first()).toBeVisible();
+  await expect(await ask(page,'F5 재입국')).toHaveAttribute('data-status','answer');
+  await expect(reply.locator(':scope > p').first()).toContainText('2년 이내');
+});

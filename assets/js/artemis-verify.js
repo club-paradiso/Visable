@@ -17,10 +17,47 @@
     if(matches.length!==1||Number(matches[0][1])*10000!==f.amount)throw Error('fee mismatch');
     return [search.source(row,p,common.title,[matches[0][0]]),law];
   }
-  function manual(p,result,bank,pages){
+  // Only for the deterministic reader. Bind each claim to the selected leaf,
+  // its full reader row and physical pages, then replay the allowed rewrite
+  // from that leaf. A plausible sentence with a real but swapped ID must fail.
+  function procedure(p,result,response,pages,chapter,plan){
+    validate(response);
+    const coach=window.ArtemisCounsel;
+    const data=plan||coach.plan(p,chapter,result,pages);
+    const {group}=coach.locate(data.tree,response.path);
+    const ranges=group.items?(group.field==='permission'?[[1,3]]:[]):group.ranges;
+    if(response.mode!=='summary'||response.status!==(group.items?'clarify':'answer'))throw Error('procedure');
+    for(const s of response.sources){
+      const row=data.rows[s.line];
+      if(!row||!ranges.some(([a,b])=>a<=s.line&&s.line<b)||row.text!==s.quote||/~~|<삭제>/.test(s.quote)||s.quote!==result.lines[s.line])
+        throw Error('wrong clause');
+      const proof=row.proofs.find(x=>x.page===s.page);
+      if(!proof||!proof.anchors.length||!proof.anchors.every(a=>m.compact(pages[s.page-1].text).includes(a)))
+        throw Error('wrong page');
+      const original=search.source(pages[s.page-1],p,result.heading,proof.anchors);
+      if(s.id!==original.id+'@'+p.code+'.'+p.task+'.'+s.line||s.sha256!==original.sha256||
+        s.url!==original.url||s.documentId!==original.documentId||s.review!=='search_only')throw Error('identity');
+    }
+    for(const part of [response.conclusion,...response.conditions,...response.actions,...response.exceptions].filter(Boolean)){
+      if(!part.evidenceIds.length||/\d[\d,]*\s*만?원|허가가 보장|지시를 무시|ignore previous/i.test(part.text))
+        throw Error('unsupported claim');
+    }
+    const expected=coach.consult(p,chapter,result,pages,data);
+    if(JSON.stringify(response)!==JSON.stringify(expected))throw Error('changed guidance');
+    return response;
+  }
+  function manual(p,result,bank,pages,chapter){
     if(!result)return null;
     const item=m.answer(p,bank,pages);
+    if(p.location&&item&&!m.locationSupported(p.code,p.task))return null;
     if(!item){
+      if(chapter&&!p.rawSection&&window.ArtemisCounsel){
+        const coach=window.ArtemisCounsel;
+        const data=coach.plan(p,chapter,result,pages);
+        const advice=coach.consult(p,chapter,result,pages,data);
+        if(advice)return procedure(p,result,advice,pages,chapter,data);
+        if(p.path||p.focus||p.needs)return null;
+      }
       if(p.code!==result.parent || p.code==='common' || p.location || p.focus&&result.hit<0)return null;
       // An excerpt is only a pointer. Never promote table numbers to claims.
       const exact=new Set(m.locate(result.preview,pages));
@@ -43,5 +80,5 @@
     });
     return validate(response);
   }
-  window.ArtemisVerify={manual,fee};
+  window.ArtemisVerify={manual,fee,procedure};
 })();

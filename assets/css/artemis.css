@@ -113,3 +113,7 @@ nav{flex-wrap:wrap}
 .reply .meta a{margin-left:auto}
 #states article{margin:14px 0}
 #states pre{white-space:pre-wrap;word-break:break-all}#states summary{cursor:pointer;padding-block:10px}
+.reply .scope{display:block;margin-top:12px;color:var(--deep);font-size:15px;overflow-wrap:anywhere}
+.reply .more-actions summary{cursor:pointer;padding:12px 0;min-height:44px;color:var(--deep);font-weight:700}
+.reply .choices button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start}
+.reply .source blockquote .pdf-link{margin-inline-start:6px}

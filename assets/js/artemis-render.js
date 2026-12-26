@@ -17,11 +17,18 @@
     target.dataset.status=r.status;
     const meta=element('div',label||r.mode,'meta');
     target.replaceChildren(meta);
+    if(r.scope)target.append(element('strong',r.scope,'scope'));
     if(reader)meta.append(reader);
+    const long=Array.isArray(r.path)&&r.actions.length>5;
+    const extra=long?element('details','','more-actions'):null;
+    if(long)extra.append(element('summary',({ko:'나머지 준비 항목과 절차',en:'More details in Korean',vi:'Chi tiết bằng tiếng Hàn'})[lang]));
     for(const part of [r.conclusion,...r.conditions,...r.actions,...r.exceptions].filter(Boolean)){
       const paragraph=element('p',part.text);
+      const seen=new Set();
       for(const id of part.evidenceIds){
         const s=r.sources.find(source=>source.id===id);
+        if(s.url&&seen.has(s.url))continue;
+        if(s.url)seen.add(s.url);
         if(!s.url){
           if(showNotes){
             const a=element('a',id,'citation');
@@ -41,7 +48,10 @@
         a.setAttribute('aria-label',s.locator+' · '+a.textContent+' ↗');
         paragraph.append(' ',a);
       }
-      target.append(paragraph);
+      if(long&&r.actions.indexOf(part)>=4){
+        if(!extra.parentNode)target.append(extra);
+        extra.append(paragraph);
+      }else target.append(paragraph);
     }
     if(r.followUp){
       target.append(element('p',r.followUp.question));

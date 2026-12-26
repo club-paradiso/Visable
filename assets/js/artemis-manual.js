@@ -28,7 +28,8 @@
     const mentions=codeAliases.filter(([,rx])=>rx.test(value)).map(([c])=>c);
     if(ids.length>1 || (!ids.length && mentions.length>1))return {error:'multiple'};
     let code=ids[0] || mentions[0];
-    if (code && !codes.includes(code) && code!=='F-4' && !allowedSub.has(code)) return {error:'unsupported'};
+    const boundedSubtype=/^(?:D-10-(?:[1-3]|T)|D-8-[1-4]|F-5-\d{1,2}|F-2-(?:2|3|4|7|99))$/.test(code);
+    if (code && !boundedSubtype && !codes.includes(code) && code!=='F-4' && !allowedSub.has(code)) return {error:'unsupported'};
     if (code && mentions.some(m=>m.split('-').slice(0,2).join('-')!==code.split('-').slice(0,2).join('-')))return {error:'multiple'};
     if(code==='F-6' && /국민의?\s*배우자|한국인\s*배우자/.test(value))code='F-6-1';
     if(code==='D-4' && mentions.includes('D-4-1'))code='D-4-1';
@@ -49,7 +50,7 @@
     else if (/전자\s*(비자|사증)|e-visa|electronic visa|thị thực điện tử/.test(value))keys.push('evisa');
     else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
     if (/외국인\s*등록(?!증)|(?:^| )등록(?:$| |은|이|을|하|할)|거소\s*신고|registration|đăng ký người nước ngoài/.test(value)) keys.push('reg');
-    if (/근무처|직장\s*변경|workplace|nơi làm việc/.test(value)) keys.push('work');
+    if (/근무처|직장\s*(?:변경|옮)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
     if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
     else if (/자격\s*외|other activities|hoạt động ngoài/.test(value)) keys.push('extra');
     if (keys.length > 1) return {error:'multiple'};
@@ -66,7 +67,7 @@
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
     if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
     const task=keys[0];
-    if(location && !locationSupported(code,task)) return {error:'numbers'};
+    if(location && !locationSupported(code,task)&&!['consul','cert','reg','change','extend','work'].includes(task)) return {error:'numbers'};
     if(!code && !task && !docs && !visa && !/체류|stay|lưu trú/.test(value))return {error:'unsupported'};
     if (/이혼|별거|사별|사망|혼인\s*단절|실종|가정폭력|거부|불허/.test(value))return {error:'risk'};
     const first=/최초|처음|첫\s*연장|first extension|lần đầu/.test(value);
@@ -81,7 +82,8 @@
     ].filter(([,re])=>re.test(value)) : [];
     if(topic.length>1)return {error:'multiple'};
     const focus = ['아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
-    return {code,task,docs:docs&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+    const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
+    return {code,task,rawSection,docs:docs&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){

@@ -119,6 +119,14 @@ def build():
                 raise ValueError(code)
         if re.fullmatch("[A-H]-[0-9]{1,2}", code):
             codes.append(code)
+    # Structural boundaries use row numbers in this particular reader.
+    # A re-export of the same PDF may also move those rows.
+    layout = hashlib.sha256()
+    for path, digest in sorted(checks.items()):
+        if path.startswith("data/manual-reader/chapters/"):
+            layout.update((path + digest).encode())
+    if layout.hexdigest() != "9dad9dca28bce39e476c30bc555e6d5433aed7bf9f0967c3c54ebff260a5535e":
+        raise ValueError("Recheck Artemis procedural outlines before refreshing a changed reader")
     stay, = [d for d in catalog["sources"] if d["domain"] == "stay"]
     fee = extension_fee(stay, read(COMMON))
     index = dict(codes=codes, editions=editions, extensionFee=fee, answers=ANSWERS, checks=checks,

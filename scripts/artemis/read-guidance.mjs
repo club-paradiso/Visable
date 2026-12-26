@@ -36,7 +36,7 @@ export const probes=[
   'D-10 연장 서류',
   'E-7 변경 허가 관련 절',
 ];
-export async function run(file,questions,each){
+export async function run(file,questions,each,follow=false){
   const browser=await chromium.launch();
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},offline:true});
@@ -50,9 +50,15 @@ export async function run(file,questions,each){
     for(const question of questions){
       await page.locator('#reset').click();
       const turns=[];
-      for(const input of [question].flat()){
-        await page.locator('#question').fill(input);
-        await page.locator('#send').click();
+      const inputs=[question].flat();
+      for(const input of inputs){
+        if(input===null){
+          assert.ok(turns.length<5, 'Dialogue loop');
+          await page.locator('article').last().locator('.choices button').first().click();
+        }else{
+          await page.locator('#question').fill(input);
+          await page.locator('#send').click();
+        }
         const article=page.locator('article').last();
         await article.locator(':scope > p').first().waitFor({state:'visible',timeout:15000});
         const observation=await article.evaluate(async el=>{
@@ -79,10 +85,14 @@ export async function run(file,questions,each){
             paragraphs.push({text:copy.textContent.trim(),links});
           }
           const quote=el.querySelector(':scope > .source > blockquote:not(.anchors)');
+          const options=[...el.querySelectorAll('.choices button')].map(b=>b.textContent);
           return {status:el.dataset.status,mode:el.dataset.mode,paragraphs,
+            scope:el.querySelector('.scope')?.textContent,overflow:document.documentElement.scrollWidth>innerWidth,
+            choice:el.dataset.status==='clarify'?options[0]:undefined,
             showsExcerpt:Boolean(quote?.getClientRects().length && quote.innerText.trim())};
         });
         turns.push(observation);
+        if(follow&&observation.status==='clarify')inputs.push(null);
       }
       await each(question,turns);
     }

@@ -14,6 +14,7 @@ Waymaker 첫 화면에서 **Artemis 시연**을 선택한다. 주소는 `artemis
 
 - Visable이 승인한 외국인체류 안내매뉴얼 2026-12-04판 804쪽과 사증발급 안내매뉴얼 2026-11-06판 513쪽에서 추출한 텍스트를 사용한다. 쪽수는 PDF를 기준으로 센다. 그림 속 글자와 일부 표는 검색이 불완전하며, 여러 열이 섞일 수 있어 PDF로 대조한다.
 - **매뉴얼 요약**은 35가지 질문 유형에 대해 작성한 한국어 안내다. 자격, 업무 및 필요한 세부 조건을 구분한다. 원문 쪽수와 확인 문구를 빌드할 때와 표시하기 전에 검사한다. 글자 일치 검사는 요약의 법적 타당성이나 모든 예외를 보증하지 않는다.
+- **조건별 안내**는 매뉴얼 절에서 해당하는 조건을 고른 다음 준비할 항목과 절차, 예외를 문장별 근거와 함께 보여 준다. 선택지에 없거나 불확실하면 ‘해당 없음 · 잘 모르겠어요’를 누른다. 일부만 확인한 경우 전체 서류로 사용하지 않는다.
 - **원문 찾기**는 대응하는 절의 텍스트를 제공한다. 발췌문이 판본 내 한 쪽으로 좁혀질 때만 해당 쪽을 함께 표시한다. **원문 검색**은 모든 검색어가 들어간 쪽을 찾으며, 그 페이지의 기준이 개별 사안에 적용된다는 뜻은 아니다. 세부자격을 지원하지 않으면 상위 자격 답변을 대신 제시하지 않는다.
 - 화면에서 직전 자격과 업무를 이어서 물을 수 있다. 조건을 확인하는 중에는 선택한 상태만 유지한다. 초기화, 화면 전환, 언어 변경 시 이전 답변 맥락을 버린다.
 
@@ -64,7 +65,7 @@ npx playwright test tests/e2e/artemis-preview.spec.mjs -c playwright.webkit.conf
 
 ### 교체할 화면과 유지할 경계
 
-`artemis.html`, `assets/css/artemis.css`, `assets/js/artemis-render.js`와 `assets/js/artemis.js`의 화면 구성과 문구를 바꿀 수 있다. `artemis-session.js`는 식별한 조건만 이어 가고 `artemis-data.js`는 판본을 검사한다. `artemis-manual.js`와 `artemis-search.js`는 장과 절을 고르고 PDF 쪽을 찾는다. 표의 행은 절 텍스트 안에 유지하며 평탄화된 열에서 금액이나 요건을 추론하지 않는다. `artemis-verify.js`는 해시가 고정된 요약과 문장별 원문 연결만 다룬다. `data/artemis/claim-links.json`은 여러 쪽을 인용하는 기존 요약의 문장 순서별 refs 배열 색인이다. 검색에는 쓰지 않는다.
+`artemis.html`, `assets/css/artemis.css`, `assets/js/artemis-render.js`와 `assets/js/artemis.js`의 화면 구성과 문구를 바꿀 수 있다. `artemis-session.js`는 식별한 조건만 이어 가고 `artemis-data.js`는 판본을 검사한다. `artemis-manual.js`와 `artemis-search.js`는 장과 절을 고르고 PDF 쪽을 찾는다. 표의 행은 절 텍스트 안에 유지하며 평탄화된 열에서 금액이나 요건을 추론하지 않는다. `artemis-verify.js`는 해시가 고정된 요약과 조건별 안내의 적용 범위, 문장별 원문 연결을 검사한다. `data/artemis/claim-links.json`은 여러 쪽을 인용하는 기존 요약의 문장 순서별 refs 배열 색인이다. 검색에는 쓰지 않는다.
 
 `ArtemisRender.render(element, response, options)`와 `artemis-response.js`의 `artemis.v1`을 공통으로 쓴다. 예시는 `#states`에서 응답 JSON을 펼쳐 확인한다. 원래 T4 노트북과 실행 기록은 기존 답변과 인용 ID를 `legacy`로 읽는다. 검색·생성·검증 중 표시는 응답에 앞서 `progress`에만 전달한다.
 
@@ -112,3 +113,25 @@ display(HTML(html([result], fictional=False)))
 ### 화면의 안내 내용 다시 검사하기
 
 기존 쪽 링크 검사에 더해 [안내 내용 점검 기록](VERIFICATION.ko.md#후속-점검--실제-안내-내용)에서 설명하는 브라우저 검사를 실행한다. 오프라인 HTML을 만든 뒤 `node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix`를 실행한다. 원본 PDF 대조에 Poppler의 `pdftotext`가 필요하다. 실제로 보이는 답변, 조건, 문장별 인용을 검사하고 원문 안내와 보류를 따로 집계한다. 시험 질문과 채점 기준은 웹이나 모델에 넣지 않는다.
+
+### 조건별 상담을 확인하는 방법
+
+제출서류를 먼저 정해 두지 않는다. 기본 질문에서 **D10 연장하려는데 뭐 내요?**를 입력해 일반 구직 → 점수제 적용을 차례로 고른다. 체재비 입증과 구직활동계획서를 확인하고 **조건 수정**에서 점수제 면제 특례 → 국내 대학 졸업 한국어능력 우수자를 선택해 비교한다. 특례에 다른 분기의 체재비 서류를 섞지 않는다. **E-7 근무처 변경**에서는 직종에 따라 사전 허가와 사후 신고가 갈린다. **E-8 연장**에서는 남은 기간에 따라 접수 순서가 달라진다.
+
+- `artemis-data.js`가 매 턴 카탈로그, 장, 원문과 PDF를 검사한다. `artemis-alignment.js`는 실제 판본의 장 범위에서 HWP 절의 행 순서를 따라 PDF 문구를 찾는다. 같은 문구가 여러 번 나오는 경우 앞뒤 행과 페이지 순서를 함께 사용한다. 양쪽 페이지에 걸친 행은 두 쪽을 인용할 수 있다. 짧은 동일 문구만으로 의미의 일치까지 판정할 수는 없다.
+- `artemis-structure.js`는 문서 자체의 표제, 병렬 목록, 각주 및 공통 항목의 범위를 기록한다. 범위는 해당 절의 0부터 시작하는 행 번호로 끝 번호를 포함하지 않는다. 판본이 같아도 추출 행이 달라지면 `catalog.py`가 갱신을 거부한다. 새 판본에서는 장 경계와 하위 절 범위를 다시 대조한 뒤 해당 해시와 시험 기준을 검토한다. 이전 버전으로 복구할 때는 문서, 카탈로그와 위 두 모듈을 같은 커밋으로 되돌린다.
+- `artemis-session.js`가 선택한 값만 넘긴다. `artemis-counsel.js`는 조건을 하나씩 묻고 선택한 범위 안에서 문서 목록을 묶고 절차와 예외를 구분한다. `artemis-verify.js`가 원문 행, 선택 범위, 쪽과 문구, 인용 ID 및 재구성 결과를 대조한다. 검증할 수 없는 임의의 모델 문장은 이 경로에서 받지 않는다. 승인 범위와 원문 검색은 종전대로 유지한다.
+- 화면은 `artemis.v1`의 `summary`를 받는다. 선택 필드 `path: number[]`는 해당 절에서 순서대로 고른 가지 번호다. `field: string`은 다음 질문의 항목이고 `followUp.options[].value`는 해당 선택지 번호의 문자열이다. `scope: string`은 적용 범위, `partial: boolean`은 일부 안내 표시다. `sources[].line`과 `quote`는 절 안의 원문 행 번호와 전문이다. URL과 인용 ID는 앱에서 생성한다. 기존 요약과 노트북은 이 추가 필드가 없어도 된다. 화면에서 조건을 추출하거나 선택 번호를 다른 절에 재사용하지 않는다.
+
+저장소 루트에서 실행한다. 기존 36건과 개발 시험은 별도 집계한다. 마지막 명령은 실제 브라우저에서 첫 선택지를 따라간다. 각 질문에서 전체 선택지를 방문하는 검사는 `check-counsel.mjs`가 담당한다.
+
+```sh
+work=$(mktemp -d)
+python3 scripts/artemis/catalog.py --check
+node scripts/artemis/check-manual.mjs
+node scripts/artemis/check-pipeline.mjs
+node scripts/artemis/check-counsel.mjs
+python3 scripts/artemis/offline.py "$work/Artemis.html"
+node scripts/artemis/check-offline.mjs "$work/Artemis.html"
+ARTEMIS_REPORT="$work/matrix.json" node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix
+```
