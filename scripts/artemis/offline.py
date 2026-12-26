@@ -17,6 +17,8 @@ def pack():
         archive[path] = base64.b64encode(gzip.compress((ROOT / path).read_bytes(), mtime=0)).decode()
     html = (ROOT / "artemis.html").read_text(encoding="utf-8")
     css = (ROOT / "assets/css/artemis.css").read_text(encoding="utf-8")
+    scene = base64.b64encode((ROOT / "assets/brand/artemis-seoul.svg").read_bytes()).decode()
+    html = html.replace("assets/brand/artemis-seoul.svg", "data:image/svg+xml;base64," + scene)
     logo = base64.b64encode((ROOT / "assets/brand/visable-wordmark.svg").read_bytes()).decode()
     html = html.replace("assets/brand/visable-wordmark.svg", "data:image/svg+xml;base64," + logo)
     html = html.replace('<link rel="stylesheet" href="assets/css/artemis.css">', f"<style>{css}</style>")

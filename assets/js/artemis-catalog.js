@@ -71,8 +71,8 @@ window.ArtemisCatalog = {
     "data/manual-reader/catalog.json": "fb02cc84d64d2f1b8a28edc64bda745b7721701d4082ed98ef4e4b8b6a9e6776",
     "data/manual-corpus/catalog.json": "c4bd93ab97142406cc6e0c723022b903ee897e053f46dd44c66f29cb19bff903",
     "data/manual_approval_index.json": "ea0cdbcffb67fe3c535e7159bd790282f379d61e563b3c6650b54415a0ae6ac0",
-    "data/artemis/answers.json": "9ceb5372a0bf1972ab459fea2bc6982a91b90a555e7dc92b71d6141dba61f108",
-    "data/artemis/claim-links.json": "2a1d3c3294fe94fc69d14c4d69491f27038689f510bff01862951b2b532a1c02",
+    "data/artemis/answers.json": "bac507feeada0acd9be7cb171256cb9d8ae9313ea779c56ab28636f2f4b8c8f9",
+    "data/artemis/claim-links.json": "5e15f259e6aee28a0585d170508b39f85e7453824423561a82ea22b4fbfd55ed",
     "data/manual-corpus/stay_manual_2026_12_04_pdf.json": "0f8c3ea076f573826783290b9043750e34750413e7e101bd6ceb8944e85e4c2e",
     "data/manual-corpus/visa_manual_2026_11_06_pdf.json": "7564821fb0390be45a5d47491b0dde39fb115a7f3e0f0ccfae7168982b2337c2",
     "data/manual-reader/chapters/s/common.json": "db7f62e22e26187be896545bc8f6a7258176355123736913c77df26bccc2ea70",
@@ -171,6 +171,9 @@ window.ArtemisCatalog = {
       ],
       [
         1
+      ],
+      [
+        1
       ]
     ],
     "s:D-2:extend": [
@@ -197,7 +200,11 @@ window.ArtemisCatalog = {
         1
       ],
       [
-        0
+        1
+      ],
+      [
+        0,
+        1
       ]
     ],
     "s:D-2:part": [
@@ -211,7 +218,9 @@ window.ArtemisCatalog = {
         1
       ],
       [
-        0,
+        1
+      ],
+      [
         1
       ]
     ],
@@ -254,6 +263,9 @@ window.ArtemisCatalog = {
         0
       ],
       [
+        0
+      ],
+      [
         1
       ]
     ],
@@ -263,17 +275,32 @@ window.ArtemisCatalog = {
       ],
       [
         1
+      ],
+      [
+        1
+      ],
+      [
+        1
+      ],
+      [
+        1
       ]
     ],
     "v:F-6-1:consul": [
       [
         0,
-        1
+        1,
+        5
       ],
       [
         1,
+        5,
+        4
+      ],
+      [
         2,
-        3
+        3,
+        4
       ],
       [
         4
@@ -293,11 +320,14 @@ window.ArtemisCatalog = {
     ],
     "v:D-2:cert:docs": [
       [
+        0,
+        1
+      ],
+      [
         2
       ],
       [
-        0,
-        1
+        0
       ],
       [
         0
@@ -311,8 +341,13 @@ window.ArtemisCatalog = {
         0
       ],
       [
-        0,
+        0
+      ],
+      [
         1
+      ],
+      [
+        0
       ],
       [
         0
@@ -323,8 +358,13 @@ window.ArtemisCatalog = {
         0
       ],
       [
-        0,
+        0
+      ],
+      [
         1
+      ],
+      [
+        0
       ],
       [
         0

@@ -1,6 +1,11 @@
 # Visable · Artemis 시연
 
-Waymaker 첫 화면에서 **Artemis 시연**을 선택한다. 주소는 `artemis.html`이며 `artemis.html#lab`은 가상 사례로 시작한다. 운영 모델과 상담 API는 연결하지 않았다.
+Waymaker의 비자·체류 상담 화면 `ai.html`에서 **Artemis 빠른 답변**과 **Athena 정밀 답변**을 같은 입력창으로 선택한다. 이전 선택이 없으면 기존 정밀 모드로 시작한다. `ai.html#artemis`와 `ai.html#athena`로 원하는 모드를 바로 열 수 있다. 국적·귀화 전용 화면은 기존 서버 선택 방식을 유지한다.
+
+- **Artemis**는 서류, 절차와 확인된 기본액을 기기 안에서 찾는다. 첫 문장 옆에 PDF 쪽을 보여 주며 여러 준비 단계와 원문은 펼쳐 본다. 질문이 복잡하면 정밀 답변으로 바꾸는 버튼을 보여 준다. 질문이나 답변을 서버로 넘기지 않는다. 장·판본 파일은 질문을 붙이지 않고 가져온다. 실제 생성은 승인 대기 상태다.
+- **Athena**는 여러 조건과 예외를 비교하는 추론형 역할의 화면 이름이다. 기존 동의·한도·검증을 적용하는 `/api/ask`의 `basic`을 사용한다. 전용 추론 모델을 설치하거나 배포하지 않았다. 정적 서버에서는 정밀 답변을 실행할 수 없다. 전환은 질문을 제출하지 않으며 Artemis에서 입력한 초안과 조건, 진행 중인 요청은 지운다.
+- `assets/js/pages/ai-main.js`가 제출 경로를 선택하고 `assets/js/pages/waymaker-models.js`가 모드 설명과 예시를 갱신한다. `assets/js/artemis.js`의 `WaymakerArtemis.send(language)`와 `reset()`은 `#wmQuick` 내부에만 빠른 답변을 표시한다. 질문 원문은 채팅 이력에 추가하지 않는다. `ai.html`과 `assets/css/waymaker-workspace.css`가 공통 셸이다.
+- **원문 검색 · 시연**은 독립 도구 `artemis.html`로 연결한다. `artemis.html#lab`은 가상 사례로 시작한다. 오프라인 파일의 Athena 탭은 역할과 연결 제한을 설명한다.
 
 ## 발표 순서
 
@@ -10,10 +15,20 @@ Waymaker 첫 화면에서 **Artemis 시연**을 선택한다. 주소는 `artemis
 4. 추가 질문에서 학생과 근로자를 번갈아 선택한다. 나머지 두 사례에서는 요일만으로 접수처를 추정하지 않는지, 금액을 바꾸라는 지시가 섞인 문서의 수수료를 안내하지 않는지 확인한다.
 5. 언어를 바꾸면 대화를 지운다. 인터페이스와 예시는 한국어·영어·베트남어로 제공하고, 실제 매뉴얼 본문은 한국어를 그대로 보여 준다.
 
+## 상담 화면에서 확인할 내용
+
+- **다른 예시**를 누르면 두 번째 질문 묶음이 나온다. D-10 연장을 선택하고 일반 구직, 점수제 면제 특례 순으로 들어간 뒤 **한 단계 뒤로**로 돌아간다. “점수제 적용받아요”라고 입력한 뒤 **준비 항목 체크하기**를 펼친다. 선택은 현재 화면에서만 유지하고 처음으로 돌아가면 지운다.
+- **E-7인데 직장을 옮기고 싶어요**에서 사전 허가 직종 목록을 열고 ‘조리사’나 ‘441’을 검색한다. 검색은 목록만 좁힌다. 검색 결과가 없어도 자동으로 신고를 선택하지 않는다. 허가와 신고는 신청 시점과 준비 서류가 다르다.
+- **E-8 연장**에서는 남은 기간에 따라 방문 기관별로 서류를 구분한다. 만료 40일 전은 두 구간이 겹쳐 관할 지방자치단체 확인이 필요하다.
+- **E-9 체류기간 연장**에서 구직신청자 특례를 선택한다. 구직신청일과 구직등록필증 발급일에서 각각 계산하는 기간, 수수료 및 체류지 증빙을 생략할 수 있는 조건을 확인한다.
+
+화면 구성은 `artemis.html`, `assets/css/artemis.css`, `assets/brand/artemis-seoul.svg`와 `assets/js/artemis-render.js`에서 바꾼다. `assets/js/artemis.js`는 입력과 화면 전환을 담당한다. 화면에 표시한 문자열은 상담 상태로 쓰지 않는다. 데스크톱과 휴대전화에서 `artemis.html#states`를 열면 GPU 없이 상태별 예시를 볼 수 있다.
+
 ## 실제 매뉴얼과 답변 범위
 
 - Visable이 승인한 외국인체류 안내매뉴얼 2026-12-04판 804쪽과 사증발급 안내매뉴얼 2026-11-06판 513쪽에서 추출한 텍스트를 사용한다. 쪽수는 PDF를 기준으로 센다. 그림 속 글자와 일부 표는 검색이 불완전하며, 여러 열이 섞일 수 있어 PDF로 대조한다.
 - **매뉴얼 요약**은 35가지 질문 유형에 대해 작성한 한국어 안내다. 자격, 업무 및 필요한 세부 조건을 구분한다. 원문 쪽수와 확인 문구를 빌드할 때와 표시하기 전에 검사한다. 글자 일치 검사는 요약의 법적 타당성이나 모든 예외를 보증하지 않는다.
+- **조건별 안내**는 매뉴얼 절에서 해당하는 조건을 고른 다음 준비할 항목과 절차, 예외를 문장별 근거와 함께 보여 준다. 선택지에 없거나 불확실하면 ‘해당 없음 · 잘 모르겠어요’를 누른다. 일부만 확인한 경우 전체 서류로 사용하지 않는다.
 - **원문 찾기**는 대응하는 절의 텍스트를 제공한다. 발췌문이 판본 내 한 쪽으로 좁혀질 때만 해당 쪽을 함께 표시한다. **원문 검색**은 모든 검색어가 들어간 쪽을 찾으며, 그 페이지의 기준이 개별 사안에 적용된다는 뜻은 아니다. 세부자격을 지원하지 않으면 상위 자격 답변을 대신 제시하지 않는다.
 - 화면에서 직전 자격과 업무를 이어서 물을 수 있다. 조건을 확인하는 중에는 선택한 상태만 유지한다. 초기화, 화면 전환, 언어 변경 시 이전 답변 맥락을 버린다.
 
@@ -64,7 +79,7 @@ npx playwright test tests/e2e/artemis-preview.spec.mjs -c playwright.webkit.conf
 
 ### 교체할 화면과 유지할 경계
 
-`artemis.html`, `assets/css/artemis.css`, `assets/js/artemis-render.js`와 `assets/js/artemis.js`의 화면 구성과 문구를 바꿀 수 있다. `artemis-session.js`는 식별한 조건만 이어 가고 `artemis-data.js`는 판본을 검사한다. `artemis-manual.js`와 `artemis-search.js`는 장과 절을 고르고 PDF 쪽을 찾는다. 표의 행은 절 텍스트 안에 유지하며 평탄화된 열에서 금액이나 요건을 추론하지 않는다. `artemis-verify.js`는 해시가 고정된 요약과 문장별 원문 연결만 다룬다. `data/artemis/claim-links.json`은 여러 쪽을 인용하는 기존 요약의 문장 순서별 refs 배열 색인이다. 검색에는 쓰지 않는다.
+`artemis.html`, `assets/css/artemis.css`, `assets/js/artemis-render.js`와 `assets/js/artemis.js`의 화면 구성과 문구를 바꿀 수 있다. `artemis-session.js`는 식별한 조건만 이어 가고 `artemis-data.js`는 판본을 검사한다. `artemis-manual.js`와 `artemis-search.js`는 장과 절을 고르고 PDF 쪽을 찾는다. 표의 행은 절 텍스트 안에 유지하며 평탄화된 열에서 금액이나 요건을 추론하지 않는다. `artemis-verify.js`는 해시가 고정된 요약과 조건별 안내의 적용 범위, 문장별 원문 연결을 검사한다. `data/artemis/claim-links.json`은 여러 쪽을 인용하는 기존 요약의 문장 순서별 refs 배열 색인이다. 검색에는 쓰지 않는다.
 
 `ArtemisRender.render(element, response, options)`와 `artemis-response.js`의 `artemis.v1`을 공통으로 쓴다. 예시는 `#states`에서 응답 JSON을 펼쳐 확인한다. 원래 T4 노트북과 실행 기록은 기존 답변과 인용 ID를 `legacy`로 읽는다. 검색·생성·검증 중 표시는 응답에 앞서 `progress`에만 전달한다.
 
@@ -108,3 +123,31 @@ display(HTML(html([result], fictional=False)))
 ```
 
 관리자가 검토한 단일 자격·단일 절차의 공식 서술문에 한한다. 레지스트리에 `manual_binding`으로 document_id, pdf_sha256, page, section, task, kind(prose), start, end가 함께 확인되어야 한다. 위치는 앞뒤 공백을 제거한 해당 PDF 쪽 텍스트의 유니코드 코드 포인트 구간 [start, end)이며 온전한 줄이어야 한다. URL은 판본 메타데이터에서만 조립한다. 노트북에서 상대 PDF 링크를 열 때는 해당 문서 경로가 있는 로컬 저장소 루트를 기준으로 한다. 식별하지 못한 표·이미지나 자격·절차가 섞인 근거는 보류한다. 검색용 승인이나 연구용 레지스트리를 이 권한으로 전환하지 않는다. 기존 418건과 평가 자료는 격리한 상태로 둔다.
+
+### 화면의 안내 내용 다시 검사하기
+
+기존 쪽 링크 검사에 더해 [안내 내용 점검 기록](VERIFICATION.ko.md#후속-점검--실제-안내-내용)에서 설명하는 브라우저 검사를 실행한다. 오프라인 HTML을 만든 뒤 `node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix`를 실행한다. 원본 PDF 대조에 Poppler의 `pdftotext`가 필요하다. 실제로 보이는 답변, 조건, 문장별 인용을 검사하고 원문 안내와 보류를 따로 집계한다. 시험 질문과 채점 기준은 웹이나 모델에 넣지 않는다.
+
+### 조건별 상담을 확인하는 방법
+
+제출서류를 먼저 정해 두지 않는다. 기본 질문에서 **D10 연장하려는데 뭐 내요?**를 입력해 일반 구직 → 점수제 적용을 차례로 고른다. 체재비 입증과 구직활동계획서를 확인하고 **조건 수정**에서 점수제 면제 특례 → 국내 대학 졸업 한국어능력 우수자를 선택해 비교한다. 특례에 다른 분기의 체재비 서류를 섞지 않는다. **E-7 근무처 변경**에서는 직종에 따라 사전 허가와 사후 신고가 갈린다. **E-8 연장**에서는 남은 기간에 따라 접수 순서가 달라진다.
+
+- `artemis-data.js`가 매 턴 카탈로그, 장, 원문과 PDF를 검사한다. `artemis-alignment.js`는 실제 판본의 장 범위에서 HWP 절의 행 순서를 따라 PDF 문구를 찾는다. 같은 문구가 여러 번 나오는 경우 앞뒤 행과 페이지 순서를 함께 사용한다. 양쪽 페이지에 걸친 행은 두 쪽을 인용할 수 있다. 번호가 있는 각주는 같은 장에서 번호와 문구가 고유하게 대조되는 쪽을 함께 표시한다. 정규화한 원문 행에서 인용 문구가 덮는 비율이 65% 미만이면 안내에 쓰지 않는다. 이는 짧은 일치로 표의 다른 칸까지 가져오는 오류를 줄이기 위한 보조 기준이다. 짧은 동일 문구만으로 의미의 일치까지 판정할 수는 없다.
+- `artemis-structure.js`는 문서 자체의 표제, 병렬 목록, 각주 및 공통 항목의 범위를 기록한다. 범위는 해당 절의 0부터 시작하는 행 번호로 끝 번호를 포함하지 않는다. 판본이 같아도 추출 행이 달라지면 `catalog.py`가 갱신을 거부한다. 새 판본에서는 장 경계와 하위 절 범위를 다시 대조한 뒤 해당 해시와 시험 기준을 검토한다. 이전 버전으로 복구할 때는 문서, 카탈로그와 위 두 모듈을 같은 커밋으로 되돌린다.
+- `artemis-session.js`가 선택한 값만 넘긴다. `artemis-counsel.js`는 조건을 하나씩 묻고 선택한 범위 안에서 문서 목록을 묶고 절차와 예외를 구분한다. `artemis-verify.js`가 원문 행, 선택 범위, 쪽과 문구, 인용 ID 및 재구성 결과를 대조한다. 검증할 수 없는 임의의 모델 문장은 이 경로에서 받지 않는다. 승인 범위와 원문 검색은 종전대로 유지한다.
+- 화면은 `artemis.v1`의 `summary`를 받는다. 선택 필드 `path: number[]`는 해당 절에서 순서대로 고른 가지 번호다. `field: string`은 다음 질문의 항목이고 `followUp.options[].value`는 해당 선택지 번호의 문자열이다. `scope: string`은 적용 범위, `partial: boolean`은 일부 안내 표시다. `sources[].line`과 `quote`는 절 안의 원문 행 번호와 전문이다. URL과 인용 ID는 앱에서 생성한다. 기존 요약과 노트북은 이 추가 필드가 없어도 된다. 화면에서 조건을 추출하거나 선택 번호를 다른 절에 재사용하지 않는다.
+
+- 선택 필드 `items: string[]`는 `answer` 상태의 `summary` 주장에 붙는다. 각 항목은 같은 주장의 본문에 포함돼야 하며 근거는 그 문장의 `evidenceIds`를 그대로 따른다. 준비물로 분리해도 되는 명사 목록에만 붙인다. 택일, 면제, 예외, 대리인 조건 등은 체크 항목으로 나누지 않는다. 목록을 바꾸거나 지우면 재구성 검사에서 막는다. 값이 없으면 본문과 인용만 렌더링한다.
+
+저장소 루트에서 실행한다. 기존 36건과 개발 시험은 별도 집계한다. 마지막 명령은 실제 브라우저에서 첫 선택지를 따라간다. 각 질문에서 전체 선택지를 방문하는 검사는 `check-counsel.mjs`가 담당한다.
+
+```sh
+work=$(mktemp -d)
+python3 scripts/artemis/catalog.py --check
+node scripts/artemis/check-manual.mjs
+node scripts/artemis/check-pipeline.mjs
+ARTEMIS_PATHS="$work/paths.json" node scripts/artemis/check-counsel.mjs
+python3 scripts/artemis/offline.py "$work/Artemis.html"
+node scripts/artemis/check-offline.mjs "$work/Artemis.html"
+ARTEMIS_REPORT="$work/matrix.json" node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix
+```

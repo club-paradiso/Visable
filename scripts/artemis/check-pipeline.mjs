@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 globalThis.window=globalThis;
-for(const name of ['catalog','manual','response','session','search','verify'])await import('../../assets/js/artemis-'+name+'.js');
+for(const name of ['catalog','manual','response','session','search','alignment','structure','counsel','verify'])await import('../../assets/js/artemis-'+name+'.js');
 const {ArtemisCatalog:cat,ArtemisManual:m,ArtemisSession:state,ArtemisSearch:search,ArtemisVerify:verify}=window;
 const read=path=>JSON.parse(readFileSync(new URL('../../'+path,import.meta.url),'utf8'));
 const pages={s:read(cat.editions.s.corpus),v:read(cat.editions.v.corpus)};
@@ -19,7 +19,7 @@ function run(p){
     return {status:'answer',candidates};
   }
   const result=search.search(p,ch,rows);
-  const response=verify.manual(p,result,read(cat.answers),rows);
+  const response=verify.manual(p,result,read(cat.answers),rows,ch);
   return {status:response?.status||'hold',candidates:result?.candidates||[],response};
 }
 const dev=read('scripts/artemis/development.json');
@@ -96,6 +96,7 @@ for(const docs of [false,true]){
   assert.equal(Object.values(grid).reduce((a,b)=>a+b),280);
   console.log('35 × 8 × 3 languages',docs?'documents':'procedure',grid);
   assert.equal(grid.hold,29);
-  assert.equal(grid.clarify,docs?5:2);
-  assert.equal(grid.answer+grid.excerpt,docs?246:249);
+  assert.equal(grid.excerpt??0,0);
+  assert.equal(grid.answer,docs?131:130);
+  assert.equal(grid.clarify,docs?120:121);
 }

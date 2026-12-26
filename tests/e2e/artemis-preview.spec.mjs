@@ -148,10 +148,17 @@ test('No F-6 rate on another procedure, a personal amount or changed evidence',a
 });
 
 async function ask(page,text){
-  await page.locator('#question').fill(text);
-  await page.locator('#send').click();
+  const input=page.locator('#question');
+  await input.fill(text);
+  await expect(input).toHaveValue(text);
+  // aria-busy is already false before submission and remains false on a
+  // synchronous hold. First observe the composer accepting the new turn.
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
   await expect(page.locator('#conversation')).toHaveAttribute('aria-busy','false');
-  return page.locator('article').last();
+  const result=page.locator('article').last();
+  await expect(result).toHaveAttribute('data-status',/^(answer|clarify|hold|error|excerpt)$/);
+  return result;
 }
 
 test('Identical status, different manuals, limited follow-up and reset',async({page})=>{
@@ -253,7 +260,8 @@ test('Guide retains only the relevant status and links each verified statement',
   await expect(answer.locator('p').first()).toContainText('30일 이내');
   await expect(answer.locator('.citation').first()).toHaveAttribute('href',/#page=72$/);
   await expect(await ask(page,'F-6 혼인 단절 후 연장 서류')).toHaveClass(/hold/);
-  await ask(page,'E7 사증발급인정서 신청처');
+  const certificate=await ask(page,'E7 사증발급인정서 신청처');
+  await expect(certificate.locator('.pdf-link')).toHaveAttribute('href',/#page=176$/);
   await expect((await ask(page,'그럼 F6은요?')).locator('.pdf-link')).toHaveAttribute('href',/#page=337$/);
   await page.locator('#reset').click();
   await expect(await ask(page,'그럼 서류는요?')).toHaveClass(/ask/);
@@ -304,4 +312,107 @@ test('Reset discards late work and invalid fictional model output is never mount
   await expect(page.locator('body')).not.toContainText('poison');
   expect(consoleMessages.join('')).not.toContain('poison');
   expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
+});
+
+test('Artemis asks for one field at a time and excludes other job-search branches',async({page})=>{
+  await page.goto('/artemis.html');
+  const choose=async label=>{
+    await page.locator('article').last().getByRole('button',{name:label}).click();
+    await expect(page.locator('#conversation')).toHaveAttribute('aria-busy','false');
+    return page.locator('article').last();
+  };
+  let result=await ask(page,'D10 연장하려는데 뭐 내요?');
+  await expect(result).toHaveAttribute('data-status','clarify');
+  await expect(result).toContainText('세부 자격');
+  result=await ask(page,'D-10-1');
+  await expect(result).toContainText('점수제를 적용받나요');
+  result=await choose('점수제 적용');
+  await expect(result.locator(':scope > p')).toContainText([/구직활동계획서/,/은행 잔고증명서/]);
+  await expect(result.locator('a.citation[href$="#page=157"]').first()).toBeVisible();
+  await expect(result.locator('a.citation[href$="#page=158"]').first()).toBeVisible();
+  await choose('조건 수정');
+  await choose('일반 구직');
+  await choose('점수제 면제 특례');
+  result=await choose('국내 대학 졸업');
+  await expect(result.locator(':scope > p').first()).toContainText('구직활동 계획서');
+  expect((await result.locator(':scope > p').allTextContents()).join(' ')).not.toContain('체재비 입증');
+  await expect(result.locator('.scope')).toContainText('면제');
+  await page.locator('#reset').click();
+  await expect(await ask(page,'D10 연장')).toContainText('세부 자격');
+  await expect(await choose('잘 모르겠어요')).toHaveAttribute('data-status','hold');
+});
+
+test('Workplace reporting does not inherit the prior permission procedure',async({page})=>{
+  await page.goto('/artemis.html');
+  const first=await ask(page,'E-7 근무처 변경');
+  await expect(first).toContainText('사전 허가 대상');
+  await first.getByRole('button',{name:/그 외 직종/}).click();
+  const reply=page.locator('article').last();
+  await expect(reply.locator(':scope > p').first()).toContainText('15일 이내');
+  await expect(reply.locator(':scope > p')).toContainText([/임금체불/]);
+  await expect(reply.locator('a.citation[href$="#page=223"]').first()).toBeVisible();
+  await reply.getByText('안내에 사용한 원문',{exact:true}).click();
+  await expect(reply.locator('blockquote').first()).toBeVisible();
+  await expect(await ask(page,'F5 재입국')).toHaveAttribute('data-status','answer');
+  await expect(reply.locator(':scope > p').first()).toContainText('2년 이내');
+});
+
+test('Example rotation, previous step and local preparation checks', async ({page})=>{
+  await page.goto('/artemis.html');
+  await page.locator('#shuffle').click();
+  await page.locator('#cards button').filter({hasText:'D-10'}).click();
+  const last=page.locator('article').last();
+  const choose=async name=>last.getByRole('button',{name}).click();
+  await choose(/일반 구직/);
+  await choose('점수제 면제 특례');
+  await choose('한 단계 뒤로');
+  await expect(last.locator('.follow-up')).toContainText('점수제');
+  const answer=await ask(page,'점수제 적용받아요');
+  const box=answer.locator('.checklist');
+  await box.locator('summary').press('Enter');
+  await expect(box.getByRole('checkbox')).toHaveCount(8);
+  await box.getByRole('checkbox',{name:'구직활동계획서'}).press('Space');
+  await expect(box.locator('summary')).toContainText('1 / 8');
+  await expect(answer.locator('.exception').first()).toContainText('은행 잔고증명서');
+  await page.locator('#reset').click();
+  await expect(page.locator('.checklist')).toHaveCount(0);
+  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
+});
+
+test('Search permission occupations without inferring the outcome from a miss',async({page})=>{
+  await page.goto('/artemis.html');
+  const result=await ask(page,'E-7인데 직장을 옮기고 싶어요');
+  const panel=result.locator('.jobs');
+  await panel.locator('summary').click();
+  const query=panel.getByRole('searchbox');
+  await query.fill('441');
+  await expect(panel.locator('span:visible')).toHaveCount(1);
+  await expect(panel.locator('span:visible')).toContainText('조리사');
+  await expect(panel.locator('a.citation:visible').first()).toHaveAttribute('href',/#page=222$/);
+  await query.fill('목록밖');
+  await expect(panel.getByRole('status')).toContainText('판단하지 마세요');
+  await expect(result).toHaveAttribute('data-status','clarify');
+  const response=await ask(page,'사전 허가');
+  await expect(response.locator('.exception').first()).toContainText('1/3');
+  await expect(page.locator('.jobs input')).toHaveValue('');
+  const claims=await response.locator(':scope > p, .more-actions p').allTextContents();
+  expect(claims.join(' ')).not.toContain('15일 이내에 관할');
+  await expect(response.locator('.verbatim')).toContainText('15일 이내에 관할');
+});
+
+test('An immediate hold cannot take focus from the next empty composer',async({page})=>{
+  await page.goto('/artemis.html');
+  const input=page.locator('#question');
+  await input.fill('F-6 혼인 단절 후 연장 서류');
+  await input.evaluate(async q=>{
+    q.form.requestSubmit();
+    q.focus();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+  await expect(page.locator('article').last()).toHaveAttribute('data-status','hold');
+  await expect(input).toBeFocused();
+  await page.keyboard.insertText('E7 사증발급인정서 신청처');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('article').last().locator('.pdf-link')).toHaveAttribute('href',/#page=176$/);
+  await expect((await ask(page,'그럼 F6은요?')).locator('.pdf-link')).toHaveAttribute('href',/#page=337$/);
 });

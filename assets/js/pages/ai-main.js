@@ -631,7 +631,7 @@
             else cnt.classList.remove('limit');
 
             const state = getQuota();
-            btn.disabled = len === 0 || len > MAX_CHARS || state.count >= QUOTA_LIMIT;
+            btn.disabled = el.disabled || len === 0 || len > MAX_CHARS || (!isLocalArtemis() && state.count >= QUOTA_LIMIT);
         }
 
         // The send button keeps its icon; only the label text changes while busy.
@@ -979,6 +979,7 @@
             const qBefore = document.querySelector('[data-quota-before]'); if (qBefore) qBefore.textContent = quotaParts[0] || '';
             const qAfter = document.querySelector('[data-quota-after]'); if (qAfter) qAfter.textContent = quotaParts[1] || '';
             SHELL_LANG = lang;
+            refreshWaymakerModel();
             if (typeof updateCharCounter === 'function') updateCharCounter();
             const quota = document.querySelector('.quota-badge'); if (quota) quota.setAttribute('aria-label', tt(lang, SHELL_CHROME.quotaLabel));
             applyNationalityDomainHint(lang);
@@ -2352,6 +2353,14 @@
 
         async function sendAi() {
             if (_abortController) return;
+            // Exit before consent, quota, chat history, analytics and /api/ask.
+            // Even a missing script must never turn a local ask into a POST.
+            if (isLocalArtemis()) {
+                const input = document.getElementById('aiQ');
+                if (input.disabled || !input.value.trim() || input.value.length > MAX_CHARS) return;
+                if (!window.WaymakerModels) return setStatus('빠른 답변을 불러오지 못했습니다. 질문은 전송되지 않았습니다.');
+                return window.WaymakerModels.send(document.getElementById('wmAnswerLanguage').value || SHELL_LANG);
+            }
             if (!_isConsentGranted) {
                 _pendingConsentSubmit = true;
                 return showConsent();
@@ -2586,11 +2595,17 @@
         // ==========================================
         // Initialization
         // ==========================================
-        // Waymaker answer-speed tier: 'fast' | 'basic' | 'pro' (pro is coming-soon).
-        // UI copy is 빠른 답변 / 정밀 답변 (Quick / Thorough); the API values stay
-        // 'fast' / 'basic'. The choice persists across reloads so the selector
-        // never silently snaps back to Basic after the user picked Fast, and
-        // every answer card shows the mode that was actually used.
+        // The existing nationality flows keep their server modes. For visa
+        // questions Fast is a local reader. Basic retains its consent gate.
+        function isLocalArtemis() {
+            return AI_DOMAIN !== 'nationality' && currentAiAnswerMode === 'fast';
+        }
+        function refreshWaymakerModel() {
+            if (AI_DOMAIN === 'nationality') return;
+            const placeholder = document.body.classList.contains('wm-conversing') ? SHELL_CHROME.placeholderFollowup : SHELL_CHROME.placeholder;
+            window.WaymakerModels?.refresh(currentAiAnswerMode, SHELL_LANG, tt(SHELL_LANG, placeholder), tt(SHELL_LANG, SHELL_CHROME.systemStatus));
+        }
+        // Retain the saved preference, not the local question or answer.
         const AI_ANSWER_MODE_STORE_KEY = 'paradiso:waymakerAnswerMode';
         let currentAiAnswerMode = 'basic';
         function applyAiModeSelection(selector, mode) {
@@ -2599,6 +2614,7 @@
                 const active = b.dataset.mode === mode;
                 b.classList.toggle('is-active', active);
                 b.setAttribute('aria-checked', active ? 'true' : 'false');
+                b.tabIndex = active ? 0 : -1;
             });
         }
         function setupAiModeSelector() {
@@ -2607,15 +2623,31 @@
             selector.dataset.wired = '1';
             let saved = '';
             try { saved = localStorage.getItem(AI_ANSWER_MODE_STORE_KEY) || ''; } catch (e) { saved = ''; }
-            if (saved === 'fast' || saved === 'basic') applyAiModeSelection(selector, saved);
+            const initial = location.hash === '#artemis' ? 'fast' : location.hash === '#athena' ? 'basic' : saved;
+            applyAiModeSelection(selector, initial === 'fast' ? 'fast' : 'basic');
+            refreshWaymakerModel();
+            selector.addEventListener('keydown', e => {
+                if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+                e.preventDefault();
+                const next = selector.querySelector('[aria-checked="false"]');
+                next.click();
+                next.focus();
+            });
             selector.querySelectorAll('.ai-mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
+                    if (_abortController || _pendingConsentSubmit) return;
                     const mode = btn.dataset.mode;
                     if (mode === 'pro' || btn.classList.contains('is-disabled')) {
                         showToast('Pro 모드는 곧 제공될 예정입니다.');
                         return;
                     }
                     applyAiModeSelection(selector, mode);
+                    if (AI_DOMAIN !== 'nationality') {
+                        applyShellLanguage(SHELL_LANG);
+                        if (['#artemis','#athena'].includes(location.hash)) {
+                            history.replaceState(history.state, '', mode==='fast' ? '#artemis' : '#athena');
+                        }
+                    }
                     try { localStorage.setItem(AI_ANSWER_MODE_STORE_KEY, mode); } catch (e) { /* private mode */ }
                 });
             });

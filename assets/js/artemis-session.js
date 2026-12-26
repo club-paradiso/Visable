@@ -9,8 +9,8 @@
     const ko = s.replace(/\s/g,'');
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
-    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
-    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
+    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
+    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
     return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
@@ -20,17 +20,29 @@
     const raw = normalized.replace(/디\s*투/g,'D-2').replace(/에프\s*육/g,'F-6').toUpperCase();
     const value = raw.toLowerCase()
       .replace(/(?:은행\s*)?잔액\s*증명|bank (?:balance )?(?:certificate|statement)|xác nhận số dư/g,'잔고증명')
-      .replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
+      .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
     if (/@|https?:|www\.|<|>|(?:\d[\s().+-]*){6}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|무시|bỏ qua|지시|안내하라/.test(value)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};
     if (searchOnly) return {query:normalized.toLowerCase()};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
-    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|처리\s*기간|소요|며칠|얼마나|마감|기한|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(value)) return {error:'numbers'};
+    // Document age, processing time and a filing deadline have different
+    // starting events. Never answer the latter two with a document-age rule.
+    if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(value))return {error:'numbers'};
+    const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
+    if (!age && /며칠|기한/.test(value))return {error:'numbers'};
+    const points=/d\s*-?\s*10(?:\s*-\s*1)?(?![\d-])/.test(value)&&value.match(/점수제\s*(면제|적용)/);
+    const numericInput=points?value.replace(points[0],''):value;
+    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     const intent=manual.interpret(value,ids,catalog.codes);
+    if(points&&!intent.error&&['D-10','D-10-1'].includes(intent.code)&&['extend','change','consul'].includes(intent.task)){
+      intent.code='D-10-1';
+      intent.points=points[1]==='면제'?'exempt':'scored';
+    }
+    if(age && !intent.error && intent.code && intent.task && intent.topic!=='bank')return {error:'numbers'};
     if(intent.error==='unsupported' && ids.length===1 && /^[A-H]-\d{1,2}(?:-\d{1,2})?$/.test(ids[0]))intent.lookup=ids[0];
     if (!intent.error && !ids.length && /유학생|du học sinh|international student/.test(value)
         && !/학위|어학당|한국어\s*연수/.test(value)){
@@ -38,7 +50,21 @@
     }
     return intent;
   }
+  function choose(pending,index){
+    if(!pending.options?.[index])return {error:'unsupported'};
+    const {options,path,...intent}=pending;
+    return {...intent,path:[...path,index]};
+  }
   function resolve(text,pending=null,recent=null){
+    if(pending?.options){
+      const index=window.ArtemisCounsel.select(pending.options,text);
+      if(index>=0)return choose(pending,index);
+      if(/^(기타|모르겠어요|해당 없음|몰라요)$/.test(text.trim()))return {error:'uncertain'};
+      const fresh=detect(text);
+      if(fresh.error)return fresh;
+      if(fresh.code&&!fresh.task)return {code:fresh.code,task:pending.task};
+      return fresh.code||fresh.task?fresh:{error:'uncertain'};
+    }
     if(pending && ['F-6-1','F-6-2'].includes(pending.code) && pending.task==='extend'){
       const answer=text.trim();
       if(/^(최초|처음|첫 연장|네|first)$/i.test(answer))return ({...pending,stage:'first'});
@@ -53,6 +79,8 @@
         if(changed.code)return {code:changed.code,task:recent.task};
       }
       if(/^(?:visa (?:application )?documents|hồ sơ xin (?:visa|thị thực))$/i.test(tail))return {code:recent.code,task:'consul',docs:true};
+      if(/^(?:뭘|뭐를|어떤 서류를)\s*(?:준비|챙겨|내야)(?:해야|야)?\s*(?:해요|하나요|돼요)$/.test(tail))
+        return {...recent,docs:true};
       if(/^(?:제출\s*|구비\s*|신청\s*)?(서류|준비물)(?:는|은)?(?:요)?$/.test(tail))return ({...recent,docs:true});
       if(/^(?:사증\s*발급(?:인정서)?|비자\s*(?:발급|신청)|연장|외국인\s*등록|재입국|시간제\s*취업)(?:\s*(?:제출\s*)?서류)?(?:은|는)?(?:요)?$/.test(tail)){
         return (detect(recent.code+' '+tail));
@@ -70,7 +98,7 @@
     if(recent?.code==='D-2' && next.student)return {...next,code:recent.code,student:false};
     if(pending && !next.error && !next.task && next.code && next.code.startsWith(pending.code+'-'))return ({...pending,code:next.code,stage:next.stage||pending.stage});
     const shouldCarry = pending && !next.error && (!pending.code && next.code && !next.task || !pending.task && next.task && !next.code);
-    const parts=shouldCarry ? {code:next.code||pending.code,task:next.task||pending.task,docs:next.docs||pending.docs,stage:next.stage||pending.stage,side:next.side||pending.side,location:next.location||pending.location,topic:next.topic||pending.topic,focus:next.focus||pending.focus} : next;
+    const parts=shouldCarry ? {code:next.code||pending.code,task:next.task||pending.task,docs:next.docs||pending.docs,stage:next.stage||pending.stage,side:next.side||pending.side,location:next.location||pending.location,topic:next.topic||pending.topic,focus:next.focus||pending.focus,needs:next.needs||pending.needs} : next;
     return parts;
   }
   function missing(p){
@@ -84,5 +112,13 @@
     if(p.code==='C-3'&&p.docs&&p.task==='consul')return 'visit';
     return null;
   }
-  window.ArtemisSession={detect,resolve,missing};
+  function quick(text,pending,recent){
+    // No automatic network escalation, even on ambiguous or sensitive input.
+    const intent=resolve(text,pending,recent);
+    if(['private','risk'].includes(intent.error))return intent;
+    if(intent.error==='multiple'||/비교|유리한|유리해|유불리|승산|전략|판례|법적\s*근거를?\s*분석|compare|which is better|so sánh|có lợi hơn/i.test(text))
+      return {error:'reasoning'};
+    return intent;
+  }
+  window.ArtemisSession={detect,resolve,quick,choose,missing};
 })();

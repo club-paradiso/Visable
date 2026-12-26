@@ -17,7 +17,7 @@
     if (offline) {
       const encoded = offline[path];
       if (!encoded) throw Error('missing chapter');
-      const gz = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      const gz = Uint8Array.fromBase64 ? Uint8Array.fromBase64(encoded) : Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
       bytes = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     } else {
       const abort = new AbortController();
@@ -47,21 +47,23 @@
     const path='data/manual-reader/chapters/'+side+'/'+parent+'.json';
     if(!catalog.checks[path])return null;
     await Promise.all(catalog.catalogs.map(readPath=>read(readPath)));
-    const [chapter,pages]=await Promise.all([read(path),corpus(side)]);
+    // Overlap the independent reads only after validating all catalogs.
+    const [chapter,pages,bank]=await Promise.all([
+      read(path),corpus(side),read(p.fee?catalog.extensionFee.common:catalog.answers)
+    ]);
     if(p.fee){
       const candidates=search.fees(p,pages,chapter);
       checking();
-      const common=await read(catalog.extensionFee.common);
+      const common=bank;
       return {sources:verify.fee(p,common,pages,candidates),title:common.title};
     }
     const result=search.search(p,chapter,pages);
     if(!result)return null;
     checking();
-    const bank=await read(catalog.answers);
-    const response=verify.manual(p,result,bank,pages);
+    const response=verify.manual(p,result,bank,pages,chapter);
     if(!response)return null;
-    const answer=response.status==='answer'?bank[window.ArtemisManual.keyFor(p,bank)]:null;
-    return {...result,response,answer,refs:response.sources.map(s=>s.page)};
+    const answer=response.status==='answer'&&!response.path?bank[window.ArtemisManual.keyFor(p,bank)]:null;
+    return {...result,response,answer,refs:[...new Set(response.sources.map(s=>s.page))]};
   }
   window.ArtemisData={read,corpus,section,localUrl};
 })();
