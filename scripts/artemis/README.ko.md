@@ -23,18 +23,51 @@ cd experiments/waymaker-ai
 python -m artemis_research.waymaker_trial --artemis "$HOME/models/gemma-4-E4B_q4_0-it.gguf" --athena "$HOME/models/gemma-4-12b-it-qat-q4_0.gguf"
 ```
 
-`http://127.0.0.1:8766/ai.html`에서 **수수료 → 수수료와 처리 기간 → 처리 기간**을 순서대로 전송한다. CPU에서는 수 분이 걸릴 수 있다. 화면이 보내는 값은 가상 사례 번호(1~6)와 항목(fee, processing_time, both)뿐이다. 서버가 가상 질문을 복원해 같은 난이도 규칙을 적용한다. 모델 로딩 전 파일 크기와 SHA-256을 검사한다. v18 모델에는 주장마다 해당 근거만 제공한다. 두 항목은 전체 근거를 먼저 대조하고 두 번 생성한 다음 모든 주장이 검증돼야 한 답변으로 합친다. 응답은 `artemis.v1`과 판정·호출 수·검사 수·지연을 담는다. 원출력은 보내지 않는다. 연결 실패나 시간 초과 시 보류한다. 시간이 초과된 실행기는 재시작한다.
+`http://127.0.0.1:8766/ai.html`에서 **수수료 → 수수료와 처리 기간 → 처리 기간**을 순서대로 전송한다. 화면이 보내는 값은 가상 사례 번호(1~6)와 항목(fee, processing_time, both)뿐이다. 서버가 가상 질문을 복원해 같은 난이도 규칙을 적용한다. 모델 로딩 전 파일 크기와 SHA-256을 검사한다. v18 모델에는 주장마다 해당 근거만 제공한다. 두 항목은 전체 근거를 먼저 대조하고 두 번 생성한 다음 모든 주장이 검증돼야 한 답변으로 합친다. 응답은 `artemis.v1`과 판정·호출 수·검사 수·지연을 담는다. 원출력은 보내지 않는다. 연결 실패나 시간 초과 시 보류한다. 시간이 초과된 실행기는 재시작한다.
 
 ```sh
 # 저장소 루트
 (cd backend && python -m pytest -q tests/test_model_policy.py tests/test_openrouter_model_candidates.py tests/test_waymaker_structured_answer_provider_failure.py)
-(cd experiments/waymaker-ai && python -m pytest -q tests/test_waymaker_trial.py tests/test_verified_reader.py)
+(cd experiments/waymaker-ai && python -m pytest -q tests/test_waymaker_trial.py tests/test_verified_reader.py tests/test_latency_notebook.py)
 npx playwright test tests/e2e/waymaker-answer-card.spec.mjs tests/e2e/waymaker-navigator.spec.mjs tests/e2e/waymaker-guide.spec.mjs tests/e2e/waymaker-preparation.spec.mjs --project=desktop-1280 --project=mobile-390 --workers=2
 ```
 
 위 자동 시험의 대역 호출은 모델 실행 실적에 포함하지 않는다. 실제 추론은 위의 로컬 가상 문서 실행으로 따로 확인한다. 실행기를 켠 채 저장소 루트에서 `node scripts/artemis/check-routing.mjs`를 실행하면 390px 브라우저가 세 질문의 실제 모델 전환, 호출 수, 검증 결과, 인용 포커스를 검사한다. 다른 대규모 시험과 동시에 실행하면 CPU 경합이 생길 수 있다.
 
-첫 12B 가상 시험에서 JSON 계약 위반으로 한 차례 보류됐다. 모델의 채팅 템플릿과 JSON 스키마를 사용하도록 수정한 뒤 같은 가상 복합 질문에서 두 호출 모두 엄격한 JSON 검사와 문장별 근거 검사를 통과했다. 근거 ID나 정답 문구를 출력 규칙에 넣지 않는다. 이 결과는 가상 질문의 기능 검증에 한한다.
+### 전환 속도와 정확성 확인
+
+`waymaker_trial`은 시작할 때 두 가중치의 크기와 SHA-256을 확인하고, 모델마다 고정 지시문까지 처리한 상태를 유지한다. CPU 환경에서 16 GiB 이상을 권장한다. `--lazy`를 붙이면 각 모델을 처음 쓸 때 준비한다. 두 역할을 모두 사용한 뒤의 메모리 사용량은 같다. 실행 중 파일이 바뀌면 답변을 중단한다. 파일을 확인한 뒤 프로세스를 재시작한다. 시간 초과 뒤에도 백그라운드 추론이 남을 수 있어 두 역할을 모두 중단한다.
+
+가상 문서의 완전한 단일 주장만 짧은 입력으로 바꾼다. 검색된 한 문장의 원문과 ID로 다음 토큰들을 예상하고, 실제 모델에서 각 위치의 다음 토큰 점수를 한꺼번에 계산한다. 모델의 최상위 토큰이 예상과 다르면 그 위치부터 모델이 선택한 토큰으로 이어간다. 상태와 인용 ID도 이 과정을 거친다. 모델이 끝내지 못하면 보류한다. 이전 답변은 재사용하지 않는다. 질문마다 가변 문맥을 지우고 기존 v18 형식 검사, 전체 근거 대조, 문장별 정합성 검사와 `artemis.v1` 공개 규칙을 적용한다. 이 가속기는 실문서나 자유 질문을 받지 않는다.
+
+별도 터미널에서 다음 명령으로 반복 측정한다. 메모리 경합을 피하도록 로컬 시험 서버를 먼저 종료한다.
+
+```sh
+cd experiments/waymaker-ai
+python -m artemis_research.waymaker_benchmark \
+  --artemis "$HOME/models/gemma-4-E4B_q4_0-it.gguf" \
+  --athena "$HOME/models/gemma-4-12b-it-qat-q4_0.gguf"
+```
+
+`startup_ms`는 최초 가중치 검사·적재·고정 지시문 처리 시간이다. `turns[].total_ms`는 서버가 질문을 받아 모델을 선택하고 검증을 마칠 때까지의 시간이며, 네트워크 왕복과 화면 그리기는 제외한다. `inference_ms`는 생성 함수 시간, `pipeline_ms`는 검색·검증 등 나머지 처리 시간이다. `model_steps`는 실제 모델 평가 횟수, `calls`는 주장별 생성 요청 수다. `serial`은 같은 짧은 입력으로 후보 토큰 없이 한 토큰씩 생성한다. 첫 대화의 공개 응답 전체가 일치한 수가 `identical`이다. 호출 누락, 금액·기간·근거 불일치, 보류 또는 비교 실패 시 명령이 실패한다.
+
+|같은 가상 Y-9-2 질문 순서|이전 CPU (2dcf3a41)|변경 후 CPU|확인한 인용|
+|---|---:|---:|---|
+|Artemis 연장 수수료|16.395초|8.046초|F2|
+|Athena 연장 수수료와 처리 기간|329.750초|45.404초|F2, T2|
+|Artemis 연장 처리 기간|65.642초|8.007초|T2|
+
+390px 브라우저에서 `check-routing.mjs`로 확인한 전후 각 1회다. CPU 4코어 한도, 메모리 16 GiB에서 변경 후 첫 화면 준비에 약 73.4초가 별도로 들었다. 이전 첫 질문은 Artemis가 이미 준비된 상태였고 나머지 두 질문은 교체 비용을 포함했다. 변경 후에는 세 질문 모두 모델이 준비된 상태다. 요청 중 교체 비용을 없앴지만 CPU에서 복합 답변은 여전히 수십 초가 걸린다. 이 수치는 소규모 기능 확인용이다.
+
+같은 CPU 세션에서 별도 반복 측정을 수행했다. Y-9-2, Y-9-1, Y-9-6 순서의 9개 질문에서 실제 생성 12/12회가 엄격한 JSON과 근거 검사를 통과했다. 수수료 3회는 6.464~10.314초, 복합 3회는 27.771~36.636초, 처리 기간 3회는 4.847~6.910초였다. 첫 세 질문에서 후보를 사용했을 때 9.679초, 36.636초, 5.400초였고 같은 입력을 한 토큰씩 실행했을 때 17.605초, 69.008초, 16.499초였다. 실제 모델 평가 횟수는 각각 총 6회와 130회였다. 평가 횟수당 토큰 수가 다르다. 두 실행의 최종 공개 응답은 3/3건이 완전히 일치했다. 이 비교는 가속 전후를 검증하며 독립 성능 평가에 포함하지 않는다.
+
+### 무료 Colab T4에서 같은 검사 실행하기
+
+[전환 속도 검사 노트북 열기](https://colab.research.google.com/github/club-paradiso/Visable/blob/research/waymaker-default-routing/experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb) · [저장소 파일](../../experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb)
+
+무료 T4 세션이 맞을 때만 `FREE_T4_CONFIRMED`를 켠다. 설치부터 마지막 연결 해제까지 순서대로 실행한다. GPU 메모리가 12 GiB 이상 비어 있어야 한다. 노트북이 고정한 공개 Python 코드의 SHA-256과 두 모델 파일을 검사한다. 빌드와 약 12.1 GB의 공개 가중치 다운로드는 최초 준비 시간에서 제외한다. 기존 가상 시연이나 어댑터를 사용하지 않는다. CUDA 적재를 확인할 수 없으면 중단한다. 종료 셀이 실행되지 않았으면 런타임을 연결 해제하고 삭제한다. 이미 같은 CUDA 빌드와 가중치가 있는 무료 T4에서는 위 명령에 `--device t4 --free-t4-confirmed`를 추가한다. 이 변경을 검증한 로컬 환경에는 GPU와 인증된 무료 세션이 없어 T4 추론은 미실행이다.
+
+온라인 자동 상담은 별도 경로다. ASGI 서버가 같은 제공자에 대한 HTTP 연결을 공유하고, 요청별 메시지와 인증 헤더를 새로 만든다. 쿠키를 다른 질문에 전달하지 않는다. 대역을 사용해 연결 수명과 요청 분리를 검사했다. 운영 키를 사용한 지연은 측정하지 않았다.
 
 ## 발표 순서
 
