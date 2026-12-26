@@ -68,15 +68,34 @@ assert.throws(()=>m.answer({code:'D-2',task:'extend',docs:true},read(cat.answers
 for(const [text,code,count] of [['F-6-1','F-6',0],['F-6)3만원','F6',1],['F-63만원','F6',1],['D-10','D1',0],['D - 10','D 10',1]]){
   assert.equal(m.pageSearch([{text,page:1}],code).length,count,text);
 }
-const grid={};
-for(const code of cat.codes){
-  for(const task of ['extend','change','reg','reentry','work','extra','consul','cert']){
-    const p={code,task,docs:true},side=m.sideOf(p);
-    const {status,response}=run(p);
-    grid[status]=(grid[status]||0)+1;
-    if(status==='hold')assert.ok(!cat.checks['data/manual-reader/chapters/'+side+'/'+code+'.json']||!m.choose(chapter(p,side),p));
-    if(response)assert.ok(response.sources.every(s=>s.documentId===cat.editions[side].id&&s.code===code&&s.procedure===task));
+const forms={
+  extend:['체류기간 연장','extension of stay','gia hạn lưu trú'],
+  change:['체류자격 변경','change of status','đổi tư cách'],
+  reg:['외국인등록','foreigner registration','đăng ký người nước ngoài'],
+  reentry:['재입국','re-entry','tái nhập cảnh'],
+  work:['근무처 변경','change workplace','nơi làm việc'],
+  extra:['체류자격외 활동','other activities','hoạt động ngoài tư cách'],
+  consul:['공관 사증발급','visa issuance','cấp thị thực'],
+  cert:['사증발급인정서','visa issuance confirmation','xác nhận cấp thị thực']
+};
+for(const docs of [false,true]){
+  const grid={};
+  for(const code of cat.codes){
+    for(const [task,words] of Object.entries(forms)){
+      const p={code,task,docs},side=m.sideOf(p);
+      for(const [i,form] of words.entries()){
+        const intent=state.resolve(code+' '+form+(docs?[' 서류',' documents',' giấy tờ'][i]:''));
+        assert.deepEqual([intent.code,intent.task,intent.docs],[code,task,docs],code+' '+form);
+      }
+      const {status,response}=run(p);
+      grid[status]=(grid[status]||0)+1;
+      if(status==='hold')assert.ok(!cat.checks['data/manual-reader/chapters/'+side+'/'+code+'.json']||!m.choose(chapter(p,side),p));
+      if(response)assert.ok(response.sources.every(s=>s.documentId===cat.editions[side].id&&s.code===code&&s.procedure===task));
+    }
   }
+  assert.equal(Object.values(grid).reduce((a,b)=>a+b),280);
+  console.log('35 × 8 × 3 languages',docs?'documents':'procedure',grid);
+  assert.equal(grid.hold,29);
+  assert.equal(grid.clarify,docs?5:2);
+  assert.equal(grid.answer+grid.excerpt,docs?246:249);
 }
-assert.equal(Object.values(grid).reduce((a,b)=>a+b),280);
-console.log('35 × 8',grid);

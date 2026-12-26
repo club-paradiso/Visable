@@ -7,8 +7,11 @@
     if(cls)n.className=cls;
     return n;
   }
+  let sequence=0;
   function render(target,response,{label,choose,reader,localUrl=target=>target,lang='ko'}={}){
     const r=window.ArtemisResponse.validate(response);
+    const prefix='artemis-'+(++sequence)+'-';
+    const showNotes=['generated','replay','fictional'].includes(r.mode);
     target.className='reply '+({answer:'found',excerpt:'found',clarify:'ask'}[r.status]||'hold');
     target.dataset.mode=r.mode;
     target.dataset.status=r.status;
@@ -19,7 +22,14 @@
       const paragraph=element('p',part.text);
       for(const id of part.evidenceIds){
         const s=r.sources.find(source=>source.id===id);
-        if(!s.url)continue;
+        if(!s.url){
+          if(showNotes){
+            const a=element('a',id,'citation');
+            a.href='#'+prefix+r.sources.indexOf(s);
+            paragraph.append(' ',a);
+          }
+          continue;
+        }
         const law=s.id==='rule_72_6';
         if(!(law && s.url==='https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031815779')
            && !/^docs\/source-manuals\/[0-9-]+\/[a-z0-9_]+\.pdf#page=[1-9]\d*$/.test(s.url))
@@ -44,10 +54,15 @@
       }
       target.append(row);
     }
-    if(['generated','replay','fictional'].includes(r.mode)&&r.sources.length){
+    if(showNotes&&r.sources.length){
       const box=element('section','','source');
       box.append(element('strong',r.sources.map(s=>s.id).join(' + ')));
-      for(const s of r.sources)box.append(element('blockquote',s.locator+(s.quote?' · '+s.quote:'')));
+      for(const [i,s] of r.sources.entries()){
+        const quote=element('blockquote',s.locator+(s.quote?' · '+s.quote:''));
+        quote.id=prefix+i;
+        quote.tabIndex=-1;
+        box.append(quote);
+      }
       target.append(box);
     }
   }

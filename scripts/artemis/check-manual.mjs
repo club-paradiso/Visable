@@ -9,7 +9,7 @@ const {ArtemisManual:m,ArtemisCatalog:cat}=globalThis;
 const read=path=>JSON.parse(readFileSync(new URL('../../'+path,import.meta.url),'utf8'));
 const pages={s:read(cat.editions.s.corpus),v:read(cat.editions.v.corpus)};
 const bank=read(cat.answers);
-const scenarios=[
+export const scenarios=[
   ['D-2 사증발급인정서 서류','v',61,'표준입학허가서'],
   ['D-2 비자 잔고증명서 유효기간','v',64,'30일 이내'],
   ['D-2 사증발급인정서 잔고증명','v',64,'신청일'],

@@ -51,6 +51,27 @@ def aligned(answer, citations, docs):
     return [] if rest else claims
 
 
+def incompatible(rows):
+    """An additional veto for competing values with different wording.
+
+    All rows here already share an admissible question scope. Distinct rates,
+    exceptions and conflicting obligations require review, never a vote.
+    """
+    prices, periods, obligations = set(), set(), set()
+    for row in rows:
+        text = canonical(row["text"])
+        prices.update(m[1] for m in MONEY.finditer(text))
+        if re.search(r"무료|면제|감면", text):
+            prices.add("exception")
+        if re.search(r"처리\s*기간|소요", text):
+            periods.update(re.findall(r"\d+\s*(?:영업일|일|개월|년|시간)\s*(?:이내|미만|이상|초과)?", text))
+        if re.search(r"선택|불필요|제출하지|금지|불가|필요하지", text):
+            obligations.add(False)
+        elif re.search(r"필수|하여야|해야|의무", text):
+            obligations.add(True)
+    return any(len(group) > 1 for group in (prices, periods, obligations))
+
+
 def select(core, question, today):
     if not core.search_manuals or not core.registry or not core.generate:
         return "offline", {}
@@ -58,11 +79,15 @@ def select(core, question, today):
     if any(UNSAFE.search(d["text"] + " " + d["title"]) or engine.PRIVATE.search(d["text"])
            or engine.fees.price_instruction(d["text"]) for d in docs):
         return "unsafe_document", {}
+    prepared = engine.grounding_guard.prepare(question, None, docs, core.registry, today)
+    selection = prepared["selection"]
+    if selection["outcome"] == "proceed" and incompatible(selection["admissible"]):
+        return "source_conflict", {}
     decision, rows = engine.manual_search.retrieve(
         question, docs, core.registry, today, (), engine.grounding_guard)
     if decision != "proceed":
         return decision, {}
-    if engine.grounding_guard.conflict_records(rows):
+    if engine.grounding_guard.conflict_records(rows) or incompatible(rows):
         return "source_conflict", {}
     return decision, {d["id"]: d for d in rows}
 

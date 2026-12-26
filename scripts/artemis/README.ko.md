@@ -49,6 +49,7 @@ python3 -m unittest discover -s tests -p 'test_visable_live.py'
 ```sh
 work=$(mktemp -d)
 python3 scripts/artemis/offline.py "$work/Artemis.html"
+node scripts/artemis/check-offline.mjs "$work/Artemis.html"
 python3 scripts/build_manual_search_index.py --out "$work/manual.sqlite3"
 python3 scripts/build_manual_search_index.py --check --out "$work/manual.sqlite3"
 (cd experiments/waymaker-ai && python -m artemis_research.catalog_probe --index "$work/manual.sqlite3")

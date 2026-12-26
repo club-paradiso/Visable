@@ -353,9 +353,9 @@
     const message=student
       ? tr('이 가상 사례에서 학생은 재학 확인서를 준비해요.','In this example, students bring proof of enrolment.','Trong ví dụ này, sinh viên chuẩn bị xác nhận học tập.')
       : tr('이 가상 사례에서 근로자는 재직 확인서를 준비해요.','In this example, workers bring proof of employment.','Trong ví dụ này, người lao động chuẩn bị xác nhận việc làm.');
-    present(n,rule(),legacy({answer:message,citations:['C']},'fictional',[{id:'C',locator:role}]));
-    labSource(n,tr('가상 안내문 C','Fictional note C','Thông báo giả định C'),
-      tr('학생은 재학 확인서, 근로자는 재직 확인서를 준비한다.','Students bring proof of enrolment. Workers bring proof of employment.','Sinh viên chuẩn bị xác nhận học tập. Người lao động chuẩn bị xác nhận việc làm.'));
+    const locator=tr('가상 안내문 C','Fictional note C','Thông báo giả định C');
+    const quote=tr('학생은 재학 확인서, 근로자는 재직 확인서를 준비한다.','Students bring proof of enrolment. Workers bring proof of employment.','Sinh viên chuẩn bị xác nhận học tập. Người lao động chuẩn bị xác nhận việc làm.');
+    present(n,rule(),legacy({answer:message,citations:['C']},'fictional',[{id:'C',locator,quote}]));
     again(n);
   }
   async function lab(key) {

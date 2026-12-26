@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from time import sleep
 
 import pytest
@@ -134,3 +133,21 @@ def test_two_claims_require_both_independent_checks():
     assert result["actions"][0]["evidenceIds"] == ["T2"]
     failed, _ = verified_reader.exercise(lambda _: reply(), "both", 2)
     assert failed["status"] == "hold" and failed["conclusion"] is None
+
+
+def test_different_wording_cannot_hide_a_conflict_before_pruning():
+    calls = []
+    wrong = fixtures.section("Y-9-2", "alt", "place", "Y-9-2 체류기간 연장 요금은 9만원이다.")
+    core = fixtures.fixtures(fixtures.corpus()+[wrong],calls.append)
+    assert gate.release(core,QUERY)["reason"] == "source_conflict"
+    assert not calls
+    assert gate.incompatible([{"text":"서류 제출 필수"}, {"text":"서류 제출 불필요"}])
+    assert gate.incompatible([{"text":"처리 기간 7일 이내"}, {"text":"처리 기간 7일 초과"}])
+
+
+def test_no_unreviewed_generation_or_oversized_context():
+    calls = []
+    long_note = fixtures.section("Y-9-2","note","fee","예외"*3800)
+    core = fixtures.fixtures(fixtures.corpus()+[long_note],calls.append)
+    assert gate.release(core,QUERY)["status"] == "hold"
+    assert not calls
