@@ -65,7 +65,7 @@ python -m artemis_research.waymaker_benchmark \
 
 [전환 속도 검사 노트북 열기](https://colab.research.google.com/github/club-paradiso/Visable/blob/research/waymaker-default-routing/experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb) · [저장소 파일](../../experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb)
 
-무료 T4 세션이 맞을 때만 `FREE_T4_CONFIRMED`를 켠다. 설치부터 마지막 연결 해제까지 순서대로 실행한다. GPU 메모리가 12 GiB 이상 비어 있어야 한다. 노트북이 고정한 공개 Python 코드의 SHA-256과 두 모델 파일을 검사한다. 빌드와 약 12.1 GB의 공개 가중치 다운로드는 최초 준비 시간에서 제외한다. 기존 가상 시연이나 어댑터를 사용하지 않는다. CUDA 적재를 확인할 수 없으면 중단한다. 종료 셀이 실행되지 않았으면 런타임을 연결 해제하고 삭제한다. 이미 같은 CUDA 빌드와 가중치가 있는 무료 T4에서는 위 명령에 `--device t4 --free-t4-confirmed`를 추가한다. 이 변경을 검증한 로컬 환경에는 GPU와 인증된 무료 세션이 없어 T4 추론은 미실행이다.
+무료 T4 세션이 맞을 때만 `FREE_T4_CONFIRMED`를 켠다. 설치부터 마지막 연결 해제까지 순서대로 실행한다. GPU 메모리가 12 GiB 이상 비어 있어야 한다. 노트북이 고정한 공개 Python 코드의 SHA-256과 두 모델 파일을 검사한다. 빌드와 약 12.1 GB의 공개 가중치 다운로드는 최초 준비 시간에서 제외한다. 기존 가상 시연이나 어댑터를 사용하지 않는다. Gemma 입력 임베딩은 CPU에 남는다. 두 모델 각각에서 CUDA 지원, 전송 가능한 모든 층의 GPU 적재 기록, GPU 메모리 1 GiB 이상 증가를 확인해야 한다. 확인하지 못하면 중단한다. 결과의 `setup`에서 각 모델의 `gpu_layers`와 `gpu_allocated_mib`를 확인할 수 있다. 종료 셀이 실행되지 않았으면 런타임을 연결 해제하고 삭제한다. 이미 같은 CUDA 빌드와 가중치가 있는 무료 T4에서는 위 명령에 `--device t4 --free-t4-confirmed`를 추가한다. 이 변경을 검증한 로컬 환경에는 GPU와 인증된 무료 세션이 없어 T4 추론은 미실행이다.
 
 온라인 자동 상담은 별도 경로다. ASGI 서버가 같은 제공자에 대한 HTTP 연결을 공유하고, 요청별 메시지와 인증 헤더를 새로 만든다. 쿠키를 다른 질문에 전달하지 않는다. 대역을 사용해 연결 수명과 요청 분리를 검사했다. 운영 키를 사용한 지연은 측정하지 않았다.
 
