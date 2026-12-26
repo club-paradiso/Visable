@@ -967,3 +967,6 @@ html:lang(ar) .wm-guide-active #welcomeMessage {direction:rtl;}
   [data-wm-model] .wm-model-icon{display:none}
   [data-wm-model] .ai-mode-btn{grid-template-columns:auto;padding-inline:6px}
 }
+/* Synthetic CPU trials reuse the composer, without real-file or online controls. */
+[data-waymaker-trial] :is(.wm-composer-mode,.wm-artemis-entry,#wmContextStrip,.quota-badge,.wm-workspace-nav,.wm-welcome-lead,#wmShareTask,.composer-detect){display:none}
+[data-waymaker-trial] .wm-composer-bar{justify-content:flex-end}

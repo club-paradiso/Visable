@@ -14,8 +14,12 @@ TOPICS = ("fee", "processing_time", "both")
 
 
 def load_cpu(model):
-    if (model.stat().st_size != gguf_probe.SIZE or
-            gguf_probe.weights_store.sha256_file(model) != gguf_probe.DIGEST):
+    return _load_pinned(model, gguf_probe.SIZE, gguf_probe.DIGEST)
+
+
+def _load_pinned(model, size, digest):
+    if (model.stat().st_size != size or
+            gguf_probe.weights_store.sha256_file(model) != digest):
         raise ValueError("Expected pinned Google QAT weights")
     from llama_cpp import Llama
     llm = Llama(model_path=str(model), n_gpu_layers=0, n_ctx=4096, n_threads=4,

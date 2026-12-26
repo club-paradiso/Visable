@@ -1,11 +1,38 @@
-# Visable · Artemis 시연
+# Visable · Waymaker 자동 상담과 Artemis 시연
 
-Waymaker의 비자·체류 상담 화면 `ai.html`에서 **Artemis 빠른 답변**과 **Athena 정밀 답변**을 같은 입력창으로 선택한다. 이전 선택이 없으면 기존 정밀 모드로 시작한다. `ai.html#artemis`와 `ai.html#athena`로 원하는 모드를 바로 열 수 있다. 국적·귀화 전용 화면은 기존 서버 선택 방식을 유지한다.
+`ai.html`은 기본적으로 **Artemis**로 답한다. **Athena**는 여러 조건을 비교하거나 예외·허가 요건을 판단할 때만 선택한다. 다음 질문은 처음부터 다시 판단한다. 예전 정밀 모드 설정과 `#athena`는 자동 상담으로 연결한다. 기기 내 검색을 저장한 사용자와 `#artemis`는 계속 기기에서만 검색한다. 국적·귀화 전용 화면의 선택 방식은 그대로다.
 
-- **Artemis**는 서류, 절차와 확인된 기본액을 기기 안에서 찾는다. 첫 문장 옆에 PDF 쪽을 보여 주며 여러 준비 단계와 원문은 펼쳐 본다. 질문이 복잡하면 정밀 답변으로 바꾸는 버튼을 보여 준다. 질문이나 답변을 서버로 넘기지 않는다. 장·판본 파일은 질문을 붙이지 않고 가져온다. 실제 생성은 승인 대기 상태다.
-- **Athena**는 여러 조건과 예외를 비교하는 추론형 역할의 화면 이름이다. 기존 동의·한도·검증을 적용하는 `/api/ask`의 `basic`을 사용한다. 전용 추론 모델을 설치하거나 배포하지 않았다. 정적 서버에서는 정밀 답변을 실행할 수 없다. 전환은 질문을 제출하지 않으며 Artemis에서 입력한 초안과 조건, 진행 중인 요청은 지운다.
-- `assets/js/pages/ai-main.js`가 제출 경로를 선택하고 `assets/js/pages/waymaker-models.js`가 모드 설명과 예시를 갱신한다. `assets/js/artemis.js`의 `WaymakerArtemis.send(language)`와 `reset()`은 `#wmQuick` 내부에만 빠른 답변을 표시한다. 질문 원문은 채팅 이력에 추가하지 않는다. `ai.html`과 `assets/css/waymaker-workspace.css`가 공통 셸이다.
-- **원문 검색 · 시연**은 독립 도구 `artemis.html`로 연결한다. `artemis.html#lab`은 가상 사례로 시작한다. 오프라인 파일의 Athena 탭은 역할과 연결 제한을 설명한다.
+- 자동 상담에서는 동의 후 기존 `/api/ask`에 `answer_mode="auto"`를 보낸다. `history`는 비워 두고 응답 전체에 기존 검사를 적용한다. 개인정보로 의심되는 입력은 다시 작성하도록 안내한다. 이름이나 실제 상담 자료를 넣지 않는다.
+- `backend/services/model_policy.py`의 `resolve_question_answer_mode`가 이번 질문과 법적 쟁점·위험도를 함께 판단한다. 단순히 길거나 물음표가 많아도 승격하지 않는다. 자격이나 절차가 불분명하면 기존 분류 보호 장치가 생성 전에 되묻는다.
+- `backend/paradiso_backend.py`는 근거 검색 깊이와 생성 모델을 같은 결정에 묶는다. 기존 온라인 경로의 Artemis는 Gemma 4 26B A4B, Athena는 Gemma 4 31B 무료 경로다. 자동 상담은 모델 지정을 무시하고 다른 등급·제공자로 재시도하지 않는다. 명시적인 기존 API 모드와 다른 클라이언트의 생략값은 유지한다. 정적 페이지 단독으로는 서버 모델을 실행할 수 없다.
+- `answer_mode`는 실제 선택한 경로(fast 또는 basic), `answer_mode_auto_escalated`와 `answer_mode_escalation_reasons`는 전환 여부와 이유를 나타낸다. `answer_agent`는 해당 모델 호출이 성공해 응답 처리에 쓰였을 때만 artemis 또는 athena다. 근거 안내로 대체한 경우 모델 답변으로 표시하지 않는다. `assets/js/pages/ai-main.js`가 입력과 동의를, `assets/js/pages/waymaker-models.js`가 설명과 표시를 담당한다. 스타일은 `assets/css/waymaker-workspace.css`에 있다.
+- **매뉴얼 · 기기 내 검색**은 기존 서류·절차·기본액 확인과 PDF 링크를 보존한다. 복잡한 질문에서 자동 상담으로 이동할 수 있지만 초안과 대화는 지운다. **원문 검색 · 시연**은 독립 도구 `artemis.html`을 연다. 오프라인 파일과 T4 시연은 추론 서버에 접속하지 않는다.
+
+## 로컬에서 실제 모델 두 개로 시험하기
+
+가상 문서용 연구 실행이다. 두 가중치는 공식 공개 저장소에서 지정한 판본을 받아 저장소 **밖**에 둔다. 별도의 어댑터를 불러오지 않는다. 정식 Athena 기반 모델 선정과 실문서 생성 승인은 대기 상태다. 온라인 제공자 키, GPU, 공개 터널은 사용하지 않는다.
+
+|역할|공개 GGUF 저장소와 리비전|파일|
+|---|---|---|
+|Artemis|google/gemma-4-E4B-it-qat-q4_0-gguf @ 4b4a2c1d584be7264f87aac328a1bc739ce81b6c|gemma-4-E4B_q4_0-it.gguf|
+|Athena 연구 후보|google/gemma-4-12B-it-qat-q4_0-gguf @ 29d097773436b69ff9feafd636ab4cf873786537|gemma-4-12b-it-qat-q4_0.gguf|
+
+```sh
+cd experiments/waymaker-ai
+# llama-cpp-python 0.3.38 설치 환경
+python -m artemis_research.waymaker_trial --artemis "$HOME/models/gemma-4-E4B_q4_0-it.gguf" --athena "$HOME/models/gemma-4-12b-it-qat-q4_0.gguf"
+```
+
+`http://127.0.0.1:8766/ai.html`에서 **수수료 → 수수료와 처리 기간 → 처리 기간**을 순서대로 전송한다. CPU에서는 수 분이 걸릴 수 있다. 화면이 보내는 값은 가상 사례 번호(1~6)와 항목(fee, processing_time, both)뿐이다. 서버가 가상 질문을 복원해 같은 난이도 규칙을 적용한다. 모델 로딩 전 파일 크기와 SHA-256을 검사한다. v18 모델에는 주장마다 해당 근거만 제공한다. 두 항목은 전체 근거를 먼저 대조하고 두 번 생성한 다음 모든 주장이 검증돼야 한 답변으로 합친다. 응답은 `artemis.v1`과 판정·호출 수·검사 수·지연을 담는다. 원출력은 보내지 않는다. 연결 실패나 시간 초과 시 보류한다. 시간이 초과된 실행기는 재시작한다.
+
+```sh
+# 저장소 루트
+(cd backend && python -m pytest -q tests/test_model_policy.py tests/test_openrouter_model_candidates.py tests/test_waymaker_structured_answer_provider_failure.py)
+(cd experiments/waymaker-ai && python -m pytest -q tests/test_waymaker_trial.py tests/test_verified_reader.py)
+npx playwright test tests/e2e/waymaker-answer-card.spec.mjs tests/e2e/waymaker-navigator.spec.mjs tests/e2e/waymaker-guide.spec.mjs tests/e2e/waymaker-preparation.spec.mjs --project=desktop-1280 --project=mobile-390 --workers=2
+```
+
+위 자동 시험의 대역 호출은 모델 실행 실적에 포함하지 않는다. 실제 추론은 위의 로컬 가상 문서 실행으로 따로 확인한다.
 
 ## 발표 순서
 

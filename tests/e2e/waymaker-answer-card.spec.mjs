@@ -286,7 +286,7 @@ test.describe('Waymaker developer diagnostics', () => {
   });
 });
 
-test('Waymaker keeps Artemis local and requires a fresh, consented question for Athena',async({page})=>{
+test('Waymaker keeps Artemis local and requires a fresh, consented question for automatic routing',async({page})=>{
   const requests=[];
   await page.route('**/api/ask',route=>{
     requests.push(route.request().postDataJSON());
@@ -294,9 +294,9 @@ test('Waymaker keeps Artemis local and requires a fresh, consented question for 
   });
   await page.goto('/ai.html');
   const fast=page.locator('[data-mode=fast]');
-  const thorough=page.locator('[data-mode=basic]');
-  await expect(fast).toContainText('Artemis');
-  await expect(thorough).toContainText('Athena');
+  const thorough=page.locator('[data-mode=auto]');
+  await expect(fast).toContainText('기기 내 검색');
+  await expect(thorough).toContainText('Artemis');
   await fast.click();
   await page.reload();
   await expect(fast).toHaveAttribute('aria-checked','true');
@@ -322,7 +322,7 @@ test('Waymaker keeps Artemis local and requires a fresh, consented question for 
   await submit('D-2와 E-7 중 무엇이 유리해요?');
   await expect(last).toHaveAttribute('data-status','hold');
   await input.fill('보내면 안 되는 초안');
-  await last.getByRole('button',{name:'Athena로 전환'}).click();
+  await last.getByRole('button',{name:'자동 상담으로 전환'}).click();
   await expect(thorough).toHaveAttribute('aria-checked','true');
   await expect(input).toHaveValue('');
   await expect(page.locator('#wmQuick article')).toHaveCount(0);
@@ -334,7 +334,7 @@ test('Waymaker keeps Artemis local and requires a fresh, consented question for 
   await page.locator('#consentModal .btn-agree').click();
   await expect(page.locator('.answer-card').last()).toBeVisible();
   expect(requests).toHaveLength(1);
-  expect(requests[0]).toMatchObject({answer_mode:'basic',history:[],consent:true,question:'D-2 연장 서류와 예외를 설명해 주세요.'});
+  expect(requests[0]).toMatchObject({answer_mode:'auto',history:[],consent:true,question:'D-2 연장 서류와 예외를 설명해 주세요.'});
   expect(JSON.stringify(requests[0])).not.toMatch(/보내면 안 되는 초안|무엇이 유리해요|F-6 연장 수수료/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
@@ -354,7 +354,7 @@ test('A switch during an Artemis lookup invalidates the reply and never retries 
   await page.locator('#sendBtn').click();
   await held;
   await fast.press('ArrowRight');
-  await expect(page.locator('[data-mode=basic]')).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('[data-mode=auto]')).toHaveAttribute('aria-checked','true');
   const completed=page.waitForResponse('**/data/manual_approval_index.json');
   resume();
   await completed;
@@ -366,4 +366,47 @@ test('A switch during an Artemis lookup invalidates the reply and never retries 
   await expect(page.locator('#wmQuick article')).not.toContainText('12345678');
   await expect(page.locator('#wmQuick .choices')).not.toContainText('Athena');
   expect(posts).toBe(0);
+});
+
+test('auto routes every turn independently and never claims an unavailable model',async({page})=>{
+  const posted=[];
+  const answers=[
+    {answer_mode:'fast',answer_agent:'artemis'},
+    {answer_mode:'basic',answer_agent:'athena',answer_mode_auto_escalated:true,answer_mode_escalation_reasons:['comparison']},
+    {answer_mode:'fast',answer_agent:'artemis'},
+    {answer_mode:'basic',answer_mode_auto_escalated:true,deterministic_fallback_answer_used:true}
+  ];
+  await page.addInitScript(()=>localStorage.setItem('paradiso:waymakerAnswerMode','basic'));
+  await page.route('**/api/ask',route=>{
+    const result=answers[posted.length];
+    posted.push(route.request().postDataJSON());
+    return route.fulfill({json:{answer:'안내입니다.',answer_mode_requested:'auto',...result}});
+  });
+  await page.goto('/ai.html');
+  await expect(page.locator('[data-mode=auto]')).toHaveAttribute('aria-checked','true');
+  const input=page.locator('#aiQ');
+  async function submit(q){
+    await input.fill(q);
+    await page.locator('#sendBtn').click();
+  }
+  await submit('여권번호 M12345678');
+  await expect(page.locator('#wmModeHint')).toContainText('전송하지 않았어요');
+  expect(posted).toEqual([]);
+  await submit('F-6 연장 수수료');
+  await page.locator('#consentModal .btn-agree').click();
+  const chips=page.locator('.answer-mode-chip');
+  await expect(chips.last()).toHaveText('Artemis');
+  await submit('D-2와 D-10 비교');
+  await expect(chips.last()).toHaveText('Athena');
+  await expect(page.locator('.answer-routing-note').last()).toContainText('비교');
+  await submit('D-2 연장 서류');
+  await expect(chips.last()).toHaveText('Artemis');
+  await submit('D-2와 D-10 차이');
+  await expect(chips.last()).toContainText('모델 답변 없음');
+  expect(posted).toHaveLength(4);
+  for(const payload of posted){
+    expect(payload).toMatchObject({answer_mode:'auto',consent:true,stream:false,history:[]});
+    expect(payload.model).toBeUndefined();
+  }
+  expect(JSON.stringify(posted)).not.toContain('12345678');
 });

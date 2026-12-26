@@ -78,8 +78,8 @@ def _fake_openrouter(behaviors):
     async def fake(prompt, model=None, max_tokens=None):
         calls.append(model)
         b = behaviors.get(model, "ok")
-        if b == "ok":
-            return "ANSWER from %s" % model
+        if b in ("ok", "safe"):
+            return "검토가 필요한 항목입니다. 관할 기관에 확인하세요." if b == "safe" else "ANSWER from %s" % model
         status, message = b
         raise HTTPException(
             status_code=502,
@@ -380,6 +380,52 @@ class CandidateFallbackBehaviorTests(unittest.TestCase):
         self.assertEqual(body["answer_mode"], "basic")
         self.assertEqual(body["answer_mode_requested"], "pro")
         self.assertFalse(body["answer_mode_available"])
+
+    def test_waymaker_auto_pins_actual_transport_and_reconsiders_every_turn(self):
+        pb = _pb()
+        fast = "google/gemma-4-26b-a4b-it:free"
+        deep = "google/gemma-4-31b-it:free"
+        for question, model, role in (
+            ("F-6 연장 기본 수수료가 얼마인가요?", fast, "artemis"),
+            ("D-2에서 D-10으로 변경하려면?", deep, "athena"),
+            ("D-2 연장 서류", fast, "artemis"),
+            ("Can I appeal a denial?", deep, "athena"),
+            ("Lệ phí gia hạn F-6 bao nhiêu?", fast, "artemis"),
+            ("D-2 연장 수수료와 처리 기간", deep, "athena"),
+        ):
+            with self.subTest(question=question):
+                response, calls = self._ask(pb, {model: "safe"}, question, answer_mode="auto", consent=True,
+                                             model=fast if model == deep else deep, stream=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(calls, [model], response.json().get("answer_mode_escalation_reasons"))
+                self.assertEqual(response.json()["answer_agent"], role)
+                self.assertEqual(response.json()["answer_mode_auto_escalated"], model == deep)
+
+    def test_auto_does_not_bypass_ambiguity_or_release_a_blocked_answer(self):
+        pb = _pb()
+        response, calls = self._ask(pb, {}, "D-2와 D-10 차이", answer_mode="auto", consent=True)
+        self.assertEqual(calls, [])
+        self.assertEqual(response.json()["source_panel_status"], "needs_clarification")
+        # The default fake deliberately leaks provider identity.
+        response, calls = self._ask(pb, {}, "F-6 연장 기본 수수료가 얼마인가요?", answer_mode="auto", consent=True)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(response.json()["deterministic_fallback_answer_used"])
+        self.assertIsNone(response.json().get("answer_agent"))
+
+    def test_auto_requires_consent_and_rejects_identifiers_before_transport(self):
+        for q, consent in [("D-2 연장 서류", False), ("여권번호 M12345678", True)]:
+            response, calls = self._ask(_pb(), {}, q, answer_mode="auto", consent=consent)
+            self.assertEqual(response.status_code, 400)
+            self.assertNotIn("12345678", response.text)
+            self.assertEqual(calls, [])
+
+    def test_auto_unavailable_is_not_a_different_role(self):
+        pb = _pb()
+        for q, model in (("D-2 연장 서류", "google/gemma-4-26b-a4b-it:free"),
+                         ("D-2에서 D-10으로 변경하려면?", "google/gemma-4-31b-it:free")):
+            response, calls = self._ask(pb, {model: (503, "unavailable")}, q, answer_mode="auto", consent=True)
+            self.assertEqual(calls, [model])
+            self.assertIsNone(response.json().get("answer_agent"))
 
     def test_default_answer_mode_is_basic(self):
         pb = _pb()
