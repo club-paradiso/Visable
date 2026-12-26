@@ -15,6 +15,15 @@
     const routes={cert:['E-7','D-2','F-6'],consul:['D-2','D-4-1'],evisa:['D-2']};
     return Boolean(routes[task] && (!code || routes[task].includes(code)));
   }
+  // When a user asks for a particular detail, a generic checklist or
+  // office address is insufficient. Keep only these field identifiers.
+  const detailFields={
+    balance:[/잔고.{0,16}유지|예치기간/,/잔고.*동안 유지/],
+    photo:[/사진.{0,10}(?:몇장|매수|몇매)/,/사진\s*\d+\s*매/],
+    proxy:[/대리인|대리신청/,/대리인.*위임장/],
+    online:[/온라인|인터넷신청/,/온라인 신청/],
+    finance:[/재정(?:능력)?(?:증빙|입증)/,/재정(?:능력)?(?:·체류지)?\s*(?:증빙|입증)|재정자료/],
+  };
   function interpret(value, ids, codes) {
     const mentions=codeAliases.filter(([,rx])=>rx.test(value)).map(([c])=>c);
     if(ids.length>1 || (!ids.length && mentions.length>1))return {error:'multiple'};
@@ -25,7 +34,9 @@
     if(code==='D-4' && mentions.includes('D-4-1'))code='D-4-1';
     if(code==='C-3' && mentions.includes('C-3-9'))code='C-3-9';
     if(code && mentions.some(m=>m.split('-').length===3 && m!==code))return {error:'multiple'};
-    const docs=/서류|서식|증빙|준비물|구비|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|필요한\s*것|documents?|paperwork|giấy tờ|hồ sơ/.test(value);
+    const words=compact(value);
+    const needs=Object.keys(detailFields).filter(key=>detailFields[key][0].test(words));
+    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|필요한\s*것|documents?|paperwork|giấy tờ|hồ sơ/.test(value);
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(value);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
@@ -67,9 +78,8 @@
       ['finance',/재정|잔고|학점|인증대학/]
     ].filter(([,re])=>re.test(value)) : [];
     if(topic.length>1)return {error:'multiple'};
-    const words=compact(value);
     const focus = ['아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
-    return {code,task,docs:docs&&!location,location,stage,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+    return {code,task,docs:docs&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){
@@ -89,8 +99,13 @@
       const row=pages[page-1];
       if(!row||row.source_id!==window.ArtemisCatalog.editions[sideOf(p)].id||row.page!==page||!anchors.length||!anchors.every(a=>compact(row.text).includes(compact(a))))throw Error('unmatched citation');
     }
+    if(p.needs?.some(field=>!detailFields[field][1].test(item.text)))return null;
     if(p.focus && !p.topic && !compact(item.text).includes(p.focus))return null;
     return {...item,key};
+  }
+  function requestedClaim(p,claims){
+    if(p.needs?.length!==1)return 0;
+    return Math.max(0,claims.findIndex(c=>detailFields[p.needs[0]][1].test(c.text)));
   }
   function choose(chapter,p){
     let matches=chapter.blocks.filter(b=>b.t==='sec' && b.k===p.task);
@@ -171,5 +186,5 @@
     if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));
     return p.docs ? lines.findIndex(x=>/제출\s*서류|첨부\s*서류|구비\s*서류|신청\s*서류/.test(x)) : 0;
   }
-  window.ArtemisManual = {compact,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
+  window.ArtemisManual = {compact,requestedClaim,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
 })();

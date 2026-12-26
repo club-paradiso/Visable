@@ -27,10 +27,16 @@
     if (searchOnly) return {query:normalized.toLowerCase()};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
-    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|처리\s*기간|소요|며칠|얼마나|마감|기한|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(value)) return {error:'numbers'};
+    // Document age, processing time and a filing deadline have different
+    // starting events. Never answer the latter two with a document-age rule.
+    if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(value))return {error:'numbers'};
+    const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
+    if (!age && /며칠|기한/.test(value))return {error:'numbers'};
+    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(value)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     const intent=manual.interpret(value,ids,catalog.codes);
+    if(age && !intent.error && intent.code && intent.task && intent.topic!=='bank')return {error:'numbers'};
     if(intent.error==='unsupported' && ids.length===1 && /^[A-H]-\d{1,2}(?:-\d{1,2})?$/.test(ids[0]))intent.lookup=ids[0];
     if (!intent.error && !ids.length && /유학생|du học sinh|international student/.test(value)
         && !/학위|어학당|한국어\s*연수/.test(value)){
@@ -70,7 +76,7 @@
     if(recent?.code==='D-2' && next.student)return {...next,code:recent.code,student:false};
     if(pending && !next.error && !next.task && next.code && next.code.startsWith(pending.code+'-'))return ({...pending,code:next.code,stage:next.stage||pending.stage});
     const shouldCarry = pending && !next.error && (!pending.code && next.code && !next.task || !pending.task && next.task && !next.code);
-    const parts=shouldCarry ? {code:next.code||pending.code,task:next.task||pending.task,docs:next.docs||pending.docs,stage:next.stage||pending.stage,side:next.side||pending.side,location:next.location||pending.location,topic:next.topic||pending.topic,focus:next.focus||pending.focus} : next;
+    const parts=shouldCarry ? {code:next.code||pending.code,task:next.task||pending.task,docs:next.docs||pending.docs,stage:next.stage||pending.stage,side:next.side||pending.side,location:next.location||pending.location,topic:next.topic||pending.topic,focus:next.focus||pending.focus,needs:next.needs||pending.needs} : next;
     return parts;
   }
   function missing(p){
