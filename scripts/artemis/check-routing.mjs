@@ -36,6 +36,8 @@ try {
     assert.equal(stats.calls,refs.length);
     assert.equal(stats.strict_json,refs.length);
     assert.equal(stats.supported,refs.length);
+    assert.ok(stats.model_steps>=refs.length && stats.generated_tokens>0);
+    assert.ok(stats.total_ms>=stats.inference_ms && stats.inference_ms>0);
     assert.deepEqual(reply.sources.map(s=>s.id),refs);
     assert.deepEqual([reply.conclusion,...reply.actions].map(p=>p.evidenceIds),refs.map(id=>[id]));
     const card=page.locator('#wmQuick article').last();

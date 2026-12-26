@@ -9,6 +9,7 @@ static against index.html; smoke checks are static against the harness source.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import subprocess
 import sys
@@ -1252,6 +1253,42 @@ class FreeTierQuotaChainTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(calls, ["a/one:free", "b/two:free"])
         self.assertEqual(self.pb._openrouter_cooldown_metadata()["free_tier_quota_window"], "")
+
+
+class AnswerTransportReuseTests(unittest.TestCase):
+    def test_switch_reuses_pool_without_cookie_or_message_carryover(self):
+        pb = _pb()
+        real_client = pb.httpx.AsyncClient
+        seen = []
+        pools = []
+
+        def upstream(request):
+            seen.append(request)
+            return pb.httpx.Response(200, headers={"Set-Cookie": "trial=sentinel; Path=/"},
+                                     json={"choices": [{"message": {"content": "ok"}}]})
+
+        def create(**kwargs):
+            pools.append(real_client(transport=pb.httpx.MockTransport(upstream), **kwargs))
+            return pools[-1]
+
+        async def run():
+            async with pb._lifespan(pb.app):
+                for mode in ("fast", "basic", "fast"):
+                    model = pb.automatic_plan(mode)["primary"]
+                    self.assertEqual(await pb._call_openrouter(mode, model=model), "ok")
+            self.assertIsNone(pb.app.state.answer_pool)
+
+        with patch.object(pb, "OPENROUTER_API_KEY", "test-sentinel"), \
+                patch.object(pb.httpx, "AsyncClient", create):
+            asyncio.run(run())
+        self.assertEqual(len(pools), 1)
+        self.assertTrue(pools[0].is_closed)
+        self.assertEqual(len(seen), 3)
+        for r, mode in zip(seen, ["fast", "basic", "fast"]):
+            payload = json.loads(r.content)
+            self.assertEqual(payload["model"], pb.automatic_plan(mode)["primary"])
+            self.assertEqual(payload["messages"][-1]["content"], mode)
+            self.assertNotIn("cookie", r.headers)
 
 
 if __name__ == "__main__":

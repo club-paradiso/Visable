@@ -9,7 +9,7 @@ from threading import Lock
 from time import perf_counter
 from urllib.parse import urlsplit
 
-from . import manual_probe, verified_reader as reader
+from . import manual_probe, verified_reader as reader, trial_inference as runtime
 
 ROOT = reader.ROOT
 # Load the pure policy without importing services.__init__ (law network clients).
@@ -31,30 +31,60 @@ def plan(payload):
 
 
 class Trial:
-    def __init__(self, artemis, athena):
-        self.artemis, self.athena = artemis, athena
+    def __init__(self, artemis, athena, *, gpu=False, serial=False, free_t4_confirmed=False):
+        if gpu:
+            runtime.require_t4(free_t4_confirmed)
+        light = reader.gguf_probe
+        self.weights = {"artemis": (artemis, light.SIZE, light.DIGEST),
+                        "athena": (athena, ATHENA_SIZE, ATHENA_SHA256)}
+        self.sessions = {}
+        self.gpu = gpu
+        self.serial = serial
         self.lock = Lock()
-        self.active = self.generate = None
         self.expired = False
 
+    def _session(self, role):
+        if role not in self.sessions:
+            self.sessions[role] = runtime.Session(*self.weights[role], gpu=self.gpu)
+        session = self.sessions[role]
+        session.check()
+        return session
+
+    def preload(self):
+        with self.lock:
+            if self.expired:
+                raise RuntimeError("Worker unavailable")
+            return {role: self._session(role).setup for role in self.weights}
+
     def answer(self, payload):
+        start = perf_counter()
         decision = plan(payload)
         role = {"fast": "artemis", "basic": "athena"}[decision["effective_mode"]]
-        if self.expired or not self.lock.acquire(blocking=False):
-            raise RuntimeError("Worker unavailable")
+        if not self.lock.acquire(blocking=False):
+            raise RuntimeError("Worker busy")
         try:
-            start = perf_counter()
-            if self.active != role:
-                self.active = self.generate = None
-                if role == "artemis":
-                    self.generate = reader.load_cpu(self.artemis)
-                else:
-                    self.generate = reader._load_pinned(self.athena, ATHENA_SIZE, ATHENA_SHA256, structured=True)
-                self.active = role
-            reply, stats = reader.exercise(self.generate, **payload)
-            # A timed-out native thread may still own the session.
+            if self.expired:
+                raise RuntimeError("Worker unavailable")
+            resident = role in self.sessions
+            session = self._session(role)
+            counters = dict(model_steps=0, accepted_tokens=0, generated_tokens=0, inference_ms=0)
+
+            def generate(item):
+                tick = perf_counter()
+                try:
+                    return session.generate(item, counters, serial=self.serial)
+                finally:
+                    counters["inference_ms"] += runtime.elapsed(tick)
+
+            reply, stats = reader.exercise(generate, **payload)
+            # A timed-out native thread may still own the session. Do not even
+            # switch to a different model until the process is restarted.
             self.expired = reply["reason"] == "timeout"
-            stats["total_ms"] = round((perf_counter() - start) * 1000)
+            session.check()
+            if not self.expired:
+                stats.update(counters)
+                stats["pipeline_ms"] = max(0, stats["elapsed_ms"] - counters["inference_ms"])
+            stats.update(resident=resident, total_ms=runtime.elapsed(start))
             return dict(route=decision, agent=role if stats["calls"] else None,
                         stats=stats, reply=reply)
         finally:
@@ -114,11 +144,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artemis", type=Path, required=True)
     parser.add_argument("--athena", type=Path, required=True)
+    parser.add_argument("--lazy", action="store_true", help="Load each model on first use")
     parser.add_argument("--port", type=int, default=8766)
     args = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         server.host = f"127.0.0.1:{server.server_port}"
         server.trial = Trial(args.artemis, args.athena)
+        if not args.lazy:
+            print(json.dumps(server.trial.preload()), flush=True)
         print(f"http://{server.host}/ai.html", flush=True)
         server.serve_forever()
 

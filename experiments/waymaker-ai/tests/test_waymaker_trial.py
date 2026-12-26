@@ -5,7 +5,7 @@ from threading import Thread
 
 import pytest
 
-from artemis_research import waymaker_trial as wm
+from artemis_research import waymaker_trial as wm, waymaker_benchmark as bench
 
 
 @pytest.mark.parametrize("case", [
@@ -22,16 +22,23 @@ def test_closed_trial_input(case):
 def test_trial_releases_only_supported_claims(monkeypatch):
     loaded = []
 
-    def generate(item):
-        doc, = item["evidence"]
-        return json.dumps(dict(status="answered", answer=doc["text"], citations=[doc["id"]]))
+    class Fake:
+        setup = {}
 
-    def load(path, size, digest, *, structured=False):
-        assert structured == (path == "deep")
-        loaded.append((path, size, digest))
-        return generate
+        def __init__(self, path, size, digest, *, gpu):
+            assert not gpu
+            loaded.append((path, size, digest))
 
-    monkeypatch.setattr(wm.reader, "_load_pinned", load)
+        def check(self):
+            pass
+
+        def generate(self, item, counters, *, serial):
+            doc, = item["evidence"]
+            counters["model_steps"] += 1
+            counters["generated_tokens"] += 1
+            return json.dumps(dict(status="answered", answer=doc["text"], citations=[doc["id"]]))
+
+    monkeypatch.setattr(wm.runtime, "Session", Fake)
     runner = wm.Trial("light", "deep")
     for topic, agent, refs in [
         ("fee", "artemis", ["F2"]), ("both", "athena", ["F2", "T2"]), ("processing_time", "artemis", ["T2"]),
@@ -40,7 +47,10 @@ def test_trial_releases_only_supported_claims(monkeypatch):
         assert result["agent"] == agent
         assert result["stats"]["calls"] == result["stats"]["supported"] == len(refs)
         assert [s["id"] for s in result["reply"]["sources"]] == refs
-    assert [x[0] for x in loaded] == ["light", "deep", "light"]
+        assert result["stats"]["resident"] == (topic == "processing_time")
+    report = bench.measure(runner)
+    assert len(report["turns"]) == 9 and report["identical"] == 3
+    assert [x[0] for x in loaded] == ["light", "deep"]
     assert loaded[0][2] != loaded[1][2]
     assert loaded[1][1:] == (wm.ATHENA_SIZE, wm.ATHENA_SHA256)
 
@@ -52,7 +62,7 @@ def test_no_fallback_on_bad_weights(tmp_path):
     for topic in ["both", "fee"]:
         with pytest.raises(ValueError):
             trial.answer(dict(number=2, topic=topic))
-        assert trial.active is None
+        assert not trial.sessions
 
 
 def test_trial_rejects_remote_origin_text_and_non_assets(capsys):
@@ -80,3 +90,97 @@ def test_trial_rejects_remote_origin_text_and_non_assets(capsys):
             server.shutdown()
             thread.join()
     assert "private-sentinel" not in str(capsys.readouterr())
+
+
+@pytest.mark.parametrize("draft,accepted", [
+    ([], 0), ([2, 3, 4], 3), ([2, 1, 4], 1), ([1, 1, 1], 0), ([2, 3, 4, 4], 3),
+])
+def test_every_token_requires_target_logits(draft, accepted):
+    # The next token depends on the previous one. Reusing a rejected suffix
+    # would give a different answer. Token 5 terminates, even mid-draft.
+    import numpy as np
+
+    class Model:
+        input_ids = np.zeros(256, dtype=int)
+        scores = np.zeros((256, 6))
+        n_tokens = 0
+
+        def n_ctx(self):
+            return 256
+
+        def eval(self, block):
+            for token in block:
+                self.input_ids[self.n_tokens] = token
+                self.scores[self.n_tokens] = np.eye(6)[token + 1]
+                self.n_tokens += 1
+
+    output, steps, agreed = wm.runtime.greedy(Model(), [1], draft, lambda t: t == 5)
+    assert output == [2, 3, 4] and agreed == accepted
+    assert steps == 4 - accepted
+    with pytest.raises(ValueError, match="overflow"):
+        wm.runtime.greedy(Model(), [1] * 200, draft, lambda t: False)
+
+
+@pytest.mark.parametrize("change", ["before", "during"])
+def test_resident_weight_change_refuses_release(tmp_path, monkeypatch, change):
+    path = tmp_path / "model"
+    path.write_bytes(b"123")
+    session = object.__new__(wm.runtime.Session)
+    session.path, session.stamp = path, wm.runtime.identity(path)
+    runner = wm.Trial(path, path)
+    runner.sessions["artemis"] = session
+
+    def replace():
+        new = tmp_path / "replacement"
+        new.write_bytes(b"456")
+        new.replace(path)
+
+    def generate(item, counters, **kwargs):
+        assert change == "during"
+        replace()
+        doc, = item["evidence"]
+        return json.dumps(dict(status="answered", answer=doc["text"], citations=[doc["id"]]))
+
+    monkeypatch.setattr(session, "generate", generate)
+    if change == "before":
+        replace()
+    with pytest.raises(ValueError, match="Weights changed"):
+        runner.answer(dict(topic="fee", number=2))
+
+
+def test_no_release_of_spoofed_result_and_timeout_poison(monkeypatch):
+    from types import SimpleNamespace
+
+    def forged(item, counters, **kwargs):
+        doc, = item["evidence"]
+        return json.dumps(dict(status="answered", answer=doc["text"], citations=["F3"]))
+
+    runner = wm.Trial("light", "deep")
+    runner.sessions["artemis"] = SimpleNamespace(generate=forged, check=lambda: None)
+    payload = dict(number=2, topic="fee")
+    result = runner.answer(payload)
+    assert result["reply"]["status"] == "hold" and "F3" not in json.dumps(result)
+    monkeypatch.setattr(wm.reader, "exercise",
+                        lambda *args, **kwargs: ({"reason": "timeout"}, {"calls": 1}))
+    runner.answer(payload)
+    with pytest.raises(RuntimeError, match="unavailable"):
+        runner.answer(dict(number=2, topic="both"))
+
+
+def test_t4_requires_confirmation_and_adequate_device(monkeypatch):
+    from artemis_research import bridge_smoke
+
+    with pytest.raises(ValueError, match="free"):
+        wm.Trial("a", "b", gpu=True)
+    for gpu, free in [("A100", 15), ("Tesla T4", 8)]:
+        monkeypatch.setattr(wm.runtime, "gpu_info", lambda: (gpu, 15*2**30, free*2**30))
+        with pytest.raises(bridge_smoke.trainer.Refused):
+            wm.Trial("a", "b", gpu=True, free_t4_confirmed=True)
+
+
+def test_incomplete_or_multi_row_prompt_refused():
+    session = object.__new__(wm.runtime.Session)
+    for item in ({"system": {}, "evidence": [{}]},
+                 {"system": {"reply_language": "ko", "uncovered_items": []}, "evidence": [{}, {}]}):
+        with pytest.raises(ValueError, match="single-claim"):
+            session.generate(item, {})

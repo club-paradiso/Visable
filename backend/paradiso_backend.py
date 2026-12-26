@@ -595,7 +595,20 @@ async def _lifespan(_app: "FastAPI"):
                     platform.store.schema_version(), platform.store.durable)
     except Exception:  # pragma: no cover
         logger.exception("knowledge platform warm-up failed")
-    yield
+    # One connection pool per ASGI lifespan. Never carry authorization,
+    # provider cookies, a prompt or an answer from one request to the next.
+    if httpx is None or not OPENROUTER_API_KEY:
+        yield
+        return
+    async with httpx.AsyncClient(
+        timeout=OPENROUTER_TIMEOUT_SECONDS,
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=45.0),
+    ) as client:
+        _app.state.answer_pool = (asyncio.get_running_loop(), client)
+        try:
+            yield
+        finally:
+            _app.state.answer_pool = None
 
 
 app = FastAPI(
@@ -1498,12 +1511,15 @@ async def _call_openrouter(
     if SITE_TITLE:
         headers["X-Title"] = SITE_TITLE
     try:
-        async with httpx.AsyncClient(timeout=OPENROUTER_TIMEOUT_SECONDS) as client:
-            resp = await client.post(
-                "https://openrouter.ai/api/v1/chat/completions",
-                headers=headers,
-                json=payload,
-            )
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        pool = getattr(app.state, "answer_pool", None)
+        if pool and pool[0] is asyncio.get_running_loop():
+            # A standalone request does not merge the client's cookie jar.
+            resp = await pool[1].send(httpx.Request("POST", url, headers=headers, json=payload))
+        else:
+            # CLI tools run without ASGI startup and own their client.
+            async with httpx.AsyncClient(timeout=OPENROUTER_TIMEOUT_SECONDS) as client:
+                resp = await client.post(url, headers=headers, json=payload)
     except httpx.TimeoutException as exc:
         # A hung/slow provider must surface as a *retryable* upstream timeout
         # (status 504 classifies as upstream_unavailable) so the candidate loop
