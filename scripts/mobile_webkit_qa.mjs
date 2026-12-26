@@ -367,7 +367,7 @@ try {
         await page.waitForSelector('#aiQ', { timeout: 20000 });
         // Only the server lane posts. Its card must report the effective
         // mode from the fixture (Fast), independently of the requested mode.
-        await page.locator('.ai-mode-btn[data-mode="basic"]').tap();
+        await page.locator('.ai-mode-btn[data-mode="auto"]').tap();
         // The language-sheet test above persists Arabic on this same device.
         // Pick the reply language of this fixture without changing that UI preference.
         await page.locator('#wmAnswerLanguage').selectOption('ko');
@@ -395,7 +395,7 @@ try {
             sourceCard: Boolean(el.querySelector('.pa-source-card')),
           };
         });
-        if (requestMode !== 'basic') wmReport.failures.push('expected the server lane');
+        if (requestMode !== 'auto') wmReport.failures.push('expected the server lane');
         if (requestLanguage !== 'ko') wmReport.failures.push('Korean fixture requested with unexpected language');
         if (card.commonDocs !== 4) wmReport.failures.push(`expected 4 basic documents, got ${card.commonDocs}`);
         if (card.modeChip !== '빠른 답변') wmReport.failures.push(`mode chip shows "${card.modeChip}"`);

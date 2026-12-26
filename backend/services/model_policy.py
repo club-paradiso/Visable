@@ -25,9 +25,10 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 from typing import Any, Dict, List, Optional, Sequence
 
-MODEL_POLICY_VERSION = "2026-09-production-truth-audit-v1"
+MODEL_POLICY_VERSION = "waymaker-routing-v2"
 OPENROUTER_MODEL_OVERRIDE_OPT_IN_ENV = "OPENROUTER_ALLOW_MODEL_ENV_OVERRIDES"
 
 # Employment interpretation uses exactly this Groq model and never silently
@@ -53,15 +54,10 @@ DEFAULT_FINAL_ANSWER_MODEL_CANDIDATES: List[str] = [
 # ---------------------------------------------------------------------------
 # Answer-speed tiers ("Waymaker" answer modes)
 # ---------------------------------------------------------------------------
-# The frontend exposes a Fast / Basic / Pro selector. Each tier maps to a
-# distinct OpenRouter candidate chain so users can trade depth for latency:
-#
-#   * fast  — a small, low-latency model first (snappy answers; less depth).
-#   * basic — the default Hermes 3 final-answer chain (current behavior).
-#   * pro   — reserved / "coming soon"; not yet wired to a model chain.
-#
-# Random routing stays forbidden; every tier is an explicit, auditable chain.
-ANSWER_MODES = ("fast", "basic", "pro")
+# Waymaker sends auto on each turn. Other API consumers retain the legacy
+# Basic default and explicit tier contracts. Auto never crosses model families
+# on a retry or accepts a caller-supplied model id.
+ANSWER_MODES = ("auto", "fast", "basic", "pro")
 DEFAULT_ANSWER_MODE = "basic"
 
 # Fast is a latency promise for genuinely small questions, not a request to
@@ -263,6 +259,54 @@ def normalize_answer_mode(mode: Any) -> str:
     return DEFAULT_ANSWER_MODE
 
 
+_IDENTIFIERS = re.compile(
+    r"@|(?:\d[\s().+\-]*){6}|[a-z]\d{3}[a-z]\d{4}|여권\s*번호|주민번호|등록번호|"
+    r"전화\s*번호|연락처|휴대폰|생년월일|이름은|[가-힣]{2,5}\s*(?:씨의|님의)|"
+    r"passport (?:no|number)|my name|mobile number|date of birth|số hộ chiếu|tên tôi|ngày sinh", re.I)
+
+
+def contains_identifier(text: str) -> bool:
+    return bool(_IDENTIFIERS.search(unicodedata.normalize("NFKC", text)))
+
+
+_CODE = re.compile(r"(?<![a-z0-9])([a-hy])\s*-?\s*(10|[1-9])(?:\s*-\s*(\d{1,2}))?(?!\d)", re.I)
+_COMPARISON = re.compile(
+    r"비교|차이|유리(?:해|한|할|하)|유불리|어느\s*쪽|뭐가\s*(?:더|나)|"
+    r"\b(?:vs\.?|compar(?:e|ing|ison)|difference|better|versus)\b|"
+    r"so sánh|khác nhau|có lợi hơn|比较|比較|区别|區別|どちら|比較する", re.I)
+_INTERACTION = re.compile(
+    r"예외|특례|면제.{0,12}(?:대상|적용|가능)|혼인\s*단절|이혼|동시에|"
+    r"exception|waiver|divorc|even if|ngoại lệ|ly hôn|đồng thời|"
+    r"khiếu nại|trục xuất|đổi (?:nơi làm việc|tư cách)|例外|不許可|上诉", re.I)
+_FACTS = tuple(re.compile(term, re.I) for term in (
+    r"수수료|비용|요금|얼마(?!나)|\bfees?\b|\bcosts?\b|\bphí\b|费用|費用",
+    r"처리\s*(?:기간|시간)|얼마나\s*걸|processing time|how long|thời gian xử lý|办理时间",
+    r"서류|준비물|documents?|paperwork|hồ sơ|giấy tờ|材料",
+    r"신청\s*(?:장소|방법)|어디서|where (?:do|can|to)|ở đâu",
+    r"신청\s*기한|언제까지|deadline|hạn chót",
+    r"대상자|신청\s*자격|eligib|đủ điều kiện",
+))
+
+
+def _complexity(text: str) -> List[str]:
+    reasons = []
+    codes = {m.groups() for m in _CODE.finditer(text.lower())}
+    if len(codes) > 1 or _COMPARISON.search(text):
+        reasons.append("comparison")
+    if _INTERACTION.search(text):
+        reasons.append("conditional_exception")
+    # A long greeting, repeated punctuation or one verbose task adds no depth.
+    if sum(bool(pattern.search(text)) for pattern in _FACTS) >= 2:
+        reasons.append("multi_factor_question")
+    return reasons
+
+
+def automatic_plan(effective: str) -> Dict[str, Any]:
+    """Bind the final answer to one reviewed free route, independent of overrides."""
+    primary = {"fast": DEFAULT_FAST_ANSWER_MODEL, "basic": DEFAULT_FINAL_ANSWER_MODEL}[effective]
+    return {"mode": effective, "primary": primary, "candidates": [primary], "available": True}
+
+
 def resolve_question_answer_mode(
     mode: Any,
     *,
@@ -272,7 +316,7 @@ def resolve_question_answer_mode(
 ) -> Dict[str, Any]:
     """Resolve the user-requested tier into the minimum safe answer tier.
 
-    Only Fast can be automatically promoted.  Basic is never downgraded, and
+    Auto starts on Fast on every turn.  Basic is never downgraded, and
     the existing Pro-unavailable behavior remains explicit.  The router is
     deterministic, secret-free, and returns public reason codes so the client
     can explain why a question took the more careful path.
@@ -287,7 +331,7 @@ def resolve_question_answer_mode(
             "escalation_reasons": ["pro_unavailable_basic_fallback"],
             "version": MODEL_POLICY_VERSION,
         }
-    if requested != "fast":
+    if requested not in ("fast", "auto"):
         return {
             "requested_mode": requested,
             "effective_mode": requested,
@@ -297,7 +341,8 @@ def resolve_question_answer_mode(
             "version": MODEL_POLICY_VERSION,
         }
 
-    text = " ".join(str(question or "").split())
+    text = " ".join(unicodedata.normalize("NFKC", str(question or "")).split())
+    text = re.sub("[‐‑‒–—−]", "-", text)
     reasons: List[str] = []
     issues = {str(v or "").strip() for v in (legal_issue_types or []) if str(v or "").strip()}
     if issues & _BASIC_MINIMUM_ISSUES:
@@ -309,16 +354,11 @@ def resolve_question_answer_mode(
     if _PROCEDURE_RISK_RE.search(text):
         reasons.append("permission_or_deadline_risk")
 
-    clause_count = (
-        text.count("?") + text.count("？") + text.count(",") + text.count("、")
-        + text.count("그리고") + text.lower().count(" and ") + text.count("동시에")
-    )
-    if len(text) >= 80 or clause_count >= 3:
-        reasons.append("multi_factor_question")
+    reasons.extend(_complexity(text))
 
     reasons = list(dict.fromkeys(reasons))
     return {
-        "requested_mode": "fast",
+        "requested_mode": requested,
         "effective_mode": "basic" if reasons else "fast",
         "auto_escalated": bool(reasons),
         "available": True,
@@ -340,6 +380,8 @@ def resolve_answer_mode_models(mode: Any) -> Dict[str, Any]:
     """
     normalized = normalize_answer_mode(mode)
 
+    if normalized == "auto":
+        return automatic_plan("fast")
     if normalized == "fast":
         primary = _model_env("OPENROUTER_FAST_MODEL", DEFAULT_FAST_ANSWER_MODEL)
         candidates = _dedupe_preserve_order(

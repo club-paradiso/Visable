@@ -1898,6 +1898,10 @@
         }
         function buildAnswerRoutingNotice(result, lang) {
             if (!result || !result.answer_mode_auto_escalated) return '';
+            if (result.answer_mode_requested === 'auto') {
+                const note = window.WaymakerModels.reason(result, lang);
+                return note ? `<div class="answer-routing-note" role="status">${escapeHtml(note)}</div>` : '';
+            }
             const copy = tt(lang, {
                 ko: '이 질문은 정확한 자료 확인이 필요해 정밀 답변으로 처리했어요.',
                 en: 'This question needed a closer look at the sources, so we answered it in Thorough mode.',
@@ -2049,7 +2053,9 @@
             const headLine = grounded
                 ? tt(lang, { ko: '공식 자료 기반 안내', en: 'Guidance from official sources', zh: '基于官方资料的指引', zhHant: '基於官方資料的指引' })
                 : tt(lang, { ko: '참고 안내', en: 'Reference guidance', zh: '参考指引', zhHant: '參考指引' });
-            const modeLabel = answerModeLabel(result.answer_mode, lang);
+            const modeLabel = result.answer_mode_requested === 'auto'
+                ? window.WaymakerModels.label(result, lang)
+                : answerModeLabel(result.answer_mode, lang);
             const modeChip = modeLabel ? `<span class="answer-mode-chip" data-answer-mode-used="${escapeHtml(String(result.answer_mode || ''))}">${escapeHtml(modeLabel)}</span>` : '';
             const row = document.createElement('div');
             row.className = 'msg-row ai answer';
@@ -2361,6 +2367,13 @@
                 if (!window.WaymakerModels) return setStatus('빠른 답변을 불러오지 못했습니다. 질문은 전송되지 않았습니다.');
                 return window.WaymakerModels.send(document.getElementById('wmAnswerLanguage').value || SHELL_LANG);
             }
+            if (document.documentElement.hasAttribute('data-waymaker-trial')) {
+                return window.WaymakerModels?.trial();
+            }
+            if (currentAiAnswerMode === 'auto') {
+                const draft = document.getElementById('aiQ').value;
+                if (!window.WaymakerModels?.safe(draft, SHELL_LANG)) return;
+            }
             if (!_isConsentGranted) {
                 _pendingConsentSubmit = true;
                 return showConsent();
@@ -2450,7 +2463,7 @@
                         guide,
                         visa_code: task?.current || undefined,
                         selected_procedure_key: task && task.procedure !== 'address' ? task.procedure : undefined,
-                        history: previousTurns,
+                        history: currentAiAnswerMode === 'auto' ? [] : previousTurns,
                         // Selected-scenario handoff: only safe identifiers so the
                         // backend can narrow to the chosen variant. Never includes
                         // checklist/checkbox/reminder or any personal state.
@@ -2607,7 +2620,7 @@
         }
         // Retain the saved preference, not the local question or answer.
         const AI_ANSWER_MODE_STORE_KEY = 'paradiso:waymakerAnswerMode';
-        let currentAiAnswerMode = 'basic';
+        let currentAiAnswerMode = AI_DOMAIN === 'nationality' ? 'basic' : 'auto';
         function applyAiModeSelection(selector, mode) {
             currentAiAnswerMode = mode;
             selector.querySelectorAll('.ai-mode-btn').forEach(b => {
@@ -2623,8 +2636,15 @@
             selector.dataset.wired = '1';
             let saved = '';
             try { saved = localStorage.getItem(AI_ANSWER_MODE_STORE_KEY) || ''; } catch (e) { saved = ''; }
-            const initial = location.hash === '#artemis' ? 'fast' : location.hash === '#athena' ? 'basic' : saved;
-            applyAiModeSelection(selector, initial === 'fast' ? 'fast' : 'basic');
+            const waymaker = AI_DOMAIN !== 'nationality';
+            if (!waymaker) {
+                const basic = selector.querySelector('[data-mode=auto]');
+                basic.dataset.mode = 'basic';
+                selector.append(basic);
+            }
+            // Never migrate a saved on-device preference to network use.
+            const initial = location.hash === '#artemis' ? 'fast' : ['#auto','#athena'].includes(location.hash) ? 'auto' : saved;
+            applyAiModeSelection(selector, initial === 'fast' ? 'fast' : waymaker ? 'auto' : 'basic');
             refreshWaymakerModel();
             selector.addEventListener('keydown', e => {
                 if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
@@ -2644,8 +2664,8 @@
                     applyAiModeSelection(selector, mode);
                     if (AI_DOMAIN !== 'nationality') {
                         applyShellLanguage(SHELL_LANG);
-                        if (['#artemis','#athena'].includes(location.hash)) {
-                            history.replaceState(history.state, '', mode==='fast' ? '#artemis' : '#athena');
+                        if (['#artemis','#athena','#auto'].includes(location.hash)) {
+                            history.replaceState(history.state, '', mode==='fast' ? '#artemis' : '#auto');
                         }
                     }
                     try { localStorage.setItem(AI_ANSWER_MODE_STORE_KEY, mode); } catch (e) { /* private mode */ }
@@ -2741,7 +2761,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            if (!document.body.classList.contains('wm-active')) loadVisaData();
+            if (!document.body.classList.contains('wm-active') && !document.documentElement.hasAttribute('data-waymaker-trial')) loadVisaData();
             setupAiModeSelector();
             // Quick Answer handoff: bring the original question into the box so the user continues, not restarts.
             const handoffPacket = new URLSearchParams(location.search).get('handoff') === 'quick-answer' ? qaHandoff() : null;

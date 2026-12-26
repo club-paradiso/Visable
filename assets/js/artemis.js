@@ -222,7 +222,7 @@
     const row = again(n);
     if(host){
       if(['reasoning','multiple','uncertain','unsupported'].includes(why)){
-        row.prepend(btn(tr('Athena로 전환','Switch to Athena','Chuyển sang Athena'),()=>$('aiModeSelector').querySelector('[data-mode=basic]').click()));
+        row.prepend(btn(tr('자동 상담으로 전환','Switch to Auto','Chuyển sang tự động'),()=>$('aiModeSelector').querySelector('[data-mode=auto]').click()));
         n.append(node('p',tr('질문과 대화는 전달되지 않아요. 전환한 뒤 필요한 내용만 새로 입력해 주세요.','Your question and chat stay here. Enter a new question after switching.','Không chuyển nội dung cuộc trò chuyện. Hãy nhập câu hỏi mới sau khi chuyển.'),'sub'));
       }
       row.append(link(tr('매뉴얼 원문','Manual','Sổ tay'),'manual.html'));
@@ -567,7 +567,7 @@
       $('title').textContent=tr('여러 조건을 비교할 때는 Athena','Compare conditions with Athena','So sánh các điều kiện với Athena');
       $('lead').textContent=tr('두 자격의 차이나 복합적인 예외는 정밀 답변에서 검토하세요. 이 시연 화면에서는 정밀 답변을 실행하지 않습니다.','Use the thorough service for comparisons or complex exceptions. It does not run in this demo.','Dùng dịch vụ phân tích để so sánh hoặc xem ngoại lệ phức tạp. Bản thử này không chạy dịch vụ đó.');
       $('notice').textContent=tr('이전 질문과 답변은 전달되지 않아요.','Previous messages are not transferred.','Không chuyển tiếp cuộc trò chuyện.');
-      if(!offline)$('links').append(link(tr('Waymaker 정밀 답변 열기','Open Waymaker Thorough','Mở chế độ phân tích'),'ai.html#athena'));
+      if(!offline)$('links').append(link(tr('Waymaker 자동 상담 열기','Open Waymaker Auto','Mở Waymaker tự động'),'ai.html#auto'));
     }else if(mode==='lookup'){
       $('badge').textContent='PDF';
       $('title').textContent=tr('매뉴얼에서 직접 찾기','Search manual pages','Tìm trang sổ tay');
@@ -644,6 +644,32 @@
   if(host){
     window.WaymakerArtemis={
       reset,
+      async trial(title,run){
+        if(busy||!document.documentElement.hasAttribute('data-waymaker-trial'))return;
+        const id=++generation;
+        const n=start(title);
+        lock(true);
+        progress(n,'generating');
+        try{
+          const {reply,agent,route}=await run();
+          if(id!==generation)return;
+          if(reply.status!=='answer'||reply.mode!=='generated'||
+             !agent||agent!==({fast:'artemis',basic:'athena'})[route.effective_mode])throw Error('hold');
+          const label=(agent==='artemis'?'Artemis':'Athena')+' · 가상 문서 · 로컬 생성';
+          present(n,label,reply,{label,brief:false});
+        }catch{
+          if(id===generation)present(n,'',create('hold','fictional',{
+            reason:'unverified',conclusion:claim('모델 연결 또는 근거 확인에 실패해 답변을 보류했어요.')
+          }),{label:'가상 시험 · 보류'});
+        }finally{
+          if(id===generation){
+            lock(false);
+            const row=node('div',null,'choices');
+            row.append(btn('다른 가상 질문',reset));
+            n.append(row);
+          }
+        }
+      },
       send(language){
         if(busy||!q.value.trim())return;
         lang=langs.includes(language)?language:'ko';

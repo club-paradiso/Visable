@@ -20,7 +20,7 @@
          shared tokens it defines. -->
     <link rel="stylesheet" href="assets/css/visable-product-2026.css?v=20261026-archive-search">
     <link rel="stylesheet" href="assets/css/civic-search.css">
-    <link rel="stylesheet" href="assets/css/waymaker-workspace.css?v=waymaker-models">
+    <link rel="stylesheet" href="assets/css/waymaker-workspace.css?v=waymaker-auto">
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
 <link rel="stylesheet" href="assets/css/visable-theme-skins.css?v=20261026-original">
 <link rel="stylesheet" href="assets/css/visable-theme-legacy.css?v=20261215-ct2">
@@ -185,15 +185,15 @@
                 <div class="wm-composer-mode">
                     <span class="ai-mode-label" id="aiModeLabel">답변 방식</span>
                     <div class="ai-mode-selector" role="radiogroup" aria-labelledby="aiModeLabel" id="aiModeSelector">
-                        <button type="button" class="ai-mode-btn" data-mode="fast" role="radio" aria-checked="false" aria-describedby="aiModeFastSub">
+                        <button type="button" class="ai-mode-btn is-active" data-mode="auto" role="radio" aria-checked="true" aria-describedby="aiModeBasicSub">
                             <svg class="wm-model-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-10 12H11l-.5 8 10-12H13Z"/></svg>
-                            <strong>Artemis</strong><span class="ai-mode-title" data-shell="modeFastTitle">빠른 답변</span>
-                            <span class="ai-mode-sub" id="aiModeFastSub">간단한 질문을 빠르게 · 필요하면 정밀 답변으로 전환</span>
+                            <strong>Artemis</strong><span class="ai-mode-title" data-shell="modeBasicTitle">자동 상담</span>
+                            <span class="ai-mode-sub" id="aiModeBasicSub">기본 답변은 Artemis, 비교와 예외 판단은 Athena가 맡아요.</span>
                         </button>
-                        <button type="button" class="ai-mode-btn is-active" data-mode="basic" role="radio" aria-checked="true" aria-describedby="aiModeBasicSub">
-                            <svg class="wm-model-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10l5 10-5 10H7L2 12Z M7 2l5 10 5-10 M12 12v10"/></svg>
-                            <strong>Athena</strong><span class="ai-mode-title" data-shell="modeBasicTitle">정밀 답변</span>
-                            <span class="ai-mode-sub" id="aiModeBasicSub">자료를 더 꼼꼼히 확인 (권장)</span>
+                        <button type="button" class="ai-mode-btn" data-mode="fast" role="radio" aria-checked="false" aria-describedby="aiModeFastSub">
+                            <svg class="wm-model-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6l2 2 2-2h6v16h-6l-2 1-2-1H4Z M12 6v15"/></svg>
+                            <strong>매뉴얼</strong><span class="ai-mode-title" data-shell="modeFastTitle">기기 내 검색</span>
+                            <span class="ai-mode-sub" id="aiModeFastSub">기기 내 검색 · 질문은 전송하지 않아요.</span>
                         </button>
                     </div>
                 </div>
@@ -355,9 +355,9 @@
     <script src="assets/js/artemis-verify.js"></script>
     <script src="assets/js/artemis-data.js"></script>
     <script src="assets/js/artemis-render.js"></script>
-<script src="assets/js/artemis.js"></script>
-    <script src="assets/js/pages/waymaker-models.js"></script>
-    <script src="assets/js/pages/ai-main.js?v=waymaker-models"></script>
+<script src="assets/js/artemis.js?v=waymaker-auto"></script>
+    <script src="assets/js/pages/waymaker-models.js?v=waymaker-auto"></script>
+    <script src="assets/js/pages/ai-main.js?v=waymaker-auto"></script>
 
     <!-- Waymaker procedure navigator: deterministic, official-source-grounded.
          The authoritative result is the backend Procedure Packet (no LLM). The AI

@@ -88,6 +88,14 @@
           if(showNotes){
             const a=element('a',id,'citation');
             a.href='#'+prefix+r.sources.indexOf(s);
+            // Fragment navigation does not resolve IDs in the Waymaker shadow root.
+            a.addEventListener('click',event=>{
+              const quote=target.querySelector('#'+prefix+r.sources.indexOf(s));
+              if(!quote)return;
+              event.preventDefault();
+              quote.focus({preventScroll:true});
+              quote.scrollIntoView({block:'nearest'});
+            });
             paragraph.append(' ',a);
           }
           continue;
@@ -134,7 +142,7 @@
     if(r.status==='clarify'&&r.field==='permission'&&r.conditions.length){
       target.append(jobList(r.conditions,paragraphFor,t));
     }else section(r.conditions,t('적용 조건','Conditions','Điều kiện'),'condition');
-    section(r.actions,t('준비 항목과 절차','What to prepare and do','Giấy tờ và thủ tục'),'action');
+    section(r.actions,r.mode==='generated'?t('함께 확인한 내용','Additional findings','Thông tin bổ sung'):t('준비 항목과 절차','What to prepare and do','Giấy tờ và thủ tục'),'action');
     section(r.exceptions,t('예외와 주의사항','Exceptions and cautions','Ngoại lệ và lưu ý'),'exception');
     if(r.followUp){
       const row=element('div','','choices');
