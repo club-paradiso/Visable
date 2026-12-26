@@ -97,6 +97,6 @@ for(const docs of [false,true]){
   console.log('35 × 8 × 3 languages',docs?'documents':'procedure',grid);
   assert.equal(grid.hold,29);
   assert.equal(grid.excerpt??0,0);
-  assert.equal(grid.answer,docs?142:141);
-  assert.equal(grid.clarify,docs?109:110);
+  assert.equal(grid.answer,docs?131:130);
+  assert.equal(grid.clarify,docs?120:121);
 }

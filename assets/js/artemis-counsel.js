@@ -73,7 +73,7 @@
   const atom=s=>s.replace(/^\s*(?:(?:[가나다라마바사]|\d{1,2})\.\s+|[❍○□◦▸➠☞✔▪※*\-\s])+/, '')
     .replace(/\u00ad/g,'-').replace(/[․‧ㆍ]/g,'·').replace(/\s+/g,' ').trim();
   function itemText(s){
-    const t=atom(s).replace(/^(?:필수서류\s*본인|가족|\([A-H]-[\d-]+\))\s*(?=①)/,'');
+    const t=atom(s).replace(/^필수서류\s*(?=①)/,'').replace(/^(?:필수서류\s*본인|가족|\([A-H]-[\d-]+\))\s*(?=①)/,'');
     // An internal list reference such as ②~⑧ is not a document separator.
     const list=/^[①-⑳]/u.test(t)&&!/[①-⑳]\s*[~∼,]\s*[①-⑳]/u.test(t)
       ?t.replace(/\s*[①-⑳]\s*/gu,', ').replace(/^, /,'').replace(/(?:,\s*){2,}/g,', ')
@@ -83,6 +83,11 @@
     .replace(/^필수서류,?\s*/,'').replace(/\*$/,'');
   }
   const endings=[
+    [/하여야 할 것$/,'해야 합니다'],[/하였을 것$/,'한 상태여야 합니다'],
+    [/할 수 있다$/,'할 수 있습니다'],
+    [/불인정$/,'인정되지 않습니다'],[/경우에만 인정$/,'경우에만 인정됩니다'],
+    [/사범처리$/,'출입국사범으로 처리됩니다'],[/불허$/,'허용되지 않습니다'],
+    [/못함$/,'못합니다'],[/을 부여$/,'을 부여합니다'],
     [/하지 않음$/,'하지 않습니다'],[/할 수 없음$/,'할 수 없습니다'],[/할 수 있음$/,'할 수 있습니다'],
     [/하여야 함$/,'해야 합니다'],[/야 함$/,'야 합니다'],[/하여야 한다$/,'해야 합니다'],
     [/할 것$/,'해야 합니다'],[/인 경우에 한함$/,'인 경우에만 해당합니다'],
@@ -241,6 +246,41 @@
         add(list,text,[r]);
       }else push(list,text,[r]);
     };
+    // Preserve alternatives. A list introduced by 택1 does not mean all
+    // of the documents are mandatory, even when each line names a document.
+    for(const [i,head] of rows.entries()){
+      if(!reliable(head)||!/택\s*1/.test(head.text))continue;
+      const choices=[];
+      for(const r of rows.slice(i+1)){
+        if(!/^[❶-❿]/u.test(r.text))break;
+        if(!reliable(r)||unsafe.test(r.text))throw Error('unbound alternative');
+        choices.push(r);
+      }
+      if(!choices.length)continue;
+      add(actions,itemText(head.text).replace(/\(택\s*1\)/,'')+' 중 해당하는 한 가지만 준비하세요.',[head]);
+      used.add(head);
+      for(const r of choices){
+        add(actions,'선택 가능 · '+itemText(r.text),[r]);
+        used.add(r);
+      }
+    }
+    rule(/원칙적불가예외적으로아래의경우만가능/,'자격 변경은 원칙적으로 허용되지 않습니다. 선택한 예외 조건에 해당하는지 먼저 확인하세요.');
+    rule(/수익을목적으로하지아니하는학술또는예술활동허가필요/,'수익을 내지 않는 학술·예술 활동이라도 허가를 받아야 합니다.');
+    rule(/식비및교통비지급가능/,'식비와 교통비는 지급할 수 있습니다.',exceptions);
+    rule(/고용허가제등으로입국후산업재해치료.*기타g1.*국내체류기간상한이도래하지않은자/,'고용허가제 등으로 입국해 산재 치료 등으로 G-1으로 변경했다면, 국내 체류기간 상한에 이르기 전인지 먼저 확인하세요. 이 절차는 E-9 자격 회복에 해당합니다.');
+    rule(/입국일로부터기산.*비전문취업자e93년.*재고용.*1년10개월/,'입국일부터 3년이 상한입니다. 3년 만기 때 고용주가 재고용한 경우에는 1년 10개월 이내의 체류기간 기준을 확인하세요.',exceptions);
+    rule(/근무처고용주가변경되는경우새로운체류자격외활동허가필요/,'고용주가 바뀌면 새로 체류자격 외 활동허가를 받아야 합니다.');
+    rule(/취업허가는사전허가사항/,'일을 시작하기 전에 허가를 받으세요.',actions);
+    rule(/첨단기술인턴d103.*인정서를통한사증발급만허용.*계약서.*초과할수없음/,'첨단기술인턴(D-10-3)은 사증발급인정서로만 사증을 신청할 수 있습니다. 체류기간은 최대 1년이고 계약서에 적힌 인턴 기간을 넘을 수 없습니다.');
+    rule(/일시취재c1.*장기취재필요성이입증될경우/,'일시취재(C-1)에서 장기취재(D-5)로 변경하려면 국내 장기취재가 필요한 이유를 입증해야 합니다.');
+    rule(/사증면제b1자격으로입국한독일인에대한장기체류자격으로변경/,'독일 국적으로 사증면제(B-1) 입국한 경우에 적용되는 장기 체류자격 변경 기준입니다.');
+    rule(/체류기간입국일로부터6개월미만/,'체류기간은 입국일부터 계산해 6개월 미만이어야 합니다.');
+    rule(/영리를목적으로하지않는자원봉사.*체류기간범위.*허가절차불요/,'체류기간 안에 영리 목적 없이 자원봉사를 한다면 별도 허가가 필요하지 않습니다.');
+    rule(/고유문화.*대학부설어학원.*체류기간.*허가절차불요/,'전문가에게 한국 고유문화나 예술을 배우거나 대학 부설 어학원에서 한국어 연수를 받는 경우, 체류기간 안이라면 별도 허가가 필요하지 않습니다.');
+    rule(/정규교육기관.*체류기간.*허가절차없이활동가능/,'원래 체류목적에 지장이 없으면 체류기간 안에 정규 교육기관에서 별도 허가 없이 공부할 수 있습니다.');
+    rule(/체류기간및유효기간은한미교류재단.*장학금수혜기간/,'체류기간과 사증 유효기간은 한미교류재단 협조공한에 적힌 장학금 수혜기간을 확인하세요.');
+    rule(/사증면제.*캐나다국민에대한장기체류자격으로변경/,'캐나다 국적으로 사증면제 입국한 경우의 장기 체류자격 변경 기준입니다.');
+    rule(/종사하는기관으로부터보수를받는자는제외/,'일하는 기관에서 보수를 받는 경우는 제외됩니다.',exceptions);
     rule(/일반체류자격.*장기체류.*귀국전에단기간방송출연.*모델활동.*변경허가/,'일반 자격으로 장기 체류하다가 기존 활동을 그만두고 귀국 전 잠시 방송 출연이나 모델 활동을 하려면 예술흥행 자격 변경허가를 확인하세요.');
     rule(/동반f3자격사증발급및체류관리지침에따름/,'유학생 본인의 활동 허가 기준을 배우자에게 적용할 수 없습니다. 배우자의 동반(F-3) 자격과 하려는 활동을 기준으로 허가가 필요한지 확인하세요.');
     rule(/자녀양육지원.*결혼이민자의부모등가족f15준용/,'귀화자의 외국 국적 부모 등은 결혼이민자의 가족(F-1-5)에 관한 기준을 따릅니다. 양육 지원인지 인도적 사정인지 구분해 증빙을 확인하세요.');
@@ -311,12 +351,25 @@
           add(exceptions,statement(atom(note)),[entry]);
       }
     }
+    const title=find(/어선원e102체류자격외활동허가/);
+    const activity=find(/어획물에대한건조포장/);
+    const employer=find(/원고용주.*예정근무지고용주가동일/);
+    const work=find(/어획.*위판.*부수되는작업/);
+    if(title&&activity&&employer&&work){
+      push(conditions,'어선원(E-10-2)이 건조·포장 등 어획물 관련 작업을 하려면 체류자격 외 활동허가를 확인하세요.',[title,activity]);
+      push(conditions,'원래 고용주와 새 근무지의 고용주가 같고 어획부터 위판까지의 생산활동에 딸린 작업이어야 합니다.',[employer,work]);
+      for(const r of rows.filter(r=>reliable(r)&&/허용(?:시기|인원|기간)\)/.test(r.text)&&/조업기|1\/3/.test(r.text)))push(exceptions,itemText(r.text),[r]);
+    }
     const classified=rows.map(r=>({r,type:kind(r)})).filter(x=>x.type&&!used.has(x.r));
     const by=type=>classified.filter(x=>x.type===type).map(x=>x.r);
     const documents=by('document'),steps=by('step'),rules=by('condition'),notes=by('exception');
     const item=(r,list)=>{
       if(!r||used.has(r))return;
       const s=statement(itemText(r.text));
+      if(!result.conclusion&&/(?:관서|재외공관|대한민국 공관|출입국·외국인청\(사무소·출장소\))$/.test(s)){
+        push(actions,s+'에 신청하세요.',[r]);
+        return;
+      }
       if(!s)return;
       const title=list===exceptions?'예외·주의':list===actions?'진행 방법':'적용 조건';
       push(list,/[.?!]$/.test(s)?s:title+' · '+s,[r]);
@@ -325,7 +378,7 @@
     const actionable=classified.find(({r,type})=>type!=='document'&&!/^[※*]/.test(r.text)&&
       /해야|신청|관할|허용|불가|부여|면제|이내|허가를|신고를|제한|기간.*연장|허가 가능|이상.*체류|사증을 발급/.test(r.text)&&
       !/대상자$|점수제|신청서류|사항|허가대상|허용대상|의 제한|서류 참조|허가\(신고\)/.test(r.text));
-    if(!result.conclusion&&!p.docs&&actionable&&(!documents.length||actionable.r.i<documents[0].i))
+    if(!result.conclusion&&!p.docs&&actionable&&(!documents.length||/해야|받아야|이내에|불가|신청할|가능한 경우에만|할 수 있/.test(actionable.r.text)))
       item(actionable.r,actionable.type==='step'?actions:conditions);
     const packets=[];
     for(const r of documents){
@@ -346,7 +399,9 @@
       const field=extra?'추가 서류':'준비 항목';
       const last=list.charCodeAt(list.length-1)-44032;
       const particle=last<0||last>11171?'':last%28?'을':'를';
-      const sentence=simple&&particle?list+particle+(extra?' 추가로':'')+' 준비하세요.':field+' · '+list;
+      const sentence=simple&&particle?list+particle+(extra?' 추가로':'')+' 준비하세요.'
+        :!result.conclusion&&list.length<400?(extra?'추가 서류를 확인하세요. ':'다음 준비 항목을 확인하세요. ')+list
+        :field+' · '+list;
       push(actions,sentence,packet);
     }
     for(const r of [...rules,...steps,...notes]){
@@ -356,7 +411,7 @@
       if(s===itemText(names.at(-1)||'')||/점수제 (?:적용 대상자|면제 특례자)$|^체류자격외활동허가 면제|^.{0,14}의 제한$|^(?:필수|선택)항목|^\d+[.)]/.test(s))continue;
       const list=steps.includes(r)?actions:notes.includes(r)?exceptions:conditions;
       if(!result.conclusion&&s.length<12&&classified.length>1)continue;
-      if(list===conditions&&conditions.length>=2||list===actions&&steps.filter(t=>used.has(t)).length>=3||list===exceptions&&exceptions.length>=4)continue;
+      if(list===conditions&&conditions.length>=2||list===actions&&steps.filter(t=>used.has(t)).length>=3)continue;
       item(r,list);
     }
     if(!result.conclusion){
@@ -373,7 +428,7 @@
     const {rows,tree,code}=data;
     const path=[...(p.path||[])];
     const subtype=p.subtype||(p.code!==code?p.code:null);
-    if(subtype&&!path.length){
+    if(subtype&&!path.length&&!(subtype==='D-10-3'&&p.task==='cert'&&compact(rows[0].text).includes('첨단기술인턴d103'))){
       if(!tree.items)return null;
       const idx=code==='D-10'&&p.task==='reg'&&/^D-10-(1|2|T)$/.test(subtype)?1:select(options(tree),subtype);
       if(idx<0)return null;
@@ -382,17 +437,18 @@
     if(p.points&&locate(tree,path).group.field==='points')path.push(p.points==='exempt'?1:0);
     const {group,names}=locate(tree,path);
     const w=writer(p,result,pages);
+    const scope=[code+' '+tasks[p.task],...names].join(' › ');
     if(group.items){
       const followUp={question:prompts[group.field],options:options(group)};
       const examples=group.field==='permission'?rows.slice(1,3).filter(reliable):[];
       const conditions=examples.map(r=>w.cite(atom(r.text),[r]));
-      return validate(create('clarify','summary',{followUp,conditions,sources:w.sources(),field:group.field,path}));
+      return validate(create('clarify','summary',{followUp,conditions,sources:w.sources(),field:group.field,path,scope}));
     }
     const scoped=parts(group,rows);
     if(p.focus&&!scoped.some(r=>compact(r.text).includes(p.focus)))return null;
     const claims=explain(p,rows,scoped,names,w);
     if(!claims)return null;
-    claims.scope=names.length?names.join(' › '):code+' '+tasks[p.task];
+    claims.scope=scope;
     claims.partial=claims.partial??scoped.length<rows.length;
     const response=validate(create('answer','summary',{...claims,sources:w.sources(),path}));
     const text=[response.conclusion,...response.conditions,...response.actions,...response.exceptions].map(c=>c.text).join(' ');

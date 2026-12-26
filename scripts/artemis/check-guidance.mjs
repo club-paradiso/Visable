@@ -153,6 +153,6 @@ if(process.argv.includes('--matrix')){
   },true);
   console.log({counts,linked});
   if(process.env.ARTEMIS_REPORT)writeFileSync(process.env.ARTEMIS_REPORT,JSON.stringify(records),{flag:'wx'});
-  assert.deepEqual(counts,{answer:141,excerpt:0,clarify:110,hold:29});
+  assert.deepEqual(counts,{answer:130,excerpt:0,clarify:121,hold:29});
   assert.equal(linked,251);
 }

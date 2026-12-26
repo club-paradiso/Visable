@@ -1,6 +1,6 @@
 // In-process development checks. No questions, expected answers or evaluation
 // data are part of the web bundle. Follow every option, not just the first.
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
@@ -13,6 +13,7 @@ const read=path=>JSON.parse(readFileSync(file(path)));
 const pages={s:read(cat.editions.s.corpus),v:read(cat.editions.v.corpus)};
 const bank=read(cat.answers);
 const transcripts=new Map();
+const reports=[];
 const metrics={roots:0,direct:0,clarified:0,leaves:0,questions:0,claims:0,sources:0};
 const inputs=['체류기간 연장','체류자격 변경','외국인등록','재입국','근무처 변경','체류자격외 활동','공관 사증발급','사증발급인정서'];
 let negative;
@@ -58,6 +59,13 @@ for(const code of cat.codes){
         metrics.claims++;
       }
       assert.ok(!transcripts.has(key));
+      if(process.env.ARTEMIS_PATHS){
+        reports.push({question:code+' '+task,scope:r.scope,partial:r.partial,path:r.path,
+          paragraphs:parts.map(c=>({text:c.text,links:[...new Set(c.evidenceIds.map(id=>{
+            const source=r.sources.find(s=>s.id===id);
+            return side+source.page;
+          }))]}))});
+      }
       transcripts.set(key,{text:parts.map(c=>m.compact(c.text)).join('|'),pages:r.sources.map(s=>s.page)});
       metrics.leaves++;
       if(key==='E-7/work/1')negative=mutate=>{
@@ -69,7 +77,7 @@ for(const code of cat.codes){
   }
 }
 console.log(metrics);
-assert.deepEqual([metrics.roots,metrics.direct,metrics.clarified,metrics.leaves],[242,134,108,598]);
+assert.deepEqual([metrics.roots,metrics.direct,metrics.clarified,metrics.leaves],[242,123,119,615]);
 for(const mutation of [
   r=>r.sources[0].documentId=cat.editions.v.id,
   r=>r.sources[0].edition='old',
@@ -83,6 +91,8 @@ for(const mutation of [
   r=>r.exceptions=[]
 ])negative(mutation);
 // Independent positive and negative predicates against actual PDF text.
+const visa=execFileSync('pdftotext',['-layout',fileURLToPath(file(cat.editions.v.file)),'-'],
+  {encoding:'utf8',maxBuffer:16*1024**2}).split('\f').map(m.compact);
 const pdf=execFileSync('pdftotext',['-layout',fileURLToPath(file(cat.editions.s.file)),'-'],
   {encoding:'utf8',maxBuffer:16*1024**2}).split('\f').map(m.compact);
 let facts=0;
@@ -92,7 +102,7 @@ function expect(key,need,avoid,anchors){
   for(const phrase of avoid)assert.ok(!entry.text.includes(m.compact(phrase)),key+' leaked '+phrase);
   for(const [page,term] of anchors){
     assert.ok(entry.pages.includes(page),key+' page '+page);
-    assert.ok(pdf[page-1].includes(m.compact(term)),key+' PDF '+term);
+    assert.ok((/\/(cert|consul)(?:\/|$)/.test(key)?visa:pdf)[page-1].includes(m.compact(term)),key+' PDF '+term);
   }
   facts++;
 }
@@ -113,4 +123,16 @@ expect('F-5/reentry',['출국한 날부터 2년','재외공관'],['1년 이내']
 expect('F-3/extend',['배우자 또는 부모의 외국인등록증'],[],[[431,'배우자 또는 부모']]);
 expect('F-6/reg/0',['혼인관계증명서','90일'],[],[[505,'혼인관계증명서']]);
 expect('F-6/reg/1',['기본증명서','자녀'],['한국인 배우자의 혼인관계증명서'],[[506,'기본증명서']]);
+expect('D-10/cert',['한 가지만','첨단기술인턴','계약서','1년'],[],[[130,'택1'],[129,'인턴기간']]);
+expect('E-9/consul/0',['사증발급인정서'],['단체 신청만'],[[286,'사증발급인정서']]);
+expect('E-9/consul/1',['단체 신청만'],[],[[286,'단체 신청']]);
+expect('D-1/extra/1',['자원봉사','교통비'],['외교관신분증'],[[32,'자원봉사']]);
+expect('D-1/change/2',['입국일부터','6개월 미만'],['독일인'],[[33,'캐나다']]);
+expect('D-5/change/0',['장기취재','입증'],['독일인'],[[104,'일시취재']]);
+expect('D-6/cert/2',['보수를 받는 경우는 제외'],[],[[90,'보수를 받는']]);
+expect('E-9/change',['상한','재고용','1년 10개월'],[],[[330,'재고용']]);
+expect('E-10/extra',['어선원','고용주가 같고','1/3'],[],[[337,'어선원'],[338,'허용기간']]);
+expect('G-1/work',['고용주가 바뀌면','허가'],[],[[511,'고용주']]);
+assert.equal(facts,27);
 console.log({facts,mutations:10});
+if(process.env.ARTEMIS_PATHS)writeFileSync(process.env.ARTEMIS_PATHS,JSON.stringify(reports),{flag:'wx'});

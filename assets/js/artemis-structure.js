@@ -5,6 +5,9 @@
 (() => {
   'use strict';
   const split={
+    'A-3:consul':[[0,'협정 자격 단수사증'],[5,'Fulbright 협정 대상자']],
+    'D-1:extra':[[0,'전통문화·예술 지도 또는 대학부설 한국어 연수'],[1,'비영리 자원봉사'],[6,'정규 교육기관 수학'],[7,'주한 외국공관원 가족의 학술·예술 활동']],
+    'D-9:extra':[0,2], 'E-5:extra':[0,2,4],
     'A-1:extra':[0,24], 'A-2:extra':[0,24],
     'A-1:consul':[0,10], 'A-2:consul':[0,8],
 
@@ -88,6 +91,25 @@
     const stop=p.task==='reg'?rows.findIndex(r=>/등록사항\s*변경\s*신고/.test(r.text)):-1;
     const end=stop>0?stop:rows.length;
     if(p.code==='D-10'&&['extend','change','consul'].includes(p.task))return jobSearch(rows,p.task);
+    // Parallel applicant categories followed by one shared documents list.
+    const shared={
+      'C-4:change':[6,[[1,'입단 테스트·국제대회 등'],[4,'저명인사의 강연 등']]],
+      'D-1:change':[10,[[1,'해외입양으로 외국 국적 취득'],[2,'사증면제 입국 독일인'],[6,'6개월 미만 체류 캐나다인']]],
+      'D-5:change':[5,[[0,'일시취재(C-1)에서 장기취재로 변경'],[2,'사증면제 입국 독일인']]],
+      'D-6:change':[7,[[1,'사증면제 입국 독일인'],[4,'사증면제 입국 캐나다인']]],
+      'D-6:cert':[5,[[0,'국내 등록 지부 파견'],[1,'국내 유관 종교단체 파견'],[2,'의료·교육·구호단체 등의 초청'],[4,'국내 종교단체 추천']]],
+      'E-5:consul':[3,[[0,'항공기 조종사'],[1,'선박운항 필수 전문요원']]],
+      'E-9:consul':[5,[[0,'일반 사증 신청'],[1,'재입국 취업특례']]]
+    };
+    if(shared[key]){
+      const [documents,starts]=shared[key];
+      const items=chapters(rows,starts,documents);
+      for(const item of items){
+        if(starts[0][0]!==0)item.ranges.unshift([0,starts[0][0]]);
+        item.ranges.push([documents,rows.length]);
+      }
+      return question('category',items);
+    }
     if(key==='C-3:consul'){
       const single=chapters(rows,[2,19,30,46,59,72,86],96);
       single[0]={name:'단기일반 (C-3-1)',...question('purpose',[

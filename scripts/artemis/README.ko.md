@@ -130,7 +130,7 @@ work=$(mktemp -d)
 python3 scripts/artemis/catalog.py --check
 node scripts/artemis/check-manual.mjs
 node scripts/artemis/check-pipeline.mjs
-node scripts/artemis/check-counsel.mjs
+ARTEMIS_PATHS="$work/paths.json" node scripts/artemis/check-counsel.mjs
 python3 scripts/artemis/offline.py "$work/Artemis.html"
 node scripts/artemis/check-offline.mjs "$work/Artemis.html"
 ARTEMIS_REPORT="$work/matrix.json" node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix
