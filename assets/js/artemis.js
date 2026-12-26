@@ -178,13 +178,13 @@
   function present(n,label,response,options={}){
     delete n.dataset.phase;
     render(n,response,{brief:!!host,label:host?'Artemis · '+label:label,lang,localUrl:window.ArtemisData.localUrl,...options});
+    // Focus while committing the result. The next frame can land between
+    // focusing the empty composer and WebKit inserting its first character.
+    // Only defer measurement, and leave any newer interaction undisturbed.
     const id = generation;
+    n.focus({preventScroll:true});
     requestAnimationFrame(() => {
-      if (!n.isConnected || id !== generation) return;
-      // A new question may already be in the composer by the next frame.
-      // Moving focus and scrolling then can displace a pending send click.
-      if (document.activeElement===q && q.value.trim()) return;
-      n.focus({preventScroll:true});
+      if (!n.isConnected || id !== generation || n.getRootNode().activeElement!==n) return;
       n.scrollIntoView({block:n.offsetHeight > innerHeight*.62 ? 'start':'nearest'});
     });
   }

@@ -150,6 +150,7 @@ test('No F-6 rate on another procedure, a personal amount or changed evidence',a
 async function ask(page,text){
   const input=page.locator('#question');
   await input.fill(text);
+  await expect(input).toHaveValue(text);
   // aria-busy is already false before submission and remains false on a
   // synchronous hold. First observe the composer accepting the new turn.
   await input.press('Enter');
@@ -397,4 +398,21 @@ test('Search permission occupations without inferring the outcome from a miss',a
   const claims=await response.locator(':scope > p, .more-actions p').allTextContents();
   expect(claims.join(' ')).not.toContain('15일 이내에 관할');
   await expect(response.locator('.verbatim')).toContainText('15일 이내에 관할');
+});
+
+test('An immediate hold cannot take focus from the next empty composer',async({page})=>{
+  await page.goto('/artemis.html');
+  const input=page.locator('#question');
+  await input.fill('F-6 혼인 단절 후 연장 서류');
+  await input.evaluate(async q=>{
+    q.form.requestSubmit();
+    q.focus();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+  await expect(page.locator('article').last()).toHaveAttribute('data-status','hold');
+  await expect(input).toBeFocused();
+  await page.keyboard.insertText('E7 사증발급인정서 신청처');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('article').last().locator('.pdf-link')).toHaveAttribute('href',/#page=176$/);
+  await expect((await ask(page,'그럼 F6은요?')).locator('.pdf-link')).toHaveAttribute('href',/#page=337$/);
 });
