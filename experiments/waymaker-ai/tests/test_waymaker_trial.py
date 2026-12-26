@@ -184,3 +184,39 @@ def test_incomplete_or_multi_row_prompt_refused():
                  {"system": {"reply_language": "ko", "uncovered_items": []}, "evidence": [{}, {}]}):
         with pytest.raises(ValueError, match="single-claim"):
             session.generate(item, {})
+
+
+@pytest.mark.parametrize("gpu,used,reported,ok", [
+    (True, 2500, b"43/43", True),
+    (True, 2500, b"41/43", False),
+    (False, 2500, b"43/43", False),
+    (True, 0, b"43/43", False),
+    (True, 2500, None, False),
+])
+def test_t4_requires_all_offloadable_layers_and_vram(monkeypatch, gpu, used, reported, ok):
+    import ctypes
+    from types import SimpleNamespace
+
+    callback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_char_p, ctypes.c_void_p)
+    memory = iter([15000, 15000 - used])
+    monkeypatch.setattr(wm.runtime, "gpu_info", lambda: ("Tesla T4", 15000*2**20, next(memory)*2**20))
+    callbacks, closed = [], []
+
+    def load(**kwargs):
+        if reported:
+            callbacks[0](1, b"load_tensors: offloaded " + reported + b" layers to GPU", None)
+        return SimpleNamespace(close=lambda: closed.append(True))
+
+    binding = SimpleNamespace(llama_log_callback=callback, llama_log_get=lambda *a: None,
+                              llama_log_set=lambda fn, data: callbacks.append(fn),
+                              Llama=load, llama_supports_gpu_offload=lambda: gpu)
+    setup = {}
+    if ok:
+        wm.runtime.load_t4(binding, {}, setup)
+        assert setup == {"gpu_layers": 43, "gpu_allocated_mib": used}
+        assert not closed
+    else:
+        with pytest.raises(RuntimeError, match="offload"):
+            wm.runtime.load_t4(binding, {}, setup)
+        assert closed and not setup
+    assert len(callbacks) == 2 and not callbacks[-1]

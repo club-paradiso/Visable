@@ -6,7 +6,9 @@ Rejecting a guess discards its entire continuation. No answers are cached.
 """
 from __future__ import annotations
 
+import ctypes
 import json
+import re
 from pathlib import Path
 import subprocess
 from time import perf_counter
@@ -56,6 +58,40 @@ def require_t4(confirmed):
     device_gate(confirmed, *gpu_info(), 1)
 
 
+def load_t4(llama, options, setup):
+    """Check actual offload for the isolated, single-process benchmark.
+
+    The pinned llama.cpp build keeps input embeddings (including Gemma's
+    per-layer token embedding table) on CPU even at n_gpu_layers=-1. File
+    size is therefore not a proxy for the number of layers on the T4.
+    """
+    before = gpu_info()[2]
+    layers = []
+
+    @llama.llama_log_callback
+    def count(_level, text, _data):
+        # Capture only counters during loading, never log text or prompts.
+        match = re.search(rb"offloaded (\d+)/(\d+) layers to GPU", text or b"")
+        if match:
+            layers.append(tuple(map(int, match.groups())))
+
+    previous = llama.llama_log_callback()
+    data = ctypes.c_void_p()
+    llama.llama_log_get(ctypes.byref(previous), ctypes.byref(data))
+    llama.llama_log_set(count, None)
+    try:
+        model = llama.Llama(**options)
+    finally:
+        llama.llama_log_set(previous, data)
+    used = before - gpu_info()[2]
+    if (not llama.llama_supports_gpu_offload() or used < 2**30 or len(layers) != 1
+            or not layers[0][0] == layers[0][1] > 0):
+        model.close()
+        raise RuntimeError("Full T4 layer offload was not verified")
+    setup.update(gpu_allocated_mib=used // 2**20, gpu_layers=layers[0][0])
+    return model
+
+
 def greedy(model, prompt, draft, is_end):
     """Greedy block verification. The logits at position i predict token i+1.
 
@@ -103,29 +139,22 @@ class Session:
             raise ValueError("Expected pinned Google QAT weights")
         self.check()
         self.setup = {"hash_ms": elapsed(start)}
-        from llama_cpp import Llama, llama_vocab_is_eog, llama_supports_gpu_offload
-        if gpu:
-            before = gpu_info()[2]
+        import llama_cpp
         start = perf_counter()
-        self.model = Llama(model_path=str(path), n_gpu_layers=-1 if gpu else 0,
-                           n_threads=4, n_threads_batch=4, seed=42, verbose=False,
-                           n_ctx=384, n_batch=192, n_ubatch=128, logits_all=True,
-                           flash_attn=True, use_mmap=gpu)
+        options = dict(model_path=str(path), n_gpu_layers=-1 if gpu else 0,
+                       n_threads=4, n_threads_batch=4, seed=42, verbose=False,
+                       n_ctx=384, n_batch=192, n_ubatch=128, logits_all=True,
+                       flash_attn=True, use_mmap=gpu)
+        self.model = load_t4(llama_cpp, options, self.setup) if gpu else llama_cpp.Llama(**options)
         self.check()
         self.setup["load_ms"] = elapsed(start)
         start = perf_counter()
         vocab = self.model._model.vocab
-        self.is_end = lambda token: llama_vocab_is_eog(vocab, token)
+        self.is_end = lambda token: llama_cpp.llama_vocab_is_eog(vocab, token)
         # Allow the tokenizer to merge at the header / query boundary.
         self.prefix = self.model.tokenize(HEADER.encode(), special=True)[:-2]
         self.model.eval(self.prefix)
         self.setup["prefill_ms"] = elapsed(start)
-        if gpu:
-            # Refuse a CPU-only wheel or silent partial offload on a T4.
-            used = before - gpu_info()[2]
-            if not llama_supports_gpu_offload() or used < size * 0.75:
-                raise RuntimeError("CUDA model offload was not verified")
-            self.setup["gpu_allocated_mib"] = used // 2**20
 
     def check(self):
         if identity(self.path) != self.stamp:
