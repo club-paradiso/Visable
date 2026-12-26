@@ -20,7 +20,7 @@
          shared tokens it defines. -->
     <link rel="stylesheet" href="assets/css/visable-product-2026.css?v=20261026-archive-search">
     <link rel="stylesheet" href="assets/css/civic-search.css">
-    <link rel="stylesheet" href="assets/css/waymaker-workspace.css?v=20261215-ct2">
+    <link rel="stylesheet" href="assets/css/waymaker-workspace.css?v=waymaker-models">
 <link rel="stylesheet" href="assets/css/visable-foundation.css?v=20261207">
 <link rel="stylesheet" href="assets/css/visable-theme-skins.css?v=20261026-original">
 <link rel="stylesheet" href="assets/css/visable-theme-legacy.css?v=20261215-ct2">
@@ -120,7 +120,7 @@
                     <img class="wm-brand-wordmark-img product-wordmark-dark" src="assets/brand/waymaker-wordmark-dark.svg" alt="" width="206" height="60">
                 </div>
                 <h1 class="ai-title-main"><span class="sr-only">Waymaker — </span><span class="ai-brand-tagline" id="aiBrandTagline">비자·체류 절차를 출처와 함께 정리해 드립니다.</span></h1>
-                <a class="wm-artemis-entry" style="display:inline-flex;align-items:center;min-height:44px;color:var(--vp-green);font-weight:700;font-size:15px;text-underline-offset:4px" href="artemis.html">Artemis 시연 · 매뉴얼 찾기 ↗</a>
+                <img class="wm-scene" src="assets/brand/artemis-seoul.svg" width="560" height="251" alt="">
                 <p class="ai-title-sub">공개 법령·매뉴얼 기반 안내 · 최종 판단은 HiKorea·1345</p>
             </div>
             <div class="msg-bubble">
@@ -136,6 +136,7 @@
             </div>
             <div class="msg-time">시스템 메시지 · 예시 질문은 입력창에 자동으로 채워집니다.</div>
         </div>
+        <div id="wmQuick" hidden></div>
     </main>
 
     <!-- What Waymaker read from the question. Hidden on the empty welcome
@@ -173,6 +174,10 @@
 
     <!-- Composer -->
     <footer class="chat-input-area">
+        <div class="wm-mode-note">
+          <span id="wmModeHint" role="status"></span>
+          <a class="wm-artemis-entry" href="artemis.html">원문 검색 · 시연</a>
+        </div>
         <div class="wm-composer">
             <label for="aiQ" class="sr-only">상황 분석 요청 입력창</label>
             <textarea id="aiQ" dir="auto" class="ai-textarea" rows="1" placeholder="예: D-2-1에서 D-10-1로 변경하려면 무엇을 확인해야 하나요?" aria-describedby="charCount"></textarea>
@@ -181,11 +186,13 @@
                     <span class="ai-mode-label" id="aiModeLabel">답변 방식</span>
                     <div class="ai-mode-selector" role="radiogroup" aria-labelledby="aiModeLabel" id="aiModeSelector">
                         <button type="button" class="ai-mode-btn" data-mode="fast" role="radio" aria-checked="false" aria-describedby="aiModeFastSub">
-                            <span class="ai-mode-title" data-shell="modeFastTitle">빠른 답변</span>
+                            <svg class="wm-model-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 2-10 12H11l-.5 8 10-12H13Z"/></svg>
+                            <strong>Artemis</strong><span class="ai-mode-title" data-shell="modeFastTitle">빠른 답변</span>
                             <span class="ai-mode-sub" id="aiModeFastSub">간단한 질문을 빠르게 · 필요하면 정밀 답변으로 전환</span>
                         </button>
                         <button type="button" class="ai-mode-btn is-active" data-mode="basic" role="radio" aria-checked="true" aria-describedby="aiModeBasicSub">
-                            <span class="ai-mode-title" data-shell="modeBasicTitle">정밀 답변</span>
+                            <svg class="wm-model-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10l5 10-5 10H7L2 12Z M7 2l5 10 5-10 M12 12v10"/></svg>
+                            <strong>Athena</strong><span class="ai-mode-title" data-shell="modeBasicTitle">정밀 답변</span>
                             <span class="ai-mode-sub" id="aiModeBasicSub">자료를 더 꼼꼼히 확인 (권장)</span>
                         </button>
                     </div>
@@ -337,7 +344,20 @@
     <script src="assets/js/preparation-store.js"></script>
     <script src="assets/js/preparation-locale.js"></script>
     <script src="assets/js/search-router.js"></script>
-    <script src="assets/js/pages/ai-main.js?v=20261104-p5"></script>
+    <script src="assets/js/artemis-catalog.js"></script>
+    <script src="assets/js/artemis-manual.js"></script>
+    <script src="assets/js/artemis-response.js"></script>
+    <script src="assets/js/artemis-session.js"></script>
+    <script src="assets/js/artemis-search.js"></script>
+    <script src="assets/js/artemis-alignment.js"></script>
+    <script src="assets/js/artemis-structure.js"></script>
+    <script src="assets/js/artemis-counsel.js"></script>
+    <script src="assets/js/artemis-verify.js"></script>
+    <script src="assets/js/artemis-data.js"></script>
+    <script src="assets/js/artemis-render.js"></script>
+<script src="assets/js/artemis.js"></script>
+    <script src="assets/js/pages/waymaker-models.js"></script>
+    <script src="assets/js/pages/ai-main.js?v=waymaker-models"></script>
 
     <!-- Waymaker procedure navigator: deterministic, official-source-grounded.
          The authoritative result is the backend Procedure Packet (no LLM). The AI

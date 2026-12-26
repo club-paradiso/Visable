@@ -25,7 +25,8 @@
     const coach=window.ArtemisCounsel;
     const data=plan||coach.plan(p,chapter,result,pages);
     const {group}=coach.locate(data.tree,response.path);
-    const ranges=group.items?(group.field==='permission'?[[1,3]]:[]):group.ranges;
+    const questions={permission:[[1,3]],remaining:[[1,2],[3,4]]};
+    const ranges=group.items?(questions[group.field]||[]):group.ranges;
     if(response.mode!=='summary'||response.status!==(group.items?'clarify':'answer'))throw Error('procedure');
     for(const s of response.sources){
       const row=data.rows[s.line];

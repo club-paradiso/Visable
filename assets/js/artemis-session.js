@@ -79,6 +79,8 @@
         if(changed.code)return {code:changed.code,task:recent.task};
       }
       if(/^(?:visa (?:application )?documents|hồ sơ xin (?:visa|thị thực))$/i.test(tail))return {code:recent.code,task:'consul',docs:true};
+      if(/^(?:뭘|뭐를|어떤 서류를)\s*(?:준비|챙겨|내야)(?:해야|야)?\s*(?:해요|하나요|돼요)$/.test(tail))
+        return {...recent,docs:true};
       if(/^(?:제출\s*|구비\s*|신청\s*)?(서류|준비물)(?:는|은)?(?:요)?$/.test(tail))return ({...recent,docs:true});
       if(/^(?:사증\s*발급(?:인정서)?|비자\s*(?:발급|신청)|연장|외국인\s*등록|재입국|시간제\s*취업)(?:\s*(?:제출\s*)?서류)?(?:은|는)?(?:요)?$/.test(tail)){
         return (detect(recent.code+' '+tail));
@@ -110,5 +112,13 @@
     if(p.code==='C-3'&&p.docs&&p.task==='consul')return 'visit';
     return null;
   }
-  window.ArtemisSession={detect,resolve,choose,missing};
+  function quick(text,pending,recent){
+    // No automatic network escalation, even on ambiguous or sensitive input.
+    const intent=resolve(text,pending,recent);
+    if(['private','risk'].includes(intent.error))return intent;
+    if(intent.error==='multiple'||/비교|유리한|유리해|유불리|승산|전략|판례|법적\s*근거를?\s*분석|compare|which is better|so sánh|có lợi hơn/i.test(text))
+      return {error:'reasoning'};
+    return intent;
+  }
+  window.ArtemisSession={detect,resolve,quick,choose,missing};
 })();

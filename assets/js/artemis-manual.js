@@ -37,11 +37,11 @@
     if(code && mentions.some(m=>m.split('-').length===3 && m!==code))return {error:'multiple'};
     const words=compact(value);
     const needs=Object.keys(detailFields).filter(key=>detailFields[key][0].test(words));
-    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|필요한\s*것|documents?|paperwork|giấy tờ|hồ sơ/.test(value);
+    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|giấy tờ|hồ sơ/.test(value);
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(value);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
-    const reentry=/재입국|re[- ]?entry|tái nhập cảnh/.test(value);
+    const reentry=/재입국|출국.{0,12}(?:다시|돌아)|re[- ]?entry|tái nhập cảnh/.test(value);
     if(reentry) keys.push('reentry');
     if (/연장|renew|extend|extension|gia hạn/.test(value)) keys.push('extend');
     if (/자격\s*변경|비자\s*변경|변경\s*허가|chang\w* (?:of )?(?:status|visa)|đổi tư cách/.test(value)&&!/근무처/.test(value)) keys.push('change');
@@ -50,7 +50,7 @@
     else if (/전자\s*(비자|사증)|e-visa|electronic visa|thị thực điện tử/.test(value))keys.push('evisa');
     else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
     if (/외국인\s*등록(?!증)|(?:^| )등록(?:$| |은|이|을|하|할)|거소\s*신고|registration|đăng ký người nước ngoài/.test(value)) keys.push('reg');
-    if (/근무처|직장\s*(?:변경|옮)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
+    if (/근무처|직장(?:을|이)?\s*(?:변경|옮|바꾸|바뀌)|회사(?:를|가)?\s*(?:옮|바꾸|바뀌)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
     if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
     else if (/자격\s*외|other activities|hoạt động ngoài/.test(value)) keys.push('extra');
     if (keys.length > 1) return {error:'multiple'};

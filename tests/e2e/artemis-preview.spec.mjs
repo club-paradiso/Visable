@@ -355,3 +355,46 @@ test('Workplace reporting does not inherit the prior permission procedure',async
   await expect(await ask(page,'F5 재입국')).toHaveAttribute('data-status','answer');
   await expect(reply.locator(':scope > p').first()).toContainText('2년 이내');
 });
+
+test('Example rotation, previous step and local preparation checks', async ({page})=>{
+  await page.goto('/artemis.html');
+  await page.locator('#shuffle').click();
+  await page.locator('#cards button').filter({hasText:'D-10'}).click();
+  const last=page.locator('article').last();
+  const choose=async name=>last.getByRole('button',{name}).click();
+  await choose(/일반 구직/);
+  await choose('점수제 면제 특례');
+  await choose('한 단계 뒤로');
+  await expect(last.locator('.follow-up')).toContainText('점수제');
+  const answer=await ask(page,'점수제 적용받아요');
+  const box=answer.locator('.checklist');
+  await box.locator('summary').press('Enter');
+  await expect(box.getByRole('checkbox')).toHaveCount(8);
+  await box.getByRole('checkbox',{name:'구직활동계획서'}).press('Space');
+  await expect(box.locator('summary')).toContainText('1 / 8');
+  await expect(answer.locator('.exception').first()).toContainText('은행 잔고증명서');
+  await page.locator('#reset').click();
+  await expect(page.locator('.checklist')).toHaveCount(0);
+  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
+});
+
+test('Search permission occupations without inferring the outcome from a miss',async({page})=>{
+  await page.goto('/artemis.html');
+  const result=await ask(page,'E-7인데 직장을 옮기고 싶어요');
+  const panel=result.locator('.jobs');
+  await panel.locator('summary').click();
+  const query=panel.getByRole('searchbox');
+  await query.fill('441');
+  await expect(panel.locator('span:visible')).toHaveCount(1);
+  await expect(panel.locator('span:visible')).toContainText('조리사');
+  await expect(panel.locator('a.citation:visible').first()).toHaveAttribute('href',/#page=222$/);
+  await query.fill('목록밖');
+  await expect(panel.getByRole('status')).toContainText('판단하지 마세요');
+  await expect(result).toHaveAttribute('data-status','clarify');
+  const response=await ask(page,'사전 허가');
+  await expect(response.locator('.exception').first()).toContainText('1/3');
+  await expect(page.locator('.jobs input')).toHaveValue('');
+  const claims=await response.locator(':scope > p, .more-actions p').allTextContents();
+  expect(claims.join(' ')).not.toContain('15일 이내에 관할');
+  await expect(response.locator('.verbatim')).toContainText('15일 이내에 관할');
+});

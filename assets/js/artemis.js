@@ -10,8 +10,23 @@
   const offline = window.ArtemisArchive;
   const live = window.ArtemisInfer;
   let replay = window.ArtemisReplay;
-  const log = $('conversation');
-  const q = $('question');
+  // Both entry points run the same search, session and verifier. The host
+  // supplies only a composer and controls, never a transcript or remote API.
+  const host=$('wmQuick');
+  const q=host?$('aiQ'):$('question');
+  function mount(){
+    const root=host.attachShadow({mode:'open'});
+    const style=document.createElement('link');
+    style.rel='stylesheet';
+    style.href='assets/css/artemis.css';
+    const log=document.createElement('section');
+    log.id='conversation';
+    log.setAttribute('role','log');
+    log.setAttribute('aria-live','polite');
+    root.append(style,log);
+    return log;
+  }
+  const log=host?mount():$('conversation');
   const langs = ['ko','en','vi'];
   let lang = 'ko', mode = 'guide', generation = 0, pending = null, recent = null, busy = false;
   const tr = (...a) => a[langs.indexOf(lang)];
@@ -22,7 +37,14 @@
     return n;
   };
   function link(label, target) {
-    const a = node('a', label + ' ↗');
+    const a = node('a', label);
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 16 16');
+    icon.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(icon.namespaceURI,'path');
+    path.setAttribute('d','M3 13 13 3M4 3h9v9');
+    icon.append(path);
+    a.append(icon);
     a.href = window.ArtemisData.localUrl(target);
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
@@ -51,7 +73,7 @@
     validity: ['국내 서류 유효기간','Document validity','Hiệu lực giấy tờ'],
     reentry: ['재입국','Re-entry','Tái nhập cảnh']
   };
-  const {detect,resolve}=window.ArtemisSession;
+  const {detect}=window.ArtemisSession;
   const {read,corpus,section}=window.ArtemisData;
   const {create,claim,legacy}=window.ArtemisResponse;
   function pdfLink(edition,page){
@@ -103,7 +125,7 @@
     'M5 4h11a3 3 0 0 1 3 3v13H6a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2Zm-2 13a3 3 0 0 1 3-3h13M7 8h7',
     'M4 4h16v12H9l-5 4zM9 9a3 3 0 0 1 6 0c0 1-3 1-3 2M12 13v.1',
     'M4 7h16v13H4zM9 7V4h6v3M4 12h16M10 12v2h4v-2',
-    'M12 3 3 7v5c0 4 3 7 9 10 6-3 9-6 9-10V7zM12 8v5M12 16v.1'
+    'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM6 8l3 8 3-8 3 8 3-8M5 11h14'
   ];
   function card(i, label, text, action) {
     const b = btn('',action);
@@ -117,16 +139,28 @@
   }
   function lock(value) {
     busy = value;
-    $('send').disabled = value;
+    if(host){
+      $('sendBtn').disabled=value||!q.value.trim();
+    }else $('send').disabled=value;
     q.disabled = value;
     log.setAttribute('aria-busy',String(value));
   }
   function start(label) {
-    document.body.classList.add('interacting');
+    if(host){
+      host.hidden=false;
+      q.placeholder=tr('다음 질문이나 선택한 조건을 적어 주세요.','Enter a follow-up or your choice.','Nhập câu hỏi tiếp theo hoặc lựa chọn của bạn.');
+      document.body.classList.add('wm-conversing','wm-quick-turn');
+    }else document.body.classList.add('interacting');
     q.value = ''; q.style.height = '';
+    if(host)q.dispatchEvent(new Event('input'));
     pending = null;
     recent = null;
     log.querySelectorAll('.choices').forEach(n=>n.remove());
+    log.querySelectorAll('.jobs input').forEach(input=>{
+      input.value='';
+      input.dispatchEvent(new Event('input'));
+      input.closest('details').open=false;
+    });
     log.append(node('div',label,'me'));
     while (log.children.length > 11) log.firstChild.remove();
     const n = node('article', null, 'reply');
@@ -143,7 +177,7 @@
   const {render,progress}=window.ArtemisRender;
   function present(n,label,response,options={}){
     delete n.dataset.phase;
-    render(n,response,{label,lang,localUrl:window.ArtemisData.localUrl,...options});
+    render(n,response,{brief:!!host,label:host?'Artemis · '+label:label,lang,localUrl:window.ArtemisData.localUrl,...options});
     const id = generation;
     requestAnimationFrame(() => {
       if (!n.isConnected || id !== generation) return;
@@ -162,12 +196,14 @@
   function again(n) {
     const row = actions(n);
     row.append(btn(tr('다시 시작','Start over','Bắt đầu lại'),reset));
+    if(host)return row;
     if (mode === 'guide') row.append(btn(tr('가상 상담 보기','Try a fictional case','Thử tình huống giả định'),()=>switchMode('lab')));
     else if (!live) row.append(btn(tr('매뉴얼 찾기','Find a manual','Tra sổ tay'),()=>switchMode('guide')));
     return row;
   }
   function hold(n, why, lookup) {
     const reasons = {
+      reasoning:tr('여러 조건의 유불리나 예외를 함께 판단하려면 정밀 답변이 필요해요. 비교하려는 자격과 현재 상황을 나눠 정리해 주세요.','Use thorough mode to compare options. Separate the statuses and circumstances.','Hãy dùng chế độ phân tích để so sánh các diện và điều kiện.'),
       uncertain:tr('조건을 확인할 수 없어 다른 대상의 요건을 적용하지 않았어요. 세부 자격이나 해당하는 특례를 1345에 확인해 주세요.','Check your category or exception with 1345 before using another checklist.','Hãy hỏi 1345 về diện hoặc ngoại lệ áp dụng trước khi dùng danh mục khác.'),
       empty:tr('일치하는 원문이 없어요.','No matching page.','Không tìm thấy trang phù hợp.'),
       disconnected:tr('연결이 끊겼어요. 다시 연결한 뒤 시도해 주세요.','Connection lost. Reconnect and try again.','Mất kết nối. Vui lòng thử lại.'),
@@ -184,6 +220,15 @@
     present(n,tr('답변 보류','Answer withheld','Tạm dừng trả lời'),
       create(error?'error':'hold',mode==='lab'?'fictional':'excerpt',{reason:why,conclusion:claim(reasons[why])}));
     const row = again(n);
+    if(host){
+      if(['reasoning','multiple','uncertain','unsupported'].includes(why)){
+        row.prepend(btn(tr('Athena로 전환','Switch to Athena','Chuyển sang Athena'),()=>$('aiModeSelector').querySelector('[data-mode=basic]').click()));
+        n.append(node('p',tr('질문과 대화는 전달되지 않아요. 전환한 뒤 필요한 내용만 새로 입력해 주세요.','Your question and chat stay here. Enter a new question after switching.','Không chuyển nội dung cuộc trò chuyện. Hãy nhập câu hỏi mới sau khi chuyển.'),'sub'));
+      }
+      row.append(link(tr('매뉴얼 원문','Manual','Sổ tay'),'manual.html'));
+      return;
+    }
+    if(mode==='guide'&&why==='reasoning')row.prepend(btn(tr('Athena 안내','About Athena','Về Athena'),()=>switchMode('athena')));
     if (mode==='guide' && ['unsupported','numbers'].includes(why))row.prepend(btn(tr('원문 검색','Search manuals','Tìm văn bản'),()=>switchMode('lookup')));
     if (mode==='guide' && lookup)row.prepend(btn(lookup+' '+tr('원문 위치 찾기','find pages','tìm trang'),()=>{
       sourceFilter='both'; switchMode('lookup'); fullText(lookup);
@@ -290,7 +335,15 @@
         const label=tr('한 가지 더 확인할게요','One detail needed · Korean source','Cần làm rõ · nguồn tiếng Hàn');
         const pass=key=>guide(window.ArtemisSession.choose(current,Number(key)));
         present(n,label,response,{choose:pass,reader:link(tr('관련 절','Section','Mục'),url)});
-        n.querySelector('.choices').append(btn(tr('해당 없음 · 잘 모르겠어요','Other / unsure','Khác / chưa rõ'),()=>guide({error:'uncertain'})));
+        const choices=n.querySelector('.choices');
+        if(response.path.length){
+          const back=btn(tr('한 단계 뒤로','Previous step','Quay lại bước trước'),()=>guide({
+            ...parts, code:result.parent, subtype:null, points:null, path:response.path.slice(0,-1)
+          }));
+          back.className='secondary';
+          choices.append(back);
+        }
+        choices.append(btn(tr('해당 없음 · 잘 모르겠어요','Other / unsure','Khác / chưa rõ'),()=>guide({error:'uncertain'})));
         return;
       }
       const linked=answer || refs.length;
@@ -328,7 +381,12 @@
       links.append(link(tr('Visable에서 원문 보기','Open in Visable','Mở trên Visable'),url));
       for(const page of refs)links.append(pdfLink(edition,page));
       s.append(node('p',note,'sub'),links,details);
-      n.append(s);
+      if(host&&response.status==='answer'){
+        const source=node('details',null,'quick-evidence');
+        source.append(node('summary',tr('출처와 원문','Sources and text','Nguồn và văn bản')),s);
+        if(scoped&&response.partial)n.append(node('p',tr('확인된 주요 항목만 안내합니다.','Selected requirements only.','Chỉ liệt kê các mục đã xác nhận.'),'sub'));
+        n.append(source);
+      }else n.append(s);
       if(code!=='common')recent={code,task,stage:parts.stage,side:parts.side,path:response.path};
       const row=again(n);
       row.prepend(btn(tr('조건 수정','Edit conditions','Sửa điều kiện'),()=>guide(scoped?{code:result.parent,task,docs}:{task,docs})));
@@ -469,6 +527,15 @@
     recent=null;
     lock(false);
     q.value=''; q.style.height='';
+    if(host){
+      log.replaceChildren();
+      host.hidden=true;
+      q.placeholder=tr('예) F-6 체류기간 연장 수수료가 얼마예요?','How much is the F-6 extension fee?','Lệ phí gia hạn F-6 bao nhiêu?');
+      document.body.classList.remove('wm-quick-turn');
+      if(!$('chatHistory').querySelector('.msg-row:not(#welcomeMessage)'))document.body.classList.remove('wm-conversing');
+      q.dispatchEvent(new Event('input'));
+      return;
+    }
     document.body.classList.remove('interacting');
     log.replaceChildren();
     $('cards').replaceChildren();
@@ -479,16 +546,29 @@
     const fresh = tr('처음으로','Reset','Làm lại');
     $('reset').lastElementChild.textContent = fresh;
     $('reset').setAttribute('aria-label',fresh);
-    $('guide').textContent = tr('질문하기','Ask','Hỏi đáp');
+    $('guide').replaceChildren(node('strong','Artemis'),node('span',tr('빠른 답변','Quick','Trả lời nhanh')));
+    $('athena').replaceChildren(node('strong','Athena'),node('span',tr('추론형','Reasoning','Suy luận')));
+    $('athena').hidden=!!live;
+    $('reasoning').hidden=mode!=='athena';
+    $('backToQuick').textContent=tr('Artemis로 돌아가기','Back to Artemis','Quay lại Artemis');
     $('lab').textContent = tr('가상 상담','Fictional cases','Tình huống giả');
     $('lookup').textContent=tr('원문 검색','PDF search','Tìm PDF');
     $('lookup').hidden=!!live;
     $('sources').hidden=mode!=='lookup';
-    for(const m of ['guide','lookup','lab']) $(m).setAttribute('aria-pressed',String(m===mode));
+    for(const m of ['guide','athena','lookup','lab']) $(m).setAttribute('aria-pressed',String(m===mode));
     $('modes').setAttribute('aria-label',tr('시연 모드','Demo mode','Chế độ'));
     log.setAttribute('aria-label',tr('결과','Results','Kết quả'));
-    $('prompts').textContent = test?tr('상황을 골라 보세요','Select a scenario','Chọn tình huống'):tr('예시로 바로 시작하기','Try an example','Chọn ví dụ');
-    if(mode==='lookup'){
+    $('shuffle').hidden=mode!=='guide';
+    $('shuffle').lastElementChild.textContent=tr('다른 예시','More examples','Ví dụ khác');
+    $('send').firstElementChild.textContent=mode==='lookup'?tr('검색','Search','Tìm'):tr('질문하기','Ask','Hỏi');
+    $('prompts').textContent = test?tr('상황을 골라 보세요','Select a scenario','Chọn tình huống'):tr('이렇게 물어보세요','Try a question','Thử đặt câu hỏi');
+    if(mode==='athena'){
+      $('badge').textContent=tr('시연 파일 · 정밀 답변 미연결','Demo · Thorough service offline','Bản thử · không kết nối máy chủ');
+      $('title').textContent=tr('여러 조건을 비교할 때는 Athena','Compare conditions with Athena','So sánh các điều kiện với Athena');
+      $('lead').textContent=tr('두 자격의 차이나 복합적인 예외는 정밀 답변에서 검토하세요. 이 시연 화면에서는 정밀 답변을 실행하지 않습니다.','Use the thorough service for comparisons or complex exceptions. It does not run in this demo.','Dùng dịch vụ phân tích để so sánh hoặc xem ngoại lệ phức tạp. Bản thử này không chạy dịch vụ đó.');
+      $('notice').textContent=tr('이전 질문과 답변은 전달되지 않아요.','Previous messages are not transferred.','Không chuyển tiếp cuộc trò chuyện.');
+      if(!offline)$('links').append(link(tr('Waymaker 정밀 답변 열기','Open Waymaker Thorough','Mở chế độ phân tích'),'ai.html#athena'));
+    }else if(mode==='lookup'){
       $('badge').textContent='PDF';
       $('title').textContent=tr('매뉴얼에서 직접 찾기','Search manual pages','Tìm trang sổ tay');
       const ed=catalog.editions;
@@ -519,36 +599,66 @@
       }
     } else {
       $('badge').textContent=tr('모델 미연결 · 생성 승인 대기','No model · approval pending','Chưa nối mô hình · chờ duyệt');
-      $('title').textContent=tr('어떤 절차가 궁금하세요?','Which procedure do you need?','Bạn muốn tra thủ tục nào?');
-      $('lead').textContent=tr('체류자격과 업무를 적어 주세요. 체류·사증 매뉴얼에서 근거를 찾아 답하고, 필요한 조건은 먼저 물어봐요.','Enter a status code and procedure to find the Korean manual section. You can fill in missing details as you go.','Nhập mã và thủ tục để tìm mục trong sổ tay tiếng Hàn. Bạn có thể bổ sung thông tin sau.');
-      q.placeholder=tr('예) D-2 연장 서류가 궁금해요','e.g. Documents for D-2 extension','Ví dụ: Hồ sơ gia hạn D-2');
+      $('title').textContent=tr('체류·비자, 무엇이 궁금하세요?','Questions about visas or stays?','Bạn muốn hỏi gì về thị thực hay lưu trú?');
+      if(lang==='ko')$('title').replaceChildren(node('span','체류·비자,'),' 무엇이 궁금하세요?');
+      $('lead').textContent=tr('Artemis가 서류·절차·기본 수수료를 매뉴얼에서 확인해 짧게 안내해 드려요.','Describe your situation. We’ll ask for any missing details and show the sources in the Korean manuals.','Hãy mô tả tình huống của bạn. Chúng tôi sẽ hỏi thêm từng điều kiện và dẫn nguồn từ sổ tay tiếng Hàn.');
+      q.placeholder=tr('예) D-2 유학생인데 기숙사에 살아요. 연장할 때 뭘 내야 하나요?','e.g. Documents for D-2 extension','Ví dụ: Hồ sơ gia hạn D-2');
       q.setAttribute('aria-label',tr('자격 코드와 업무','Status and procedure','Mã và thủ tục'));
       $('send').setAttribute('aria-label',tr('찾기','Search','Tìm'));
-      $('privacy').textContent=tr('이름과 여권번호는 입력하지 마세요. 입력 문장은 저장하거나 전송하지 않아요.','Leave out personal details. Input text is neither stored nor sent.','Không nhập dữ liệu cá nhân. Câu hỏi không được lưu hay gửi đi.');
+      $('privacy').textContent=tr('개인정보는 빼고 적어 주세요. 질문은 저장하거나 전송하지 않아요.','Leave out personal details. Input text is neither stored nor sent.','Không nhập dữ liệu cá nhân. Câu hỏi không được lưu hay gửi đi.');
       const cases = [
         [tr('체류 매뉴얼','Stay manual','Sổ tay lưu trú'),tr('D-2 연장 서류를 찾고 있어요','D-2 extension documents','Hồ sơ gia hạn D-2')],
         [tr('자격 확인','Choose a status','Chọn mã'),tr('체류기간을 연장하고 싶어요','I want to extend my stay','Tôi muốn gia hạn lưu trú')],
         [tr('사증 매뉴얼','Visa manual','Sổ tay thị thực'),tr('E-7 사증발급인정서가 궁금해요','E-7 visa issuance confirmation','Xác nhận cấp thị thực E-7')],
         [tr('기본 수수료','Base fee','Lệ phí cơ bản'),tr('F-6 연장 수수료는 얼마인가요?','What is the F-6 extension fee?','Lệ phí gia hạn F-6 bao nhiêu?')]
       ];
-      cases.forEach(([label,text],i)=>card(i,label,text,()=>guide(detect(text))));
-      $('notice').textContent=tr('Visable의 독립 연구 시연입니다. 매뉴얼 검색은 모델을 호출하지 않아요. 최종 확인은 HiKorea·1345·관할 출입국기관에서 해 주세요.','Independent Visable preview. Lookup uses no model. Verify with HiKorea, 1345 or your immigration office.','Bản thử độc lập của Visable. Tra cứu không dùng mô hình. Xác minh qua HiKorea, 1345 hoặc cơ quan xuất nhập cảnh.');
+      const groups=[cases,[
+        [tr('구직','Job search','Tìm việc'),tr('D-10 연장할 때 뭐 내요?','D-10 extension documents','Hồ sơ gia hạn D-10')],
+        [tr('근무처 변경','Workplace','Nơi làm việc'),tr('E-7인데 직장을 옮기고 싶어요','E-7 workplace change','Đổi nơi làm việc E-7')],
+        [tr('외국인등록','Registration','Đăng ký'),tr('F-6 외국인등록 서류가 궁금해요','F-6 registration documents','Giấy tờ đăng ký người nước ngoài F-6')],
+        [tr('재입국','Re-entry','Tái nhập cảnh'),tr('F-5 재입국 허가가 필요한가요?','F-5 re-entry permit','Tái nhập cảnh F-5')]
+      ]];
+      let current=0;
+      const showExamples=()=>{
+        $('cards').replaceChildren();
+        groups[current].forEach(([label,text],i)=>card(i,label,text,()=>guide(detect(text))));
+      };
+      $('shuffle').onclick=()=>{current=(current+1)%groups.length;showExamples();};
+      showExamples();
+      $('notice').textContent=tr('연구용 시연입니다. 개인별 요건은 출입국기관 또는 1345에서 확인하세요.','Independent Visable preview. Lookup uses no model. Verify with HiKorea, 1345 or your immigration office.','Bản thử độc lập của Visable. Tra cứu không dùng mô hình. Xác minh qua HiKorea, 1345 hoặc cơ quan xuất nhập cảnh.');
       $('links').append(link(tr('매뉴얼 전체','All manuals','Sổ tay'),'manual.html'),link('HiKorea','https://www.hikorea.go.kr/'));
     }
-    $('links').append(link('Waymaker','ai.html'));
+    $('send').setAttribute('aria-label',$('send').firstElementChild.textContent);
+    if(mode!=='athena')$('links').append(link('Waymaker','ai.html'));
     window.scrollTo(0,0);
   }
   function switchMode(next) {
+    if(host){
+      location.assign('artemis.html#'+next);
+      return;
+    }
     if (mode===next && !log.childElementCount) return;
     mode=next;
     reset();
+  }
+  if(host){
+    window.WaymakerArtemis={
+      reset,
+      send(language){
+        if(busy||!q.value.trim())return;
+        lang=langs.includes(language)?language:'ko';
+        log.lang=lang;
+        return guide(window.ArtemisSession.quick(q.value,pending,recent));
+      }
+    };
+    return;
   }
   $('questionForm').onsubmit=e=>{
     e.preventDefault();
     if (busy||!q.value.trim()) return;
     if(mode==='lookup')return fullText(q.value);
     if(mode!=='guide')return;
-    guide(resolve(q.value,pending,recent));
+    guide(window.ArtemisSession.quick(q.value,pending,recent));
 
   };
   q.onkeydown=e=>{
@@ -560,9 +670,11 @@
   $('language').onchange=e=>{lang=e.target.value;reset();};
   $('reset').onclick=reset;
   $('lookup').onclick=()=>switchMode('lookup');
-  $('guide').onclick=()=>switchMode('guide');
+  $('guide').onclick=$('backToQuick').onclick=()=>switchMode('guide');
+  $('athena').onclick=()=>switchMode('athena');
   $('lab').onclick=()=>switchMode('lab');
   if (offline) { $('back').href='https://visable-mu.vercel.app/ai.html'; $('back').target='_blank'; $('back').rel='noopener noreferrer'; }
+  if(location.hash==='#lookup')mode='lookup';
   if (live || location.hash==='#lab') mode='lab';
   $('language').value=lang;
   reset();

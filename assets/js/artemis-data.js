@@ -47,17 +47,19 @@
     const path='data/manual-reader/chapters/'+side+'/'+parent+'.json';
     if(!catalog.checks[path])return null;
     await Promise.all(catalog.catalogs.map(readPath=>read(readPath)));
-    const [chapter,pages]=await Promise.all([read(path),corpus(side)]);
+    // Overlap the independent reads only after validating all catalogs.
+    const [chapter,pages,bank]=await Promise.all([
+      read(path),corpus(side),read(p.fee?catalog.extensionFee.common:catalog.answers)
+    ]);
     if(p.fee){
       const candidates=search.fees(p,pages,chapter);
       checking();
-      const common=await read(catalog.extensionFee.common);
+      const common=bank;
       return {sources:verify.fee(p,common,pages,candidates),title:common.title};
     }
     const result=search.search(p,chapter,pages);
     if(!result)return null;
     checking();
-    const bank=await read(catalog.answers);
     const response=verify.manual(p,result,bank,pages,chapter);
     if(!response)return null;
     const answer=response.status==='answer'&&!response.path?bank[window.ArtemisManual.keyFor(p,bank)]:null;

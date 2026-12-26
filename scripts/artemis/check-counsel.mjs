@@ -14,7 +14,7 @@ const pages={s:read(cat.editions.s.corpus),v:read(cat.editions.v.corpus)};
 const bank=read(cat.answers);
 const transcripts=new Map();
 const reports=[];
-const metrics={roots:0,direct:0,clarified:0,leaves:0,questions:0,claims:0,sources:0};
+const metrics={roots:0,direct:0,clarified:0,leaves:0,checklists:0,questions:0,claims:0,sources:0};
 const inputs=['체류기간 연장','체류자격 변경','외국인등록','재입국','근무처 변경','체류자격외 활동','공관 사증발급','사증발급인정서'];
 let negative;
 for(const code of cat.codes){
@@ -47,6 +47,15 @@ for(const code of cat.codes){
         assert.ok(options.length>=2&&options.every(o=>o.label.trim()),key);
         const current={...intent,path:r.path,options};
         assert.equal(state.resolve('모르겠어요',current).error,'uncertain');
+        if(key==='E-8/extend'){
+          assert.match(r.conditions[0].text,/정확히 40일/);
+          assert.deepEqual(r.sources.map(s=>s.line),[1,3]);
+        }
+        for(const [branch,reply,idx] of [
+          ['D-10/extend','창업 준비',1],['D-10/extend','구직 중이에요',0],
+          ['D-10/extend/0','점수제 적용받아요',0],['D-10/extend/0','면제 대상이에요',1],
+          ['E-7/work','사후 신고',1],['E-7/work','사전 허가',0]
+        ])if(key===branch)assert.deepEqual(state.resolve(reply,current),state.choose(current,idx),reply);
         options.forEach((o,i)=>stack.push([state.choose(current,i)]));
         continue;
       }
@@ -56,8 +65,25 @@ for(const code of cat.codes){
       for(const part of parts){
         assert.ok(part.evidenceIds.length,key);
         assert.doesNotMatch(part.text,/해당 절을 찾았|허가가 보장|~~|,\s*~\s*,|,\s*,|<삭제>/,key);
+        if(part.items){
+          metrics.checklists++;
+          assert.ok(part.items.length>1);
+          for(const item of part.items){
+            assert.ok(part.text.includes(item));
+            assert.doesNotMatch(item,/소지자|대리인|대상|면제|중 하나|대체|택1|경우|또는|해당자/);
+          }
+        }
         metrics.claims++;
       }
+      if(key==='D-10/extend/0/0'){
+        assert.equal(r.conclusion.items.length,8);
+        const edited=structuredClone(r);
+        edited.conclusion.items.pop();
+        assert.throws(()=>verify.procedure(intent,result,edited,rows,chapter));
+        edited.conclusion.items.push('잘못된 준비물');
+        assert.throws(()=>window.ArtemisResponse.validate(edited));
+      }
+      if(key==='E-7/work/1')assert.equal(parts.map(c=>c.text).join(' ').match(/고용계약서/g)?.length,1);
       assert.ok(!transcripts.has(key));
       reports.push({question:code+' '+task,scope:r.scope,partial:r.partial,path:r.path,
           paragraphs:parts.map(c=>({text:c.text,links:[...new Set(c.evidenceIds.map(id=>{
@@ -108,13 +134,14 @@ expect('D-10/extend/0/0',['구직활동계획서','체재비 입증서류','은�
 expect('D-10/extend/0/1/0',['구직활동계획서','체류지 입증서류'],['체재비 입증서류'],[[158,'국내 대학 졸업']]);
 expect('D-10/extend/1',['기술창업활동계획서','K-Startup','면제'],['인턴사원'],[[159,'기술창업활동계획서']]);
 expect('D-10/extend/2',['인턴사원','급여지급 내역서'],['기술창업활동계획서'],[[159,'인턴사원']]);
-expect('E-7/work/0',['사전 허가','이적동의서'],['15일 이내'],[[222,'기계공학기술자'],[223,'이적동의서']]);
-expect('E-7/work/1',['15일 이내','관할','동의서','면제','임금체불'],['사전 허가 대상 직종이라면'],[[222,'신고'],[223,'임금체불']]);
+expect('E-7/work/0',['사전 허가','이적동의서','1/3','주방장'],['15일 이내'],[[222,'기계공학기술자'],[222,'근무시간의 1/3'],[223,'이적동의서']]);
+expect('E-7/work/1',['15일 이내','관할','대리인','방문 신고','동의서','면제','임금체불'],['사전 허가 대상 직종이라면'],[[222,'신고'],[223,'임금체불']]);
+expect('E-8/extend/0',['일괄 신청','지방자치단체 방문'],['출입국·외국인관서 방문','통합신청서'],[[326,'일괄 신청']]);
 expect('E-8/extend/1',['추천서','지방자치단체 방문','출입국·외국인관서 방문'],['일괄 신청'],[[326,'추천서']]);
 expect('E-8/work/0',['중도 해지'],['마약검사'],[[325,'중도 해지']]);
 expect('E-8/work/1',['마약검사 확인서'],[],[[326,'마약검사']]);
 expect('E-9/extend/0',['고용허가서 사본'],['구직등록필증'],[[330,'고용허가서']]);
-expect('E-9/extend/1',['구직등록필증'],[],[[331,'구직등록필증']]);
+expect('E-9/extend/1',['구직등록필증','신청일부터 3개월','발급일부터 90일','체류지','생략','수수료가 없습니다'],['고용허가서 사본'],[[331,'구직등록필증'],[331,'90일 범위 내'],[331,'수수료 없음']]);
 expect('E-9/work/0',['1개월','고용센터','3개월','사유가 해소된 날'],[],[[328,'고용센터']]);
 expect('E-1/reentry/0',['1년','남은 체류기간','입국규제'],['2년 이내'],[[174,'입국규제']]);
 expect('F-5/reentry',['출국한 날부터 2년','재외공관'],['1년 이내'],[[481,'재외공관']]);
@@ -133,7 +160,7 @@ expect('E-10/extra',['어선원','고용주가 같고','1/3'],[],[[337,'어선�
 expect('G-1/work',['고용주가 바뀌면','허가'],[],[[511,'고용주']]);
 expect('F-2/change/7',['30일 이상 출국기간 제외'],[],[[394,'국내 3년 이상'],[367,'출국기간 제외']]);
 expect('F-6/change/2',['기타(G-1)'],[],[[497,'제한 대상'],[498,'기타(G-1)']]);
-assert.equal(facts,29);
+assert.equal(facts,30);
 // Surface quantities, durations and codes must be present on at least one
 // of the pages of that particular statement. Keep punctuation between numbers
 // (a subtype followed by a duration must not become one long number).
@@ -156,5 +183,5 @@ function numericLinks(branches){
 numericLinks(reports);
 console.log({units,codes});
 
-console.log({facts,mutations:10});
+console.log({facts,mutations:12});
 if(process.env.ARTEMIS_PATHS)writeFileSync(process.env.ARTEMIS_PATHS,JSON.stringify(reports),{flag:'wx'});
