@@ -24,6 +24,7 @@ def test_trial_releases_only_supported_claims(monkeypatch):
 
     class Fake:
         setup = {}
+        selective = False
 
         def __init__(self, path, size, digest, *, gpu):
             assert not gpu
@@ -34,6 +35,7 @@ def test_trial_releases_only_supported_claims(monkeypatch):
 
         def generate(self, item, counters, *, serial):
             doc, = item["evidence"]
+            counters["logit_rows"] += 1 if self.selective else 2
             counters["model_steps"] += 1
             counters["generated_tokens"] += 1
             return json.dumps(dict(status="answered", answer=doc["text"], citations=[doc["id"]]))
@@ -50,7 +52,19 @@ def test_trial_releases_only_supported_claims(monkeypatch):
         assert result["stats"]["resident"] == (topic == "processing_time")
     report = bench.measure(runner)
     assert len(report["turns"]) == 9 and report["identical"] == 3
-    assert [x[0] for x in loaded] == ["light", "deep"]
+    report = bench.profile(wm.Trial("light", "deep"))
+    assert report["quality"] == dict(unique_answers=18, same_as_full=18, same_as_serial=3,
+                                     calls=24, strict_json=24, supported=24)
+    assert len(report["controls"]) == 12
+    assert len(report["full"]) == len(report["turns"]) == 18
+    assert set(report["switches"]) == {"artemis_to_athena", "athena_to_artemis"}
+    for comparison in report["switches"].values():
+        assert comparison["switch"]["session_us"]["n"] == 6
+        assert comparison["same_role"]["route_us"]["n"] == 6
+        assert comparison["paired_total_delta_ms"]["n"] == 6
+    assert all(r["resident"] for r in report["turns"] + report["controls"])
+    assert "Y-9-" not in json.dumps(report)
+    assert [x[0] for x in loaded] == ["light", "deep"] * 2
     assert loaded[0][2] != loaded[1][2]
     assert loaded[1][1:] == (wm.ATHENA_SIZE, wm.ATHENA_SHA256)
 
@@ -220,3 +234,67 @@ def test_t4_requires_all_offloadable_layers_and_vram(monkeypatch, gpu, used, rep
             wm.runtime.load_t4(binding, {}, setup)
         assert closed and not setup
     assert len(callbacks) == 2 and not callbacks[-1]
+
+
+def test_selective_projection_keeps_prompt_and_drops_unneeded_logits(monkeypatch):
+    import ctypes
+    import sys
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    scores = (ctypes.c_float * 4)(0, 0, 1, 0)
+    positions = []
+    flags = [False] * 5
+
+    def decode(batch):
+        assert flags == [False, False, True, True, True]
+        assert batch is model._batch
+
+    def populate(batch, n_past, logits_all):
+        assert not logits_all and n_past == 3 and batch == [2, 1, 2, 1, 1]
+        flags[-1] = True
+
+    def read(ctx, i):
+        positions.append(i)
+        return ctypes.cast(scores, ctypes.POINTER(ctypes.c_float))
+
+    binding = SimpleNamespace(llama_get_logits_ith=read)
+    monkeypatch.setitem(sys.modules, "llama_cpp", binding)
+    model = SimpleNamespace(n_batch=5, n_tokens=3, input_ids=np.zeros(8), n_vocab=lambda: 4,
+                            _ctx=SimpleNamespace(kv_cache_seq_rm=lambda *a: True, decode=decode, ctx=None),
+                            _batch=SimpleNamespace(set_batch=populate, batch=SimpleNamespace(logits=flags)))
+    rows = wm.runtime.prediction_rows(model, [2, 1, 2, 1, 1], 2, True)
+    assert [r.argmax() for r in rows] == [2, 2, 2]
+    assert positions == [2, 3, 4] and model.n_tokens == 8
+    assert list(model.input_ids[3:]) == [2, 1, 2, 1, 1]
+    binding.llama_get_logits_ith = lambda *a: None
+    model.n_tokens = 3
+    with pytest.raises(RuntimeError, match="prediction"):
+        list(wm.runtime.prediction_rows(model, [2, 1, 2, 1, 1], 2, True))
+
+
+def test_profile_rejects_compatible_but_different_text(monkeypatch):
+    class SameFacts:
+        setup = {}
+        selective = False
+
+        def __init__(self, *a, **kw):
+            pass
+
+        def check(self):
+            pass
+
+        def generate(self, item, counters, **kwargs):
+            counters["logit_rows"] += 1 if self.selective else 2
+            counters["model_steps"] += 1
+            counters["generated_tokens"] += 1
+            doc, = item["evidence"]
+            answer = doc["text"].removesuffix(".") if self.selective else doc["text"]
+            return json.dumps(dict(status="answered", answer=answer, citations=[doc["id"]]))
+
+    monkeypatch.setattr(wm.runtime, "Session", SameFacts)
+    runner = wm.Trial("light", "deep")
+    with pytest.raises(RuntimeError, match="changed"):
+        bench.profile(runner)
+    assert not runner.serial and all(not model.selective for model in runner.sessions.values())

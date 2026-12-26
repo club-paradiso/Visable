@@ -42,6 +42,7 @@ class Trial:
         self.serial = serial
         self.lock = Lock()
         self.expired = False
+        self.last_agent = None
 
     def _session(self, role):
         if role not in self.sessions:
@@ -60,6 +61,7 @@ class Trial:
         start = perf_counter()
         decision = plan(payload)
         role = {"fast": "artemis", "basic": "athena"}[decision["effective_mode"]]
+        routed = perf_counter()
         if not self.lock.acquire(blocking=False):
             raise RuntimeError("Worker busy")
         try:
@@ -67,7 +69,9 @@ class Trial:
                 raise RuntimeError("Worker unavailable")
             resident = role in self.sessions
             session = self._session(role)
-            counters = dict(model_steps=0, accepted_tokens=0, generated_tokens=0, inference_ms=0)
+            ready = perf_counter()
+            previous = self.last_agent
+            counters = dict(logit_rows=0, model_steps=0, accepted_tokens=0, generated_tokens=0, inference_ms=0)
 
             def generate(item):
                 tick = perf_counter()
@@ -84,7 +88,12 @@ class Trial:
             if not self.expired:
                 stats.update(counters)
                 stats["pipeline_ms"] = max(0, stats["elapsed_ms"] - counters["inference_ms"])
-            stats.update(resident=resident, total_ms=runtime.elapsed(start))
+            if stats["calls"]:
+                self.last_agent = role
+            stats.update(resident=resident, previous_agent=previous,
+                         route_us=round((routed - start) * 1e6),
+                         session_us=round((ready - routed) * 1e6),
+                         total_ms=runtime.elapsed(start))
             return dict(route=decision, agent=role if stats["calls"] else None,
                         stats=stats, reply=reply)
         finally:

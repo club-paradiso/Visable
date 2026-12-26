@@ -92,7 +92,36 @@ def load_t4(llama, options, setup):
     return model
 
 
-def greedy(model, prompt, draft, is_end):
+def prediction_rows(model, tokens, first, selective):
+    """Keep all causal context but project only rows that predict output tokens."""
+    if not selective or len(tokens) > model.n_batch:
+        start = model.n_tokens + first
+        model.eval(tokens)
+        yield from model.scores[start:model.n_tokens]
+        return
+
+    import numpy as np
+    from llama_cpp import llama_get_logits_ith
+
+    past = model.n_tokens
+    if not model._ctx.kv_cache_seq_rm(-1, past, -1):
+        raise RuntimeError("Unable to reset speculative suffix")
+    batch = model._batch
+    batch.set_batch(batch=tokens, n_past=past, logits_all=False)
+    for index in range(first, len(tokens)):
+        batch.batch.logits[index] = True
+    model._ctx.decode(batch)
+    model.input_ids[past:past + len(tokens)] = tokens
+    model.n_tokens += len(tokens)
+    # llama.cpp owns each view until the next decode. Consume it immediately.
+    for index in range(first, len(tokens)):
+        ptr = llama_get_logits_ith(model._ctx.ctx, index)
+        if not ptr:
+            raise RuntimeError("Missing prediction")
+        yield np.ctypeslib.as_array(ptr, shape=(model.n_vocab(),))
+
+
+def greedy(model, prompt, draft, is_end, *, selective=False, counters=None):
     """Greedy block verification. The logits at position i predict token i+1.
 
     llama.cpp's causal mask prevents a position from seeing the proposed
@@ -110,10 +139,13 @@ def greedy(model, prompt, draft, is_end):
         # This never samples from a stale suffix, even for a spurious citation.
         proposals = draft[:MAX_OUTPUT - 1] if not evaluations else []
         start = model.n_tokens + len(block) - 1
-        model.eval(block + proposals)
+        tokens = block + proposals
+        if counters is not None:
+            projected = len(proposals) + 1 if selective and len(tokens) <= model.n_batch else len(tokens)
+            counters["logit_rows"] += projected
+        rows = prediction_rows(model, tokens, len(block) - 1, selective)
         evaluations += 1
-        for pos in range(start, model.n_tokens):
-            scores = model.scores[pos]
+        for pos, scores in enumerate(rows, start):
             token = int(scores.argmax())
             if not np.isfinite(scores[token]):
                 raise ValueError("Invalid model logits")
@@ -132,6 +164,8 @@ def greedy(model, prompt, draft, is_end):
 class Session:
     """Two independent instances share no tokens. Only the fixed header stays warm."""
     def __init__(self, path, size, digest, *, gpu=False):
+        # CPU pilot only. Compare both paths on T4 before promoting either.
+        self.selective = not gpu and digest == gguf_probe.DIGEST
         self.path = Path(path)
         self.stamp = identity(path)
         start = perf_counter()
@@ -179,7 +213,8 @@ class Session:
             proposal = compact(dict(status="answered", answer=row["text"], citations=[row["id"]]))
             draft = llm.tokenize(proposal[len(PREFIX):].encode(), add_bos=False)
         try:
-            out, steps, accepted = greedy(llm, prompt, draft, self.is_end)
+            out, steps, accepted = greedy(llm, prompt, draft, self.is_end,
+                                          selective=self.selective and not serial, counters=counters)
             counters["model_steps"] += steps
             counters["accepted_tokens"] += accepted
             counters["generated_tokens"] += len(out)
