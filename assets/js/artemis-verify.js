@@ -32,10 +32,12 @@
     const sentences=item.text.split(/(?<=\.)\s+/);
     if(sources.length>1 && mapping?.length!==sentences.length)throw Error('claim mapping');
     const response=create('answer','summary',{sources});
-    sentences.forEach((text,index)=>{
-      const part=claim(text,(mapping?.[index]||[0]).map(i=>sources[i].id));
-      if(!index)response.conclusion=part;
-      else if(/예외|특례|제외|제한|다만|별도|달라|다릅니다/.test(text))response.exceptions.push(part);
+    // Attach citations before bringing the requested detail to the front.
+    const claims=sentences.map((text,i)=>claim(text,(mapping?.[i]||[0]).map(j=>sources[j].id)));
+    response.conclusion=claims.splice(m.requestedClaim(p,claims),1)[0];
+    claims.forEach(part=>{
+      const {text}=part;
+      if(/예외|특례|제외|제한|다만|별도|달라|다릅니다/.test(text))response.exceptions.push(part);
       else if(/경우|라면|있다면|때는|하면|한하며|한합니다/.test(text))response.conditions.push(part);
       else response.actions.push(part);
     });

@@ -108,3 +108,7 @@ display(HTML(html([result], fictional=False)))
 ```
 
 관리자가 검토한 단일 자격·단일 절차의 공식 서술문에 한한다. 레지스트리에 `manual_binding`으로 document_id, pdf_sha256, page, section, task, kind(prose), start, end가 함께 확인되어야 한다. 위치는 앞뒤 공백을 제거한 해당 PDF 쪽 텍스트의 유니코드 코드 포인트 구간 [start, end)이며 온전한 줄이어야 한다. URL은 판본 메타데이터에서만 조립한다. 노트북에서 상대 PDF 링크를 열 때는 해당 문서 경로가 있는 로컬 저장소 루트를 기준으로 한다. 식별하지 못한 표·이미지나 자격·절차가 섞인 근거는 보류한다. 검색용 승인이나 연구용 레지스트리를 이 권한으로 전환하지 않는다. 기존 418건과 평가 자료는 격리한 상태로 둔다.
+
+### 화면의 안내 내용 다시 검사하기
+
+기존 쪽 링크 검사에 더해 [안내 내용 점검 기록](VERIFICATION.ko.md#후속-점검--실제-안내-내용)에서 설명하는 브라우저 검사를 실행한다. 오프라인 HTML을 만든 뒤 `node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix`를 실행한다. 원본 PDF 대조에 Poppler의 `pdftotext`가 필요하다. 실제로 보이는 답변, 조건, 문장별 인용을 검사하고 원문 안내와 보류를 따로 집계한다. 시험 질문과 채점 기준은 웹이나 모델에 넣지 않는다.
