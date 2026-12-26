@@ -24,7 +24,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: experiments/waymaker-ai/requirements-optional.txt
+      - name: Install optional code-lab dependencies (CI only)
+        run: |
+          python -m pip install -r ../requirements-optional.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5', '1.17.0', '1.8.0'), (numpy.__version__, scipy.__version__, sklearn.__version__)"
       - name: Compile and run offline contract tests
         run: |
-          python -m py_compile voice.py agi.py test_voice.py test_turns.py phone_bench.py local_speech.py browser_check.py sip_loopback.py keypad.py asterisk_check.py
-          python -m unittest -v test_voice.py test_turns.py
+          python -m py_compile voice.py agi.py test_voice.py test_turns.py phone_bench.py local_speech.py browser_check.py sip_loopback.py keypad.py asterisk_check.py code_lab.py suffix_lab.py subtype_lab.py
+          python -m unittest -v test_voice.py test_turns.py test_code_lab.py test_phone_bench.py

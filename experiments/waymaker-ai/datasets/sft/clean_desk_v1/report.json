@@ -1,0 +1,1 @@
+{"independent":false,"real_law":false,"splits":{"test":{"count":30,"sha256":"9d8000b173c7e623bd9b5b2002e0cbbf779175cc583a641aea37a78abc680f7a"},"train":{"count":180,"sha256":"6326aac45bafe4d5cb331c22f3a7b0911a89afe46ce10878d027178b6324d64a"},"validation":{"count":30,"sha256":"39e7cc500ae99d3618ede9ec017e9e0295a739e59c1b47fa50fae42b450518f1"}}}

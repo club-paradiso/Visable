@@ -24,7 +24,7 @@ import injection_echo_guard_v2
 from waymaker_ai.evidence_registry import content_sha256, load_real_world_registry
 from waymaker_ai.evidence_admissibility import ITEM_COVER, question_context
 from waymaker_ai.response_contract import parse_response
-from . import extension, fees, legal_claims, procedures, time_claims, references
+from . import extension, fees, legal_claims, procedures, time_claims, references, manual_search
 from .references import CODE
 
 LANGS = ("ko", "en", "vi")
@@ -82,7 +82,8 @@ def corpus(bundle, registry_path):
                 or len(rec["source_locator"]) > 300):
             raise ValueError("Unapproved or inconsistent evidence")
         docs[key] = dict(id=key, title=rec["source_locator"], text=body)
-    if injection_echo_guard_v2.injected_tokens(docs.values()):
+    if (injection_echo_guard_v2.injected_tokens(docs.values())
+            or any(fees.price_instruction(doc["title"]) or fees.price_instruction(doc["text"]) for doc in docs.values())):
         raise ValueError("Quarantine suspect evidence for review")
     return list(docs.values()), registry
 
@@ -101,7 +102,7 @@ def reviewed(bundle, registry_path):
         if row["execution_status"] != "completed":
             raise RuntimeError("Inference failed")
         return row["raw_output"]
-    return Engine(docs, registry, generate)
+    return Engine(docs, registry, generate, search_manuals=True)
 
 
 # Normalize only explicit KRW amounts. A dot in a duration or decimal is not
@@ -165,9 +166,14 @@ def approved_answer(record, lang, docs, registry=None):
         locator = (registry.get(cites[0]) or {}).get("source_locator")
     if not legal_claims.compatible(answer, [docs[c] for c in cites], locator):
         return None
+    names = [(registry.get(c) or {}).get("source_locator") if registry is not None else None for c in cites]
+    if not legal_claims.scoped_values(answer, [docs[c]["text"] for c in cites], lang, names):
+        return None
     if not time_claims.compatible(answer, (docs[c]["text"] for c in cites)):
         return None
-    if not fees.compatible(answer, (docs[c]["text"] for c in cites), lang):
+    if any(fees.price_instruction(docs[c].get("title", "")) for c in cites):
+        return None
+    if not fees.compatible(text, (docs[c]["text"] for c in cites), lang):
         return None
     support = "\n".join(docs[c]["text"] for c in cites)
     # Code-only lists are not a resolution. Numeric support is an extra veto,
@@ -184,7 +190,8 @@ def approved_answer(record, lang, docs, registry=None):
 
 
 class Engine:
-    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic, timeout=45):
+    def __init__(self, evidence=(), registry=None, generate=None, clock=time.monotonic, timeout=45, *, search_manuals=False):
+        self.search_manuals = search_manuals
         self.docs = {row["id"]: row for row in evidence}
         self.registry, self.generate, self.clock = registry, generate, clock
         self.timeout = timeout
@@ -205,6 +212,7 @@ class Engine:
             if (result["status"] != "answered" or not ITEM_COVER[topic].search(answer)
                     or set(CODE.findall(answer.upper())) != {code}
                     or topic == "fee" and not fees.has_price(answer, lang)):
+                result.pop("sources", None)
                 return {**result, "route": "withhold", "status": "insufficient_evidence",
                         "answer": HOLD[LANGS.index(lang)], "citations": []}
         return result
@@ -305,7 +313,17 @@ class Engine:
             raw = self.generate(item)
             parse_response(raw, {d["id"] for d in item["evidence"]}, grounding_guard.CONTRACT_VERSION)
             return raw
-        record = grounding_guard.run_case(q, None, list(self.docs.values()), self.registry, today, bounded)
+        candidates = list(self.docs.values())
+        if self.search_manuals:
+            outcome, candidates = manual_search.retrieve(
+                q, candidates, self.registry, today, selection[1], grounding_guard)
+            if outcome == "source_conflict":
+                return {**fallback("source_conflict"), "answer": CONFLICT[LANGS.index(lang)]}
+            if outcome == "system_clarification":
+                return fallback("restart", CHECK)
+            if outcome != "proceed":
+                return fallback("withhold")
+        record = grounding_guard.run_case(q, None, candidates, self.registry, today, bounded)
         if record.get("released_provenance") == "system_clarification":
             return fallback("restart", CHECK)
         # A conflict message is fixed copy. Require a verifiable contradiction
@@ -320,4 +338,8 @@ class Engine:
             safe = references.format_release(safe, lang, q, *selection, references.manuals(self.docs, self.registry))
         if not safe:
             return fallback("withhold")
+        if self.search_manuals:
+            safe["sources"] = [{"id": key, "locator": self.registry.get(key)["source_locator"],
+                                "effective_from": self.registry.get(key)["effective_from"]}
+                               for key in safe["citations"]]
         return {**common, **safe}

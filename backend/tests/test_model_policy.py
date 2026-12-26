@@ -285,5 +285,26 @@ class PolicyBlockedModelTests(unittest.TestCase):
         self.assertNotIn("nemotron 3 super is the default", notes)
 
 
+class WaymakerDifficulty(unittest.TestCase):
+    def test_short_complex_and_long_simple(self):
+        for text in [
+            "F-6과 F6 연장 기본 수수료?", "D-10-1 연장 서류", "D-1 연장 서류???",
+            "안녕하세요, " * 15 + "결혼이민 체류기간 연장허가 기본 수수료 알려주세요.",
+            "How much is the fee for F-6?", "Lệ phí gia hạn F6", "D-2 연장하려는데 기숙사에 살아요.",
+            "D-2 연장 얼마나 걸려?", "F-630000원 연장 수수료", "비자 신청 서류는요?",
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(model_policy.resolve_question_answer_mode("auto", question=text)["effective_mode"], "fast")
+        for text in [
+            "D1 또는 D‑10", "F-6-1과 F-6-3", "D-2→E7", "혼인 단절 시 예외?", "이혼 후 연장",
+            "수수료랑 처리 기간", "근무처 변경", "Which is better?", "compare status", "fee and documents",
+            "so sánh", "ngoại lệ", "Lệ phí và thời gian xử lý", "D-2 연장 신청 기한이랑 서류",
+        ]:
+            with self.subTest(text=text):
+                decision = model_policy.resolve_question_answer_mode("auto", question=text)
+                self.assertEqual(decision["effective_mode"], "basic")
+                self.assertTrue(decision["escalation_reasons"])
+
+
 if __name__ == "__main__":
     unittest.main()

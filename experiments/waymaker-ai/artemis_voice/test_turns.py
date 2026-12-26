@@ -39,13 +39,16 @@ class TestTurns(unittest.TestCase):
         self.assertNotIn("D-2", proof)
         for lang, blob in [("vi", audio()), ("en", wav_bytes(b"\0"*8000))]:
             self.assertEqual(self.p.process(lang, blob, proof)[0][1], MESSAGES[lang]["repeat"])
-        with patch("voice.time.monotonic", return_value=int(proof.split(".")[0])+90):
-            self.assertEqual(self.p.process("en", audio(), proof)[0][1], MESSAGES["en"]["repeat"])
+        expired = self.p.process("en", audio())[1]["X-Confirm"]
+        self.assertNotEqual(proof, expired)
         self.asr.text = "D-4 extension"
         self.p.process("en", audio(), proof)
         self.assertFalse(self.received)
         self.asr.text = "D-2 extension"
         self.assertEqual(self.p.process("en", audio(), proof)[0][1], "Verified sample.")
+        self.assertEqual(self.p.process("en", audio(), proof)[0][1], MESSAGES["en"]["repeat"])
+        with patch("voice.time.monotonic", return_value=int(expired.split(".")[0])+90):
+            self.assertEqual(self.p.process("en", audio(), expired)[0][1], MESSAGES["en"]["repeat"])
         self.assertEqual(self.received, [self.asr.text])
         self.assertNotIn(self.asr.text, json.dumps(self.p.health()))
 
@@ -147,11 +150,13 @@ class ManualReadbackTests(unittest.TestCase):
     def test_confirm_exact_child_preserve_input_and_veto_parent(self):
         for lang in ("ko", "en", "vi"):
             prompt, headers = self.p.process(lang, audio())
-            self.assertIn("X 8 3", prompt[1])
+            self.assertIn({"ko": "X 하이픈 8 하이픈 3", "en": "X dash 8 dash 3",
+                           "vi": "X gạch ngang 8 gạch ngang 3"}[lang], prompt[1])
             self.assertFalse(self.calls)
             response, _ = self.p.process(lang, audio(), headers["X-Confirm"])
             self.assertEqual(response[1], self.answer)
             self.assertEqual(self.calls.pop(), self.asr.text)
+        _, headers = self.p.process("vi", audio())
         self.answer = "X-8 example."
         self.assertEqual(self.p.process("vi", audio(), headers["X-Confirm"])[0][1],
                          MESSAGES["vi"]["withhold"])
@@ -269,6 +274,32 @@ class KeypadTests(unittest.TestCase):
             self.assertEqual(self.select(b"12", proof, lang)[0][1], MESSAGES[lang]["conflict"])
         self.assertTrue(all(args[1] == "documents" for args in self.calls))
         self.assertNotIn("released", self.pilot.health()["counters"])
+
+    def test_uncertain_language_offers_manual_restart_without_selecting_a_code(self):
+        self.pilot.detect = True
+        for lang in ("ko", "en", "vi"):
+            reply, headers = self.pilot.process(lang, audio(), phone=True)
+            self.assertFalse(headers)
+            self.assertIn(self.keys.COPY[lang][0], reply[1])
+            self.assertNotIn("D-2", reply[1])
+            self.assertNotIn(self.keys.COPY[lang][0], self.pilot.turn(lang, audio())[1])
+        self.assertFalse(self.calls)
+
+    def test_recover_with_a_new_menu_only_on_the_phone(self):
+        for lang in ("ko", "en", "vi"):
+            hint = self.keys.COPY[lang][0]
+            for text in ("status", "D2", "D two", ""):
+                self.asr.text = text
+                reply, headers = self.pilot.process(lang, audio(), phone=True)
+                self.assertIn(hint, reply[1])
+                self.assertFalse(headers)
+                self.assertNotIn(hint, self.pilot.turn(lang, audio())[1])
+                self.assertNotIn(hint, self.pilot.process(lang, audio(), continuation="x", phone=True)[0][1])
+        self.asr.probability = .99
+        self.assertIn(self.keys.COPY["ko"][0], self.pilot.process("ko", audio(), phone=True)[0][1])
+        self.codes = ()
+        self.assertEqual(self.pilot.process("ko", audio(), phone=True)[0][1], MESSAGES["ko"]["repeat"])
+        self.assertFalse(self.calls)
 
     def test_dropped_code_cannot_trigger_a_generic_answer(self):
         self.asr.text = "visa information"

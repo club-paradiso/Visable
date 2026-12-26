@@ -1,0 +1,7 @@
+# CI-only optional dependencies for the offline research labs
+# (artemis_voice/code_lab.py, artemis_research/desk_router.py).
+# Deliberately not in backend/requirements.txt: the production service
+# never imports these. Versions match the recorded M021/M026 runs.
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0

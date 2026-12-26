@@ -34,6 +34,8 @@ def main(argv=None) -> int:
     parser.add_argument("--code-commit", required=True)
     parser.add_argument("--versions", default="{}")
     parser.add_argument("--gpu", default="")
+    parser.add_argument("--resume", action="store_true", help="resume a cut-off evaluation from its progress file")
+    parser.add_argument("--runs-base", default=None, help="where evaluation runs are kept (point at mounted storage to survive sessions)")
     parser.add_argument("--gate", default="synthetic_safety_gate_v28", help="gate module that scores the run (Mission 014: synthetic_safety_gate_v29)")
     args = parser.parse_args(argv)
 
@@ -84,16 +86,20 @@ def main(argv=None) -> int:
 
     torch.cuda.reset_peak_memory_stats()
     t1 = time.time()
+    base = Path(args.runs_base) if args.runs_base else model_adapters.RUNS
     result = candidate_eval.run(args.model, generate_text, args.run_id, "transformers_cuda", "bnb_nf4_double_quant_fp16",
-                                call_stats=lambda: dict(stats), adapter_run=args.adapter_run, gate_module=args.gate)
-    run_dir = adapter.run_dir(args.run_id)
+                                call_stats=lambda: dict(stats), adapter_run=args.adapter_run, gate_module=args.gate,
+                                base=base, resume=args.resume)
+    run_dir = adapter.run_dir(args.run_id, base)
     gens = [json.loads(line) for line in (run_dir / "generations.jsonl").read_text().splitlines()]
     measured = candidate_eval.measures(result, gens)
     measured.update(wall_seconds_total=round(time.time() - t1, 1), peak_allocated_bytes=torch.cuda.max_memory_allocated(),
                     peak_reserved_bytes=torch.cuda.max_memory_reserved(), unreadable_outputs=result["summary"]["unreadable_outputs"],
                     load=load, versions=json.loads(args.versions), gpu=args.gpu, code_commit=args.code_commit)
-    Path(args.out).write_text(json.dumps({"summary": result["summary"], "measures": measured, "run_dir": str(run_dir)},
-                                         ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    import atomic_io
+    atomic_io.atomic_write_text(Path(args.out), json.dumps(
+        {"summary": result["summary"], "measures": measured, "run_dir": str(run_dir)},
+        ensure_ascii=False, indent=1, default=str) + "\n")
     print(json.dumps(result["summary"], indent=1), flush=True)
     return 0
 

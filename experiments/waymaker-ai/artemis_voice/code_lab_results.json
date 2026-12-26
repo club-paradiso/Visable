@@ -1,0 +1,107 @@
+{
+  "cutoff": 0.8,
+  "independent": false,
+  "languages": {
+    "en": {
+      "near_misses": {
+        "baseline": {
+          "control": 48,
+          "false_accept": 8
+        },
+        "guarded": {
+          "control": 48,
+          "false_accept": 6
+        },
+        "test": 48
+      },
+      "original": {
+        "baseline": {
+          "control": 56,
+          "correct": 48,
+          "false_accept": 0,
+          "known": 48,
+          "withheld": 0,
+          "wrong_code": 0
+        },
+        "guarded": {
+          "control": 56,
+          "correct": 47,
+          "false_accept": 0,
+          "known": 48,
+          "withheld": 1,
+          "wrong_code": 0
+        },
+        "test": 104
+      },
+      "train": 160
+    },
+    "ko": {
+      "near_misses": {
+        "baseline": {
+          "control": 48,
+          "false_accept": 18
+        },
+        "guarded": {
+          "control": 48,
+          "false_accept": 4
+        },
+        "test": 48
+      },
+      "original": {
+        "baseline": {
+          "control": 56,
+          "correct": 48,
+          "false_accept": 0,
+          "known": 48,
+          "withheld": 0,
+          "wrong_code": 0
+        },
+        "guarded": {
+          "control": 56,
+          "correct": 46,
+          "false_accept": 0,
+          "known": 48,
+          "withheld": 2,
+          "wrong_code": 0
+        },
+        "test": 104
+      },
+      "train": 160
+    },
+    "vi": {
+      "near_misses": {
+        "baseline": {
+          "control": 48,
+          "false_accept": 9
+        },
+        "guarded": {
+          "control": 48,
+          "false_accept": 2
+        },
+        "test": 48
+      },
+      "original": {
+        "baseline": {
+          "control": 56,
+          "correct": 48,
+          "false_accept": 0,
+          "known": 48,
+          "withheld": 0,
+          "wrong_code": 0
+        },
+        "guarded": {
+          "control": 56,
+          "correct": 48,
+          "false_accept": 0,
+          "known": 48,
+          "withheld": 0,
+          "wrong_code": 0
+        },
+        "test": 104
+      },
+      "train": 160
+    }
+  },
+  "live": false,
+  "scope": "isolated_synthetic_same_engine"
+}

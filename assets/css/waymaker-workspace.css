@@ -919,3 +919,54 @@ body:is(.wm-research-open, .wm-active) .wm-task-bar {display: none;}
 .wm-guide-active #welcomeMessage .ai-title-main {font-size:clamp(21px, 4vw, 28px);}
 html:lang(ar) .wm-guide-active #welcomeMessage {direction:rtl;}
 .wm-guide-active .ai-title {margin-bottom: 8px;}
+
+/* One Waymaker composer. The mode switch stays reachable during a turn. */
+.wm-mode-note,.ai-mode-btn strong,.wm-model-icon,.wm-scene{display:none}
+[data-wm-model] .wm-mode-note{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 0 9px;font-size:14px;line-height:1.5;color:var(--vp-ink-2);
+}
+.wm-artemis-entry{flex:none;font-weight:650;color:var(--vp-green);text-underline-offset:4px}
+[data-wm-model] .ai-mode-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-wm-model] .ai-mode-selector{background:var(--vp-paper-strong);border-radius:14px;padding:3px;gap:3px}
+[data-wm-model] .ai-mode-btn{border-radius:11px;gap:7px;padding:6px 13px}
+[data-wm-model] .ai-mode-btn strong{display:block;font-weight:700;font-size:15px}
+[data-wm-model] .ai-mode-btn.is-active{color:var(--vp-green);background:var(--vp-mint)}
+[data-wm-model] .wm-model-icon{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+[data-wm-model] .ai-mode-title{font-size:13px;font-weight:550}
+[data-wm-model] .ai-title{position:relative;isolation:isolate;padding-right:32%;margin-bottom:12px}
+[data-wm-model] .ai-title .ai-title-main{font-size:clamp(26px,2.45vw,34px);max-width:15em;text-wrap:balance;line-height:1.4}
+[data-wm-model] .ai-title .wm-brand-wordmark{margin-bottom:6px}
+[data-wm-model] .ai-title-row,[data-wm-model] #welcomeMessage .msg-time{display:none}
+[data-wm-model] .wm-scene{display:block;width:35%;height:auto;position:absolute;right:0;bottom:5px;z-index:-1}
+[data-wm-model=artemis] :is(.quota-badge,#wmShare,#wmContextStrip,.composer-detect),
+.wm-quick-turn #welcomeMessage,.wm-quick-turn .msg-row{display:none}
+#wmQuick{flex:none;min-width:0}
+[data-wm-model] .wm-mode-note a{display:inline-flex;align-items:center;min-height:36px}
+[data-wm-model] .wm-mode-note a:after{content:"";border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg);height:6px;width:6px;margin-left:6px}
+@media(max-width:660px){
+  [data-wm-model] .ai-title{padding-right:0}
+  [data-wm-model] .wm-scene{width:min(40%,136px);bottom:auto;top:-10px}
+  [data-wm-model] .ai-title :is(.wm-brand-wordmark,.wm-brand-wordmark-img){width:47vw;max-width:164px}
+  [data-wm-model] .ai-title .ai-title-main{font-size:25px;margin-top:22px}
+  [data-wm-model] .wm-mode-note{font-size:13px;margin-bottom:6px}
+  [data-wm-model] .wm-mode-note a{min-height:44px}
+  [data-wm-model] .wm-composer-bar{gap:4px;justify-content:space-between;flex-wrap:nowrap}
+  [data-wm-model] .wm-composer-mode{flex:1}
+  [data-wm-model] .ai-mode-btn{display:grid;gap:2px 4px;grid-template-columns:16px auto;padding:4px 11px;line-height:1.25}
+  [data-wm-model] .wm-model-icon{width:16px;height:16px}
+  [data-wm-model] .ai-mode-btn strong{font-size:14px}
+  [data-wm-model] .ai-mode-title{font-size:12px;grid-column:1/-1}
+  [data-wm-model] .char-counter:not(.limit){display:none}
+  [data-wm-model] .char-counter.limit{position:absolute;right:18px;top:-22px}
+  [data-wm-model] .wm-composer{position:relative}
+  [data-wm-model].wm-conversing .wm-artemis-entry{display:none}
+  [data-wm-model].wm-conversing .wm-mode-note{margin-bottom:5px}
+}
+@media(max-width:365px){
+  [data-wm-model] .wm-model-icon{display:none}
+  [data-wm-model] .ai-mode-btn{grid-template-columns:auto;padding-inline:6px}
+}
+/* Synthetic CPU trials reuse the composer, without real-file or online controls. */
+[data-waymaker-trial] :is(.wm-composer-mode,.wm-artemis-entry,#wmContextStrip,.quota-badge,.wm-workspace-nav,.wm-welcome-lead,#wmShareTask,.composer-detect){display:none}
+[data-waymaker-trial] .wm-composer-bar{justify-content:flex-end}
