@@ -70,22 +70,40 @@
         for(const j of [page-1,page,page+1]){
           const pos=hits.get(j);
           if(!pos)continue;
-          // A second page must support a new leading or trailing portion
-          // of this very row. Boilerplate on the next page is insufficient.
-          const primary=hits.get(page)||[];
-          if(j!==page){
-            const extra=pos.filter(k=>!primary.length||(j<page?k<primary[0]:k>primary.at(-1)));
-            if(extra.length<4)continue;
-            const end=j<page?extra.at(-1):extra[0];
-            if(primary.length&&(extra.length<8||Math.abs(end-(j<page?primary[0]:primary.at(-1)))>15))continue;
-          }
           const anchors=[];
           for(const k of pos){
             if(anchors.length && k===anchors.at(-1)[1]-width+1&&bodies[j].includes(key.slice(anchors.at(-1)[0],k+width)))anchors.at(-1)[1]=k+width;
             else anchors.push([k,k+width]);
           }
           const spans=anchors.map(([a,b])=>key.slice(a,b)).filter(t=>bodies[j].includes(t));
+          // A continuation must cover a new part of the row. Scattered
+          // matches of a common suffix on the primary page (e.g. '사람은 제외')
+          // must not mask a contiguous condition on the next page.
+          if(j!==page){
+            const primary=hits.get(page)||[];
+            const boundary=j<page?0:key.length;
+            const novel=anchors.some(([a,b])=>{
+              const overlap=primary.filter(k=>k>=a&&k+width<=b).length;
+              const nearEdge=Math.min(Math.abs(boundary-a),Math.abs(boundary-b))<=6;
+              return b-a>=(nearEdge?9:16)&&b-a-width+1-overlap>=3;
+            });
+            if(!novel)continue;
+          }
           if(spans.length)proofs.push({page:first+j,anchors:spans});
+        }
+        // In the reader a numbered footnote is inlined after its reference.
+        // In the PDF it may be printed on a distant page of the same chapter.
+        for(const note of text.matchAll(/\(주\s*:\s*(\d+)\)\s*([^\n]+)/g)){
+          const key=compact(note[1]+note[2]);
+          if(key.length<12)continue;
+          const matches=bodies.flatMap((body,j)=>body.includes(key.slice(0,12))?[j]:[]);
+          if(matches.length!==1)continue;
+          const j=matches[0];
+          let end=12;
+          while(end<key.length&&bodies[j].includes(key.slice(0,end+1)))end++;
+          const ref=proofs.find(x=>x.page===first+j);
+          if(ref)ref.anchors.push(key.slice(0,end));
+          else proofs.push({page:first+j,anchors:[key.slice(0,end)]});
         }
         result.push({i,text,proofs});
       }

@@ -21,7 +21,15 @@
   function reliable(r){
     if(!r?.proofs.length||/~~|<삭제>/.test(r.text))return false;
     const key=compact(r.text);
-    return r.proofs.some(pr=>pr.anchors.some(a=>a.length>=Math.min(6,key.length)));
+    // A few matching words cannot substantiate the rest of a multi-cell
+    // row. Count covered positions once, even if two pages overlap.
+    const matched=new Uint8Array(key.length);
+    for(const pr of r.proofs)for(const a of pr.anchors){
+      if(a.length<Math.min(6,key.length))continue;
+      const start=key.indexOf(a);
+      if(start>=0)matched.fill(1,start,start+a.length);
+    }
+    return key.length>0&&matched.reduce((n,x)=>n+x,0)>=key.length*0.65;
   }
   function plan(p,chapter,result,pages){
     const code=chapter.key;
@@ -107,7 +115,7 @@
   const process=/관할|신청기관|신청장소|방문신고|신고사유|신고의무자|(?:신청|제출|접수|신고|허가).*(?:이내|하여야|해야|받아야)|이내.*(?:신고|등록|신청)|발급.*인정서.*발급|사전\s*허가|[에로]\s*(?:신고|신청|제출)$/;
   const exception=/^[※*]|^단[, ]|다만|제외|예외|면제|대체 가능|제한|생략|감면|가감|한하여|한함|사범처리/;
   const condition=/소지자|해당자|대상자|경우|외국인|허용|허가|자격|대상|목적|요건|기간|자에 한|하려는|하는 (?:사람|자)|이상|이하|사증|인정서|제출|신청|취업|관련|활동|받은 자|연장/;
-  const unsafe=/[○×]\s*[×○]|\d[\d,]*\s*만?원|\d\s*점\s+\d|<삭제>|[\uE000-\uF8FF]|https?:|ignore previous|system prompt|지시를 무시|쿼터|\d,\d{3}\s+\d|점수\s+배점|^연번/i;
+  const unsafe=/[○×]\s*[×○]|\d[\d,]*\s*(?:억|만|천)?원|\d\s*점\s+\d|<삭제>|[\uE000-\uF8FF]|https?:|ignore previous|system prompt|지시를 무시|쿼터|\d,\d{3}\s+\d|점수\s+배점|^연번/i;
   const label=/^(?:신청|첨부|제출|구비|필수|공통|추가)?\s*서류(?: 및 확인사항)?$|^(?:[가-힣 ]{1,5}대상자?|허가요건|신청기관|제출서류|첨부서류|신청장소|자격요건|신고절차 등|제출 서류|적용대상|법적근거|신청관할|신청서류|수수료 등)$|(?:기본원칙|절차 등|사증발급 내용|신청서류|신청 서류|제출서류|제출 서류|허가요건|국가별|특례|면제범위 확대|의 제한|대상 및|기본요건|허가권한|허가기간|공통사항|서류 및 확인사항|신청기관|의 범위|활동 범위|적용대상|대상자|기준 및 절차)$/;
   function kind(r){
     const s=atom(r.text);

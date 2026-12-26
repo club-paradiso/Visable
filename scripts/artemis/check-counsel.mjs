@@ -59,13 +59,11 @@ for(const code of cat.codes){
         metrics.claims++;
       }
       assert.ok(!transcripts.has(key));
-      if(process.env.ARTEMIS_PATHS){
-        reports.push({question:code+' '+task,scope:r.scope,partial:r.partial,path:r.path,
+      reports.push({question:code+' '+task,scope:r.scope,partial:r.partial,path:r.path,
           paragraphs:parts.map(c=>({text:c.text,links:[...new Set(c.evidenceIds.map(id=>{
             const source=r.sources.find(s=>s.id===id);
             return side+source.page;
           }))]}))});
-      }
       transcripts.set(key,{text:parts.map(c=>m.compact(c.text)).join('|'),pages:r.sources.map(s=>s.page)});
       metrics.leaves++;
       if(key==='E-7/work/1')negative=mutate=>{
@@ -133,6 +131,30 @@ expect('D-6/cert/2',['보수를 받는 경우는 제외'],[],[[90,'보수를 받
 expect('E-9/change',['상한','재고용','1년 10개월'],[],[[330,'재고용']]);
 expect('E-10/extra',['어선원','고용주가 같고','1/3'],[],[[337,'어선원'],[338,'허용기간']]);
 expect('G-1/work',['고용주가 바뀌면','허가'],[],[[511,'고용주']]);
-assert.equal(facts,27);
+expect('F-2/change/7',['30일 이상 출국기간 제외'],[],[[394,'국내 3년 이상'],[367,'출국기간 제외']]);
+expect('F-6/change/2',['기타(G-1)'],[],[[497,'제한 대상'],[498,'기타(G-1)']]);
+assert.equal(facts,29);
+// Surface quantities, durations and codes must be present on at least one
+// of the pages of that particular statement. Keep punctuation between numbers
+// (a subtype followed by a duration must not become one long number).
+let units=0,codes=0;
+function numericLinks(branches){
+  for(const b of branches)for(const c of b.paragraphs){
+    const pages=c.links.map(k=>(k[0]==='s'?pdf:visa)[Number(k.slice(1))-1].replaceAll('목차',''));
+    const found=key=>pages.some(body=>body.includes(m.compact(key)));
+    const text=c.text.normalize('NFKC');
+    for(const [term,n,unit] of text.matchAll(/(\d+)\s*(개월|시간|년|월|일|세|매|장|명|주일|주간|주 이내|점 이상|회)/g)){
+      assert.ok(found(term)||unit==='개월'&&found(n+'월'),b.scope+' '+term+' '+c.links);
+      units++;
+    }
+    for(const [code] of text.matchAll(/(?<![A-Z])[A-H]-\d{1,2}(?:-[0-9A-Z]+)?/g)){
+      assert.ok(found(code)||b.scope.includes(code),b.scope+' '+code+' '+c.links);
+      codes++;
+    }
+  }
+}
+numericLinks(reports);
+console.log({units,codes});
+
 console.log({facts,mutations:10});
 if(process.env.ARTEMIS_PATHS)writeFileSync(process.env.ARTEMIS_PATHS,JSON.stringify(reports),{flag:'wx'});
