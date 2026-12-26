@@ -148,10 +148,16 @@ test('No F-6 rate on another procedure, a personal amount or changed evidence',a
 });
 
 async function ask(page,text){
-  await page.locator('#question').fill(text);
-  await page.locator('#send').click();
+  const input=page.locator('#question');
+  await input.fill(text);
+  // aria-busy is already false before submission and remains false on a
+  // synchronous hold. First observe the composer accepting the new turn.
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
   await expect(page.locator('#conversation')).toHaveAttribute('aria-busy','false');
-  return page.locator('article').last();
+  const result=page.locator('article').last();
+  await expect(result).toHaveAttribute('data-status',/^(answer|clarify|hold|error|excerpt)$/);
+  return result;
 }
 
 test('Identical status, different manuals, limited follow-up and reset',async({page})=>{
@@ -253,7 +259,8 @@ test('Guide retains only the relevant status and links each verified statement',
   await expect(answer.locator('p').first()).toContainText('30일 이내');
   await expect(answer.locator('.citation').first()).toHaveAttribute('href',/#page=72$/);
   await expect(await ask(page,'F-6 혼인 단절 후 연장 서류')).toHaveClass(/hold/);
-  await ask(page,'E7 사증발급인정서 신청처');
+  const certificate=await ask(page,'E7 사증발급인정서 신청처');
+  await expect(certificate.locator('.pdf-link')).toHaveAttribute('href',/#page=176$/);
   await expect((await ask(page,'그럼 F6은요?')).locator('.pdf-link')).toHaveAttribute('href',/#page=337$/);
   await page.locator('#reset').click();
   await expect(await ask(page,'그럼 서류는요?')).toHaveClass(/ask/);

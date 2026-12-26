@@ -147,6 +147,9 @@
     const id = generation;
     requestAnimationFrame(() => {
       if (!n.isConnected || id !== generation) return;
+      // A new question may already be in the composer by the next frame.
+      // Moving focus and scrolling then can displace a pending send click.
+      if (document.activeElement===q && q.value.trim()) return;
       n.focus({preventScroll:true});
       n.scrollIntoView({block:n.offsetHeight > innerHeight*.62 ? 'start':'nearest'});
     });
