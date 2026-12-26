@@ -41,4 +41,7 @@ def test_latency_notebook_stops_before_install_and_uses_matching_runtime(monkeyp
         assert target.suffix == ".py" and target.is_relative_to(ROOT)
         assert re.fullmatch("[a-f0-9]{64}", digest)
     assert '"--device", "t4", "--free-t4-confirmed"' in code[-2]
+    assert '"--profile"' in code[-2]
+    assert "files.download(str(target))" in code[-2]
+    assert 'report["quality"]' in code[-2]
     assert "runtime.unassign()" in code[-1]
