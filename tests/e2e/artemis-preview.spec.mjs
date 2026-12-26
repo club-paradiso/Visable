@@ -21,7 +21,7 @@ test('Artemis only carries missing fields and keeps procedures separate',async({
   // may not have its network-process cookies yet when a route handler runs.
   const server = createServer(async (req, res) => {
     const path = req.url || '';
-    if (!/^\/(artemis\.html$|data\/manual|data\/artemis\/|assets\/)/.test(path) || path.includes('..')) {
+    if (!/^\/(artemis\.html$|docs\/source-manuals\/|data\/manual|data\/artemis\/|assets\/)/.test(path) || path.includes('..')) {
       return res.writeHead(404).end();
     }
     if (path.startsWith('/data/manual') && !req.headers.cookie?.split('; ').includes('preview_test=enabled')) {
@@ -232,4 +232,76 @@ test('A status next to an amount keeps its code and an application keeps its own
   const stay=await ask(page,'D-2 국내 연장 재정 증빙');
   await expect(stay.locator('p').first()).not.toContainText('30일 이내');
   await expect(stay.locator('.pdf-link').first()).toHaveAttribute('href',/stay_manual_261204.pdf#page=43$/);
+});
+
+test('Guide retains only the relevant status and links each verified statement',async({page})=>{
+  await page.goto('/artemis.html');
+  let answer=await ask(page,'D-2 연장하려는데 기숙사에 살아요.');
+  await expect(answer.locator('p').first()).toContainText('기숙사비 영수증');
+  await expect(answer.locator('.citation').first()).toHaveAttribute('href',/#page=44$/);
+  answer=await ask(page,'그럼 비자 신청 서류는요?');
+  await expect(answer.locator('.citation').first()).toHaveAttribute('href',/visa_manual_261106.pdf#page=61$/);
+  await expect(answer.locator('.citation').last()).toHaveAttribute('href',/#page=64$/);
+  await answer.getByRole('button',{name:'조건 수정'}).click();
+  await expect(page.locator('article').last()).toHaveAttribute('data-status','clarify');
+  await page.locator('#reset').click();
+  await expect(await ask(page,'유학생 연장 서류')).toHaveClass(/ask/);
+  await page.getByRole('button',{name:'D-4-1',exact:true}).click();
+  await expect(page.locator('.pdf-link').first()).toHaveAttribute('href',/#page=91$/);
+  await page.locator('#reset').click();
+  answer=await ask(page,'한국어 연수 비자 잔고증명서 언제 발급받아야 해요?');
+  await expect(answer.locator('p').first()).toContainText('30일 이내');
+  await expect(answer.locator('.citation').first()).toHaveAttribute('href',/#page=72$/);
+  await expect(await ask(page,'F-6 혼인 단절 후 연장 서류')).toHaveClass(/hold/);
+  await ask(page,'E7 사증발급인정서 신청처');
+  await expect((await ask(page,'그럼 F6은요?')).locator('.pdf-link')).toHaveAttribute('href',/#page=337$/);
+  await page.locator('#reset').click();
+  await expect(await ask(page,'그럼 서류는요?')).toHaveClass(/ask/);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('Changed PDF invalidates an already displayed result on the very next turn',async({page})=>{
+  await page.goto('/artemis.html');
+  await expect(await ask(page,'D2 연장 준비물')).toHaveAttribute('data-mode','summary');
+  await page.route('**/stay_manual_261204.pdf',route=>route.fulfill({body:'replaced'}));
+  const result=await ask(page,'D2 연장 준비물');
+  await expect(result).toHaveAttribute('data-status','error');
+  await expect(result.locator('.citation')).toHaveCount(0);
+  await expect(result).not.toContainText('재학증명서');
+});
+
+test('Designer states run offline with no queries, keyboard choices and safe layout',async({page})=>{
+  const calls=[];
+  page.on('request',r=>{if(r.resourceType()==='fetch'||r.method()!=='GET')calls.push(r.url());});
+  await page.goto('/artemis.html#states');
+  for(const status of ['answer','clarify','excerpt','hold','error'])
+    await expect(page.locator('[data-status="'+status+'"]').first()).toBeVisible();
+  for(const phase of ['searching','generating','verifying'])
+    await expect(page.locator('[data-phase="'+phase+'"]')).toBeVisible();
+  await page.getByRole('button',{name:'사증 신청'}).press('Enter');
+  await expect(page.locator('output').filter({hasText:'사증 신청 선택'})).toHaveCount(1);
+  await page.locator('summary').first().click();
+  await expect(page.locator('pre').first()).toContainText('artemis.v1');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(calls).toEqual([]);
+});
+
+test('Reset discards late work and invalid fictional model output is never mounted',async({page})=>{
+  const consoleMessages=[];
+  page.on('console',m=>consoleMessages.push(m.text()));
+  await page.addInitScript(()=>{
+    window.ArtemisInfer=()=>new Promise(resolve=>{window.finish=()=>resolve({answer:'poison',citations:['forged']});});
+  });
+  await page.goto('/artemis.html#lab');
+  await page.locator('#cards button').first().click();
+  await expect(page.locator('[data-phase="generating"]')).toBeVisible();
+  await page.locator('#reset').click();
+  await page.evaluate(()=>window.finish());
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.locator('#cards button').first().click();
+  await page.evaluate(()=>window.finish());
+  await expect(page.locator('article')).toHaveClass(/hold/);
+  await expect(page.locator('body')).not.toContainText('poison');
+  expect(consoleMessages.join('')).not.toContain('poison');
+  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
 });

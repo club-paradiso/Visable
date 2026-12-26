@@ -43,6 +43,8 @@ window.ArtemisCatalog = {
       "title": "외국인체류 안내매뉴얼",
       "file": "docs/source-manuals/2026-12-04/stay_manual_261204.pdf",
       "pages": 804,
+      "sha256": "eaca95cef5b9f09b37163df2818e2855aa9baf07816ccf50c26020d91b44f669",
+      "effectiveFrom": "2026-12-04",
       "corpus": "data/manual-corpus/stay_manual_2026_12_04_pdf.json",
       "id": "stay_manual_2026_12_04_pdf"
     },
@@ -51,6 +53,8 @@ window.ArtemisCatalog = {
       "title": "사증발급 안내매뉴얼",
       "file": "docs/source-manuals/2026-11-06/visa_manual_261106.pdf",
       "pages": 513,
+      "sha256": "e382632a8585ce87aa1e1248ca2056782fd6cd9fd6ea9836dff108a0187dc53e",
+      "effectiveFrom": "2026-11-06",
       "corpus": "data/manual-corpus/visa_manual_2026_11_06_pdf.json",
       "id": "visa_manual_2026_11_06_pdf"
     }
@@ -68,6 +72,7 @@ window.ArtemisCatalog = {
     "data/manual-corpus/catalog.json": "c4bd93ab97142406cc6e0c723022b903ee897e053f46dd44c66f29cb19bff903",
     "data/manual_approval_index.json": "ea0cdbcffb67fe3c535e7159bd790282f379d61e563b3c6650b54415a0ae6ac0",
     "data/artemis/answers.json": "9ceb5372a0bf1972ab459fea2bc6982a91b90a555e7dc92b71d6141dba61f108",
+    "data/artemis/claim-links.json": "2a1d3c3294fe94fc69d14c4d69491f27038689f510bff01862951b2b532a1c02",
     "data/manual-corpus/stay_manual_2026_12_04_pdf.json": "0f8c3ea076f573826783290b9043750e34750413e7e101bd6ceb8944e85e4c2e",
     "data/manual-corpus/visa_manual_2026_11_06_pdf.json": "7564821fb0390be45a5d47491b0dde39fb115a7f3e0f0ccfae7168982b2337c2",
     "data/manual-reader/chapters/s/common.json": "db7f62e22e26187be896545bc8f6a7258176355123736913c77df26bccc2ea70",
@@ -152,6 +157,187 @@ window.ArtemisCatalog = {
     "data/manual-reader/chapters/s/regional.json": "56c60bdacf07d16b251af48cf5175e82013de48c8f191b139b56cd974f193482",
     "data/manual-reader/chapters/s/youth.json": "13981c50a75c9936ee95b0ce1e0d12d166c593408db84bf87dbc347b7ef213c9",
     "data/manual-reader/chapters/s/metro.json": "66f984cddb4fc465073da0cdc5e40199487ed2dcba172ec02f4c2f9a3727700e"
+  },
+  "claimLinks": {
+    "s:D-2:extend:docs": [
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "s:D-2:extend": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "s:D-2:reg": [
+      [
+        0,
+        1
+      ],
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "s:D-2:part": [
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "s:D-4-1:extend:docs": [
+      [
+        0,
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "s:F-6-1:extend:regular": [
+      [
+        0,
+        1
+      ],
+      [
+        1
+      ],
+      [
+        1
+      ]
+    ],
+    "s:F-4:extend": [
+      [
+        0,
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "v:D-2:consul:docs": [
+      [
+        0,
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "v:E-7:cert:docs": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "v:F-6-1:consul": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4
+      ]
+    ],
+    "s:D-2:extend:finance": [
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "v:D-2:cert:docs": [
+      [
+        2
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "v:D-2:consul:bank": [
+      [
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "v:D-2:cert:bank": [
+      [
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "v:D-4-1:consul": [
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
   },
   "catalogs": [
     "data/manual-reader/catalog.json",

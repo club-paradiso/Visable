@@ -1,0 +1,64 @@
+/* Shared by the static site, the state gallery and the local notebook. */
+(() => {
+  'use strict';
+  function element(tag,text,cls){
+    const n=document.createElement(tag);
+    n.textContent=text||'';
+    if(cls)n.className=cls;
+    return n;
+  }
+  function render(target,response,{label,choose,reader,localUrl=target=>target,lang='ko'}={}){
+    const r=window.ArtemisResponse.validate(response);
+    target.className='reply '+({answer:'found',excerpt:'found',clarify:'ask'}[r.status]||'hold');
+    target.dataset.mode=r.mode;
+    target.dataset.status=r.status;
+    const meta=element('div',label||r.mode,'meta');
+    target.replaceChildren(meta);
+    if(reader)meta.append(reader);
+    for(const part of [r.conclusion,...r.conditions,...r.actions,...r.exceptions].filter(Boolean)){
+      const paragraph=element('p',part.text);
+      for(const id of part.evidenceIds){
+        const s=r.sources.find(source=>source.id===id);
+        if(!s.url)continue;
+        const law=s.id==='rule_72_6';
+        if(!(law && s.url==='https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031815779')
+           && !/^docs\/source-manuals\/[0-9-]+\/[a-z0-9_]+\.pdf#page=[1-9]\d*$/.test(s.url))
+          throw Error('locator');
+        const a=element('a',law?'§72(6)':(lang==='ko'?s.page+'쪽':(lang==='vi'?'tr. ':'p. ')+s.page),'citation');
+        a.href=localUrl(s.url);
+        a.rel='noopener noreferrer';
+        a.target='_blank';
+        a.setAttribute('aria-label',s.locator+' · '+a.textContent+' ↗');
+        paragraph.append(' ',a);
+      }
+      target.append(paragraph);
+    }
+    if(r.followUp){
+      target.append(element('p',r.followUp.question));
+      const row=element('div','','choices');
+      for(const option of r.followUp.options){
+        const b=element('button',option.label);
+        b.type='button';
+        b.onclick=()=>choose(option.value);
+        row.append(b);
+      }
+      target.append(row);
+    }
+    if(['generated','replay','fictional'].includes(r.mode)&&r.sources.length){
+      const box=element('section','','source');
+      box.append(element('strong',r.sources.map(s=>s.id).join(' + ')));
+      for(const s of r.sources)box.append(element('blockquote',s.locator+(s.quote?' · '+s.quote:'')));
+      target.append(box);
+    }
+  }
+  function progress(target,phase,lang='ko'){
+    const copy={
+      searching:['매뉴얼 검색 중…','Searching manuals…','Đang tìm sổ tay…'],
+      generating:['답변 생성 중…','Generating…','Đang tạo câu trả lời…'],
+      verifying:['근거 검증 중…','Verifying evidence…','Đang kiểm tra căn cứ…']
+    };
+    target.dataset.phase=phase;
+    target.replaceChildren(element('div',copy[phase][['ko','en','vi'].indexOf(lang)],'meta'));
+  }
+  window.ArtemisRender={render,progress};
+})();
