@@ -658,9 +658,16 @@
           const label=(agent==='artemis'?'Artemis':'Athena')+' · 가상 문서 · 로컬 생성';
           present(n,label,reply,{label,brief:false});
         }catch{
-          if(id===generation)show(n,'hold','가상 시험','모델 연결 또는 근거 확인에 실패해 답변을 보류했어요.');
+          if(id===generation)present(n,'',create('hold','fictional',{
+            reason:'unverified',conclusion:claim('모델 연결 또는 근거 확인에 실패해 답변을 보류했어요.')
+          }),{label:'가상 시험 · 보류'});
         }finally{
-          if(id===generation)lock(false);
+          if(id===generation){
+            lock(false);
+            const row=node('div',null,'choices');
+            row.append(btn('다른 가상 질문',reset));
+            n.append(row);
+          }
         }
       },
       send(language){

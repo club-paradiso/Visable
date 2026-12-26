@@ -2637,10 +2637,10 @@
             let saved = '';
             try { saved = localStorage.getItem(AI_ANSWER_MODE_STORE_KEY) || ''; } catch (e) { saved = ''; }
             const waymaker = AI_DOMAIN !== 'nationality';
-            if (waymaker) {
-                const automatic = selector.querySelector('[data-mode=basic]');
-                automatic.dataset.mode = 'auto';
-                selector.prepend(automatic);
+            if (!waymaker) {
+                const basic = selector.querySelector('[data-mode=auto]');
+                basic.dataset.mode = 'basic';
+                selector.append(basic);
             }
             // Never migrate a saved on-device preference to network use.
             const initial = location.hash === '#artemis' ? 'fast' : ['#auto','#athena'].includes(location.hash) ? 'auto' : saved;

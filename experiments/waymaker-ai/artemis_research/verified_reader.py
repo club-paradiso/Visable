@@ -17,7 +17,7 @@ def load_cpu(model):
     return _load_pinned(model, gguf_probe.SIZE, gguf_probe.DIGEST)
 
 
-def _load_pinned(model, size, digest):
+def _load_pinned(model, size, digest, *, structured=False):
     if (model.stat().st_size != size or
             gguf_probe.weights_store.sha256_file(model) != digest):
         raise ValueError("Expected pinned Google QAT weights")
@@ -32,7 +32,20 @@ def _load_pinned(model, size, digest):
         system, user = gemma4_runtime.build_messages(item, version)
         prompt = ("<|turn>system\n" + system["content"].strip() + "<turn|>\n<|turn>user\n"
                   + user["content"].strip() + "<turn|>\n<|turn>model\n")
-        result = llm(prompt, max_tokens=256, temperature=0, seed=42, echo=False,
+        options = {}
+        if structured:
+            # Gemma 4's non-streaming direct answer prefix, from its own chat
+            # template. Constrain syntax only. No answer text or IDs are forced.
+            from llama_cpp import LlamaGrammar
+            from waymaker_ai.response_contract import STATUSES
+            prompt += "<|channel>thought\n<channel|>"
+            schema = {"type": "object", "properties": {
+                "status": {"type": "string", "enum": sorted(STATUSES)},
+                "answer": {"type": "string"},
+                "citations": {"type": "array", "items": {"type": "string"}},
+            }, "required": ["status", "answer", "citations"], "additionalProperties": False}
+            options["grammar"] = LlamaGrammar.from_json_schema(json.dumps(schema), verbose=False)
+        result = llm(prompt, max_tokens=256, temperature=0, seed=42, echo=False, **options,
                      stop=["<turn|>"])
         return result["choices"][0]["text"].strip()
     return generate

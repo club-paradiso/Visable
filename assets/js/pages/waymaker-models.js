@@ -142,6 +142,7 @@
       return;
     }
     const topic=match[2]==='수수료'?'fee':match[2].startsWith('처리')?'processing_time':'both';
+    byId('wmModeHint').textContent='가상 문서 전용 · 실제 CPU 추론 · 실제 신청에 사용하지 마세요.';
     return window.WaymakerArtemis.trial('Y-9-'+match[1]+' · '+match[2],async()=>{
       const response=await fetch('/trial',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({number:Number(match[1]),topic}),redirect:'error',credentials:'omit'});

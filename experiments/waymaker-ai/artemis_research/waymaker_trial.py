@@ -49,7 +49,7 @@ class Trial:
                 if role == "artemis":
                     self.generate = reader.load_cpu(self.artemis)
                 else:
-                    self.generate = reader._load_pinned(self.athena, ATHENA_SIZE, ATHENA_SHA256)
+                    self.generate = reader._load_pinned(self.athena, ATHENA_SIZE, ATHENA_SHA256, structured=True)
                 self.active = role
             reply, stats = reader.exercise(self.generate, **payload)
             # A timed-out native thread may still own the session.

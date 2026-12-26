@@ -26,7 +26,8 @@ def test_trial_releases_only_supported_claims(monkeypatch):
         doc, = item["evidence"]
         return json.dumps(dict(status="answered", answer=doc["text"], citations=[doc["id"]]))
 
-    def load(path, size, digest):
+    def load(path, size, digest, *, structured=False):
+        assert structured == (path == "deep")
         loaded.append((path, size, digest))
         return generate
 

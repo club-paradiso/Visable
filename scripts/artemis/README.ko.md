@@ -32,7 +32,9 @@ python -m artemis_research.waymaker_trial --artemis "$HOME/models/gemma-4-E4B_q4
 npx playwright test tests/e2e/waymaker-answer-card.spec.mjs tests/e2e/waymaker-navigator.spec.mjs tests/e2e/waymaker-guide.spec.mjs tests/e2e/waymaker-preparation.spec.mjs --project=desktop-1280 --project=mobile-390 --workers=2
 ```
 
-위 자동 시험의 대역 호출은 모델 실행 실적에 포함하지 않는다. 실제 추론은 위의 로컬 가상 문서 실행으로 따로 확인한다.
+위 자동 시험의 대역 호출은 모델 실행 실적에 포함하지 않는다. 실제 추론은 위의 로컬 가상 문서 실행으로 따로 확인한다. 실행기를 켠 채 저장소 루트에서 `node scripts/artemis/check-routing.mjs`를 실행하면 390px 브라우저가 세 질문의 실제 모델 전환, 호출 수, 검증 결과, 인용 포커스를 검사한다. 다른 대규모 시험과 동시에 실행하면 CPU 경합이 생길 수 있다.
+
+첫 12B 가상 시험에서 JSON 계약 위반으로 한 차례 보류됐다. 모델의 채팅 템플릿과 JSON 스키마를 사용하도록 수정한 뒤 같은 가상 복합 질문에서 두 호출 모두 엄격한 JSON 검사와 문장별 근거 검사를 통과했다. 근거 ID나 정답 문구를 출력 규칙에 넣지 않는다. 이 결과는 가상 질문의 기능 검증에 한한다.
 
 ## 발표 순서
 

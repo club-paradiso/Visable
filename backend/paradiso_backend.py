@@ -6468,8 +6468,6 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     # repair gate stays buffered-only (its repair rewrites the complete answer).
     # Only the buffered path completes verification before display. Never send
     # an automatic request to a different provider when the binding is missing.
-    if automatic and llm["provider"] != "openrouter":
-        raise HTTPException(status_code=503, detail={"error": "automatic_model_unavailable"})
     if req.stream and not automatic and llm["provider"] == "openrouter":
         stream_meta = dict(base_meta)
         stream_meta["streamed"] = True
@@ -6757,7 +6755,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
         fallback_payload["first_sentence_quality_warning"] = first_sentence_quality_warning(fallback_payload.get("answer") or "")
         return AskResponse(**fallback_payload)
 
-    if llm["provider"] == "groq":
+    if not automatic and llm["provider"] == "groq":
         # H-1b: same allowlist rule as OpenRouter — an unlisted client model id
         # silently falls back to the configured GROQ_MODEL.
         groq_requested_model = _sanitize_requested_model(req.model, "groq")
