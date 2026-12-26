@@ -112,7 +112,8 @@
     function section(parts,title,cls){
       if(!parts.length)return;
       let container=target;
-      const fold=brief&&cls==='action'&&parts.length>1;
+      const fold=brief&&cls==='action'&&parts.length>1&&
+        !parts.some(p=>/필수|생략|면제|제외|원칙|가감|대체|특례|예외|한정|해야|이내|미만|초과|전까지/.test(p.text));
       if(fold){
         container=element('details','','more-actions');
         container.append(element('summary',title+' ('+parts.length+')'));

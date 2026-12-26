@@ -308,6 +308,10 @@ test('Waymaker keeps Artemis local and requires a fresh, consented question for 
     await expect(input).toHaveValue('');
     await expect(input).toBeEnabled();
   }
+  await submit('D-2 연장 서류');
+  const cautions=last.locator('.exception:visible');
+  await expect(cautions).toContainText([/재정입증 서류를 생략할 수/,/이 생략 대상에서 제외/]);
+  await expect(last.locator('.more-actions summary').first()).toBeVisible();
   await submit('F-6 연장 수수료');
   await expect(last.locator('.conclusion')).toContainText('30,000원');
   await expect(last.locator('a.citation').first()).toHaveAttribute('href',/#page=5$/);

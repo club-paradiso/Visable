@@ -75,7 +75,9 @@
     response.conclusion=claims.splice(m.requestedClaim(p,claims),1)[0];
     claims.forEach(part=>{
       const {text}=part;
-      if(/예외|특례|제외|제한|다만|별도|달라|다릅니다/.test(text))response.exceptions.push(part);
+      // An omission and the exclusions that qualify it must stay together
+      // even when the quick view folds the document examples.
+      if(/예외|특례|제외|제한|다만|별도|달라|다릅니다|생략/.test(text))response.exceptions.push(part);
       else if(/경우|라면|있다면|때는|하면|한하며|한합니다/.test(text))response.conditions.push(part);
       else response.actions.push(part);
     });
