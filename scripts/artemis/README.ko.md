@@ -72,9 +72,28 @@ python -m artemis_research.waymaker_benchmark \
 
 ### 무료 Colab T4에서 같은 검사 실행하기
 
-[전환 속도 검사 노트북 열기](https://colab.research.google.com/github/club-paradiso/Visable/blob/research/waymaker-default-routing/experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb) · [저장소 파일](../../experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb)
+[전환 속도 검사 노트북 열기](https://colab.research.google.com/github/club-paradiso/Visable/blob/ba1ce0a448ae93fda1f941e3b34dfa999adebe27/experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb) · [저장소 파일](../../experiments/waymaker-ai/artemis_research/free_t4_latency.ipynb)
 
-무료 T4 세션이 맞을 때만 `FREE_T4_CONFIRMED`를 켠다. 위에서부터 셀을 실행한다. 결과 요약을 보고 브라우저에 `waymaker-t4.json`이 다운로드됐는지 확인한 뒤 마지막 연결 해제 셀을 실행한다. 파일에는 버전, 기기, 시간과 검사 통계만 담는다. GPU 메모리가 12 GiB 이상 비어 있어야 한다. 노트북이 고정한 공개 Python 코드의 SHA-256과 두 모델 파일을 검사한다. 빌드와 약 12.1 GB의 공개 가중치 다운로드는 최초 준비 시간에서 제외한다. 기존 가상 시연이나 어댑터를 사용하지 않는다. Gemma 입력 임베딩은 CPU에 남는다. 두 모델 각각에서 CUDA 지원, 전송 가능한 모든 층의 GPU 적재 기록, GPU 메모리 1 GiB 이상 증가를 확인해야 한다. 확인하지 못하면 중단한다. 결과의 `setup`에서 각 모델의 `gpu_layers`와 `gpu_allocated_mib`를 확인할 수 있다. 종료 셀이 실행되지 않았으면 런타임을 연결 해제하고 삭제한다. 이미 같은 CUDA 빌드와 가중치가 있는 무료 T4에서는 위 명령에 `--device t4 --free-t4-confirmed --profile`을 추가한다. 이 변경을 검증한 로컬 환경에는 GPU와 인증된 무료 세션이 없어 T4 추론은 미실행이다.
+무료 T4 세션이 맞을 때만 `FREE_T4_CONFIRMED`를 켠다. 위에서부터 셀을 실행한다. 결과 요약을 보고 브라우저에 `waymaker-t4.json`이 다운로드됐는지 확인한 뒤 마지막 연결 해제 셀을 실행한다. 파일에는 버전, 기기, 시간과 검사 통계만 담는다. GPU 메모리가 12 GiB 이상 비어 있어야 한다. 노트북이 고정한 공개 Python 코드의 SHA-256과 두 모델 파일을 검사한다. 빌드와 약 12.1 GB의 공개 가중치 다운로드는 최초 준비 시간에서 제외한다. 기존 가상 시연이나 어댑터를 사용하지 않는다. Gemma 입력 임베딩은 CPU에 남는다. 두 모델 각각에서 CUDA 지원, 전송 가능한 모든 층의 GPU 적재 기록, GPU 메모리 1 GiB 이상 증가를 확인해야 한다. 확인하지 못하면 중단한다. 결과의 `setup`에서 각 모델의 `gpu_layers`와 `gpu_allocated_mib`를 확인할 수 있다. 종료 셀이 실행되지 않았으면 런타임을 연결 해제하고 삭제한다. 이미 같은 CUDA 빌드와 가중치가 있는 무료 T4에서는 위 명령에 `--device t4 --free-t4-confirmed --profile --tune`을 추가한다. 이 변경을 검증한 로컬 환경에는 GPU와 인증된 무료 세션이 없어 T4 추론은 미실행이다.
+
+#### 한 번의 CLI 인증으로 측정하기
+
+Google에 로그인한 브라우저와 터미널에서 실행하는 Colab CLI는 인증이 별개다. 운영체제 키링이 없는 환경에서는 먼저 `colab sessions`를 실행해도 다음 명령에 인증이 이어지지 않을 수 있다. 아래 실행기는 공식 CLI 클라이언트 한 개로 잔액·사용 요율 확인부터 측정과 연결 해제까지 처리한다. 이 경로는 위 노트북을 터미널에서 실행할 때 사용한다. 사용자 인증 코드와 키는 채팅이나 파일에 넣지 않는다.
+
+무료 계정에서 무료 T4를 사용할 수 있을 때만 확인 옵션을 지정한다. 저장소 루트에서 다음을 실행하고 Google의 공식 승인 화면을 따른다. 유료 컴퓨팅 단위 잔액과 시간당 요율이 모두 0인지 배정 전후에 검사한다. 기존 런타임을 덮어쓰지 않는다. 정상 종료와 예외 발생 시 새로 만든 런타임에만 해제를 요청한다. 강제 종료나 네트워크 오류가 발생하면 Colab의 세션 관리에서 해제 여부를 확인한다.
+
+```sh
+python3 -m venv "$HOME/.venvs/waymaker-colab"
+"$HOME/.venvs/waymaker-colab/bin/python" -m pip install google-colab-cli==0.8.1
+"$HOME/.venvs/waymaker-colab/bin/python" -I experiments/waymaker-ai/artemis_research/colab_latency.py \
+  --free-t4-confirmed --output "$HOME/waymaker-t4.json"
+```
+
+결과 경로는 새 파일이어야 한다. 노트북 자체와 실행 코드, 모델 가중치는 고정된 해시로 대조한다. 이 실행기의 `--free-t4-confirmed`가 노트북의 무료 세션 확인란 역할을 한다. 가상 질문 범위, GPU 종류와 GPU 적재 검사는 동일하다.
+
+#### 측정 후 적용 방식 재검사
+
+노트북과 CLI는 `--profile --tune`을 사용한다. 선택 계산이 같은 모델의 질문 중 과반수에서 빠르고 총 응답 시간의 중앙값이 낮고 p95가 늘지 않았을 때 실행 순서를 뒤집어 다시 측정한다. 두 번 모두 통과한 모델에만 선택 계산을 적용해 마지막 18개 답변을 다시 생성한다. 그 외 모델은 해당 검사에서 전체 점수 계산을 사용한다. `tuning.decisions`는 모델별 최초·반복 비교와 선택 결과, `tuning.performance`는 두 모델을 함께 쓴 마지막 측정값이다. 가속 전후 문장이나 인용이 하나라도 달라지면 결과를 내지 않는다. 이 선택은 연구 세션 안에서만 유효하다. 같은 가상 질문의 반복이므로 독립적인 성능 평가에 합산하지 않는다.
 
 온라인 자동 상담은 별도 경로다. ASGI 서버가 같은 제공자에 대한 HTTP 연결을 공유하고, 요청별 메시지와 인증 헤더를 새로 만든다. 쿠키를 다른 질문에 전달하지 않는다. 대역을 사용해 연결 수명과 요청 분리를 검사했다. 운영 키를 사용한 지연은 측정하지 않았다.
 
