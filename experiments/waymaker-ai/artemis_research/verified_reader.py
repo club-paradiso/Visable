@@ -98,6 +98,10 @@ def main():
         reply, stats = exercise(generate, topic, args.number)
         print(json.dumps(stats), flush=True)
         replies.append(reply)
+        # An expired engine worker can still be inside native inference.
+        # Never lend the same CPU session to a new engine in that case.
+        if reply["reason"] == "timeout":
+            break
     with args.html.open("x", encoding="utf-8") as out:
         out.write(html(replies))
     if any(r["status"] != "answer" for r in replies):

@@ -151,3 +151,21 @@ def test_no_unreviewed_generation_or_oversized_context():
     core = fixtures.fixtures(fixtures.corpus()+[long_note],calls.append)
     assert gate.release(core,QUERY)["status"] == "hold"
     assert not calls
+
+
+def test_timeout_stops_batch_before_reusing_native_session(tmp_path, monkeypatch):
+    import sys
+    calls = []
+    report = tmp_path / "result.html"
+
+    def expired(_generate, topic, _number):
+        calls.append(topic)
+        return gate.envelope("hold", reason="timeout"), {"calls": 1, "reason": "timeout"}
+
+    monkeypatch.setattr(sys, "argv", ["reader", "unused", "--html", str(report)])
+    monkeypatch.setattr(verified_reader, "load_cpu", lambda _: None)
+    monkeypatch.setattr(verified_reader, "exercise", expired)
+    with pytest.raises(SystemExit) as stopped:
+        verified_reader.main()
+    assert stopped.value.code == 2
+    assert calls == ["fee"] and '"reason": "timeout"' in report.read_text(encoding="utf-8")
