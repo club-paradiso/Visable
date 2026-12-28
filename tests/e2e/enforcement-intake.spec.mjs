@@ -279,7 +279,11 @@ test('edited registration image gets a relevant question and no unrelated amount
   expect(requests).toEqual(['extract']);
   await page.locator('[data-back="1"]').click();
   await expect(page.locator('#case-text')).toHaveValue(text);
-  await page.locator('#case-text').fill('D-2로 허가 없이 5일 일했어요.');
+  await page.locator('#case-text').fill('외국인등록증 사진을 조작해서 제출했어요. 체류기간은 아직 남았어요.');
+  await submit.click();
+  await expect(page.locator('#clarification-question')).toContainText('제출한 사진');
+  await page.locator('[data-back="1"]').click();
+  await page.locator('#case-text').fill('D-2로 허가 없이 5일 일했어요. 외국인등록증 사진을 조작해서 제출했으면 어떻게 되나요?');
   await submit.click();
   await expect(page.locator('#confirm-primary')).toBeVisible();
   await expect(page.locator('#confirm-primary')).toBeEnabled();

@@ -13,6 +13,17 @@
   ],
   "cases": [
     {
+      "name": "a conditional image filing must not replace an actual work case",
+      "text": "D-2로 허가 없이 5일 일했어요. 외국인등록증 사진을 조작해서 제출했으면 어떻게 되나요?",
+      "expect": { "registrationImageSubmission": null, "falseRepresentation": null, "violationCode": "STATUS_OUTSIDE_ACTIVITY_ART20", "durationDays": 5 }
+    },
+    {
+      "name": "completed submission while lawful stay remains",
+      "text": "외국인등록증 사진을 조작해서 제출했어요. 체류기간은 아직 남았어요.",
+      "expect": { "registrationImageSubmission": "EDITED", "falseRepresentation": true, "investigationStarted": null },
+      "confirmInvestigation": false
+    },
+    {
       "name": "informal filing verb",
       "text": "외국인등록증 사진을 AI로 조작해서 냈어요.",
       "expect": { "registrationImageSubmission": "AI_EDITED", "falseRepresentation": true }

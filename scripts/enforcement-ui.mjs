@@ -1431,7 +1431,7 @@ $('#case-form').addEventListener('submit', async (event) => {
     analysisCache.clear();
     structuredCase = response.case;
     // Keep the same route while the API and static assets roll out separately.
-    const submission = intake.registrationImageSubmission?.(text);
+    const submission = parsed.registrationImageSubmission;
     if (submission) structuredCase.registrationImageSubmission = submission;
     startAccuracySession(text, structuredCase);
     const codes=structuredCase.violationCandidates||[];
@@ -1519,7 +1519,7 @@ function updateCount() {
   if(input.text){
     const status=input.text.match(/(?:^|[^a-z0-9])([A-HM]-?\d{1,2}(?:-\d{1,2})?)(?!\d)/i);
     if(status)cues.push(normalizeStatus(status[1]));
-    if(intake.registrationImageSubmission?.(textarea.value)) cues.push('등록증 관련 사진 수정·제출');
+    if(input.registrationImageSubmission) cues.push('등록증 관련 사진 수정·제출');
     if(/체류기간|만료|초과체류/.test(input.text))cues.push('체류기간 확인');
     if(/알바|근무|일했|취업/.test(input.text))cues.push('취업 관련');
     if(!input.expiry && !/\d{4}\s*(?:년|[./-])|개월|달|년/.test(input.text)){
