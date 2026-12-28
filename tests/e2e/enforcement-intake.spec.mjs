@@ -259,6 +259,12 @@ test('edited registration image gets a relevant question and no unrelated amount
   await page.goto('/enforcement.html');
   const submit = page.locator('#case-form button[type=submit]');
   const text = '외국인등록증을 AI를 써서 조작을 한 사진을 제출했다가 공무원한테 걸렸어요. 이번이 처음이에요. 체류자격은 D-2.';
+  // Image submissions may bypass unrelated duration prompts, never the
+  // identifier guard. No network call is allowed until the user removes it.
+  await page.locator('#case-text').fill(text + ' 010-0000-0000');
+  await submit.click();
+  await expect(page.locator('#input-error')).toContainText('연락처나 신분증 번호');
+  expect(requests).toEqual([]);
   await page.locator('#case-text').fill(text);
   await submit.click();
   const summary = page.locator('#confirmation-summary');
