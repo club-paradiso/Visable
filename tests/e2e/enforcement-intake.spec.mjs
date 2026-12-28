@@ -97,8 +97,7 @@ test('optional facts are asked once across confirmation, results and unchanged r
   const back=page.locator('#confirm-form [data-back="1"]');
   async function editNarrative(text) {
     await back.click();
-    // Step navigation moves focus in requestAnimationFrame. Wait for it
-    // before WebKit focuses and selects the textarea for the replacement.
+    // Ensure navigation has handed focus back to the input step before editing.
     await expect(page.locator('#input-title')).toBeFocused();
     await input.fill(text);
     await expect(input).toHaveValue(text);
@@ -279,12 +278,22 @@ test('edited registration image gets a relevant question and no unrelated amount
   expect(requests).toEqual(['extract']);
   await page.locator('[data-back="1"]').click();
   await expect(page.locator('#case-text')).toHaveValue(text);
-  await page.locator('#case-text').fill('외국인등록증 사진을 조작해서 제출했어요. 체류기간은 아직 남았어요.');
-  await submit.click();
+  const replaceAndSubmit = async (value) => {
+    const field = page.locator('#case-text');
+    await expect(page.locator('#input-title')).toBeFocused();
+    await field.clear();
+    await field.fill(value);
+    await expect(field).toHaveValue(value);
+    await submit.click();
+    await expect(summary).toBeVisible();
+  };
+  await replaceAndSubmit('외국인등록증 사진을 조작해서 제출했어요. 체류기간은 아직 남았어요.');
+  await expect(summary).not.toContainText('D-2');
   await expect(page.locator('#clarification-question')).toContainText('제출한 사진');
   await page.locator('[data-back="1"]').click();
-  await page.locator('#case-text').fill('D-2로 허가 없이 5일 일했어요. 외국인등록증 사진을 조작해서 제출했으면 어떻게 되나요?');
-  await submit.click();
+  await replaceAndSubmit('D-2로 허가 없이 5일 일했어요. 외국인등록증 사진을 조작해서 제출했으면 어떻게 되나요?');
+  await expect(summary).toContainText('5일');
+  expect(requests).toEqual(['extract', 'extract', 'extract']);
   await expect(page.locator('#confirm-primary')).toBeVisible();
   await expect(page.locator('#confirm-primary')).toBeEnabled();
   await expect(summary).not.toContainText('사진');

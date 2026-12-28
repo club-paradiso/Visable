@@ -88,9 +88,11 @@ function showStep(number, { scroll = true } = {}) {
     else button.removeAttribute('aria-current');
   });
   if (scroll && activeSection) {
+    // Set initial focus before the user can start editing. A delayed focus
+    // can interrupt selection/replacement of the restored text on iOS.
+    activeSection.querySelector('h2')?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      activeSection.scrollIntoView({ block: 'start', behavior: 'auto' });
-      activeSection.querySelector('h2')?.focus({ preventScroll: true });
+      if (currentStep === number) activeSection.scrollIntoView({ block: 'start', behavior: 'auto' });
     });
   }
 }
