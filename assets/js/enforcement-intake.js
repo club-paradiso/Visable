@@ -64,6 +64,21 @@
     }
     return total>0&&total<=36500?total:null;
   }
+  // Keep the card, altered image and completed submission in one incident.
+  // AI usage, ordinary photo correction or a planned filing alone is insufficient.
+  function registrationImageSubmission(text) {
+    for (const sentence of text.normalize('NFKC').split(/[.!?。！？;\n]/)) {
+      const compact = sentence.replace(/\s/g, '');
+      const alteration = compact.search(/(?:조작|변조|위조|위·변조|합성)(?:을|를)?(?:한|해|했|하였|하고|된|하여|함)|가짜(?:외국인)?등록증|포토샵(?:으로|을써서)?(?:바꾼|고친|수정한)/);
+      if (alteration < 0 || !/외국인등록(?:증|카드|용|신청|할때|사진)|(?<!사업자)(?<!주민)등록증|외국인신분증/.test(compact) ||
+          !/사진|이미지|사본|스캔본|캡처|캡쳐|복사본/.test(compact) ||
+          /(?:안|못)(?:조작|변조|위조|합성|제출|냈)|(?:조작|변조|위조|합성|제출|낸|냈).{0,10}(?:않|아니|아닌|아닙|아님|적이?없|안했|못했|안한|못한)|(?:원본|원래사진|원래대로|그대로|무보정)(?:을|를|만)?(?:제출|냈)|(?:조작|변조|위조|합성)(?:법|방법|여부|의혹|의심|검사)|(?:했|냈)(?:다면|을경우|다고가정|다고하면|다는|다고오해|다고의심|다고들었|다고하던데|을때어떻게|을때는어떻게)|(?:친구|동료|지인|다른사람)(?:가|이)/.test(compact)) continue;
+      const filing = compact.search(/(?:제출|접수|업로드|첨부|제시)(?:을|를)?(?:했|하였|함|해버렸|한뒤|한후|한적이있|한상태|하자)|(?:사진|이미지|사본|스캔본|캡처|캡쳐|복사본|해서|하고|하여|해)(?:을|를)?(?:냈|내서|보냈|올렸|내었다)/);
+      if (filing > alteration)
+        return /(?:^|[^a-z])ai(?![a-z])|인공지능|챗지피티|chatgpt/i.test(sentence) ? 'AI_EDITED' : 'EDITED';
+    }
+    return null;
+  }
   function read(raw, reference) {
     let text=String(raw||'').normalize('NFKC').replace(/[‐‑–—−]/g,'-').replace(/\s+/g,' ').trim();
     const sensitive=/(?<!\d)(?:\d{6}[- ]?[1-8]\d{6}|01[016789][- ]?\d{3,4}[- ]?\d{4})(?!\d)|(?<![a-z0-9])[a-z](?:\d{8}|\d{3}[a-z]\d{4})(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i;
@@ -127,7 +142,7 @@
     const shorthand=/(?:^|[^a-z0-9])[A-HM]\s*-?\s*\d{1,2}(?:-\d{1,2})?\s*(?:인데|인데요|가|로)?\s*만료(?:된\s*지|\s*후|되고|됐)/i.test(text);
     if(shorthand&&!/체류기간|초과체류/.test(text))text+=' 초과체류';
     const stay=/체류기간|체류만료일|초과체류|불법체류|비자\s*만료/.test(text);
-    if(!stay && /(?:그냥|그저)?\s*(?:벌금|범칙금|과태료)\s*(?:얼마|계산|문의)?\??$/.test(text) && !/취업|알바|일했|근무|고용|회사|사업장|허가|기간|만료|체류/.test(text))
+    if(!stay && /(?:그냥|그저)?\s*(?:벌금|범칙금|과태료)\s*(?:얼마|계산|문의)?\??$/.test(text) && !/취업|알바|일했|근무|고용|회사|사업장|허가|기간|만료|체류/.test(text) && !registrationImageSubmission(text))
       return {block:'무슨 일이 있었나요? 아래 예시 중 하나를 누른 뒤 상황과 기간만 바꿔 보세요.'};
     const end=/(?:체류기간|비자)(?:이|가|은|는)?\s*(?:아직\s*)?(?:안\s*(?:지나|지났|끝)|남|만료되지\s*않)|(?:알바|일|근무)(?:를|은|는)?\s*(?:안\s*했|하지\s*않|한\s*적.{0,3}없)|(?:만료|초과|알바|취업|근무|일)(?:가|이)?\s*(?:하면|되면|됐다면|한다면|할\s*예정|할\s*계획|해도|할\s*수)|\b(?:if i|did not|never|plan to|haven't|didn't)\b/i;
     if(end.test(text)&&!/(?:안\s*지났|남았).{0,25}허가 없이.{0,18}(?:일했|알바했)/.test(text))
@@ -183,7 +198,7 @@
   function hasHalfMonth(text) {
     return /\d+\s*(?:개월|달)\s*반/.test(incidentPeriods(text));
   }
-  const api={read,valid,period,withoutBirthDates,duration,hasHalfMonth};
+  const api={read,registrationImageSubmission,valid,period,withoutBirthDates,duration,hasHalfMonth};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.VisableIntake=api;
 })(globalThis);

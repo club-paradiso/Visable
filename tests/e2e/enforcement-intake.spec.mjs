@@ -245,3 +245,43 @@ test('six days, first violation and voluntary disclosure remain visible through 
   expect(attempts[1]).toEqual(attempts[0]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });
+
+test('edited registration image gets a relevant question and no unrelated amount', async ({page}) => {
+  const requests = [];
+  await page.route('**/api/enforcement/**', async route => {
+    requests.push(route.request().url().split('/').pop());
+    if (requests.at(-1) !== 'extract') return route.abort();
+    await extract({method:'POST', body:route.request().postDataJSON()}, {
+      setHeader() {},
+      status(code) { this.code = code; return this; },
+      json(json) { return route.fulfill({status:this.code, json}); },
+    });
+  });
+  await page.goto('/enforcement.html');
+  const submit = page.locator('#case-form button[type=submit]');
+  const text = '외국인등록증을 AI를 써서 조작을 한 사진을 제출했다가 공무원한테 걸렸어요. 이번이 처음이에요. 체류자격은 D-2.';
+  await page.locator('#case-text').fill(text);
+  await submit.click();
+  const summary = page.locator('#confirmation-summary');
+  await expect(summary).toContainText(/D-2.*AI로.*제출.*처음.*적발/);
+  await expect(page.locator('#clarification-card')).not.toContainText(/근무처|일했어요|취업/);
+  await expect(page.locator('#confirm-primary')).toBeHidden();
+  for (const [choice, expected] of [['copy','등록증 원본'], ['portrait','밝기'], ['unknown','증명사진인지']]) {
+    const selector = choice === 'unknown' ? '[data-clarify-skip]' : '[data-clarify-value="' + choice + '"]';
+    await page.locator(selector).click();
+    const result = page.locator('#result-root');
+    await expect(result).toContainText(expected);
+    await expect(result).toContainText('자동으로 계산할 수 없어요');
+    await expect(result.locator('.amount')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    await page.locator('[data-back="2"]').click();
+  }
+  expect(requests).toEqual(['extract']);
+  await page.locator('[data-back="1"]').click();
+  await expect(page.locator('#case-text')).toHaveValue(text);
+  await page.locator('#case-text').fill('D-2로 허가 없이 5일 일했어요.');
+  await submit.click();
+  await expect(page.locator('#confirm-primary')).toBeVisible();
+  await expect(page.locator('#confirm-primary')).toBeEnabled();
+  await expect(summary).not.toContainText('사진');
+});

@@ -98,6 +98,7 @@ class StructuredCase(EnforcementModel):
     voluntary_disclosure: Optional[bool] = None
     investigation_started: Optional[bool] = None
     employer_involvement: Optional[bool] = None
+    registration_image_submission: Optional[Literal["AI_EDITED", "EDITED"]] = None
     false_representation: Optional[bool] = None
     ability_to_pay: Optional[str] = None
     unknown_facts: List[str] = Field(default_factory=list)
