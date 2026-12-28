@@ -64,10 +64,36 @@
     }
     return total>0&&total<=36500?total:null;
   }
+  // Keep the card, altered image and completed submission in one incident.
+  // AI usage, ordinary photo correction or a planned filing alone is insufficient.
+  function registrationImageSubmission(text) {
+    for (const sentence of text.normalize('NFKC').split(/[.!?。！？;\n]/)) {
+      const compact = sentence.replace(/\s/g, '');
+      const alteration = compact.search(/(?:조작|변조|위조|위·변조|합성)(?:을|를)?(?:한|해|했|하였|하고|된|하여|함)|가짜(?:외국인)?등록증|포토샵(?:으로|을써서)?(?:바꾼|고친|수정한)/);
+      if (alteration < 0 || !/외국인등록(?:증|카드|용|신청|할때|사진)|(?<!사업자)(?<!주민)등록증|외국인신분증/.test(compact) ||
+          !/사진|이미지|사본|스캔본|캡처|캡쳐|복사본/.test(compact) ||
+          /(?:안|못)(?:조작|변조|위조|합성|제출|냈)|(?:조작|변조|위조|합성|제출|낸|냈).{0,10}(?:않|아니|아닌|아닙|아님|적이?없|안했|못했|안한|못한)|(?:원본|원래사진|원래대로|그대로|무보정)(?:을|를|만)?(?:제출|냈)|(?:조작|변조|위조|합성)(?:법|방법|여부|의혹|의심|검사)|(?:했|하였|냈|올렸|내었)(?:으면|다면|을경우|을때|을시|어도|더라면|을까|는지|나요|다고(?:가정|하면|오해|의심|들었|하던데)|다는)|(?:친구|동료|지인|다른사람)(?:가|이)/.test(compact)) continue;
+      const filing = compact.search(/(?:제출|접수|업로드|첨부|제시)(?:을|를)?(?:했|하였|함|해버렸|한뒤|한후|한적이있|한상태|하자)|(?:사진|이미지|사본|스캔본|캡처|캡쳐|복사본|해서|하고|하여|해)(?:을|를)?(?:냈|내서|보냈|올렸|내었다)/);
+      if (filing > alteration)
+        return /(?:^|[^a-z])ai(?![a-z])|인공지능|챗지피티|chatgpt/i.test(sentence) ? 'AI_EDITED' : 'EDITED';
+    }
+    return null;
+  }
+  function normalizeStatusAliases(text) {
+    return text.replace(/(^|[^가-힣])(디투|디이|디포|디사|디텐|이세븐|이칠|이나인|씨쓰리|에프포|에프식스)(?=$|[\s,.!?-]|비자|인데|입니다|으로|로|고|학생|유학|체류)/g,
+        (_,a,b)=>a+aliases[b]+' ');
+  }
   function read(raw, reference) {
     let text=String(raw||'').normalize('NFKC').replace(/[‐‑–—−]/g,'-').replace(/\s+/g,' ').trim();
     const sensitive=/(?<!\d)(?:\d{6}[- ]?[1-8]\d{6}|01[016789][- ]?\d{3,4}[- ]?\d{4})(?!\d)|(?<![a-z0-9])[a-z](?:\d{8}|\d{3}[a-z]\d{4})(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i;
     if(sensitive.test(text))return {block:'연락처나 신분증 번호로 보이는 부분을 지우고 다시 시도해 주세요.'};
+    // A completed image submission uses guidance, not a stay/work tariff.
+    // Preserve line boundaries for the same detector used by the extractor.
+    const submission = registrationImageSubmission(String(raw));
+    if (submission) {
+      const facts = normalizeStatusAliases(withoutBirthDates(text));
+      return {text:facts, registrationImageSubmission:submission};
+    }
     if(/고용주|사업주|사장(?:인데|입니다|으로)|대표이사|파견받|고용(?:한|했|하였|함|하고)|채용(?:했|한|함)|직원으로\s*썼|고용한\s*사람|i\s+hired\b/i.test(text) &&
        !/고용주가|사업주가|사장(?:님)?이|고용주에게/.test(text)){
       return {employer:true,block:'고용한 쪽과 일한 쪽은 적용 기준이 달라요. 아래에서 고용 관계를 먼저 확인해 주세요.'};
@@ -75,8 +101,7 @@
     if(/(?:이사|주소|체류지).{0,20}(?:신고|변경|이전)|여권.{0,10}(?:재발급|변경|갱신).{0,10}신고/.test(text) &&
        !/초과체류|불법체류|근무처|알바|취업/.test(text))
       return {block:'주소·등록사항 신고 지연은 별도 과태료 검토가 필요해요. 신고 기한과 신고일을 준비해 1345에 문의하세요.'};
-    text=translatedPeriods(withoutBirthDates(text)).replace(/(^|[^가-힣])(디투|디이|디포|디사|디텐|이세븐|이칠|이나인|씨쓰리|에프포|에프식스)(?=$|[\s,.!?-]|비자|인데|입니다|으로|로|고|학생|유학|체류)/g,
-      (_,a,b)=>a+aliases[b]+' ')
+    text=normalizeStatusAliases(translatedPeriods(withoutBirthDates(text)))
       .replace(/알바비/g,'아르바이트 급여').replace(/아르바잇|아르바이트|파트타임|알바이트|알바/g,'알바')
       .replace(/허락\s*없이|허가\s*(?:안|못)\s*받(?:고|음|았|앗)|허가\s*없이|허가\s*업[시이]|노허가|무허가/g,' 허가 없이 ')
       .replace(/체류\s*(?:기간\s*)?만료\s*일|체류\s*기한(?=(?:은|이|:)?\s*\d{4})/g,'체류기간 만료일')
@@ -183,7 +208,7 @@
   function hasHalfMonth(text) {
     return /\d+\s*(?:개월|달)\s*반/.test(incidentPeriods(text));
   }
-  const api={read,valid,period,withoutBirthDates,duration,hasHalfMonth};
+  const api={read,registrationImageSubmission,valid,period,withoutBirthDates,duration,hasHalfMonth};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.VisableIntake=api;
 })(globalThis);

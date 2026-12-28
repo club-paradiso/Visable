@@ -88,9 +88,11 @@ function showStep(number, { scroll = true } = {}) {
     else button.removeAttribute('aria-current');
   });
   if (scroll && activeSection) {
+    // Set initial focus before the user can start editing. A delayed focus
+    // can interrupt selection/replacement of the restored text on iOS.
+    activeSection.querySelector('h2')?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      activeSection.scrollIntoView({ block: 'start', behavior: 'auto' });
-      activeSection.querySelector('h2')?.focus({ preventScroll: true });
+      if (currentStep === number) activeSection.scrollIntoView({ block: 'start', behavior: 'auto' });
     });
   }
 }
@@ -317,7 +319,50 @@ function renderConfirmationNotes(caseData) {
   target.hidden = notes.length === 0;
 }
 
+// The five monetary rules do not cover altered registration images. Keep the
+// user's clarification local and never send this flow to the amount predictor.
+function registrationSummary(data) {
+  const parts = [];
+  if (data.statusOfStay) parts.push('체류자격은 ' + data.statusOfStay + '입니다.');
+  const tool = data.registrationImageSubmission === 'AI_EDITED' ? 'AI로 ' : '';
+  parts.push('외국인등록증 관련 사진을 ' + tool + '수정해 제출했다고 적으셨어요.');
+  if (data.priorViolations === 0) parts.push('이번이 처음이라고 하셨어요.');
+  else if (data.priorViolations > 0) parts.push('이전 위반은 ' + data.priorViolations + '회로 적으셨어요.');
+  if (data.investigationStarted === true) parts.push('이미 적발되었거나 조사가 시작된 상황이에요.');
+  return parts.join(' ');
+}
+
+function showRegistrationGuidance(kind) {
+  const guidance = {
+    copy: ['등록증 사진·사본', '등록증 원본과 제출한 파일을 비교해 성명, 체류기간, 얼굴 사진 등 어떤 부분을 바꿨는지 확인하세요.'],
+    portrait: ['등록증 발급용 증명사진', '배경이나 밝기만 조정했는지, 얼굴이나 신원을 확인하는 데 필요한 부분도 바꿨는지 구분해 주세요.'],
+    unknown: ['등록증 관련 사진', '제출한 파일이 등록증을 찍은 사본인지, 등록증에 넣을 증명사진인지 먼저 확인하세요.'],
+  };
+  const [title, detail] = guidance[kind];
+  const root = $('#result-root');
+  root.setAttribute('aria-busy', 'false');
+  root.innerHTML = `
+    <article class="result-card">
+      <p class="card-kicker">${title} 제출</p>
+      <h3>이 사례는 범칙금을 자동으로 계산할 수 없어요</h3>
+      <p>${escapeHtml(registrationSummary(structuredCase))}</p>
+      <p>어떤 신청에 어떤 자료를 냈는지에 따라 검토할 내용이 달라져요. 이 계산기의 체류기간 초과·취업 관련 금액 기준은 사진 제출에 적용할 수 없어요.</p>
+      <h3>확인할 내용</h3>
+      <p>${detail}</p>
+      <p>신청 종류와 담당자가 안내한 내용을 확인한 뒤 관할 출입국·외국인관서나 <a href="tel:1345">1345</a>에 문의하세요. 이곳에 등록증 번호나 사진을 올릴 필요는 없어요.</p>
+      <p class="subtle">참고로 <a href="https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&amp;lsJoLnkSeq=1031822833" target="_blank" rel="noopener noreferrer">출입국관리법 제26조</a>는 해당 조문에 열거된 허가 신청과 관련된 허위서류 제출 등을 다뤄요. 지금 입력만으로 이 조항의 적용 여부를 판단할 수는 없어요.</p>
+    </article>`;
+  showStep(3);
+}
+
 function clarificationFor(caseData) {
+  if (caseData.registrationImageSubmission) return {
+    kind: 'registrationImage', type: 'choice', question: '제출한 사진은 어떤 것이었나요?',
+    options: [
+      {value: 'copy', label: '발급된 외국인등록증을 찍거나 스캔한 사본'},
+      {value: 'portrait', label: '등록증을 발급받을 때 내는 얼굴 사진'},
+    ],
+  };
   if (needsStayCheck) return {
     kind:'stayCheck',type:'choice',question:'등록증이나 입국 기록에 적힌 체류기간이 실제로 지났나요?',
     options:[{value:'yes',label:'네, 연장허가 없이 체류기간을 넘겼어요'},
@@ -520,6 +565,7 @@ function renderClarification(caseData) {
     applyClarification(question.kind, button.dataset.clarifyValue || '');
   }));
   $$('[data-clarify-skip]', answers).forEach((button) => button.addEventListener('click', () => {
+    if (question.kind === 'registrationImage') return showRegistrationGuidance('unknown');
     if (['stayCheck','workCheck'].includes(question.kind)) {
       $('#review-hint').hidden=false;
       $('#review-hint').textContent=question.kind==='stayCheck'
@@ -551,6 +597,7 @@ function applyClarification(kind, rawValue) {
   const value = String(rawValue || '').trim();
   setError($('#confirm-error'));
 
+  if (kind === 'registrationImage') return showRegistrationGuidance(value);
   if(kind==='stayCheck'||kind==='workCheck'){
     if(value==='edit'){
       restoreNarrativeForEditing();
@@ -734,6 +781,19 @@ $('#accuracy-reset').addEventListener('click', () => {
 
 function renderConfirmation(caseData) {
   const hint=$('#review-hint');
+  const registration = Boolean(caseData.registrationImageSubmission);
+  $('#case-details').hidden = registration;
+  $('#confirm-primary').hidden = registration;
+  if (registration) {
+    $('#confirmation-summary').textContent = registrationSummary(caseData);
+    hint.textContent = '사진 종류를 선택하면 금액을 산정하기 어려운 이유와 확인할 내용을 알려드려요.'
+      + (caseData.violationCandidates?.length ? ' 체류기간 초과나 취업 관련 내용은 별도 사례로 입력해 주세요.' : '');
+    hint.hidden = false;
+    $('#accuracy-card').hidden = true;
+    $('#accuracy-reset').hidden = true;
+    renderClarification(caseData);
+    return;
+  }
   const notes = [];
   if(originalMixed)notes.push('체류와 취업은 따로 계산해요. 한 가지 상황만 고르고 해당 기간만 입력하세요.');
   if(caseData.violationStartDate && caseData.violationEndDate)notes.push('계산 기간 '+caseData.violationStartDate+' ~ '+caseData.violationEndDate+' (양 끝 날짜 포함)');
@@ -1372,6 +1432,9 @@ $('#case-form').addEventListener('submit', async (event) => {
     skippedClarifications.clear();
     analysisCache.clear();
     structuredCase = response.case;
+    // Keep the same route while the API and static assets roll out separately.
+    const submission = parsed.registrationImageSubmission;
+    if (submission) structuredCase.registrationImageSubmission = submission;
     startAccuracySession(text, structuredCase);
     const codes=structuredCase.violationCandidates||[];
     originalMixed=codes.length>1 && codes.includes('OVERSTAY_ART25');
@@ -1458,6 +1521,7 @@ function updateCount() {
   if(input.text){
     const status=input.text.match(/(?:^|[^a-z0-9])([A-HM]-?\d{1,2}(?:-\d{1,2})?)(?!\d)/i);
     if(status)cues.push(normalizeStatus(status[1]));
+    if(input.registrationImageSubmission) cues.push('등록증 관련 사진 수정·제출');
     if(/체류기간|만료|초과체류/.test(input.text))cues.push('체류기간 확인');
     if(/알바|근무|일했|취업/.test(input.text))cues.push('취업 관련');
     if(!input.expiry && !/\d{4}\s*(?:년|[./-])|개월|달|년/.test(input.text)){

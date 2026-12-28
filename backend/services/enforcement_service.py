@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 import re
+import unicodedata
 from datetime import date, timedelta
 from typing import Any, Callable, Optional
 
@@ -271,6 +272,8 @@ def _classify_violation(clean: str, status: Optional[str], include_overstay: boo
 
 
 def _unknown_facts_for(case: StructuredCase) -> list[str]:
+    if case.registration_image_submission and not case.violation_code and not case.violation_candidates:
+        return ["제출한 사진의 종류", "제출 목적과 변경 내용"]
     unknown = [item for item in case.unknown_facts if item and item not in _CANONICAL_UNKNOWN_FACTS]
     if not case.status_of_stay:
         unknown.append("체류자격")
@@ -388,6 +391,24 @@ def _extract_workplace_facts(clean: str, *, work: bool) -> dict:
     return facts
 
 
+def _registration_image_submission(text: str) -> Optional[str]:
+    """Mirror enforcement-intake.js. Do not infer an offence from AI use alone."""
+    for sentence in re.split(r"[.!?。！？;\n]", unicodedata.normalize("NFKC", text)):
+        compact = re.sub(r"\s", "", sentence)
+        alteration = re.search(r"(?:조작|변조|위조|위·변조|합성)(?:을|를)?(?:한|해|했|하였|하고|된|하여|함)|가짜(?:외국인)?등록증|포토샵(?:으로|을써서)?(?:바꾼|고친|수정한)", compact)
+        if (
+            not alteration
+            or not re.search(r"외국인등록(?:증|카드|용|신청|할때|사진)|(?<!사업자)(?<!주민)등록증|외국인신분증", compact)
+            or not re.search(r"사진|이미지|사본|스캔본|캡처|캡쳐|복사본", compact)
+            or re.search(r"(?:안|못)(?:조작|변조|위조|합성|제출|냈)|(?:조작|변조|위조|합성|제출|낸|냈).{0,10}(?:않|아니|아닌|아닙|아님|적이?없|안했|못했|안한|못한)|(?:원본|원래사진|원래대로|그대로|무보정)(?:을|를|만)?(?:제출|냈)|(?:조작|변조|위조|합성)(?:법|방법|여부|의혹|의심|검사)|(?:했|하였|냈|올렸|내었)(?:으면|다면|을경우|을때|을시|어도|더라면|을까|는지|나요|다고(?:가정|하면|오해|의심|들었|하던데)|다는)|(?:친구|동료|지인|다른사람)(?:가|이)", compact)
+        ):
+            continue
+        filing = re.search(r"(?:제출|접수|업로드|첨부|제시)(?:을|를)?(?:했|하였|함|해버렸|한뒤|한후|한적이있|한상태|하자)|(?:사진|이미지|사본|스캔본|캡처|캡쳐|복사본|해서|하고|하여|해)(?:을|를)?(?:냈|내서|보냈|올렸|내었다)", compact)
+        if filing and filing.start() > alteration.start():
+            return "AI_EDITED" if re.search(r"(?:^|[^a-z])ai(?![a-z])|인공지능|챗지피티|chatgpt", sentence, re.I) else "EDITED"
+    return None
+
+
 def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> StructuredCase:
     narrative = (text or "").strip()[:MAX_CASE_TEXT]
     clean = " ".join(narrative.split())
@@ -408,7 +429,8 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
     prior = prior_count(narrative)
     voluntary = disclosure_value(narrative)
     investigation = investigation_value(narrative)
-    false_representation = event_value(narrative, r"허위|위조|거짓")
+    image_submission = _registration_image_submission(narrative)
+    false_representation = True if image_submission else event_value(narrative, r"허위|위조|거짓")
 
     explicit_authorized = bool(
         re.search(r"(?:취업|활동|시간제\s*취업)?\s*허가(?:를)?\s*(?:받았|받음|취득|있음)", clean, re.I)
@@ -454,6 +476,7 @@ def _heuristic_extract(text: str, *, assessment_date: Optional[date] = None) -> 
         prior_violations=prior,
         voluntary_disclosure=voluntary,
         investigation_started=investigation,
+        registration_image_submission=image_submission,
         false_representation=false_representation,
         extraction_warnings=warnings,
     )
@@ -553,6 +576,8 @@ def _parse_ai_case(raw: Any) -> StructuredCase:
     sanitized: dict[str, Any] = {}
     # The AI extractor may never classify the permit/report regime; that is
     # reserved for the deterministic engine or an explicit user confirmation.
+    raw.pop("registrationImageSubmission", None)
+    raw.pop("registration_image_submission", None)
     raw.pop("workplaceRegime", None)
     raw.pop("workplace_regime", None)
     raw.pop("workplaceRegimeSource", None)
@@ -636,6 +661,9 @@ async def extract_structured_case(
         raise ValueError("case text is required")
 
     fallback = _heuristic_extract(text, assessment_date=assessment_date)
+    # A document submission has no price code. Never let a provider invent one.
+    if fallback.registration_image_submission:
+        return fallback
     heuristic_complete = bool(
         fallback.status_of_stay
         and fallback.violation_code

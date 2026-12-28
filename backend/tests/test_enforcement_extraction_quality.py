@@ -20,6 +20,8 @@ PARITY_FIXTURE = json.loads(
 )
 
 _CAMEL_TO_SNAKE = {
+    "registrationImageSubmission": "registration_image_submission",
+    "falseRepresentation": "false_representation",
     "statusOfStay": "status_of_stay",
     "investigationStarted": "investigation_started",
     "violationCode": "violation_code",
@@ -41,6 +43,15 @@ class EnforcementExtractionParityTests(unittest.IsolatedAsyncioTestCase):
     drifting, so a user never gets a different provision depending on which
     path served the request.
     """
+
+    async def test_image_submission_never_delegates_classification(self):
+        calls = []
+        result = await extract_structured_case(
+            "D-2 외국인등록증 사진을 AI로 조작해 제출했어요.", provider=calls.append
+        )
+        self.assertEqual(calls, [])
+        self.assertEqual(result.registration_image_submission, "AI_EDITED")
+        self.assertNotIn("위반기간", result.unknown_facts)
 
     async def test_shared_parity_fixture(self):
         assessment_date = date.fromisoformat(PARITY_FIXTURE["assessmentDate"])

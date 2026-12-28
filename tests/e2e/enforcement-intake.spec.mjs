@@ -97,8 +97,7 @@ test('optional facts are asked once across confirmation, results and unchanged r
   const back=page.locator('#confirm-form [data-back="1"]');
   async function editNarrative(text) {
     await back.click();
-    // Step navigation moves focus in requestAnimationFrame. Wait for it
-    // before WebKit focuses and selects the textarea for the replacement.
+    // Ensure navigation has handed focus back to the input step before editing.
     await expect(page.locator('#input-title')).toBeFocused();
     await input.fill(text);
     await expect(input).toHaveValue(text);
@@ -244,4 +243,64 @@ test('six days, first violation and voluntary disclosure remain visible through 
   expect(attempts).toHaveLength(2);
   expect(attempts[1]).toEqual(attempts[0]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test('edited registration image gets a relevant question and no unrelated amount', async ({page}) => {
+  const requests = [];
+  await page.route('**/api/enforcement/**', async route => {
+    requests.push(route.request().url().split('/').pop());
+    if (requests.at(-1) !== 'extract') return route.abort();
+    await extract({method:'POST', body:route.request().postDataJSON()}, {
+      setHeader() {},
+      status(code) { this.code = code; return this; },
+      json(json) { return route.fulfill({status:this.code, json}); },
+    });
+  });
+  await page.goto('/enforcement.html');
+  const submit = page.locator('#case-form button[type=submit]');
+  const text = '외국인등록증을 AI를 써서 조작을 한 사진을 제출했다가 공무원한테 걸렸어요. 이번이 처음이에요. 체류자격은 D-2.';
+  // Image submissions may bypass unrelated duration prompts, never the
+  // identifier guard. No network call is allowed until the user removes it.
+  await page.locator('#case-text').fill(text + ' 010-0000-0000');
+  await submit.click();
+  await expect(page.locator('#input-error')).toContainText('연락처나 신분증 번호');
+  expect(requests).toEqual([]);
+  await page.locator('#case-text').fill(text);
+  await submit.click();
+  const summary = page.locator('#confirmation-summary');
+  await expect(summary).toContainText(/D-2.*AI로.*제출.*처음.*적발/);
+  await expect(page.locator('#clarification-card')).not.toContainText(/근무처|일했어요|취업/);
+  await expect(page.locator('#confirm-primary')).toBeHidden();
+  for (const [choice, expected] of [['copy','등록증 원본'], ['portrait','밝기'], ['unknown','증명사진인지']]) {
+    const selector = choice === 'unknown' ? '[data-clarify-skip]' : '[data-clarify-value="' + choice + '"]';
+    await page.locator(selector).click();
+    const result = page.locator('#result-root');
+    await expect(result).toContainText(expected);
+    await expect(result).toContainText('자동으로 계산할 수 없어요');
+    await expect(result.locator('.amount')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    await page.locator('[data-back="2"]').click();
+  }
+  expect(requests).toEqual(['extract']);
+  await page.locator('[data-back="1"]').click();
+  await expect(page.locator('#case-text')).toHaveValue(text);
+  const replaceAndSubmit = async (value) => {
+    const field = page.locator('#case-text');
+    await expect(page.locator('#input-title')).toBeFocused();
+    await field.clear();
+    await field.fill(value);
+    await expect(field).toHaveValue(value);
+    await submit.click();
+    await expect(summary).toBeVisible();
+  };
+  await replaceAndSubmit('외국인등록증 사진을 조작해서 제출했어요. 체류기간은 아직 남았어요.');
+  await expect(summary).not.toContainText('D-2');
+  await expect(page.locator('#clarification-question')).toContainText('제출한 사진');
+  await page.locator('[data-back="1"]').click();
+  await replaceAndSubmit('D-2로 허가 없이 5일 일했어요. 외국인등록증 사진을 조작해서 제출했으면 어떻게 되나요?');
+  await expect(summary).toContainText('5일');
+  expect(requests).toEqual(['extract', 'extract', 'extract']);
+  await expect(page.locator('#confirm-primary')).toBeVisible();
+  await expect(page.locator('#confirm-primary')).toBeEnabled();
+  await expect(summary).not.toContainText('사진');
 });

@@ -13,6 +13,109 @@
   ],
   "cases": [
     {
+      "name": "a conditional image filing must not replace an actual work case",
+      "text": "D-2로 허가 없이 5일 일했어요. 외국인등록증 사진을 조작해서 제출했으면 어떻게 되나요?",
+      "expect": { "registrationImageSubmission": null, "falseRepresentation": null, "violationCode": "STATUS_OUTSIDE_ACTIVITY_ART20", "durationDays": 5 }
+    },
+    {
+      "name": "completed submission while lawful stay remains",
+      "text": "외국인등록증 사진을 조작해서 제출했어요. 체류기간은 아직 남았어요.",
+      "expect": { "registrationImageSubmission": "EDITED", "falseRepresentation": true, "investigationStarted": null },
+      "confirmInvestigation": false
+    },
+    {
+      "name": "informal filing verb",
+      "text": "외국인등록증 사진을 AI로 조작해서 냈어요.",
+      "expect": { "registrationImageSubmission": "AI_EDITED", "falseRepresentation": true }
+    },
+    {
+      "name": "planned filing is not completed",
+      "text": "등록증 사진을 조작해서 제출할 예정이에요.",
+      "expect": { "registrationImageSubmission": null, "falseRepresentation": null }
+    },
+    {
+      "name": "reported alteration, first incident and detection",
+      "text": "외국인등록증을 AI를 써서 조작을 한 사진을 제출했다가 공무원에게 걸렸어요. 이번이 처음이에요. D-2입니다.",
+      "expect": {
+        "registrationImageSubmission": "AI_EDITED",
+        "falseRepresentation": true,
+        "violationCode": null,
+        "violationCandidates": [],
+        "statusOfStay": "D-2",
+        "priorViolations": 0,
+        "investigationStarted": true,
+        "voluntaryDisclosure": null,
+        "durationDays": null
+      }
+    },
+    {
+      "name": "card scan alteration without AI",
+      "text": "외국인 등록증 스캔본을 변조해서 제출했습니다.",
+      "expect": {
+        "registrationImageSubmission": "EDITED",
+        "falseRepresentation": true,
+        "violationCode": null,
+        "priorViolations": null,
+        "investigationStarted": null
+      }
+    },
+    {
+      "name": "modified portrait",
+      "text": "등록증 발급용 증명사진을 인공지능으로 합성한 뒤 제출했어요.",
+      "expect": {
+        "registrationImageSubmission": "AI_EDITED"
+      }
+    },
+    {
+      "name": "normal adjustment",
+      "text": "외국인등록증 사진 배경만 AI로 보정해서 제출했어요.",
+      "expect": {
+        "registrationImageSubmission": null,
+        "falseRepresentation": null
+      }
+    },
+    {
+      "name": "denied alteration",
+      "text": "등록증 사진을 조작하지 않고 그대로 제출했어요.",
+      "expect": {
+        "registrationImageSubmission": null,
+        "falseRepresentation": null
+      }
+    },
+    {
+      "name": "denied filing",
+      "text": "외국인등록증 사진을 조작했지만 제출하지 않았습니다.",
+      "expect": {
+        "registrationImageSubmission": null,
+        "falseRepresentation": null
+      }
+    },
+    {
+      "name": "hypothetical filing",
+      "text": "외국인등록증 사진을 조작해 제출했다면 어떻게 되나요?",
+      "expect": {
+        "registrationImageSubmission": null,
+        "falseRepresentation": null
+      }
+    },
+    {
+      "name": "different incident",
+      "text": "등록증 사진을 제출했어요. AI 조작을 한 영상이 뉴스에 나왔어요.",
+      "expect": {
+        "registrationImageSubmission": null,
+        "falseRepresentation": null
+      }
+    },
+    {
+      "name": "work facts preserved",
+      "text": "D-2로 허가 없이 5일 일했어요. 등록증 사진도 AI로 변조해 제출했어요.",
+      "expect": {
+        "registrationImageSubmission": "AI_EDITED",
+        "violationCode": "STATUS_OUTSIDE_ACTIVITY_ART20",
+        "durationDays": 5
+      }
+    },
+    {
       "name": "two-digit status code is recognised and normalised",
       "text": "E-10 선원인데 허가 없이 다른 공장에서 일했어요",
       "expect": {
