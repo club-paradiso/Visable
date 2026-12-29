@@ -141,6 +141,19 @@ test.describe('F-4 status grant result (source-only)', () => {
     await expect(sg.locator('.sg-answer .sg-btn-source')).toBeFocused();
   });
 
+  test('closing a page restores the same source action after a guidance redraw', async ({ page }) => {
+    await page.goto(q('F-4 체류자격 부여'));
+    await ready(page, 'source-only');
+    const source = page.locator('#statusGuidance .sg-answer .sg-btn-source');
+    await source.click();
+    const modal = page.locator('#civicPageDialog[open]');
+    await expect(modal).toBeVisible();
+    await source.evaluate(button => button.replaceWith(button.cloneNode(true)));
+    await modal.locator('[data-cs-close]').click();
+    await expect(modal).toHaveCount(0);
+    await expect(source).toBeFocused();
+  });
+
   test('heading structure nests: one h2 answer title, then h3 sections', async ({ page }) => {
     await page.goto(q('F-4 체류자격 부여'));
     await ready(page, 'source-only');

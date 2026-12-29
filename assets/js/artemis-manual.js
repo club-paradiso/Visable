@@ -37,7 +37,7 @@
     if(code && mentions.some(m=>m.split('-').length===3 && m!==code))return {error:'multiple'};
     const words=compact(value);
     const needs=Object.keys(detailFields).filter(key=>detailFields[key][0].test(words));
-    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|giấy tờ|hồ sơ/.test(value);
+    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(value);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
@@ -190,13 +190,19 @@
       }
       const head=compact(p.heading||'');
       const lines=p.text.split('\n').map(l=>l.replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'').trim()).filter(Boolean);
-      let best=-1,row=0;
+      let best=-1,row=0,coveredThrough=-2,clusters=0;
       lines.forEach((line,i)=>{
         const j=compact(line);
         const context=lines.slice(Math.max(0,i-1),i+2).join(' ');
         const nearby=compact(context);
-        const points=terms.filter(match=>match(line,j)).length*3+(j.includes(phrase)?3:0)
-          +terms.filter(match=>match(context,nearby)).length;
+        const coverage=terms.filter(match=>match(context,nearby)).length;
+        // Reward separate supporting passages, not overlapping windows or
+        // repeated tokens in one line. Keep every original hard term filter.
+        if(terms.length>1 && coverage===terms.length && i-1>coveredThrough){
+          clusters++;
+          coveredThrough=i+1;
+        }
+        const points=terms.filter(match=>match(line,j)).length*3+(j.includes(phrase)?3:0)+coverage;
         if(points>best){best=points;row=i;}
       });
       const snippet=lines.slice(Math.max(0,row-1),row+3).join(' ').slice(0,315);
@@ -205,7 +211,8 @@
       const excerpt=compact(snippet);
       const complete=terms.every(match=>match(p.heading||'',head)||match(snippet,excerpt));
       const isFeeTable=tokens.includes('수수료') && head.endsWith('심사수수료') && body.includes('업무명수수료');
-      const score=(isFeeTable?12:0)+(complete?6:0)+(tokens.some(t=>head.endsWith(t))?5:0)+(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0)
+      const support=Math.min(2,Math.max(0,clusters-1))*2;
+      const score=support+(isFeeTable?12:0)+(complete?6:0)+(tokens.some(t=>head.endsWith(t))?5:0)+(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0)
         +tokens.filter(t=>head.includes(t)).length*4+(head.length<15&&head.includes(phrase)?4:0);
       results.push({page:p.page,snippet,score,...(contextPage?{contextPage}:{})});
     }

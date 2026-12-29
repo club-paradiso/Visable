@@ -33,6 +33,11 @@ for(const rows of [[first,{...next,source_id:'other'}],[first,{...next,page:4}],
   [stub(1,'D-4-30 사증발급인정서'),next],[first,{...next,status_codes_detected:['D-4-2']}]]) {
   assert.deepEqual(find(rows),[]);
 }
+assert.ok(m.pageSearch(pages.s,'시간제취업 적발').slice(0,5).some(hit=>hit.page===40));
+const single=stub(1,'사과 과일');
+const repeated=stub(2,'사과 과일\n별개\n문단\n사과 과일');
+assert.equal(m.pageSearch([single,repeated],'사과 과일')[0].page,2);
+assert.deepEqual(m.pageSearch([repeated],'사과 과일 바나나'),[]);
 const tests=[],report=[];
 assert.deepEqual(cases.map(x=>x[0]).sort(), notes.map(x=>x.id).sort());
 for(const [id,q,side,page,short,anchor] of cases){
@@ -88,5 +93,6 @@ console.log(stats);
  const failures=report.filter(o=>!o.manual.includes(o.page)).map(o=>'manual: '+o.q);
  for(const item of report)if(item.status==='answer')
    failures.push('pending revision answered without individual review: '+item.q);
+ for(const item of report)if(!item.keywords.includes(item.page))failures.push('keywords: '+item.q);
  assert.deepEqual(failures,[],'missing revision page or incorrect answer');
 }

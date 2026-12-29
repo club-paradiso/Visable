@@ -205,7 +205,7 @@
     else if (!live) row.append(btn(tr('매뉴얼 찾기','Find a manual','Tra sổ tay'),()=>switchMode('guide')));
     return row;
   }
-  function hold(n, why, lookup) {
+  function hold(n, why, lookup, studentJob=false) {
     const reasons = {
       reasoning:tr('여러 조건의 유불리나 예외를 함께 판단하려면 정밀 답변이 필요해요. 비교하려는 자격과 현재 상황을 나눠 정리해 주세요.','Use thorough mode to compare options. Separate the statuses and circumstances.','Hãy dùng chế độ phân tích để so sánh các diện và điều kiện.'),
       uncertain:tr('조건을 확인할 수 없어 다른 대상의 요건을 적용하지 않았어요. 세부 자격이나 해당하는 특례를 1345에 확인해 주세요.','Check your category or exception with 1345 before using another checklist.','Hãy hỏi 1345 về diện hoặc ngoại lệ áp dụng trước khi dùng danh mục khác.'),
@@ -213,7 +213,7 @@
       disconnected:tr('연결이 끊겼어요. 다시 연결한 뒤 시도해 주세요.','Connection lost. Reconnect and try again.','Mất kết nối. Vui lòng thử lại.'),
       keywords:tr('두 글자 이상, 여덟 단어 이내의 핵심어로 다시 찾아보세요. 일치하지 않는 내용은 추측하지 않아요.','Try two or more characters and up to eight keywords.','Hãy thử từ hai ký tự đến tám từ khóa.'),
       private:tr('개인정보나 답변 지시는 처리하지 않아요. 자격 코드와 업무만 적어 주세요.','Remove personal details and instructions. Use only the status code and procedure.','Vui lòng bỏ thông tin cá nhân và chỉ dẫn. Chỉ nhập mã và thủ tục.'),
-      risk:tr('개별 심사와 과거 기준은 관할 기관에 확인해 주세요.','Ask the responsible office about individual decisions or historical rules.','Hãy hỏi cơ quan phụ trách về quyết định cá nhân hoặc quy định trước đây.'),
+      risk:tr('개별 심사나 과거 기준이 필요한 질문이에요. 일반 신청 절차만으로 판단하기 어려워요. 관할 기관에 확인해 주세요.','Ask the responsible office about individual decisions or historical rules.','Hãy hỏi cơ quan phụ trách về quyết định cá nhân hoặc quy định trước đây.'),
       numbers:tr('이 검색만으로 금액·장소·기한을 확정할 수 없어요. HiKorea 또는 1345에서 확인해 주세요.','This search cannot establish a fee, location or date. Check HiKorea or call 1345.','Không thể xác nhận phí, địa điểm hoặc thời hạn. Hãy kiểm tra HiKorea hoặc gọi 1345.'),
       multiple:tr('한 번에 자격 하나와 업무 하나만 선택해 주세요.','Use one status and one procedure at a time.','Mỗi lần chỉ chọn một mã và một thủ tục.'),
       unsupported:tr('일치하는 항목을 찾지 못했어요. 세부 코드에는 상위 자격 안내를 대신 적용하지 않아요.','No exact section found. Parent rules cannot be assumed for a subtype.','Không có mục trùng khớp. Không tự áp dụng quy định chung cho mã phụ.'),
@@ -231,6 +231,13 @@
       }
       row.append(link(tr('매뉴얼 원문','Manual','Sổ tay'),'manual.html'));
       return;
+    }
+    if (mode==='guide' && why==='risk' && studentJob) {
+      row.prepend(btn(tr('시간제취업 적발 관련 원문 찾기','Find part-time work violation passages','Tra cứu vi phạm làm thêm'),()=>{
+        sourceFilter='s';
+        switchMode('lookup');
+        fullText('시간제취업 적발');
+      }));
     }
     if(mode==='guide'&&why==='reasoning')row.prepend(btn(tr('Athena 안내','About Athena','Về Athena'),()=>switchMode('athena')));
     if (mode==='guide' && ['unsupported','numbers'].includes(why))row.prepend(btn(tr('원문 검색','Search manuals','Tìm văn bản'),()=>switchMode('lookup')));
@@ -320,7 +327,7 @@
     const {code,task,docs,error} = parts;
     const label = [code==='common'?tr('공통','Common','Chung'):code,task && tr(...tasks[task]),docs && tr('제출 서류','Documents','Giấy tờ'),parts.fee && tr('수수료','Fee','Lệ phí')].filter(Boolean).join(' · ');
     const n = start(label || tr('새 문의','New query','Câu hỏi mới'));
-    if (error) return hold(n,error,parts.lookup);
+    if (error) return hold(n,error,parts.lookup,parts.studentJob);
     if (!code || !task) return clarify(n,parts);
     if (distinguish(n,parts,window.ArtemisSession.missing(parts)))return;
     lock(true);

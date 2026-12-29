@@ -9,11 +9,20 @@
     const ko = s.replace(/\s/g,'');
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
-    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
+    const match=ko.match(/^(?:결혼이민(?:비자)?(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
     const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
     return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
+  }
+  // Only for consultation. Do not let a generic work/renewal checklist
+  // stand in for an individual enforcement assessment.
+  function enforcement(value) {
+    const compact=value.replace(/\s+/g,'');
+    const event=/적발|단속|걸렸|걸리면|들켰|걸려서|무허가|위반|범칙금|과태료|통고처분|출국(?:명령|조치)|사범(?:심사|조사)|조사받|조사를받|출석(?:통지|요구)|자진신고|위조|변조|조작|허위(?:자료|문서|신고|서류|제출)|부정발급|불법|강제퇴거|초과체류|체류기간(?:이)?만료(?:된)?(?:후|뒤)|기한(?:을)?넘[겼긴]/;
+    const unapproved=/(?:허가|허락|신고|승인)(?:를|을)?(?:안받|받지않|없이|안했|하지않|못받)|무단(?:취업|근무|이탈)|(?:근무|취업|허용)시간.{0,5}초과/;
+    return event.test(compact)||unapproved.test(compact)||
+      /\b(?:caught|unauthori[sz]ed|violations?|overstay(?:ed)?|forgery|deportation|without (?:a |an )?(?:work )?(?:permit|permission|authorization|approval))\b|bị bắt|vi phạm|không phép|quá hạn/.test(value);
   }
   function detect(text, searchOnly=false) {
     const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,' ');
@@ -28,8 +37,19 @@
     if (searchOnly) return {query:normalized.toLowerCase()};
     // A compliance event requires individual review. Do not reuse an
     // ordinary work-permit or extension checklist for an enforcement question.
-    if (/적발|단속|걸렸|걸리면|무허가|위반|출국\s*(?:명령|조치)|사범\s*조사|caught|unauthori[sz]ed|violation|bị bắt|vi phạm/.test(value))return {error:'risk'};
+    if (enforcement(value)) {
+      const ids=[...value.matchAll(/(?:^|[^a-z0-9])([a-z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9a-z]+)*)(?![a-z0-9])/g)];
+      const studentJob=ids.length===1 && /^d\s*-?\s*2$/.test(ids[0][1]) &&
+        /알바|아르바이트|시간제|배달|라이더|택배|건설업|part[- ]?time|làm thêm/.test(value);
+      // Carry only a fixed topic flag. No private text goes into a lookup.
+      return studentJob?{error:'risk',studentJob:true}:{error:'risk'};
+    }
+    // Restricted occupations need context even before employment starts.
+    if (/(?:배달|택배|라이더|건설현장|delivery rider|giao hàng)/.test(value) &&
+        /d\s*-?\s*[24](?!\d)|유학|연수생|알바|시간제|아르바이트|part[- ]?time|làm thêm/.test(value))
+      return {error:'risk'};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
+    if (/(?:오늘|내일|당일|이번 주).{0,25}(?:나오|발급될|나올|승인|완료)|확답|무조건/.test(value))return {error:'risk'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
     // Document age, processing time and a filing deadline have different
     // starting events. Never answer the latter two with a document-age rule.

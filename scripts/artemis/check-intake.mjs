@@ -28,4 +28,18 @@ for(const q of ['D-2 연장 서류','D-2 extension documents','hồ sơ gia hạ
 }
 assert.equal(quick('F-6 연장 수수료').fee,true);
 assert.equal(quick('D-2 비자 잔고증명서 유효기간').topic,'bank');
-console.log('Verified deadline, identifier and ordinary intake controls',deadlines.length+identifiers.length*2+9);
+const cases=[
+  'D-2 허가를 받지 않고 알바한 경우', 'D-2 아르바이트 출석요구서를 받음',
+  'D-2 연장 신청 허위자료', 'E7 근무처 무단이탈', 'D-4 변조된 증명서',
+  'D2 part time without a permit', 'D2 làm thêm không phép', 'D2 배달을 시작해도 될지',
+  'D-4-1 연장 후 초과체류', 'F-4 체류 갱신 과태료 문의'
+];
+for(const text of cases)assert.equal(quick(text).error,'risk',text);
+assert.equal(quick('D2 알바하다 단속').studentJob,true);
+for(const text of ['D-2-8 아르바이트 적발','D-2 F-4 배달업 단속','D2 연장 적발','D2 알바 단속 01012345678']){
+  assert.ok(!quick(text).studentJob,text);
+}
+assert.equal(quick('D2 아르바이트 준비물').task,'part');
+assert.equal(quick('D-2 신청에 얼마나 걸려요?').error,'numbers');
+assert.equal(quick('E-7 extension papers').docs,true);
+console.log('Verified deadline, identifier and ordinary intake controls',deadlines.length+identifiers.length*2+9,'plus enforcement and negative controls',cases.length+8);

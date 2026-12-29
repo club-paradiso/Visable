@@ -1335,7 +1335,14 @@
     });
   }
   function showHit(hit, origin) {
-    dialogReturn = origin;
+    // Guidance can re-render while a manual is open. Remember the action
+    // within its own container, never a similarly labelled link on another page.
+    var scope = origin && origin.closest('.sg-answer, .sg-evidence');
+    dialogReturn = origin && { button: origin, query: query, url: location.href,
+      scope: scope && (scope.classList.contains('sg-answer') ? '.sg-answer' : '.sg-evidence'),
+      source: origin.dataset.sgSource, page: origin.dataset.sgPage };
+    // WebKit does not necessarily focus buttons on pointer activation.
+    if (origin && origin.isConnected) origin.focus({ preventScroll: true });
     dialog.innerHTML = '<div class="cs-dialog-head"><div><p>' + esc(hit.source.title) + ' · ' + esc(hit.source.date) + ' · ' + hit.page.page + ' ' + esc(t('page')) + '</p><h2 id="civicPageTitle">' + esc(hit.page.heading) + '</h2></div><button type="button" data-cs-close aria-label="' + esc(t('close')) + '">' + icon('x') + '</button></div><p class="cs-caveat">' + esc(t('review')) + '. ' + esc(t('caveat')) + '</p><pre>' + esc(hit.page.text) + '</pre><a class="cs-pdf-link" href="' + esc(hit.source.file) + '#page=' + hit.page.page + '" target="_blank" rel="noopener">' + esc(t('original')) + ' · ' + hit.page.page + ' ' + esc(t('page')) + icon('external-link') + '</a>';
     dialog.showModal();
   }
@@ -1417,8 +1424,17 @@
     placeRaw();
     dialog = document.createElement('dialog'); dialog.id = 'civicPageDialog'; dialog.setAttribute('aria-labelledby', 'civicPageTitle'); document.body.append(dialog);
     dialog.addEventListener('close', function () {
-      if (dialogReturn && dialogReturn.isConnected) dialogReturn.focus({ preventScroll: true });
+      if (dialog.open) return;
+      var last = dialogReturn;
       dialogReturn = null;
+      if (!last || last.query !== query || last.url !== location.href) return;
+      var target = last.button;
+      if (!target.isConnected && last.scope && last.source && last.page) {
+        var matches = Array.from(document.querySelectorAll('#statusGuidance ' + last.scope + ' [data-sg-action="open-page"]'))
+          .filter(function (btn) { return btn.dataset.sgSource === last.source && btn.dataset.sgPage === last.page; });
+        if (matches.length === 1) target = matches[0];
+      }
+      if (target.isConnected) target.focus({ preventScroll: true });
     });
     mountSearchedLangButton();
     document.addEventListener('click', function (event) {
