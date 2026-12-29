@@ -1,7 +1,11 @@
 import http.client
 import json
+import re
 import secrets
+import subprocess
+import sys
 import threading
+from pathlib import Path
 import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
@@ -92,6 +96,16 @@ class TestBridge(unittest.TestCase):
                 self.assertNotIn(key.encode(), blob)
             conn.close()
 
+    def test_oversized_rejection_is_readable_repeatedly(self):
+        # Regression: replying 413 without reading the body and closing the
+        # socket reset the connection on macOS, intermittently destroying
+        # the response before the client could read it.
+        oversized = b"\0" * 300000
+        for _ in range(20):
+            self.assertEqual(self.send(oversized, "/turn/en"), (413, b""))
+        # The gateway still serves the next request on a fresh connection.
+        self.assertEqual(self.send({}, key="wrong")[0], 401)
+
     @patch("bridge.forward")
     def test_voice_proof_and_bounded_wav(self, upstream):
         import io
@@ -112,3 +126,23 @@ class TestBridge(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLabCheck(unittest.TestCase):
+    """lab.py --check assembles the demo without printing any key."""
+
+    def run_check(self, *args):
+        here = Path(__file__).resolve().parent
+        done = subprocess.run([sys.executable, "lab.py", "--check", *args], cwd=here,
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("lab check ok, gateway status 200", done.stdout)
+        self.assertNotIn("Temporary Edge key", done.stdout)
+        self.assertIsNone(re.search(r"[0-9a-f]{48}", done.stdout))
+        return done
+
+    def test_lab_check_without_core(self):
+        self.run_check()
+
+    def test_lab_check_with_core_root(self):
+        self.run_check("--core-root", "..")

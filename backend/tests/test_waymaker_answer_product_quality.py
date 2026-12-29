@@ -483,10 +483,12 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_mode_selector_uses_product_labels_not_models(self):
         selector = self.ai.split('id="aiModeSelector"', 1)[1].split("</div>", 1)[0]
-        self.assertIn("빠른 답변", selector)
-        self.assertIn("정밀 답변", selector)
-        self.assertIn('data-mode="fast"', selector)
-        self.assertIn('data-mode="basic"', selector)
+        self.assertIn("자동 상담", selector)
+        self.assertIn("Artemis", selector)
+        self.assertIn("Athena", selector)
+        self.assertIn("기기 내 검색", selector)
+        self.assertIn('data-mode="fast" role="radio" aria-checked="false"', selector)
+        self.assertIn('data-mode="auto" role="radio" aria-checked="true"', selector)
         for term in VENDOR_TERMS:
             self.assertNotIn(term, selector.lower())
 

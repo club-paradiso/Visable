@@ -16,11 +16,13 @@ async function handoff(page, guide, {query='', lang='ko', age=0, failFirst=false
       actions:[{href:'https://example.invalid/'}]
     }});
   });
-  await page.goto('/ai.html?lang=' + lang);
+  // ai-main consumes the packet on DOMContentLoaded. A slow font CDN or
+  // image must not hold either navigation open after that event.
+  await page.goto('/ai.html?lang=' + lang, {waitUntil:'domcontentloaded'});
   await page.evaluate(({guide, query, age, lang}) => {
     sessionStorage.setItem('visable.search-handoff', JSON.stringify({guide, version:1, at:Date.now()-age, lang, query}));
   }, {guide, query, age, lang});
-  await page.goto('/ai.html?handoff=search&lang=' + lang);
+  await page.goto('/ai.html?handoff=search&lang=' + lang, {waitUntil:'domcontentloaded'});
   expect(await page.evaluate(() => sessionStorage.getItem('visable.search-handoff'))).toBeNull();
   return requests;
 }
@@ -124,4 +126,17 @@ test('a legacy response cannot pretend to have taken reviewed answers into accou
   await expect(page.locator('#chatHistory')).not.toContainText('old unscoped response');
   await expect(page.locator('#aiQ')).toHaveValue('E-7 연장');
   await expect(page.locator('#wmShareTask')).toBeChecked();
+});
+
+test('a pending image cannot prevent same-tab handoff', async ({page}) => {
+  const pending = [];
+  await page.route('**/assets/brand/*.svg*', route => { pending.push(route); });
+  try {
+    await handoff(page, parent, {query:'E-7 연장'});
+    await expect(page.locator('#aiQ')).toHaveValue('E-7 연장');
+    await expect(page.locator('#wmGuideSummary')).toContainText('E-7');
+    expect(pending.length).toBeGreaterThan(0);
+  } finally {
+    await Promise.all(pending.map(route => route.abort()));
+  }
 });

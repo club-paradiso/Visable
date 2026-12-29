@@ -1,4 +1,5 @@
 """Optional, local only. Give PYTHONPATH the experiments/waymaker-ai root that holds artemis_service."""
+import json
 import os
 import secrets
 import sys
@@ -87,6 +88,15 @@ def exercise(pw, port, switch, mobile, model, pilot):
     page.click("#bench")
     assert page.inner_text("#metrics").startswith("1200 / 1200")
     page.fill("#text", "user@example.invalid")
+    page.select_option("#device", "simulator")
+    assert page.is_disabled("#export")
+    page.click("#bench")
+    with page.expect_download() as event:
+        page.click("#export")
+    report = json.loads(event.value.path().read_text())
+    assert report["device_reported"] == "simulator" and report["pass"] == 1200
+    assert report["code_errors"] == 0 and "example.invalid" not in json.dumps(report)
+    print("Offline fixture batches", report)
     page.click("#go")
     assert not page.input_value("#text")
     page.select_option("#mode", "hybrid")

@@ -1,0 +1,70 @@
+{
+  "experiment": "synthetic_ten_codes_v1",
+  "independent": false,
+  "live": false,
+  "languages": {
+    "ko": {
+      "train": 208,
+      "ordinary": {
+        "counts": {
+          "known": 80,
+          "correct": 78,
+          "withheld": 2,
+          "wrong_code": 0,
+          "control": 24,
+          "false_accept": 0
+        },
+        "substitutions": {}
+      },
+      "novel": {
+        "counts": {
+          "control": 48,
+          "false_accept": 0
+        },
+        "substitutions": {}
+      }
+    },
+    "en": {
+      "train": 208,
+      "ordinary": {
+        "counts": {
+          "known": 80,
+          "correct": 78,
+          "withheld": 2,
+          "wrong_code": 0,
+          "control": 24,
+          "false_accept": 0
+        },
+        "substitutions": {}
+      },
+      "novel": {
+        "counts": {
+          "control": 48,
+          "false_accept": 0
+        },
+        "substitutions": {}
+      }
+    },
+    "vi": {
+      "train": 208,
+      "ordinary": {
+        "counts": {
+          "known": 80,
+          "correct": 74,
+          "withheld": 6,
+          "wrong_code": 0,
+          "control": 24,
+          "false_accept": 0
+        },
+        "substitutions": {}
+      },
+      "novel": {
+        "counts": {
+          "control": 48,
+          "false_accept": 0
+        },
+        "substitutions": {}
+      }
+    }
+  }
+}

@@ -15,12 +15,18 @@ test('plain speech → private confirmation → official tier; separate employer
       await extract({method:'POST',body},response);
     }else await route.fulfill({json:analyzeBaselineCase(body.caseData)});
   });
-  const go=async text=>{
+  const submit=async text=>{
     await page.goto('/enforcement.html');
     await page.locator('#case-text').fill(text);
     await page.locator('#case-form button[type=submit]').click();
   };
-  await go('사장인데 불체자 1명 고용했어요');
+  const go=async text=>{
+    await submit(text);
+    // The next frame scrolls the newly visible panel and moves focus.
+    // Interacting during that transition can send a click to the old position.
+    await expect(page.locator('#confirm-title')).toBeFocused();
+  };
+  await submit('사장인데 불체자 1명 고용했어요');
   await expect(page.locator('#employer-guide')).toBeVisible();
   await expect(page.locator('#employer-guide a[href*="precSeq"]')).toHaveCount(2);
   expect(calls).toBe(0);
@@ -58,10 +64,18 @@ test('plain speech → private confirmation → official tier; separate employer
   await expect(page.locator('#accuracy-card')).not.toContainText('처분받은 적');
   await expect(page.locator('#confirm-primary')).toBeEnabled();
   await page.locator('#confirm-form [data-back="1"]').click();
-  await expect(page.locator('#case-text')).toHaveValue(example);
-  await page.locator('#case-text').fill('58년생 F4 체류기간 만료 후 계속 있어요. 방문이 처음입니다.');
+  // showStep restores the text synchronously but focuses the heading on the
+  // next animation frame. Let that finish before WebKit selects the old text.
+  await expect(page.locator('#input-title')).toBeFocused();
+  const narrative=page.locator('#case-text');
+  await expect(narrative).toHaveValue(example);
+  const revised='58년생 F4 체류기간 만료 후 계속 있어요. 방문이 처음입니다.';
+  await narrative.fill(revised);
+  await expect(narrative).toHaveValue(revised);
+  const previousCalls=calls;
   await page.locator('#case-form button[type=submit]').click();
   await expect(page.locator('#clarification-card')).toContainText('며칠 더');
+  expect(calls).toBe(previousCalls+1);
   await expect(summary).not.toContainText('자녀');
   await expect(summary).not.toContainText('첫 위반');
   await expect(page.locator('#confirm-primary')).toBeDisabled();

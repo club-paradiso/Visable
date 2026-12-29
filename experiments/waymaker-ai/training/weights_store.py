@@ -32,6 +32,8 @@ import sys
 import tarfile
 from pathlib import Path
 
+import atomic_io
+
 SCHEMA = "waymaker-artemis-weights-manifest/1.0"
 _STEP = re.compile(r"step-(\d+)")
 ALWAYS = ("run_record.json", "train_log.jsonl", "MODEL_CARD.md", "adapter_reload.json")
@@ -79,22 +81,33 @@ def select_files(run_dir: Path) -> list:
     return sorted(p.relative_to(run_dir).as_posix() for p in paths)
 
 
-def pack(run_dir: Path, out_dir: Path) -> dict:
+def pack(run_dir: Path, out_dir: Path, code_commit: str = None) -> dict:
     run_dir, out_dir = Path(run_dir), Path(out_dir)
     record_path = run_dir / "run_record.json"
-    record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else None
+    record = atomic_io.try_read_json(record_path)  # a truncated record packs as unfinished, never crashes pack
     files = select_files(run_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tar_path = out_dir / f"{run_dir.name}.tar"
     entries = []
-    with tarfile.open(tar_path, "w", format=tarfile.PAX_FORMAT) as tar:
-        for rel in files:
-            source = run_dir / rel
-            info = tarfile.TarInfo(rel)
-            info.size, info.mtime, info.uid, info.gid, info.uname, info.gname, info.mode = source.stat().st_size, 0, 0, 0, "", "", 0o644
-            with source.open("rb") as handle:
-                tar.addfile(info, handle)
-            entries.append({"path": rel, "size": info.size, "sha256": sha256_file(source)})
+    # Write beside the target and rename, so a cut-off sync never leaves a
+    # truncated tar under the final name.
+    import tempfile
+    fd, tmp_name = tempfile.mkstemp(prefix="." + tar_path.name + ".", suffix=".tmp", dir=out_dir)
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        with tarfile.open(tmp_path, "w", format=tarfile.PAX_FORMAT) as tar:
+            for rel in files:
+                source = run_dir / rel
+                info = tarfile.TarInfo(rel)
+                info.size, info.mtime, info.uid, info.gid, info.uname, info.gname, info.mode = source.stat().st_size, 0, 0, 0, "", "", 0o644
+                with source.open("rb") as handle:
+                    tar.addfile(info, handle)
+                entries.append({"path": rel, "size": info.size, "sha256": sha256_file(source)})
+        os.replace(tmp_path, tar_path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
     checkpoint = newest_checkpoint(run_dir)
     manifest = {
         "schema_version": SCHEMA,
@@ -108,8 +121,11 @@ def pack(run_dir: Path, out_dir: Path) -> dict:
         "tar": {"name": tar_path.name, "size": tar_path.stat().st_size, "sha256": sha256_file(tar_path)},
         "files": entries,
         "base_model_included": False,
+        # Present even when packing happens before evaluation, so an export
+        # cut off mid-evaluation still names the code that made it.
+        "code_commit": code_commit or (record or {}).get("code_commit"),
     }
-    (out_dir / f"{run_dir.name}.manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    atomic_io.atomic_write_json(out_dir / f"{run_dir.name}.manifest.json", manifest)
     return manifest
 
 
@@ -196,25 +212,25 @@ def register(tar_path: Path, manifest: dict, store_dir: Path) -> dict:
         if source is not None:
             shutil.copyfile(source, destination)
         else:
-            destination.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            atomic_io.atomic_write_json(destination, manifest)
         destination.chmod(0o444)
     if sha256_file(target / manifest["tar"]["name"]) != manifest["tar"]["sha256"]:
         raise StoreError("the stored copy differs from the verified tar")
     registry_path = store_dir / "REGISTRY.json"
-    registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {"schema_version": SCHEMA + "-registry", "runs": {}}
+    registry = atomic_io.try_read_json(registry_path) or {"schema_version": SCHEMA + "-registry", "runs": {}}
     registry["runs"][f"{manifest['model_key']}/{manifest['run_id']}"] = {
         "path": str(target), "tar_sha256": manifest["tar"]["sha256"], "tar_size": manifest["tar"]["size"],
         "adapter_sha256": manifest["adapter_sha256"], "steps": manifest["steps"], "checkpoint": manifest["checkpoint"],
         "finished": manifest["finished"]}
-    registry_path.write_text(json.dumps(registry, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    atomic_io.atomic_write_json(registry_path, registry)
     return registry["runs"][f"{manifest['model_key']}/{manifest['run_id']}"]
 
 
 def public_manifest(manifest: dict, location: str) -> dict:
     """What may be committed: hashes, sizes and where the weights are kept. Never the weights."""
     keep = ("schema_version", "run_id", "model_key", "finished", "steps", "checkpoint", "adapter_sha256",
-            "adapter_sha256_matches_run_record", "tar", "files", "base_model_included")
-    return {**{k: manifest[k] for k in keep}, "stored_at": location}
+            "adapter_sha256_matches_run_record", "tar", "files", "base_model_included", "code_commit")
+    return {**{k: manifest[k] for k in keep if k in manifest}, "stored_at": location}
 
 
 def main(argv=None) -> int:

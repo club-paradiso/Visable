@@ -4,8 +4,10 @@ import http.client
 import json
 import os
 import re
+import socket
 import struct
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -95,7 +97,76 @@ def handler(edge_key, core_key="", voice_key="", core_port=8770, voice_port=8765
         def send_error(self, code, *args, **kwargs):
             self.reply(code)
 
+        def _drain_unread_body(self, deadline_seconds=2.0):
+            """Consume a bounded amount of an unread request body.
+
+            Closing a socket with unread received data makes the peer see a
+            reset that can destroy the rejection already sent (observed as an
+            intermittent macOS CI error on the 413 path), and a FIN sent
+            while the peer is still sending can surface as a broken pipe on
+            the client before it reads the response. So drain first, reply,
+            then half-close and drain any remainder. Total drain across both
+            phases is capped; a peer sending past the cap or past the
+            deadline still gets its rejection, just without the guarantee.
+            """
+            if getattr(self, "_body_consumed", False):
+                return
+            headers = getattr(self, "headers", None)
+            if not headers or ("Content-Length" not in headers
+                               and "Transfer-Encoding" not in headers):
+                return
+            if not hasattr(self, "_unread_remaining"):
+                lengths = headers.get_all("Content-Length", [])
+                remaining = None
+                if len(lengths) == 1:
+                    try:
+                        remaining = max(0, int(lengths[0]))
+                    except ValueError:
+                        remaining = None
+                self._unread_remaining = remaining
+                self._drain_budget = 1_000_000
+            if self._unread_remaining == 0 or self._drain_budget <= 0:
+                return
+            budget = self._drain_budget
+            if self._unread_remaining is not None:
+                budget = min(budget, self._unread_remaining)
+            deadline = time.monotonic() + deadline_seconds
+            try:
+                while budget > 0:
+                    wait = deadline - time.monotonic()
+                    if wait <= 0:
+                        break
+                    self.connection.settimeout(min(0.5, wait))
+                    chunk = self.rfile.read1(min(65536, budget))
+                    if not chunk:
+                        self._unread_remaining = 0
+                        break
+                    budget -= len(chunk)
+                    self._drain_budget -= len(chunk)
+                    if self._unread_remaining is not None:
+                        self._unread_remaining -= len(chunk)
+            except (OSError, TimeoutError):
+                pass
+            if self._unread_remaining == 0:
+                self._body_consumed = True
+
+        def _close_after_reply(self):
+            if getattr(self, "_body_consumed", False):
+                return
+            headers = getattr(self, "headers", None)
+            if not headers or ("Content-Length" not in headers
+                               and "Transfer-Encoding" not in headers):
+                return
+            self.close_connection = True
+            try:
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_WR)
+            except OSError:
+                return
+            self._drain_unread_body(deadline_seconds=0.5)
+
         def reply(self, code, body=b"", mime="text/plain", proof=""):
+            self._drain_unread_body()
             self.send_response(code)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
@@ -109,6 +180,7 @@ def handler(edge_key, core_key="", voice_key="", core_port=8770, voice_port=8765
                 self.send_header("X-Confirm", proof)
             self.end_headers()
             self.wfile.write(body)
+            self._close_after_reply()
 
         def do_GET(self):
             if self.path not in ASSETS:
@@ -141,6 +213,7 @@ def handler(edge_key, core_key="", voice_key="", core_port=8770, voice_port=8765
                 return self.reply(413)
             mime = self.headers.get("Content-Type")
             blob = self.rfile.read(size)
+            self._body_consumed = True
             if len(blob) != size:
                 return self.reply(400)
             if self.path == "/ask" and mime == "application/json" and size <= 100:

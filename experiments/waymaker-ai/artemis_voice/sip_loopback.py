@@ -128,11 +128,28 @@ def run(root):
     ep = pj.Endpoint()
     ep.libCreate()
     cfg = pj.EpConfig()
+    # pjsua2-python 2.15 exposes jbDiscardAlgo as an opaque enum.
+    # Use its supported config reader for PJMEDIA_JB_DISCARD_NONE (0).
+    # Do this before setting properties omitted by serialization.
+    doc = pj.JsonDocument()
+    doc.writeObject(cfg)
+    settings = json.loads(doc.saveString())
+    settings["EpConfig"]["MediaConfig"]["jbDiscardAlgo"] = 0
+    local = pj.JsonDocument()
+    local.loadString(json.dumps(settings))
+    local.readObject(cfg)
+    # JsonDocument owns PJ pools. Release them before ep.libDestroy().
+    del local, doc
     cfg.uaConfig.threadCnt = 0
     cfg.uaConfig.mainThreadOnly = True
     cfg.logConfig.level = cfg.logConfig.consoleLevel = 0
     cfg.medConfig.clockRate = cfg.medConfig.sndClockRate = 8000
     cfg.medConfig.noVad = True
+    # The two media legs share a clock on localhost. Adaptive frame discards
+    # can splice out speech mid-prompt, shifting the lag of the remaining
+    # waveform. Use a fixed six-frame prefetch only for this synthetic link.
+    cfg.medConfig.jbInit = cfg.medConfig.jbMinPre = cfg.medConfig.jbMaxPre = 120
+    cfg.medConfig.jbMax = 300
     ep.libInit(cfg)
     account = LocalAccount()
     try:
