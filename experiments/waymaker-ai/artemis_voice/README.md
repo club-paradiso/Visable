@@ -80,7 +80,7 @@ transfer. Fallback asks the caller to contact the responsible office.
 
 Use Python 3.11 or 3.12 on Linux. The optional shared library path uses
 espeakng-loader 0.2.4 with ARTEMIS_ESPEAK_LIBRARY=1 instead of the eSpeak
-CLI. FFmpeg remains required. Run `python phone_bench.py` for audio only.
+CLI. FFmpeg remains required. Run `python phone_bench.py` for audio only. Add `--matrix` for the wider synthetic sentence matrix (extension/change/documents plus no-code and multi-code controls in each language); the original 36-clip denominator is unchanged. With a recognizer, the bench also aggregates transcript categories (exact/wrong/multiple code, spoken-number only, no code, empty) and first-turn gate counters (confirmations, withholds, repeats, identifier vetoes and similar). Counts only: no transcript or audio is stored or printed, and no candidate code is generated from a spoken number.
 Use `--asr-model /absolute/local/directory` to measure a provisioned
 multilingual faster-whisper model. No automatic download or fallback.
 `python browser_check.py` uses Playwright and a Chromium fake microphone

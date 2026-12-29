@@ -20,6 +20,9 @@ name: Waymaker AI Experiments
 on:
   pull_request:
     paths:
+      - 'scripts/artemis/**'
+      - 'assets/js/artemis-*.js'
+      - 'data/manual-reader/**'
       - 'experiments/waymaker-ai/**'
       - 'backend/services/law_tools.py'
       - 'backend/services/law_grounding.py'
@@ -91,7 +94,9 @@ jobs:
         with:
           python-version: '3.11'
           cache: 'pip'
-          cache-dependency-path: backend/requirements-dev.txt
+          cache-dependency-path: |
+            backend/requirements-dev.txt
+            experiments/waymaker-ai/requirements-optional.txt
 
       - name: Set up Node (JS resolver baseline)
         uses: actions/setup-node@v4
@@ -102,6 +107,16 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install -r ../../backend/requirements-dev.txt
+          python3 -m pip install -r requirements-optional.txt
+          python3 -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5', '1.17.0', '1.8.0'), (numpy.__version__, scipy.__version__, sklearn.__version__)"
+
+      - name: Install PDF text extractor for manual cross-checks
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          pdftotext -v
 
       - name: Run the experiment package tests (offline)
         run: python3 -m pytest -q -p no:cacheprovider tests

@@ -1,0 +1,194 @@
+/* Local retrieval only. The selected edition owns every returned page. */
+(() => {
+  'use strict';
+  const compact = s => s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9가-힣]/g,'');
+  const sideOf = p => p.side || (['cert','consul','evisa'].includes(p.task)?'v':'s');
+  const allowedSub = new Set(['C-3-9','D-4-1','F-6-1','F-6-2']);
+  const codeAliases = [
+    ['D-2',/유학생|유학\s*비자|학위과정|du học sinh|degree student|international student/],
+    ['D-4-1',/한국어\s*연수|어학당|korean language training|học tiếng hàn/],
+    ['F-6',/결혼\s*이민|결혼비자|marriage migrant|diện kết hôn/],
+    ['F-4',/재외동포|overseas korean|kiều bào/],
+    ['E-7',/특정활동/],['C-3-9',/일반관광/],['F-5',/영주자격|영주권/]
+  ];
+  function locationSupported(code,task){
+    const routes={cert:['E-7','D-2','F-6'],consul:['D-2','D-4-1'],evisa:['D-2']};
+    return Boolean(routes[task] && (!code || routes[task].includes(code)));
+  }
+  // When a user asks for a particular detail, a generic checklist or
+  // office address is insufficient. Keep only these field identifiers.
+  const detailFields={
+    balance:[/잔고.{0,16}유지|예치기간/,/잔고.*동안 유지/],
+    photo:[/사진.{0,10}(?:몇장|매수|몇매)/,/사진\s*\d+\s*매/],
+    proxy:[/대리인|대리신청/,/대리인.*위임장/],
+    online:[/온라인|인터넷신청/,/온라인 신청/],
+    finance:[/재정(?:능력)?(?:증빙|입증)/,/재정(?:능력)?(?:·체류지)?\s*(?:증빙|입증)|재정자료/],
+  };
+  function interpret(value, ids, codes) {
+    const mentions=codeAliases.filter(([,rx])=>rx.test(value)).map(([c])=>c);
+    if(ids.length>1 || (!ids.length && mentions.length>1))return {error:'multiple'};
+    let code=ids[0] || mentions[0];
+    const boundedSubtype=/^(?:D-10-(?:[1-3]|T)|D-8-[1-4]|F-5-\d{1,2}|F-2-(?:2|3|4|7|99))$/.test(code);
+    if (code && !boundedSubtype && !codes.includes(code) && code!=='F-4' && !allowedSub.has(code)) return {error:'unsupported'};
+    if (code && mentions.some(m=>m.split('-').slice(0,2).join('-')!==code.split('-').slice(0,2).join('-')))return {error:'multiple'};
+    if(code==='F-6' && /국민의?\s*배우자|한국인\s*배우자/.test(value))code='F-6-1';
+    if(code==='D-4' && mentions.includes('D-4-1'))code='D-4-1';
+    if(code==='C-3' && mentions.includes('C-3-9'))code='C-3-9';
+    if(code && mentions.some(m=>m.split('-').length===3 && m!==code))return {error:'multiple'};
+    const words=compact(value);
+    const needs=Object.keys(detailFields).filter(key=>detailFields[key][0].test(words));
+    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|giấy tờ|hồ sơ/.test(value);
+    const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(value);
+    const visa=/사증|비자|visa|thị thực/.test(value);
+    const keys=[];
+    const reentry=/재입국|출국.{0,12}(?:다시|돌아)|re[- ]?entry|tái nhập cảnh/.test(value);
+    if(reentry) keys.push('reentry');
+    if (/연장|renew|extend|extension|gia hạn/.test(value)) keys.push('extend');
+    if (/자격\s*변경|비자\s*변경|변경\s*허가|chang\w* (?:of )?(?:status|visa)|đổi tư cách/.test(value)&&!/근무처/.test(value)) keys.push('change');
+    if (/체류\s*자격\s*부여|자격부여|grant of status/.test(value)) keys.push('grant');
+    if (/인정서|인정번호|confirmation of visa|visa issuance confirmation|xác nhận cấp thị thực/.test(value)) keys.push('cert');
+    else if (/전자\s*(비자|사증)|e-visa|electronic visa|thị thực điện tử/.test(value))keys.push('evisa');
+    else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
+    if (/외국인\s*등록(?!증)|(?:^| )등록(?:$| |은|이|을|하|할)|거소\s*신고|registration|đăng ký người nước ngoài/.test(value)) keys.push('reg');
+    if (/근무처|직장(?:을|이)?\s*(?:변경|옮|바꾸|바뀌)|회사(?:를|가)?\s*(?:옮|바꾸|바뀌)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
+    if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
+    else if (/자격\s*외|other activities|hoạt động ngoài/.test(value)) keys.push('extra');
+    if (keys.length > 1) return {error:'multiple'};
+    // Address updates are a separate report, not proof of residence.
+    if (/(?:주소지?|체류지|거주지).{0,5}(?:변경|바꾸|바뀌|옮기|이전|신고)|이사(?:하|했|를|로|간|가)/.test(words))return {error:'unsupported'};
+    if (/재발급|등록사항\s*변경|조건\s*변경|분실|reissue|replacement/.test(value))return {error:'unsupported'};
+    if(/거소\s*신고/.test(value) && code && code!=='F-4')return {error:'unsupported'};
+    if(code==='F-4' && /외국인\s*등록/.test(value))return {error:'unsupported'};
+    if(!code && /국내|한국에서|주민등록등본/.test(value) && /서류|등본/.test(value) && /유효\s*기간/.test(value)){
+      return {code:'common',task:'validity',side:visa?'v':/체류/.test(value)?'s':null};
+    }
+    if(!code && !visa && /여권\s*(잔여\s*)?유효\s*기간/.test(value))return {code:'common',task:'passport'};
+    if(!keys.length && /활동\s*범위|자격\s*해당자/.test(value))keys.push('scope');
+    if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
+    if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
+    const task=keys[0];
+    if(location && !locationSupported(code,task)&&!['consul','cert','reg','change','extend','work'].includes(task)) return {error:'numbers'};
+    if(!code && !task && !docs && !visa && !/체류|stay|lưu trú/.test(value))return {error:'unsupported'};
+    if (/이혼|별거|사별|사망|혼인\s*단절|실종|가정폭력|거부|불허/.test(value))return {error:'risk'};
+    const first=/최초|처음|첫\s*연장|first extension|lần đầu/.test(value);
+    const regular=/재연장|일반\s*연장|두\s*번째|이미\s*등록|regular extension|lần sau/.test(value);
+    if(first&&regular)return {error:'multiple'};
+    const stage=first===regular?null:first?'first':'regular';
+    const bankQuestion=['consul','cert'].includes(task) && /잔고\s*증명/.test(value) && !location;
+    const topic = bankQuestion ? [['bank']] : code==='D-2' && task==='extend' ? [
+      ['housing',/기숙사|숙소|체류지|임대차|거주지|(?:주소|사는\s*곳).{0,14}(?:증명|증빙|입증)/],
+      ['leave',/휴학|학업\s*중단/],
+      ['finance',/재정|잔고|학점|인증대학/]
+    ].filter(([,re])=>re.test(value)) : [];
+    if(topic.length>1)return {error:'multiple'};
+    const focus = ['아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
+    const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
+    return {code,task,rawSection,docs:docs&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+  }
+  const refKey = p => [sideOf(p),p.code,p.task].join(':');
+  function keyFor(p, bank){
+    const key=refKey(p);
+    if(p.docs && key==='v:D-2:evisa')return null;
+    if(p.topic && !bank[key+':'+p.topic])return null;
+    for (const k of [p.topic&&key+':'+p.topic,p.stage&&key+':'+p.stage,p.docs&&key+':docs',key]) {
+      if(k && bank[k])return k;
+    }
+    return null;
+  }
+  function answer(p, bank, pages){
+    const key=keyFor(p,bank);
+    if(!key) return null;
+    const item=bank[key];
+    for(const {page,anchors} of item.refs){
+      const row=pages[page-1];
+      if(!row||row.source_id!==window.ArtemisCatalog.editions[sideOf(p)].id||row.page!==page||!anchors.length||!anchors.every(a=>compact(row.text).includes(compact(a))))throw Error('unmatched citation');
+    }
+    if(p.needs?.some(field=>!detailFields[field][1].test(item.text)))return null;
+    if(p.focus && !p.topic && !compact(item.text).includes(p.focus))return null;
+    return {...item,key};
+  }
+  function requestedClaim(p,claims){
+    if(p.needs?.length!==1)return 0;
+    return Math.max(0,claims.findIndex(c=>detailFields[p.needs[0]][1].test(c.text)));
+  }
+  function choose(chapter,p){
+    let matches=chapter.blocks.filter(b=>b.t==='sec' && b.k===p.task);
+    if(p.code==='D-2' && ['consul','cert'].includes(p.task) && (p.docs||p.focus))
+      matches=chapter.blocks.filter(b=>b.l==='사증발급 일반');
+    if(p.task==='part')matches=chapter.blocks.filter(b=>/시간제\s*취업/.test(b.l||''));
+    if(p.task==='evisa'&&!matches.length)matches=chapter.blocks.filter(b=>/전자\s*(비자|사증)/.test(b.l||''));
+    if(p.code==='common' || p.code==='F-4') matches=chapter.blocks.filter(b=>b.t==='html');
+    if(matches.length!==1 || !matches[0].h)return null;
+    const block=matches[0];
+    const anchor=block.k===p.task?block.k:String(chapter.blocks.indexOf(block));
+    return {block,anchor};
+  }
+  // Page references come from matching the text, not from chapter page offsets.
+  // A generic, short or repeated fragment cannot select a page by itself.
+  function locate(lines, pages){
+    const keys=lines.map(compact).filter(x=>x.length>=12 && x.length<=260);
+    if(!keys.length)return [];
+    const rows=pages.map(x=>compact(x.text));
+    const scores=new Map();
+    for(const key of keys.slice(0,14)){
+      const matches=[];
+      for(let i=0;i<rows.length;i++)if(rows[i].includes(key))matches.push(i+1);
+      if(matches.length===1){
+        const n=matches[0];
+        scores.set(n,(scores.get(n)||0)+key.length);
+      }
+    }
+    return [...scores.entries()].filter(([,n])=>n>=17).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([page])=>page).sort((a,b)=>a-b);
+  }
+  // Keep punctuation around status codes. Removing it would collapse
+  // "F-6) 3만원" into F63, or turn "D-1" into a match for "D-10".
+  function pageSearch(pages,query){
+    query=query.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-')
+      .replace(/\b([a-h])\s*-?\s*(\d{1,2})(\s*-\s*\d{1,2})?(?![a-z0-9])/gi,
+        (_,letter,n,sub)=>letter+'-'+n+(sub||'').replace(/\s/g,''));
+    const words=[...new Set(query.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(w=>compact(w)))];
+    const tokens=words.map(compact);
+    if(!tokens.length||tokens.length>8||tokens.join('').length<2)return [];
+    const terms=words.map((word,i)=>{
+      const code=word.match(/^([a-h])-?(\d{1,2})(?:-([0-9a-z]{1,3}))?$/);
+      if(!code)return (_,normalized)=>normalized.includes(tokens[i]);
+      const gap='[ \\t]*[-\\u00ad‐‑‒–—−][ \\t]*';
+      const suffix=code[3]?gap+code[3]:'';
+      const end='(?!'+gap+'[0-9a-z])(?:(?![a-z0-9])|(?=\\d{1,3}(?:,\\d{3})*\\s*만?원))';
+      const re=new RegExp('(?:^|[^a-z0-9])'+code[1]+'(?:'+gap+'|[ \\t]*)'+code[2]+suffix+end,'i');
+      return raw=>re.test(raw);
+    });
+    const phrase=tokens.join('');
+    const results=[];
+    for(const p of pages){
+      const body=compact(p.text);
+      if(!terms.every(match=>match(p.text,body)))continue;
+      const head=compact(p.heading||'');
+      const lines=p.text.split('\n').map(l=>l.replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'').trim()).filter(Boolean);
+      let best=-1,row=0;
+      lines.forEach((line,i)=>{
+        const j=compact(line);
+        const context=lines.slice(Math.max(0,i-1),i+2).join(' ');
+        const nearby=compact(context);
+        const points=terms.filter(match=>match(line,j)).length*3+(j.includes(phrase)?3:0)
+          +terms.filter(match=>match(context,nearby)).length;
+        if(points>best){best=points;row=i;}
+      });
+      const snippet=lines.slice(Math.max(0,row-1),row+3).join(' ').slice(0,315);
+      // Favour a short topical heading and a passage covering the full query.
+      // A status code mentioned far from the other terms is a weaker match.
+      const excerpt=compact(snippet);
+      const complete=terms.every(match=>match(p.heading||'',head)||match(snippet,excerpt));
+      const isFeeTable=tokens.includes('수수료') && head.endsWith('심사수수료') && body.includes('업무명수수료');
+      const score=(isFeeTable?12:0)+(complete?6:0)+(tokens.some(t=>head.endsWith(t))?5:0)+(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0)
+        +tokens.filter(t=>head.includes(t)).length*4+(head.length<15&&head.includes(phrase)?4:0);
+      results.push({page:p.page,snippet,score});
+    }
+    return results.sort((a,b)=>b.score-a.score||a.page-b.page);
+  }
+  function snippet(lines,p) {
+    if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));
+    return p.docs ? lines.findIndex(x=>/제출\s*서류|첨부\s*서류|구비\s*서류|신청\s*서류/.test(x)) : 0;
+  }
+  window.ArtemisManual = {compact,requestedClaim,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
+})();

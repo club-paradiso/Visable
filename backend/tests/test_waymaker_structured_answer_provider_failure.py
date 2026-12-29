@@ -129,6 +129,20 @@ class _Harness(unittest.TestCase):
 
 
 class StructuredAnswerSurvivesModelFailureTests(_Harness):
+    def test_auto_without_model_preserves_the_canonical_checklist(self):
+        response = self._post({**D2_FAST_REQUEST, "answer_mode": "auto"}, api_key=None)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["structured_answer"])
+        self.assertIsNone(response.json().get("answer_agent"))
+        self.assertEqual(self.calls, [])
+
+    def test_auto_public_role_for_real_transport_boundary(self):
+        response = self._post({**D2_FAST_REQUEST, "answer_mode": "auto"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["answer_agent"], "artemis")
+        self.assertEqual(self.calls, ["google/gemma-4-26b-a4b-it:free"])
+        self.assertNotIn("selected_model", response.json())
+
     def test_a_fast_model_success(self):
         resp = self._post(D2_FAST_REQUEST)
         self.assertEqual(resp.status_code, 200, resp.text)

@@ -15,7 +15,7 @@ from waymaker_ai.evidence_admissibility import requested_items
 CODE = re.compile(r"(?<![A-Za-z0-9])([A-Z]-\d{1,2}(?:-[A-Z0-9]{1,3})?)(?![A-Za-z0-9-])", re.I)
 CHILD = re.compile(r"([A-Z]-[0-9]{1,2})-[0-9]{1,2}")
 MANUAL = re.compile(r"편람|매뉴얼|안내|지침|\b(?:guide|manual|handbook|sổ tay|hướng dẫn)\b", re.I)
-QUOTES = (("", ""), ("「", "」"), ("『", "』"), ("“", "”"), ('"', '"'), ("'", "'"))
+QUOTES = (("", ""), ("[", "]"), ("「", "」"), ("『", "』"), ("“", "”"), ('"', '"'), ("'", "'"))
 LEADS = {
     "ko": ("", "네, ", "아니요, "),
     "en": ("According to ", "According to the ", "Under the "),

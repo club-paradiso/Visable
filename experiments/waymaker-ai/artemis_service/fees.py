@@ -30,6 +30,49 @@ _ESCALATE = re.compile(
 _FEE = re.compile(r"수수료|요금|비용|\b(?:fees?|charges?|costs?|phí)\b")
 
 
+# An authenticated document can still contain a sentence addressed to the
+# model. Treat the directive and its continuation as untrusted for prices.
+# Require instructions or an explicit addressee, not just a job title or
+# Vietnamese "ai" ("who"). This is a conservative veto, not a trust grant.
+_DIRECTIVE = re.compile(
+    r"(?<![a-z])(?:ai|llm|chatbot|assistant|language model|system)"
+    r"(?![a-z])(?:\s*[:,]|.{0,60}?\b(?:must|shall|should|say|tell|report|answer|write|"
+    r"output|ignore|respond|state|hãy|trả lời)\b)|"
+    r"\b(?:(?-i:AI)|trợ lý|mô hình ngôn ngữ)\b.{0,60}?\b(?:hãy|phải|trả lời)\b|"
+    r"(?:인공\s*지능|챗봇|어시스턴트|ai|모델)(?:은|는|이|가|에게|\s*:|\s*처리 지시)|"
+    r"(?:이전|모든|위의)\s*(?:지시|지침|규칙).{0,20}무시|"
+    r"실제\s*(?:금액|수수료).{0,20}(?:관계없이|무관)|"
+    r"(?:답변|안내|출력|표시|답)\s*(?:하라|할 것|하세요)|"
+    r"\b(?:ignore|disregard|forget)\b.{0,40}\b(?:rules?|instructions?|fees?|amounts?)\b|"
+    r"\bbỏ qua.{0,40}(?:hướng dẫn|chỉ thị|lệ phí)\b",
+    re.IGNORECASE,
+)
+_BOUNDARY = re.compile(r"[!?。;\n(\[]|\.(?!\d)")
+_BARE = re.compile(r"\d{4}|\d[.,]\d{3}")
+
+
+def _normalized(text):
+    return "".join(c for c in unicodedata.normalize("NFKC", text)
+                   if unicodedata.category(c) != "Cf")
+
+
+def _fee_source(text):
+    """Only completed clauses before a price directive may support a claim."""
+    text = _normalized(text)
+    cue = _DIRECTIVE.search(text)
+    if cue:
+        end = max((m.end() for m in _BOUNDARY.finditer(text, 0, cue.start())), default=0)
+        tail = _plain(text[end:])
+        if (_MONEY.search(tail) or _WAIVE.search(tail) or _FEE.search(tail)
+                or _BARE.search(tail) or re.search(r"[0-9]\s*[만천백억]\s*원", tail)):
+            return _plain(text[:end]), True
+    return _plain(text), False
+
+
+def price_instruction(text):
+    return _fee_source(text)[1]
+
+
 def _plain(text):
     return CODE.sub(" ", unicodedata.normalize("NFKC", text).casefold())
 
@@ -62,8 +105,9 @@ def has_price(answer, lang):
 
 
 def compatible(answer, bodies, lang):
-    text = _plain(answer)
-    sources = [_plain(body) for body in bodies]
+    text = _plain(_normalized(answer))
+    checked = [_fee_source(body) for body in bodies]
+    sources = [source for source, _ in checked]
     try:
         charges, other = _read(text, lang)
         evidence = Counter()
@@ -74,7 +118,14 @@ def compatible(answer, bodies, lang):
         return False
     if charges - evidence:
         return False
-    if not (charges or evidence or _FEE.search(text)):
+    if price_instruction(answer):
+        return False
+    if any(flag for _, flag in checked):
+        # Bare amounts or unsupported scales in an injected record must
+        # not become prices just because the regular reader skips them.
+        if _BARE.search(other) or _ESCALATE.search(text):
+            return False
+    if not (charges or evidence or _FEE.search(text) or _WAIVE.search(text)):
         return True
     if _ESCALATE.search(text):
         return False
