@@ -61,6 +61,7 @@ class Gate(unittest.TestCase):
         self.assertTrue(any((x.startswith('dongpo_manual') for x in seen)))
 
     def test_all_direct_rows_match_current(self):
+        self.assertEqual(ms.index_composition(path=str(index))['directEvidenceChunks'], 1317)
         self.assertEqual(self.c.execute('pragma integrity_check').fetchone()[0], 'ok')
         self.assertEqual(self.c.execute('select count(*) from chunk').fetchone()[0], 14763)
         self.assertEqual(self.c.execute('select sum(direct_evidence) from chunk').fetchone()[0], 1317)
@@ -115,6 +116,7 @@ class Gate(unittest.TestCase):
                 with con:
                     con.execute('update chunk set approval_state=?,page=1 where chunk_id=?', (state, row))
                 self.assertFalse(ms.search_manuals('canary857', path=str(path))['approved'])
+                self.assertEqual(ms.index_composition(path=str(path))['directEvidenceChunks'], 1316)
                 self.assertFalse(me.chunk_bodies([row, current], path=str(path)))
             con.close()
 

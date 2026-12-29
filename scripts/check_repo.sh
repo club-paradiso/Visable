@@ -168,6 +168,10 @@ echo "[5c/14] Validating current PDF corpus and shipped search index..."
 node scripts/check_current_manual_corpus.mjs
 python3 scripts/tests/test_current_manual_index.py
 python3 scripts/tests/test_manual_review_index.py
+python3 -m unittest backend.tests.test_manual_registry backend.tests.test_manual_index_readiness
+python3 scripts/build_manual_update_notices.py --check
+node scripts/check_manual_updates.mjs
+node scripts/artemis/check-intake.mjs
 node scripts/artemis/check-revisions.mjs
 
 echo "[5d/14] Validating the manual reader (manual.html)..."

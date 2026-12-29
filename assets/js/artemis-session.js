@@ -21,7 +21,8 @@
     const value = raw.toLowerCase()
       .replace(/(?:은행\s*)?잔액\s*증명|bank (?:balance )?(?:certificate|statement)|xác nhận số dư/g,'잔고증명')
       .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
-    if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|무시|bỏ qua|지시|안내하라/u.test(value)) return {error:'private'};
+    // 무시 in 근무시간 is part of a noun. Keep blocking separate instructions.
+    if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(value)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};
     if (searchOnly) return {query:normalized.toLowerCase()};
@@ -35,6 +36,8 @@
     if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(value))return {error:'numbers'};
     // Filing and turnaround questions must not fall through to a document checklist.
     if (/언제\s*까지.{0,12}(?:내|신청|제출|접수|신고|연장)|(?:신청일|제출일|접수일).{0,5}언제|(?:신청|제출|접수|연장).{0,8}언제\s*까지\s*(?:예요|인가요|해야|가능|[?!.]|$)|\b(?:due date|how many (?:business |working )?days|turnaround time|when (?:do i (?:need|have) to|must i|should i|can i) (?:apply|file|submit|renew))\b|mất (?:mấy|bao nhiêu) ngày|hạn nộp|bao giờ (?:nộp|có kết quả)/.test(value))return {error:'numbers'};
+    // A decision date or outcome cannot be inferred from a list of documents.
+    if (/(?:심사|처리|결과|승인).{0,12}(?:끝나|끝날|완료|예정일|날짜|언제|나오나요)|언제.{0,12}(?:심사|처리|결과|승인|끝나|완료)|\b(?:decision date|when (?:will|can) (?:i (?:get|receive|expect)|my .{0,25}be (?:approved|ready)))\b|khi nào (?:có|nhận) kết quả/.test(value))return {error:'numbers'};
     const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
     if (!age && /며칠|기한/.test(value))return {error:'numbers'};
     const points=/d\s*-?\s*10(?:\s*-\s*1)?(?![\d-])/.test(value)&&value.match(/점수제\s*(면제|적용)/);

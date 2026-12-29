@@ -34,11 +34,15 @@ for(const rows of [[first,{...next,source_id:'other'}],[first,{...next,page:4}],
   assert.deepEqual(find(rows),[]);
 }
 const tests=[],report=[];
-for(const [i,[q,side,page,short,anchor]] of cases.entries()){
+assert.deepEqual(cases.map(x=>x[0]).sort(), notes.map(x=>x.id).sort());
+for(const [id,q,side,page,short,anchor] of cases){
+  const revision=notes.find(n=>n.id===id);
+  assert.equal(revision.state,'pending_review');
+  assert.equal(revision.comparison_pdf_id,c.editions[side].id);
   const doc=pages[side],p=s.resolve(q);
   assert.ok(m.compact(doc[page-1].text).includes(m.compact(anchor)),q);
   const top=query=>{const intent=s.detect(query,true);return intent.error?[]:m.pageSearch(doc,intent.query).slice(0,5).map(x=>x.page)};
-  const o={q,change:notes[i].id,side,page,manual:top(q),keywords:top(short),route:p.error||s.missing(p)||p.task};
+  const o={q,change:id,side,page,manual:top(q),keywords:top(short),route:p.error||s.missing(p)||p.task};
   if(!p.error&&!s.missing(p)){
     const z=await d.section(p,()=>{});
     o.status=z?.response?.status||'hold';
@@ -82,7 +86,7 @@ if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({stats,tests,
 console.log(stats);
 {
  const failures=report.filter(o=>!o.manual.includes(o.page)).map(o=>'manual: '+o.q);
- for(const item of report)if(item.status==='answer'&&(!item.cited.includes(item.page)||item.side!==item.sideReturned))
-   failures.push('unrelated answer: '+item.q);
+ for(const item of report)if(item.status==='answer')
+   failures.push('pending revision answered without individual review: '+item.q);
  assert.deepEqual(failures,[],'missing revision page or incorrect answer');
 }

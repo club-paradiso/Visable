@@ -104,9 +104,7 @@ def index_composition(path: Optional[str] = None) -> Dict[str, Any]:
     "The index file exists" and "approved evidence is searchable" are different
     facts, and conflating them is how a readiness probe reports green while the
     strongest evidence in the repository is unreachable. The index can be built
-    and complete while holding zero direct-evidence chunks — which is exactly
-    the current state, because the approved editions have no sectioned source
-    to index yet.
+    and complete while holding zero current direct-evidence chunks.
 
     Returns counts only; no document text. Never raises — a probe must not be
     able to take down the endpoint that reports on it.
@@ -124,9 +122,11 @@ def index_composition(path: Optional[str] = None) -> Dict[str, Any]:
                     "SELECT approval_state, COUNT(*) FROM chunk GROUP BY approval_state"
                 )
             }
+            register_current_editions(con)
             direct = int(
                 con.execute(
                     "SELECT COUNT(*) FROM chunk WHERE direct_evidence = 1 AND approval_state = 'approved' AND page > 0"
+                    " AND current_edition(source_id, manual_version, source_file)"
                 ).fetchone()[0]
             )
             sources = [
