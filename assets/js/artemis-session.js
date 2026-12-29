@@ -6,7 +6,9 @@
   // discount, a subtype, or a price from numbers in the question.
   function isF6ExtensionFee(value) {
     const s = value.trim().replace(/[?!.]+$/, '').trim().replace(/f\s*-?\s*6/g,'f-6');
-    const ko = s.replace(/\s/g,'');
+    // Accept an explicit exclusion of visa issuance only when followed
+    // by a complete stay-extension fee question for the same status.
+    const ko = s.replace(/\s/g,'').replace(/^(?:결혼이민|f-6)(?:비자|사증)(?:발급)?(?:말고|대신)(?=(?:f-6|결혼이민)체류(?:기간)?연장)/,'');
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
     const match=ko.match(/^(?:결혼이민(?:비자)?(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
@@ -61,8 +63,15 @@
     const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
     if (!age && /며칠|기한/.test(value))return {error:'numbers'};
     const points=/d\s*-?\s*10(?:\s*-\s*1)?(?![\d-])/.test(value)&&value.match(/점수제\s*(면제|적용)/);
-    const numericInput=points?value.replace(points[0],''):value;
-    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
+    // Strip only the document name for the number guard. interpret()
+    // requires an E-7 renewal and a reviewed claim for the proof itself.
+    const proof=/소득\s*금\s*액\s*(?:을\s*)?(?:증명|입증)/;
+    if((proof.test(value)||/근로소득원천징수부/.test(manual.compact(value))) &&
+       /최저|최소|한도|하한|상한|기준액|몇(?:년|개월|원)|이상|이하|미만|유효|발급처|발급(?:방법|받)|어디|감면|몇퍼센트|금리|기준연도|귀속|유지기간|발급일|언제|몇부|몇장|%/.test(value.replace(/\s/g,'')))
+      return {error:'numbers'};
+    const numericInput=(points?value.replace(points[0],''):value)
+      .replace(proof,'소득증빙');
+    if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     const intent=manual.interpret(value,ids,catalog.codes);

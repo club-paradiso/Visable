@@ -38,6 +38,35 @@ const single=stub(1,'사과 과일');
 const repeated=stub(2,'사과 과일\n별개\n문단\n사과 과일');
 assert.equal(m.pageSearch([single,repeated],'사과 과일')[0].page,2);
 assert.deepEqual(m.pageSearch([repeated],'사과 과일 바나나'),[]);
+// Context is navigation only. An exact match must still come first.
+const header=stub(10,'연구활동 체류자격 소득자료');
+const detail=stub(11,'연구활동 원천징수 증명서');
+const phrase='연구활동 소득자료 원천징수';
+const full=stub(12,phrase);
+assert.deepEqual(m.pageSearch([header,detail,full],phrase).map(x=>[x.page,x.contextPage]),[[12,undefined],[11,10]]);
+for(const rows of [[header,{...detail,page:12}],[header,{...detail,domain:'other'}],
+  [header,{...detail,source_file:'old.pdf'}],[header,{...detail,source_id:'older'}],
+  [{...header,source_file:null},{...detail,source_file:null}],
+  [header,{...detail,heading:'제 3장 다른 절'}],[stub(10,'소득자료'),detail],
+  [stub(10,header.text+' D-4-1'),stub(11,detail.text+' D-4-2')],
+  [stub(10,header.text+' D-4-1 E-7'),stub(11,detail.text+' D-4-2 E-7')]]){
+  assert.deepEqual(m.pageSearch(rows,phrase),[]);
+}
+for(const t of ['수수료','신청기한','최소금액','F-4']){
+  assert.deepEqual(m.pageSearch([stub(10,'연구활동 '+t),detail],'연구활동 원천징수 '+t+(t==='F-4'?' 소득자료':'')),[]);
+}
+for(const [q,from,to] of [['영주 생계유지능력 배당소득',438,439],['내항 상선 연봉 근로계약',615,616]]){
+  assert.ok(m.pageSearch(pages.s,q).slice(0,5).some(x=>x.page===to&&x.contextPage===from),q);
+}
+for(const [q,expected] of [['재외동포 국내거소신고',[539]],['F4 기간 갱신 서류',[539,540]],
+  ['F4 사증 발급 해외 범죄경력 서류는 어디서 확인하나요',[391]],
+  ['특정활동 기간 연장 시 소득금액을 증명하는 제출 서류는?',[227]]]){
+  const p=s.resolve(q),result=await d.section(p,()=>{});
+  assert.equal(result?.response?.status,'answer',q);
+  assert.deepEqual(result.candidates.slice(0,expected.length).map(x=>x.page),expected,q);
+  assert.ok(expected.every(i=>result.response.sources.some(x=>x.page===i)),q);
+  if(p.needs?.includes('income'))assert.match(result.response.conclusion.text,/소득금액증명원/);
+}
 const tests=[],report=[];
 assert.deepEqual(cases.map(x=>x[0]).sort(), notes.map(x=>x.id).sort());
 for(const [id,q,side,page,short,anchor] of cases){

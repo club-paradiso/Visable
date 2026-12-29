@@ -28,6 +28,21 @@ for(const q of ['D-2 연장 서류','D-2 extension documents','hồ sơ gia hạ
 }
 assert.equal(quick('F-6 연장 수수료').fee,true);
 assert.equal(quick('D-2 비자 잔고증명서 유효기간').topic,'bank');
+for(const name of ['소득금액증명원','소득 금액을 증명하는 서류','소득금액 입증자료','근로소득원천징수부']){
+  const p=quick('특정활동 갱신 '+name);
+  assert.deepEqual([p.code,p.task,p.docs,p.needs],['E-7','extend',true,['income']]);
+}
+for(const text of ['소득금액', '소득 금액 증명원에 표시할 액수는 얼마', '소득금액증명원 발급처',
+  '소득금액증명원은 몇 년치', '소득금액증명서의 금액', '소득금액증명 유효기간',
+  '소득금액증명서 면제', '소득금액증명원 5천원', '근로소득원천징수부 최저 기준']){
+  assert.equal(quick('E-7 연장 '+text).error,'numbers',text);
+}
+assert.equal(quick('F4 연장 소득금액증명원').error,'unsupported');
+assert.equal(quick('E7 연장 소득금액증명원 위조').error,'risk');
+assert.equal(quick('F-4 사증 신청 범죄경력 서류는 어디서 확인해요?').location,false);
+assert.equal(quick('F-4 사증 신청 범죄경력 서류는 어디서 발급하나요?').location,true);
+assert.equal(quick('F-6 사증 발급 대신 결혼이민 체류 연장 비용').fee,true);
+assert.equal(quick('결혼이민 비자 말고 F6 체류 연장 감면 비용').error,'numbers');
 const cases=[
   'D-2 허가를 받지 않고 알바한 경우', 'D-2 아르바이트 출석요구서를 받음',
   'D-2 연장 신청 허위자료', 'E7 근무처 무단이탈', 'D-4 변조된 증명서',

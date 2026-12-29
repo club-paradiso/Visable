@@ -18,6 +18,7 @@
   // When a user asks for a particular detail, a generic checklist or
   // office address is insufficient. Keep only these field identifiers.
   const detailFields={
+    income:[/소득금액(?:을)?(?:입증|증명)|근로소득원천징수부/,/소득금액증명원|근로소득원천징수부/],
     balance:[/잔고.{0,16}유지|예치기간/,/잔고.*동안 유지/],
     photo:[/사진.{0,10}(?:몇장|매수|몇매)/,/사진\s*\d+\s*매/],
     proxy:[/대리인|대리신청/,/대리인.*위임장/],
@@ -37,8 +38,12 @@
     if(code && mentions.some(m=>m.split('-').length===3 && m!==code))return {error:'multiple'};
     const words=compact(value);
     const needs=Object.keys(detailFields).filter(key=>detailFields[key][0].test(words));
-    const docs=needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
-    const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(value);
+    const docs=needs.includes('income')||needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
+    // Looking up a requirement in a checklist is distinct from asking
+    // which office issues a certificate or accepts an application.
+    const placeText=code==='F-4' && /(?:범죄경력|한국어능력)/.test(words)
+      ? value.replace(/(서류|제출\s*기준)(?:는|은|을|를)?\s*어디서\s*확인(?=하|할|해|[?!.]|$)/,'$1') : value;
+    const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(placeText);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
     const reentry=/재입국|출국.{0,12}(?:다시|돌아)|re[- ]?entry|tái nhập cảnh/.test(value);
@@ -67,6 +72,7 @@
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
     if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
     const task=keys[0];
+    if(needs.includes('income') && (code!=='E-7'||task!=='extend'||location))return {error:'unsupported'};
     if(location && !locationSupported(code,task)&&!['consul','cert','reg','change','extend','work'].includes(task)) return {error:'numbers'};
     if(!code && !task && !docs && !visa && !/체류|stay|lưu trú/.test(value))return {error:'unsupported'};
     if (/이혼|별거|사별|사망|혼인\s*단절|실종|가정폭력|거부|불허/.test(value))return {error:'risk'};
@@ -81,7 +87,7 @@
       ['finance',/재정|잔고|학점|인증대학/]
     ].filter(([,re])=>re.test(value)) : [];
     if(topic.length>1)return {error:'multiple'};
-    const focus = ['아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
+    const focus = ['소득금액','근로소득원천징수부','아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
     const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
     return {code,task,rawSection,docs:docs&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
@@ -140,6 +146,35 @@
     }
     return [...scores.entries()].filter(([,n])=>n>=17).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([page])=>page).sort((a,b)=>a-b);
   }
+  function sameDocument(a,b,distance){
+    return !!(a && b && a.source_id && a.source_file && a.source_id===b.source_id &&
+      a.source_file===b.source_file && a.domain===b.domain && Number.isInteger(a.page) &&
+      a.page>0 && b.page===a.page+distance);
+  }
+  // For unlabelled Korean continuations only. Require two local topics,
+  // one shared topic and exactly one missing word on the preceding page.
+  // Never combine status requests, prices, deadlines or unrelated editions.
+  function continuation(prev,row,body,tokens,procedures){
+    if(!sameDocument(prev,row,1))return false;
+    const missing=tokens.filter(t=>!body.includes(t));
+    if(missing.length!==1 || missing[0].length<3)return false;
+    const local=tokens.filter(t=>body.includes(t)&&!procedures.has(t));
+    if(local.length<2 || local.join('').length<5)return false;
+    const prior=compact(prev.text);
+    if(!prior.includes(missing[0]) || !local.some(t=>prior.includes(t)))return false;
+    const codes=r=>new Set([...(r.status_codes_detected||[]),
+      ...(r.text.match(/\b[A-H]-\d{1,2}(?:-[0-9A-Z]+)?\b/gi)||[]).map(x=>x.toUpperCase())]);
+    const a=codes(prev),b=codes(row);
+    if(a.size && b.size && ![...a].some(c=>b.has(c)))return false;
+    // A shared incidental code cannot reconcile conflicting subtypes.
+    for(const code of a){
+      if(b.has(code)||code.split('-').length<3)continue;
+      const family=code.slice(0,code.lastIndexOf('-')+1);
+      if([...b].some(c=>c.startsWith(family)&&!a.has(c)))return false;
+    }
+    // An explicit new chapter or contents page breaks continuity.
+    return !/^(?:목차|제\s*\d+\s*[장편부]|[가-힣 ]+\s*\([A-H]-\d+(?:-[0-9A-Z]+)?\)\s*$)/i.test(row.heading||'');
+  }
   // Keep punctuation around status codes. Removing it would collapse
   // "F-6) 3만원" into F63, or turn "D-1" into a match for "D-10".
   function pageSearch(pages,query){
@@ -165,19 +200,25 @@
     const procedures=new Set(['체류자격','변경','변경허가','사증발급인정서','사증발급','연장','신청']);
     const topics=tokens.filter((w,i)=>!codes.includes(i)&&!procedures.has(w));
     const bridge=codes.length===1 && topics.length>=2 && topics.join('').length>=4;
+    const prose=!codes.length && tokens.length>=3 && tokens.every(t=>/^[가-힣]{2,}$/.test(t))
+      && !/수수료|금액|납부액|기한|요금|비용/.test(phrase.replace(/소득금액(?:증명|입증)/g,''));
     const results=[];
     for(const [index,p] of pages.entries()){
       const body=compact(p.text);
       let contextPage=null;
-      if(!terms.every(match=>match(p.text,body))){
+      const exact=terms.every(match=>match(p.text,body));
+      if(!exact && prose){
+        const prev=pages[index-1];
+        if(!continuation(prev,p,body,tokens,procedures))continue;
+        contextPage=prev.page;
+      }else if(!exact){
         if(!bridge || !p.source_id || !topics.every(t=>body.includes(t)))continue;
         // Do not borrow a sibling code or cross an edition boundary.
         const code=words[codes[0]].toUpperCase(),family=code.split('-').slice(0,2).join('-');
         if(p.status_codes_detected?.some(c=>c!==code && c.startsWith(family+'-')))continue;
         for(let delta=1;delta<=2;delta++){
           const prev=pages[index-delta];
-          if(!prev || prev.source_id!==p.source_id || prev.source_file!==p.source_file ||
-             prev.page!==p.page-delta)break;
+          if(!sameDocument(prev,p,delta))break;
           const heading=compact(prev.text);
           if(terms[codes[0]](prev.text,heading) &&
              terms.every(match=>match(p.text,body)||match(prev.text,heading))){
