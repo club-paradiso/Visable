@@ -67,6 +67,13 @@ for(const [q,expected] of [['재외동포 국내거소신고',[539]],['F4 기간
   assert.ok(expected.every(i=>result.response.sources.some(x=>x.page===i)),q);
   if(p.needs?.includes('income'))assert.match(result.response.conclusion.text,/소득금액증명원/);
 }
+const branch=await d.section(s.resolve('D-2 사증 발급 인정 신청처가 분교면 어디죠?'),()=>{});
+assert.equal(branch.response.status,'answer');
+assert.ok(branch.response.sources.some(x=>x.page===66));
+assert.ok(!branch.response.sources.some(x=>x.page===65));
+const seam=[stub(1,'자격심사 공적소득산정기준'),stub(2,'공적소득산정기준 예시 배당소득 이자소득')];
+assert.equal(m.pageSearch(seam,'자격심사 배당소득 이자소득')[0].contextPage,1);
+assert.deepEqual(m.pageSearch(seam,'자격심사 150만원 이자소득'),[]);
 const tests=[],report=[];
 assert.deepEqual(cases.map(x=>x[0]).sort(), notes.map(x=>x.id).sort());
 for(const [id,q,side,page,short,anchor] of cases){

@@ -57,4 +57,16 @@ for(const text of ['D-2-8 아르바이트 적발','D-2 F-4 배달업 단속','D2
 assert.equal(quick('D2 아르바이트 준비물').task,'part');
 assert.equal(quick('D-2 신청에 얼마나 걸려요?').error,'numbers');
 assert.equal(quick('E-7 extension papers').docs,true);
-console.log('Verified deadline, identifier and ordinary intake controls',deadlines.length+identifiers.length*2+9,'plus enforcement and negative controls',cases.length+8);
+for(const q of ['D2 사증발급인정 신청 장소','E7 사증 발급 인정 신청서 구비서류']){
+  assert.equal(quick(q).task,'cert',q);
+}
+assert.equal(quick('D2 사증 발급 신청처').task,'consul');
+assert.equal(quick('외국인등록을 마친 D-2 재입국 문의').task,'reentry');
+assert.equal(quick('외국인등록 및 재입국 기준 D2').error,'reasoning');
+assert.equal(quick('유학 자격 외국인등록 시 사진은 몇 매?').code,'D-2');
+assert.equal(quick('국민의 배우자 재연장 서류').code,'F-6-1');
+assert.equal(quick('F6-2 국민의 배우자 연장 서류').error,'reasoning');
+assert.equal(quick('국내 발급 증명서 유효기간').task,'validity');
+assert.equal(quick('D-2 자격 외 활동').task,'extra');
+assert.notEqual(quick('국내 발급 잔고증명서 유효기간').task,'validity');
+console.log('Verified intake, privacy, enforcement, document details and procedure routing');
