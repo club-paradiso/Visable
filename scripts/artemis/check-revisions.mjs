@@ -74,6 +74,10 @@ assert.ok(!branch.response.sources.some(x=>x.page===65));
 const seam=[stub(1,'자격심사 공적소득산정기준'),stub(2,'공적소득산정기준 예시 배당소득 이자소득')];
 assert.equal(m.pageSearch(seam,'자격심사 배당소득 이자소득')[0].contextPage,1);
 assert.deepEqual(m.pageSearch(seam,'자격심사 150만원 이자소득'),[]);
+assert.equal(m.pageSearch([stub(1,'새 자격으로 변경')],'자격변경')[0].page,1);
+assert.deepEqual(m.pageSearch([stub(1,'새 자격에 관한 사항과 주소 변경')],'자격변경'),[]);
+assert.ok(m.pageSearch(pages.s,'제주 국제학교 자격변경').slice(0,5).some(x=>x.page===85));
+assert.ok(m.pageSearch(pages.s,'거소신고자 제출 유예').slice(0,5).some(x=>x.page===539));
 const tests=[],report=[];
 assert.deepEqual(cases.map(x=>x[0]).sort(), notes.map(x=>x.id).sort());
 for(const [id,q,side,page,short,anchor] of cases){

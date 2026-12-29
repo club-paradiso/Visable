@@ -52,6 +52,10 @@
       return {error:'risk'};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
     if (/(?:오늘|내일|당일|이번 주).{0,25}(?:나오|발급될|나올|승인|완료)|확답|무조건/.test(value))return {error:'risk'};
+    // The reviewed checklists do not decide deferrals. Keep the manual
+    // viewer available, but do not answer a temporary exception from a list.
+    if (/유\s*예|한시\s*적\s*(?:특례|예외)|defer(?:ral|ment)|tạm hoãn/.test(value))
+      return {error:'unsupported'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
     // Document age, processing time and a filing deadline have different
     // starting events. Never answer the latter two with a document-age rule.

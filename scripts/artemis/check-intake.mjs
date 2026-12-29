@@ -69,4 +69,12 @@ assert.equal(quick('F6-2 국민의 배우자 연장 서류').error,'reasoning');
 assert.equal(quick('국내 발급 증명서 유효기간').task,'validity');
 assert.equal(quick('D-2 자격 외 활동').task,'extra');
 assert.notEqual(quick('국내 발급 잔고증명서 유효기간').task,'validity');
+for(const q of ['거소신고 제출 유예 F4','재외동포 연장 한시적 특례','D2 등록 서류 유 예 가능성']){
+  assert.equal(quick(q).error,'unsupported');
+  assert.ok(detect(q,true).query);
+}
+assert.equal(quick('F-4 거소신고 제출 유예 중 적발').error,'risk');
+assert.equal(quick('E-7 연장에 숙소 증빙이 필요한가요').focus,'체류지');
+assert.equal(quick('E7 연장 고용 관련 계약 서류').focus,'고용계약');
+assert.equal(quick('E7 갱신 숙소 비용').error,'numbers');
 console.log('Verified intake, privacy, enforcement, document details and procedure routing');

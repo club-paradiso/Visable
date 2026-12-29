@@ -94,9 +94,13 @@
       ['finance',/재정|잔고|학점|인증대학/]
     ].filter(([,re])=>re.test(value)) : [];
     if(topic.length>1)return {error:'multiple'};
-    const focus = ['소득금액','근로소득원천징수부','아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
+    const residenceProof=code==='E-7' && task==='extend' &&
+      /(?:숙소|사는곳|거주지|주소).{0,6}(?:입증|증빙|증명)/.test(words);
+    const contractProof=code==='E-7' && task==='extend' &&
+      /고용.{0,6}계약(?:관련)?(?:자료|서류|증빙|사본)/.test(words);
+    const focus = residenceProof?'체류지':contractProof?'고용계약':['소득금액','근로소득원천징수부','아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
     const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
-    return {code,task,rawSection,docs:docs&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+    return {code,task,rawSection,docs:(docs||residenceProof||contractProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){
@@ -199,6 +203,9 @@
     if(!tokens.length||tokens.length>8||tokens.join('').length<2)return [];
     const terms=words.map((word,i)=>{
       const code=word.match(/^([a-h])-?(\d{1,2})(?:-([0-9a-z]{1,3}))?$/);
+      // Printed headings can inflect 자격 as 자격으로. Require a
+      // contiguous phrase, never two isolated terms in different sections.
+      if(tokens[i]==='자격변경')return (_,normalized)=>/자격(?:으로|의)?변경/.test(normalized);
       if(!code)return (_,normalized)=>normalized.includes(tokens[i]);
       const gap='[ \\t]*[-\\u00ad‐‑‒–—−][ \\t]*';
       const suffix=code[3]?gap+code[3]:'';
