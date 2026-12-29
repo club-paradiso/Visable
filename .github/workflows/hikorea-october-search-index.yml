@@ -1,19 +1,15 @@
 name: Rebuild HiKorea October review search index
 on:
   push:
-    branches: [main]
-    paths:
-      - 'data/manual-corpus/*2026_10_19*'
-      - 'scripts/build_manual_search_index.py'
-      - 'backend/tests/test_hikorea_october_review_corpus.py'
-  workflow_dispatch:
+    branches: [audit/waymaker-index-857-60600041]
+    paths: ['scripts/build_manual_search_index.py']
 
 permissions:
   contents: write
   pull-requests: write
 
 concurrency:
-  group: hikorea-review-index
+  group: review-only-index-857
   cancel-in-progress: false
 
 jobs:
@@ -52,16 +48,10 @@ jobs:
           assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
           db.close()
           PY
-      - name: Open artifact update PR
-        uses: peter-evans/create-pull-request@v6
-        with:
-          branch: auto/hikorea-october-review-search-index
-          base: main
-          add-paths: backend/data/manual_search_index.sqlite3
-          title: 'data(manuals): ship searchable October 2026 review-only index'
-          commit-message: 'data(manuals): rebuild deployment search index with October review-only chunks'
-          body: |
-            Rebuilds the backend-shipped SQLite FTS index to include the 2026-10
-            visa/stay extracted text as **needs_review** search candidates.
-            Every October chunk has direct_evidence=0 and page=0 by test.
-            This does not approve new eligibility, submission requirements or fees.
+      - name: Record only the rebuilt file on this isolated review branch
+        run: |
+          set -eu
+          test "$GITHUB_REF_NAME" = "audit/waymaker-index-857-60600041"
+          git add -- backend/data/manual_search_index.sqlite3
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'build: record generated SQLite artifact for review only' -- backend/data/manual_search_index.sqlite3
+          git push origin HEAD:refs/heads/audit/waymaker-index-857-60600041

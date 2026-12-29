@@ -65,7 +65,7 @@ SECTION_SOURCES: Tuple[Tuple[str, str], ...] = (
     ("stay_manual_2026_09_18_pdf", "data/manual-corpus/stay_manual_2026_09_18_pdf.json"),
     ("visa_manual_2026_06_17_pdf", "backend/data/sources/manuals/260617_visa_manual_sections.json"),
     ("stay_manual_2026_06_17_txt", "backend/data/sources/manuals/260617_stay_manual_sections.json"),
-    ("dongpo_manual_2026_04_21", "backend/data/sources/manuals/260421_dongpo_manual_sections.json"),
+    ("dongpo_manual_2026_02", "backend/data/sources/manuals/260421_dongpo_manual_sections.json"),
 )
 
 # Markdown-derived chunks of the current editions (owner-supplied HWP→Markdown,
@@ -90,6 +90,8 @@ MARKDOWN_SOURCES: Tuple[str, ...] = (
 )
 
 SCHEMA = """
+-- Page-sized Korean documents fragment 4 KiB leaves. Pack them before shipping.
+PRAGMA page_size = 16384;
 PRAGMA journal_mode = OFF;
 PRAGMA synchronous = OFF;
 
@@ -138,6 +140,17 @@ def _load_sections(path: Path) -> List[Dict[str, Any]]:
     return [row for row in payload if isinstance(row, dict)]
 
 
+def _detected_codes(value: Any) -> List[str]:
+    # The 2026.2 booklet serializes the JSON array inside a string.
+    if value is None or value == "":
+        return []
+    if isinstance(value, str):
+        value = json.loads(value)
+    if not isinstance(value, list) or any(not isinstance(c, str) for c in value):
+        raise ValueError("Expected an array of detected codes")
+    return value
+
+
 def _normalize_section(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Normalize the two in-repo section schemas into one chunk shape.
 
@@ -161,12 +174,12 @@ def _normalize_section(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not body:
         return None
 
-    status_codes = row.get("status_codes_detected") or []
+    status_codes = _detected_codes(row.get("status_codes_detected"))
     if isinstance(row.get("paragraphs"), list):
         # Roll paragraph-level code detections up to the section.
         for para in row["paragraphs"]:
             if isinstance(para, dict):
-                status_codes = list(status_codes) + list(para.get("status_codes_detected") or [])
+                status_codes = list(status_codes) + _detected_codes(para.get("status_codes_detected"))
 
     try:
         page_int = int(page)
@@ -179,7 +192,7 @@ def _normalize_section(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "page": page_int,
         "domain": str(row.get("domain") or ""),
         "status_codes": " ".join(sorted({str(c) for c in status_codes if c})),
-        "subcodes": " ".join(str(c) for c in (row.get("subcodes_detected") or [])),
+        "subcodes": " ".join(str(c) for c in _detected_codes(row.get("subcodes_detected"))),
         "source_file": str(row.get("source_file") or ""),
     }
 
@@ -206,6 +219,13 @@ def _iter_chunks(versions: Dict[str, mr.ManualDocumentVersion]) -> Iterable[Dict
             family_key = version.family_key
             manual_version = version.version
 
+        if source_id == "dongpo_manual_2026_02":
+            # 260421 is the conversion date, not the edition. Keep physical pages.
+            meta = json.loads(path.with_name("260421_dongpo_manual_meta.json").read_text(encoding="utf-8"))
+            if meta["source_id"] != source_id or meta["version"] != "2026.2":
+                raise ValueError("Unexpected booklet edition")
+            manual_version = meta["version"]
+            approval_state = mr.STATE_NEEDS_REVIEW
         if source_id in OCTOBER_REVIEW_ONLY:
             approval_state = mr.STATE_NEEDS_REVIEW
         direct = 1 if (source_id not in OCTOBER_REVIEW_ONLY and approval_state in mr.DIRECT_EVIDENCE_STATES) else 0
@@ -214,6 +234,8 @@ def _iter_chunks(versions: Dict[str, mr.ManualDocumentVersion]) -> Iterable[Dict
               f"[{approval_state}{'' if direct else ' · not direct evidence'}]")
         skipped = 0
         for row in rows:
+            if source_id == "dongpo_manual_2026_02" and row.get("source_id") != source_id:
+                raise ValueError("Unexpected booklet source")
             section = _normalize_section(row)
             if section is None:
                 skipped += 1
@@ -223,7 +245,7 @@ def _iter_chunks(versions: Dict[str, mr.ManualDocumentVersion]) -> Iterable[Dict
                 "family_key": family_key,
                 "approval_state": approval_state,
                 "direct_evidence": direct,
-                "domain": section["domain"],
+                "domain": section["domain"] or ("stay" if source_id == "stay_manual_2026_06_17_txt" else ""),
                 "page": 0 if source_id in OCTOBER_REVIEW_ONLY else section["page"],
                 "heading": section["heading"],
                 "status_codes": section["status_codes"],
@@ -267,7 +289,7 @@ def _iter_markdown_chunks(versions: Dict[str, mr.ManualDocumentVersion]) -> Iter
                 "page": page if direct else 0,
                 "heading": str(row.get("heading") or ""),
                 "status_codes": " ".join(sorted({str(c) for c in codes if c})),
-                "subcodes": " ".join(str(c) for c in (row.get("subcodes_detected") or [])),
+                "subcodes": " ".join(str(c) for c in _detected_codes(row.get("subcodes_detected"))),
                 "source_file": str(row.get("source_file") or payload.get("source_file") or rel_path),
                 "manual_version": parent.version if parent else str(payload.get("manual_version") or ""),
                 "body": body,
@@ -327,6 +349,10 @@ def build(out_path: Path) -> Dict[str, Any]:
                              "assertion. Everything else is a 검토 전 candidate."),
                 ],
             )
+            conn.execute("INSERT INTO chunk_fts(chunk_fts) VALUES('optimize')")
+            conn.commit()
+            conn.execute("VACUUM")
+            conn.execute("INSERT INTO chunk_fts(chunk_fts) VALUES('integrity-check')")
             conn.commit()
 
             # Integrity gate: a corrupt or empty build must never replace a good index.
