@@ -167,6 +167,8 @@ python3 backend/tests/test_source_grounding_metadata_schema.py > /dev/null 2>&1 
 echo "[5c/14] Validating current PDF corpus and shipped search index..."
 node scripts/check_current_manual_corpus.mjs
 python3 scripts/tests/test_current_manual_index.py
+python3 scripts/tests/test_manual_review_index.py
+node scripts/artemis/check-revisions.mjs
 
 echo "[5d/14] Validating the manual reader (manual.html)..."
 # Offline, stdlib Node: data completeness, inert chapter HTML, text-preservation

@@ -159,10 +159,35 @@
       return raw=>re.test(raw);
     });
     const phrase=tokens.join('');
+    // Only the manual viewer may bridge a heading and its continuation.
+    // Keep the exact status code boundary, same document and all topic words.
+    const codes=words.flatMap((w,i)=>/^[a-h]-\d{1,2}(?:-[0-9a-z]{1,3})?$/.test(w)?[i]:[]);
+    const procedures=new Set(['체류자격','변경','변경허가','사증발급인정서','사증발급','연장','신청']);
+    const topics=tokens.filter((w,i)=>!codes.includes(i)&&!procedures.has(w));
+    const bridge=codes.length===1 && topics.length>=2 && topics.join('').length>=4;
     const results=[];
-    for(const p of pages){
+    for(const [index,p] of pages.entries()){
       const body=compact(p.text);
-      if(!terms.every(match=>match(p.text,body)))continue;
+      let contextPage=null;
+      if(!terms.every(match=>match(p.text,body))){
+        if(!bridge || !p.source_id || !topics.every(t=>body.includes(t)))continue;
+        // Do not borrow a sibling code or cross an edition boundary.
+        const code=words[codes[0]].toUpperCase(),family=code.split('-').slice(0,2).join('-');
+        if(p.status_codes_detected?.some(c=>c!==code && c.startsWith(family+'-')))continue;
+        for(let delta=1;delta<=2;delta++){
+          const prev=pages[index-delta];
+          if(!prev || prev.source_id!==p.source_id || prev.source_file!==p.source_file ||
+             prev.page!==p.page-delta)break;
+          const heading=compact(prev.text);
+          if(terms[codes[0]](prev.text,heading) &&
+             terms.every(match=>match(p.text,body)||match(prev.text,heading))){
+            contextPage=prev.page;
+            break;
+          }
+          if(code!==family && prev.status_codes_detected?.some(c=>c===family||c.startsWith(family+'-')))break;
+        }
+        if(!contextPage)continue;
+      }
       const head=compact(p.heading||'');
       const lines=p.text.split('\n').map(l=>l.replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'').trim()).filter(Boolean);
       let best=-1,row=0;
@@ -182,9 +207,9 @@
       const isFeeTable=tokens.includes('수수료') && head.endsWith('심사수수료') && body.includes('업무명수수료');
       const score=(isFeeTable?12:0)+(complete?6:0)+(tokens.some(t=>head.endsWith(t))?5:0)+(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0)
         +tokens.filter(t=>head.includes(t)).length*4+(head.length<15&&head.includes(phrase)?4:0);
-      results.push({page:p.page,snippet,score});
+      results.push({page:p.page,snippet,score,...(contextPage?{contextPage}:{})});
     }
-    return results.sort((a,b)=>b.score-a.score||a.page-b.page);
+    return results.sort((a,b)=>Number(!!a.contextPage)-Number(!!b.contextPage)||b.score-a.score||a.page-b.page);
   }
   function snippet(lines,p) {
     if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));

@@ -110,7 +110,7 @@
   function fees(p,pages,chapter){
     checkRows('s',pages);
     if(chapter.src!=='s'||chapter.key!==p.code)throw Error('fee scope');
-    const matches=m.pageSearch(pages,p.code+' 연장 수수료');
+    const matches=m.pageSearch(pages,p.code+' 연장 수수료').filter(hit=>!hit.contextPage);
     const section=m.choose(chapter,p);
     const local=section?rank(p,section.block,pages).filter(s=>/수수료|면제|감면/.test(pages[s.page-1].text)):[];
     return [...matches.map(r=>source(pages[r.page-1],p,'common',[r.snippet])),...local];

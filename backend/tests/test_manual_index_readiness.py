@@ -32,7 +32,7 @@ def _make_index(path: str, rows) -> None:
     con = sqlite3.connect(path)
     con.execute(
         "CREATE TABLE chunk (chunk_id INTEGER PRIMARY KEY, source_id TEXT, "
-        "approval_state TEXT, direct_evidence INTEGER)"
+        "approval_state TEXT, direct_evidence INTEGER, page INTEGER DEFAULT 1)"
     )
     con.executemany(
         "INSERT INTO chunk (source_id, approval_state, direct_evidence) VALUES (?, ?, ?)",

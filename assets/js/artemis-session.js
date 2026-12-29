@@ -25,6 +25,9 @@
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};
     if (searchOnly) return {query:normalized.toLowerCase()};
+    // A compliance event requires individual review. Do not reuse an
+    // ordinary work-permit or extension checklist for an enforcement question.
+    if (/적발|단속|걸렸|걸리면|무허가|위반|출국\s*(?:명령|조치)|사범\s*조사|caught|unauthori[sz]ed|violation|bị bắt|vi phạm/.test(value))return {error:'risk'};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
     // Document age, processing time and a filing deadline have different

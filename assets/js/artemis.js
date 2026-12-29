@@ -98,7 +98,7 @@
       if(id!==generation)return;
       if(!results.some(g=>g.rows.length))return hold(n,'empty');
       show(n,'found',tr('PDF 원문 검색','PDF matches','Kết quả PDF'),
-        tr('모든 검색어가 있는 쪽입니다. 표·그림과 예외는 PDF에서 확인하세요.','Pages containing all terms. Check tables and exceptions in the PDF.','Trang chứa đủ từ khóa. Xem bảng và ngoại lệ trong PDF.'));
+        tr('앞쪽에 자격 코드가 있는 경우 함께 표시해요. 적용 범위와 예외는 PDF에서 확인하세요.','A preceding page is shown when it supplies the code. Check scope and exceptions in the PDF.','Trang trước được ghi nếu có mã tư cách. Hãy kiểm tra phạm vi và ngoại lệ trong PDF.'));
       for(const {side,rows} of results){
         const ed=catalog.editions[side], box=node('section',null,'source');
         box.append(node('strong',ed.title+' · '+rows.length+tr('쪽',' pages',' trang')),node('small',ed.date));
@@ -106,7 +106,11 @@
         function group(){
           for(const r of rows.slice(offset,offset+4)){
             const row=node('div',null,'match');
-            row.append(pdfLink(ed,r.page),node('p',r.snippet));
+            row.append(pdfLink(ed,r.page));
+            if(r.contextPage){
+              row.append(node('small',tr('앞쪽 코드 확인 · 원문 검색용','Code on preceding page · search only','Mã ở trang trước · chỉ tra cứu')),pdfLink(ed,r.contextPage));
+            }
+            row.append(node('p',r.snippet));
             box.append(row);
           }
           offset+=4;

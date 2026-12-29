@@ -181,6 +181,9 @@ test('optional facts are asked once across confirmation, results and unchanged r
   await expect(optional.locator('[data-accuracy-key="priorViolations"]')).toHaveCount(0);
   await page.locator('#accuracy-reset').click();
   await expect(choices).toContainText('3개');
+  await expect(optional).toHaveAttribute('open', '');
+  await expect(optional.locator('.accuracy-question')).toHaveCount(3);
+  await expect(page.locator('#accuracy-reset')).toBeHidden();
 });
 
 test('an unsupported legacy forecast yields to the statutory baseline and specific evidence gaps', async ({ page }) => {
