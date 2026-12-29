@@ -86,6 +86,13 @@ assert.ok(grouped.slice(0,4).some(x=>x.page===7 && x.snippet.includes('거주지
 assert.ok(m.pageSearch(pages.v,'대리인 재직증명서 위임장 경력증명서').slice(0,5).some(x=>x.page===177));
 assert.ok(m.pageSearch(pages.v,'학위증 재직증명서 신분증 위임장').slice(0,5).some(x=>x.page===177));
 for(const [q,anchor,num] of [
+  ['D-2 연장 체류지 자료 중 전기요금 납부 영수증도 되나요','공공요금',44],
+  ['D2 재입국허가 면제에서 빠지는 예외가 있나요','입국규제',44],
+  ['D2 알바 신청에 업체 등록을 입증하는 서류','사업자등록증',39],
+  ['D-2 사증발급인정서 서류 잔고 유지 기간','체류허가기간',64],
+  ['어학당 과정 등록 후 한국어연수 사증 발급 신청처','거주국',72],
+  ['마감 전에 E-7 연장 제출 서류 중 세금 납부 증명','납세증명서',227],
+  ['F-6-1 사증 발급 때 신청인 여권 사본만 내나요','여권 원본',331],
   ['어학당 연장 거주지 입증 자료','체류지 증빙',92],
   ['한국어 연수 연장 연수일정은 어디에 기재해야 하나요','연수계획서',91],
   ['D-2 휴학 중 연장 제한이 있나요','휴학',43],
@@ -98,6 +105,8 @@ for(const [q,anchor,num] of [
   assert.ok(a.sources.some(x=>x.page===num && a.conclusion.evidenceIds.includes(x.id)),q);
   assert.ok(a.conclusion.text.includes(anchor),q);
 }
+// The generic documents block must not enter a different procedure tree.
+assert.equal(await d.section(s.resolve('D-2 사증발급인정서 신청 서류 대리인 위임장'),()=>{}),null);
 const reg=s.resolve('D2 외국인등록 재학증명서 대신 등록금 납입 증빙이 되나요');
 const chapter=read('data/manual-reader/chapters/s/D-2.json');
 const result=r.search(reg,chapter,pages.s),bank=read(c.answers);

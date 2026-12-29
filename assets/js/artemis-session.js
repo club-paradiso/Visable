@@ -60,15 +60,23 @@
     if (/유\s*예|한시\s*적\s*(?:특례|예외)|defer(?:ral|ment)|tạm hoãn/.test(value))
       return {error:'unsupported'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
+    // A deadline can be background to a document request. Keep all
+    // timing words when the user actually asks for a date or deadline.
+    const timing=/언제|까지|마감일|날짜|기간은|몇\s*일/.test(value) ? value :
+      value.replace(/^마감\s*전에\s+(?=.{0,36}(?:제출|구비|준비)\s*서류)/,'');
     // Document age, processing time and a filing deadline have different
     // starting events. Never answer the latter two with a document-age rule.
-    if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(value))return {error:'numbers'};
+    if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(timing))return {error:'numbers'};
     // Filing and turnaround questions must not fall through to a document checklist.
     if (/언제\s*까지.{0,12}(?:내|신청|제출|접수|신고|연장)|(?:신청일|제출일|접수일).{0,5}언제|(?:신청|제출|접수|연장).{0,8}언제\s*까지\s*(?:예요|인가요|해야|가능|[?!.]|$)|\b(?:due date|how many (?:business |working )?days|turnaround time|when (?:do i (?:need|have) to|must i|should i|can i) (?:apply|file|submit|renew))\b|mất (?:mấy|bao nhiêu) ngày|hạn nộp|bao giờ (?:nộp|có kết quả)/.test(value))return {error:'numbers'};
     // A decision date or outcome cannot be inferred from a list of documents.
     if (/(?:심사|처리|결과|승인).{0,12}(?:끝나|끝날|완료|예정일|날짜|언제|나오나요)|언제.{0,12}(?:심사|처리|결과|승인|끝나|완료)|\b(?:decision date|when (?:will|can) (?:i (?:get|receive|expect)|my .{0,25}be (?:approved|ready)))\b|khi nào (?:có|nhận) kết quả/.test(value))return {error:'numbers'};
     const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
     if (!age && /며칠|기한/.test(value))return {error:'numbers'};
+    // The reviewed bank rule is relative to the permitted stay. It
+    // cannot validate a fixed number of days, months or years.
+    if(/잔고|예치/.test(value) && /유지|예치/.test(value) &&
+       /(?:몇|한|두|세|[0-9]+)\s*(?:개\s*월|달|년|주|일)|며칠/.test(value))return {error:'numbers'};
     // A format name does not establish physical or digital dimensions.
     if(/사진/.test(value) && /몇\s*(?:센티|밀리)|사이즈|크기|픽셀|가로|세로|센티미터|밀리미터|(?:cm|mm|px)\b|\d\s*[x×*]\s*\d/.test(value))
       return {error:'numbers'};
@@ -84,12 +92,19 @@
     if((proof.test(value)||/근로소득원천징수부/.test(manual.compact(value))) &&
        /최저|최소|한도|하한|상한|기준액|몇(?:년|개월|원)|이상|이하|미만|유효|발급처|발급(?:방법|받)|어디|감면|몇퍼센트|금리|기준연도|귀속|유지기간|발급일|언제|몇부|몇장|%/.test(request.replace(/\s/g,'')))
       return {error:'numbers'};
+    // A utility bill can identify a residence document. Re-entry
+    // permission waivers are separate from fee waivers. Require a matching
+    // reviewed procedure below and leave other monetary terms intact.
+    const receipt=/(?:공공|전기|수도|가스)\s*요금(?=\s*(?:납부\s*)?(?:영수증|고지서))/;
+    const waiver=/재입국\s*허가(?:가|의)?\s*면제/;
     const numericInput=(points?value.replace(points[0],''):value)
-      .replace(proof,'소득증빙');
+      .replace(proof,'소득증빙').replace(receipt,'공과금').replace(waiver,'재입국허가');
     if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     const intent=manual.interpret(request,ids,catalog.codes);
+    if(receipt.test(value) && !(intent.code==='D-2' && intent.topic==='housing' && /영수증/.test(value)))return {error:'numbers'};
+    if(waiver.test(value) && !(intent.code==='D-2' && intent.task==='reentry'))return {error:'numbers'};
     if(points&&!intent.error&&['D-10','D-10-1'].includes(intent.code)&&['extend','change','consul'].includes(intent.task)){
       intent.code='D-10-1';
       intent.points=points[1]==='면제'?'exempt':'scored';

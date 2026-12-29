@@ -94,4 +94,15 @@ assert.equal(quick('어학당 연장 주소 변경 신고').error,'unsupported')
 assert.equal(quick('E7 연장 소득금액증명원 발급처 말고 제출 서류').docs,true);
 assert.equal(quick('E7 연장 소득금액증명원 발급처 말고 제출 서류 비용').error,'numbers');
 assert.equal(quick('E7 연장 소득금액증명원 발급처는 어디인가요').error,'numbers');
+for(const q of ['D-2 연장 체류지 전기요금이 얼마죠','D2 연장 공공요금 고지서 납부액',
+  'D2 재입국허가 면제 수수료','D2 재입국허가 수수료 면제','E-7 재입국허가 면제',
+  '마감 전에 E7 연장 제출 서류를 언제까지 내죠','E7 연장 서류 접수 마감일']){
+  assert.equal(quick(q).error,'numbers',q);
+}
+assert.equal(quick('D2 시간제취업 업체 등록 서류와 외국인등록을 같이 신청').error,'reasoning');
+for(const q of ['D2 인정서 잔고를 몇 달 유지해야 하죠','D2 비자 신청 잔고증명서 3개월 유지 맞죠']){
+  assert.equal(quick(q).error,'numbers',q);
+}
+assert.equal(quick('D-2 사증발급인정서 잔고 유지 조건').topic,'bank');
+assert.equal(quick('어학당 과정 등록 후 한국어연수 사증 발급 신청처').task,'consul');
 console.log('Verified intake, privacy, enforcement, document details and procedure routing');

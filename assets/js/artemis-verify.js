@@ -66,6 +66,10 @@
     const item=m.answer(p,bank,pages);
     if(p.location&&item&&!m.locationSupported(p.code,p.task))return null;
     if(!item){
+      // D-2 common application documents use a different reader block
+      // from the consulate and confirmation procedure trees. Never apply
+      // those trees to a detail the reviewed document list cannot support.
+      if(p.code==='D-2' && ['consul','cert'].includes(p.task) && (p.docs||p.focus))return null;
       if(chapter&&!p.rawSection&&window.ArtemisCounsel){
         const coach=window.ArtemisCounsel;
         const data=coach.plan(p,chapter,result,pages);
