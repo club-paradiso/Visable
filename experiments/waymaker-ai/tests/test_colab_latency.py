@@ -82,7 +82,7 @@ def test_cleanup_after_interrupt():
         cli.run(client, "", **deps)
     client.unassign.assert_called_once_with("new")
 
-def test_reject_invalid_timing_or_repeated_case():
+def test_reject_invalid_timing_or_repeated_case(tmp_path, monkeypatch, capsys):
     def row(n, agent, count):
         return dict(number=n, agent=agent, calls=count, supported=count, strict_json=count,
                     resident=True, status="answer", inference_ms=1, total_ms=2)
@@ -100,6 +100,19 @@ def test_reject_invalid_timing_or_repeated_case():
                                          text=cli.MARKER + json.dumps(value))])
 
     assert parse(report) == report
+    path = tmp_path / "waymaker-t4.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.setattr(cli.sys, "argv", ["colab_latency", "--check-report", str(path)])
+    monkeypatch.setattr(cli, "execute", Mock(side_effect=AssertionError("no allocation")))
+    cli.main()
+    printed = capsys.readouterr().out
+    assert "artemis n=12" in printed and "athena n=6" in printed
+    assert json.loads(path.read_text()) == report
+    for bad in ('{"device":"Tesla T4",' + json.dumps(report)[1:],
+                json.dumps(dict(report, invalid=float("nan"))), "[]", "{}"):
+        path.write_text(bad, encoding="utf-8")
+        with pytest.raises(cli.Refused):
+            cli.check_download(path)
     for change in (dict(total_ms=float("nan")), dict(inference_ms=float("inf")),
                    dict(resident="false"), dict(calls=True), dict(number=1), dict(agent="athena")):
         with pytest.raises(cli.Refused):

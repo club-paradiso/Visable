@@ -155,12 +155,50 @@ def execute(confirmed, output):
     print("측정 완료 및 런타임 해제", output)
 
 
+def check_download(path):
+    """Check a browser export locally, without starting or connecting to Colab."""
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("duplicate field")
+        return dict(pairs)
+
+    def finite(text):
+        value = float(text)
+        if not math.isfinite(value):
+            raise ValueError("non-finite number")
+        return value
+
+    try:
+        if not path.is_file() or path.stat().st_size > 2_000_000:
+            raise ValueError("invalid report")
+        return validate_report(json.loads(path.read_text(encoding="utf-8"),
+                                          object_pairs_hook=unique, parse_float=finite,
+                                          parse_constant=finite))
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, OverflowError, RecursionError) as exc:
+        raise Refused("저장된 T4 결과를 검증할 수 없습니다.") from exc
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--free-t4-confirmed", action="store_true")
-    parser.add_argument("--output", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--check-report", type=Path, help="기존 JSON 파일을 오프라인으로 검사합니다.")
     args = parser.parse_args()
     try:
+        if args.check_report is not None:
+            if args.free_t4_confirmed:
+                parser.error("--check-report cannot allocate a runtime")
+            report = check_download(args.check_report)
+            from statistics import median
+            for role in ("artemis", "athena"):
+                times = sorted(row["total_ms"] for row in report["tuning"]["turns"]
+                               if row["agent"] == role)
+                print(f"{role} n={len(times)} p50={median(times):.2f} ms "
+                      f"p95={times[math.ceil(0.95 * len(times)) - 1]:.2f} ms "
+                      f"GPU={report['setup'][role]['gpu_allocated_mib']:.1f} MiB")
+            print("합성 문항 검사 통과. 실행 출처와 실제 상담 정확도는 별도 검증 대상입니다.")
+            return
         execute(args.free_t4_confirmed, args.output)
     except Refused as exc:
         sys.exit(str(exc))
