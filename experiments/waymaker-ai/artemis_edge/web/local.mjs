@@ -6,7 +6,7 @@ const rules = [
 ]
 export function inspect(input) {
   const text = input.normalize('NFKC').trim()
-  if (/[@]|https?:|여권\s*번호|passport\s*(number|no)|số hộ chiếu|\p{Nd}(?:[\s.()+-]*\p{Nd}){6}|[a-z]\d{3}[a-z]\d{4}/iu.test(text)) {
+  if (/[@]|https?:|여권\s*번호|passport\s*(number|no)|số hộ chiếu|\p{Nd}(?:[\s.()+\p{Pd}\p{Cf}−]*\p{Nd}){6}|[a-z]\d{3}[a-z]\d{4}/iu.test(text)) {
     return {intent:'private', codes:[], language:'?'}
   }
   const language = /[가-힣]/.test(text) ? 'ko' :
@@ -105,12 +105,12 @@ export function evaluateReport(report) {
   const rules = report.pass===report.total && report.code_errors===0 ? 'pass' : 'fail'
   const readings = report.manualReadings
   let readingVerdict = 'incomplete'
-  if (readings && Object.values(readings).every(v=>v!==null)) {
+  if (readings && Object.keys(READING_LIMITS).every(k=>Number.isFinite(readings[k]))) {
     readingVerdict = readings.correctOutOf12===12 && readings.thermalPeak<=1 ? 'pass' : 'fail'
   }
   const env = report.environment
   const environment = report.device_reported!=='unknown' && env &&
-    env.iosVersion!==null && env.freeStorageMiB!==null && env.batteryHealthPercent!==null
+    typeof env.iosVersion==='string' && Number.isFinite(env.freeStorageMiB) && Number.isFinite(env.batteryHealthPercent)
     ? 'pass' : 'incomplete'
   const parts = [rules,readingVerdict,environment]
   return {rules,readings:readingVerdict,environment,
@@ -134,6 +134,7 @@ export function validateReport(report) {
   for (const name of ['pass','code_errors']) {
     if (!Number.isInteger(report[name]) || report[name]<0 || report[name]>1200) bad(name)
   }
+  if (report.pass + report.code_errors > report.total) bad('inconsistent_counts')
   const ms = report.batch_ms
   if (!ms || typeof ms!=='object' || Object.keys(ms).some(k=>!['p50','p95'].includes(k)) ||
       ![ms.p50,ms.p95].every(v=>typeof v==='number' && Number.isFinite(v) && v>=0) || ms.p50>ms.p95) bad('batch_ms')

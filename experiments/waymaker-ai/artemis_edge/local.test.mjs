@@ -85,8 +85,18 @@ test('export validator and criteria never call missing readings a pass',()=>{
   assert.equal(validateReport({...full,prompt:'secret'}).ok,false)
   assert.equal(validateReport({...full,pass:1201}).ok,false)
   assert.equal(validateReport({...full,verdict:{...full.verdict,overall:'pass',rules:'fail'}}).ok,false)
-  const drifted={...full,code_errors:1}
+  const drifted={...full,pass:1199,code_errors:1}
   drifted.verdict=evaluateReport(drifted)
   assert.equal(drifted.verdict.overall,'fail')
   assert.equal(validateReport(drifted).ok,true)
+})
+
+test('Unicode separators and incomplete device exports',()=>{
+  for(const digits of ['010\u200b1234\u200b5678','010‑1234‑5678','٠١٠−١٢٣٤−٥٦٧٨'])
+    assert.equal(inspect('D-2 '+digits).intent,'private')
+  const base=benchmark(profile,'iphone12')
+  assert.equal(validateReport({...base,code_errors:1}).ok,false)
+  const sparse={...base,manualReadings:{correctOutOf12:12,thermalPeak:1},environment:{}}
+  assert.equal(evaluateReport(sparse).overall,'incomplete')
+  assert.equal(validateReport(sparse).ok,false)
 })

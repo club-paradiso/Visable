@@ -129,7 +129,10 @@ def uncertain_identifier(text):
 
 def private_number(text):
     # Narrow, conservative heuristic, not a complete PII detector. No text is persisted.
-    return bool(re.search(r"\d(?:[\s()+.-]*\d){6,}|@|[A-Za-z]\d{3}[A-Za-z]\d{4}", text))
+    # Preserve the transcript. Ignore invisible separators only for this check.
+    probe = "".join("-" if unicodedata.category(c) == "Pd" or c == "−" else c
+                    for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
+    return bool(re.search(r"\d(?:[\s()+.-]*\d){6,}|@|[A-Za-z]\d{3}[A-Za-z]\d{4}", probe))
 
 def load_evidence(path):
     obj = json.loads(Path(path).read_text(encoding="utf-8"))

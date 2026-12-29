@@ -386,3 +386,11 @@ class KeypadTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 worker.join()
+
+
+class NumberPrivacyTests(unittest.TestCase):
+    def test_unicode_phone_separators(self):
+        from voice import private_number
+        for number in ('010\u200b1234\u200b5678', '010‑1234‑5678', '٠١٠−١٢٣٤−٥٦٧٨'):
+            self.assertTrue(private_number('D-2 ' + number))
+        self.assertFalse(private_number('F-6-1 연장 수수료 30,000원'))

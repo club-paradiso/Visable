@@ -8,6 +8,7 @@ from contextlib import suppress
 import hashlib
 from importlib.metadata import version
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -53,7 +54,17 @@ def checked_metrics(outputs):
     lines = [s for s in stream.splitlines() if s.startswith(MARKER)]
     if len(lines) != 1:
         raise Refused("측정 결과가 없거나 중복됐습니다.")
-    report = json.loads(lines[0][len(MARKER):])
+    try:
+        return validate_report(json.loads(lines[0][len(MARKER):]))
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
+        raise Refused("측정 결과의 구조 또는 값이 올바르지 않습니다.") from exc
+
+
+def positive(value):
+    return type(value) in (int, float) and math.isfinite(value) and value > 0
+
+
+def validate_report(report):
     if (report.get("version") != "waymaker.latency.v2" or report.get("revision") != REVISION
             or report.get("device") != "Tesla T4"
             or report.get("quality") != dict(unique_answers=18, same_as_full=18, same_as_serial=3,
@@ -62,15 +73,27 @@ def checked_metrics(outputs):
         raise Refused("기기, 소스 또는 답변 검증 결과가 일치하지 않습니다.")
     for agent in ("artemis", "athena"):
         item = report["setup"][agent]
-        if item["gpu_allocated_mib"] < 1024 or item["gpu_layers"] <= 0:
+        if (not positive(item["gpu_allocated_mib"]) or item["gpu_allocated_mib"] < 1024
+                or type(item["gpu_layers"]) is not int or item["gpu_layers"] <= 0):
             raise Refused("두 모델의 GPU 적재를 확인하지 못했습니다.")
     for rows, count in ((report["turns"], 18), (report["full"], 18), (report["serial"], 3),
                         (report["controls"], 12), (report["tuning"]["turns"], 18)):
-        if len(rows) != count or any(
-                r["status"] != "answer" or not r["resident"] or r["inference_ms"] <= 0
+        if not isinstance(rows, list) or len(rows) != count or any(
+                r["status"] != "answer" or r["resident"] is not True
+                or not positive(r["inference_ms"]) or not positive(r["total_ms"])
+                or any(type(r[k]) is not int for k in ("calls", "strict_json", "supported"))
                 or r["total_ms"] < r["inference_ms"]
                 or not r["calls"] == r["strict_json"] == r["supported"] > 0 for r in rows):
             raise Refused("응답 시간 또는 근거 검사 실패")
+    order = [(n, role, calls) for n in (2, 1, 6, 3, 4, 5)
+             for role, calls in (("artemis", 1), ("athena", 2), ("artemis", 1))]
+    for rows, expected in ((report["turns"], order), (report["full"], order),
+                           (report["serial"], order[:3]), (report["tuning"]["turns"], order),
+                           (report["controls"], [item for i, item in enumerate(order) if i % 3])):
+        if any(type(row["number"]) is not int or
+               (row["number"], row["agent"], row["calls"]) != case
+               for row, case in zip(rows, expected, strict=True)):
+            raise Refused("질문 순서, 역할 또는 호출 수가 맞지 않습니다.")
     return report
 
 

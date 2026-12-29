@@ -81,3 +81,28 @@ def test_cleanup_after_interrupt():
     with pytest.raises(KeyboardInterrupt):
         cli.run(client, "", **deps)
     client.unassign.assert_called_once_with("new")
+
+def test_reject_invalid_timing_or_repeated_case():
+    def row(n, agent, count):
+        return dict(number=n, agent=agent, calls=count, supported=count, strict_json=count,
+                    resident=True, status="answer", inference_ms=1, total_ms=2)
+    rows = [row(n, a, c) for n in (2, 1, 6, 3, 4, 5)
+            for a, c in (("artemis", 1), ("athena", 2), ("artemis", 1))]
+    report = dict(version="waymaker.latency.v2", revision=cli.REVISION, device="Tesla T4",
+                  quality=dict(unique_answers=18, same_as_full=18, same_as_serial=3,
+                               calls=24, strict_json=24, supported=24),
+                  setup={a: dict(gpu_layers=10, gpu_allocated_mib=1024) for a in ("artemis", "athena")},
+                  turns=rows, full=rows, serial=rows[:3], controls=[r for i, r in enumerate(rows) if i % 3],
+                  tuning=dict(identical=18, turns=rows))
+
+    def parse(value):
+        return cli.checked_metrics([dict(output_type="stream", name="stdout",
+                                         text=cli.MARKER + json.dumps(value))])
+
+    assert parse(report) == report
+    for change in (dict(total_ms=float("nan")), dict(inference_ms=float("inf")),
+                   dict(resident="false"), dict(calls=True), dict(number=1), dict(agent="athena")):
+        with pytest.raises(cli.Refused):
+            parse(dict(report, turns=[dict(rows[0], **change), *rows[1:]]))
+    with pytest.raises(cli.Refused):
+        parse(dict(report, setup={}))
