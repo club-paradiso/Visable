@@ -32,8 +32,11 @@
     const value = raw.toLowerCase()
       .replace(/(?:은행\s*)?잔액\s*증명|bank (?:balance )?(?:certificate|statement)|xác nhận số dư/g,'잔고증명')
       .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
+    // Exclude only a terminal question about a document's name. Any
+    // following name, separate identity field or identifier stays private.
+    const privacyText=value.replace(/(서류|증빙|증명서|서식)\s*이름\s*은\s*[?？]\s*$/,'$1');
     // 무시 in 근무시간 is part of a noun. Keep blocking separate instructions.
-    if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(value)) return {error:'private'};
+    if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름\s*은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(privacyText)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};
     if (searchOnly) return {query:normalized.toLowerCase()};
@@ -66,19 +69,27 @@
     if (/(?:심사|처리|결과|승인).{0,12}(?:끝나|끝날|완료|예정일|날짜|언제|나오나요)|언제.{0,12}(?:심사|처리|결과|승인|끝나|완료)|\b(?:decision date|when (?:will|can) (?:i (?:get|receive|expect)|my .{0,25}be (?:approved|ready)))\b|khi nào (?:có|nhận) kết quả/.test(value))return {error:'numbers'};
     const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
     if (!age && /며칠|기한/.test(value))return {error:'numbers'};
+    // A format name does not establish physical or digital dimensions.
+    if(/사진/.test(value) && /몇\s*(?:센티|밀리)|사이즈|크기|픽셀|가로|세로|센티미터|밀리미터|(?:cm|mm|px)\b|\d\s*[x×*]\s*\d/.test(value))
+      return {error:'numbers'};
     const points=/d\s*-?\s*10(?:\s*-\s*1)?(?![\d-])/.test(value)&&value.match(/점수제\s*(면제|적용)/);
     // Strip only the document name for the number guard. interpret()
     // requires an E-7 renewal and a reviewed claim for the proof itself.
     const proof=/소득\s*금\s*액\s*(?:을\s*)?(?:증명|입증)/;
+    // Ignore a negated issuer only for a subsequent document request.
+    // Keep the original input for privacy, risk and amount checks.
+    const request=proof.test(value)
+      ? value.replace(/(?:발급처|(?:발급\s*)?기관이?\s*어디인지)\s*(?:말고|대신)(?=\s*(?:제출|구비|필요)\s*서류)/,'')
+      : value;
     if((proof.test(value)||/근로소득원천징수부/.test(manual.compact(value))) &&
-       /최저|최소|한도|하한|상한|기준액|몇(?:년|개월|원)|이상|이하|미만|유효|발급처|발급(?:방법|받)|어디|감면|몇퍼센트|금리|기준연도|귀속|유지기간|발급일|언제|몇부|몇장|%/.test(value.replace(/\s/g,'')))
+       /최저|최소|한도|하한|상한|기준액|몇(?:년|개월|원)|이상|이하|미만|유효|발급처|발급(?:방법|받)|어디|감면|몇퍼센트|금리|기준연도|귀속|유지기간|발급일|언제|몇부|몇장|%/.test(request.replace(/\s/g,'')))
       return {error:'numbers'};
     const numericInput=(points?value.replace(points[0],''):value)
       .replace(proof,'소득증빙');
     if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
-    const intent=manual.interpret(value,ids,catalog.codes);
+    const intent=manual.interpret(request,ids,catalog.codes);
     if(points&&!intent.error&&['D-10','D-10-1'].includes(intent.code)&&['extend','change','consul'].includes(intent.task)){
       intent.code='D-10-1';
       intent.points=points[1]==='면제'?'exempt':'scored';

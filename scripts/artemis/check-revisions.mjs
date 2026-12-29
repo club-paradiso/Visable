@@ -78,6 +78,35 @@ assert.equal(m.pageSearch([stub(1,'새 자격으로 변경')],'자격변경')[0]
 assert.deepEqual(m.pageSearch([stub(1,'새 자격에 관한 사항과 주소 변경')],'자격변경'),[]);
 assert.ok(m.pageSearch(pages.s,'제주 국제학교 자격변경').slice(0,5).some(x=>x.page===85));
 assert.ok(m.pageSearch(pages.s,'거소신고자 제출 유예').slice(0,5).some(x=>x.page===539));
+// A PDF column label can separate two parts of a repeated list.
+const wrapped={...stub(7,'거주지 입증서류 임대차계약서 숙소제공 확인서\n체류기간\n공공요금 영수증 기숙사비'),status_codes_detected:['D-2']};
+const flat=Array.from({length:6},(_,i)=>stub(i+1,wrapped.text.replace('\n체류기간\n',' ')));
+const grouped=m.pageSearch([...flat,wrapped],'거주지 기숙사비 공공요금 영수증');
+assert.ok(grouped.slice(0,4).some(x=>x.page===7 && x.snippet.includes('거주지')));
+assert.ok(m.pageSearch(pages.v,'대리인 재직증명서 위임장 경력증명서').slice(0,5).some(x=>x.page===177));
+assert.ok(m.pageSearch(pages.v,'학위증 재직증명서 신분증 위임장').slice(0,5).some(x=>x.page===177));
+for(const [q,anchor,num] of [
+  ['어학당 연장 거주지 입증 자료','체류지 증빙',92],
+  ['한국어 연수 연장 연수일정은 어디에 기재해야 하나요','연수계획서',91],
+  ['D-2 휴학 중 연장 제한이 있나요','휴학',43],
+  ['E7 연장 소득금액증명원 발급처 말고 제출 서류','세무서',227],
+  ['D-2 시간제 근로 고용계약 자료','표준근로계약서',39],
+  ['D2 사증 신청 사진 규격은?','반명함',61],
+  ['D-2 사증 신청 부모 계좌 사용 시 추가 서류 이름은?','가족관계',61]]){
+  const r=await d.section(s.resolve(q),()=>{}),a=r.response;
+  assert.equal(a.status,'answer',q);
+  assert.ok(a.sources.some(x=>x.page===num && a.conclusion.evidenceIds.includes(x.id)),q);
+  assert.ok(a.conclusion.text.includes(anchor),q);
+}
+const reg=s.resolve('D2 외국인등록 재학증명서 대신 등록금 납입 증빙이 되나요');
+const chapter=read('data/manual-reader/chapters/s/D-2.json');
+const result=r.search(reg,chapter,pages.s),bank=read(c.answers);
+const verify=lines=>ArtemisVerify.manual(reg,{...result,lines},bank,pages.s,chapter);
+const proof=verify(result.lines);
+assert.match(proof.conclusion.text,/인증대학 이상.*등록금납입증명서.*일반대학 이하.*개별접수.*협조요청서.*단체접수/s);
+assert.ok(proof.sources.some(x=>x.page===45 && proof.conclusion.evidenceIds.includes(x.id)));
+assert.throws(()=>verify(result.lines.filter(l=>!l.includes('개별접수'))),/enrollment/);
+assert.throws(()=>verify(result.lines.map(l=>l.replace('협조요청서','다른 문서'))),/enrollment/);
 const tests=[],report=[];
 assert.deepEqual(cases.map(x=>x[0]).sort(), notes.map(x=>x.id).sort());
 for(const [id,q,side,page,short,anchor] of cases){

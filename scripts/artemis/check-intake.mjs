@@ -77,4 +77,21 @@ assert.equal(quick('F-4 거소신고 제출 유예 중 적발').error,'risk');
 assert.equal(quick('E-7 연장에 숙소 증빙이 필요한가요').focus,'체류지');
 assert.equal(quick('E7 연장 고용 관련 계약 서류').focus,'고용계약');
 assert.equal(quick('E7 갱신 숙소 비용').error,'numbers');
+for(const q of ['이름은 홍길동','증빙 이름 은 홍길동','증빙 이름은 홍길동','제 이름은 홍길동 서류 이름은?', '등록번호 123456 서류 이름은?']){
+  assert.equal(quick(q).error,'private',q);
+  assert.equal(detect(q,true).error,'private',q);
+}
+assert.equal(quick('D2 비자 신청 증빙 이름은?').docs,true);
+assert.equal(quick('D-2 시간제 취업 고용계약 서류').focus,'근로계약');
+assert.equal(quick('D-2 비자 신청 사진 규격').docs,true);
+assert.equal(quick('D2 사증 신청 사진 규격은 몇 cm?').error,'numbers');
+assert.equal(quick('D2 사증 신청 사진 3.5 x 4.5 맞나요').error,'numbers');
+assert.equal(quick('어학당 연장 연수 일정을 어디에 기재하나요').focus,'연수일정');
+assert.equal(quick('어학당 연장 연수 일정을 어디에 접수하나요').location,true);
+assert.equal(quick('어학당 연장 연수 일정을 어디에 적고 어디서 접수하죠').location,true);
+assert.equal(quick('어학당 연장 거주지 입증 자료').focus,'체류지');
+assert.equal(quick('어학당 연장 주소 변경 신고').error,'unsupported');
+assert.equal(quick('E7 연장 소득금액증명원 발급처 말고 제출 서류').docs,true);
+assert.equal(quick('E7 연장 소득금액증명원 발급처 말고 제출 서류 비용').error,'numbers');
+assert.equal(quick('E7 연장 소득금액증명원 발급처는 어디인가요').error,'numbers');
 console.log('Verified intake, privacy, enforcement, document details and procedure routing');

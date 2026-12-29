@@ -20,6 +20,10 @@
   const detailFields={
     income:[/소득금액(?:을)?(?:입증|증명)|근로소득원천징수부/,/소득금액증명원|근로소득원천징수부/],
     balance:[/잔고.{0,16}유지|예치기간/,/잔고.*동안 유지/],
+    enrollment:[/등록금(?:납입|납부)|재학.{0,7}(?:대신|대체)/,/재학 증명 대체서류/],
+    studentContract:[/(?:근로|고용)계약/,/표준근로계약서/],
+    familyProof:[/가족(?:관계)?(?:증빙|입증)|부모(?:님)?(?:의)?(?:계좌|잔고)/,/가족관계 입증자료/],
+    photoFormat:[/사진(?:의)?(?:규격|종류|형식)|(?:규격|반명함)사진/,/반명함\s*사진|표준규격사진|여권용\s*사진/],
     photo:[/사진.{0,10}(?:몇장|매수|몇매)/,/사진\s*\d+\s*매/],
     proxy:[/대리인|대리신청/,/대리인.*위임장/],
     online:[/온라인|인터넷신청/,/온라인 신청/],
@@ -38,12 +42,15 @@
     if(code==='C-3' && mentions.includes('C-3-9'))code='C-3-9';
     if(code && mentions.some(m=>m.split('-').length===3 && m!==code))return {error:'multiple'};
     const words=compact(value);
-    const needs=Object.keys(detailFields).filter(key=>detailFields[key][0].test(words));
-    const docs=needs.includes('income')||needs.includes('photo')||needs.includes('proxy')||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
+    const scoped={enrollment:'reg',studentContract:'part',familyProof:'consul'};
+    const needs=Object.keys(detailFields).filter(key=>!scoped[key]&&detailFields[key][0].test(words));
+    const docs=needs.some(k=>['photoFormat','income','photo','proxy'].includes(k))||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
     // Looking up a requirement in a checklist is distinct from asking
     // which office issues a certificate or accepts an application.
-    const placeText=code==='F-4' && /(?:범죄경력|한국어)/.test(words)
+    let placeText=code==='F-4' && /(?:범죄경력|한국어)/.test(words)
       ? value.replace(/(서류|(?:제출|자료)\s*기준)(?:는|은|을|를)?\s*어디서\s*확인(?=하|할|해|[?!.]|$)/,'$1') : value;
+    const trainingSchedule=code==='D-4-1' && /연수일정/.test(words);
+    if(trainingSchedule)placeText=placeText.replace(/어디(?:에|다가|다)?\s*(?=적|쓰|기재|표시|명시|작성)/,'');
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(placeText);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
@@ -79,6 +86,8 @@
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
     if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
     const task=keys[0];
+    const details=Object.keys(scoped).filter(key=>code==='D-2' && task===scoped[key] && detailFields[key][0].test(words));
+    needs.push(...details);
     if(needs.includes('income') && (code!=='E-7'||task!=='extend'||location))return {error:'unsupported'};
     if(location && !locationSupported(code,task)&&!['consul','cert','reg','change','extend','work'].includes(task)) return {error:'numbers'};
     if(!code && !task && !docs && !visa && !/체류|stay|lưu trú/.test(value))return {error:'unsupported'};
@@ -94,13 +103,20 @@
       ['finance',/재정|잔고|학점|인증대학/]
     ].filter(([,re])=>re.test(value)) : [];
     if(topic.length>1)return {error:'multiple'};
-    const residenceProof=code==='E-7' && task==='extend' &&
-      /(?:숙소|사는곳|거주지|주소).{0,6}(?:입증|증빙|증명)/.test(words);
+    const residenceProof=['D-4-1','E-7'].includes(code) && task==='extend' &&
+      /(?:숙소|사는곳|거주지|체류지|주소).{0,6}(?:입증|증빙|증명)/.test(words);
     const contractProof=code==='E-7' && task==='extend' &&
       /고용.{0,6}계약(?:관련)?(?:자료|서류|증빙|사본)/.test(words);
-    const focus = residenceProof?'체류지':contractProof?'고용계약':['소득금액','근로소득원천징수부','아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
+    const scheduleProof=trainingSchedule && task==='extend';
+    let focus=['소득금액','근로소득원천징수부','아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
+    if(residenceProof)focus='체류지';
+    else if(contractProof)focus='고용계약';
+    else if(scheduleProof)focus='연수일정';
+    else if(details.includes('studentContract'))focus='근로계약';
+    else if(details.includes('enrollment'))focus='대체서류';
+    else if(needs.includes('photoFormat') && focus==='증명사진')focus=undefined;
     const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
-    return {code,task,rawSection,docs:(docs||residenceProof||contractProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+    return {code,task,rawSection,docs:(docs||details.length>0||residenceProof||contractProof||scheduleProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){
@@ -223,7 +239,10 @@
     const prose=!codes.length && tokens.length>=3 &&
       tokens.every(t=>/^(?:[가-힣]{2,}|제\d+조)$/.test(t)) &&
       !/수수료|금액|납부액|기한|요금|비용/.test(phrase.replace(/(?:소득|공사)금액/g,''));
-    const results=[];
+    // Detect repeated lists independently of PDF line wrapping. A shared
+    // opening and all terms in a short span are required for grouping.
+    const listQuery=tokens.length>=3 && tokens.every(t=>/^[가-힣]{2,}$/.test(t));
+    const repeated=new Map(), results=[];
     for(const [index,p] of pages.entries()){
       const body=compact(p.text);
       let contextPage=null;
@@ -267,7 +286,12 @@
         const points=terms.filter(match=>match(line,j)).length*3+(j.includes(phrase)?3:0)+coverage;
         if(points>best){best=points;row=i;}
       });
-      const snippet=lines.slice(Math.max(0,row-1),row+3).join(' ').slice(0,315);
+      let wrapped=false;
+      let snippet=lines.slice(Math.max(0,row-1),row+3).join(' ').slice(0,315);
+      if(listQuery && !contextPage && row>=2 && !tokens.every(t=>compact(snippet).includes(t))){
+        const wider=lines.slice(row-2,row+3).join(' ').slice(0,315);
+        if(tokens.every(t=>compact(wider).includes(t))){snippet=wider;wrapped=true;}
+      }
       // Favour a short topical heading and a passage covering the full query.
       // A status code mentioned far from the other terms is a weaker match.
       const excerpt=compact(snippet);
@@ -276,9 +300,33 @@
       const support=Math.min(2,Math.max(0,clusters-1))*2;
       const score=support+(isFeeTable?12:0)+(complete?6:0)+(tokens.some(t=>head.endsWith(t))?5:0)+(head.includes(phrase)?15:0)+(body.includes(phrase)?8:0)+best+(p.page>2?2:0)
         +tokens.filter(t=>head.includes(t)).length*4+(head.length<15&&head.includes(phrase)?4:0);
-      results.push({page:p.page,snippet,score,...(contextPage?{contextPage}:{})});
+      const result={page:p.page,snippet,score,...(contextPage?{contextPage}:{})};
+      results.push(result);
+      if(listQuery && !contextPage && complete && !body.includes(phrase)){
+        const start=Math.min(...tokens.map(t=>excerpt.indexOf(t)));
+        const passage=excerpt.slice(start,start+80);
+        if(start>=0 && tokens.every(t=>passage.includes(t))){
+          const opening=passage.slice(0,16);
+          if(!repeated.has(opening))repeated.set(opening,[]);
+          repeated.get(opening).push({result,wrapped,single:p.status_codes_detected?.length===1});
+        }
+      }
     }
-    return results.sort((a,b)=>Number(!!a.contextPage)-Number(!!b.contextPage)||b.score-a.score||a.page-b.page);
+    results.sort((a,b)=>Number(!!a.contextPage)-Number(!!b.contextPage)||b.score-a.score||a.page-b.page);
+    // If a boilerplate list dominates the first four viewer results,
+    // reserve the last slot for a single-status example hidden by wrapping.
+    const first=results.slice(0,4);
+    for(const group of repeated.values()){
+      if(group.length<=4 || group.filter(x=>first.includes(x.result)).length<3)continue;
+      if(group.some(x=>x.single && first.includes(x.result)))break;
+      const example=group.find(x=>x.single && x.wrapped);
+      if(example){
+        results.splice(results.indexOf(example.result),1);
+        results.splice(3,0,example.result);
+      }
+      break;
+    }
+    return results;
   }
   function snippet(lines,p) {
     if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));
