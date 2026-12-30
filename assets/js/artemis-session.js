@@ -211,5 +211,43 @@
     if(!expected || expected!==label)return {error:'uncertain'};
     return intent;
   }
-  window.ArtemisSession={detect,resolve,quick,choose,missing,reconcile};
+  // Opt-in loopback reader. Decide the complete rule route before any model
+  // request. Only the optional highlight is subject to the classifier veto.
+  function hybrid(text){
+    const input=text.trim().replace(/\s+/g,' ');
+    if(!input || input.length>180 || /[<>\x00-\x1f]/.test(input))return {error:'private'};
+    return quick(input);
+  }
+  function candidates(intent,response){
+    if(intent.error || missing(intent) || intent.fee || !Object.hasOwn(labels,intent.task)
+       || response?.status!=='answer' || response.mode!=='summary')return [];
+    // Called only on the output of Data.section, never on generated prose.
+    window.ArtemisResponse.validate(response);
+    const ed=catalog.editions[manual.sideOf(intent)];
+    if(!ed || response.sources.some(src=>src.documentId!==ed.id || src.sha256!==ed.sha256 ||
+       !Number.isInteger(src.page) || src.page<1 || src.page>ed.pages ||
+       src.url!==ed.file+'#page='+src.page || !src.anchors?.length))return [];
+    const claims=[];
+    for(const part of [response.conclusion,...response.actions,...response.conditions,...response.exceptions]){
+      const t=part?.text;
+      if(t && t.length<=180 && !/[<>\x00-\x1f]/.test(t) && !claims.includes(t))claims.push(t);
+      if(claims.length===5)break;
+    }
+    return claims.length>=2?claims:[];
+  }
+  // Deliberately return only an index. Neither callback can edit the rule result.
+  async function highlight(question,role,response,request){
+    if(!['artemis','athena'].includes(role))return -1;
+    const intent=hybrid(question);
+    const claims=candidates(intent,response);
+    if(!claims.length)return -1;
+    const model=await request('intent',{role,question});
+    if(model?.role!==role || reconcile(intent,model.label)!==intent)return -1;
+    const result=await request('extract',{role,question,claims:[...claims]});
+    if(result?.role!==role || !Number.isInteger(result.index) || result.index<0 ||
+       result.index>=claims.length || !Number.isInteger(result.tokens) ||
+       result.tokens<1 || result.tokens>64)return -1;
+    return result.index;
+  }
+  window.ArtemisSession={detect,resolve,quick,choose,missing,reconcile,hybrid,candidates,highlight};
 })();

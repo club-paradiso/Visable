@@ -15,6 +15,7 @@
   const host=$('wmQuick');
   const dual=!host&&!offline&&!live&&location.hostname==='127.0.0.1'&&
     location.protocol==='http:'&&document.documentElement.dataset.localModels==='1';
+  const hybrid=dual&&document.documentElement.dataset.hybrid==='1';
   let inFlight=null;
   const q=host?$('aiQ'):$('question');
   function mount(){
@@ -335,12 +336,23 @@
   function extractionButton(n,row,response,local,id){
     if(response.status!=='answer'||response.mode!=='summary')return;
     const claims=[], paragraphs=[];
-    for(const el of n.querySelectorAll('p')){
-      const text=el.firstChild?.nodeValue;
-      if(!text||text.length>180||/[<>\r\n]/.test(text)||claims.includes(text)||
-         !el.querySelector('a.citation')||!el.matches('.conclusion,.action,.condition,.exception'))continue;
-      claims.push(text);paragraphs.push(el);
-      if(claims.length===5)break;
+    if(hybrid){
+      const session=window.ArtemisSession;
+      const verified=session.candidates(session.hybrid(local.question),response);
+      const rendered=Array.from(n.querySelectorAll('p')).filter(el=>el.querySelector('a.citation'));
+      for(const text of verified){
+        const el=rendered.find(p=>p.firstChild?.nodeValue===text);
+        if(!el)return;
+        claims.push(text);paragraphs.push(el);
+      }
+    }else{
+      for(const el of n.querySelectorAll('p')){
+        const text=el.firstChild?.nodeValue;
+        if(!text||text.length>180||/[<>\r\n]/.test(text)||claims.includes(text)||
+           !el.querySelector('a.citation')||!el.matches('.conclusion,.action,.condition,.exception'))continue;
+        claims.push(text);paragraphs.push(el);
+        if(claims.length===5)break;
+      }
     }
     if(claims.length<2)return;
     const action=btn('모델로 핵심 문장 찾기',async()=>{
@@ -352,14 +364,25 @@
       action.textContent='문장을 생성하고 대조하는 중…';
       const timer=setTimeout(()=>controller.abort(),180000);
       try{
-        const res=await fetch('/local/extract',{method:'POST',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',
-          mode:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...local,claims}),signal:controller.signal});
-        if(!res.ok)throw Error('model');
-        const {role,index,tokens}=await res.json();
+        async function request(endpoint,body){
+          if(id!==generation)throw Error('stale');
+          const res=await fetch('/local/'+endpoint,{method:'POST',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',
+            mode:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(body),signal:controller.signal});
+          if(!res.ok)throw Error('model');
+          return res.json();
+        }
+        let index;
+        if(hybrid){
+          index=await window.ArtemisSession.highlight(local.question,local.role,response,request);
+        }else{
+          const result=await request('extract',{...local,claims});
+          if(result.role!==local.role||!Number.isInteger(result.tokens)||result.tokens<1||result.tokens>64)
+            throw Error('mismatch');
+          index=result.index;
+        }
         if(id!==generation)return;
-        if(role!==local.role||!Number.isInteger(index)||index<0||index>=claims.length||
-           !Number.isInteger(tokens)||tokens<1||tokens>64)throw Error('mismatch');
+        if(!Number.isInteger(index)||index<0||index>=claims.length)throw Error('mismatch');
         const part=paragraphs[index];
         if(part.firstChild.nodeValue!==claims[index])throw Error('changed');
         part.firstChild.replaceWith(node('mark',claims[index]));
@@ -379,6 +402,12 @@
     if(busy)return;
     const session=window.ArtemisSession;
     const input=text.trim().replace(/\s+/g,' ');
+    if(hybrid){
+      const intent=session.hybrid(input);
+      const role=mode==='athena'?'athena':'artemis';
+      $('badge').textContent='규칙으로 조회 · AI 강조는 선택 사항';
+      return guide(intent,'규칙으로 조회',intent.error||session.missing(intent)||intent.fee?null:{role,question:input});
+    }
     const parts=session.quick(input);
     if(parts.error==='private'||input.length>180||/[<>]/.test(input)){
       $('badge').textContent='로컬 검사 · 모델에 전송하지 않음';
@@ -758,6 +787,10 @@
         $('privacy').textContent='이 컴퓨터의 로컬 서버에서만 처리해요. 개인정보를 입력하지 마세요.';
         q.maxLength=180;
         $('notice').textContent='연구용 · 모델과 매뉴얼의 업무 분류가 다르면 답변을 보류해요. 선택 버튼은 매뉴얼에서 직접 찾아요.';
+        if(hybrid){
+          $('lead').textContent='규칙으로 매뉴얼을 조회해요. 답변에서 핵심 문장 찾기를 누를 때만 로컬 모델을 사용해요.';
+          $('notice').textContent='연구용 · 업무 분류가 일치하고 모델이 인용 문장을 그대로 재현하면 해당 문장을 강조해요. 조건과 예외도 함께 확인하세요.';
+        }
       }
     }
     $('send').setAttribute('aria-label',$('send').firstElementChild.textContent);
