@@ -1,0 +1,38 @@
+name: Waymaker B WebKit loopback verification
+on:
+  push:
+    branches: ['codex/waymaker-holdout-b-20261230']
+    paths:
+      - '.github/workflows/waymaker-b-webkit.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise real reader and local HTTP errors with a mock inference worker
+        run: |
+          set -eu
+          D=scripts/artemis/local
+          sha256sum -c "$D/holdout-b/code.sha256"
+          python3 -m venv "$RUNNER_TEMP/env"
+          . "$RUNNER_TEMP/env/bin/activate"
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps webkit
+          python3 - <<'PY'
+          from pathlib import Path
+          # Use the checked-in assertions. Only switch engine and viewport in test copies.
+          d=Path('scripts/artemis/local/hybrid')
+          for file in ['browser_test.py','test_router_ui.py']:
+              text=(d/file).read_text()
+              assert '.chromium.launch(' in text
+              text=text.replace('.chromium.launch(','.webkit.launch(')
+              (d/('wk_'+file)).write_text(text)
+          PY
+          python "$D/hybrid/wk_test_router_ui.py"
+          python "$D/hybrid/wk_browser_test.py"
