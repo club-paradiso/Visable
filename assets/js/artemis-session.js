@@ -34,7 +34,7 @@
       .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
     // Exclude only a terminal question about a document's name. Any
     // following name, separate identity field or identifier stays private.
-    const privacyText=value.replace(/(서류|증빙|증명서|서식|방식)(?:의)?\s*(?:정식\s*)?이름\s*은\s*(?:요|뭔가요|무엇인가요)?\s*[?？]\s*$/,'$1');
+    const privacyText=value.replace(/(서류|증빙|증명서|서식|방식|증명\s*자료)(?:의)?\s*(?:정식\s*)?이름\s*은\s*(?:요|뭔가요|무엇인가요)?\s*[?？]\s*$/,'$1');
     // 무시 in 근무시간 is part of a noun. Keep blocking separate instructions.
     if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름\s*은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(privacyText)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
@@ -97,12 +97,22 @@
     // reviewed procedure below and leave other monetary terms intact.
     const receipt=/(?:공공|전기|수도|가스)\s*요금(?=\s*(?:납부\s*)?(?:영수증|고지서))/;
     const waiver=/재입국\s*허가(?:가|의)?\s*면제/;
+    // Proof of funds and maintaining a balance are not fee requests.
+    // Only exclude these phrases for the matching procedure and document.
+    const balanceKeep=/잔고\s*증명서(?:의)?\s*금액(?:을)?\s*유지/;
+    const travelProof=/여행\s*비용(?:을)?\s*충당할\s*능력/;
+    if((balanceKeep.test(value)||travelProof.test(value)) &&
+       /최저|최소|한도|이상|이하|미만|초과|몇|만원|유로|달러|기준액|[0-9]원|[0-9]만|[$€]/.test(value.replace(/\s+/g,'')))return {error:'numbers'};
     const numericInput=(points?value.replace(points[0],''):value)
-      .replace(proof,'소득증빙').replace(receipt,'공과금').replace(waiver,'재입국허가');
+      .replace(proof,'소득증빙').replace(receipt,'공과금').replace(waiver,'재입국허가')
+      .replace(/준비용(?=으로|\s+서류)/,'준비할')
+      .replace(balanceKeep,'잔고증명서 유지').replace(travelProof,'여행경비 입증');
     if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     const intent=manual.interpret(request,ids,catalog.codes);
+    if(balanceKeep.test(value) && !(intent.code==='D-2' && intent.topic==='bank' && intent.needs?.includes('balance')))return {error:'numbers'};
+    if(travelProof.test(value) && !(intent.code==='C-3-9' && intent.task==='consul' && intent.docs && intent.focus==='재정능력'))return {error:'numbers'};
     if(receipt.test(value) && !(intent.code==='D-2' && intent.topic==='housing' && /영수증/.test(value)))return {error:'numbers'};
     if(waiver.test(value) && !(intent.code==='D-2' && intent.task==='reentry'))return {error:'numbers'};
     if(points&&!intent.error&&['D-10','D-10-1'].includes(intent.code)&&['extend','change','consul'].includes(intent.task)){

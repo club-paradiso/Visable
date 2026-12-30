@@ -23,7 +23,7 @@
     enrollment:[/등록금(?:납입|납부)|재학.{0,7}(?:대신|대체)|(?:개별|단체|일괄|개인별|혼자|한꺼번에)(?:로|서|으로|이)?(?:접수|신청|처리)/,/재학 증명 대체서류/],
     studentContract:[/(?:근로|고용)계약/,/표준근로계약서/],
     familyProof:[/가족(?:관계)?(?:증빙|입증)|부모(?:님)?(?:의)?(?:계좌|잔고)/,/가족관계 입증자료/],
-    photoFormat:[/사진(?:의)?(?:규격|종류|형식)|(?:규격|반명함)사진/,/반명함\s*사진|표준규격사진|여권용\s*사진/],
+    photoFormat:[/사진(?:의|은|는)?(?:어떤)?(?:규격|종류|형식)|(?:규격|반명함)사진/,/반명함\s*사진|표준규격사진|여권용\s*사진/],
     photo:[/사진.{0,10}(?:몇장|매수|몇매)/,/사진\s*\d+\s*매/],
     proxy:[/대리인|대리신청/,/대리인.*위임장/],
     online:[/온라인|인터넷신청/,/온라인 신청/],
@@ -69,8 +69,11 @@
     // An employer's business registration or course enrollment isn't
     // foreigner registration. Preserve any separate registration request.
     const registrationContext=value.replace(/(?:업체|사업자|과정|강좌|수업|회사|교육기관)(?:을|를)?\s*등록/g,'');
+    // Completed registration can qualify a person for re-entry.
+    // A request to register as well remains a separate task.
     const registrationText=reentry
-      ? registrationContext.replace(/외국인\s*등록(?:을)?\s*(?:이미\s*)?(?:마쳤|마친|완료했|완료한|끝냈|한\s*뒤|이\s*된)/,'') : registrationContext;
+      ? registrationContext.replace(/(?:외국인\s*)?등록(?:을)?\s*(?:이미\s*)?(?:마쳤|마친|완료했|완료한|끝냈|끝낸|한\s*뒤|이\s*된)/,'')
+        .replace(/등록\s+(?=d\s*-?\s*2\s*(?:학생|유학생))/,'') : registrationContext;
     if (/외국인\s*등록(?!증)|(?:^| )등록(?:$| |은|이|을|하|할)|거소\s*신고|registration|đăng ký người nước ngoài/.test(registrationText)) keys.push('reg');
     if (/근무처|직장(?:을|이)?\s*(?:변경|옮|바꾸|바뀌)|회사(?:를|가)?\s*(?:옮|바꾸|바뀌)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
     if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
@@ -118,6 +121,9 @@
     if(topic[0]?.[0]==='housing' && /(?:공공|전기|수도|가스)요금/.test(words))focus='공공요금';
     else if(code==='D-2' && task==='reentry' && /면제.{0,10}(?:제외|빠지|예외)|입국규제/.test(words))focus='입국규제';
     else if(code==='F-6-1' && task==='consul' && /여권(?:원본|사본)/.test(words))focus='여권원본';
+    else if(code==='D-2' && task==='reg' && ['기숙사','숙소'].includes(focus) && /(?:주소지?|체류지)(?:의)?(?:입증|증빙|증명)(?:을|도|이)?(?:첨부|제출|필요|내야)/.test(words) &&
+      !/어떤|무슨|대신|종류|인정|확인서|영수증|계약서|가능/.test(words))focus='체류지';
+    else if(code==='C-3-9' && task==='consul' && !focus && /여행비용을?충당할능력/.test(words))focus='재정능력';
     else if(residenceProof)focus='체류지';
     else if(contractProof)focus='고용계약';
     else if(scheduleProof)focus='연수일정';
@@ -128,7 +134,7 @@
     else if(focus==='증명사진' && task==='reg' && ['D-2','F-4'].includes(code))focus='표준규격사진';
     else if(needs.includes('photoFormat') && focus==='증명사진')focus=undefined;
     const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
-    return {code,task,rawSection,docs:(docs||details.length>0||residenceProof||contractProof||scheduleProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+    return {code,task,rawSection,docs:(docs||focus==='납세증명서'||details.length>0||residenceProof||contractProof||scheduleProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){
@@ -153,7 +159,7 @@
     return {...item,key};
   }
   function requestedClaim(p,claims){
-    if(!p.needs && ['공공요금','입국규제','사업자등록증','납세증명서','여권원본'].includes(p.focus)){
+    if(!p.needs && ['공공요금','입국규제','사업자등록증','납세증명서','여권원본','재정능력'].includes(p.focus)){
       return Math.max(0,claims.findIndex(c=>compact(c.text).includes(p.focus)));
     }
     if(p.needs?.length!==1)return 0;

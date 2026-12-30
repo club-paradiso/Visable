@@ -57,3 +57,19 @@ for (const phrase of ['혼자 접수','일괄로 처리','단체 신청']){
   assert.ok(response.sources.some(ref=>ref.page===45&&response.conclusion.evidenceIds.includes(ref.id)));
 }
 console.log('Individual and group evidence linked to the same reviewed page.');
+
+assert.equal(s.quick('D2 기숙사 생활 중 외국인등록에 주소 증빙이 필요해요?').focus,'체류지');
+assert.notEqual(s.quick('D2 외국인등록 기숙사 확인서로 주소 증빙이 가능한가요?').focus,'체류지');
+assert.equal(s.quick('등록을 끝낸 D2 학생 재입국허가 면제 요건').task,'reentry');
+assert.equal(s.quick('등록 D-2 학생 재입국 허가 면제 기간').task,'reentry');
+assert.equal(s.quick('D2 등록 및 재입국 절차').error,'reasoning');
+assert.equal(s.quick('E7 연장 납세증명서 문의').docs,true);
+assert.equal(s.quick('특정활동 연장 소득금액 증명 자료의 이름은요?').task,'extend');
+assert.equal(s.quick('특정활동 연장 소득금액 증명 자료의 이름은 홍길동?').error,'private');
+assert.deepEqual(s.quick('F6-1 최초 연장 증명사진은 어떤 형식인가요?').needs,['photoFormat']);
+assert.equal(s.quick('D2 사증 잔고증명서 금액을 유지하나요?').topic,'bank');
+assert.equal(s.quick('일반관광 사증 여행 비용을 충당할 능력 관련 서류').focus,'재정능력');
+assert.equal(s.quick('사증 준비용으로 떼는 국내 서류의 유효기간').task,'validity');
+for(const q of ['D2 사증 잔고증명서 금액을 유지하려면 최소 얼마?', 'D2 사증 잔고증명서 금액을 유지해야 하는데 100달러 이상인가요?',
+ '일반관광 사증 여행 비용을 충당할 능력 서류 비용','D2 연장 여행 비용을 충당할 능력 서류',
+ 'D2 재입국 허가 면제 수수료','사증 준비용으로 떼는 국내 서류의 유효기간과 비용'])assert.equal(s.quick(q).error,'numbers',q);

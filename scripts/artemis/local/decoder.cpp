@@ -27,7 +27,10 @@ static const string prompt =
   "K 자격 또는 업무가 불분명해 되묻기\n"
   "L 위반, 적발, 분실, 처리 기한, 개별 판단, 예외적 금액, 지원 밖 질문은 보류\n"
   "M 여러 업무·자격 비교는 분리 필요\n"
-  "L과 M이 일반 업무보다 우선. 단순 서류 문의는 해당 업무를 선택하세요."
+  "자격 코드(D-2 등)가 있고 업무가 명확하면 세부 서류 종류와 관계없이 그 업무를 고릅니다. "
+  "신청 방법이 다르면 다른 업무입니다. 발급인정서나 인정번호는 F, 전자사증은 G, 재외공관 신청은 E입니다. "
+  "K는 자격이나 업무가 빠진 경우만 선택합니다. L과 M이 일반 업무보다 우선합니다.\n"
+  "허용되는 분류 기호는 A B C D E F G H I J K L M 입니다.\n"
   "<turn|>\n<|turn>user\n";
 static const string suffix = "<turn|>\n<|turn>model\n";
 int main(int argc,char**argv) try {
@@ -144,6 +147,11 @@ int main(int argc,char**argv) try {
             if(!getline(cin,line)||line.empty()||line.size()>2048)throw runtime_error("input");
             auto q=encode(line);
             q.insert(q.end(),tail.begin(),tail.end());
+            // Prefill the empty protocol frame expected by the 12B model
+            // before taking a distribution over answer tokens.
+            if(argc==4)q.insert(q.end(),empty_frame.begin(),empty_frame.end());
+            const auto marker=encode("분류:");
+            q.insert(q.end(),marker.begin(),marker.end());
             if(b.n_tokens+q.size()>cp.n_batch)throw runtime_error("input tokens");
             for(int j=0;j<(int)q.size();j++)add(q[j],prefix.size()+j,s,j+1==(int)q.size());
             ends.push_back(b.n_tokens-1);
