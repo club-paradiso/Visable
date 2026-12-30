@@ -37,7 +37,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
         before = page.locator('p:has(.citation)').all_text_contents()
         assert before
         page.locator('[data-extract]').click()
-        page.wait_for_function("!document.querySelector('[data-extract]').textContent.includes('대조하는 중')")
+        page.locator('[data-extract]').filter(has_text='모델 문장' if not marked else '모델 출력').wait_for()
         worker.classify.assert_called_once_with('artemis', [q])
         assert worker.extract.call_count == int(extract)
         assert page.locator('mark').count() == int(marked)
