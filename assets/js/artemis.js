@@ -362,7 +362,9 @@
     const claims=[], paragraphs=[];
     if(hybrid){
       const session=window.ArtemisSession;
-      const verified=session.candidates(session.hybrid(local.question),response);
+      const intent=session.hybrid(local.question);
+      if(!window.ArtemisData.verifiedFor(intent,response))return;
+      const verified=session.candidates(intent,response);
       const rendered=Array.from(n.querySelectorAll('p')).filter(el=>el.querySelector('a.citation'));
       for(const text of verified){
         const el=rendered.find(p=>p.firstChild?.nodeValue===text);
@@ -425,13 +427,12 @@
   async function submitLocal(text){
     if(busy)return;
     const session=window.ArtemisSession;
-    const input=text.trim().replace(/\s+/g,' ');
     if(hybrid){
-      const intent=session.hybrid(input);
-      const role=mode==='athena'?'athena':'artemis';
+      const {intent,local}=session.hybridRoute(text,mode==='athena'?'athena':'artemis');
       $('badge').textContent='규칙으로 조회 · AI 강조는 선택 사항';
-      return guide(intent,'규칙으로 조회',intent.error||session.missing(intent)||intent.fee?null:{role,question:input});
+      return guide(intent,'규칙으로 조회',local);
     }
+    const input=text.trim().replace(/\s+/g,' ');
     const parts=session.quick(input);
     if(parts.error==='private'||input.length>180||/[<>]/.test(input)){
       $('badge').textContent='로컬 검사 · 모델에 전송하지 않음';

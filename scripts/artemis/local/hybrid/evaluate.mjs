@@ -105,7 +105,8 @@ function category(label,k){
 const requests=[],rows=[],used=new Set();
 for(const [i,{n,question}] of questions.entries()){
   assert.equal(n,i+1);
-  const h=s.hybrid(question);
+  const h=s.hybridRoute(question,roles[0]).intent;
+  assert.deepEqual(h,s.hybridRoute(question,roles[1]).intent,'role affected rule route '+n);
   const hybrid=await resolve(h);
   const claims=s.candidates(h,hybrid.response);
   const req={n,claims};
