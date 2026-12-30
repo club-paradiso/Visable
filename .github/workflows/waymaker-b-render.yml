@@ -1,0 +1,73 @@
+name: Waymaker B mobile rendering for every question
+on:
+  push:
+    branches: ['codex/waymaker-holdout-b-20261230']
+    paths: ['.github/workflows/waymaker-b-render.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render first answers with the hybrid reader, no weights and no key
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          set -eu
+          D=scripts/artemis/local
+          sha256sum -c "$D/holdout-b/code.sha256"
+          python3 -m venv "$RUNNER_TEMP/env"
+          . "$RUNNER_TEMP/env/bin/activate"
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps "$ENGINE"
+          PYTHONPATH="$D" python3 -u - <<'PY'
+          import json, os
+          from pathlib import Path
+          from threading import Thread
+          from unittest.mock import Mock
+          from serve import Handler,ThreadingHTTPServer
+          from playwright.sync_api import sync_playwright
+          engine=os.environ['ENGINE']
+          questions=json.loads(Path('scripts/artemis/local/holdout-b/questions.json').read_text())
+          assert len(questions)==200
+          with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_playwright() as pw:
+              server.worker=Mock()
+              server.hybrid=True
+              server.authority='127.0.0.1:'+str(server.server_port)
+              url='http://'+server.authority+'/'
+              Thread(target=server.serve_forever,daemon=True).start()
+              browser=getattr(pw,engine).launch()
+              page=browser.new_page(viewport={'width':390,'height':844})
+              posts,errors=[],[]
+              page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
+              page.on('request',lambda r:posts.append(r.method) if r.method=='POST' else None)
+              page.on('pageerror',lambda e:errors.append(str(e)))
+              page.goto(url+('artemis.html#athena' if engine=='webkit' else 'artemis.html'))
+              page.reload()
+              print('BROWSER',engine,browser.version, page.viewport_size)
+              for row in questions:
+                  page.locator('#reset').evaluate('(b)=>b.click()')
+                  page.locator('#question').fill(row['question'])
+                  page.locator('#send').click()
+                  reply=page.locator('#conversation .reply[data-status]').last
+                  reply.wait_for(state='attached')
+                  page.wait_for_function("!document.getElementById('send').disabled")
+                  state=reply.evaluate("""e=>[e.dataset.status,e.querySelectorAll('.citation').length,
+                      e.querySelectorAll('[data-extract]').length, document.documentElement.scrollWidth-innerWidth]""")
+                  print('RENDER',row['n'],*state)
+              print('SUMMARY',engine,'posts',len(posts),'pageerrors',len(errors))
+              assert not errors and not posts
+              server.worker.classify.assert_not_called()
+              server.worker.extract.assert_not_called()
+              browser.close()
+              server.shutdown()
+          PY
