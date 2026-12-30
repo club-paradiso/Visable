@@ -1,0 +1,50 @@
+name: Waymaker frozen 200 CPU evaluation
+on:
+  push:
+    branches: ['codex/waymaker-locked-200-20261230']
+    paths:
+      - 'scripts/artemis/local/trial/**'
+      - '.github/workflows/waymaker-blind-trial.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.repository.private == false
+    timeout-minutes: 85
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {role: athena, part: 0, stride: 10}
+          - {role: athena, part: 1, stride: 10}
+          - {role: athena, part: 2, stride: 10}
+          - {role: athena, part: 3, stride: 10}
+          - {role: athena, part: 4, stride: 10}
+          - {role: athena, part: 5, stride: 10}
+          - {role: athena, part: 6, stride: 10}
+          - {role: athena, part: 7, stride: 10}
+          - {role: athena, part: 8, stride: 10}
+          - {role: athena, part: 9, stride: 10}
+          - {role: artemis, part: 0, stride: 4}
+          - {role: artemis, part: 1, stride: 4}
+          - {role: artemis, part: 2, stride: 4}
+          - {role: artemis, part: 3, stride: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline safety and manual checks
+        run: |
+          python3 scripts/artemis/local/test_local.py
+          node scripts/artemis/local/check.mjs
+          node scripts/artemis/check-revisions.mjs
+      - name: Run the pinned models on synthetic questions
+        env:
+          ROLE: ${{ matrix.role }}
+          PART: ${{ matrix.part }}
+          STRIDE: ${{ matrix.stride }}
+        run: bash scripts/artemis/local/trial/run.sh
