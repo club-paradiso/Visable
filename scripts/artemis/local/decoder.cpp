@@ -31,10 +31,13 @@ static const string prompt =
   "<turn|>\n<|turn>user\n";
 static const string suffix = "<turn|>\n<|turn>model\n";
 int main(int argc,char**argv) try {
-    if(argc!=3)return 2;
+    if(argc!=3 && !(argc==4 && string(argv[3])=="--mapped"))return 2;
     llama_backend_init();
     auto mp=llama_model_default_params();
     mp.n_gpu_layers=0;
+    // Keep 12B on file-backed pages so the OS can reclaim them under
+    // pressure instead of allocating ~5.7 GiB of anonymous packed weights.
+    if(argc==4)mp.use_extra_bufts=false;
     auto *model=llama_model_load_from_file(argv[1],mp);
     if(!model)throw runtime_error("model");
     auto *vocab=llama_model_get_vocab(model);

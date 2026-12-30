@@ -48,7 +48,10 @@ class Worker:
         if self.active == role and self.process.poll() is None:
             return
         self.close()  # one resident model, even when serving both roles
-        self.process = subprocess.Popen([self.decoder, str(path), str(self.threads)],
+        command = [self.decoder, str(path), str(self.threads)]
+        if role == 'athena':
+            command.append('--mapped')
+        self.process = subprocess.Popen(command,
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         text=True, encoding='utf8', bufsize=1)
         if self.process.stdout.readline().strip() != 'READY':
@@ -89,7 +92,10 @@ class Worker:
             proc.stdin.flush()
             rows = []
             for _ in questions:
-                label, *scores = proc.stdout.readline().split()
+                raw = proc.stdout.readline()
+                if not raw:
+                    raise RuntimeError('decoder stopped')
+                label, *scores = raw.split()
                 logits = list(map(float, scores))
                 if (len(logits) != len(LABELS) or not all(map(math.isfinite, logits))
                         or len(label) != 1 or label not in LABELS

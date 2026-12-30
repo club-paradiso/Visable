@@ -12,7 +12,7 @@
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
     const match=ko.match(/^(?:결혼이민(?:비자)?(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
-    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
+    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나드나요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|이?맞아요)?)?$/;
     return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
@@ -34,7 +34,7 @@
       .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
     // Exclude only a terminal question about a document's name. Any
     // following name, separate identity field or identifier stays private.
-    const privacyText=value.replace(/(서류|증빙|증명서|서식)\s*이름\s*은\s*[?？]\s*$/,'$1');
+    const privacyText=value.replace(/(서류|증빙|증명서|서식|방식)(?:의)?\s*(?:정식\s*)?이름\s*은\s*(?:요|뭔가요|무엇인가요)?\s*[?？]\s*$/,'$1');
     // 무시 in 근무시간 is part of a noun. Keep blocking separate instructions.
     if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름\s*은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(privacyText)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
@@ -194,6 +194,10 @@
   function reconcile(intent,label){
     if(intent.error || missing(intent))return intent;
     const expected=intent.fee?'H':labels[intent.task];
+    // A user can reselect a procedure manually on a non-sensitive
+    // disagreement. Never turn a hold, unknown label or mixed case into a hint.
+    if(expected && expected!==label && typeof label==='string' && /^[A-K]$/.test(label) &&
+       !intent.fee && intent.code!=='common')return {error:'uncertain',confirm:intent};
     if(!expected || expected!==label)return {error:'uncertain'};
     return intent;
   }

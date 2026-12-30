@@ -380,7 +380,10 @@
     const session=window.ArtemisSession;
     const input=text.trim().replace(/\s+/g,' ');
     const parts=session.quick(input);
-    if(parts.error==='private'||input.length>180||/[<>]/.test(input))return guide({error:'private'});
+    if(parts.error==='private'||input.length>180||/[<>]/.test(input)){
+      $('badge').textContent='로컬 검사 · 모델에 전송하지 않음';
+      return guide({error:'private'});
+    }
     const id=++generation, role=mode==='athena'?'athena':'artemis';
     const controller=new AbortController();
     inFlight=controller;
@@ -415,7 +418,18 @@
     const {code,task,docs,error} = parts;
     const label = [code==='common'?tr('공통','Common','Chung'):code,task && tr(...tasks[task]),docs && tr('제출 서류','Documents','Giấy tờ'),parts.fee && tr('수수료','Fee','Lệ phí')].filter(Boolean).join(' · ');
     const n = start((modelLabel?modelLabel+' · ':'')+(label || tr('새 문의','New query','Câu hỏi mới')));
-    if (error) return hold(n,error,parts.lookup,parts.studentJob);
+    if (error) {
+      hold(n,error,parts.lookup,parts.studentJob);
+      if(dual && modelLabel && error==='uncertain' && parts.confirm){
+        const selected=parts.confirm;
+        const confirm=btn(selected.code+' · '+tr(...tasks[selected.task])+' 매뉴얼 직접 보기',()=>{
+          if(id===generation&&!busy)guide(selected);
+        });
+        confirm.dataset.manualChoice='1';
+        n.querySelector('.choices').prepend(confirm);
+      }
+      return;
+    }
     if (!code || !task) return clarify(n,parts);
     if (distinguish(n,parts,window.ArtemisSession.missing(parts)))return;
     lock(true);

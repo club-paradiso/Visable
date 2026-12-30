@@ -20,7 +20,7 @@
   const detailFields={
     income:[/소득금액(?:을)?(?:입증|증명)|근로소득원천징수부/,/소득금액증명원|근로소득원천징수부/],
     balance:[/잔고.{0,16}유지|예치기간/,/잔고.*동안 유지/],
-    enrollment:[/등록금(?:납입|납부)|재학.{0,7}(?:대신|대체)/,/재학 증명 대체서류/],
+    enrollment:[/등록금(?:납입|납부)|재학.{0,7}(?:대신|대체)|(?:개별|단체|일괄|개인별|혼자|한꺼번에)(?:로|서|으로|이)?(?:접수|신청|처리)/,/재학 증명 대체서류/],
     studentContract:[/(?:근로|고용)계약/,/표준근로계약서/],
     familyProof:[/가족(?:관계)?(?:증빙|입증)|부모(?:님)?(?:의)?(?:계좌|잔고)/,/가족관계 입증자료/],
     photoFormat:[/사진(?:의)?(?:규격|종류|형식)|(?:규격|반명함)사진/,/반명함\s*사진|표준규격사진|여권용\s*사진/],
@@ -51,6 +51,8 @@
       ? value.replace(/(서류|(?:제출|자료)\s*기준)(?:는|은|을|를)?\s*어디서\s*확인(?=하|할|해|[?!.]|$)/,'$1') : value;
     const trainingSchedule=code==='D-4-1' && /연수일정/.test(words);
     if(trainingSchedule)placeText=placeText.replace(/어디(?:에|다가|다)?\s*(?=적|쓰|기재|표시|명시|작성)/,'');
+    // Place of residence is evidence, not the application venue.
+    placeText=placeText.replace(/어디에?\s*사(?:는지|는\s*곳)(?:를|을)?\s*(?=입증|증명|증빙)/g,'');
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(placeText);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
@@ -66,9 +68,9 @@
     else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
     // An employer's business registration or course enrollment isn't
     // foreigner registration. Preserve any separate registration request.
-    const registrationContext=value.replace(/(?:업체|사업자|과정|강좌|수업)(?:을|를)?\s*등록/g,'');
+    const registrationContext=value.replace(/(?:업체|사업자|과정|강좌|수업|회사|교육기관)(?:을|를)?\s*등록/g,'');
     const registrationText=reentry
-      ? registrationContext.replace(/외국인\s*등록(?:을)?\s*(?:이미\s*)?(?:마쳤|마친|완료했|완료한|끝냈|한\s*뒤)/,'') : registrationContext;
+      ? registrationContext.replace(/외국인\s*등록(?:을)?\s*(?:이미\s*)?(?:마쳤|마친|완료했|완료한|끝냈|한\s*뒤|이\s*된)/,'') : registrationContext;
     if (/외국인\s*등록(?!증)|(?:^| )등록(?:$| |은|이|을|하|할)|거소\s*신고|registration|đăng ký người nước ngoài/.test(registrationText)) keys.push('reg');
     if (/근무처|직장(?:을|이)?\s*(?:변경|옮|바꾸|바뀌)|회사(?:를|가)?\s*(?:옮|바꾸|바뀌)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
     if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
@@ -84,7 +86,7 @@
     if(!code && /국내|한국에서|주민등록등본/.test(value) && genericDocument && /유효\s*기간/.test(value)){
       return {code:'common',task:'validity',side:visa?'v':/체류/.test(value)?'s':null};
     }
-    if(!code && !visa && /여권\s*(잔여\s*)?유효\s*기간/.test(value))return {code:'common',task:'passport'};
+    if(!code && !visa && /여권(?:의)?\s*(잔여\s*)?유효\s*기간/.test(value))return {code:'common',task:'passport'};
     if(!keys.length && /활동\s*범위|자격\s*해당자/.test(value))keys.push('scope');
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
     if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
@@ -123,6 +125,7 @@
     else if(code==='D-2' && task==='part' && /(?:업체|사업자)등록/.test(words))focus='사업자등록증';
     else if(details.includes('studentContract'))focus='근로계약';
     else if(details.includes('enrollment'))focus='대체서류';
+    else if(focus==='증명사진' && task==='reg' && ['D-2','F-4'].includes(code))focus='표준규격사진';
     else if(needs.includes('photoFormat') && focus==='증명사진')focus=undefined;
     const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
     return {code,task,rawSection,docs:(docs||details.length>0||residenceProof||contractProof||scheduleProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};

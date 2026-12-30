@@ -16,6 +16,22 @@ assert.equal(s.missing(s.reconcile(s.quick('연장 서류'),'A')),'code');
 assert.equal(m.readableSnippet('체류지입증서류기숙사비납부영수증,공공요금영수증 (1 개월 )'),
   '체류지 입증서류 기숙사비 납부영수증, 공공요금 영수증 (1개월)');
 assert.equal(m.readableSnippet('F-6) 3 만원, D-10'), 'F-6) 3만원, D-10');
+const application=s.quick('D-2 외국인등록 서류');
+assert.equal(s.reconcile(application,'K').confirm?.task,'reg');
+for(const rejected of ['L','M','X',''])assert.equal(s.reconcile(application,rejected).confirm,undefined);
+for(const q of ['D-2 외국인등록 개인별 접수 문의','D-2 외국인등록을 단체로 신청할 때는?','D2 외국인등록 혼자서 처리하는 경우']){
+  assert.deepEqual(s.quick(q).needs,['enrollment']);
+}
+assert.equal(s.quick('D-2 사증 신청 때 교육기관 등록 증빙').task,'consul');
+assert.equal(s.quick('E-7 회사 등록 관련 연장 서류').task,'extend');
+assert.equal(s.quick('E-7 외국인등록과 연장').error,'reasoning');
+assert.equal(s.quick('D-2 재입국 및 외국인등록').error,'reasoning');
+assert.equal(s.quick('D2 등록 증명사진 가로 몇 mm?').error,'numbers');
+assert.equal(s.quick('D-2 외국인등록 증명사진 몇 매?').focus,'표준규격사진');
+assert.equal(s.quick('E-7 연장 서류 정식 이름은 김아무개?').error,'private');
+assert.equal(s.quick('F6 연장 비용이 얼마나 드나요?').fee,true);
+assert.equal(s.quick('결혼이민 연장 수수료가 30,000원이 맞아요?').fee,true);
+assert.equal(s.quick('F6 연장과 재발급 총 비용이 얼마나 드나요?').error,'numbers');
 const stripped=t=>t.replace(/[\s\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'');
 let pages=0;
 for(const ed of Object.values(c.editions)){
@@ -24,4 +40,20 @@ for(const ed of Object.values(c.editions)){
   }
 }
 assert.ok(pages>1000);
-console.log({pages,checks:'display, approvals boundary, intent, privacy, enforcement'});
+console.log({pages,checks:'display, explicit confirmation, intent, privacy, enforcement'});
+// The registration summary alone does not say which school documents
+// are needed for each filing method. Require the attached PDF evidence.
+for (const unit of ['response','search','alignment','structure','counsel','verify','data'])
+  await import('../../../assets/js/artemis-'+unit+'.js');
+globalThis.fetch=async file=>{
+  assert.ok(Object.hasOwn(c.checks,file)||file===c.editions.s.file);
+  return new Response(fs.readFileSync(file));
+};
+for (const phrase of ['혼자 접수','일괄로 처리','단체 신청']){
+  const intent=s.reconcile(s.quick('D2 외국인등록 '+phrase+' 준비 서류'),'B');
+  const {response}=await ArtemisData.section(intent,()=>{});
+  assert.equal(response.status,'answer');
+  assert.match(response.conclusion.text,/개별접수.*협조요청서.*단체접수/s);
+  assert.ok(response.sources.some(ref=>ref.page===45&&response.conclusion.evidenceIds.includes(ref.id)));
+}
+console.log('Individual and group evidence linked to the same reviewed page.');
