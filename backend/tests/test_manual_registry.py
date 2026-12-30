@@ -237,15 +237,15 @@ class ManualSearchTests(unittest.TestCase):
         self.assertIn(result["status"], {ms.STATUS_INDEX_UNAVAILABLE, ms.STATUS_BAD_QUERY})
 
     def test_built_index_separates_approved_from_review_pending(self):
-        built = REPO_ROOT / "build" / "manual_search_index.sqlite3"
-        if not built.exists():
-            self.skipTest("index not built in this environment")
-        result = ms.search_manuals("체류자격", path=str(built))
+        result = ms.search_manuals("체류자격", path=ms.BACKEND_INDEX_PATH)
         self.assertEqual(result["status"], ms.STATUS_OK)
-        self.assertEqual(result["approved"], [],
-                         "nothing is approved yet, so the approved bucket must be empty")
+        self.assertTrue(result["approved"])
         self.assertTrue(result["needs_review"])
-        self.assertEqual(ms.manual_evidence_state(result), "review_pending_only")
+        for row in result["approved"]:
+            self.assertEqual(row["approval_state"], "approved")
+            self.assertGreater(row["page"], 0)
+        self.assertFalse(any(r["usable_as_direct_evidence"] for r in result["needs_review"]))
+        self.assertEqual(ms.manual_evidence_state(result), "approved_direct")
 
 
 if __name__ == "__main__":

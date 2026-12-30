@@ -47,11 +47,29 @@
     if(JSON.stringify(response)!==JSON.stringify(expected))throw Error('changed guidance');
     return response;
   }
+  // Keep the school and filing-method distinctions together. Only accept
+  // the complete reader block between the two reviewed document headings.
+  function enrollmentProof(lines,refs,pages){
+    const start=lines.findIndex(l=>m.compact(l)==='재학연구생증명서');
+    const end=lines.findIndex((l,i)=>i>start && m.compact(l)==='체류지입증서류');
+    const block=lines.slice(start+1,end);
+    const anchor=m.compact(lines.slice(start,end+1).join(''));
+    const matches=refs.filter(r=>r.anchors.includes('대체서류') &&
+      m.compact(pages[r.page-1].text).includes(anchor));
+    if(start<0 || end<=start || matches.length!==1 || m.compact(block[0]||'')!=='대체서류' ||
+       !['인증대학이상','일반대학이하','개별접수','단체접수','등록금납입증명서'].every(t=>anchor.includes(t)))
+      throw Error('unmatched enrollment evidence');
+    return {page:matches[0].page,anchor,rows:block.slice(1)};
+  }
   function manual(p,result,bank,pages,chapter){
     if(!result)return null;
     const item=m.answer(p,bank,pages);
     if(p.location&&item&&!m.locationSupported(p.code,p.task))return null;
     if(!item){
+      // D-2 common application documents use a different reader block
+      // from the consulate and confirmation procedure trees. Never apply
+      // those trees to a detail the reviewed document list cannot support.
+      if(p.code==='D-2' && ['consul','cert'].includes(p.task) && (p.docs||p.focus))return null;
       if(chapter&&!p.rawSection&&window.ArtemisCounsel){
         const coach=window.ArtemisCounsel;
         const data=coach.plan(p,chapter,result,pages);
@@ -65,7 +83,10 @@
       const sources=result.candidates.filter(s=>exact.has(s.page));
       return validate(create('excerpt','excerpt',{sources}));
     }
-    const sources=item.refs.map(r=>search.source(pages[r.page-1],p,result.heading,r.anchors));
+    const proof=item.key==='s:D-2:reg' && p.needs?.includes('enrollment')
+      ? enrollmentProof(result.lines,item.refs,pages) : null;
+    const sources=item.refs.map(r=>search.source(pages[r.page-1],p,result.heading,
+      proof?.page===r.page ? [...r.anchors,proof.anchor] : r.anchors));
     const mapping=cat.claimLinks[item.key];
     const sentences=item.text.split(/(?<=\.)\s+/);
     if(sources.length>1 && mapping?.length!==sentences.length)throw Error('claim mapping');
@@ -73,6 +94,16 @@
     // Attach citations before bringing the requested detail to the front.
     const claims=sentences.map((text,i)=>claim(text,(mapping?.[i]||[0]).map(j=>sources[j].id)));
     response.conclusion=claims.splice(m.requestedClaim(p,claims),1)[0];
+    if(proof){
+      const detail=[response.conclusion,...claims].find(c=>c.text.includes('재학 증명 대체서류'));
+      const src=sources.find(s=>s.page===proof.page);
+      if(!detail?.evidenceIds.includes(src.id))throw Error('enrollment citation');
+      detail.text+='\n'+proof.rows.join('\n');
+    }
+    // Retain the reviewed topic when the summary uses a broader synonym.
+    if(p.topic && p.focus && m.compact(item.title).includes(p.focus) && !m.compact(item.text).includes(p.focus)
+       && sources.some(s=>response.conclusion.evidenceIds.includes(s.id) && s.anchors.some(a=>m.compact(a).includes(p.focus))))
+      response.conclusion.text=item.title+'\n'+response.conclusion.text;
     claims.forEach(part=>{
       const {text}=part;
       // An omission and the exclusions that qualify it must stay together

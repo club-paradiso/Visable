@@ -91,9 +91,9 @@ function showStep(number, { scroll = true } = {}) {
     // Set initial focus before the user can start editing. A delayed focus
     // can interrupt selection/replacement of the restored text on iOS.
     activeSection.querySelector('h2')?.focus({ preventScroll: true });
-    requestAnimationFrame(() => {
-      if (currentStep === number) activeSection.scrollIntoView({ block: 'start', behavior: 'auto' });
-    });
+    // Finish before the next tap. 'auto' inherits the smooth page scroll
+    // and a later animation frame can move a reset button under a finger.
+    activeSection.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 }
 
@@ -776,7 +776,8 @@ $('#accuracy-reset').addEventListener('click', () => {
   manualAccuracy.clear();
   renderConfirmation(structuredCase);
   $('#accuracy-card').open = true;
-  $('#accuracy-title').focus();
+  $('#accuracy-title').focus({ preventScroll: true });
+  $('#accuracy-title').scrollIntoView({ block: 'nearest', behavior: 'instant' });
 });
 
 function renderConfirmation(caseData) {

@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from fastapi.testclient import TestClient  # noqa: E402
 
 import paradiso_backend as pb  # noqa: E402
+from services import manual_registry as mr
 from services import manual_search as ms  # noqa: E402
 
 
@@ -32,11 +33,14 @@ def _make_index(path: str, rows) -> None:
     con = sqlite3.connect(path)
     con.execute(
         "CREATE TABLE chunk (chunk_id INTEGER PRIMARY KEY, source_id TEXT, "
-        "approval_state TEXT, direct_evidence INTEGER)"
+        "approval_state TEXT, direct_evidence INTEGER, page INTEGER DEFAULT 1, "
+        "manual_version TEXT, source_file TEXT)"
     )
+    current = mr.current_version(mr.load_manual_versions(), "stay_guide_manual")
     con.executemany(
-        "INSERT INTO chunk (source_id, approval_state, direct_evidence) VALUES (?, ?, ?)",
-        rows,
+        "INSERT INTO chunk (source_id, approval_state, direct_evidence, manual_version, source_file)"
+        " VALUES (?, ?, ?, ?, ?)",
+        [(source, state, direct, current.version, current.source_file) for source, state, direct in rows],
     )
     con.commit()
     con.close()
@@ -51,9 +55,10 @@ class IndexCompositionTests(unittest.TestCase):
     def test_composition_counts_approved_chunks_separately(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "idx.sqlite3")
+            approved = mr.current_version(mr.load_manual_versions(), "stay_guide_manual").source_id
             _make_index(path, [
-                ("approved_src", "approved", 1),
-                ("approved_src", "approved", 1),
+                (approved, "approved", 1),
+                (approved, "approved", 1),
                 ("old_src", "superseded", 0),
                 ("draft_src", "needs_review", 0),
             ])
@@ -61,7 +66,13 @@ class IndexCompositionTests(unittest.TestCase):
         self.assertEqual(comp["totalChunks"], 4)
         self.assertEqual(comp["directEvidenceChunks"], 2)
         self.assertEqual(comp["byApprovalState"]["superseded"], 1)
-        self.assertEqual(sorted(comp["sources"]), ["approved_src", "draft_src", "old_src"])
+        self.assertEqual(sorted(comp["sources"]), sorted([approved, "draft_src", "old_src"]))
+
+    def test_unknown_edition_flagged_as_approved_is_not_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "idx.sqlite3")
+            _make_index(path, [("unlisted", "approved", 1)])
+            self.assertEqual(ms.index_composition(path=path)["directEvidenceChunks"], 0)
 
     def test_a_built_index_with_no_approved_chunks_is_reported_as_such(self):
         """"Built" and "approved evidence is searchable" are different facts."""

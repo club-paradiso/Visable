@@ -104,9 +104,7 @@ def index_composition(path: Optional[str] = None) -> Dict[str, Any]:
     "The index file exists" and "approved evidence is searchable" are different
     facts, and conflating them is how a readiness probe reports green while the
     strongest evidence in the repository is unreachable. The index can be built
-    and complete while holding zero direct-evidence chunks — which is exactly
-    the current state, because the approved editions have no sectioned source
-    to index yet.
+    and complete while holding zero current direct-evidence chunks.
 
     Returns counts only; no document text. Never raises — a probe must not be
     able to take down the endpoint that reports on it.
@@ -124,9 +122,11 @@ def index_composition(path: Optional[str] = None) -> Dict[str, Any]:
                     "SELECT approval_state, COUNT(*) FROM chunk GROUP BY approval_state"
                 )
             }
+            register_current_editions(con)
             direct = int(
                 con.execute(
-                    "SELECT COUNT(*) FROM chunk WHERE direct_evidence = 1"
+                    "SELECT COUNT(*) FROM chunk WHERE direct_evidence = 1 AND approval_state = 'approved' AND page > 0"
+                    " AND current_edition(source_id, manual_version, source_file)"
                 ).fetchone()[0]
             )
             sources = [
@@ -146,6 +146,17 @@ def index_composition(path: Optional[str] = None) -> Dict[str, Any]:
         "byApprovalState": by_state,
         "sources": sources,
     }
+
+
+def register_current_editions(conn: sqlite3.Connection) -> None:
+    """Recheck the live approval registry even when the shipped index is stale."""
+    versions = mr.load_manual_versions()
+    active = set()
+    for family in ("stay_guide_manual", "visa_issuance_manual"):
+        version = mr.current_version(versions, family)
+        if version and version.reviewer.strip() and version.reviewed_at.strip():
+            active.add((version.source_id, version.version, version.source_file))
+    conn.create_function("current_edition", 3, lambda *key: int(key in active))
 
 
 def search_manuals(
@@ -192,7 +203,12 @@ def search_manuals(
     # Run approved and review-only searches independently. A large new pending
     # edition must never push the approved citations out of a shared BM25 LIMIT.
     # bm25() returns a negative score; lower is more relevant within each pool.
-    sql += " AND c.direct_evidence = ? ORDER BY score LIMIT ?"
+    # A contradictory row is unusable. Do not turn it into an approved hit
+    # or silently reinterpret it as a normal review candidate.
+    sql += (" AND c.direct_evidence = ?"
+            " AND (c.direct_evidence = 0 OR (c.approval_state = 'approved' AND c.page > 0"
+            " AND current_edition(c.source_id, c.manual_version, c.source_file)))"
+            " ORDER BY score LIMIT ?")
 
     try:
         conn = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
@@ -202,6 +218,7 @@ def search_manuals(
 
     try:
         conn.row_factory = sqlite3.Row
+        register_current_editions(conn)
         approved_rows = conn.execute(sql, params + [1, capped]).fetchall()
         review_rows = conn.execute(sql, params + [0, capped]).fetchall()
         rows = approved_rows + review_rows

@@ -32,6 +32,9 @@ for (const role of ['visa', 'stay']) {
   const ed = data.editions[role];
   if (!ed) continue;
   ok(ed.status === 'pending_review', `${role}: edition is pending_review`);
+  const current = json('data/manual-corpus/catalog.json').sources.find(s => s.id === ed.current_pdf_id);
+  ok(current?.date === ed.current_pdf_date && current?.approval_state === 'approved' &&
+     current?.domain === (role === 'stay' ? 'stay' : 'visa_issuance'), role + ' current PDF is separate from pending changes');
   const diff = json(ed.diff.replace(/\.md$/, '.json'));
   ok(existsSync(join(ROOT, diff.meta.new_path)) && existsSync(join(ROOT, diff.meta.old_path)), `${role}: both edition texts exist`);
   texts[role] = { next: compact(read(diff.meta.new_path)), prev: compact(read(diff.meta.old_path)) };
@@ -43,6 +46,8 @@ const chapters = new Map(cat.chapters.map((c) => [c.key, c]));
 const ids = new Set();
 for (const r of data.revisions) {
   ok(!ids.has(r.id), `${r.id}: unique id`); ids.add(r.id);
+  const ed = data.editions[r.role];
+  ok(r.comparison_pdf_id === (ed.current_pdf_date === ed.source_date ? ed.current_pdf_id : null), r.id + ' comparison edition');
   ok(r.state === 'pending_review', `${r.id}: pending_review`);
   ok(['visa', 'stay'].includes(r.role), `${r.id}: role is visa or stay`);
   ok(r.codes.length && r.codes.every((c) => /^[A-H]-\d{1,2}(-\d+[A-Za-z]*)?$/.test(c)), `${r.id}: codes look like status codes`);
@@ -89,7 +94,7 @@ if (d43v && d2) {
   ok(MU.forStatus(data, 'stay', ['G-1-3'], 'extension').length === 0, 'G-1-3 change-of-status notices stay off the extension procedure');
 }
 const html = MU.noticeHtml(data, data.revisions.slice(0, 1), 'ko', { base: '' });
-ok(/role="note"/.test(html) && /검토 전/.test(html) && /이전 판을 따릅니다/.test(html) && /href="#c-/.test(html), 'notice html is a labelled note, says 검토 전 / 이전 판, and deep-links the reader');
+ok(/role="note"/.test(html) && /검토 전/.test(html) && !/이전 판을 따릅니다/.test(html) && /현행 PDF/.test(html) && /개별 검토 전/.test(html) && /href="#c-/.test(html), 'notice html is a labelled note, distinguishes PDF and clause review, and deep-links the reader');
 ok(MU.noticeHtml(data, [], 'ko') === '', 'no items → no markup');
 const evil = MU.noticeHtml(data, [{ ...data.revisions[0], manual_lines: ['<img src=x onerror=alert(1)>'], title_ko: '<b>x</b>' }], 'ko', {});
 ok(!/<img|<b>/.test(evil) && /&lt;img/.test(evil) && /&lt;b&gt;x/.test(evil), 'notice html escapes manual text and titles');

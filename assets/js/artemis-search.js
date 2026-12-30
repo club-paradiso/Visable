@@ -48,6 +48,30 @@
       throw Error('corpus mismatch');
     return pages;
   }
+  // Some chapters interleave several statuses and procedures in one
+  // block. Prefer the actual procedure and a list continued at a page
+  // break. This only changes the order of independently linked pages.
+  function procedureScore(p,row,body,hits,pages){
+    if(p.code==='F-4'){
+      const labelled=/재외동포f4/.test(body);
+      if(p.task==='reg'){
+        if(labelled && body.includes('국내거소신고절차'))return 32;
+        if(/거소신고.{0,30}제출서류/.test(body))return 12;
+      }
+      if(p.task==='consul' && /사증발급.{0,25}공통제출서류/.test(body))return labelled?32:12;
+      if(p.task==='extend'){
+        if(labelled && /체류기간연장허가/.test(body))return 28;
+        const prev=pages[row.page-2];
+        if(hits.has(prev) && /^신청서.{0,40}입증서류/.test(body)){
+          const tail=m.compact(prev.text);
+          if(tail.includes('재외동포f4') && /체류기간연장.{0,12}제출서류.{0,16}$/.test(tail))return 26;
+        }
+      }
+    }
+    if(p.task==='consul' && p.code.split('-').length===3 &&
+       row.status_codes_detected?.includes(p.code) && /사증발급.{0,80}제출서류/.test(body))return 12;
+    return 0;
+  }
   // Link distinctive spans, never inferred chapter offsets. Repeated spans
   // alone cannot resolve a page. Rank only pages linked to the selected block.
   function rank(p,block,pages){
@@ -73,7 +97,7 @@
     }
     return [...hits].map(([row,keys])=>{
       const body=m.compact(row.text);
-      const score=Math.min(keys.length,10)
+      const score=Math.min(keys.length,10)+procedureScore(p,row,body,hits,pages)
         + (p.focus&&body.includes(p.focus)?25:0)
         + (p.docs&&/제출서류|첨부서류|구비서류|신청서/.test(body)?8:0)
         + (p.location&&/소재지|관할|신청장소/.test(body)?10:0)
@@ -110,7 +134,7 @@
   function fees(p,pages,chapter){
     checkRows('s',pages);
     if(chapter.src!=='s'||chapter.key!==p.code)throw Error('fee scope');
-    const matches=m.pageSearch(pages,p.code+' 연장 수수료');
+    const matches=m.pageSearch(pages,p.code+' 연장 수수료').filter(hit=>!hit.contextPage);
     const section=m.choose(chapter,p);
     const local=section?rank(p,section.block,pages).filter(s=>/수수료|면제|감면/.test(pages[s.page-1].text)):[];
     return [...matches.map(r=>source(pages[r.page-1],p,'common',[r.snippet])),...local];

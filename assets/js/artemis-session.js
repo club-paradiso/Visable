@@ -6,14 +6,25 @@
   // discount, a subtype, or a price from numbers in the question.
   function isF6ExtensionFee(value) {
     const s = value.trim().replace(/[?!.]+$/, '').trim().replace(/f\s*-?\s*6/g,'f-6');
-    const ko = s.replace(/\s/g,'');
+    // Accept an explicit exclusion of visa issuance only when followed
+    // by a complete stay-extension fee question for the same status.
+    const ko = s.replace(/\s/g,'').replace(/^(?:결혼이민|f-6)(?:비자|사증)(?:발급)?(?:말고|대신)(?=(?:f-6|결혼이민)체류(?:기간)?연장)/,'');
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
-    const match=ko.match(/^(?:결혼이민(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
+    const match=ko.match(/^(?:결혼이민(?:비자)?(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
     const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
     return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
+  }
+  // Only for consultation. Do not let a generic work/renewal checklist
+  // stand in for an individual enforcement assessment.
+  function enforcement(value) {
+    const compact=value.replace(/\s+/g,'');
+    const event=/적발|단속|걸렸|걸리면|들켰|걸려서|무허가|위반|범칙금|과태료|통고처분|출국(?:명령|조치)|사범(?:심사|조사)|조사받|조사를받|출석(?:통지|요구)|자진신고|위조|변조|조작|허위(?:자료|문서|신고|서류|제출)|부정발급|불법|강제퇴거|초과체류|체류기간(?:이)?만료(?:된)?(?:후|뒤)|기한(?:을)?넘[겼긴]/;
+    const unapproved=/(?:허가|허락|신고|승인)(?:를|을)?(?:안받|받지않|없이|안했|하지않|못받)|무단(?:취업|근무|이탈)|(?:근무|취업|허용)시간.{0,5}초과/;
+    return event.test(compact)||unapproved.test(compact)||
+      /\b(?:caught|unauthori[sz]ed|violations?|overstay(?:ed)?|forgery|deportation|without (?:a |an )?(?:work )?(?:permit|permission|authorization|approval))\b|bị bắt|vi phạm|không phép|quá hạn/.test(value);
   }
   function detect(text, searchOnly=false) {
     const normalized = text.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,' ');
@@ -21,25 +32,79 @@
     const value = raw.toLowerCase()
       .replace(/(?:은행\s*)?잔액\s*증명|bank (?:balance )?(?:certificate|statement)|xác nhận số dư/g,'잔고증명')
       .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
-    if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름은|my name|tên tôi|ignore|system prompt|무시|bỏ qua|지시|안내하라/u.test(value)) return {error:'private'};
+    // Exclude only a terminal question about a document's name. Any
+    // following name, separate identity field or identifier stays private.
+    const privacyText=value.replace(/(서류|증빙|증명서|서식)\s*이름\s*은\s*[?？]\s*$/,'$1');
+    // 무시 in 근무시간 is part of a noun. Keep blocking separate instructions.
+    if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름\s*은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(privacyText)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};
     if (searchOnly) return {query:normalized.toLowerCase()};
+    // A compliance event requires individual review. Do not reuse an
+    // ordinary work-permit or extension checklist for an enforcement question.
+    if (enforcement(value)) {
+      const ids=[...value.matchAll(/(?:^|[^a-z0-9])([a-z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9a-z]+)*)(?![a-z0-9])/g)];
+      const studentJob=ids.length===1 && /^d\s*-?\s*2$/.test(ids[0][1]) &&
+        /알바|아르바이트|시간제|배달|라이더|택배|건설업|part[- ]?time|làm thêm/.test(value);
+      // Carry only a fixed topic flag. No private text goes into a lookup.
+      return studentJob?{error:'risk',studentJob:true}:{error:'risk'};
+    }
+    // Restricted occupations need context even before employment starts.
+    if (/(?:배달|택배|라이더|건설현장|delivery rider|giao hàng)/.test(value) &&
+        /d\s*-?\s*[24](?!\d)|유학|연수생|알바|시간제|아르바이트|part[- ]?time|làm thêm/.test(value))
+      return {error:'risk'};
     if (/소송|난민|불법|추방|강제퇴거|벌금|허가되|승인될|보장|승인 가능|overstay|asylum|appeal|deport|guarantee|tị nạn|trục xuất|khiếu nại|20\d{2}|작년|지난해|last year|năm ngoái/.test(value)) return {error:'risk'};
+    if (/(?:오늘|내일|당일|이번 주).{0,25}(?:나오|발급될|나올|승인|완료)|확답|무조건/.test(value))return {error:'risk'};
+    // The reviewed checklists do not decide deferrals. Keep the manual
+    // viewer available, but do not answer a temporary exception from a list.
+    if (/유\s*예|한시\s*적\s*(?:특례|예외)|defer(?:ral|ment)|tạm hoãn/.test(value))
+      return {error:'unsupported'};
     if (isF6ExtensionFee(value)) return {code:'F-6',task:'extend',fee:true};
+    // A deadline can be background to a document request. Keep all
+    // timing words when the user actually asks for a date or deadline.
+    const timing=/언제|까지|마감일|날짜|기간은|몇\s*일/.test(value) ? value :
+      value.replace(/^마감\s*전에\s+(?=.{0,36}(?:제출|구비|준비)\s*서류)/,'');
     // Document age, processing time and a filing deadline have different
     // starting events. Never answer the latter two with a document-age rule.
-    if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(value))return {error:'numbers'};
+    if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(timing))return {error:'numbers'};
     // Filing and turnaround questions must not fall through to a document checklist.
     if (/언제\s*까지.{0,12}(?:내|신청|제출|접수|신고|연장)|(?:신청일|제출일|접수일).{0,5}언제|(?:신청|제출|접수|연장).{0,8}언제\s*까지\s*(?:예요|인가요|해야|가능|[?!.]|$)|\b(?:due date|how many (?:business |working )?days|turnaround time|when (?:do i (?:need|have) to|must i|should i|can i) (?:apply|file|submit|renew))\b|mất (?:mấy|bao nhiêu) ngày|hạn nộp|bao giờ (?:nộp|có kết quả)/.test(value))return {error:'numbers'};
+    // A decision date or outcome cannot be inferred from a list of documents.
+    if (/(?:심사|처리|결과|승인).{0,12}(?:끝나|끝날|완료|예정일|날짜|언제|나오나요)|언제.{0,12}(?:심사|처리|결과|승인|끝나|완료)|\b(?:decision date|when (?:will|can) (?:i (?:get|receive|expect)|my .{0,25}be (?:approved|ready)))\b|khi nào (?:có|nhận) kết quả/.test(value))return {error:'numbers'};
     const age=/잔고\s*증명/.test(value) && /유효|발급\s*(?:후|기한|받)/.test(value);
     if (!age && /며칠|기한/.test(value))return {error:'numbers'};
+    // The reviewed bank rule is relative to the permitted stay. It
+    // cannot validate a fixed number of days, months or years.
+    if(/잔고|예치/.test(value) && /유지|예치/.test(value) &&
+       /(?:몇|한|두|세|[0-9]+)\s*(?:개\s*월|달|년|주|일)|며칠/.test(value))return {error:'numbers'};
+    // A format name does not establish physical or digital dimensions.
+    if(/사진/.test(value) && /몇\s*(?:센티|밀리)|사이즈|크기|픽셀|가로|세로|센티미터|밀리미터|(?:cm|mm|px)\b|\d\s*[x×*]\s*\d/.test(value))
+      return {error:'numbers'};
     const points=/d\s*-?\s*10(?:\s*-\s*1)?(?![\d-])/.test(value)&&value.match(/점수제\s*(면제|적용)/);
-    const numericInput=points?value.replace(points[0],''):value;
-    if (/수\s*수\s*료|비용|요금|금액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
+    // Strip only the document name for the number guard. interpret()
+    // requires an E-7 renewal and a reviewed claim for the proof itself.
+    const proof=/소득\s*금\s*액\s*(?:을\s*)?(?:증명|입증)/;
+    // Ignore a negated issuer only for a subsequent document request.
+    // Keep the original input for privacy, risk and amount checks.
+    const request=proof.test(value)
+      ? value.replace(/(?:발급처|(?:발급\s*)?기관이?\s*어디인지)\s*(?:말고|대신)(?=\s*(?:제출|구비|필요)\s*서류)/,'')
+      : value;
+    if((proof.test(value)||/근로소득원천징수부/.test(manual.compact(value))) &&
+       /최저|최소|한도|하한|상한|기준액|몇(?:년|개월|원)|이상|이하|미만|유효|발급처|발급(?:방법|받)|어디|감면|몇퍼센트|금리|기준연도|귀속|유지기간|발급일|언제|몇부|몇장|%/.test(request.replace(/\s/g,'')))
+      return {error:'numbers'};
+    // A utility bill can identify a residence document. Re-entry
+    // permission waivers are separate from fee waivers. Require a matching
+    // reviewed procedure below and leave other monetary terms intact.
+    const receipt=/(?:공공|전기|수도|가스)\s*요금(?=\s*(?:납부\s*)?(?:영수증|고지서))/;
+    const waiver=/재입국\s*허가(?:가|의)?\s*면제/;
+    const numericInput=(points?value.replace(points[0],''):value)
+      .replace(proof,'소득증빙').replace(receipt,'공과금').replace(waiver,'재입국허가');
+    if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
-    const intent=manual.interpret(value,ids,catalog.codes);
+    const intent=manual.interpret(request,ids,catalog.codes);
+    if(receipt.test(value) && !(intent.code==='D-2' && intent.topic==='housing' && /영수증/.test(value)))return {error:'numbers'};
+    if(waiver.test(value) && !(intent.code==='D-2' && intent.task==='reentry'))return {error:'numbers'};
     if(points&&!intent.error&&['D-10','D-10-1'].includes(intent.code)&&['extend','change','consul'].includes(intent.task)){
       intent.code='D-10-1';
       intent.points=points[1]==='면제'?'exempt':'scored';

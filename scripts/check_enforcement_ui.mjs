@@ -50,7 +50,7 @@ const checks = [
   ['result UX styles ship in the primary stylesheet', !html.includes('assets/css/enforcement-result-ux.css') && css.includes('.prediction-degraded-note') && css.includes('.baseline-boundary-note')],
   ['result UX runs in the primary module', !html.includes('scripts/enforcement-result-ux.js') && js.includes('function resultNotice(')],
   ['analysis shows an immediate inline progress state', js.includes('function renderAnalysisLoading(') && js.indexOf('showStep(3);') < js.indexOf("request('/api/enforcement/analyze'")],
-  ['step changes focus the active work area', js.includes("activeSection.scrollIntoView({ block: 'start', behavior: 'auto' })") && js.includes("activeSection.querySelector('h2')?.focus")],
+  ['step changes focus the active work area', js.includes("activeSection.scrollIntoView({ block: 'start', behavior: 'instant' })") && js.includes("activeSection.querySelector('h2')?.focus")],
   ['disposition section', js.includes('행정처분 전망')],
   ['empty disposition explains why and shows the legal range, not a blank', js.includes('function emptyDispositionHtml(') && js.includes('legallyAvailableDispositions') && js.includes('목록의 순서는 처분 가능성과 무관해요')],
   ['unusable model answers get one retry on another model', groundedRuntime.includes('RETRY_REJECTED') && groundedRuntime.includes('exclude: tried') && groundedRuntime.includes('function unwrapPredictionPayload(')],

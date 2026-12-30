@@ -280,6 +280,7 @@ def _connect(path: Optional[str]) -> Optional[sqlite3.Connection]:
     try:
         con = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
         con.row_factory = sqlite3.Row
+        _search.register_current_editions(con)
         return con
     except sqlite3.Error:
         return None
@@ -321,7 +322,8 @@ def chunk_bodies(chunk_ids: Sequence[int], *, path: Optional[str] = None) -> Dic
         marks = ",".join("?" for _ in ids)
         rows = con.execute(
             f"SELECT c.chunk_id, f.body FROM chunk c JOIN chunk_fts f ON f.rowid = c.chunk_id"
-            f" WHERE c.chunk_id IN ({marks}) AND c.approval_state = ? AND c.direct_evidence = 1",
+            f" WHERE c.chunk_id IN ({marks}) AND c.approval_state = ? AND c.direct_evidence = 1 AND c.page > 0"
+            " AND current_edition(c.source_id, c.manual_version, c.source_file)",
             [*ids, _registry.STATE_APPROVED],
         ).fetchall()
         return {int(r["chunk_id"]): str(r["body"] or "") for r in rows}
@@ -338,6 +340,7 @@ def _search_pool(con: sqlite3.Connection, scope: str, match: str, parent: str) -
         f"SELECT {_COLUMNS}, bm25(chunk_fts) AS score"
         " FROM chunk_fts f JOIN chunk c ON c.chunk_id = f.rowid"
         " WHERE chunk_fts MATCH ? AND c.approval_state = ? AND c.direct_evidence = 1 AND c.page > 0"
+        " AND current_edition(c.source_id, c.manual_version, c.source_file)"
     )
     params: List[Any] = [match, _registry.STATE_APPROVED]
     if parent:
@@ -358,7 +361,8 @@ def _pages(con: sqlite3.Connection, scope: str, pages: Sequence[int]) -> List[Di
     marks = ",".join("?" for _ in pages)
     rows = con.execute(
         f"SELECT {_COLUMNS} FROM chunk c JOIN chunk_fts f ON f.rowid = c.chunk_id"
-        f" WHERE c.page IN ({marks}) AND c.approval_state = ? AND c.direct_evidence = 1",
+        f" WHERE c.page IN ({marks}) AND c.approval_state = ? AND c.direct_evidence = 1 AND c.page > 0"
+        " AND current_edition(c.source_id, c.manual_version, c.source_file)",
         [*pages, _registry.STATE_APPROVED],
     ).fetchall()
     return [_row_dict(r) for r in rows if _approved(r, scope)]

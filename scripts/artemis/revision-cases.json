@@ -1,0 +1,17 @@
+[
+  ["v-d43-cert-jeju-intl-school", "D-4-3 사증발급인정서 제주 국제학교", "v", 77, "제223조", "제223조에 따른 국제학교"],
+  ["s-d2-parttime-restricted-field-violation", "D-2 시간제취업 배달업 적발", "s", 40, "적발 횟수", "적발횟수와무관"],
+  ["s-d43-change-jeju-intl-school", "D-4-3 체류자격 변경 제주 국제학교", "s", 85, "제223조", "제223조에 따른 국제학교"],
+  ["s-g13-change-paternity-suit-target", "G-1-3 체류자격 변경 인지청구소송", "s", 514, "혼외자녀", "혼외자녀"],
+  ["s-g13-change-paternity-suit-documents", "G-1-3 체류자격 변경 유전자 감정결과서", "s", 514, "유전자 감정결과서", "유전자감정결과서"],
+  ["s-d101-intern-restriction-narrowed", "D-10-2 인턴활동 불가", "s", 161, "기술창업 인턴활동", "인턴활동불가"],
+  ["s-f4-adaptation-program-targets", "F-4 체류자격 변경 조기적응프로그램 제출 유예", "s", 539, "조기적응프로그램 제출 유예", "한시적유예대상에해당하지않음"],
+  ["s-f4-residence-report-exemption-wording", "F-4 거소신고 조기적응프로그램 이수 면제", "s", 539, "조기적응프로그램 이수 면제", "이수면제대상과동일함"],
+  ["s-e74r-depop-jobseeker-registration-cert", "E-7-4R 체류자격 변경 구직등록필증", "s", 613, "유효한 구직등록필증", "유효한구직등록필증"],
+  ["s-e74r-employer-recommendation-depop-exception", "E-7-4R 체류자격 변경 인구감소지역 기업 추천", "s", 615, "인구감소지역 특례 추천", "인구감소지역이아닌지역"],
+  ["s-e74r-agri-fishery-contract-salary", "E-7-4R 체류자격 변경 내항상선 연봉", "s", 616, "내항상선 연봉", "2,589"],
+  ["s-e74r-long-tenure-bonus", "E-7-4R 체류자격 변경 근속 가점", "s", 618, "근속 추가 가점", "추가가점"],
+  ["s-e74r-employer-no-current-e9", "E-7-4R 체류자격 변경 고용기업 요건", "s", 619, "근로자가 없게된", "없게된경우에도허용"],
+  ["s-e74r-employer-quota-minimum", "E-7-4R 체류자격 변경 고용 가능 인원", "s", 619, "고용 가능 인원 계산", "고용가능인원계산"],
+  ["s-f5-livelihood-income-types-listed", "F-5 체류자격 변경 인정되는 소득 종류", "s", 439, "이자소득 배당소득", "배당소득"]
+]
