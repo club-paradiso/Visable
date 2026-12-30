@@ -222,6 +222,19 @@
   }
   // Keep punctuation around status codes. Removing it would collapse
   // "F-6) 3만원" into F63, or turn "D-1" into a match for "D-10".
+  // Format only the display copy. Never reorder extracted words or use
+  // normalized snippets as citation proof, for ranking, or for amounts.
+  function readableSnippet(text){
+    const cleaned=text.replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'')
+      .replace(/[ \t\r\n]+/g,' ').replace(/ +([,.:;%)\]」])/g,'$1')
+      .replace(/([(\[「]) +/g,'$1').replace(/([,;])(?=[가-힣A-Za-z])/g,'$1 ')
+      .replace(/(\d) +(?=개월|시간|만원|년|일|회|매|쪽|세)/g,'$1')
+      .replace(/(체류지|거주지)(입증서류)/g,'$1 $2')
+      .replace(/(입증서류|납부영수증|확인서)(?=임대차계약서|공공요금|기숙사비|체류기간)/g,'$1 ')
+      .replace(/(기숙사비|공공요금)(?=영수증|납부영수증)/g,'$1 ')
+      .replace(/(\d)차 +적발 +시/g,'$1차 적발 시').trim();
+    return cleaned.replace(/\s/g,'')===text.replace(/[\s\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'') ? cleaned : text;
+  }
   function pageSearch(pages,query){
     query=query.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-')
       .replace(/\b([a-h])\s*-?\s*(\d{1,2})(\s*-\s*\d{1,2})?(?![a-z0-9])/gi,
@@ -344,5 +357,5 @@
     if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));
     return p.docs ? lines.findIndex(x=>/제출\s*서류|첨부\s*서류|구비\s*서류|신청\s*서류/.test(x)) : 0;
   }
-  window.ArtemisManual = {compact,requestedClaim,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
+  window.ArtemisManual = {readableSnippet,compact,requestedClaim,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
 })();

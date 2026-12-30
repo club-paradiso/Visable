@@ -1,5 +1,5 @@
 /* Visable Artemis. No chat API, analytics, storage or user text in links.
- * Only the pinned Colab view can supply live inference, by enumerated case id.
+ * The dedicated loopback reader uses explicit CPU inference. Public and offline readers never post questions.
  */
 (() => {
   'use strict';
@@ -13,6 +13,9 @@
   // Both entry points run the same search, session and verifier. The host
   // supplies only a composer and controls, never a transcript or remote API.
   const host=$('wmQuick');
+  const dual=!host&&!offline&&!live&&location.hostname==='127.0.0.1'&&
+    location.protocol==='http:'&&document.documentElement.dataset.localModels==='1';
+  let inFlight=null;
   const q=host?$('aiQ'):$('question');
   function mount(){
     const root=host.attachShadow({mode:'open'});
@@ -45,7 +48,7 @@
     path.setAttribute('d','M3 13 13 3M4 3h9v9');
     icon.append(path);
     a.append(icon);
-    a.href = window.ArtemisData.localUrl(target);
+    a.href = dual&&target.startsWith('manual.html')?'https://visable-mu.vercel.app/'+target:window.ArtemisData.localUrl(target);
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     return a;
@@ -110,7 +113,13 @@
             if(r.contextPage){
               row.append(node('small',tr('앞쪽 문맥 함께 확인 · 원문 검색용','See preceding context · search only','Xem ngữ cảnh trang trước · chỉ tra cứu')),pdfLink(ed,r.contextPage));
             }
-            row.append(node('p',r.snippet));
+            const formatted=manual.readableSnippet(r.snippet);
+            row.append(node('p',formatted));
+            if(formatted!==r.snippet){
+              const raw=node('details');
+              raw.append(node('summary',tr('추출문 보기','Show extracted text','Xem văn bản trích xuất')),node('p',r.snippet));
+              row.append(raw);
+            }
             box.append(row);
           }
           offset+=4;
@@ -232,14 +241,14 @@
       row.append(link(tr('매뉴얼 원문','Manual','Sổ tay'),'manual.html'));
       return;
     }
-    if (mode==='guide' && why==='risk' && studentJob) {
+    if ((mode==='guide'||dual&&mode==='athena') && why==='risk' && studentJob) {
       row.prepend(btn(tr('시간제취업 적발 관련 원문 찾기','Find part-time work violation passages','Tra cứu vi phạm làm thêm'),()=>{
         sourceFilter='s';
         switchMode('lookup');
         fullText('시간제취업 적발');
       }));
     }
-    if(mode==='guide'&&why==='reasoning')row.prepend(btn(tr('Athena 안내','About Athena','Về Athena'),()=>switchMode('athena')));
+    if(!dual&&mode==='guide'&&why==='reasoning')row.prepend(btn(tr('Athena 안내','About Athena','Về Athena'),()=>switchMode('athena')));
     if (mode==='guide' && ['unsupported','numbers'].includes(why))row.prepend(btn(tr('원문 검색','Search manuals','Tìm văn bản'),()=>switchMode('lookup')));
     if (mode==='guide' && lookup)row.prepend(btn(lookup+' '+tr('원문 위치 찾기','find pages','tìm trang'),()=>{
       sourceFilter='both'; switchMode('lookup'); fullText(lookup);
@@ -321,12 +330,91 @@
       [['C-3-9 · '+tr('일반관광','Tourism','Du lịch'),{code:'C-3-9'}],[tr('다른 목적 · 원문','Other purposes','Mục đích khác'),{docs:false}]]);
     return false;
   }
-  async function guide(parts) {
+  // No generated string is inserted into the DOM. Only mark an existing
+  // cited sentence if the decoder reproduced it verbatim through end-of-turn.
+  function extractionButton(n,row,response,local,id){
+    if(response.status!=='answer'||response.mode!=='summary')return;
+    const claims=[], paragraphs=[];
+    for(const el of n.querySelectorAll('p')){
+      const text=el.firstChild?.nodeValue;
+      if(!text||text.length>180||/[<>\r\n]/.test(text)||claims.includes(text)||
+         !el.querySelector('a.citation')||!el.matches('.conclusion,.action,.condition,.exception'))continue;
+      claims.push(text);paragraphs.push(el);
+      if(claims.length===5)break;
+    }
+    if(claims.length<2)return;
+    const action=btn('모델로 핵심 문장 찾기',async()=>{
+      if(id!==generation||busy)return;
+      const controller=new AbortController();
+      inFlight=controller;
+      lock(true);
+      action.disabled=true;
+      action.textContent='문장을 생성하고 대조하는 중…';
+      const timer=setTimeout(()=>controller.abort(),180000);
+      try{
+        const res=await fetch('/local/extract',{method:'POST',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',
+          mode:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...local,claims}),signal:controller.signal});
+        if(!res.ok)throw Error('model');
+        const {role,index,tokens}=await res.json();
+        if(id!==generation)return;
+        if(role!==local.role||!Number.isInteger(index)||index<0||index>=claims.length||
+           !Number.isInteger(tokens)||tokens<1||tokens>64)throw Error('mismatch');
+        const part=paragraphs[index];
+        if(part.firstChild.nodeValue!==claims[index])throw Error('changed');
+        part.firstChild.replaceWith(node('mark',claims[index]));
+        part.scrollIntoView({block:'center'});
+        action.textContent='모델 출력과 일치하는 문장을 표시했어요';
+      }catch{
+        if(id===generation)action.textContent='일치하는 모델 문장을 확인하지 못했어요';
+      }finally{
+        clearTimeout(timer);
+        if(id===generation){inFlight=null;lock(false);}
+      }
+    });
+    action.dataset.extract='1';
+    row.prepend(action);
+  }
+  async function submitLocal(text){
+    if(busy)return;
+    const session=window.ArtemisSession;
+    const input=text.trim().replace(/\s+/g,' ');
+    const parts=session.quick(input);
+    if(parts.error==='private'||input.length>180||/[<>]/.test(input))return guide({error:'private'});
+    const id=++generation, role=mode==='athena'?'athena':'artemis';
+    const controller=new AbortController();
+    inFlight=controller;
+    const timer=setTimeout(()=>controller.abort(),180000);
+    lock(true);
+    q.value='';
+    log.querySelectorAll('.choices').forEach(n=>n.remove());
+    const label=role==='athena'?'Athena · Gemma 4 12B':'Artemis · Gemma 4 E4B';
+    $('badge').textContent=label+' · 분류 중…';
+    q.placeholder=label+' · 분류 중…';
+    let result;
+    try{
+      const reply=await fetch('/local/intent',{method:'POST',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',
+        mode:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question:input,role}),signal:controller.signal});
+      if(!reply.ok)throw Error('unavailable');
+      const model=await reply.json();
+      if(model.role!==role||typeof model.label!=='string'||!/^[A-M]$/.test(model.label))throw Error('identity');
+      result=session.reconcile(parts,model.label);
+    }catch{result={error:'model'};}
+    finally{clearTimeout(timer);}
+    if(id!==generation)return;
+    inFlight=null;
+    lock(false);
+    q.placeholder='자격과 업무를 함께 적어 주세요.';
+    $('badge').textContent=label+(result.error==='model'?' · 연결 실패':' · 로컬 분류 완료');
+    return guide(result,result.error==='model'?'':label,{role,question:input});
+  }
+  async function guide(parts,modelLabel='',local=null) {
     if (busy) return;
     const id = ++generation;
     const {code,task,docs,error} = parts;
     const label = [code==='common'?tr('공통','Common','Chung'):code,task && tr(...tasks[task]),docs && tr('제출 서류','Documents','Giấy tờ'),parts.fee && tr('수수료','Fee','Lệ phí')].filter(Boolean).join(' · ');
-    const n = start(label || tr('새 문의','New query','Câu hỏi mới'));
+    const n = start((modelLabel?modelLabel+' · ':'')+(label || tr('새 문의','New query','Câu hỏi mới')));
     if (error) return hold(n,error,parts.lookup,parts.studentJob);
     if (!code || !task) return clarify(n,parts);
     if (distinguish(n,parts,window.ArtemisSession.missing(parts)))return;
@@ -402,6 +490,7 @@
       const row=again(n);
       row.prepend(btn(tr('조건 수정','Edit conditions','Sửa điều kiện'),()=>guide(scoped?{code:result.parent,task,docs}:{task,docs})));
       if(recent)row.prepend(btn(tr('다른 업무','Another procedure','Thủ tục khác'),()=>guide({code})));
+      if(dual&&local)extractionButton(n,row,response,local,id);
       if(code==='D-2' && ['extend','consul'].includes(task)){
         const toVisa=task==='extend';
         row.prepend(btn(toVisa?tr('사증 신청 서류','Visa documents','Hồ sơ xin thị thực'):tr('국내 연장 서류','Extension documents','Hồ sơ gia hạn'),
@@ -533,6 +622,8 @@
     host.append(pick,picker,message);
   }
   function reset() {
+    inFlight?.abort();
+    inFlight=null;
     ++generation;
     pending=null;
     recent=null;
@@ -552,7 +643,7 @@
     $('cards').replaceChildren();
     $('links').replaceChildren();
     const test = mode==='lab';
-    document.body.dataset.mode = mode;
+    document.body.dataset.mode = dual&&mode==='athena'?'guide':mode;
     document.documentElement.lang = lang;
     const fresh = tr('처음으로','Reset','Làm lại');
     $('reset').lastElementChild.textContent = fresh;
@@ -560,7 +651,7 @@
     $('guide').replaceChildren(node('strong','Artemis'),node('span',tr('빠른 답변','Quick','Trả lời nhanh')));
     $('athena').replaceChildren(node('strong','Athena'),node('span',tr('추론형','Reasoning','Suy luận')));
     $('athena').hidden=!!live;
-    $('reasoning').hidden=mode!=='athena';
+    $('reasoning').hidden=dual||mode!=='athena';
     $('backToQuick').textContent=tr('Artemis로 돌아가기','Back to Artemis','Quay lại Artemis');
     $('lab').textContent = tr('가상 상담','Fictional cases','Tình huống giả');
     $('lookup').textContent=tr('원문 검색','PDF search','Tìm PDF');
@@ -573,7 +664,7 @@
     $('shuffle').lastElementChild.textContent=tr('다른 예시','More examples','Ví dụ khác');
     $('send').firstElementChild.textContent=mode==='lookup'?tr('검색','Search','Tìm'):tr('질문하기','Ask','Hỏi');
     $('prompts').textContent = test?tr('상황을 골라 보세요','Select a scenario','Chọn tình huống'):tr('이렇게 물어보세요','Try a question','Thử đặt câu hỏi');
-    if(mode==='athena'){
+    if(mode==='athena'&&!dual){
       $('badge').textContent=tr('시연 파일 · 정밀 답변 미연결','Demo · Thorough service offline','Bản thử · không kết nối máy chủ');
       $('title').textContent=tr('여러 조건을 비교할 때는 Athena','Compare conditions with Athena','So sánh các điều kiện với Athena');
       $('lead').textContent=tr('두 자격의 차이나 복합적인 예외는 정밀 답변에서 검토하세요. 이 시연 화면에서는 정밀 답변을 실행하지 않습니다.','Use the thorough service for comparisons or complex exceptions. It does not run in this demo.','Dùng dịch vụ phân tích để so sánh hoặc xem ngoại lệ phức tạp. Bản thử này không chạy dịch vụ đó.');
@@ -632,15 +723,31 @@
       let current=0;
       const showExamples=()=>{
         $('cards').replaceChildren();
-        groups[current].forEach(([label,text],i)=>card(i,label,text,()=>guide(detect(text))));
+        groups[current].forEach(([label,text],i)=>card(i,label,text,()=>dual?submitLocal(text):guide(detect(text))));
       };
       $('shuffle').onclick=()=>{current=(current+1)%groups.length;showExamples();};
       showExamples();
       $('notice').textContent=tr('연구용 시연입니다. 개인별 요건은 출입국기관 또는 1345에서 확인하세요.','Independent Visable preview. Lookup uses no model. Verify with HiKorea, 1345 or your immigration office.','Bản thử độc lập của Visable. Tra cứu không dùng mô hình. Xác minh qua HiKorea, 1345 hoặc cơ quan xuất nhập cảnh.');
       $('links').append(link(tr('매뉴얼 전체','All manuals','Sổ tay'),'manual.html'),link('HiKorea','https://www.hikorea.go.kr/'));
     }
+    if(dual){
+      $('guide').lastElementChild.textContent='E4B';
+      $('athena').lastElementChild.textContent='12B 후보';
+      $('language').hidden=true;
+      $('language').parentElement.hidden=true;
+      $('back').href='/artemis.html';
+      $('links').replaceChildren();
+      if(mode==='guide'||mode==='athena'){
+        $('title').textContent=mode==='athena'?'Athena에 질문하기':'Artemis에 질문하기';
+        $('lead').textContent='로컬 모델이 업무를 분류하고, 매뉴얼에서 확인한 내용을 표시해요. 질문마다 자격과 업무를 함께 적어 주세요.';
+        $('badge').textContent=mode==='athena'?'Gemma 4 12B · CPU':'Gemma 4 E4B · CPU';
+        $('privacy').textContent='이 컴퓨터의 로컬 서버에서만 처리해요. 개인정보를 입력하지 마세요.';
+        q.maxLength=180;
+        $('notice').textContent='연구용 · 모델과 매뉴얼의 업무 분류가 다르면 답변을 보류해요. 선택 버튼은 매뉴얼에서 직접 찾아요.';
+      }
+    }
     $('send').setAttribute('aria-label',$('send').firstElementChild.textContent);
-    if(mode!=='athena')$('links').append(link('Waymaker','ai.html'));
+    if(!dual&&mode!=='athena')$('links').append(link('Waymaker','ai.html'));
     window.scrollTo(0,0);
   }
   function switchMode(next) {
@@ -694,6 +801,7 @@
     e.preventDefault();
     if (busy||!q.value.trim()) return;
     if(mode==='lookup')return fullText(q.value);
+    if(dual&&(mode==='guide'||mode==='athena'))return submitLocal(q.value);
     if(mode!=='guide')return;
     guide(window.ArtemisSession.quick(q.value,pending,recent));
 
@@ -711,6 +819,7 @@
   $('athena').onclick=()=>switchMode('athena');
   $('lab').onclick=()=>switchMode('lab');
   if (offline) { $('back').href='https://visable-mu.vercel.app/ai.html'; $('back').target='_blank'; $('back').rel='noopener noreferrer'; }
+  if(dual&&location.hash==='#athena')mode='athena';
   if(location.hash==='#lookup')mode='lookup';
   if (live || location.hash==='#lab') mode='lab';
   $('language').value=lang;

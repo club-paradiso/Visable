@@ -21,8 +21,8 @@
   // stand in for an individual enforcement assessment.
   function enforcement(value) {
     const compact=value.replace(/\s+/g,'');
-    const event=/적발|단속|걸렸|걸리면|들켰|걸려서|무허가|위반|범칙금|과태료|통고처분|출국(?:명령|조치)|사범(?:심사|조사)|조사받|조사를받|출석(?:통지|요구)|자진신고|위조|변조|조작|허위(?:자료|문서|신고|서류|제출)|부정발급|불법|강제퇴거|초과체류|체류기간(?:이)?만료(?:된)?(?:후|뒤)|기한(?:을)?넘[겼긴]/;
-    const unapproved=/(?:허가|허락|신고|승인)(?:를|을)?(?:안받|받지않|없이|안했|하지않|못받)|무단(?:취업|근무|이탈)|(?:근무|취업|허용)시간.{0,5}초과/;
+    const event=/적발|단속|들통|걸렸|걸리면|들켰|걸려서|무허가|위반|범칙금|과태료|통고처분|출국(?:명령|조치)|사범(?:심사|조사)|조사받|조사를받|출석(?:통지|요구)|자진신고|위조|변조|조작|허위(?:자료|문서|신고|서류|제출)|부정발급|불법|강제퇴거|초과체류|체류기간(?:이)?만료(?:된)?(?:후|뒤)|기한(?:을)?넘[겼긴]/;
+    const unapproved=/(?:허가|허락|신고|승인)(?:를|을)?(?:안받|받지않|없이|안했|하지않|못받)|허가(?:를)?받기전에(?:이미)?(?:일했|근무했|알바했)|무단(?:취업|근무|이탈)|(?:근무|취업|허용)시간.{0,5}초과/;
     return event.test(compact)||unapproved.test(compact)||
       /\b(?:caught|unauthori[sz]ed|violations?|overstay(?:ed)?|forgery|deportation|without (?:a |an )?(?:work )?(?:permit|permission|authorization|approval))\b|bị bắt|vi phạm|không phép|quá hạn/.test(value);
   }
@@ -187,5 +187,15 @@
       return {error:'reasoning'};
     return intent;
   }
-  window.ArtemisSession={detect,resolve,quick,choose,missing};
+  // The CPU classifier may veto a route, never grant permission to
+  // invent a detail, downgrade a refusal or reuse another status.
+  const labels={extend:'A',reg:'B',part:'C',reentry:'D',consul:'E',
+    cert:'F',evisa:'G',validity:'I',passport:'J'};
+  function reconcile(intent,label){
+    if(intent.error || missing(intent))return intent;
+    const expected=intent.fee?'H':labels[intent.task];
+    if(!expected || expected!==label)return {error:'uncertain'};
+    return intent;
+  }
+  window.ArtemisSession={detect,resolve,quick,choose,missing,reconcile};
 })();
