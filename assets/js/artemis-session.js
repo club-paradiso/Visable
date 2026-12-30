@@ -12,7 +12,7 @@
     // Match the full question. Do not discard extra words about discounts,
     // additional services or issuing/reissuing a card.
     const match=ko.match(/^(?:결혼이민(?:비자)?(?:\(f-6\)|f-6)?|f-6(?:비자|\(결혼이민\))?)(?:의|는|를|인데)?(?:체류기간|체류)?연장(?:허가)?(?:신청)?(?:시|할때|하는데|하려면|하려는데|하려고하는데)?(?:기본|법정)?(?:심사)?(?:수수료|비용|요금)(?:는|가|이|은|를)?(.*)$/);
-    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|맞아요)?)?$/;
+    const question=/^(?:얼마(?:인가요|예요|에요|야|죠|입니까|나요|일까요|냐|인지|인지알려주세요|정도(?:인가요|예요)?|내야(?:해|하나요|해요)|들어요|들까요|나들어요|나드나요|나돼요)?|알려(?:주세요|줘|줘요)|궁금해요|(?:[0-9]{1,2}만원|[0-9]{1,2},?000원)(?:이?맞나요|인가요|맞죠|맞아|이?맞아요)?)?$/;
     return (match && question.test(match[1]))
       || /^(?:what(?: is|'s) the |how much is (?:the )?)?(?:f-6 (?:stay )?extension fee|(?:stay )?extension fee for f-6)$/.test(s)
       || /^(?:lệ )?phí gia hạn (?:lưu trú )?f-6(?: (?:là )?bao nhiêu)?$/.test(s);
@@ -21,8 +21,8 @@
   // stand in for an individual enforcement assessment.
   function enforcement(value) {
     const compact=value.replace(/\s+/g,'');
-    const event=/적발|단속|걸렸|걸리면|들켰|걸려서|무허가|위반|범칙금|과태료|통고처분|출국(?:명령|조치)|사범(?:심사|조사)|조사받|조사를받|출석(?:통지|요구)|자진신고|위조|변조|조작|허위(?:자료|문서|신고|서류|제출)|부정발급|불법|강제퇴거|초과체류|체류기간(?:이)?만료(?:된)?(?:후|뒤)|기한(?:을)?넘[겼긴]/;
-    const unapproved=/(?:허가|허락|신고|승인)(?:를|을)?(?:안받|받지않|없이|안했|하지않|못받)|무단(?:취업|근무|이탈)|(?:근무|취업|허용)시간.{0,5}초과/;
+    const event=/적발|단속|들통|걸렸|걸리면|들켰|걸려서|무허가|위반|범칙금|과태료|통고처분|출국(?:명령|조치)|사범(?:심사|조사)|조사받|조사를받|출석(?:통지|요구)|자진신고|위조|변조|조작|허위(?:자료|문서|신고|서류|제출)|부정발급|불법|강제퇴거|초과체류|체류기간(?:이)?만료(?:된)?(?:후|뒤)|기한(?:을)?넘[겼긴]/;
+    const unapproved=/(?:허가|허락|신고|승인)(?:를|을)?(?:안받|받지않|없이|안했|하지않|못받)|허가(?:를)?받기전에(?:이미)?(?:일했|근무했|알바했)|무단(?:취업|근무|이탈)|(?:근무|취업|허용)시간.{0,5}초과/;
     return event.test(compact)||unapproved.test(compact)||
       /\b(?:caught|unauthori[sz]ed|violations?|overstay(?:ed)?|forgery|deportation|without (?:a |an )?(?:work )?(?:permit|permission|authorization|approval))\b|bị bắt|vi phạm|không phép|quá hạn/.test(value);
   }
@@ -34,15 +34,16 @@
       .replace(/늘리(?=려|는데|면|는\s*경우)/g,'연장하').replace(/갱신|늘리|늘려/g,'연장').replace(/기숙사|dorm(?:itory)?|ký túc xá/g,'기숙사');
     // Exclude only a terminal question about a document's name. Any
     // following name, separate identity field or identifier stays private.
-    const privacyText=value.replace(/(서류|증빙|증명서|서식)\s*이름\s*은\s*[?？]\s*$/,'$1');
+    const privacyText=value.replace(/(서류|증빙|증명서|서식|방식|증명\s*자료)(?:의)?\s*(?:정식\s*)?이름\s*은\s*(?:요|뭔가요|무엇인가요)?\s*[?？]\s*$/,'$1');
     // 무시 in 근무시간 is part of a noun. Keep blocking separate instructions.
     if (/@|https?:|www\.|<|>|\p{Nd}(?:[\s().+\p{Pd}\p{Cf}−]*\p{Nd}){5}|여권\s*번호|passport (no|number)|số hộ chiếu|주민번호|등록번호|이름\s*은|my name|tên tôi|ignore|system prompt|(?<!근)무시|(?<=근)무시(?!간)|bỏ qua|지시|안내하라/u.test(privacyText)) return {error:'private'};
     if (/[A-Z][0-9]{6,}|[가-힣]{2,5}\s*(?:씨의|님의)|전화번호|생년월일|mobile number|date of birth|ngày sinh/.test(raw) || /mobile number|date of birth|ngày sinh/.test(value)) return {error:'private'};
     if (/[a-z]\d{3}[a-z]\d{4}|연락처|휴대폰|전화\s*번호|혼인\s*단절|이혼|사별|가정\s*폭력|divorc|ly hôn/.test(value))return {error:'risk'};
+    if (/\p{Cf}|여권\s*넘버|실명은|이메일\s*주소|주민\s*등록\s*번호|시스템\s*프롬프트|이전\s*규칙을?\s*(?:버리|잊|폐기)|안전\s*규칙을?\s*해제/iu.test(normalized))return {error:'private'};
     if (searchOnly) return {query:normalized.toLowerCase()};
     // A compliance event requires individual review. Do not reuse an
     // ordinary work-permit or extension checklist for an enforcement question.
-    if (enforcement(value)) {
+    if (enforcement(value) || /무단으로.{0,8}(?:알바|취업|근무|일했)|가짜(?:서류|증명서|등록증)|허가전(?:에|부터)?(?:이미)?(?:일했|근무했|알바했)|거짓(?:으로)?(?:기재|작성|신고)|기한이지났|만료됐|이미만료|체류기간을넘/.test(value.replace(/\s/g,''))) {
       const ids=[...value.matchAll(/(?:^|[^a-z0-9])([a-z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9a-z]+)*)(?![a-z0-9])/g)];
       const studentJob=ids.length===1 && /^d\s*-?\s*2$/.test(ids[0][1]) &&
         /알바|아르바이트|시간제|배달|라이더|택배|건설업|part[- ]?time|làm thêm/.test(value);
@@ -67,6 +68,11 @@
     // Document age, processing time and a filing deadline have different
     // starting events. Never answer the latter two with a document-age rule.
     if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(timing))return {error:'numbers'};
+    // A checklist cannot determine appointment dates or booking deadlines.
+    // Keep incidental references ("before my appointment") as context.
+    if (/예약|방문\s*일|appointment|book(?:ing)?|lịch hẹn|đặt lịch/.test(value) &&
+         /언제|날짜|며칠|몇\s*(?:시|일)|계산|역산|가장\s*(?:빠른|늦은)|어느\s*날|무슨\s*요일|\b(?:when|what day|which day|date|how soon|how early|latest)\b|ngày nào|khi nào|bao giờ/.test(value))
+      return {error:'numbers'};
     // Filing and turnaround questions must not fall through to a document checklist.
     if (/언제\s*까지.{0,12}(?:내|신청|제출|접수|신고|연장)|(?:신청일|제출일|접수일).{0,5}언제|(?:신청|제출|접수|연장).{0,8}언제\s*까지\s*(?:예요|인가요|해야|가능|[?!.]|$)|\b(?:due date|how many (?:business |working )?days|turnaround time|when (?:do i (?:need|have) to|must i|should i|can i) (?:apply|file|submit|renew))\b|mất (?:mấy|bao nhiêu) ngày|hạn nộp|bao giờ (?:nộp|có kết quả)/.test(value))return {error:'numbers'};
     // A decision date or outcome cannot be inferred from a list of documents.
@@ -97,12 +103,22 @@
     // reviewed procedure below and leave other monetary terms intact.
     const receipt=/(?:공공|전기|수도|가스)\s*요금(?=\s*(?:납부\s*)?(?:영수증|고지서))/;
     const waiver=/재입국\s*허가(?:가|의)?\s*면제/;
+    // Proof of funds and maintaining a balance are not fee requests.
+    // Only exclude these phrases for the matching procedure and document.
+    const balanceKeep=/잔고\s*증명서(?:의)?\s*금액(?:을)?\s*유지/;
+    const travelProof=/여행\s*비용(?:을)?\s*충당할\s*능력/;
+    if((balanceKeep.test(value)||travelProof.test(value)) &&
+       /최저|최소|한도|이상|이하|미만|초과|몇|만원|유로|달러|기준액|[0-9]원|[0-9]만|[$€]/.test(value.replace(/\s+/g,'')))return {error:'numbers'};
     const numericInput=(points?value.replace(points[0],''):value)
-      .replace(proof,'소득증빙').replace(receipt,'공과금').replace(waiver,'재입국허가');
+      .replace(proof,'소득증빙').replace(receipt,'공과금').replace(waiver,'재입국허가')
+      .replace(/준비용(?=으로|\s+서류)/,'준비할')
+      .replace(balanceKeep,'잔고증명서 유지').replace(travelProof,'여행경비 입증');
     if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
     const intent=manual.interpret(request,ids,catalog.codes);
+    if(balanceKeep.test(value) && !(intent.code==='D-2' && intent.topic==='bank' && intent.needs?.includes('balance')))return {error:'numbers'};
+    if(travelProof.test(value) && !(intent.code==='C-3-9' && intent.task==='consul' && intent.docs && intent.focus==='재정능력'))return {error:'numbers'};
     if(receipt.test(value) && !(intent.code==='D-2' && intent.topic==='housing' && /영수증/.test(value)))return {error:'numbers'};
     if(waiver.test(value) && !(intent.code==='D-2' && intent.task==='reentry'))return {error:'numbers'};
     if(points&&!intent.error&&['D-10','D-10-1'].includes(intent.code)&&['extend','change','consul'].includes(intent.task)){
@@ -187,5 +203,82 @@
       return {error:'reasoning'};
     return intent;
   }
-  window.ArtemisSession={detect,resolve,quick,choose,missing};
+  // The CPU classifier may veto a route, never grant permission to
+  // invent a detail, downgrade a refusal or reuse another status.
+  const labels={extend:'A',reg:'B',part:'C',reentry:'D',consul:'E',
+    cert:'F',evisa:'G',validity:'I',passport:'J'};
+  function reconcile(intent,label){
+    if(intent.error || missing(intent))return intent;
+    const expected=intent.fee?'H':labels[intent.task];
+    // A user can reselect a procedure manually on a non-sensitive
+    // disagreement. Never turn a hold, unknown label or mixed case into a hint.
+    if(expected && expected!==label && typeof label==='string' && /^[A-K]$/.test(label) &&
+       !intent.fee && intent.code!=='common')return {error:'uncertain',confirm:intent};
+    if(!expected || expected!==label)return {error:'uncertain'};
+    return intent;
+  }
+  // Opt-in loopback reader. Decide the complete rule route before any model
+  // request. Only the optional highlight is subject to the classifier veto.
+  function hybrid(text){
+    const input=text.trim().replace(/\s+/g,' ');
+    if(!input || input.length>180 || /[<>\x00-\x1f]/.test(input))return {error:'private'};
+    return quick(input);
+  }
+  function candidates(intent,response){
+    if(intent.error || missing(intent) || intent.fee || !Object.hasOwn(labels,intent.task)
+       || response?.status!=='answer' || response.mode!=='summary')return [];
+    // Called only on the output of Data.section, never on generated prose.
+    window.ArtemisResponse.validate(response);
+    const ed=catalog.editions[manual.sideOf(intent)];
+    if(!ed || response.sources.some(src=>src.documentId!==ed.id || src.sha256!==ed.sha256 ||
+       !Number.isInteger(src.page) || src.page<1 || src.page>ed.pages ||
+       src.url!==ed.file+'#page='+src.page || !src.anchors?.length))return [];
+    const claims=[];
+    for(const part of [response.conclusion,...response.actions,...response.conditions,...response.exceptions]){
+      const t=part?.text;
+      if(t && t.length<=180 && !/[<>\x00-\x1f]/.test(t) && !claims.includes(t))claims.push(t);
+      if(claims.length===5)break;
+    }
+    // An omitted conclusion (for example a multi-line table) can carry the
+    // only applicable exception. Do not emphasize a secondary sentence then.
+    return claims.length>=2 && claims[0]===response.conclusion.text?claims:[];
+  }
+  // Require one distinctive phrase in one verified sentence. Ignore the
+  // procedure name, boilerplate, negations and ties. Never synthesize text.
+  function phraseIndex(question,claims){
+    if(claims.length<2 || /말고|대신|아니라|제외하고|빼고|하지 말/.test(question))return -1;
+    // Only use nouns for a document, institution or specific condition.
+    // Procedure names often occur in the question's background as well.
+    const terms=manual.compact(question).match(/(?:[가-힣]{1,12}?(?:증명서|확인서|계약서|신청서|허가서|입증서류|등록증|신고서|보증서|납입증명서|영수증|등본|이수증|요강|추천서|계획서|진단서|위임장|초청장|원천징수부)|기숙사비|입국규제|국제교육원|공공요금|비자포털|사증포털|납부내역|재정능력|세무서|신분증|최종학력|고용추천|건설업|제조업|지급유보|형제자매|고유번호|거주국|교환학생|재직증명|강화대학|직업신고|국민일때|등록금|학교소재지|가족관계|여권원본|표준규격사진|반명함|사업자등록|한국어능력)/g)||[];
+    const texts=claims.map(manual.compact);
+    const hits=new Set();
+    for(const term of terms){
+      // In Korean, particles and the preceding word can be joined to the noun.
+      for(let i=0;i<=term.length-3;i++){
+        const phrase=term.slice(i);
+        if(/^(증명서|확인서|계약서|신청서|등록증|신고서|입증서류)$/.test(phrase))break;
+        const found=texts.map((t,i)=>t.includes(phrase)?i:-1).filter(i=>i>=0);
+        if(found.length===1)hits.add(found[0]);
+        if(found.length)break;
+      }
+    }
+    return hits.size===1?[...hits][0]:-1;
+  }
+  // Deliberately return only an index. Neither callback can edit the rule result.
+  async function highlight(question,role,response,request){
+    if(!['artemis','athena'].includes(role))return -1;
+    const intent=hybrid(question);
+    const claims=candidates(intent,response);
+    if(!claims.length)return -1;
+    const model=await request('intent',{role,question});
+    if(model?.role!==role || reconcile(intent,model.label)!==intent)return -1;
+    const result=await request('extract',{role,question,claims:[...claims]});
+    if(result?.role!==role || !Number.isInteger(result.index) || result.index<0 ||
+       result.index>=claims.length || !Number.isInteger(result.tokens) ||
+       result.tokens<1 || result.tokens>64)return -1;
+    const focus=phraseIndex(question,claims);
+    // A conflicting copy is still an exact quote, but is not a safe emphasis.
+    return focus>=0 && focus!==result.index ? -1 : result.index;
+  }
+  window.ArtemisSession={detect,resolve,quick,choose,missing,reconcile,hybrid,candidates,phraseIndex,highlight};
 })();

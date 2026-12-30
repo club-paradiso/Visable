@@ -20,10 +20,10 @@
   const detailFields={
     income:[/소득금액(?:을)?(?:입증|증명)|근로소득원천징수부/,/소득금액증명원|근로소득원천징수부/],
     balance:[/잔고.{0,16}유지|예치기간/,/잔고.*동안 유지/],
-    enrollment:[/등록금(?:납입|납부)|재학.{0,7}(?:대신|대체)/,/재학 증명 대체서류/],
+    enrollment:[/등록금(?:납입|납부)|재학.{0,7}(?:대신|대체)|(?:개별|단체|일괄|개인별|혼자|한꺼번에)(?:로|서|으로|이)?(?:접수|신청|처리)/,/재학 증명 대체서류/],
     studentContract:[/(?:근로|고용)계약/,/표준근로계약서/],
     familyProof:[/가족(?:관계)?(?:증빙|입증)|부모(?:님)?(?:의)?(?:계좌|잔고)/,/가족관계 입증자료/],
-    photoFormat:[/사진(?:의)?(?:규격|종류|형식)|(?:규격|반명함)사진/,/반명함\s*사진|표준규격사진|여권용\s*사진/],
+    photoFormat:[/사진(?:의|은|는)?(?:어떤)?(?:규격|종류|형식)|(?:규격|반명함)사진/,/반명함\s*사진|표준규격사진|여권용\s*사진/],
     photo:[/사진.{0,10}(?:몇장|매수|몇매)/,/사진\s*\d+\s*매/],
     proxy:[/대리인|대리신청/,/대리인.*위임장/],
     online:[/온라인|인터넷신청/,/온라인 신청/],
@@ -51,6 +51,8 @@
       ? value.replace(/(서류|(?:제출|자료)\s*기준)(?:는|은|을|를)?\s*어디서\s*확인(?=하|할|해|[?!.]|$)/,'$1') : value;
     const trainingSchedule=code==='D-4-1' && /연수일정/.test(words);
     if(trainingSchedule)placeText=placeText.replace(/어디(?:에|다가|다)?\s*(?=적|쓰|기재|표시|명시|작성)/,'');
+    // Place of residence is evidence, not the application venue.
+    placeText=placeText.replace(/어디에?\s*사(?:는지|는\s*곳)(?:를|을)?\s*(?=입증|증명|증빙)/g,'');
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(placeText);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
@@ -66,9 +68,12 @@
     else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
     // An employer's business registration or course enrollment isn't
     // foreigner registration. Preserve any separate registration request.
-    const registrationContext=value.replace(/(?:업체|사업자|과정|강좌|수업)(?:을|를)?\s*등록/g,'');
+    const registrationContext=value.replace(/(?:업체|사업자|과정|강좌|수업|회사|교육기관)(?:을|를)?\s*등록/g,'');
+    // Completed registration can qualify a person for re-entry.
+    // A request to register as well remains a separate task.
     const registrationText=reentry
-      ? registrationContext.replace(/외국인\s*등록(?:을)?\s*(?:이미\s*)?(?:마쳤|마친|완료했|완료한|끝냈|한\s*뒤)/,'') : registrationContext;
+      ? registrationContext.replace(/(?:외국인\s*)?등록(?:을)?\s*(?:이미\s*)?(?:마쳤|마친|완료했|완료한|끝냈|끝낸|한\s*뒤|이\s*된)/,'')
+        .replace(/등록\s+(?=d\s*-?\s*2\s*(?:학생|유학생))/,'') : registrationContext;
     if (/외국인\s*등록(?!증)|(?:^| )등록(?:$| |은|이|을|하|할)|거소\s*신고|registration|đăng ký người nước ngoài/.test(registrationText)) keys.push('reg');
     if (/근무처|직장(?:을|이)?\s*(?:변경|옮|바꾸|바뀌)|회사(?:를|가)?\s*(?:옮|바꾸|바뀌)|사업장\s*(?:변경|이동|옮)|이직|workplace|nơi làm việc/.test(value)) keys.push('work');
     if (/시간제\s*(?:취업|근로)|아르바이트|알바|part[- ]?time|làm thêm/.test(value)) keys.push('part');
@@ -84,7 +89,7 @@
     if(!code && /국내|한국에서|주민등록등본/.test(value) && genericDocument && /유효\s*기간/.test(value)){
       return {code:'common',task:'validity',side:visa?'v':/체류/.test(value)?'s':null};
     }
-    if(!code && !visa && /여권\s*(잔여\s*)?유효\s*기간/.test(value))return {code:'common',task:'passport'};
+    if(!code && !visa && /여권(?:의)?\s*(잔여\s*)?유효\s*기간/.test(value))return {code:'common',task:'passport'};
     if(!keys.length && /활동\s*범위|자격\s*해당자/.test(value))keys.push('scope');
     if(!keys.length && /체류기간\s*(의\s*)?상한|1회\s*부여/.test(value))keys.push('period');
     if(!keys.length && visa && (docs || /잔고\s*증명/.test(value)) && !/국내|체류중|체류 중/.test(value))keys.push('consul');
@@ -116,6 +121,9 @@
     if(topic[0]?.[0]==='housing' && /(?:공공|전기|수도|가스)요금/.test(words))focus='공공요금';
     else if(code==='D-2' && task==='reentry' && /면제.{0,10}(?:제외|빠지|예외)|입국규제/.test(words))focus='입국규제';
     else if(code==='F-6-1' && task==='consul' && /여권(?:원본|사본)/.test(words))focus='여권원본';
+    else if(code==='D-2' && task==='reg' && ['기숙사','숙소'].includes(focus) && /(?:주소지?|체류지)(?:의)?(?:입증|증빙|증명)(?:을|도|이)?(?:첨부|제출|필요|내야)/.test(words) &&
+      !/어떤|무슨|대신|종류|인정|확인서|영수증|계약서|가능/.test(words))focus='체류지';
+    else if(code==='C-3-9' && task==='consul' && !focus && /여행비용을?충당할능력/.test(words))focus='재정능력';
     else if(residenceProof)focus='체류지';
     else if(contractProof)focus='고용계약';
     else if(scheduleProof)focus='연수일정';
@@ -123,9 +131,10 @@
     else if(code==='D-2' && task==='part' && /(?:업체|사업자)등록/.test(words))focus='사업자등록증';
     else if(details.includes('studentContract'))focus='근로계약';
     else if(details.includes('enrollment'))focus='대체서류';
+    else if(focus==='증명사진' && task==='reg' && ['D-2','F-4'].includes(code))focus='표준규격사진';
     else if(needs.includes('photoFormat') && focus==='증명사진')focus=undefined;
     const rawSection=/관련\s*절|원문\s*(?:보기|보여)|show (?:the )?section/.test(value);
-    return {code,task,rawSection,docs:(docs||details.length>0||residenceProof||contractProof||scheduleProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
+    return {code,task,rawSection,docs:(docs||focus==='납세증명서'||details.length>0||residenceProof||contractProof||scheduleProof)&&!location,location,stage,needs:needs.length?needs:null,topic:topic.length===1?topic[0][0]:null,focus,side:['scope','period'].includes(task)&&visa?'v':undefined};
   }
   const refKey = p => [sideOf(p),p.code,p.task].join(':');
   function keyFor(p, bank){
@@ -150,7 +159,7 @@
     return {...item,key};
   }
   function requestedClaim(p,claims){
-    if(!p.needs && ['공공요금','입국규제','사업자등록증','납세증명서','여권원본'].includes(p.focus)){
+    if(!p.needs && ['공공요금','입국규제','사업자등록증','납세증명서','여권원본','재정능력'].includes(p.focus)){
       return Math.max(0,claims.findIndex(c=>compact(c.text).includes(p.focus)));
     }
     if(p.needs?.length!==1)return 0;
@@ -222,6 +231,19 @@
   }
   // Keep punctuation around status codes. Removing it would collapse
   // "F-6) 3만원" into F63, or turn "D-1" into a match for "D-10".
+  // Format only the display copy. Never reorder extracted words or use
+  // normalized snippets as citation proof, for ranking, or for amounts.
+  function readableSnippet(text){
+    const cleaned=text.replace(/[\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'')
+      .replace(/[ \t\r\n]+/g,' ').replace(/ +([,.:;%)\]」])/g,'$1')
+      .replace(/([(\[「]) +/g,'$1').replace(/([,;])(?=[가-힣A-Za-z])/g,'$1 ')
+      .replace(/(\d) +(?=개월|시간|만원|년|일|회|매|쪽|세)/g,'$1')
+      .replace(/(체류지|거주지)(입증서류)/g,'$1 $2')
+      .replace(/(입증서류|납부영수증|확인서)(?=임대차계약서|공공요금|기숙사비|체류기간)/g,'$1 ')
+      .replace(/(기숙사비|공공요금)(?=영수증|납부영수증)/g,'$1 ')
+      .replace(/(\d)차 +적발 +시/g,'$1차 적발 시').trim();
+    return cleaned.replace(/\s/g,'')===text.replace(/[\s\uE000-\uF8FF\u{F0000}-\u{FFFFD}]/gu,'') ? cleaned : text;
+  }
   function pageSearch(pages,query){
     query=query.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-')
       .replace(/\b([a-h])\s*-?\s*(\d{1,2})(\s*-\s*\d{1,2})?(?![a-z0-9])/gi,
@@ -344,5 +366,5 @@
     if(p.focus)return lines.findIndex(line=>compact(line).includes(p.focus));
     return p.docs ? lines.findIndex(x=>/제출\s*서류|첨부\s*서류|구비\s*서류|신청\s*서류/.test(x)) : 0;
   }
-  window.ArtemisManual = {compact,requestedClaim,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
+  window.ArtemisManual = {readableSnippet,compact,requestedClaim,keyFor,locationSupported,snippet,sideOf,interpret,choose,answer,locate,pageSearch,allowedSub};
 })();
