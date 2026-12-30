@@ -1,0 +1,39 @@
+name: Waymaker CPU browser integration
+on:
+  push:
+    branches: ['codex/waymaker-live-loopback-20261230']
+    paths:
+      - 'scripts/artemis/local/trial/**'
+      - '.github/workflows/waymaker-blind-trial.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.repository.private == false
+    timeout-minutes: 28
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [artemis, athena]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline safety and manual checks
+        run: |
+          python3 scripts/artemis/local/test_local.py
+          node scripts/artemis/local/check.mjs
+          node scripts/artemis/check-revisions.mjs
+      - name: Run the pinned models on synthetic questions
+        env:
+          ROLE: ${{ matrix.role }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          source "$RUNNER_TEMP/env/bin/activate"
+          pip install playwright==1.55.0
+          python -m playwright install chromium --only-shell
+          bash scripts/artemis/local/trial/run.sh
