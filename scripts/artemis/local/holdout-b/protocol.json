@@ -1,0 +1,20 @@
+{
+  "count": 200,
+  "synthetic": true,
+  "previous_reference_count": 1177,
+  "source": "88449a57917719b217824ea6d05942313d41cec5",
+  "questions_sha256": "39c674b2e251b929352cf9f04988fd92dd4ba8bb059ff90630bd237ef3eda02a",
+  "answer_key_sha256": "49768b5d7b67cfc5770757ab2010e3865b95a6f861bbba050643b8fac29ac40c",
+  "metrics": [
+    "classification",
+    "strict",
+    "rule",
+    "hybrid",
+    "linked",
+    "riskAnswers",
+    "highlightHits",
+    "regressions",
+    "losses"
+  ],
+  "policy": "First completed run. No retuning or removal of failed items. Score offline with pinned evaluate.mjs. Preserve failed checks."
+}
