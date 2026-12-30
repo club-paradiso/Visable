@@ -1,0 +1,35 @@
+name: Waymaker CPU model check 200
+on:
+  push:
+    branches: ['codex/waymaker-cpu-check-200-20261230']
+    paths:
+      - 'scripts/artemis/local/eval200/**'
+      - '.github/workflows/waymaker-cpu-check-200.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.repository.private == false
+    timeout-minutes: 85
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [artemis, athena]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline safety and manual checks
+        run: |
+          python3 scripts/artemis/local/test_local.py
+          node scripts/artemis/local/check.mjs
+          node scripts/artemis/check-revisions.mjs
+      - name: Run the pinned models on synthetic questions
+        if: hashFiles('scripts/artemis/local/eval200/cases.txt') != ''
+        env:
+          ROLE: ${{ matrix.role }}
+        run: bash scripts/artemis/local/eval200/run.sh
