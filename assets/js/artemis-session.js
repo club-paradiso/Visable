@@ -239,7 +239,9 @@
       if(t && t.length<=180 && !/[<>\x00-\x1f]/.test(t) && !claims.includes(t))claims.push(t);
       if(claims.length===5)break;
     }
-    return claims.length>=2?claims:[];
+    // An omitted conclusion (for example a multi-line table) can carry the
+    // only applicable exception. Do not emphasize a secondary sentence then.
+    return claims.length>=2 && claims[0]===response.conclusion.text?claims:[];
   }
   // Require one distinctive phrase in one verified sentence. Ignore the
   // procedure name, boilerplate, negations and ties. Never synthesize text.

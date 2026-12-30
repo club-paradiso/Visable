@@ -89,3 +89,11 @@ assert.equal(s.hybrid('방문 예약 전에 D-2 연장 제출 서류를 확인�
 assert.equal(s.hybrid('여권번호로 예약 날짜 계산').error,'private');
 assert.equal(s.hybrid('불법 체류 중 예약 날짜 계산').error,'risk');
 console.log('PASS appointment guard, incidental context, privacy and risk precedence');
+for(const omitted of ['안내 첫 줄\n중요한 예외','문'.repeat(181)]){
+  const multiline=structuredClone(response);
+  multiline.conclusion.text=omitted;
+  assert.equal(s.candidates(p,multiline).length,0);
+  assert.equal(await s.highlight(q,role,multiline,never),-1);
+  assert.equal(multiline.conclusion.text,omitted);
+}
+console.log('PASS no highlighting if the conclusion cannot be offered to the model');
