@@ -54,6 +54,9 @@ int main(int argc,char**argv) try {
         ids.push_back(tokens.front());
     }
     auto prefix=encode(prompt,true,true),tail=encode(suffix,false,true);
+    // An empty Gemma protocol frame carries no answer text. Consume
+    // exactly these control tokens only. Never strip arbitrary output.
+    auto empty_frame=encode("<|channel>thought\n<channel|>",false,true);
     auto cp=llama_context_default_params();
     cp.n_threads=cp.n_threads_batch=clamp(stoi(argv[2]),1,16);
     cp.n_ctx=1024;cp.n_batch=512;cp.n_ubatch=256;
@@ -116,7 +119,10 @@ int main(int argc,char**argv) try {
                 if(!isfinite(scores[pick]))throw runtime_error("non-finite");
                 if(llama_vocab_is_eog(vocab,pick)){
                     char buf[2048];
-                    int len=llama_detokenize(vocab,generated.data(),generated.size(),buf,sizeof(buf),false,false);
+                    const auto skip=generated.size()>empty_frame.size() &&
+                        equal(empty_frame.begin(),empty_frame.end(),generated.begin()) ? empty_frame.size() : 0;
+                    if(generated.empty())break;
+                    int len=llama_detokenize(vocab,generated.data()+skip,generated.size()-skip,buf,sizeof(buf),false,false);
                     if(len>0){
                         string result(buf,len);
                         auto it=find(claims.begin(),claims.end(),result);
