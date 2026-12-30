@@ -68,6 +68,11 @@
     // Document age, processing time and a filing deadline have different
     // starting events. Never answer the latter two with a document-age rule.
     if (/처리\s*(?:일|기간|기한|시간|날짜|예정)|처리.{0,8}언제|언제.{0,8}처리|심사\s*(?:일|기간|시간)|걸리|걸려|소요|마감|(?:신청|제출|접수)\s*(?:기한|기간|마지막)|processing (?:time|date)|thời gian xử lý/.test(timing))return {error:'numbers'};
+    // A checklist cannot determine appointment dates or booking deadlines.
+    // Keep incidental references ("before my appointment") as context.
+    if (/예약|방문\s*일|appointment|book(?:ing)?|lịch hẹn|đặt lịch/.test(value) &&
+         /언제|날짜|며칠|몇\s*(?:시|일)|계산|역산|가장\s*(?:빠른|늦은)|어느\s*날|무슨\s*요일|\b(?:when|what day|which day|date|how soon|how early|latest)\b|ngày nào|khi nào|bao giờ/.test(value))
+      return {error:'numbers'};
     // Filing and turnaround questions must not fall through to a document checklist.
     if (/언제\s*까지.{0,12}(?:내|신청|제출|접수|신고|연장)|(?:신청일|제출일|접수일).{0,5}언제|(?:신청|제출|접수|연장).{0,8}언제\s*까지\s*(?:예요|인가요|해야|가능|[?!.]|$)|\b(?:due date|how many (?:business |working )?days|turnaround time|when (?:do i (?:need|have) to|must i|should i|can i) (?:apply|file|submit|renew))\b|mất (?:mấy|bao nhiêu) ngày|hạn nộp|bao giờ (?:nộp|có kết quả)/.test(value))return {error:'numbers'};
     // A decision date or outcome cannot be inferred from a list of documents.
@@ -234,7 +239,9 @@
       if(t && t.length<=180 && !/[<>\x00-\x1f]/.test(t) && !claims.includes(t))claims.push(t);
       if(claims.length===5)break;
     }
-    return claims.length>=2?claims:[];
+    // An omitted conclusion (for example a multi-line table) can carry the
+    // only applicable exception. Do not emphasize a secondary sentence then.
+    return claims.length>=2 && claims[0]===response.conclusion.text?claims:[];
   }
   // Require one distinctive phrase in one verified sentence. Ignore the
   // procedure name, boilerplate, negations and ties. Never synthesize text.

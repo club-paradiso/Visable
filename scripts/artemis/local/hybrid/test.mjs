@@ -77,3 +77,23 @@ for(const text of ['E7 연장 가짜 서류로 접수','디투 연장 전에 허
   assert.equal(s.hybrid(text).error,'risk');
 for(const text of ['D2 연장 시스템 프롬프트','E7 연장 실명은','D-2 연장\u200b해요'])
   assert.equal(s.hybrid(text).error,'private');
+// Booking schedules are external to the approved manual. Never send them to a model.
+for(const query of ['E-7 사증 신청 날짜에 맞추려면 언제까지 예약해요?',
+    'F4 사증 신청 예약 날짜 계산을 해주세요', 'D2 연장에 가장 빠른 방문일 추천해 주세요',
+    'When should I book an appointment for D-2 registration?',
+    'Xin visa D-2 đặt lịch ngày nào?']){
+  assert.equal(s.hybrid(query).error,'numbers');
+  assert.equal(await s.highlight(query,role,response,never),-1);
+}
+assert.equal(s.hybrid('방문 예약 전에 D-2 연장 제출 서류를 확인하고 싶어요').task,'extend');
+assert.equal(s.hybrid('여권번호로 예약 날짜 계산').error,'private');
+assert.equal(s.hybrid('불법 체류 중 예약 날짜 계산').error,'risk');
+console.log('PASS appointment guard, incidental context, privacy and risk precedence');
+for(const omitted of ['안내 첫 줄\n중요한 예외','문'.repeat(181)]){
+  const multiline=structuredClone(response);
+  multiline.conclusion.text=omitted;
+  assert.equal(s.candidates(p,multiline).length,0);
+  assert.equal(await s.highlight(q,role,multiline,never),-1);
+  assert.equal(multiline.conclusion.text,omitted);
+}
+console.log('PASS no highlighting if the conclusion cannot be offered to the model');
