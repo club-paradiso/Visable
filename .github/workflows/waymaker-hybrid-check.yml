@@ -1,0 +1,45 @@
+name: Waymaker verified reader
+on:
+  pull_request:
+    paths:
+      - 'assets/js/artemis*.js'
+      - 'scripts/artemis/local/**'
+      - '.github/workflows/waymaker-hybrid-check.yml'
+permissions:
+  contents: read
+jobs:
+  reader:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rule, citation, leakage and localhost tests without model weights
+        run: |
+          set -eu
+          D=scripts/artemis/local
+          python3 "$D/test_local.py"
+          node "$D/check.mjs"
+          node "$D/hybrid/test.mjs"
+          python3 "$D/hybrid/test_holdout.py"
+          python3 "$D/hybrid/test_server.py"
+      - name: Replay archived CPU choices against pinned PDF editions
+        run: |
+          set -eu
+          D=scripts/artemis/local
+          REV=c724c1d2321153d55333b92be2a34c3dccaa683b
+          git fetch -q --depth=1 https://github.com/club-paradiso/Visable.git "$REV"
+          git archive "$REV" "$D/eval200" | tar -x -C "$RUNNER_TEMP"
+          node "$D/hybrid/evaluate.mjs" regression "$RUNNER_TEMP/$D/eval200" "$RUNNER_TEMP/score.json"
+      - name: Chromium UI with a loopback test double, no remote inference
+        run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          . "$RUNNER_TEMP/env/bin/activate"
+          python -m pip install playwright==1.55.0
+          python -m playwright install chromium --only-shell
+          python scripts/artemis/local/hybrid/browser_test.py

@@ -331,6 +331,30 @@
       [['C-3-9 · '+tr('일반관광','Tourism','Du lịch'),{code:'C-3-9'}],[tr('다른 목적 · 원문','Other purposes','Mục đích khác'),{docs:false}]]);
     return false;
   }
+  // Optional public, browser-only match. Do not put text in URLs, persistent
+  // state or model calls. Keep the original ordering, exceptions and links.
+  function phraseButton(n,row,response,parts,question,id){
+    const session=window.ArtemisSession;
+    if(!question || !session.phraseIndex || response.path)return;
+    const claims=session.candidates(parts,response);
+    const index=session.phraseIndex(question,claims);
+    if(index<0)return;
+    const paragraph=Array.from(n.querySelectorAll('p')).find(p=>
+      p.firstChild?.nodeValue===claims[index]&&p.querySelector('a.citation'));
+    if(!paragraph)return;
+    const action=btn(tr('질문과 겹치는 문장 찾기','Find matching sentence','Tìm câu trùng khớp'),()=>{
+      if(id!==generation||busy||paragraph.firstChild?.nodeValue!==claims[index])return;
+      for(let parent=paragraph.parentElement;parent&&parent!==n;parent=parent.parentElement){
+        if(parent.tagName==='DETAILS')parent.open=true;
+      }
+      paragraph.firstChild.replaceWith(node('mark',claims[index]));
+      paragraph.scrollIntoView({block:'center'});
+      action.disabled=true;
+      action.textContent=tr('같은 표현을 찾았어요 · 조건과 예외도 확인하세요','Text matched · check exceptions','Đã tìm thấy · kiểm tra ngoại lệ');
+    });
+    action.dataset.phrase='1';
+    row.prepend(action);
+  }
   // No generated string is inserted into the DOM. Only mark an existing
   // cited sentence if the decoder reproduced it verbatim through end-of-turn.
   function extractionButton(n,row,response,local,id){
@@ -441,7 +465,7 @@
     $('badge').textContent=label+(result.error==='model'?' · 연결 실패':' · 로컬 분류 완료');
     return guide(result,result.error==='model'?'':label,{role,question:input});
   }
-  async function guide(parts,modelLabel='',local=null) {
+  async function guide(parts,modelLabel='',local=null,question='') {
     if (busy) return;
     const id = ++generation;
     const {code,task,docs,error} = parts;
@@ -534,6 +558,8 @@
       row.prepend(btn(tr('조건 수정','Edit conditions','Sửa điều kiện'),()=>guide(scoped?{code:result.parent,task,docs}:{task,docs})));
       if(recent)row.prepend(btn(tr('다른 업무','Another procedure','Thủ tục khác'),()=>guide({code})));
       if(dual&&local)extractionButton(n,row,response,local,id);
+      if(!dual&&answer&&response.status==='answer'&&question)
+        phraseButton(n,row,response,parts,question,id);
       if(code==='D-2' && ['extend','consul'].includes(task)){
         const toVisa=task==='extend';
         row.prepend(btn(toVisa?tr('사증 신청 서류','Visa documents','Hồ sơ xin thị thực'):tr('국내 연장 서류','Extension documents','Hồ sơ gia hạn'),
@@ -839,7 +865,7 @@
         if(busy||!q.value.trim())return;
         lang=langs.includes(language)?language:'ko';
         log.lang=lang;
-        return guide(window.ArtemisSession.quick(q.value,pending,recent));
+        return guide(window.ArtemisSession.quick(q.value,pending,recent),'',null,pending||recent?'':q.value);
       }
     };
     return;
@@ -850,7 +876,7 @@
     if(mode==='lookup')return fullText(q.value);
     if(dual&&(mode==='guide'||mode==='athena'))return submitLocal(q.value);
     if(mode!=='guide')return;
-    guide(window.ArtemisSession.quick(q.value,pending,recent));
+    guide(window.ArtemisSession.quick(q.value,pending,recent),'',null,pending||recent?'':q.value);
 
   };
   q.onkeydown=e=>{

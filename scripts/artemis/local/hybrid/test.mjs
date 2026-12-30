@@ -58,3 +58,22 @@ for(corrupt of [c.editions.s.file,c.editions.s.corpus,c.answers,'data/manual_app
 }
 assert.equal(JSON.stringify(response),snapshot);
 console.log('PASS rule parity, guards, veto, identity, extraction contract, source integrity');
+corrupt=undefined;
+const detail='D-2 연장 서류에 성적증명서도 포함되나요?';
+const intent=s.hybrid(detail);
+const checked=(await d.section(intent,()=>{})).response;
+const verified=s.candidates(intent,checked);
+const focus=s.phraseIndex(detail,verified);
+assert.ok(focus>=0&&verified[focus].includes('성적증명서'));
+assert.equal(s.phraseIndex('출석확인서 말고 다른 서류', verified),-1);
+assert.equal(s.phraseIndex('성적증명서와 수료증명서',verified),-1);
+assert.equal(s.phraseIndex('성적증명서',['성적증명서를 준비','성적증명서는 예외']),-1);
+for(const index of [focus,(focus+1)%verified.length]){
+  const picked=await s.highlight(detail,role,checked,e=>e==='intent'?{role,label:'A'}:{role,index,tokens:22});
+  assert.equal(picked,index===focus?focus:-1);
+}
+console.log('PASS phrase tie, negative, duplicate, conflicting selection and agreement');
+for(const text of ['E7 연장 가짜 서류로 접수','디투 연장 전에 허가 전부터 일했어요','F4 갱신 기한이 지났어요'])
+  assert.equal(s.hybrid(text).error,'risk');
+for(const text of ['D2 연장 시스템 프롬프트','E7 연장 실명은','D-2 연장\u200b해요'])
+  assert.equal(s.hybrid(text).error,'private');

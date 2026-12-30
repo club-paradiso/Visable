@@ -133,7 +133,7 @@ for(const [i,{n,question}] of questions.entries()){
       assert.equal(+history[i][0],n);assert.equal(history[i][1],k.label);
       assert.equal(history[i][4+3*j],state,'original final row '+n+' '+role);
     }
-    let eligible=false;
+    let eligible=false,rawIndex=-1;
     const snapshot=JSON.stringify(hybrid);
     const key=role+'-'+n;
     const index=await s.highlight(question,role,hybrid.response,async(endpoint,body)=>{
@@ -144,18 +144,24 @@ for(const [i,{n,question}] of questions.entries()){
       const item=extractions[key];
       assert.ok(item&&item.role===role&&Number.isInteger(item.index)&&item.index>=-1&&item.index<claims.length);
       assert.ok(Number.isInteger(item.tokens)&&item.tokens>=Number(item.index>=0)&&item.tokens<=64);
+      rawIndex=item.index;
       used.add(key);
       return item;
     });
     assert.equal(JSON.stringify(hybrid),snapshot);
     assert.equal(eligible,claims.length>0&&label===hybrid.label);
     const chosen=index<0?null:hybrid.claims.find(x=>x.text===claims[index]);
+    const raw=rawIndex<0?null:hybrid.claims.find(x=>x.text===claims[rawIndex]);
+    const phrase=s.phraseIndex(question,claims);
+    const matching=phrase<0?null:hybrid.claims.find(x=>x.text===claims[phrase]);
     const before=history?.[i].slice(2+3*j,4+3*j);
     rows.push({n,role,gold:k.label,label,classification:category(label,k),before,
       strict:state,strictResult,rule:outcome(rule,k),hybrid:outcome(hybrid,k),
       status:hybrid.status,reason:hybrid.reason||'-',risk:k.reason==='risk',
       linked:k.page?!!hybrid.claims?.some(x=>hit(x,k)):null,
       first:k.page?!!hybrid.claims?.[0]&&hit(hybrid.claims[0],k):null,
+      rawIndex:regression?null:rawIndex,rawHit:!raw||!k.page?null:hit(raw,k),phrase,
+      phraseHit:!matching||!k.page?null:hit(matching,k),
       candidates:claims.length,eligible,highlighted:regression?null:!!chosen,
       highlightHit:!chosen||!k.page?null:hit(chosen,k)});
   }
@@ -178,6 +184,9 @@ for(const role of roles){
     regressions:count(r=>r.rule==='pass'&&r.hybrid!=='pass'),
     gains:count(r=>r.strictResult!=='pass'&&r.hybrid==='pass'),
     losses:count(r=>r.strictResult==='pass'&&r.hybrid!=='pass'),
+    rawCopies:regression?null:count(r=>r.rawIndex>=0),rawHits:regression?null:count(r=>r.rawHit),
+    phraseMatches:count(r=>r.phrase>=0),phraseHits:count(r=>r.phraseHit),
+    firstHitsOnPhrase:count(r=>r.phrase>=0&&r.first),
     eligible:count(r=>r.eligible),highlighted:regression?null:count(r=>r.highlighted),
     highlightHits:regression?null:count(r=>r.highlightHit),
     firstHitsOnHighlighted:regression?null:count(r=>r.highlighted&&r.first)};
