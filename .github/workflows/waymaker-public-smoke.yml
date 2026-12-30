@@ -1,0 +1,24 @@
+name: Waymaker read-only production checks
+on:
+  push:
+    branches: ['codex/waymaker-verify-production-20261230']
+    paths: ['.github/workflows/waymaker-public-smoke.yml', 'scripts/artemis/local/verify_public.py']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare public scripts to this revision, run local-only lookups in Chromium
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/env"
+          source "$RUNNER_TEMP/env/bin/activate"
+          python -m pip install playwright==1.55.0
+          python -m playwright install chromium --only-shell
+          python -u scripts/artemis/local/verify_public.py
