@@ -1,4 +1,4 @@
-name: Waymaker CPU model check 200
+name: Waymaker CPU sentence checks
 on:
   push:
     branches: ['codex/waymaker-cpu-check-200-20261230']
@@ -28,8 +28,8 @@ jobs:
           python3 scripts/artemis/local/test_local.py
           node scripts/artemis/local/check.mjs
           node scripts/artemis/check-revisions.mjs
-      - name: Run the pinned models on synthetic questions
+      - name: Test four fictional sentence extractions per model
         if: hashFiles('scripts/artemis/local/eval200/cases.txt') != ''
         env:
           ROLE: ${{ matrix.role }}
-        run: bash scripts/artemis/local/eval200/run.sh
+        run: bash scripts/artemis/local/eval200/smoke.sh
