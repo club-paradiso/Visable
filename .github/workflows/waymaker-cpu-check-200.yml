@@ -1,4 +1,4 @@
-name: Waymaker CPU model check 200
+name: Waymaker evidence replay 200
 on:
   push:
     branches: ['codex/waymaker-cpu-check-200-20261230']
@@ -10,12 +10,12 @@ permissions:
 jobs:
   check:
     if: github.event.repository.private == false
-    timeout-minutes: 85
+    timeout-minutes: 16
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        role: [artemis, athena]
+        role: [artemis, athena, rules]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,8 +28,11 @@ jobs:
           python3 scripts/artemis/local/test_local.py
           node scripts/artemis/local/check.mjs
           node scripts/artemis/check-revisions.mjs
-      - name: Run the pinned models on synthetic questions
-        if: hashFiles('scripts/artemis/local/eval200/cases.txt') != ''
+      - name: Recheck saved classifications against the updated reader
         env:
           ROLE: ${{ matrix.role }}
-        run: bash scripts/artemis/local/eval200/run.sh
+        run: |
+          set -eu
+          D=scripts/artemis/local/eval200
+          node "$D/prepare.mjs" "$RUNNER_TEMP"
+          node "$D/replay.mjs" "$ROLE" "$RUNNER_TEMP"

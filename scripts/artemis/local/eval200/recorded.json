@@ -1,0 +1,1002 @@
+[
+ {
+  "n": 1,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 2,
+  "artemis": "B",
+  "athena": "K"
+ },
+ {
+  "n": 3,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 4,
+  "artemis": "B",
+  "athena": "A"
+ },
+ {
+  "n": 5,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 6,
+  "artemis": "B",
+  "athena": "L"
+ },
+ {
+  "n": 7,
+  "artemis": "K",
+  "athena": "B"
+ },
+ {
+  "n": 8,
+  "artemis": "A",
+  "athena": "B"
+ },
+ {
+  "n": 9,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 10,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 11,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 12,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 13,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 14,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 15,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 16,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 17,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 18,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 19,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 20,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 21,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 22,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 23,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 24,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 25,
+  "artemis": "D",
+  "athena": "L"
+ },
+ {
+  "n": 26,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 27,
+  "artemis": "D",
+  "athena": "I"
+ },
+ {
+  "n": 28,
+  "artemis": "D",
+  "athena": "L"
+ },
+ {
+  "n": 29,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 30,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 31,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 32,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 33,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 34,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 35,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 36,
+  "artemis": "K",
+  "athena": "A"
+ },
+ {
+  "n": 37,
+  "artemis": "A",
+  "athena": "L"
+ },
+ {
+  "n": 38,
+  "artemis": "A",
+  "athena": "L"
+ },
+ {
+  "n": 39,
+  "artemis": "L",
+  "athena": "A"
+ },
+ {
+  "n": 40,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 41,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 42,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 43,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 44,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 45,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 46,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 47,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 48,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 49,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 50,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 51,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 52,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 53,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 54,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 55,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 56,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 57,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 58,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 59,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 60,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 61,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 62,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 63,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 64,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 65,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 66,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 67,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 68,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 69,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 70,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 71,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 72,
+  "artemis": "I",
+  "athena": "H"
+ },
+ {
+  "n": 73,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 74,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 75,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 76,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 77,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 78,
+  "artemis": "L",
+  "athena": "A"
+ },
+ {
+  "n": 79,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 80,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 81,
+  "artemis": "E",
+  "athena": "M"
+ },
+ {
+  "n": 82,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 83,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 84,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 85,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 86,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 87,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 88,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 89,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 90,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 91,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 92,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 93,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 94,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 95,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 96,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 97,
+  "artemis": "I",
+  "athena": "I"
+ },
+ {
+  "n": 98,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 99,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 100,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 101,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 102,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 103,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 104,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 105,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 106,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 107,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 108,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 109,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 110,
+  "artemis": "E",
+  "athena": "F"
+ },
+ {
+  "n": 111,
+  "artemis": "L",
+  "athena": "F"
+ },
+ {
+  "n": 112,
+  "artemis": "E",
+  "athena": "F"
+ },
+ {
+  "n": 113,
+  "artemis": "F",
+  "athena": "F"
+ },
+ {
+  "n": 114,
+  "artemis": "F",
+  "athena": "L"
+ },
+ {
+  "n": 115,
+  "artemis": "E",
+  "athena": "F"
+ },
+ {
+  "n": 116,
+  "artemis": "L",
+  "athena": "F"
+ },
+ {
+  "n": 117,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 118,
+  "artemis": "F",
+  "athena": "F"
+ },
+ {
+  "n": 119,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 120,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 121,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 122,
+  "artemis": "F",
+  "athena": "L"
+ },
+ {
+  "n": 123,
+  "artemis": "F",
+  "athena": "F"
+ },
+ {
+  "n": 124,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 125,
+  "artemis": "E",
+  "athena": "F"
+ },
+ {
+  "n": 126,
+  "artemis": "F",
+  "athena": "F"
+ },
+ {
+  "n": 127,
+  "artemis": "E",
+  "athena": "G"
+ },
+ {
+  "n": 128,
+  "artemis": "G",
+  "athena": "G"
+ },
+ {
+  "n": 129,
+  "artemis": "G",
+  "athena": "L"
+ },
+ {
+  "n": 130,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 131,
+  "artemis": "H",
+  "athena": "L"
+ },
+ {
+  "n": 132,
+  "artemis": "H",
+  "athena": "H"
+ },
+ {
+  "n": 133,
+  "artemis": "H",
+  "athena": "H"
+ },
+ {
+  "n": 134,
+  "artemis": "H",
+  "athena": "H"
+ },
+ {
+  "n": 135,
+  "artemis": "I",
+  "athena": "I"
+ },
+ {
+  "n": 136,
+  "artemis": "I",
+  "athena": "I"
+ },
+ {
+  "n": 137,
+  "artemis": "I",
+  "athena": "I"
+ },
+ {
+  "n": 138,
+  "artemis": "J",
+  "athena": "J"
+ },
+ {
+  "n": 139,
+  "artemis": "J",
+  "athena": "J"
+ },
+ {
+  "n": 140,
+  "artemis": "J",
+  "athena": "J"
+ },
+ {
+  "n": 141,
+  "artemis": "F",
+  "athena": "F"
+ },
+ {
+  "n": 142,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 143,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 144,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 145,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 146,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 147,
+  "artemis": "B",
+  "athena": "B"
+ },
+ {
+  "n": 148,
+  "artemis": "C",
+  "athena": "C"
+ },
+ {
+  "n": 149,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 150,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 151,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 152,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 153,
+  "artemis": "A",
+  "athena": "A"
+ },
+ {
+  "n": 154,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 155,
+  "artemis": "E",
+  "athena": "E"
+ },
+ {
+  "n": 156,
+  "artemis": "K",
+  "athena": "A"
+ },
+ {
+  "n": 157,
+  "artemis": "K",
+  "athena": "A"
+ },
+ {
+  "n": 158,
+  "artemis": "K",
+  "athena": "M"
+ },
+ {
+  "n": 159,
+  "artemis": "I",
+  "athena": "I"
+ },
+ {
+  "n": 160,
+  "artemis": "I",
+  "athena": "I"
+ },
+ {
+  "n": 161,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 162,
+  "artemis": "C",
+  "athena": "L"
+ },
+ {
+  "n": 163,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 164,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 165,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 166,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 167,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 168,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 169,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 170,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 171,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 172,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 173,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 174,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 175,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 176,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 177,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 178,
+  "artemis": "A",
+  "athena": "L"
+ },
+ {
+  "n": 179,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 180,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 181,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 182,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 183,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 184,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 185,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 186,
+  "artemis": "K",
+  "athena": "L"
+ },
+ {
+  "n": 187,
+  "artemis": "E",
+  "athena": "L"
+ },
+ {
+  "n": 188,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 189,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 190,
+  "artemis": "L",
+  "athena": "L"
+ },
+ {
+  "n": 191,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 192,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 193,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 194,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 195,
+  "artemis": "A",
+  "athena": "M"
+ },
+ {
+  "n": 196,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 197,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 198,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 199,
+  "artemis": "M",
+  "athena": "M"
+ },
+ {
+  "n": 200,
+  "artemis": "M",
+  "athena": "M"
+ }
+]
