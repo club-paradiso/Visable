@@ -85,5 +85,5 @@ export const followUps=[
   [training],...Array.from({length:9},()=>['hold']),
   [[bank[3]]],[[studentDocuments[0]]],[[housing[1]]],[housing],
   [[['s44',/영수증만.*아닙니다/,'학업을 정상적으로 수행하고 있음을 입증']]],
-  ['hold'],[[noFunds]],['hold'],[[proxy]],[[e7[1]]],['hold'],[training],[bank],['hold'],[housing],['excerpt'],['excerpt'],
+  ['hold'],[[noFunds]],['hold'],[[proxy]],[[e7[1]]],['hold'],[training],[bank],['hold'],[housing],['세부 자격'],['excerpt'],
 ];

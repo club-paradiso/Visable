@@ -16,6 +16,8 @@
     if(['hold','error'].includes(r.status)&&!r.reason)throw Error('reason');
     if(r.status==='answer'&&!r.conclusion)throw Error('conclusion');
     for(const c of [r.conclusion,...r.conditions,...r.actions,...r.exceptions].filter(Boolean)){
+      if(c.items!==undefined&&(!Array.isArray(c.items)||r.mode!=='summary'||r.status!=='answer'||
+        c.items.some(item=>typeof item!=='string'||!item.trim()||!c.text.includes(item))))throw Error('checklist');
       if(typeof c.text!=='string'||!c.text.trim()||!Array.isArray(c.evidenceIds)
         ||(r.status==='answer'&&!c.evidenceIds.length)||!c.evidenceIds.every(id=>ids.has(id)))throw Error('claim');
     }

@@ -100,6 +100,8 @@ from services.model_policy import (
     drop_policy_blocked_models,
     model_env_overrides_allowed,
     model_is_policy_blocked,
+    automatic_plan,
+    contains_identifier,
     normalize_answer_mode,
     resolve_answer_mode_models,
     resolve_question_answer_mode,
@@ -593,7 +595,20 @@ async def _lifespan(_app: "FastAPI"):
                     platform.store.schema_version(), platform.store.durable)
     except Exception:  # pragma: no cover
         logger.exception("knowledge platform warm-up failed")
-    yield
+    # One connection pool per ASGI lifespan. Never carry authorization,
+    # provider cookies, a prompt or an answer from one request to the next.
+    if httpx is None or not OPENROUTER_API_KEY:
+        yield
+        return
+    async with httpx.AsyncClient(
+        timeout=OPENROUTER_TIMEOUT_SECONDS,
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=45.0),
+    ) as client:
+        _app.state.answer_pool = (asyncio.get_running_loop(), client)
+        try:
+            yield
+        finally:
+            _app.state.answer_pool = None
 
 
 app = FastAPI(
@@ -638,7 +653,7 @@ class AskRequest(BaseModel):
     consent: Optional[bool] = None
     history: Optional[List[Dict[str, Any]]] = None
     model: Optional[str] = None
-    # Answer-speed tier selected in the UI: "fast" | "basic" | "pro".
+    # Waymaker sends "auto". Legacy clients can still select fast, basic or pro.
     # Controls which OpenRouter candidate chain + output cap is used. Unknown /
     # missing values fall back to the default ("basic"). "pro" is not yet wired
     # to a model chain and transparently answers on the basic chain.
@@ -894,6 +909,8 @@ class AskResponse(BaseModel):
     answer_mode_auto_escalated: bool = False
     answer_mode_escalation_reasons: List[str] = Field(default_factory=list)
     answer_mode_route_version: str = ""
+    # Public role of a successful generation only. A planned tier is not a model call.
+    answer_agent: Optional[str] = None
     requested_model: Optional[str] = None
     primary_model: Optional[str] = None
     model_candidates: List[str] = Field(default_factory=list)
@@ -1494,12 +1511,15 @@ async def _call_openrouter(
     if SITE_TITLE:
         headers["X-Title"] = SITE_TITLE
     try:
-        async with httpx.AsyncClient(timeout=OPENROUTER_TIMEOUT_SECONDS) as client:
-            resp = await client.post(
-                "https://openrouter.ai/api/v1/chat/completions",
-                headers=headers,
-                json=payload,
-            )
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        pool = getattr(app.state, "answer_pool", None)
+        if pool and pool[0] is asyncio.get_running_loop():
+            # A standalone request does not merge the client's cookie jar.
+            resp = await pool[1].send(httpx.Request("POST", url, headers=headers, json=payload))
+        else:
+            # CLI tools run without ASGI startup and own their client.
+            async with httpx.AsyncClient(timeout=OPENROUTER_TIMEOUT_SECONDS) as client:
+                resp = await client.post(url, headers=headers, json=payload)
     except httpx.TimeoutException as exc:
         # A hung/slow provider must surface as a *retryable* upstream timeout
         # (status 504 classifies as upstream_unavailable) so the candidate loop
@@ -5651,6 +5671,12 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
             )
 
     # ------------------------------------------------------------------
+    if normalize_answer_mode(req.answer_mode) == "auto":
+        if req.consent is not True:
+            raise HTTPException(status_code=400, detail={"error": "consent_required"})
+        if contains_identifier(prompt):
+            raise HTTPException(status_code=400, detail={"error": "remove_personal_data"})
+
     # First-stage Trust & Safety guardrail (deterministic, pre-generation).
     # Runs BEFORE any grounding work or model call so blocked requests never
     # reach an LLM provider. A "block"/"escalate"/"emergency_review" decision
@@ -6071,7 +6097,9 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     )
     answer_mode_requested = answer_mode_route["requested_mode"]
     _model_plan_mode = answer_mode_requested if answer_mode_requested == "pro" else answer_mode_route["effective_mode"]
-    answer_mode_plan = resolve_answer_mode_models(_model_plan_mode)
+    automatic = answer_mode_requested == "auto"
+    answer_mode_plan = (automatic_plan(_model_plan_mode) if automatic
+                        else resolve_answer_mode_models(_model_plan_mode))
     answer_mode_used = answer_mode_plan["mode"]
 
     # Supplementary case-law / administrative-decision evidence (판례 / 재결례).
@@ -6199,7 +6227,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     if answer_mode_route.get("auto_escalated"):
         final_prompt += (
             "\n\n[Answer-depth routing]\n"
-            "- The user selected Fast, but this question was automatically promoted to Basic because it "
+            "- This question was automatically escalated because it "
             "requires a more careful multi-factor or source-grounded answer.\n"
             "- Prefer correctness, issue separation, and explicit evidence limits over brevity."
         )
@@ -6454,7 +6482,9 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
     # safety review runs on the accumulated text after the final token (H-7,
     # see _post_stream_safety_review_frames). Only the post-hoc answer-shape
     # repair gate stays buffered-only (its repair rewrites the complete answer).
-    if req.stream and llm["provider"] == "openrouter":
+    # Only the buffered path completes verification before display. Never send
+    # an automatic request to a different provider when the binding is missing.
+    if req.stream and not automatic and llm["provider"] == "openrouter":
         stream_meta = dict(base_meta)
         stream_meta["streamed"] = True
         return StreamingResponse(
@@ -6476,7 +6506,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
         # configured model id; anything else silently uses the default chain.
         result = await _openrouter_complete_with_candidates(
             final_prompt,
-            requested_model=_sanitize_requested_model(req.model, "openrouter"),
+            requested_model=None if automatic else _sanitize_requested_model(req.model, "openrouter"),
             candidate_models=answer_mode_plan["candidates"],
             max_tokens=answer_mode_max_tokens,
         )
@@ -6623,6 +6653,9 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
                 answer=answer_text,
                 provider="openrouter",
                 model=result["final_model"] or OPENROUTER_MODEL,
+                answer_agent=({"fast": "artemis", "basic": "athena"}[answer_mode_used]
+                              if automatic and result["final_model"] == answer_mode_plan["primary"]
+                              else None),
                 provider_family_fallback_used=False,
                 **attempt_meta,
                 **response_meta,
@@ -6659,7 +6692,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
         # All retryable OpenRouter candidates failed.
         # Provider-family fallback to Groq ONLY if explicitly enabled + configured
         # (strict OpenRouter-first is the default — no silent provider switch).
-        if ALLOW_GROQ_FALLBACK and GROQ_API_KEY:
+        if not automatic and ALLOW_GROQ_FALLBACK and GROQ_API_KEY:
             try:
                 groq_answer = await _call_groq(final_prompt, model=None)
             except HTTPException:
@@ -6699,7 +6732,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
         # Optional private Ollama fallback scaffold. Disabled by default; never
         # reached unless the operator explicitly enables it and OpenRouter failed.
         ollama_error_type = "ollama_disabled"
-        if ENABLE_OLLAMA_FALLBACK:
+        if not automatic and ENABLE_OLLAMA_FALLBACK:
             try:
                 ollama_answer = await _call_ollama(final_prompt, model=OLLAMA_MODEL)
             except HTTPException as exc:
@@ -6738,7 +6771,7 @@ async def _ask_internal(req: AskRequest) -> AskResponse:
         fallback_payload["first_sentence_quality_warning"] = first_sentence_quality_warning(fallback_payload.get("answer") or "")
         return AskResponse(**fallback_payload)
 
-    if llm["provider"] == "groq":
+    if not automatic and llm["provider"] == "groq":
         # H-1b: same allowlist rule as OpenRouter — an unlisted client model id
         # silently falls back to the configured GROQ_MODEL.
         groq_requested_model = _sanitize_requested_model(req.model, "groq")

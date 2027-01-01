@@ -9,6 +9,7 @@ static against index.html; smoke checks are static against the harness source.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import subprocess
 import sys
@@ -78,8 +79,8 @@ def _fake_openrouter(behaviors):
     async def fake(prompt, model=None, max_tokens=None):
         calls.append(model)
         b = behaviors.get(model, "ok")
-        if b == "ok":
-            return "ANSWER from %s" % model
+        if b in ("ok", "safe"):
+            return "검토가 필요한 항목입니다. 관할 기관에 확인하세요." if b == "safe" else "ANSWER from %s" % model
         status, message = b
         raise HTTPException(
             status_code=502,
@@ -380,6 +381,52 @@ class CandidateFallbackBehaviorTests(unittest.TestCase):
         self.assertEqual(body["answer_mode"], "basic")
         self.assertEqual(body["answer_mode_requested"], "pro")
         self.assertFalse(body["answer_mode_available"])
+
+    def test_waymaker_auto_pins_actual_transport_and_reconsiders_every_turn(self):
+        pb = _pb()
+        fast = "google/gemma-4-26b-a4b-it:free"
+        deep = "google/gemma-4-31b-it:free"
+        for question, model, role in (
+            ("F-6 연장 기본 수수료가 얼마인가요?", fast, "artemis"),
+            ("D-2에서 D-10으로 변경하려면?", deep, "athena"),
+            ("D-2 연장 서류", fast, "artemis"),
+            ("Can I appeal a denial?", deep, "athena"),
+            ("Lệ phí gia hạn F-6 bao nhiêu?", fast, "artemis"),
+            ("D-2 연장 수수료와 처리 기간", deep, "athena"),
+        ):
+            with self.subTest(question=question):
+                response, calls = self._ask(pb, {model: "safe"}, question, answer_mode="auto", consent=True,
+                                             model=fast if model == deep else deep, stream=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(calls, [model], response.json().get("answer_mode_escalation_reasons"))
+                self.assertEqual(response.json()["answer_agent"], role)
+                self.assertEqual(response.json()["answer_mode_auto_escalated"], model == deep)
+
+    def test_auto_does_not_bypass_ambiguity_or_release_a_blocked_answer(self):
+        pb = _pb()
+        response, calls = self._ask(pb, {}, "D-2와 D-10 차이", answer_mode="auto", consent=True)
+        self.assertEqual(calls, [])
+        self.assertEqual(response.json()["source_panel_status"], "needs_clarification")
+        # The default fake deliberately leaks provider identity.
+        response, calls = self._ask(pb, {}, "F-6 연장 기본 수수료가 얼마인가요?", answer_mode="auto", consent=True)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(response.json()["deterministic_fallback_answer_used"])
+        self.assertIsNone(response.json().get("answer_agent"))
+
+    def test_auto_requires_consent_and_rejects_identifiers_before_transport(self):
+        for q, consent in [("D-2 연장 서류", False), ("여권번호 M12345678", True)]:
+            response, calls = self._ask(_pb(), {}, q, answer_mode="auto", consent=consent)
+            self.assertEqual(response.status_code, 400)
+            self.assertNotIn("12345678", response.text)
+            self.assertEqual(calls, [])
+
+    def test_auto_unavailable_is_not_a_different_role(self):
+        pb = _pb()
+        for q, model in (("D-2 연장 서류", "google/gemma-4-26b-a4b-it:free"),
+                         ("D-2에서 D-10으로 변경하려면?", "google/gemma-4-31b-it:free")):
+            response, calls = self._ask(pb, {model: (503, "unavailable")}, q, answer_mode="auto", consent=True)
+            self.assertEqual(calls, [model])
+            self.assertIsNone(response.json().get("answer_agent"))
 
     def test_default_answer_mode_is_basic(self):
         pb = _pb()
@@ -1206,6 +1253,42 @@ class FreeTierQuotaChainTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(calls, ["a/one:free", "b/two:free"])
         self.assertEqual(self.pb._openrouter_cooldown_metadata()["free_tier_quota_window"], "")
+
+
+class AnswerTransportReuseTests(unittest.TestCase):
+    def test_switch_reuses_pool_without_cookie_or_message_carryover(self):
+        pb = _pb()
+        real_client = pb.httpx.AsyncClient
+        seen = []
+        pools = []
+
+        def upstream(request):
+            seen.append(request)
+            return pb.httpx.Response(200, headers={"Set-Cookie": "trial=sentinel; Path=/"},
+                                     json={"choices": [{"message": {"content": "ok"}}]})
+
+        def create(**kwargs):
+            pools.append(real_client(transport=pb.httpx.MockTransport(upstream), **kwargs))
+            return pools[-1]
+
+        async def run():
+            async with pb._lifespan(pb.app):
+                for mode in ("fast", "basic", "fast"):
+                    model = pb.automatic_plan(mode)["primary"]
+                    self.assertEqual(await pb._call_openrouter(mode, model=model), "ok")
+            self.assertIsNone(pb.app.state.answer_pool)
+
+        with patch.object(pb, "OPENROUTER_API_KEY", "test-sentinel"), \
+                patch.object(pb.httpx, "AsyncClient", create):
+            asyncio.run(run())
+        self.assertEqual(len(pools), 1)
+        self.assertTrue(pools[0].is_closed)
+        self.assertEqual(len(seen), 3)
+        for r, mode in zip(seen, ["fast", "basic", "fast"]):
+            payload = json.loads(r.content)
+            self.assertEqual(payload["model"], pb.automatic_plan(mode)["primary"])
+            self.assertEqual(payload["messages"][-1]["content"], mode)
+            self.assertNotIn("cookie", r.headers)
 
 
 if __name__ == "__main__":
