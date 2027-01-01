@@ -106,3 +106,7 @@ node scripts/artemis/check-guidance.mjs "$work/Artemis.html" --matrix
 ### Waymaker의 두 답변 방식
 
 `npx playwright test tests/e2e/waymaker-answer-card.spec.mjs`에서 체류 상담의 빠른 답변은 서버 호출이 없어야 한다. 수수료, 조건 질문과 직접 입력한 세부 코드, 복합 비교, 명시적인 모드 변경을 차례로 확인한다. 정밀 답변은 새 질문과 동의가 있을 때만 요청하는지 가로챈 요청 본문과 시험용 응답으로 검사한다. 기존 서버 Fast 선택·저장·전송 검사는 같은 경로를 유지하는 국적 화면에서 실행한다. 조회 중 모드 변경, 뒤늦은 응답, 민감 정보가 포함된 입력 및 키보드 전환도 확인한다. 이 시험은 Athena 추론 성능을 측정하지 않는다.
+
+## 연구 브랜치 통합 기록 (#851)
+
+[초기 문장별 대조](https://github.com/club-paradiso/Visable/pull/851)의 36개 고정 사례와 31개 개발 사례는 이후 검사에도 포함된다. 초기 280개 조합의 직접 답변 7건은 해당 시점의 결과다. 현행 범위는 `check-guidance.mjs --matrix`의 모드별 검사를 기준으로 확인한다. #852와 #853에 추가된 질문 처리와 인용 검증, #854의 실험 절차는 유지했다.
