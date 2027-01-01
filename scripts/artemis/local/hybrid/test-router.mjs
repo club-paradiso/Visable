@@ -25,6 +25,11 @@ const facts=[
   ['여권 유효기간 원칙','J','common','passport','s',6,'6개월']
 ];
 const guards=[
+  ['국내에서 발급받은 증명서의 공통 유효기간을 알려주세요','side'],
+  ['E-7 안내를 받으려면 어디부터 설명하면 될까요?','task'],
+  ['D4 체류기간 연장 준비 자료를 확인하고 싶어요','course'],
+  ['대학인지 어학당인지 확인 전인 유학생의 연장 신청 안내','student'],
+  ['C3 사증을 받으려고 합니다. 제출 목록을 어디서 찾나요?','visit'],
   ['연장 신청 서류','code'],['F6-2 체류기간 연장 준비 서류','stage'],
   ['국내 발급 서류 유효기간','side'],['C3 비자 신청 서류','visit'],
   ['D4 연장 서류','course'],['F6 연장 준비물','family'],['D-2','task'],
@@ -37,6 +42,28 @@ const guards=[
   ['D-2 연장\n서류','rulesOnly'],[' '.repeat(180)+'D2 연장','rulesOnly'],['','private']
 ];
 const never=()=>assert.fail('unexpected inference');
+// The previous office summaries carried valid citations for a different question.
+for(const [question,term,page,label] of [
+  ['D-4-1 비자 신청할 때 사진도 준비하나요?', '사진',72,'E'],
+  ['D2 사증발급인정서 신청 시 고유번호증 사본을 내나요?', '고유번호증',61,'F']
+]){
+  const intent=s.hybrid(question);
+  assert.equal(intent.docs,true);
+  assert.equal(intent.focus,term);
+  const {response}=await d.section(intent,()=>{});
+  assert.equal(response.status,'answer');
+  assert.ok([response.conclusion,...response.actions,...response.conditions,...response.exceptions]
+    .some(p=>p.text.includes(term)&&response.sources.some(ref=>ref.page===page&&
+      ref.documentId===c.editions.v.id&&p.evidenceIds.includes(ref.id))));
+  const claims=s.candidates(intent,response);
+  for(const role of roles)for(const [index,text] of claims.entries()){
+    const pick=await s.highlight(question,role,response,endpoint=>
+      endpoint==='intent'?{role,label}:{role,index,tokens:4});
+    if(!text.includes(term))assert.equal(pick,-1);
+  }
+}
+assert.equal(s.hybrid('D-4-1 비자 신청처가 어디인가요?').location,true);
+assert.equal(s.hybrid('D-2 사증발급인정서 신청처').location,true);
 let matrix=0,accepted=0,base;
 for(const [q,label,code,task,side,page,term] of facts){
   const rule=s.quick(q);

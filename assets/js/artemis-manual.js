@@ -44,7 +44,10 @@
     const words=compact(value);
     const scoped={enrollment:'reg',studentContract:'part',familyProof:'consul'};
     const needs=Object.keys(detailFields).filter(key=>!scoped[key]&&detailFields[key][0].test(words));
-    const docs=needs.some(k=>['photoFormat','income','photo','proxy'].includes(k))||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
+    // A request for a named attachment must not fall back to the filing office.
+    const attachment = (code==='D-4-1' && /사진(?:도|을|이)?(?:함께)?(?:준비|챙|필요|제출|가져)/.test(words)) ? '사진'
+      : code==='D-2' && /고유번호증/.test(words) ? '고유번호증' : null;
+    const docs=!!attachment || /(?:준비|구비)\s*자료|제출\s*목록/.test(value) || needs.some(k=>['photoFormat','income','photo','proxy'].includes(k))||/서류|서식|증빙|준비물|구비|제출할\s*자료|지참물|뭘\s*제출|뭐(?:가|를)?\s*필요|뭘\s*(?:내|준비|가져|챙)|뭐\s*내|준비해야|챙겨야|내야\s*(?:해|하)|필요한\s*것|documents?|paperwork|\bpapers\b|giấy tờ|hồ sơ/.test(value);
     // Looking up a requirement in a checklist is distinct from asking
     // which office issues a certificate or accepts an application.
     let placeText=code==='F-4' && /(?:범죄경력|한국어)/.test(words)
@@ -53,6 +56,10 @@
     if(trainingSchedule)placeText=placeText.replace(/어디(?:에|다가|다)?\s*(?=적|쓰|기재|표시|명시|작성)/,'');
     // Place of residence is evidence, not the application venue.
     placeText=placeText.replace(/어디에?\s*사(?:는지|는\s*곳)(?:를|을)?\s*(?=입증|증명|증빙)/g,'');
+    // Asking where a list is documented or how to start a conversation
+    // does not specify a filing venue.
+    placeText=placeText.replace(/어디부터\s*(?=얘기|이야기|말씀|설명)/g,'')
+      .replace(/(제출\s*목록|구비\s*서류)(?:을|를)?\s*어디서\s*(?=찾|보|확인)/g,'$1');
     const location=/어디|신청\s*장소|접수\s*(?:장소|처)|신청처|관할|where|ở đâu/.test(placeText);
     const visa=/사증|비자|visa|thị thực/.test(value);
     const keys=[];
@@ -65,7 +72,7 @@
     // Resolve it before the broader visa issuance route.
     if (/사증\s*발급\s*인정(?=\s*신청)|인정서|인정번호|confirmation of visa|visa issuance confirmation|xác nhận cấp thị thực/.test(value)) keys.push('cert');
     else if (/전자\s*(비자|사증)|e-visa|electronic visa|thị thực điện tử/.test(value))keys.push('evisa');
-    else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
+    else if (/사증\s*(발급|신청)|비자\s*(발급|신청)|비자를\s*(신청|받)|사증을\s*(신청|발급|받)|재외공관|대사관|영사관|visa (issuance|application)|apply for (?:a )?(?:[a-z]-\d+ )?visa|cấp thị thực|xin visa/.test(value))keys.push('consul');
     // An employer's business registration or course enrollment isn't
     // foreigner registration. Preserve any separate registration request.
     const registrationContext=value.replace(/(?:업체|사업자|과정|강좌|수업|회사|교육기관)(?:을|를)?\s*등록/g,'');
@@ -85,7 +92,7 @@
     if(/거소\s*신고/.test(value) && code && code!=='F-4')return {error:'unsupported'};
     if(code==='F-4' && /외국인\s*등록/.test(value))return {error:'unsupported'};
     // A named certificate can carry a specific validity rule.
-    const genericDocument=/서류|등본|(?:국내|국내\s*발급|국내에서\s*발급한)\s*증명서/.test(value);
+    const genericDocument=/서류|등본|(?:국내|국내\s*발급|국내에서\s*발급(?:받은|한))\s*증명서/.test(value);
     if(!code && /국내|한국에서|주민등록등본/.test(value) && genericDocument && /유효\s*기간/.test(value)){
       return {code:'common',task:'validity',side:visa?'v':/체류/.test(value)?'s':null};
     }
@@ -118,7 +125,8 @@
       /고용.{0,6}계약(?:관련)?(?:자료|서류|증빙|사본)/.test(words);
     const scheduleProof=trainingSchedule && task==='extend';
     let focus=['소득금액','근로소득원천징수부','아포스티유','결핵진단서','재학증명서','잔고증명','가족관계','소득요건','범죄경력','고용추천','근로계약','재직증명','보험료','성적증명','신원보증','학력증명','출석률','고용계약','장학생','증명사진','사유서','초청장','졸업증명','임금','휴학','기숙사','숙소','체류지'].find(x=>words.includes(x));
-    if(topic[0]?.[0]==='housing' && /(?:공공|전기|수도|가스)요금/.test(words))focus='공공요금';
+    if(attachment && !location && ((task==='consul' && code==='D-4-1') || (task==='cert' && code==='D-2')))focus=attachment;
+    else if(topic[0]?.[0]==='housing' && /(?:공공|전기|수도|가스)요금/.test(words))focus='공공요금';
     else if(code==='D-2' && task==='reentry' && /면제.{0,10}(?:제외|빠지|예외)|입국규제/.test(words))focus='입국규제';
     else if(code==='F-6-1' && task==='consul' && /여권(?:원본|사본)/.test(words))focus='여권원본';
     else if(code==='D-2' && task==='reg' && ['기숙사','숙소'].includes(focus) && /(?:주소지?|체류지)(?:의)?(?:입증|증빙|증명)(?:을|도|이)?(?:첨부|제출|필요|내야)/.test(words) &&
