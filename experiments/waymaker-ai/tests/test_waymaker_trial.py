@@ -52,7 +52,11 @@ def test_trial_releases_only_supported_claims(monkeypatch):
         assert result["stats"]["resident"] == (topic == "processing_time")
     report = bench.measure(runner)
     assert len(report["turns"]) == 9 and report["identical"] == 3
-    report = bench.profile(wm.Trial("light", "deep"))
+    runner = wm.Trial("light", "deep")
+    report = bench.profile(runner, tune=True)
+    assert report["tuning"]["identical"] == 18
+    assert len(report["tuning"]["turns"]) == 18
+    assert not runner.serial and not any(s.selective for s in runner.sessions.values())
     assert report["quality"] == dict(unique_answers=18, same_as_full=18, same_as_serial=3,
                                      calls=24, strict_json=24, supported=24)
     assert len(report["controls"]) == 12
@@ -298,3 +302,41 @@ def test_profile_rejects_compatible_but_different_text(monkeypatch):
     with pytest.raises(RuntimeError, match="changed"):
         bench.profile(runner)
     assert not runner.serial and all(not model.selective for model in runner.sessions.values())
+
+
+@pytest.mark.parametrize("new,expected", [
+    ([8, 9, 11, 13], True),   # all faster
+    ([8, 9, 11, 51], False),  # slower tail
+    ([8, 10, 12, 15], False), # only two wins
+    ([9, 10, 12, 14], False), # equal
+])
+def test_paired_choice_requires_consistent_gain(new, expected):
+    def rows(times):
+        return [dict(number=i, topic="fee", agent="artemis", total_ms=t) for i, t in enumerate(times)]
+    baseline = rows([9, 10, 12, 14])
+    assert bench.paired_choice(baseline, rows(new), "artemis")["improved"] is expected
+    with pytest.raises(ValueError, match="Unpaired"):
+        bench.paired_choice(baseline, rows(new)[::-1], "artemis")
+
+
+def test_tuning_reverses_order_and_reverts_if_second_pass_loses():
+    from types import SimpleNamespace
+    sessions = {role: SimpleNamespace(selective=False) for role in ("artemis", "athena")}
+    runner = SimpleNamespace(sessions=sessions)
+    def row(number, case, time):
+        return dict(agent=case[1], topic=case[0], number=number, total_ms=time,
+                    route_us=1, session_us=2, inference_ms=time)
+    initial = {mode: [row(n, case, ms) for n in bench.NUMBERS for case in bench.CASES]
+               for mode, ms in (("full", 100), ("selective", 80))}
+    calls = []
+    def run(number, case):
+        role = case[1]
+        selective = sessions[role].selective
+        calls.append((role, selective))
+        return row(number, case, (75 if role == "artemis" else 110) if selective else 100)
+    tuned = bench.recheck(runner, run, initial)
+    assert calls[:4] == [("artemis", True)] * 2 + [("artemis", False)] * 2
+    assert tuned["decisions"]["athena"]["selected"] == "full"
+    assert tuned["decisions"]["artemis"]["selected"] == "selective"
+    assert tuned["identical"] == 18
+    assert calls[-3:] == [("artemis", True), ("athena", False), ("artemis", True)]
