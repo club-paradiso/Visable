@@ -116,7 +116,11 @@
     if (/수\s*수\s*료|비용|요금|금\s*액|얼마|원인가|무료|면제|얼마나|(\d[\d.,]*\s*(?:만|천)?원)|₩|krw|\b(?:deadline|fee[s]?|cost[s]?|how much|how long|processing time|won|charge)\b|phí|bao nhiêu|bao lâu|hạn chót/.test(numericInput)) return {error:'numbers'};
     const ids = [...new Set(Array.from(raw.matchAll(/(?:^|[^A-Z0-9])([A-Z]\s*-?\s*\d{1,2}(?:\s*-\s*[0-9A-Z]+)*)(?![0-9A-Z])/g),
       m => m[1].replace(/\s/g,'').replace(/^([A-Z])(\d)/,'$1-$2')))];
-    const intent=manual.interpret(request,ids,catalog.codes);
+    // An explicitly unknown course type is a request to clarify, not two
+    // simultaneous applications. Preserve all other risk and mixed-task checks.
+    const unknownCourse=!ids.length && /유학생/.test(request) &&
+      /대학인지\s*어학당인지\s*(?:확인\s*전|모르|불명)/.test(request);
+    const intent=manual.interpret(unknownCourse?request.replace(/대학인지\s*어학당인지/,''):request,ids,catalog.codes);
     if(balanceKeep.test(value) && !(intent.code==='D-2' && intent.topic==='bank' && intent.needs?.includes('balance')))return {error:'numbers'};
     if(travelProof.test(value) && !(intent.code==='C-3-9' && intent.task==='consul' && intent.docs && intent.focus==='재정능력'))return {error:'numbers'};
     if(receipt.test(value) && !(intent.code==='D-2' && intent.topic==='housing' && /영수증/.test(value)))return {error:'numbers'};
@@ -128,7 +132,7 @@
     if(age && !intent.error && intent.code && intent.task && intent.topic!=='bank')return {error:'numbers'};
     if(intent.error==='unsupported' && ids.length===1 && /^[A-H]-\d{1,2}(?:-\d{1,2})?$/.test(ids[0]))intent.lookup=ids[0];
     if (!intent.error && !ids.length && /유학생|du học sinh|international student/.test(value)
-        && !/학위|어학당|한국어\s*연수/.test(value)){
+        && (unknownCourse || !/학위|어학당|한국어\s*연수/.test(value))){
       return {...intent,code:null,student:true};
     }
     return intent;
@@ -224,6 +228,18 @@
     if(!input || input.length>180 || /[<>\x00-\x1f]/.test(input))return {error:'private'};
     return quick(input);
   }
+  // No inference callback here. The caller always renders the rule decision first.
+  function hybridRoute(text,role){
+    if(typeof text!=='string')
+      return {intent:{error:'private'},local:null};
+    const question=text.trim().replace(/\s+/g,' ');
+    const intent=hybrid(question);
+    // A pasted line break must not suppress a rule answer or reach the decoder.
+    const eligible=text.length<=180 && !/[\x00-\x1f\x7f]/.test(text)
+      && ['artemis','athena'].includes(role) && !intent.error && !missing(intent)
+      && !intent.fee && Object.hasOwn(labels,intent.task);
+    return {intent,local:eligible?{role,question}:null};
+  }
   function candidates(intent,response){
     if(intent.error || missing(intent) || intent.fee || !Object.hasOwn(labels,intent.task)
        || response?.status!=='answer' || response.mode!=='summary')return [];
@@ -266,19 +282,23 @@
   }
   // Deliberately return only an index. Neither callback can edit the rule result.
   async function highlight(question,role,response,request){
-    if(!['artemis','athena'].includes(role))return -1;
-    const intent=hybrid(question);
+    const {intent,local}=hybridRoute(question,role);
+    const current=()=>window.ArtemisData?.verifiedFor?.(intent,response)===true;
+    if(!local || !current())return -1;
+    question=local.question;
     const claims=candidates(intent,response);
     if(!claims.length)return -1;
     const model=await request('intent',{role,question});
-    if(model?.role!==role || reconcile(intent,model.label)!==intent)return -1;
+    if(model?.role!==role || reconcile(intent,model.label)!==intent || !current())return -1;
     const result=await request('extract',{role,question,claims:[...claims]});
-    if(result?.role!==role || !Number.isInteger(result.index) || result.index<0 ||
+    if(!current() || result?.role!==role || !Number.isInteger(result.index) || result.index<0 ||
        result.index>=claims.length || !Number.isInteger(result.tokens) ||
        result.tokens<1 || result.tokens>64)return -1;
+    if(['사진','고유번호증'].includes(intent.focus) &&
+       !manual.compact(claims[result.index]).includes(intent.focus))return -1;
     const focus=phraseIndex(question,claims);
     // A conflicting copy is still an exact quote, but is not a safe emphasis.
     return focus>=0 && focus!==result.index ? -1 : result.index;
   }
-  window.ArtemisSession={detect,resolve,quick,choose,missing,reconcile,hybrid,candidates,phraseIndex,highlight};
+  window.ArtemisSession={detect,resolve,quick,choose,missing,reconcile,hybrid,hybridRoute,candidates,phraseIndex,highlight};
 })();

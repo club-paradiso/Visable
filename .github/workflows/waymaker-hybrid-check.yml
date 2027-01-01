@@ -26,6 +26,7 @@ jobs:
           python3 "$D/test_local.py"
           node "$D/check.mjs"
           node "$D/hybrid/test.mjs"
+          node "$D/hybrid/test-router.mjs"
           python3 "$D/hybrid/test_holdout.py"
           python3 "$D/hybrid/test_server.py"
       - name: Replay archived CPU choices against pinned PDF editions
@@ -43,3 +44,4 @@ jobs:
           python -m pip install playwright==1.55.0
           python -m playwright install chromium --only-shell
           python scripts/artemis/local/hybrid/browser_test.py
+          python scripts/artemis/local/hybrid/test_router_ui.py
