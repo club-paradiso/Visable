@@ -35,7 +35,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404)
         data = (ROOT/name).read_bytes()
         if name == 'artemis.html':
-            data = data.replace(b'<html lang="ko">', b'<html lang="ko" data-local-models="1">')
+            flag = b' data-hybrid="1"' if self.server.hybrid else b''
+            data = data.replace(b'<html lang="ko">', b'<html lang="ko" data-local-models="1"' + flag + b'>')
         self.reply(200, data, mimetypes.guess_type(name)[0] or 'application/octet-stream')
 
     def do_POST(self):
@@ -70,11 +71,14 @@ if __name__ == '__main__':
     for key in ('decoder','artemis','athena'):
         parser.add_argument('--'+key, required=True)
     parser.add_argument('--port', type=int, default=8767)
+    parser.add_argument('--hybrid', action='store_true',
+                        help='Local rule reader with optional verified AI highlighting')
     args = parser.parse_args()
     worker = Worker(args.decoder, {'artemis':args.artemis, 'athena':args.athena})
     with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
         server.authority = '127.0.0.1:'+str(server.server_port)
         server.worker = worker
+        server.hybrid = args.hybrid
         print('http://'+server.authority+'/artemis.html', flush=True)
         try:
             server.serve_forever()
