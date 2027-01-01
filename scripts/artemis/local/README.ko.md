@@ -41,3 +41,7 @@ for suite in intake manual revisions pipeline counsel; do node "scripts/artemis/
 강조 버튼을 누르면 같은 업무와 자격에 대해 검증한 요약만 사용한다. 모델 분류가 다르거나 통신이 실패하면 강조를 건너뛴다. 대기 중 조건, 예외, 인용 또는 문장이 바뀌어도 표시하지 않는다. 복사된 응답 객체도 다시 검증해야 한다. 줄바꿈이 있는 입력은 규칙 조회만 한다.
 
 저장소 루트에서 `node scripts/artemis/local/hybrid/test-router.mjs`를 실행한다. 별도 문항과 모의 모델로 업무별 인용, 보류, 조건 누락, 응답 혼입, 변경된 출처를 확인한다. Python Playwright와 Chromium이 있는 환경에서는 `python3 scripts/artemis/local/hybrid/test_router_ui.py`로 화면과 로컬 서버를 함께 확인한다. 두 검사 모두 모델 정확도를 측정하지 않는다.
+
+## CPU 실험의 재현 기준 (#858)
+
+[두 모델의 초기 실험](https://github.com/club-paradiso/Visable/pull/858)에서 기록한 163/200과 162/200은 분류 불일치 시 보류하는 엄격 모드의 회귀 결과다. [문항별 기록](https://github.com/club-paradiso/Visable/blob/c724c1d2321153d55333b92be2a34c3dccaa683b/scripts/artemis/local/eval200/RESULTS.ko.md)과 대조할 때는 규칙 우선 경로와 구별한다. #859에서 추가한 규칙 우선 처리, 로컬 서버의 모드 구분과 인용 검증은 그대로 유지한다.
